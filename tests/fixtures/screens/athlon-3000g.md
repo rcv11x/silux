@@ -68,7 +68,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 > Este procesador no tiene driver de frecuencia (cpufreq).
 > Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
 
-#### 1 dato de este procesador no se puede leer en este equipo
+### 1 dato de este procesador no se puede leer en este equipo
 
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
@@ -225,7 +225,7 @@ Disponible 1.6 GiB · sin intercambio
 - Libre: 203.6 MiB
 - Intercambio: sin swap
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 

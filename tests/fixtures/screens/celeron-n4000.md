@@ -64,7 +64,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-#### 2 datos de este procesador no se pueden leer en este equipo
+### 2 datos de este procesador no se pueden leer en este equipo
 
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 * Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
@@ -241,7 +241,7 @@ Disponible 6.4 GiB · intercambio 0 B de 8.3 GiB
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
@@ -681,7 +681,7 @@ Sensores: 16 en 6 dispositivos
   - Voltajes
     - Voltaje · 7.477 V
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * UHD Graphics 600: no tiene sensor de temperatura propio.
 

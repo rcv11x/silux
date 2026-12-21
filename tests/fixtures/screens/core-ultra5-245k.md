@@ -1023,7 +1023,7 @@ Sensores: 87 en 7 dispositivos
     - Recibido · 2995.0 MB
     - Enviado · 48.0 MB
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * Intel Graphics: no tiene sensor de temperatura propio.
 * Gigabyte, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.

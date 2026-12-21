@@ -55,7 +55,7 @@ AMD Athlon II X2 250u
 2 núcleos · 2 hilos · 1 socket
 Athlon II X2 (Regor) · AM3 (PGA-938) · 45 nm · x86_64
 
-#### 4 datos de este procesador no se pueden leer en este equipo
+### 4 datos de este procesador no se pueden leer en este equipo
 
 * Voltaje: Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
 * Base: Esta máquina no publica su reloj base por ninguna vía.
@@ -231,7 +231,7 @@ Disponible 5.0 GiB · intercambio 0 B de 7.7 GiB
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -254,9 +254,9 @@ radeon · Mesa 25.0.7 · integrada · principal
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-##### Lo que esta gráfica no publica en este equipo
+#### Lo que esta gráfica no publica en este equipo
 
-* Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+* El uso de su motor gráfico y su motor de vídeo.
 
 - Uso: —
 - Frecuencia: —

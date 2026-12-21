@@ -239,7 +239,7 @@ Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
 - Intercambio: 32.6 GiB
 - Intercambio usado: 2.2 GiB (7 %)
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -757,7 +757,7 @@ Sensores: 52 en 8 dispositivos
     - Recibido · 31.0 MB
     - Enviado · 5.0 MB
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 

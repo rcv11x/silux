@@ -66,7 +66,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-#### 1 dato de este procesador no se puede leer en este equipo
+### 1 dato de este procesador no se puede leer en este equipo
 
 * Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 
@@ -883,7 +883,7 @@ Sensores: 62 en 7 dispositivos
   - Corrientes
     - Corriente · 0.00 A
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * Intel(R) Graphics (ARL): no tiene sensor de temperatura propio.
 

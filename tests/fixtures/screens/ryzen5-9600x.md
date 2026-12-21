@@ -238,7 +238,7 @@ Disponible 54.2 GiB · sin intercambio
 - Libre: 47.2 GiB
 - Intercambio: sin swap
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -798,7 +798,7 @@ Sensores: 61 en 6 dispositivos
     - Recibido · 718.0 MB
     - Enviado · 27.0 MB
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 

@@ -236,7 +236,7 @@ Disponible 25.8 GiB · intercambio 1.4 MiB de 31.1 GiB
 - Intercambio: 31.1 GiB
 - Intercambio usado: 1.4 MiB (0 %)
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 

@@ -61,7 +61,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-#### 1 dato de este procesador no se puede leer en este equipo
+### 1 dato de este procesador no se puede leer en este equipo
 
 * Máxima (kernel): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
@@ -242,7 +242,7 @@ Disponible 29.9 GiB · sin intercambio
 - Libre: 26.5 GiB
 - Intercambio: sin swap
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -334,10 +334,10 @@ Sin medir todavía.
 MSI · GA104 · PCIe 4.0 × 16
 nouveau · Mesa 25.0.7 · 8 GiB · principal
 
-##### Lo que esta gráfica no publica en este equipo
+#### Lo que esta gráfica no publica en este equipo
 
 * nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. En esta tarjeta nouveau no publica ningún sensor, ni la temperatura.
-* Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
+* El uso de su motor gráfico, su decodificador de vídeo y su codificador de vídeo.
 
 #### Tarjeta
 
@@ -691,7 +691,7 @@ Sensores: 37 en 3 dispositivos
   - Temperaturas
     - Temperatura 1 · 34.0 °C
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * GeForce RTX 3070 LHR: nouveau no publica su temperatura.
 

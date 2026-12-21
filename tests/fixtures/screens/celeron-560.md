@@ -65,7 +65,7 @@ x86_64
 > Este procesador no tiene driver de frecuencia (cpufreq).
 > Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
 
-#### 3 datos de este procesador no se pueden leer en este equipo
+### 3 datos de este procesador no se pueden leer en este equipo
 
 * Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
@@ -230,7 +230,7 @@ Disponible 1002.2 MiB · sin intercambio
 
 En este equipo la memoria la controla el chipset de la placa, no el procesador: hasta qué velocidad llega lo decide la placa.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
@@ -634,7 +634,7 @@ Sensores: 10 en 3 dispositivos
   - Uso
     - RAM usada · 48.7 %
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
 

@@ -55,7 +55,7 @@ Máquina virtual · KVM · x86_64
 > **Este equipo no lo expone**
 > El hipervisor no expone la temperatura del procesador.
 
-#### 1 dato de este procesador no se puede leer en este equipo
+### 1 dato de este procesador no se puede leer en este equipo
 
 * Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
@@ -217,9 +217,9 @@ virtio_gpu · Mesa 26.3.1 · principal
 > Algunas bibliotecas gráficas no contestan: Vulkan, OpenCL y VA-API.
 > Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo. Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec.
 
-##### Lo que esta gráfica no publica en este equipo
+#### Lo que esta gráfica no publica en este equipo
 
-* Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+* El uso de su motor gráfico y su motor de vídeo.
 
 #### Tarjeta
 

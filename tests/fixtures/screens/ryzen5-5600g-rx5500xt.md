@@ -242,7 +242,7 @@ Disponible 10.5 GiB · intercambio 0 B de 2.0 GiB
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -880,7 +880,7 @@ Sensores: 66 en 6 dispositivos
     - Recibido · 143.0 MB
     - Enviado · 2.0 MB
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 * ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.

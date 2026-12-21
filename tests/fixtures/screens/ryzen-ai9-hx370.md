@@ -259,7 +259,7 @@ Disponible 25.6 GiB · intercambio 0 B de 8.0 GiB
 - Intercambio: 8.0 GiB
 - Intercambio usado: 0 B (0 %)
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -817,7 +817,7 @@ Sensores: 76 en 9 dispositivos
   - Voltajes
     - Voltaje acordado · 20.000 V
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 

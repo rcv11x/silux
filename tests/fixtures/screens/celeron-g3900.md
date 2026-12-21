@@ -656,7 +656,7 @@ Sensores: 13 en 4 dispositivos
     - Recibido · 2052.0 MB
     - Enviado · 22.0 MB
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * HD Graphics 510: no tiene sensor de temperatura propio.
 * ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.

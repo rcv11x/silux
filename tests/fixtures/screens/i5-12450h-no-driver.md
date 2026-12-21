@@ -817,7 +817,7 @@ Sensores: 48 en 7 dispositivos
   - Voltajes
     - Voltaje · 16.903 V
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * UHD Graphics: no tiene sensor de temperatura propio.
 * ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.

@@ -66,7 +66,7 @@ El reloj base lo dice el propio procesador, y leerlo pide permisos.
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-#### 1 dato de este procesador no se puede leer en este equipo
+### 1 dato de este procesador no se puede leer en este equipo
 
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
@@ -249,7 +249,7 @@ Disponible 9.6 GiB · intercambio 0 B de 15.0 GiB
 - Intercambio: 15.0 GiB
 - Intercambio usado: 0 B (0 %)
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 

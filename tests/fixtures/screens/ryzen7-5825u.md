@@ -242,7 +242,7 @@ Disponible 11.2 GiB · sin intercambio
 - Libre: 5.1 GiB
 - Intercambio: sin swap
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -685,7 +685,6 @@ Esta distribución no declara versión ni variante.
 - Cargador: 6.7 s
 - Kernel: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.)
 - Espacio de usuario: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.)
-- Total: 16.5 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-7.3.9_1 root=… ro loglevel=4
 
 ## Rendimiento

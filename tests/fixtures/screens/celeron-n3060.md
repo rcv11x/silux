@@ -64,7 +64,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-#### 2 datos de este procesador no se pueden leer en este equipo
+### 2 datos de este procesador no se pueden leer en este equipo
 
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 * Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
@@ -231,7 +231,7 @@ Disponible 2.7 GiB · intercambio 188.8 MiB de 10.2 GiB
 > Esta placa no expone el SMBus, el bus por el que se leen los chips SPD.
 > Pasa en portátiles y en placas donde el firmware lo reserva para sí mismo. No hay forma de leerlo desde el sistema.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
@@ -629,7 +629,7 @@ Sensores: 21 en 5 dispositivos
     - Recibido · 1226.0 MB
     - Enviado · 23.0 MB
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * HD Graphics 400: no tiene sensor de temperatura propio.
 

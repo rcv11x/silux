@@ -295,7 +295,7 @@ Disponible 10.8 GiB · intercambio 0 B de 4.0 GiB
 > Hay un chip SPD registrado, pero ningún driver lo ha leído.
 > Según la gráfica integrada, la memoria es LPDDR5, que casi siempre va soldada. Por eso no se propone cargar el driver del chip SPD: la memoria soldada no lo lleva.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -759,7 +759,7 @@ Sensores: 46 en 9 dispositivos
   - Corrientes
     - Corriente acordada · 3.40 A
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 

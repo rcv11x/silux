@@ -234,7 +234,7 @@ Disponible 10.1 GiB · intercambio 724 KiB de 14.5 GiB
 > No se puede leer el chip SPD de los módulos.
 > El driver spd5118 no se ha quedado con lo que contesta: puede no ser un chip SPD.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 

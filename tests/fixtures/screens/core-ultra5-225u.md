@@ -66,7 +66,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-#### 3 datos de este procesador no se pueden leer en este equipo
+### 3 datos de este procesador no se pueden leer en este equipo
 
 * Base: Esta máquina no publica su reloj base por ninguna vía.
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
@@ -946,7 +946,7 @@ Sensores: 71 en 11 dispositivos
   - Voltajes
     - Voltaje · 15.694 V
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * Intel Graphics: no tiene sensor de temperatura propio.
 * ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.

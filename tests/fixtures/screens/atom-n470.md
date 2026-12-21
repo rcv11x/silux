@@ -57,7 +57,7 @@ Intel Atom N470
 1 núcleo · 2 hilos · 1 socket
 Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
 
-#### 3 datos de este procesador no se pueden leer en este equipo
+### 3 datos de este procesador no se pueden leer en este equipo
 
 * Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
@@ -227,7 +227,7 @@ Disponible 1.3 GiB · intercambio 1.0 MiB de 2.0 GiB
 > El driver i2c_i801 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
-#### 1 dato de la memoria no se puede leer en este equipo
+### 1 dato de la memoria no se puede leer en este equipo
 
 * Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
@@ -588,7 +588,7 @@ Sensores: 12 en 3 dispositivos
     - Recibido · 150.0 MB
     - Enviado · 2.0 MB
 
-#### Lo que estos sensores no dicen
+### Lo que estos sensores no dicen
 
 * Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics: no tiene sensor de temperatura propio.
 
