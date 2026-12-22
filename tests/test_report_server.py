@@ -248,6 +248,29 @@ class TestAReportArrives(ServiceTest):
         self.assertIn(f'filename="informe-{ident}.md"'.encode(), body)
         self.assertIn(sent, body)
 
+    def test_every_card_of_a_hybrid_laptop_and_the_name_alone(self):
+        about = service.summary(report("i7-4710hq"))
+        self.assertEqual(about["cpu"], "Intel Core i7-4710HQ")
+        self.assertEqual(about["gpu"],
+                         "GeForce GTX 850M (dormida) · HD Graphics 4600 (integrada)")
+
+    def test_a_report_of_an_earlier_version_too(self):
+        # Until 2026.12.19 Home had each name first under its card's title,
+        # and no rows at the top. Machines that haven't updated send those.
+        text = report()
+        start = text.index("\n## Inicio\n")
+        end = text.index("\n## ", start + 5)
+        earlier = (text[:start] + "\n## Inicio\n\nGigabyte B650M AORUS ELITE AX\n"
+                   "silux-pc · CachyOS · Linux 7.3.6 · KDE Plasma · encendido 5 h 29 min\n\n"
+                   "### Procesador\n\nAMD Ryzen 7 7800X3D\n"
+                   "8 núcleos · 16 hilos · Ryzen 7 (Raphael)\n13.3 % 4.08 GHz 75.8 °C\n\n"
+                   "### Gráfica\n\nRadeon RX 7900 XTX\n"
+                   "GDDR6 · PCIe 4.0 × 16 · 96 unidades de cómputo\n"
+                   "19.0 % 43.0 °C 39 W\n" + text[end:])
+        about = service.summary(earlier)
+        self.assertEqual((about["cpu"], about["gpu"]),
+                         ("AMD Ryzen 7 7800X3D", "Radeon RX 7900 XTX"))
+
     def test_the_notice_says_whether_it_has_permissions(self):
         # The 7800X3D's dump was made without them.
         # In Spanish whatever the report's language: the notice was «Permisos:

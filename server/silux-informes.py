@@ -113,6 +113,7 @@ PERMISSIONS_MISSING = re.compile(
 # under «Gráficos»: the first of each.
 SHORT_CPU = re.compile(r"^## (?:Procesador|Processor)\n\n\*\*(.+?)\*\*", re.M)
 SHORT_GPU = re.compile(r"^## (?:Gráficos|Graphics)\n\n### (.+)$", re.M)
+HOME = re.compile(r"^## (?:Inicio|Home)$", re.M)
 DAY_FOLDER = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 USER_AGENT = "silux-informes"
@@ -296,9 +297,14 @@ def summary(text: str) -> dict:
     return {"version": plain(version.group(1)) if version else None,
             "distribution": plain(distribution.group(1)) if distribution else None,
             "permissions": plain(permissions.group(1)) if permissions else None,
-            "cpu": plain(_first_line_under(text, ("Procesador", "Processor"))
+            # Home's rows first: under its cards' titles go the figures, where
+            # the reports before them have the names. The processor's name
+            # alone, without its cores and threads; every graphics card.
+            "cpu": plain((_home_row(text, ("Procesador", "Processor")) or "").split(" · ")[0]
+                         or _first_line_under(text, ("Procesador", "Processor"))
                          or _short_one(SHORT_CPU, text)),
-            "gpu": plain(_first_line_under(text, ("Gráfica", "Graphics"))
+            "gpu": plain(_home_row(text, ("Gráfica", "Graphics"))
+                         or _first_line_under(text, ("Gráfica", "Graphics"))
                          or _short_one(SHORT_GPU, text))}
 
 
@@ -319,6 +325,21 @@ def permissions_in_spanish(said: str) -> str:
 def _first_line_under(text: str, titles: tuple) -> Optional[str]:
     for title in titles:
         match = re.search(rf"^### {title}\n\n(.+)$", text, re.M)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def _home_row(text: str, titles: tuple) -> Optional[str]:
+    """What a row at the top of Home says («- Procesador: …»). Only of Home:
+    other pages have rows with those names."""
+    home = HOME.search(text)
+    if home is None:
+        return None
+    end = text.find("\n## ", home.end())
+    page = text[home.end():end if end != -1 else None]
+    for title in titles:
+        match = re.search(rf"^- {title}: (.+)$", page, re.M)
         if match:
             return match.group(1).strip()
     return None
