@@ -90,7 +90,10 @@ def _ask_git() -> str:
             capture_output=True, text=True, timeout=5, env=system_environment())
         if commit.returncode != 0:
             return ""
-        dirty = subprocess.run(["git", "-C", root, "status", "--porcelain"],
+        # It only looks: `status` also refreshes the index, and cut short by
+        # the timeout it left an `index.lock` that stopped the next commit.
+        dirty = subprocess.run(["git", "--no-optional-locks", "-C", root,
+                                "status", "--porcelain"],
                                capture_output=True, text=True, timeout=5,
                                env=system_environment())
     except (OSError, subprocess.SubprocessError):
