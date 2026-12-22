@@ -3046,10 +3046,12 @@ def thousands(value: Optional[int]) -> str:
 # A figure's space before its unit, in any text: «33.0 °C», «2.5 Gb/s», «90 s».
 # Symbols only, whole: a word («16 hilos», «5 minutes») may start a line.
 _BEFORE_A_UNIT = re.compile(
-    r"(?<=\d) (?=(?:°C|%|[kMG]?Hz|[mkµ]?[WVA]|[mkM]?Wh|m?Ah|RPM|[MGT]T/s"
+    r"(?<=\d) (°C|%|[kMG]?Hz|[mkµ]?[WVA]|[mkM]?Wh|m?Ah|RPM|[MGT]T/s"
     r"|[kKMGTP]?i?B(?:/s)?|[kKMGT]?b/s|bits?|IOPS|[MGT]?FLOPS"
-    r"|G(?:pixels|píxeles|texels)/s|[nµm]?s|min|h|d|[nµm]m)(?![\w/]))")
+    r"|G(?:pixels|píxeles|texels)/s|[nµm]?s|min|h|d|[nµm]m)(?![\w/])")
 NO_BREAK_SPACE = "\u00a0"
+# Of no width: Qt breaks a line after a slash, «21.4 MB/» and «s».
+WORD_JOINER = "\u2060"
 
 
 def keep_units(text: str) -> str:
@@ -3059,7 +3061,10 @@ def keep_units(text: str) -> str:
     For what is painted (`ui.labels.Label`), never for what is written: in
     the terminal, the JSON and the report the space stays a plain one, which
     is what whoever searches them types."""
-    return _BEFORE_A_UNIT.sub(NO_BREAK_SPACE, text) if " " in text else text
+    if " " not in text:
+        return text
+    return _BEFORE_A_UNIT.sub(
+        lambda found: NO_BREAK_SPACE + found[1].replace("/", "/" + WORD_JOINER), text)
 
 
 def seconds(value: Optional[float]) -> str:

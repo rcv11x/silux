@@ -74,12 +74,15 @@ class TestTheLabel(unittest.TestCase):
         self.assertEqual(label.text(), "")
 
     def test_no_width_splits_it(self):
-        text = "borde 31.0 °C · punto caliente 33.0 °C · consumo 32 W"
-        label = Label(text)
-        label.setWordWrap(True)
-        for width in range(label.minimumSizeHint().width(), 500, 3):
-            for line in lines_of(label.painted_text(), label.font(), width):
-                self.assertNotRegex(line.rstrip(), r"\d$", f"{width} px")
+        """Nor the unit itself, which breaks after its slash."""
+        for text in ("borde 31.0 °C · punto caliente 33.0 °C · consumo 32 W",
+                     "lee 63.5 MB/s   escribe 21.4 MB/s a 6000 MT/s y 2.5 Gb/s"):
+            label = Label(text)
+            label.setWordWrap(True)
+            self.assertEqual(label.text(), text)
+            for width in range(label.minimumSizeHint().width(), 500, 3):
+                for line in lines_of(label.painted_text(), label.font(), width):
+                    self.assertNotRegex(line.rstrip(" \u2060"), r"[\d/]$", f"{width} px")
 
     def test_every_label_of_the_window_is_one(self):
         """A bare `QLabel(…)` would bring it back wherever it is used. A
@@ -108,7 +111,7 @@ class TestOnEveryPage(unittest.TestCase):
                 lines = lines_of(piece, label.font(), width)
                 for first, second in zip(lines, lines[1:]):
                     joint = first.rstrip()[-1:] + " " + second
-                    if PAIR.match(joint):
+                    if PAIR.match(joint) or re.search(r"\d\s\w+/\u2060?$", first):
                         split.append(f"{first!r} / {second!r}")
         return split
 
