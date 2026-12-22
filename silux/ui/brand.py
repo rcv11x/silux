@@ -47,14 +47,14 @@ LOGOS = {
     "emachines": ("logo-emachines.svg", "logo-emachines-dark.svg"),
     "framework": ("logo-framework.svg", WHITE),
     "fujitsu": ("logo-fujitsu.svg", None),
-    "gateway": ("logo-gateway.svg", None),
+    "gateway": ("logo-gateway.svg", "logo-gateway-dark.svg"),
     "gigabyte": ("logo-gigabyte.svg", WHITE),
     "honor": ("logo-honor.svg", WHITE),
     "hp": ("logo-hp.svg", WHITE),
     "huawei": ("logo-huawei.svg", WHITE),
     "ibm": ("logo-ibm.svg", None),
     "lenovo": ("logo-lenovo.svg", None),
-    "lg": ("logo-lg.svg", None),
+    "lg": ("logo-lg.svg", "logo-lg-dark.svg"),
     "medion": ("logo-medion.svg", "logo-medion-dark.svg"),
     "microsoft": ("logo-microsoft.svg", None),
     "msi": ("logo-msi.svg", WHITE),
@@ -71,7 +71,7 @@ LOGOS = {
     "tuxedo": ("logo-tuxedo.svg", "logo-tuxedo-dark.svg"),
     "valve": ("logo-valve.svg", None),
     "xiaomi": ("logo-xiaomi.svg", None),
-    "zotac": ("logo-zotac.svg", None),
+    "zotac": ("logo-zotac.svg", "logo-zotac-dark.svg"),
 }
 
 # A maker's name as the kernel, CPUID or pci.ids write it, by its logo.

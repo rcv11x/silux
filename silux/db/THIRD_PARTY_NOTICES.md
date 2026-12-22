@@ -331,6 +331,7 @@ de negro en el claro, el de Razer) donde el suyo no se vería:
 | `logo-framework.svg` | File:Framework Computer logo icon.svg | Dominio público |
 | `logo-fujitsu.svg` | File:Fujitsu-Logo.svg | Dominio público |
 | `logo-gateway.svg` | File:Gw2k 2004 logo.svg | Dominio público |
+| `logo-gateway-dark.svg` | File:Gw2k 2004 logo.svg, el mismo trazado con el verde de las letras más claro | Dominio público |
 | `logo-gigabyte.svg` | File:Gigabyte Technology logo 20080107.svg | Dominio público |
 | `logo-honor.svg` | File:Honor Logo (2020).svg | Dominio público |
 | `logo-hp.svg` | File:HP logo 2025.svg | Dominio público |
@@ -338,6 +339,7 @@ de negro en el claro, el de Razer) donde el suyo no se vería:
 | `logo-ibm.svg` | File:IBM logo.svg | Dominio público |
 | `logo-lenovo.svg` | File:Lenovo logo 2015.svg | Dominio público |
 | `logo-lg.svg` | File:LG logo (2014).svg | Dominio público |
+| `logo-lg-dark.svg` | File:LG logo (2014).svg, el mismo trazado con el rojo y el gris más claros | Dominio público |
 | `logo-medion.svg` | File:MD Logo sb.svg | Dominio público |
 | `logo-medion-dark.svg` | File:MD Logo sb.svg, el mismo trazado con lo negro en blanco | Dominio público |
 | `logo-microsoft.svg` | File:Microsoft logo (2012).svg | Dominio público |
@@ -360,6 +362,7 @@ de negro en el claro, el de Razer) donde el suyo no se vería:
 | `logo-valve.svg` | File:Valve logo.svg | Dominio público |
 | `logo-xiaomi.svg` | File:Xiaomi logo (2021-).svg | Dominio público |
 | `logo-zotac.svg` | File:Logo of Zotac International.svg | Dominio público |
+| `logo-zotac-dark.svg` | File:Logo of Zotac International.svg, el mismo trazado con el gris más claro | Dominio público |
 
 # Solo en el repositorio
 

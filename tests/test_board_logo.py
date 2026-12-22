@@ -262,6 +262,34 @@ class TestEachFile(unittest.TestCase):
                     self.assertGreaterEqual(brand.shown_share(image, QColor(palette.bg)),
                                             brand.SHOWS_FROM)
 
+    def test_none_dim_on_the_dark_theme(self):
+        """Half of what is drawn, at 3:1 with the page or more (WCAG 2.1's
+        for a graphic): LG's red was at 2.4. The greys and greens of three
+        that are mostly letters, at the 4.5 of a text."""
+        page = QColor(theme.DARK.bg)
+
+        def contrast(colour):
+            ink, paper = (brand._luminance(c.redF(), c.greenF(), c.blueF())
+                          for c in (QColor(colour), page))
+            return (max(ink, paper) + 0.05) / (min(ink, paper) + 0.05)
+
+        box = self._box()
+        for key in brand.LOGOS:
+            with self.subTest(key):
+                image = brand.logo_pixmap(key, True, box).toImage()
+                drawn = sorted(contrast(image.pixelColor(x, y))
+                               for x in range(image.width()) for y in range(image.height())
+                               if image.pixelColor(x, y).alpha() == 255)
+                self.assertGreaterEqual(round(drawn[len(drawn) // 2], 1), 3.0)
+        for key in ("zotac", "lg", "gateway"):
+            with self.subTest(key, letters=True):
+                text = (icons.ASSETS / brand.logo_file(key, True)[0]).read_text(encoding="utf-8")
+                fills = [QColor(c) for c in re.findall(r'fill="(#[0-9A-Fa-f]{3,6})"', text)]
+                dull = [c for c in fills if c.red() <= max(c.green(), c.blue())]
+                self.assertTrue(dull)
+                for colour in dull:
+                    self.assertGreaterEqual(contrast(colour), 4.5, colour.name())
+
     def test_painted_only_where_it_is_of_one_colour(self):
         """Painted whole, what a logo has inside in another colour (the «IA»
         in Positivo's box) would be gone."""
