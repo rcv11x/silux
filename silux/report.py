@@ -273,15 +273,18 @@ def _board(snapshot: Snapshot, anonymous: bool) -> str:
 
 
 def _slots(snapshot: Snapshot) -> list[str]:
-    """The firmware's slots, or why its list isn't believed, which no page
-    says: to see on whose board the rules of `providers/slots.py` fall short."""
-    if snapshot.board_slots_doubts:
-        return [f"- Ranuras: tabla del firmware descartada "
-                f"({', '.join(sorted(snapshot.board_slots_doubts))})"]
-    return [f"- Ranura {slot.name}: {slot.form} · tamaño {slot.size or '—'}"
-            f" · carriles {slot.lanes or '—'} · PCIe {slot.generation or '—'} · {slot.state}"
-            f"{'' if slot.confirmed or slot.state != 'free' else ' (según el firmware)'}"
-            f" · {slot.address or '—'}" for slot in snapshot.board_slots]
+    """The slots, and why the BIOS's list isn't believed, or not whole, which
+    no page says: to see where the rules of `providers/slots.py` fall short."""
+    doubts = sorted(snapshot.board_slots_doubts - {"not_looked_for"})
+    lines = [f"- Ranuras: la lista de la BIOS no cuadra ({', '.join(doubts)})"] if doubts else []
+    states = {"used": "ocupada", "free": "libre", "unknown": "no se sabe"}
+    for slot in snapshot.board_slots:
+        said = (f" ({slot.why})" if slot.why
+                else " (según la BIOS)" if slot.state == "free" and not slot.confirmed else "")
+        lines.append(f"- Ranura {slot.name or '—'}: {states[slot.state]}{said} · {slot.form}"
+                     f" · tamaño {slot.size or '—'} · carriles {slot.lanes or '—'}"
+                     f" · PCIe {slot.generation or '—'} · {slot.address or '—'}")
+    return lines
 
 
 def _secure_boot(board) -> str:

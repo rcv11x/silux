@@ -172,8 +172,6 @@ lo necesita.
     ese motivo. Falta saber por qué su i915 no da aislamiento de contextos.
     Y «Versión del driver» y «Tomada del sistema» salen con guion porque
     vienen de esas API: esconderlas y decirlo al pie.
-  - Red · baja · «J6C1» como ranura de la Ethernet: es lo que el firmware
-    declara en SMBIOS tipo 9, y no le dice nada a nadie.
   - Placa · baja · la cabecera repite el firmware y el TPM de debajo.
   - Sensores · baja · la Wi-Fi sale como dos aparatos.
   - Gráficos · baja · la UHD no da uso por motor porque su PMU no publica

@@ -87,8 +87,9 @@ class Draft:
     bluetooth: list = field(default_factory=list)
     # PCI address → slot name, from the firmware's table (permissions).
     pci_slot_names: dict = field(default_factory=dict)
-    # The same table's PCIe and M.2 slots as it gives them, and those shown.
-    board_slot_table: list[dict] = field(default_factory=list)
+    # The same table's PCIe and M.2 slots as it gives them (None: not read),
+    # and those shown.
+    board_slot_table: Optional[list[dict]] = None
     board_slots: tuple = ()
     board_slots_doubts: frozenset[str] = frozenset()
     privileged: PrivilegedState = field(default_factory=PrivilegedState)

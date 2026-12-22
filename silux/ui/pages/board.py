@@ -12,13 +12,15 @@ string» que trae la BIOS de fábrica.
 
 from __future__ import annotations
 
+from typing import Optional
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ... import render
 from ...i18n import _
-from ...model import Board, Snapshot
+from ...model import SLOT_LIST_FAULTS, Board, Snapshot
 from ...settings import Preferences
 from .. import icons, theme
 from ..brand import BrandLogo, LogoHeader
@@ -31,7 +33,6 @@ from ..widgets import (
     InfoGrid,
     Notice,
     NoticeBlock,
-    Plegable,
     ResponsiveRow,
     ScrollPage,
     Table,
@@ -55,7 +56,9 @@ SYSTEM_FIELDS = ("memory.field.vendor", "storage.col.model",
 
 PCI_HEADERS = ("board.pci.kind", "board.pci.device", "gpu.clock.link", "board.pci.max",
                "gpu.field.driver")
-SLOT_HEADERS = ("board.pci.slot", "board.slot.size", "board.slot.lanes", "board.slot.holds")
+# The name after what the slot holds: it is what one comes to look for, its
+# icon goes in the first column, and not every board gives the name.
+SLOT_HEADERS = ("board.slot.holds", "board.pci.slot", "board.slot.size", "board.slot.lanes")
 PCI_KINDS = {
     "gpu": "board.pci.kind.gpu", "nvme": "board.pci.kind.nvme", "sata": "board.pci.kind.sata",
     "ethernet": "board.pci.kind.ethernet", "wifi": "board.pci.kind.wifi",
@@ -74,13 +77,24 @@ NO_DICE = {
 }
 
 
+def _board_and_bios(board: Board) -> str:
+    """What tells one list of slots from another: the board's model and its
+    BIOS's version. Empty without a model."""
+    return " | ".join((board.vendor or "", board.name, board.bios_version or "")
+                      ) if board.name else ""
+
+
 class BoardPage(ScrollPage):
     elevation_requested = Signal()
+    # The board whose list of slots is of no use, to be kept, or an empty
+    # text when it turns out to be (`Preferences.board_without_slots`).
+    slots_read = Signal(str)
 
     def __init__(self, palette: Palette, prefs: Preferences, parent=None):
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
+        self._without_slots = prefs.board_without_slots
         m = theme.METRICS
 
         self.setWidgetResizable(True)
@@ -120,15 +134,19 @@ class BoardPage(ScrollPage):
         self.system_card = self.system.parentWidget()
         layout.addWidget(bottom)
 
-        # The board's slots, with permissions and only where the firmware's
-        # list of them can be believed (`providers/slots.py`).
+        # The board's slots, with permissions, or a sentence where the
+        # firmware's list of them can't be believed (`providers/slots.py`).
         self.slots_card = Card(_("board.card.slots"))
         self.slots_card.set_title_tooltip(_("board.card.slots.tip"))
         self.slots_summary = Label("")
         self.slots_summary.setWordWrap(True)
         self.slots_summary.setFont(ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold))
         self.slots_card.body.addWidget(self.slots_summary)
-        self.slots = Table([_(h) for h in SLOT_HEADERS], cede=(0, 3))
+        self.slots_doubt = Label("")
+        self.slots_doubt.setWordWrap(True)
+        self.slots_card.body.addWidget(self.slots_doubt)
+        self._slot_headers = SLOT_HEADERS
+        self.slots = self._slots_table()
         self.slots_card.body.addWidget(self.slots)
         self.slots_notes = Label("")
         self.slots_notes.setObjectName("Muted")
@@ -157,18 +175,6 @@ class BoardPage(ScrollPage):
         self.pci_foot.add_button(self.elevation_button)
         # A line of the header, as what permissions would bring on every page.
         self.brand_header.column.addWidget(self.pci_foot)
-        # That the firmware doesn't say each device's slot asks for nothing:
-        # a folded grey line, as what a page can't read on every other page.
-        self.pci_unread = Plegable(_("board.unread"))
-        self.pci_unread.setObjectName("UnreadLine")
-        self.unnamed_slots, self.doubtful_slots = (
-            Label(_("board.pci.slots.unknown")), Label(""))
-        for unknown in (self.unnamed_slots, self.doubtful_slots):
-            unknown.setObjectName("Muted")
-            unknown.setWordWrap(True)
-            self.pci_unread.body.addWidget(unknown)
-        self.pci_unread.hide()
-        self.brand_header.column.addWidget(self.pci_unread)
         self.pci_card.hide()
         layout.addWidget(self.pci_card)
 
@@ -312,33 +318,83 @@ class BoardPage(ScrollPage):
         self._apply_platform(snapshot)
         self._apply_notices(snapshot)
 
+    def _slots_table(self) -> Table:
+        return Table([_(h) for h in self._slot_headers], cede=(0, 1), icon_color=self._p.muted)
+
     def _apply_slots(self, snapshot: Snapshot) -> None:
+        slots, doubts = snapshot.board_slots, snapshot.board_slots_doubts
+        board = _board_and_bios(snapshot.board)
+        if board and (slots or doubts):
+            useless = board if not slots and doubts & SLOT_LIST_FAULTS else ""
+            if useless != self._without_slots:
+                self._without_slots = useless
+                self.slots_read.emit(useless)
+        known_useless = bool(board) and board == self._without_slots
+        doubt = (None if slots else render.slots_doubt(doubts)
+                 or (_("board.slots.doubt") if known_useless else None))
+        self.slots_card.setVisible(bool(slots or doubt))
+        self.slots_doubt.setText(doubt or "")
+        self.slots_doubt.setVisible(bool(doubt))
+        for piece in (self.slots_summary, self.slots, self.slots_notes):
+            piece.setVisible(bool(slots))
+        # Asked for only where it may bring something: not of a laptop or a
+        # virtual machine, nor of a board already read.
+        locked = (bool(snapshot.pci_devices and snapshot.permission_notes)
+                  and not (slots or doubts or known_useless))
+        self.pci_pie.setText(_("board.pci.slots.locked") if locked else "")
+        self.pci_pie.setToolTip(_("board.pci.slots.locked.tip"))
+        self.pci_foot.setVisible(locked)
+        state = snapshot.privileged
+        self.elevation_button.setVisible(
+            locked and state.supported and not (state.already_root or state.outdated))
+        if slots:
+            self._fill_slots(snapshot)
+
+    def _fill_slots(self, snapshot: Snapshot) -> None:
         slots = snapshot.board_slots
-        self.slots_card.setVisible(bool(slots))
-        if not slots:
-            return
-        summary = render.slots_summary(slots)
-        self.slots_summary.setText(summary or "")
-        self.slots_summary.setVisible(bool(summary))
-        tips = {}
-        for row, slot in enumerate(slots):
-            if render.slot_size(slot) == render.DASH:
-                tips[row, 1] = _("board.slot.size.unknown")
+        headers = tuple(h for h in SLOT_HEADERS
+                        if h != "board.pci.slot" or any(slot.name for slot in slots))
+        if headers != self._slot_headers:
+            self._slot_headers = headers
+            table = self._slots_table()
+            self.slots_card.body.replaceWidget(self.slots, table)
+            let_go(self.slots)
+            self.slots = table
+        self.slots_summary.setText(render.slots_summary(slots))
+        size, lanes = headers.index("board.slot.size"), headers.index("board.slot.lanes")
+        rows, tips = [], {}
+        for number, slot in enumerate(slots):
+            cells = {"board.slot.holds": render.slot_contents(slot),
+                     "board.pci.slot": slot.name or "",
+                     "board.slot.size": render.slot_size(slot),
+                     "board.slot.lanes": render.slot_lanes(slot)}
+            rows.append([cells[h] for h in headers])
+            if slot.why:
+                tips[number, 0] = render.slot_unknown_why(slot)
+            if cells["board.slot.size"] == render.DASH:
+                tips[number, size] = _("board.slot.size.unknown")
             if slot.lanes is None:
-                tips[row, 2] = _("board.slot.lanes.unknown")
-            if tip := render.slot_contents_tip(slot):
-                tips[row, 3] = tip
+                tips[number, lanes] = _("board.slot.lanes.unknown")
+        icons_by_address = self._pci_icons(snapshot)
         self.slots.set_rows(
-            [[slot.name, render.slot_size(slot), render.slot_lanes(slot),
-              render.slot_contents(slot)] for slot in slots],
-            tooltips=[_("board.pci.address").format(direccion=slot.address)
-                      if slot.address else "" for slot in slots], cell_tips=tips)
-        for row, slot in enumerate(slots):
+            rows, tooltips=[_("board.pci.address").format(direccion=slot.address)
+                            if slot.address else "" for slot in slots], cell_tips=tips,
+            kinds=[next(filter(None, map(icons_by_address.get, slot.device_addresses)), None)
+                   for slot in slots])
+        for number, slot in enumerate(slots):
             # What is free is what one comes to look for.
-            self.slots.set_cell_tone(row, 3, "yes" if slot.state == "free" else "", symbol=False)
+            self.slots.set_cell_tone(number, 0, "yes" if slot.state == "free" else "",
+                                     symbol=False)
         notes = " ".join(render.slots_notes(slots))
         self.slots_notes.setText(notes)
         self.slots_notes.setVisible(bool(notes))
+
+    @staticmethod
+    def _pci_icons(snapshot: Snapshot) -> dict[str, Optional[str]]:
+        """The icon of each device of the PCI table, by its address."""
+        interfaces = {i.pci_slot: i for i in snapshot.network if i.pci_slot}
+        return {d.slot: icons.pci_icon(d, interfaces.get(d.slot), snapshot.cpu.in_virtual_machine)
+                for d in snapshot.pci_devices}
 
     def _apply_pci(self, snapshot: Snapshot) -> None:
         dispositivos = snapshot.pci_devices
@@ -411,26 +467,12 @@ class BoardPage(ScrollPage):
                     render.pcie_link(d.link, maximum=True) if d.link and not built else "",
                     d.driver or render.DASH]
             if con_ranura:
-                fila.append(render.pci_slot_name(d.slot_name))
+                fila.append(d.slot_name or "")
             filas.append(fila)
             pistas.append(_("board.pci.address").format(direccion=d.slot))
-        interfaces = {i.pci_slot: i for i in snapshot.network if i.pci_slot}
-        self.pci.set_rows(filas, tooltips=pistas, kinds=[
-            icons.pci_icon(d, interfaces.get(d.slot), virtual) for d in dispositivos])
-        locked = not con_ranura and bool(snapshot.permission_notes)
-        pie = _("board.pci.slots.locked") if locked else ""
-        self.pci_pie.setText(pie)
-        self.pci_pie.setToolTip(_("board.pci.slots.locked.tip"))
-        self.pci_foot.setVisible(bool(pie))
-        unnamed = not locked and not con_ranura and snapshot.privileged.connected
-        doubtful = bool(snapshot.board_slots_doubts)
-        self.unnamed_slots.setVisible(unnamed)
-        self.doubtful_slots.setText(render.slots_doubt(snapshot.board_slots_doubts))
-        self.doubtful_slots.setVisible(doubtful)
-        self.pci_unread.setVisible(unnamed or doubtful)
-        state = snapshot.privileged
-        self.elevation_button.setVisible(
-            locked and state.supported and not (state.already_root or state.outdated))
+        icons_by_address = self._pci_icons(snapshot)
+        self.pci.set_rows(filas, tooltips=pistas,
+                          kinds=[icons_by_address[d.slot] for d in dispositivos])
 
     def _apply_platform(self, snapshot: Snapshot) -> None:
         plataforma = snapshot.platform

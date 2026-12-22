@@ -4875,12 +4875,6 @@ def cpu_short_name(brand: Optional[str]) -> str:
     return brand if clean == short_brand(None) else clean
 
 
-def pci_slot_name(raw: Optional[str]) -> str:
-    """A slot's name from the firmware's table, «J98 · M.2 WLAN slot» for
-    «J98;M.2 WLAN slot;»: some firmware separates its parts with semicolons."""
-    return " · ".join(part.strip() for part in (raw or "").split(";") if part.strip())
-
-
 def slot_size(slot) -> str:
     """What fits in a board's slot: «x16», «M.2», «U.2»."""
     if slot.form == "pcie":
@@ -4898,64 +4892,74 @@ def slot_lanes(slot) -> str:
 
 
 def slot_contents(slot) -> str:
-    """What a slot carries, or that it is free."""
+    """What a slot carries, that it is free and who says so, or that it isn't
+    known."""
     if slot.state == "used":
         return " · ".join(slot.devices) or _("board.slot.used")
-    if slot.state == "free" and not slot.confirmed:
-        return _("board.slot.free.firmware")
-    return _({"free": "board.slot.free", "maybe_sata": "board.slot.maybesata",
-              "maybe_wifi": "board.slot.maybewifi"}.get(
-        slot.state, "board.slot.unavailable"))
+    if slot.state == "unknown":
+        return _("board.slot.unknown")
+    return _("board.slot.free" if slot.confirmed else "board.slot.free.bios")
 
 
-def slot_contents_tip(slot) -> Optional[str]:
-    return {"maybe_sata": _("board.slot.maybesata.tip"),
-            "maybe_wifi": _("board.slot.maybewifi.tip"),
-            "unavailable": _("board.slot.unavailable.tip")}.get(slot.state)
+def slot_unknown_why(slot) -> Optional[str]:
+    return {"sata": _("board.slot.why.sata"), "wifi": _("board.slot.why.wifi"),
+            "unlisted": _("board.slot.why.unlisted"),
+            "unavailable": _("board.slot.why.unavailable")}.get(slot.why)
 
 
-def _slot_in_a_sentence(slot) -> str:
-    """«x16 (a x4)», «x1», «M.2 (a x4)», «de 4 carriles»."""
-    size = slot_size(slot)
+def _slots_in_a_sentence(slot, n: int) -> str:
+    """«una de tamaño x16 que funciona a x4», «dos x1», «una M.2», «una de 4
+    carriles»: `n` alike."""
+    size, lanes = slot_size(slot), slot.lanes
     if size == DASH:
-        if not slot.lanes:
-            return _("board.slots.unsized")
-        return _("board.slots.oflane" if slot.lanes == 1 else "board.slots.oflanes").format(
-            lanes=slot.lanes)
-    # One for Wi-Fi has the one lane they all have.
-    if not slot.lanes or slot.lanes == slot.size or slot.form == "m2_wifi":
-        return size
-    return _("board.slots.at").format(size=size, lanes=slot.lanes)
+        text = (_("board.slots.unsized") if not lanes
+                else _("board.slots.oflane") if lanes == 1
+                else _("board.slots.oflanes").format(lanes=lanes))
+    elif slot.form == "pcie" and lanes and lanes != slot.size:
+        text = _("board.slots.at.one" if n == 1 else "board.slots.at.many").format(
+            size=size, lanes=lanes)
+    elif slot.form == "m2" and lanes and lanes < 4:
+        text = _("board.slots.m2at.one" if n == 1 else "board.slots.m2at.many").format(lanes=lanes)
+    else:
+        # An M.2 has four lanes, and the one for Wi-Fi, one.
+        text = size
+    # In words up to nine: «4 x1» reads as a measure.
+    return _("board.slots.piece").format(
+        n=_(f"board.slots.count.{n}") if n < 10 else n, slot=text)
 
 
 def slots_summary(slots) -> Optional[str]:
-    """«Según el firmware, quedan 2 ranuras libres: una x16 (a x4) y una x1.»,
-    or without the firmware where the bus says it too; that every one is
-    taken when it is so, and None when some can't be told."""
+    """«Te quedan 2 libres: una de tamaño x16 que funciona a x4 y una x1.»,
+    and of how many more it isn't known; or that none is left."""
+    if not slots:
+        return None
     free = [s for s in slots if s.state == "free"]
+    unknown = sum(s.state == "unknown" for s in slots)
     if not free:
-        if not slots or any(s.state != "used" for s in slots):
-            return None
+        if unknown:
+            return _("board.slots.noneknown")
         return (_("board.slots.full.one") if len(slots) == 1
                 else _("board.slots.full.many").format(n=len(slots)))
-    alike: dict[str, int] = {}
+    alike: dict[tuple, list] = {}
     for slot in free:
-        text = _slot_in_a_sentence(slot)
-        alike[text] = alike.get(text, 0) + 1
-    pieces = [_("board.slots.piece").format(
-        # In words up to nine: «4 x1» reads as a measure.
-        n=_(f"board.slots.count.{n}") if n < 10 else n, slot=text)
-        for text, n in alike.items()]
-    if all(s.confirmed for s in free):
-        text = _("board.slots.free.one" if len(free) == 1 else "board.slots.free.many")
-    else:
-        text = _("board.slots.firmware.one" if len(free) == 1 else "board.slots.firmware.many")
-    return text.format(n=len(free), slots=enumeration(pieces))
+        alike.setdefault((slot.form, slot.size, slot.lanes), []).append(slot)
+    text = _("board.slots.free.one" if len(free) == 1 else "board.slots.free.many").format(
+        n=len(free), slots=enumeration([_slots_in_a_sentence(same[0], len(same))
+                                        for same in alike.values()]))
+    if unknown:
+        text += " " + _("board.slots.more.one" if unknown == 1 else "board.slots.more.many").format(
+            n=unknown)
+    return text
 
 
-def slots_doubt(doubts) -> str:
-    """Why no slot is shown: a table that contradicts what is plugged in, or
-    one nothing plugged in can confirm."""
+def slots_doubt(doubts) -> Optional[str]:
+    """Why no slot is shown: the board doesn't list them, or its list
+    contradicts what is plugged in, or nothing plugged in can confirm it.
+    None where they aren't looked for."""
+    if not doubts or "not_looked_for" in doubts:
+        return None
+    if "no_list" in doubts:
+        return _("board.slots.nolist")
     return _("board.slots.unchecked" if doubts == {"nothing_checks"} else "board.slots.doubt")
 
 

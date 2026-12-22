@@ -1186,7 +1186,7 @@ class SettingsPage(ScrollPage):
         defaults = Preferences()
         # Kept: the window's size, which nobody sets here and reset shouldn't
         # move, and what records what already happened (the welcome seen, the
-        # version last run, the report asked for), which isn't a setting:
+        # version last run, the report asked for, the slots read), no setting:
         # reset, the welcome, «What's new» and the report came back.
         kept = self._prefs
         self._prefs = replace(defaults,
@@ -1194,7 +1194,8 @@ class SettingsPage(ScrollPage):
                               window_height=kept.window_height,
                               welcome_shown=kept.welcome_shown,
                               last_run_version=kept.last_run_version,
-                              report_pending=kept.report_pending)
+                              report_pending=kept.report_pending,
+                              board_without_slots=kept.board_without_slots)
         # Every control in step, the history's lists and the interval's box
         # with them: left as they were, the next change here saved the old
         # values again.

@@ -12,7 +12,7 @@ import unittest
 
 from silux import render
 from silux.i18n import _
-from silux.model import PciDevice, PcieLink, Platform
+from silux.model import BoardSlot, PciDevice, PcieLink, Platform
 from silux.privileged import smbios
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot
@@ -190,15 +190,14 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertNotIn(_("board.pci.slot"), pagina.pci._headers)
             self.assertTrue(pagina.pci_pie.isVisible())
             self.assertEqual(pagina.pci_pie.text(), _("board.pci.slots.locked"))
-            # A promise only if the firmware keeps it: an MSI H510M has
-            # seven slot entries and none matches a device (December 2026).
-            self.assertIn("si el firmware lo dice", pagina.pci_pie.text())
-            # What such a name looks like, on hover.
-            self.assertIn("PCIEX16", pagina.pci_pie.toolTip())
+            # No promise: many boards' lists turn out to be of no use.
+            self.assertIn("No todas las placas lo dicen bien", pagina.pci_pie.text())
             # Llegan los permisos con la página abierta: sale la columna.
-            con = dataclasses.replace(self.foto, pci_devices=tuple(
-                dataclasses.replace(d, slot_name="PCIEX16") if d.kind == "gpu" else d
-                for d in DISPOSITIVOS))
+            con = dataclasses.replace(
+                self.foto, board_slots=(BoardSlot("PCIEX16", "pcie", 16, 16, state="used"),),
+                pci_devices=tuple(
+                    dataclasses.replace(d, slot_name="PCIEX16") if d.kind == "gpu" else d
+                    for d in DISPOSITIVOS))
             ventana._on_sample(con)
             for _vez in range(4):
                 self.app.processEvents()
@@ -208,31 +207,19 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertFalse(pagina.pci_pie.isVisible())
             self.assertTrue(pagina.pci.isVisible())
 
-    def test_a_firmware_that_names_no_slot_goes_to_the_grey_line(self):
-        # With permissions, as an MSI H510M whose table matches no device:
-        # nothing to ask, so not the notice but a folded grey line.
-        from silux.ui.widgets import Plegable
-
+    def test_a_firmware_whose_slots_match_nothing_is_told_so(self):
+        # With permissions, and a table that matches no device: nothing to
+        # ask, and a sentence instead of the slots.
         permitted = dataclasses.replace(
             self.foto, notes=tuple(n for n in self.foto.notes if n not in self.foto.permission_notes),
-            privileged=dataclasses.replace(self.foto.privileged, connected=True))
+            privileged=dataclasses.replace(self.foto.privileged, connected=True),
+            board_slots_doubts=frozenset(("used_but_empty", "nothing_checks")))
         self.assertFalse(permitted.permission_notes)
         with pantalla.Ventana(permitted) as window:
             page = self._pagina(window)
             self.assertFalse(page.pci_foot.isVisible())
-            self.assertTrue(page.pci_unread.isVisible())
-            self.assertIsInstance(page.pci_unread, Plegable)
-            self.assertEqual(page.pci_unread.objectName(), "UnreadLine")
-
-    def test_a_slot_name_with_the_firmwares_separators(self):
-        """A laptop's table names its Wi-Fi slot «J98;M.2 WLAN slot;»: the
-        board's reference and the slot, joined as the firmware keeps them."""
-        con = dataclasses.replace(self.foto, pci_devices=tuple(
-            dataclasses.replace(d, slot_name="J98;M.2 WLAN slot;") if d.kind == "gpu" else d
-            for d in DISPOSITIVOS))
-        with pantalla.Ventana(con) as ventana:
-            pagina = self._pagina(ventana)
-            self.assertEqual(self._filas(pagina)[0][-1], "J98 · M.2 WLAN slot")
+            self.assertTrue(page.slots_card.isVisible())
+            self.assertEqual(page.slots_doubt.text(), _("board.slots.doubt"))
 
     def test_la_plataforma(self):
         with pantalla.Ventana(self.foto) as ventana:

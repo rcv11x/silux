@@ -388,7 +388,7 @@ class Collector:
         draft.disks = list(static.disks)
         draft.platform = static.platform
         draft.pci_slot_names = dict(static.pci_slot_names)
-        draft.board_slot_table = list(static.board_slot_table)
+        draft.board_slot_table = static.board_slot_table
         draft.privileged = static.privileged
         draft.sensors = list(static.sensors)
         draft.driver_hints = list(static.driver_hints)

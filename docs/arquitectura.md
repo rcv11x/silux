@@ -262,7 +262,9 @@ Algunos proveedores, por lo que no es obvio de su nombre:
 - `slots.py` da las ranuras PCIe y M.2 de la placa y cuáles están libres, de la
   tabla del firmware (SMBIOS tipo 9, con permisos). En la mayoría de las placas
   esa tabla miente, así que se compara entera con el bus PCI y, con una sola
-  cosa que no cuadre, no se enseña ninguna; por qué, en `REASONS`.
+  cosa que no cuadre, no se enseña ninguna; por qué, en `REASONS`. Si lo único
+  que falla es una tarjeta o un disco que no está en ninguna, se enseña lo
+  ocupado y de las demás se dice que no se sabe.
 - `devices.py` lista USB, sonido, cámaras y Bluetooth. No abre nunca un
   número de serie ni una dirección.
 - `hdaudio.py` nombra los códecs de sonido por sysfs (`vendor_name` y

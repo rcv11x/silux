@@ -10,8 +10,9 @@ design's, with slots that aren't there, or the same address in every one.
 
 So the table is only believed where the PCI bus agrees with all of it, and a
 single thing that doesn't agree drops it whole (`judge`): a firmware that gets
-one slot wrong is no source for the ones nothing can check. What was found on
-other machines is in `REASONS`.
+one slot wrong is no source for the ones nothing can check. Only a card or a
+drive the table has nowhere leaves what the bus does confirm, and then no slot
+is said to be free. What was found on other machines is in `REASONS`.
 """
 
 from __future__ import annotations
@@ -41,11 +42,14 @@ from .dmi import PORTABLE_CHASSIS
 from .drm import _SPEED, PCIE_WIDTHS, VENDORS
 
 DEVICES = "/sys/bus/pci/devices"
+DMI_ENTRIES = "/sys/firmware/dmi/entries"
 INTEL = 0x8086
 AMD = 0x1022                                 # the processor's and the chipset's; a Radeon is 0x1002
 
 # Why a table isn't believed.
 REASONS = (
+    "not_looked_for",      # a laptop or a virtual machine
+    "no_list",             # the firmware lists no PCIe or M.2 slot
     "reference_names",     # «J99»: a connector of the reference design, not the board's name
     "used_but_empty",      # in use, where there is nothing
     "free_but_taken",      # free, with a device in it
@@ -63,6 +67,9 @@ REASONS = (
     "nvme_nowhere",        # an NVMe drive in none, with a place for it said to be free
     "nothing_checks",      # not one slot in use that the bus confirms
 )
+# Those that say nothing against the slots in use, only that one of the others
+# isn't free.
+ONLY_NOT_FREE = frozenset(("card_nowhere", "nvme_nowhere"))
 
 # What boards carry soldered on a lane of their own: network, USB, SATA, IDE,
 # FireWire and card readers, some of these with no class (ff00). USB and
@@ -73,6 +80,11 @@ _WIDE_BOARD_CHIPS = ("0c03", "0880")
 _SERVER_DISPLAYS = (0x1A03, 0x102B)
 # A connector of a schematic, not a name printed on a board anyone can buy.
 _REFERENCE = re.compile(r"\s*J\d")
+# What the names printed on boards have in common, and a schematic's anywhere
+# in the name: «J99», «JMD9:M.9».
+_ON_THE_BOARD = re.compile(r"pci|pex|m\.?2(?!\d)|ngff|nvme|u\.?2(?!\d)|ocp|mezz|riser|slot"
+                           r"|wi-?fi|wlan", re.I)
+_ON_THE_SCHEMATIC = re.compile(r"(?<![a-z0-9])I?J[a-z]{0,3}\d", re.I)
 # The sizes a slot's name says: «SLOT_X16_2», «16X», «X4 (IN X8)».
 _WIDTH_IN_NAME = re.compile(r"[xX](\d{1,2})(?!\d)|(?<![\d.])(\d{1,2})[xX](?!\d)")
 _M2_IN_NAME = re.compile(r"m\.?2(?!\d)", re.I)
@@ -85,6 +97,17 @@ _WIFI_SLOT = re.compile(r"wlan|wi-?fi|wireless|(?<![a-z])bt(?![a-z])", re.I)
 def _device(address: str) -> str:
     """A PCI address without its function: «0000:0c:00»."""
     return address.rpartition(".")[0]
+
+
+def printed_name(raw: Optional[str]) -> Optional[str]:
+    """A slot's name if it is of those printed on the board or in its manual
+    («PCIEX16_1», «M2_1», «SLOT 3»), or None: a schematic's («J99») or a lone
+    «X9» tells no one where to look. Some firmware ends its parts with
+    semicolons."""
+    name = " · ".join(part.strip() for part in (raw or "").split(";") if part.strip())
+    if not _ON_THE_BOARD.search(name) or _ON_THE_SCHEMATIC.search(name):
+        return None
+    return name
 
 
 @dataclasses.dataclass(frozen=True)
@@ -401,7 +424,8 @@ def _lanes(raw: dict, port: Optional[PciNode]) -> Optional[int]:
 def board_slots(table: list[dict], tree: PciTree, names: dict[str, str],
                 sata_ssd: bool = False, wifi_board: bool = False,
                 ) -> tuple[tuple[BoardSlot, ...], frozenset[str]]:
-    """The slots to show, and why there are none if the table isn't believed.
+    """The slots to show, the free ones first and the taken last, and why
+    there are none, or none free, if the table isn't believed.
 
     `names` is what to call each device that isn't a bridge, by address;
     `sata_ssd`, whether there is a SATA SSD, which may be in an M.2 slot the
@@ -409,7 +433,7 @@ def board_slots(table: list[dict], tree: PciTree, names: dict[str, str],
     board comes with Wi-Fi.
     """
     places, reasons = judge(table, tree)
-    if reasons:
+    if reasons - ONLY_NOT_FREE:
         return (), frozenset(reasons)
     # Boards with Wi-Fi often leave its M.2 out of the table, so one in no
     # slot doesn't drop it; but it may be in an M.2 said to be free, Intel's
@@ -424,40 +448,50 @@ def board_slots(table: list[dict], tree: PciTree, names: dict[str, str],
     for place in places:
         raw = place.raw
         port = tree.nodes.get(place.port) if place.port else None
-        state = raw["usage"]
-        if state == "free" and sata_ssd and _is_drive_slot(raw):
-            state = "maybe_sata"
-        elif state == "free" and (wifi and _form(raw) in ("m2", "m2_wifi", "Mini PCIe")
-                                  or in_any_slot and port is None):
-            state = "maybe_wifi"
+        why = None
+        if raw["usage"] == "unavailable":
+            why = "unavailable"
+        elif raw["usage"] == "free":
+            if reasons:
+                why = "unlisted"
+            elif sata_ssd and _is_drive_slot(raw):
+                why = "sata"
+            elif (wifi and _form(raw) in ("m2", "m2_wifi", "Mini PCIe")
+                  or in_any_slot and port is None):
+                why = "wifi"
+        state = "unknown" if why else raw["usage"]
         measured = PcieLink(max_speed_gts=port.max_gts).max_generation if port else None
+        devices = _devices(place, tree, names)
         slots.append(BoardSlot(
-            name=raw["name"], form=_form(raw),
+            name=printed_name(raw["name"]), form=_form(raw),
             size=_size(raw), lanes=_lanes(raw, port), generation=measured or raw["generation"],
-            state=state, confirmed=state in ("used", "free") and port is not None,
+            state=state, why=why, confirmed=why is None and port is not None,
             address=raw["address"] if raw["address"] in tree.nodes else None,
-            devices=_devices(place, tree, names)))
-    return tuple(slots), frozenset()
+            devices=tuple(devices.values()), device_addresses=tuple(devices)))
+    slots.sort(key=lambda slot: ("free", "unknown", "used").index(slot.state))
+    return tuple(slots), frozenset(reasons)
 
 
-def _devices(place: _Place, tree: PciTree, names: dict[str, str]) -> tuple[str, ...]:
-    """What the slot carries, once per device: a graphics card isn't also its
-    sound and its USB-C controller."""
+def _devices(place: _Place, tree: PciTree, names: dict[str, str]) -> dict[str, str]:
+    """What the slot carries, address and name, once per device: a graphics
+    card isn't also its sound and its USB-C controller."""
     devices = [a for a in place.holds if not tree.nodes[a].is_bridge]
     # An Arc's sound is a device of its own, behind the card's switch.
     graphics = any(tree.nodes[a].pci_class.startswith("03") for a in devices)
-    by_device: dict[str, str] = {}
+    found: dict[str, str] = {}
     for address in devices:
-        if address in names and not (graphics and tree.nodes[address].pci_class == "0403"):
-            by_device.setdefault(_device(address), names[address])
-    return tuple(by_device.values())
+        if (address in names and not (graphics and tree.nodes[address].pci_class == "0403")
+                and _device(address) not in map(_device, found)):
+            found[address] = names[address]
+    return found
 
 
 class BoardSlots(Provider):
     """The slots, once the firmware's table is read (`PrivilegedMemory`).
 
-    Without permissions it reads nothing. The slots don't change while Silux
-    runs, so they are worked out again only when what they depend on does.
+    Without permissions it only finds out where they would bring nothing. The
+    slots don't change while Silux runs, so they are worked out again only
+    when what they depend on does.
     """
 
     name = "slots"
@@ -466,14 +500,28 @@ class BoardSlots(Provider):
     def __init__(self) -> None:
         self._known_for: Optional[tuple] = None
         self._answer: tuple = ((), frozenset())
+        self._listed: Optional[bool] = None
 
     def collect(self, draft: Draft) -> None:
+        draft.board_slots, draft.board_slots_doubts = self._slots(draft)
+        if not draft.board_slots:
+            # Nor are its names to be believed, in the list of devices.
+            draft.pci_devices = [d if d.slot_name is None else dataclasses.replace(d, slot_name=None)
+                                 for d in draft.pci_devices]
+
+    def _slots(self, draft: Draft) -> tuple[tuple[BoardSlot, ...], frozenset[str]]:
         # Laptops' tables list the chipset's ports, not slots anyone can
         # reach; a virtual machine's are its hypervisor's.
         # Some laptops give another chassis; none runs without its battery.
-        if (not draft.board_slot_table or draft.board.chassis in PORTABLE_CHASSIS
-                or draft.batteries or is_virtual_machine(draft)):
-            return
+        if (draft.board.chassis in PORTABLE_CHASSIS or draft.batteries
+                or is_virtual_machine(draft)):
+            return (), frozenset(("not_looked_for",))
+        if draft.board_slot_table is None:
+            if self._listed is None:
+                self._listed = _lists_slots()
+            return (), frozenset() if self._listed else frozenset(("no_list",))
+        if not draft.board_slot_table:
+            return (), frozenset(("no_list",))
         sata_ssd = any(d.transport == "sata" and d.rotational is False and not d.removable
                        for d in draft.disks)
         # As the page's table of PCI devices names them.
@@ -491,7 +539,18 @@ class BoardSlots(Provider):
                                        _names(nodes, own), sata_ssd,
                                        has_wifi_in_its_name(draft.board.name))
             self._known_for = depends_on
-        draft.board_slots, draft.board_slots_doubts = self._answer
+        return self._answer
+
+
+def _lists_slots() -> bool:
+    """Whether the firmware's table has any slot, or may have. Without
+    permissions the kernel shows what each structure is, by its folder's name
+    («9-0»), but not what it says; and only with its dmi-sysfs module."""
+    try:
+        structures = os.listdir(sysroot.path(DMI_ENTRIES))
+    except OSError:
+        return True
+    return not structures or any(name.startswith("9-") for name in structures)
 
 
 def _read_bus(built_in: frozenset[str]) -> dict[str, PciNode]:

@@ -481,18 +481,20 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         lines.append("")
 
     slots = snapshot.board_slots
-    if slots or snapshot.board_slots_doubts:
+    doubt = None if slots else render.slots_doubt(snapshot.board_slots_doubts)
+    if slots or doubt:
         _heading(lines, style, _("board.card.slots"))
         if summary := render.slots_summary(slots):
             _wrapped_row(lines, style, "", summary)
-        # What isn't known of a slot isn't a dash here, where nothing can
-        # explain it.
-        _rows(lines, style, ((slot.name, " · ".join(
-            text for text in (render.slot_size(slot), render.slot_lanes(slot),
-                              render.slot_contents(slot)) if text != render.DASH))
+        # A size or lanes that aren't known are no dash here, where nothing
+        # can explain it.
+        _rows(lines, style, ((slot.name or _("board.pci.slot"), " · ".join(
+            text for text in (render.slot_contents(slot), render.slot_size(slot),
+                              render.slot_lanes(slot)) if text != render.DASH))
             for slot in slots))
-        for note in (render.slots_notes(slots) if slots
-                     else [render.slots_doubt(snapshot.board_slots_doubts)]):
+        # The window gives each one's reason in its tooltip.
+        reasons = dict.fromkeys(filter(None, map(render.slot_unknown_why, slots)))
+        for note in ([doubt] if doubt else [*reasons, *render.slots_notes(slots)]):
             _wrapped_row(lines, style, "", note)
         lines.append("")
 

@@ -615,6 +615,7 @@ class MainWindow(QMainWindow):
         self.caches_page = CachesPage(self._palette, self.prefs)
         self.board_page = BoardPage(self._palette, self.prefs)
         self.board_page.elevation_requested.connect(self._on_elevation_requested)
+        self.board_page.slots_read.connect(self._on_slots_read)
         self.memory_page = MemoryPage(self._palette, self.prefs)
         self.memory_page.elevation_requested.connect(self._on_elevation_requested)
         self.graphics_page = GraphicsPage(self._palette, self.prefs, self._charts)
@@ -2635,6 +2636,11 @@ class MainWindow(QMainWindow):
 
         if key != self.prefs.storage_disk:
             self._keep_prefs(replace(self.prefs, storage_disk=key), save=False)
+
+    def _on_slots_read(self, useless: str) -> None:
+        from dataclasses import replace
+
+        self._keep_prefs(replace(self.prefs, board_without_slots=useless), save=False)
 
     def _on_columns_resized(self, widths: tuple) -> None:
         from dataclasses import replace

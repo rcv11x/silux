@@ -24,6 +24,7 @@ from ..uevents import DeviceChanges, Discovery
 from . import hdaudio
 from .base import Draft, Provider, is_suspended, read_hex, read_text
 from .drm import VENDORS, _link, _pcie_chain
+from .slots import printed_name
 
 DEVICES = "/sys/bus/pci/devices"
 
@@ -205,12 +206,14 @@ class PciDevices(Provider):
     @staticmethod
     def _slot_name(node: pathlib.Path, names: dict) -> Optional[str]:
         """The slot's name, if the firmware's table points to this device or
-        to a bridge above it (a graphics card brings its own)."""
+        to a bridge above it (a graphics card brings its own), and the name
+        is one printed on the board. `BoardSlots` takes it away where the
+        table can't be believed."""
         if not names:
             return None
         for hop in _pcie_chain(node):
             if (name := names.get(hop.name)):
-                return name
+                return printed_name(name)
         return None
 
 

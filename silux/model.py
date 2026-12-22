@@ -573,7 +573,8 @@ class PciDevice:
     # None for what doesn't sit in a slot (USB, SATA, the board's sound).
     link: Optional["PcieLink"] = None
     # What the slot is called on the board, per the firmware's table. Only
-    # with permissions, and only if its address matches this device.
+    # with permissions, if its address matches this device, the name is one
+    # printed on a board and the table can be believed (`providers/slots.py`).
     slot_name: Optional[str] = None
     # What the device itself says: with them, what `pci.ids` doesn't have
     # yet gets a name («Intel, audio HD (8086:f0c8)»).
@@ -603,7 +604,9 @@ class BoardSlot:
     """A PCIe or M.2 slot of the board, from the firmware's table and only
     where the PCI bus agrees with it (`providers/slots.py`)."""
 
-    name: str                                # as the firmware writes it: "PCIEX16"
+    # The one printed on the board, "PCIEX16", or None when the firmware only
+    # gives one of its own.
+    name: Optional[str]
     # "pcie", "m2", "m2_wifi" (keys A and E), or the connector's own name,
     # the same in every language: "U.2", "OCP".
     form: str
@@ -612,17 +615,27 @@ class BoardSlot:
     size: Optional[int] = None
     lanes: Optional[int] = None              # the ones that reach it
     generation: Optional[int] = None
-    # "used", "free", "unavailable" (it hangs from a processor that isn't
-    # fitted), "maybe_sata" (an M.2 with nothing on PCIe that may hold a SATA
-    # drive, which the firmware doesn't see) or "maybe_wifi" (one that may
-    # hold the machine's Wi-Fi, which is in none of the slots).
-    state: str = "free"
+    state: str = "free"                      # "used", "free" or "unknown"
+    # Why it is unknown, where the firmware calls it free: "sata" (an M.2 may
+    # hold a SATA drive, which the firmware doesn't see), "wifi" (the
+    # machine's Wi-Fi is in none of the slots), "unlisted" (something else
+    # is in none). Or "unavailable": it can't be used now, for instance
+    # because it hangs from a processor that isn't fitted.
+    why: Optional[str] = None
     # Whether the PCI bus says it too: something behind a slot in use, the
     # port of a free one with nothing. Most desktops hide an empty slot's
     # port, and then «free» is only the firmware's word.
     confirmed: bool = False
     address: Optional[str] = None            # the port's or the card's, if it exists
     devices: tuple[str, ...] = ()            # what it carries, by name
+    device_addresses: tuple[str, ...] = ()   # and each one's PCI address
+
+
+# Of the reasons not to believe the firmware's list of slots
+# (`providers.slots.REASONS`), those that don't depend on what is plugged in:
+# the same BIOS gives the same list the next time.
+SLOT_LIST_FAULTS = frozenset(("no_list", "reference_names", "used_but_empty", "on_the_processor",
+                              "is_the_chipset", "no_usage"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -2898,9 +2911,8 @@ class Snapshot:
     disks: tuple[Disk, ...] = ()
     batteries: tuple[Battery, ...] = ()
     pci_devices: tuple[PciDevice, ...] = ()
-    # The board's slots, with permissions. Empty with `board_slots_doubts`
-    # when the firmware has a table and it can't be believed: why, by
-    # `providers.slots.REASONS`.
+    # The board's slots, with permissions. `board_slots_doubts`: why there are
+    # none, or why none is said to be free (`providers.slots.REASONS`).
     board_slots: tuple[BoardSlot, ...] = ()
     board_slots_doubts: frozenset[str] = frozenset()
     platform: Platform = field(default_factory=Platform)

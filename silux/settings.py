@@ -97,6 +97,9 @@ class Preferences:
     # for after an update (empty once sent or dismissed).
     last_run_version: str = ""
     report_pending: str = ""
+    # The board, with its BIOS's version, whose list of slots was read and is
+    # of no use (`BoardPage`): permissions aren't asked for it again.
+    board_without_slots: str = ""
     # Whether the charts' history is kept on disk at all (decided by the
     # author on 16 December: on by default). Off, the charts aren't saved
     # and show only the points they hold in memory, as before it.
@@ -146,6 +149,7 @@ class Preferences:
             sensor_curves=_yes_or_no(self.sensor_curves, True),
             last_run_version=str(self.last_run_version or "")[:40],
             report_pending=str(self.report_pending or "")[:40],
+            board_without_slots=str(self.board_without_slots or "")[:300],
             history_on=_yes_or_no(self.history_on, True),
             history_seconds_hours=_one_of(self.history_seconds_hours, HISTORY_SECONDS_HOURS, 6),
             history_minutes_days=_one_of(self.history_minutes_days, HISTORY_MINUTES_DAYS, 7),
