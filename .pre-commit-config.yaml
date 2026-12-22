@@ -6,6 +6,7 @@
 # The dumps are machines as they were, not files to tidy: no hook reads
 # tests/fixtures/. The privacy check reads them all the same, whole.
 exclude: ^tests/fixtures/
+default_install_hook_types: [pre-commit, pre-push]
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
@@ -31,3 +32,13 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        stages: [pre-commit]
+      # A commit's message exists only once it is made: looked at before it
+      # is pushed.
+      - id: comprobar-mensajes
+        name: nor in the messages of the new commits
+        entry: python3 tools/comprobar_privacidad.py --messages
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

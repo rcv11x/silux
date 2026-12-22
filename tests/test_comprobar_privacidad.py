@@ -247,6 +247,115 @@ class TestLosVolcados(unittest.TestCase):
         self.assertEqual(self._en("hostname", b"equipo\n", "proc/sys/kernel"), [])
 
 
+class TestOneUnitsNumbersOutsideTheDumps(unittest.TestCase):
+    """In a test, the code or the docs, a number that is one machine's."""
+
+    SERIAL = "".join(("71", "93", "0", "46", "85", "2", "617"))
+    UUID = "-".join(("7d41c9e2", "5b3f", "4a86", "9c07", "e18f52ab6d34"))
+
+    def _found(self, text: str, relative: str = "tests/test_x.py") -> list[str]:
+        return [what for _line, what in _comprobador()._unit_numbers(text, relative)]
+
+    def test_wherever_it_is_written(self):
+        for relative in ("tests/test_x.py", "docs/x.md", "silux/x.py", "tools/x.py",
+                         "CHANGELOG.md", "server/README.md", "native/x/src/lib.rs"):
+            for text in (f'LENOVO = "SDK0J40697 WIN {self.SERIAL}"',
+                         f"wrote «{self.SERIAL}»", f'serial="{self.SERIAL}"',
+                         'serial_number: "Q7' + 'X2K9R4T1"', "S/N: Q7" + "X2K9R4T1",
+                         "número de serie: Q7" + "X2K9R4T1", self.UUID, self.UUID.upper()):
+                with self.subTest(relative=relative, text=text):
+                    self.assertTrue(self._found(text, relative))
+
+    def test_every_way_of_labelling_it(self):
+        """As udev, the DMI, a tool's output, a table and people write it."""
+        value = "Q7" + "X2K9R4T1"
+        for text in (f"ID_SERIAL={value}", f"ID_SERIAL_SHORT={value}", f"board_serial = '{value}'",
+                     f'"product_serial": "{value}"', f"chassis_serial={value}",
+                     f"chassis_asset_tag = {value}", f"Asset Tag: {value}",
+                     f"Serial No.: {value}", f"Serial #: {value}", f"Serial-Number: {value}",
+                     f"SN: {value}", f"S/N {value}", f"nº de serie: {value}",
+                     f"núm. de serie: {value}", f"| Serial Number | {value} |",
+                     f"**Serial number:** {value}", "wwn-0x5" + "002538e4a1b7c93",
+                     "naa.5" + "002538e4a1b7c93", f"it wrote {self.SERIAL}."):
+            with self.subTest(text=text):
+                self.assertTrue(self._found(text))
+
+    def test_code_that_handles_one(self):
+        for text in ('serial = path0.read_text()', "serial=self.disk0.serial()",
+                     "serial: Optional[str]", "serial_number = None", "ID_SERIAL=",
+                     "sn = 0", "| Serial Number | — |"):
+            with self.subTest(text=text):
+                self.assertEqual(self._found(text), [])
+
+    def test_a_commit_s_message(self):
+        """It is as public as a file, and can't be taken back from master."""
+        check = _comprobador()
+        messages = [("abc1234", f"fix(x): a serial in it\n\nIt wrote «{self.SERIAL}».\n"),
+                    ("def5678", "fix(x): nothing in it\n"),
+                    ("0123abc", "fix(x): the name\n\nSeen on portatil-de-ana.")]
+        found = check.check_messages(messages, {"portatil-de-ana": "el nombre del equipo"})
+        self.assertEqual(found, [
+            "commit abc1234, línea 3 del mensaje: un número largo que puede ser de serie",
+            "commit 0123abc, línea 3 del mensaje: el nombre del equipo"])
+        self.assertNotIn(self.SERIAL, " ".join(found))
+
+    def test_the_messages_not_in_master_yet(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                subprocess.run(["git", "-C", folder, "-c", "user.name=x", "-c",
+                                "user.email=x@example.org", *args], check=True,
+                               capture_output=True)
+
+            def said():
+                return [message for _hash, message in
+                        _comprobador().new_messages(pathlib.Path(folder))]
+            git("init", "-q", "-b", "master")
+            git("commit", "-q", "--allow-empty", "-m", "one")
+            git("commit", "-q", "--allow-empty", "-m", "two")
+            # A clone without the published branch, as the CI's: the last one.
+            self.assertEqual(said(), ["two"])
+            git("update-ref", "refs/remotes/origin/master", "HEAD")
+            self.assertEqual(said(), [])
+            git("checkout", "-q", "-b", "branch")
+            git("commit", "-q", "--allow-empty", "-m", "three\n\nwith a body")
+            git("commit", "-q", "--allow-empty", "-m", "four")
+            self.assertEqual(said(), ["four", "three\n\nwith a body"])
+            # Pushed to its own branch, it can still be written again.
+            git("update-ref", "refs/remotes/origin/branch", "HEAD")
+            self.assertEqual(len(said()), 2)
+
+    def test_what_is_no_unit_s_number(self):
+        for text in ('serial="0000000000000"', "WIN 1234567890123", "WIN 1111111111111",
+                     "serial=None", 'serial = read_text(f"{node}/serial")',
+                     "the serial number, which", "serial: «a word»",
+                     "00000000-0000-0000-0000-000000000000",
+                     "8be4df61-93ca-11d2-aa0d-00e098032b8c", "1000204886016 bytes",
+                     "#202603131642 SMP", "3.141592653589793", "20260313164", "0x1234567890abcdef"):
+            with self.subTest(text=text):
+                self.assertEqual(self._found(text), [])
+        # A table of figures: its long numbers are sizes and rates.
+        self.assertEqual(self._found(f'"bytes": {self.SERIAL}', "tests/fixtures/x.json"), [])
+
+    def test_never_says_the_number(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "x.py"
+            path.write_text(f'serial = "{self.SERIAL}"  # {self.UUID}\n')
+            found = _comprobador().revisar([path], {}, where=lambda _path: "tests/x.py")
+        self.assertTrue(found)
+        for line in found:
+            self.assertNotIn(self.SERIAL, line)
+            self.assertNotIn(self.UUID, line)
+
+    def test_a_dump_keeps_its_own_rules(self):
+        """Its serial files are looked at one by one; its other long numbers
+        are counters."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "energy_uj"
+            path.write_text(self.SERIAL + "\n")
+            where = "tests/fixtures/equipos/x/sys/energy_uj"
+            self.assertEqual(_comprobador().revisar([path], {}, where=lambda _path: where), [])
+
+
 class TestTheHistoryEmails(unittest.TestCase):
     """The monthly CPU table job commits as GitHub's own bot: that address
     is no one's. A person's noreply address still is."""

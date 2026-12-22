@@ -1,5 +1,5 @@
 """A DMI version can carry the unit's serial number: a ThinkCentre M80q
-wrote «SDK0J40697 WIN 3305430552561» as its board's version, where other
+wrote «SDK0J40697 WIN 1234567890123» as its board's version, where other
 Lenovo boards write «SDK0J40697 WIN». The anonymous report and the dump
 cover the number and keep the rest."""
 
@@ -10,8 +10,8 @@ import unittest
 from silux import privacidad, volcado
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
-# As the tester's machine wrote it.
-LENOVO = "SDK0J40697 WIN 3305430552561"
+# As such a machine writes it, with a made-up number.
+LENOVO = "SDK0J40697 WIN 1234567890123"
 COVERED = "SDK0J40697 WIN 0000000000000"
 
 
@@ -51,7 +51,7 @@ class TestTheDump(unittest.TestCase):
             cleaner.clean_contents()
             self.assertEqual((dmi / "board_version").read_text(), COVERED + "\n")
             self.assertEqual((dmi / "product_version").read_text(), "ThinkCentre M80q\n")
-            self.assertIn("3305430552561", cleaner.secrets)
+            self.assertIn("1234567890123", cleaner.secrets)
 
     def test_an_older_annex_is_brought_up_to_date(self):
         # An annex made before the rule, as the tester's 2026.12.6.1 made it.

@@ -19,7 +19,13 @@ It looks at two things, each catching what the other doesn't see:
 - **What isn't for documentation**, whatever machine it's from: private IPs,
   MACs, global or link-local IPv6 with an identifier, keys and tokens, email
   addresses, and in the dumps of `tests/fixtures`, serial numbers, EDIDs and
-  machine names that aren't zeroed. This is what the CI watches.
+  machine names that aren't zeroed. Everywhere else (tests, code, docs), what
+  reads like one unit's number: a serial by its label, a UUID or a long run
+  of digits, unless it is made up at a glance or listed by hand in
+  `made_up_identifiers.txt`. This is what the CI watches.
+
+And at both in the messages of the commits that aren't in `master` yet, which
+can still be written again; with `--messages`, only there (before a push).
 
 It always looks at the repository this file is in, wherever it is run from,
 and with nothing versioned there it exits with 2: a pass without looking is
@@ -28,12 +34,14 @@ no pass. It returns 1 if it finds something.
 
 from __future__ import annotations
 
+import argparse
 import ipaddress
 import os
 import pathlib
 import re
 import subprocess
 import sys
+from typing import Optional
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -196,6 +204,53 @@ def _en_el_texto(texto: str, de_aviso: tuple[str, ...] = ()) -> list[tuple[int, 
     return hallazgos
 
 
+# -- one unit's numbers, outside the dumps ---------------------------------------
+
+# As udev, the DMI and people write it: «ID_SERIAL_SHORT=», «board_serial =»,
+# «Serial No.:», «SN:», «nº de serie:», a table's «| Serial Number | … |».
+# Not a call or an attribute of a variable: `serial = path.read_text()`.
+_LABELLED_SERIAL = re.compile(
+    r"""(?<![A-Z0-9])(?:(?:[A-Z]+[_-])*serial(?:[ _-]?(?:number|num|no|short))?"""
+    r"""|(?:n[úu]m(?:ero)?|n[º°])\.? de serie|s/?n|(?:[A-Z]+[_-])*(?:asset|service)[ _-]tag)"""
+    r"""(?![A-Z0-9])\.?\s?\#?["'`»*]*(?:\s*[:=,(|]+\**\s*|(?<=/n)\s+)[bfr]?["'`«*]*"""
+    r"""([A-Z0-9][A-Z0-9._/-]{5,})(?![A-Z0-9._/-]*\()""", re.IGNORECASE)
+_UUID = re.compile(r"\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b", re.IGNORECASE)
+# A disk's own name, as udev and SCSI write it.
+_WORLD_WIDE_NAME = re.compile(r"\b(?:wwn-0x|naa\.|eui\.)[0-9a-f]{16,32}\b", re.IGNORECASE)
+# As `privacidad.SERIAL_IN_VERSION`, and longer than a date with its time.
+# Not after a «#», a kernel's build, nor a piece of a longer number or name.
+_LONG_NUMBER = re.compile(r"(?<![\w.#-])\d{12,20}(?!\w|\.\d)")
+# Tables of figures, where every long number is a size or a rate.
+_FIGURES_ONLY = (".json", ".lock", ".svg")
+DUMPS = "tests/fixtures/equipos/"
+_MADE_UP = frozenset(
+    line.strip().lower()
+    for line in _read(RAIZ / "tools" / "made_up_identifiers.txt").splitlines()
+    if line.strip() and not line.startswith("#"))
+
+
+def _is_made_up(value: str) -> bool:
+    """Whether a number is no unit's, by itself or by the list: zeros, one or
+    two figures repeated, or a plain sequence (1234567890123)."""
+    value = value.lower()
+    if value in _MADE_UP or not any(c.isdigit() for c in value):
+        return True
+    plain = re.sub(r"[^0-9a-z]", "", value)
+    return len(set(plain) - {"0"}) <= 2 or (plain.isdigit() and plain in "1234567890" * 3)
+
+
+def _unit_numbers(text: str, relative: str) -> list[tuple[int, str]]:
+    """What reads like one unit's number, as (line, what it is): never the
+    number, which would be printed in the CI's public log."""
+    rules = [(_LABELLED_SERIAL, 1, "un número de serie"), (_UUID, 0, "un UUID"),
+             (_WORLD_WIDE_NAME, 0, "el identificador único de un disco")]
+    if not relative.endswith(_FIGURES_ONLY):
+        rules.append((_LONG_NUMBER, 0, "un número largo que puede ser de serie"))
+    return [(text.count("\n", 0, m.start(group)) + 1, what)
+            for pattern, group, what in rules for m in pattern.finditer(text)
+            if not _is_made_up(m.group(group))]
+
+
 # En un volcado, estos archivos son de la pieza y no de quien la tiene: el
 # volcado los deja a ceros o con un valor inventado, y uno que no lo esté se
 # escapó al anonimizar.
@@ -334,6 +389,9 @@ def revisar(rutas: list[pathlib.Path], propios: dict[str, str],
                 hallazgos.append(f"{relativa}:{texto.count(chr(10), 0, posicion) + 1}: {que_es}")
         hallazgos += [f"{relativa}:{n}: {q}" for n, q in
                       _en_el_texto(texto, _CORREOS_DE_AVISOS.get(str(relativa), ()))]
+        # A dump's own rules know which of its files are one unit's.
+        if not str(relativa).startswith(DUMPS):
+            hallazgos += [f"{relativa}:{n}: {q}" for n, q in _unit_numbers(texto, str(relativa))]
     return hallazgos
 
 
@@ -348,15 +406,60 @@ def people_emails(emails) -> set[str]:
     return {email for email in emails if not _GITHUB_ITSELF.fullmatch(email)}
 
 
-def main() -> int:
+def new_messages(root: pathlib.Path = RAIZ) -> list[tuple[str, str]]:
+    """(short hash, message) of each commit that isn't in the published
+    `master` yet: once there it can't be taken back. Without that branch (the
+    CI's clone has only the last commit), the last one's."""
+    def log(*which: str) -> Optional[str]:
+        done = subprocess.run(["git", "-C", str(root), "log", "--format=%h%x00%B%x01", *which],
+                              capture_output=True, text=True)
+        return done.stdout if done.returncode == 0 else None
+
+    said = log("HEAD", "--not", "origin/master", "--")
+    if said is None:
+        said = log("-1") or ""
+    return [tuple(entry.strip("\n").split("\0", 1)) for entry in said.split("\x01")
+            if "\0" in entry]
+
+
+def check_messages(messages, own: dict[str, str]) -> list[str]:
+    """What a commit's message would tell, as `revisar` says it of a file."""
+    found = []
+    for commit, message in messages:
+        text = _without_public_names(message)
+        said = [(text.count("\n", 0, text.find(datum)) + 1, what)
+                for datum, what in own.items() if datum in text]
+        said += _en_el_texto(message) + _unit_numbers(message, "")
+        found += [f"commit {commit}, línea {line} del mensaje: {what}" for line, what in said]
+    return found
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Busca datos de una máquina de verdad en lo que se va a publicar: los "
+                    "archivos versionados y los mensajes de los commits que aún no están en master.")
+    parser.add_argument("--messages", action="store_true",
+                        help="solo los mensajes de los commits, para antes de un push")
+    args = parser.parse_args(argv)
+    propios = _de_esta_maquina()
+    messages = new_messages()
+    hallazgos = check_messages(messages, propios)
+    if args.messages:
+        if not hallazgos:
+            print(f"Nada que delate a una máquina en {len(messages)} mensajes de commit.")
+            return 0
+        print("Esto se publicaría:", file=sys.stderr)
+        for linea in sorted(set(hallazgos)):
+            print(f"  {linea}", file=sys.stderr)
+        return 1
+
     rutas = _versionados()
     if not rutas:
         print(f"No hay nada versionado en {RAIZ}: no se ha mirado nada.", file=sys.stderr)
         return 2
 
-    propios = _de_esta_maquina()
     imagenes = screenshots(rutas)
-    hallazgos = revisar([r for r in rutas if r not in imagenes], propios)
+    hallazgos += revisar([r for r in rutas if r not in imagenes], propios)
     hallazgos += _capturas_delatoras(imagenes)
 
     autores = subprocess.run(
@@ -369,7 +472,8 @@ def main() -> int:
 
     if not hallazgos:
         print(f"Nada que delate a una máquina en lo que se va a publicar "
-              f"({len(rutas)} archivos, {len(propios)} datos de este equipo).")
+              f"({len(rutas)} archivos, {len(messages)} mensajes de commit, "
+              f"{len(propios)} datos de este equipo).")
         return 0
 
     print("Esto se publicaría:", file=sys.stderr)

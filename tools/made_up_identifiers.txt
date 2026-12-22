@@ -1,0 +1,55 @@
+# What reads like one unit's number and is no one's: `comprobar_privacidad.py`
+# lets these through wherever they are written. One per line, by hand, and only
+# for a value that was made up, a size or a published constant: never one read
+# from a machine. A test that needs another can use a plain sequence
+# (1234567890123) or a repeated figure, which pass by themselves.
+
+# The same on every machine: the UEFI global variables, systemd's of the boot
+# loader, Intel's MEI client for protected content (MEI_UUID_PXP), and the
+# disk's Hyper-V device on GitHub's runners.
+8be4df61-93ca-11d2-aa0d-00e098032b8c
+4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+fbf6fcf1-96cf-4e2e-a6a6-1bab8cbe36b1
+f8b3781a-1e82-4818-a1c3-63d806ec15bb
+
+# Sizes in bytes, counters and limits.
+1000204886016
+500107862016
+2199023255040
+262143328850
+132658654884699
+
+# Made up for a test.
+0x12345678
+1234ABCD
+50026B7700000001
+8a3f6c2d91e047b5
+KINGSTON_SA400S37240G_
+00000000-0000-4000-8000-000000000001
+00E04C0001
+0A1B2C3D4E5F
+0a1b2c3d-1111-2222-3333-444455556666
+0a7e6b5c-4d3f-4e2a-8b1c-9d0e1f2a3b4c
+0xa1b2c3d4
+10000000a1b2c3d4
+1234abcd-12ab-34cd-56ef-1234567890ab
+1324021234567
+1650123456789
+1b2c3d4e-0000-1111-2222-333344445555
+4c4c4544-0000-0000-0000-000000000000
+58M12ABCDE
+5c2b6d0e-8f41-4a7d-b3e9-1f0c2a7d9e64
+8c1f2d3e-4b5a-6978-8a9b-0c1d2e3f4a5b
+91d3a7c4-0b2e-4f6a-9c18-7e5d2a4b6c80
+A1B2C3D4E5F6
+BAT998877
+E0D55EA5000000000000F00D
+HKC12345XYZ
+MON7Q2X91
+S4EWNX0M123456
+S4EWNX0R
+S5GXNX0R
+S5GXNX0R123456
+S5H7NS0R123456X
+SERIE-SECRETA-123
+WD-XYZ123456
