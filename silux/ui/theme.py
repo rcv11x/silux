@@ -1047,6 +1047,10 @@ def qt_palette(p: Palette) -> QPalette:
         role.ToolTipBase: p.surface,
         role.ToolTipText: p.ink,
         role.PlaceholderText: p.muted,
+        # A document's links («What's new», the notices): Qt's own dark blue
+        # was hardly readable on the dark theme.
+        role.Link: p.info,
+        role.LinkVisited: p.info,
         role.Light: p.line_soft,
         role.Mid: p.line,
         role.Dark: p.muted,

@@ -80,6 +80,19 @@ class TestElContraste(unittest.TestCase):
 
         return {"oscuro": theme.DARK, "claro": theme.LIGHT}
 
+    def test_a_documents_links_are_readable(self):
+        """«What's new» and the notices are documents, whose links Qt paints
+        with its palette's colour: dark blue on the dark theme."""
+        from PySide6.QtGui import QPalette
+
+        from silux.ui import theme
+
+        for name, p in self._paletas().items():
+            for role in (QPalette.ColorRole.Link, QPalette.ColorRole.LinkVisited):
+                with self.subTest(theme=name, role=role.name):
+                    self.assertGreaterEqual(
+                        contraste(theme.qt_palette(p).color(role), p.q("surface")), 4.5)
+
     def test_el_borde_de_cada_control_se_distingue_de_lo_que_lo_rodea(self):
         from PySide6.QtGui import QColor
 
