@@ -975,8 +975,14 @@ OLD_NVML_REASONS = {
 }
 
 
-def _nvml_reasons_as_keys(folder: pathlib.Path) -> None:
-    """The recorded NVML cards' throttle reasons, as keys."""
+# What the recording holds that somebody wrote, and `free_text.FreeText`'s rule
+# for each of its texts.
+FREE_TEXTS = {("systemd", "fallidos"): "unit", ("kernel", "errores"): "line"}
+
+
+def _recording_up_to_date(folder: pathlib.Path) -> None:
+    """The recorded NVML cards' throttle reasons, as keys, and the free
+    texts covered as they are today."""
     recording = folder / "grabado.json"
     if not recording.is_file():
         return
@@ -989,6 +995,13 @@ def _nvml_reasons_as_keys(folder: pathlib.Path) -> None:
         if keys != reasons:
             card["throttle_reasons"] = keys
             changed = True
+    rules = privacidad.free_text_rules({}, privacidad.machine_words(str(folder)))
+    for (space, key), rule in FREE_TEXTS.items():
+        if isinstance(texts := (data.get(space) or {}).get(key), list):
+            covered = [privacidad.covered_text(text, getattr(rules, rule), None, {})
+                       for text in texts]
+            changed = changed or covered != texts
+            data[space][key] = covered
     if changed:
         recording.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
                              encoding="utf-8")
@@ -999,8 +1012,9 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
     made by an older version: zero the serial numbers it erases by position,
     which the privacy check can't see (they're bytes, not text), drop what is
     recorded elsewhere, and turn texts it recorded into today's keys. Its time
-    zone becomes UTC and its kernel line is covered again: an older version
-    kept the owner's zone and covered fewer parameters."""
+    zone becomes UTC, and its kernel line, its kernel's errors and its failed
+    units are covered again: an older version kept the owner's zone and
+    covered fewer names."""
     utc_time_zone(folder)
     cmdline = folder / "proc" / "cmdline"
     if cmdline.is_file() and not cmdline.is_symlink():
@@ -1010,7 +1024,7 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
         (folder / path.lstrip("/")).unlink(missing_ok=True)
     for prefix in NEVER_COPIED:
         shutil.rmtree(folder / prefix.strip("/"), ignore_errors=True)
-    _nvml_reasons_as_keys(folder)
+    _recording_up_to_date(folder)
     for top, _dirs, files in os.walk(folder):
         for name in files:
             path = pathlib.Path(top) / name
@@ -1155,7 +1169,8 @@ class _Anonymizer:
         self.host = name.read_text().strip() if name.is_file() else ""
         # A machine named as everyone's (the distribution, the brand): it is
         # neither replaced in the texts nor looked for.
-        if privacidad.is_common_host_name(self.host, privacidad.machine_words(str(target))):
+        self.words = privacidad.machine_words(str(target))
+        if privacidad.is_common_host_name(self.host, self.words):
             self.host = ""
         # The person behind the dump, root's too (`privacidad.person`): root
         # itself is nobody, and «root» was being replaced by «usuario».
@@ -1392,8 +1407,9 @@ class _Anonymizer:
             if relative == "/proc/cmdline":
                 # The disks' UUIDs, an encrypted volume, the machine's name,
                 # its machine-id or entry token in systemd-boot's paths.
+                line = privacidad.without_host(data.decode(errors="replace"), self.host) or ""
                 path.write_text(" ".join(privacidad.hide_cmdline_identifiers(
-                    data.decode(errors="replace"), self.entry_token)) + "\n")
+                    line, self.entry_token)) + "\n")
                 continue
             if relative == privacidad.ENTRY_TOKEN:
                 if self.entry_token:
@@ -1546,12 +1562,14 @@ class _Anonymizer:
         # What each mount's device is, asked by the name the mount has.
         if isinstance(asked := self.recording.get("realpath"), dict):
             self.recording["realpath"] = {self._disk_link(k): v for k, v in asked.items()}
-        # Before the texts are replaced: a unit's instance read as an email.
-        units = (self.recording.get("systemd") or {}).get("fallidos")
-        if isinstance(units, list):
-            self.recording["systemd"]["fallidos"] = [
-                privacidad.unit_without_instance(u) for u in units]
+        # As they are, and not after the rest is replaced: a unit's instance
+        # reads as an email, and a UUID at zero is one `anonymize` covers.
+        texts = {(space, key): [self._free_text(text, rule) for text in found]
+                 for (space, key), rule in FREE_TEXTS.items()
+                 if isinstance(found := (self.recording.get(space) or {}).get(key), list)}
         clean = self._replace_in(self.recording)
+        for (space, key), found in texts.items():
+            clean[space][key] = found
         for card in (clean.get("nvml") or {}).get("tarjetas") or ():
             if isinstance(card, dict) and card.get("uuid"):
                 card["uuid"] = privacidad.mask(card["uuid"])
@@ -1567,13 +1585,21 @@ class _Anonymizer:
         env = clean.get("plataforma", {}).get("uname")
         if isinstance(env, dict) and env.get("node"):
             env["node"] = privacidad.HOST_NAME
-        # As the anonymous report leaves them (`privacidad.anonymize`): the
-        # city, and any MAC a kernel message names.
+        # As the anonymous report leaves it (`privacidad.anonymize`): the city.
         clean.get("plataforma", {}).pop("zona_horaria", None)
-        lines = clean.get("kernel", {}).get("errores")
-        if isinstance(lines, list):
-            clean["kernel"]["errores"] = [privacidad.any_mac(line) for line in lines]
         return clean
+
+    def _free_text(self, text: str, rule: str) -> str:
+        """A kernel error or a unit's name as the anonymous report leaves it
+        (`privacidad.covered_text`), with the names this dump gives, and
+        settled: `anonymize`, read from the dump, finds nothing to cover, or
+        there would be no annex (`_what_anonymize_would_cover`)."""
+        MAC.sub(lambda m: self._mac(m.group(0)), text)      # to look for it at the end
+        known = privacidad.free_text_rules(self.mounts, self.words)
+        text = self._replace_text(
+            privacidad.covered_text(text, getattr(known, rule), self.host, self.interfaces))
+        settled = privacidad.free_text_rules({}, self.words)
+        return privacidad.covered_text(text, getattr(settled, rule), None, {})
 
 
 # -- checking -------------------------------------------------------------------

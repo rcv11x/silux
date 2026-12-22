@@ -20,9 +20,10 @@ import pwd
 import re
 import socket
 import unicodedata
-from typing import Optional
+from typing import Callable, Optional
 
 from . import sysroot
+from .free_text import MOUNT, FreeText, is_system_mount
 from .model import Snapshot, short_vendor
 from .pci_address import PCI_NAME
 
@@ -83,39 +84,6 @@ _SYSTEM_NAME = re.compile(r"""
 """, re.VERBOSE | re.ASCII)
 
 
-# The mount points the system sets, which say nothing about anyone. The rest
-# carry the user's name or the label someone gave a disk:
-# `/run/media/<user>/PHOTOS`, `/home/<user>/data`.
-_SYSTEM_MOUNTS = frozenset((
-    "/", "/boot", "/boot/efi", "/efi", "/home", "/root", "/usr", "/var",
-    "/var/log", "/var/lib", "/var/cache", "/opt", "/srv", "/tmp", "/nix",
-    "/gnu", "/snap", "/swap", "/recovery",
-))
-MOUNT = "/media/unidad{}"
-# A snap is mounted at /snap/<package>/<revision>: a package's name is
-# everyone's.
-_SNAP_MOUNT = re.compile(r"/snap/[a-z0-9][a-z0-9-]*/(?:\d+|current|x\d+)")
-
-
-def is_system_mount(path: str) -> bool:
-    """Whether the system set this mount point, which names nobody."""
-    return path in _SYSTEM_MOUNTS or bool(_SNAP_MOUNT.fullmatch(path))
-
-
-# Kernel parameters whose value names this machine: a disk, an encrypted
-# volume, the machine itself or its address. A ZFS root names its pool and
-# dataset, which its owner chose: `rpool`, `bootfs` and `zfs-bootfs` for
-# OpenZFS's initramfs script (zfs-2.4.5, contrib/initramfs/scripts/zfs), `zfs`
-# for Arch's hook (archzfs, src/zfs-utils/zfs-utils.initcpio.hook), and
-# `root`'s own forms. `spl.spl_hostid` is the host id the pools are tied to.
-# `ifname` names an interface by its address («eth0:b8:27:eb:…», dracut.cmdline
-# (7)), and `BOOTIF` is the address PXE booted from («01-b8-27-eb-…»).
-_IDENTIFYING_PARAMETERS = {
-    "root", "resume", "cryptdevice", "cryptkey", "rd.luks.uuid", "rd.luks.name",
-    "luks.uuid", "luks.name", "rd.md.uuid", "rd.lvm.lv", "ip", "hostname",
-    "systemd.hostname", "systemd.machine_id", "netroot", "nfsroot",
-    "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid", "ifname", "BOOTIF",
-}
 # What a board's firmware adds to the command line about that one unit: a
 # serial number under any module's name, and a network card's address. The
 # Raspberry Pi's firmware writes «smsc95xx.macaddr=B8:27:EB:…», and on a
@@ -130,16 +98,11 @@ _MAC_VALUE = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(
 # with letters (arch/arm/kernel/setup.c). The same file's «Revision» names
 # the model, its memory and its factory, shared by every such board.
 CPUINFO_SERIAL = re.compile(r"^Serial[ \t]*:[ \t]*(\S.*?)[ \t]*$", re.M)
-_TAGGED = re.compile(r"\b(UUID|PARTUUID|LABEL|PARTLABEL)=[^\s,:]+")
-# A disk by the name somebody gave it or by its serial number, in whatever
-# parameter: «todisk=/dev/disk/by-label/fscache».
-_DISK_BY_NAME = re.compile(r"(/dev/disk/by-(?:label|partlabel|id)/)[^\s,:]+")
 # NixOS starts its system from `/nix/store/<hash>-nixos-system-<name>-<label>`,
 # and `<name>` is `system.name`, the host name unless set otherwise
 # (nixpkgs, nixos/modules/system/activation/top-level.nix); the hash is of
 # that machine's configuration. Neither is left.
 _NIXOS_SYSTEM = re.compile(r"/nix/store/[0-9a-z]{32}-nixos-system-[^/\s]*")
-_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 # A machine-id, or any 128-bit identifier written as 32 hex digits without
 # dashes. systemd-boot names a machine's entries and their folders with its
 # machine-id unless /etc/kernel/entry-token says otherwise:
@@ -172,19 +135,16 @@ def hide_boot_identifiers(text: str, token: Optional[str] = None) -> str:
 
 def hide_cmdline_identifiers(cmdline: str, token: Optional[str] = None) -> tuple[str, ...]:
     """The kernel command line, parameter by parameter, without what names
-    the machine: every parameter stays, with its name, but the value of the
-    ones above, and any UUID, label, machine-id or entry token, become «…».
-    Done when it is read, so neither the window, nor a report, nor a dump
-    ever holds it."""
+    the machine: every parameter stays, with its name, but a disk's or a
+    volume's name, a UUID, an address, a machine-id or the entry token become
+    «…» (`free_text.FreeText.command_line`). Done when it is read, so neither
+    the window, nor a report, nor a dump ever holds it."""
     hidden = []
-    for parameter in cmdline.split():
+    for parameter in FreeText(user=person_login()).command_line(cmdline):
         key, separator, value = parameter.partition("=")
-        if separator and (key in _IDENTIFYING_PARAMETERS or _UNIT_PARAMETER.search(key)
-                          or _MAC_VALUE.search(value)):
+        if separator and (_UNIT_PARAMETER.search(key) or _MAC_VALUE.search(value)):
             parameter = f"{key}=…"
         else:
-            parameter = _UUID.sub("…", _TAGGED.sub(lambda m: f"{m.group(1)}=…", parameter))
-            parameter = _DISK_BY_NAME.sub(r"\1…", parameter)
             parameter = _NIXOS_SYSTEM.sub("/nix/store/…-nixos-system-…", parameter)
             parameter = hide_boot_identifiers(parameter, token)
         hidden.append(parameter)
@@ -355,25 +315,6 @@ def any_mac(text: Optional[str]) -> Optional[str]:
     """Every MAC in a free text, the documentation one: a kernel message can
     name the router a card joined, which places the machine."""
     return _A_MAC.sub(MAC, text) if text else text
-
-
-def unit_without_instance(unit: str) -> str:
-    """A unit with an instance, the name after its «@», with «…» for it; and
-    one systemd names after a path (systemd.unit(5): «/» is «-», and the rest
-    escaped), with «…» unless it is the system's own: a disk's UUID or label,
-    a folder somebody named."""
-    template, at, rest = unit.partition("@")
-    if not at:
-        name, dot, kind = unit.rpartition(".")
-        if kind in ("swap", "device"):
-            return f"…{dot}{kind}"
-        if kind in ("mount", "automount"):
-            path = "/" + re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)),
-                                name.strip("-").replace("-", "/"))
-            return unit if is_system_mount(path) else f"…{dot}{kind}"
-        return unit
-    _instance, dot, kind = rest.rpartition(".")
-    return f"{template}@…{dot}{kind}" if dot else f"{template}@…"
 
 
 def fake_mac(index: int) -> str:
@@ -655,6 +596,22 @@ def real_host(snapshot: Snapshot) -> Optional[str]:
     return host
 
 
+def free_text_rules(mounts: dict[str, str], words: frozenset[str], number=None) -> FreeText:
+    """How a free text of this machine is cleaned, for `anonymize` and for
+    the dump (`free_text`, the why). `mounts`, each real mount point and its
+    substitute; `words`, the ones that are everyone's, as a login may be;
+    `number`, what a volume is called instead."""
+    login = person_login()
+    return FreeText(mounts, number, None if login and login.lower() in words else login)
+
+
+def covered_text(text: str, rule: Callable[[str], str], host: Optional[str],
+                 names: dict[str, str]) -> str:
+    """A kernel's error or a unit's name, with one of `FreeText`'s rules and
+    without the machine's name, its interfaces' or any MAC."""
+    return rule(any_mac(_clean(text, host, names)) or "")
+
+
 def anonymize(snapshot: Snapshot) -> Snapshot:
     """The same snapshot without what points to one specific machine."""
     changes: dict = {}
@@ -684,16 +641,18 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
 
     if snapshot.system:
         system = snapshot.system
+        # A dump's mounts are substitutes already, and its texts name them so.
+        free = free_text_rules({real: new for real, new in mount_substitutes(snapshot).items()
+                                if not is_substitute(real)}, _common_words_of(snapshot))
         covered = dataclasses.replace(
             system, hostname=HOST_NAME if system.hostname else system.hostname,
             # Where someone lives, to the city.
             timezone=None,
-            # An instance can carry a name: a network, a VPN, a user.
-            failed_units=(tuple(unit_without_instance(u) for u in system.failed_units)
+            # A disk, a folder, a network or a person can be in either.
+            failed_units=(tuple(covered_text(unit, free.unit, host, names)
+                                for unit in system.failed_units)
                           if system.failed_units is not None else None),
-            # And a file system's UUID: «BTRFS error: devid 2 uuid … is missing».
-            kernel_errors=(tuple((_DISK_BY_NAME.sub(r"\1…", _UUID.sub(
-                                      "…", any_mac(_clean(text, host, names)))), times)
+            kernel_errors=(tuple((covered_text(text, free.line, host, names), times)
                                  for text, times in system.kernel_errors)
                            if system.kernel_errors is not None else None),
             # Hidden when read already; again here, as what goes out (a
@@ -702,7 +661,8 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
                 system.boot,
                 entry=(hide_boot_identifiers(system.boot.entry)
                        if system.boot.entry else system.boot.entry),
-                cmdline=hide_cmdline_identifiers(" ".join(system.boot.cmdline))))
+                cmdline=hide_cmdline_identifiers(
+                    without_host(" ".join(system.boot.cmdline), host) or "")))
         if covered != system:
             changes["system"] = covered
 
