@@ -60,11 +60,14 @@ HARDWARE_ERROR = "[Hardware Error]"
 FACTS_LETTER = 1.1
 # The distribution's logo beside them, in points of the page's letter.
 LOGO_SIDE = 8
-# How tall the charts are. The processor's and the graphics card's, which
-# move most, a share of the page, so it is filled and not half empty, between
-# these many of a tile's chart; the others', this share of theirs.
-TALL_SHARE, TALL_LEAST, TALL_MOST = 0.18, 3, 9
-LOW_SHARE = 0.3
+# How tall the charts are, in a tile's charts. The processor's and the
+# graphics card's, which move most: enough for a curve and its guides on a
+# laptop's screen, where the rows under them have to be seen too, and from
+# that page's height (TALL_FROM, in pixels) up, this share of what is left
+# over, to a limit. The others', this share of theirs.
+TALL_LEAST, TALL_MOST = 2.6, 4.6
+TALL_FROM, TALL_SHARE = 740, 0.15
+LOW_SHARE = 0.5
 # The axis of a power or of a clock with no maximum known: from zero up to
 # what its points ask. A card's power cap isn't its top: a mean goes over it,
 # and the curve would be cut there.
@@ -344,7 +347,8 @@ class HomePage(ScrollPage):
 
     def _fit_the_charts(self) -> None:
         one = theme.METRICS.chart_height
-        tall = round(max(TALL_LEAST * one, min(TALL_MOST * one, self.height() * TALL_SHARE)))
+        over = max(0, self.height() - TALL_FROM) * TALL_SHARE
+        tall = round(min(TALL_MOST * one, TALL_LEAST * one + over))
         for card in (self.cpu, self.gpu):
             card.grafica.setMinimumHeight(tall)
         low = round(max(Sparkline.MARKED_HEIGHT * one, tall * LOW_SHARE))
