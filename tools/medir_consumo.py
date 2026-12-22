@@ -99,6 +99,7 @@ def hijo(paginas: list[str], segundos: float) -> None:
     from PySide6.QtCore import QTimer
 
     from silux.ui import app as appmod
+    from silux.ui.collecting import CollectingHere
 
     app, ventana, _args = appmod.build_app([])
     if not paginas:
@@ -141,6 +142,8 @@ def hijo(paginas: list[str], segundos: float) -> None:
         ventana.keep_history(HistoryStore(data_dir()))
     ventana.resize(1440, 900)
     ventana.show()
+    # As the program run does: its passes are part of what Silux costs.
+    CollectingHere(app)
     ventana.start()
     QTimer.singleShot(4000, siguiente)        # el primer muestreo y lo estático
     app.exec()

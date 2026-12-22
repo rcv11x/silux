@@ -27,6 +27,9 @@ And, when a run checked them, it ends naming the dumps whose NVML is the old
 kind: today's NVML logic doesn't run on them (`tests/test_nvml_record.py`).
 """
 
+import gc
+import itertools
+
 import pytest
 
 A_SOLAS = (
@@ -105,14 +108,23 @@ def _default_theme_for_each_class():
     yield
 
 
+_tests_done = itertools.count(1)
+
+
 @pytest.fixture(autouse=True)
 def _suite_font_for_each_test():
     from tests import qt
 
     qt.reset_font()
+    # As the program does (`ui.collecting`): the collector passes here and
+    # never in a thread a test starts, where a window an earlier test closed
+    # and nobody deleted took the whole process down. A full pass now and
+    # then: what a test leaves behind is whole windows.
+    gc.disable()
     yield
     # After the test's own cleanups, which let its windows go.
     qt.flush_deletes()
+    gc.collect(1 if next(_tests_done) % 20 else 2)
 
 
 @pytest.hookimpl(tryfirst=True)

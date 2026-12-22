@@ -85,6 +85,7 @@ from ..model import Snapshot, UpdateCheck
 from ..settings import Preferences
 from ..tracking import Tracker
 from . import icons, qt_translations, theme
+from .collecting import CollectingHere
 from .pages.battery import BatteryPage
 from .pages.benchmarks import BenchmarksPage
 from .pages.board import BoardPage
@@ -3183,8 +3184,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     close_on_signals(app, window)
     window.show()
     window.freeze_after_the_first_sample()
+    collecting = CollectingHere(app)
     window.start()
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        collecting.stop()
 
 
 if __name__ == "__main__":
