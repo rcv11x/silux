@@ -1472,7 +1472,10 @@ class _Anonymizer:
                 if new != target:
                     path.unlink()
                     os.symlink(new, path)
-            if (name := self._renamed(path.name)) != path.name:
+            name = path.name
+            if path.parent == self.target / "sys/fs/btrfs":
+                name = self._btrfs(name)
+            if (name := self._renamed(name)) != path.name:
                 path.rename(path.with_name(name))
 
     def _renamed(self, part: str) -> str:
@@ -1482,8 +1485,17 @@ class _Anonymizer:
 
     def renamed_path(self, path: str) -> str:
         """`path` as `rename_interfaces` leaves it in the tree. Not
-        `_replace_text`: that zeroes a UUID, and folders keep theirs."""
+        `_replace_text`: that zeroes a UUID, and a folder keeps its own (an
+        EFI variable's is the standard's), but for a btrfs'."""
+        path = re.sub(r"(?<=/fs/btrfs/)[^/]+", lambda m: self._btrfs(m.group(0)), path)
         return "/".join(self._renamed(part) for part in path.split("/"))
+
+    def _btrfs(self, name: str) -> str:
+        """The folder of a mounted btrfs in sysfs is named after its UUID:
+        the substitute its contents get. Looked for at the end as a secret."""
+        if UUID.fullmatch(name) and not name.startswith("00000000-0000-0000-"):
+            self._secret(name.lower(), "disk_serial")
+        return UUID.sub(self._uuid, name)
 
     def _replace_in(self, value):
         """`_replace_text` on every string, keys too, as it is and not as JSON

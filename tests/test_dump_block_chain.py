@@ -11,11 +11,13 @@ weren't there, and only the mounts Silux read had their space recorded.
 import json
 import os
 import pathlib
+import shutil
 import tempfile
 import unittest
 
-from silux import sysroot, volcado
+from silux import annex, sysroot, volcado
 from silux.providers import storage
+from tests.test_equipos import EQUIPOS
 
 BLOCK = pathlib.Path("/sys/class/block")
 
@@ -75,6 +77,53 @@ class TestAReadFolderStaysRead(unittest.TestCase):
         self.assertNotIn("/sys/firmware/efi", read)
 
 
+class TestABtrfsKeepsItsDevicesAndNotItsUuid(unittest.TestCase):
+    """sysfs names a mounted btrfs' folder after its UUID, which says whose
+    disk it is; which devices it is on is what the dump is for."""
+
+    # In two pieces: whole, the privacy check would take it for a real one.
+    UUID = "4f2a1c9e-8b7d-4a5f-" + "9e3d-2c1b0a9f8e7d"
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls._tmp.cleanup)
+        machine = pathlib.Path(cls._tmp.name) / "machine"
+        shutil.copytree(EQUIPOS / "i5-10400", machine, symlinks=True)
+        devices = machine / "sys/fs/btrfs" / cls.UUID / "devices"
+        devices.mkdir(parents=True)
+        for name in ("sda1", "sda3"):
+            (devices / name).symlink_to(f"../../../../block/sda/{name}")
+        # A link that names it, as `bdi` and udev's do.
+        (machine / "sys/fs/btrfs/mine").symlink_to(f"/sys/fs/btrfs/{cls.UUID}")
+        (machine / "sys/fs/btrfs/features").mkdir()
+        with volcado.mounted(machine):
+            cls.folder = volcado.dump("out", pathlib.Path(cls._tmp.name))
+
+    def test_nowhere_in_the_dump_nor_in_the_reports_annex(self):
+        for path in self.folder.rglob("*"):
+            self.assertNotIn(self.UUID, str(path))
+            if path.is_symlink():
+                self.assertNotIn(self.UUID, os.readlink(path))
+            elif path.is_file():
+                self.assertNotIn(self.UUID.encode(), path.read_bytes().lower(), path)
+        self.assertNotIn(self.UUID, annex.to_text(self.folder).lower())
+
+    def test_which_devices_it_is_on_stays(self):
+        found = {path.parent.name: sorted(p.name for p in path.iterdir())
+                 for path in (self.folder / "sys/fs/btrfs").glob("*/devices")}
+        self.assertEqual(list(found.values()), [["sda1", "sda3"]])
+        self.assertTrue(next(iter(found)).startswith("00000000-0000-0000-"))
+        with volcado.mounted(self.folder):
+            self.assertEqual(storage._members({"sda3": ("btrfs", "/")}), {"sda1"})
+
+    def test_an_efi_variables_guid_is_the_standards_and_stays(self):
+        clean = volcado._Anonymizer(self.folder, {})
+        name = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+        self.assertEqual(clean.renamed_path(name), name)
+        self.assertNotIn(self.UUID, clean.renamed_path(f"/sys/fs/btrfs/{self.UUID}/devices"))
+
+
 class TestThisMachinesDump(unittest.TestCase):
     """Dumped from the machine that runs the tests: what it has is checked,
     and nothing in particular is asked of it."""
@@ -92,6 +141,17 @@ class TestThisMachinesDump(unittest.TestCase):
 
     def _inside(self, path: pathlib.Path) -> pathlib.Path:
         return self.folder / str(path).lstrip("/")
+
+    def test_no_btrfs_by_its_uuid(self):
+        try:
+            mounted = [name for name in os.listdir(storage.SYS_BTRFS) if "-" in name]
+        except OSError:
+            self.skipTest("no btrfs here")
+        text = annex.to_text(self.folder)
+        names = "\n".join(str(path) for path in self.folder.rglob("*"))
+        for number, name in enumerate(mounted):
+            # By number: a failure mustn't write it.
+            self.assertFalse(name in text or name in names, f"btrfs {number}")
 
     def test_every_block_devices_holders_and_slaves(self):
         empty, unread = set(self.manifest["vacios"]), set(self.manifest["sin_leer"])
