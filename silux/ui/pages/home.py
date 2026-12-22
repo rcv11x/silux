@@ -120,6 +120,7 @@ class _TarjetaResumen(Card):
         self._section = section
         self._p = palette
         self._measure = ""
+        self._first_reading = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(_("home.goto").format(seccion=section))
 
@@ -158,6 +159,11 @@ class _TarjetaResumen(Card):
             self.body.addWidget(self.grafica, 1)
             self.layout().setStretchFactor(self.body, 1)
         elif self.barra is not None:
+            # Its legend asks for more width the more it has: counted, the
+            # row went from two columns to one with nothing new to say.
+            policy = self.barra.sizePolicy()
+            policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+            self.barra.setSizePolicy(policy)
             self.body.addWidget(self.barra)
 
         # A line at the foot: what this part lacks, and so isn't above.
@@ -222,11 +228,16 @@ class _TarjetaResumen(Card):
         back with the first point; on the first reading its room is kept, for
         the point that comes next. None either of what is no longer there (the
         last drive, the network): its old curve stayed, under «No drives»."""
+        self._first_reading = first_reading
         self.grafica.setVisible(bool(self._measure)
                                 and (first_reading or self.grafica.series is not None))
+        self._say_the_chart()
 
     def _say_the_chart(self) -> None:
-        shown = self.grafica is not None and self.grafica.series is not None
+        """Its line is there from the first reading, as its room is: coming
+        with the second, it moved everything under it."""
+        shown = self.grafica is not None and (self._first_reading
+                                              or self.grafica.series is not None)
         text = render.chart_line(self._measure, self.grafica.seconds_shown) if shown else ""
         if self.chart_label.text() != text:
             self.chart_label.setText(text)
@@ -326,6 +337,7 @@ class HomePage(ScrollPage):
         self.discos = self._card(lower, _("nav.storage"), "nav.storage")
         self.red = self._card(lower, _("nav.network"), "nav.network")
         layout.addWidget(lower)
+        self._rows_of_cards = (upper, lower)
 
         # Down to the foot of its card, whatever the lines above it.
         for card in (self.cpu, self.gpu, self.discos, self.red):
@@ -505,6 +517,11 @@ class HomePage(ScrollPage):
         self._apply_network(snapshot)
         for card in (self.cpu, self.gpu, self.discos, self.red):
             card.keep_the_chart(snapshot.first_reading)
+        if snapshot.first_reading:
+            # The cards have just reserved what they will say: nothing has
+            # changed size, and the rows had chosen their columns before.
+            for row in self._rows_of_cards:
+                row.recheck()
 
     def _apply_header(self, snapshot: Snapshot) -> None:
         system, cpu = snapshot.system, snapshot.cpu
@@ -771,21 +788,31 @@ class HomePage(ScrollPage):
         # The free space is what the mounted partitions say: with none (a
         # live system from a USB disk), it isn't known, and it isn't zero.
         mounted = any(d.mounted_partitions for d in disks)
+        # What isn't mounted, as Storage counts it: beside the free space and
+        # the total alone, it read as taken.
+        unmounted = render.space(disks, snapshot.system.swaps)[-1] if mounted else 0
 
         def room(size) -> str:
             of_all = _("home.storage.total.one" if len(disks) == 1
                        else "home.storage.total").format(tam=size(total), n=len(disks))
-            return " · ".join((_("home.storage.free").format(tam=size(free)) if mounted
-                               else _("home.storage.nomounted"), of_all))
+            parts = [_("home.storage.free").format(tam=size(free)) if mounted
+                     else _("home.storage.nomounted")]
+            if unmounted:
+                parts.append(_("home.storage.unmounted").format(tam=size(unmounted)))
+            return " · ".join((*parts, of_all))
 
         # What they all read and write now.
+        ways = (("home.disk.read", "read_rate_bps"), ("home.disk.write", "write_rate_bps"))
         moving = [(_(key), sum(getattr(d.io, field) or 0.0 for d in disks))
-                  for key, field in (("home.disk.read", "read_rate_bps"),
-                                     ("home.disk.write", "write_rate_bps"))
+                  for key, field in ways
                   if any(getattr(d.io, field) is not None for d in disks)]
-        if moving:
+        # The room of the figures that come with the second reading, kept from
+        # the first: without it the row chose its columns twice.
+        if coming := [said for said, _value in moving] or (
+                [_(key) for key, _field in ways] if snapshot.first_reading else []):
             self.discos.reservar([tuple(said.format(rate=rate) for rate in _rates(False))
-                                  for said, _value in moving])
+                                  for said in coming])
+        if moving:
             headline, detail = ("   ".join(said.format(rate=render.rate(value))
                                            for said, value in moving), room(render.decimal_size))
         elif snapshot.first_reading:
@@ -837,9 +864,12 @@ class HomePage(ScrollPage):
                   in (("↓", traffic.rx_rate_bps), ("↑", traffic.tx_rate_bps))
                   if rate is not None]
         connection = " · ".join(p for p in (main.name, main.ipv4) if p)
-        if moving:
+        # As the drives', from the first reading.
+        if coming := [arrow for arrow, _rate in moving] or (
+                ["↓", "↑"] if snapshot.first_reading else []):
             self.red.reservar([tuple(f"{arrow} {text}" for text in _rates(bits))
-                               for arrow, _rate in moving])
+                               for arrow in coming])
+        if moving:
             self.red.poner("   ".join(f"{arrow} {render.rate(rate, bits)}"
                                       for arrow, rate in moving), connection)
         elif snapshot.first_reading:

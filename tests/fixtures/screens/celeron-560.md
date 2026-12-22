@@ -32,7 +32,7 @@ Sin intercambio
 ### Almacenamiento
 
 lee 32.8 kB/s escribe 0 B/s
-105 GB libres · 408 GB en 3 unidades
+105 GB libres · 192 GB sin montar · 408 GB en 3 unidades
 
 ### Red
 

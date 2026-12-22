@@ -1529,6 +1529,7 @@
   "home.storage.none": "Sin unidades",
   "home.storage.total": "{tam} en {n} unidades",
   "home.storage.total.one": "{tam} en {n} unidad",
+  "home.storage.unmounted": "{tam} sin montar",
   "home.temp.disk": "Disco",
   "home.temp.disks": "Discos hasta {grados}",
   "home.temp.disks.tip": "El más caliente de {n} discos",

@@ -32,7 +32,7 @@ Intercambio: 0 B de 2.0 GiB
 ### Almacenamiento
 
 lee 225.3 kB/s escribe 5.3 MB/s
-153 GB libres · 1.2 TB en 3 unidades
+153 GB libres · 740 GB sin montar · 1.2 TB en 3 unidades
 
 ### Red
 

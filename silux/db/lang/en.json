@@ -1529,6 +1529,7 @@
   "home.storage.none": "No drives",
   "home.storage.total": "{tam} across {n} drives",
   "home.storage.total.one": "{tam} in {n} drive",
+  "home.storage.unmounted": "{tam} unmounted",
   "home.temp.disk": "Drive",
   "home.temp.disks": "Drives up to {grados}",
   "home.temp.disks.tip": "The hottest of {n} drives",
