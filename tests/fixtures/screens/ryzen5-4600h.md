@@ -313,7 +313,7 @@ HP · 4 GiB · PCIe 3.0 × 8
 - Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
 - Cálculo FP32: 3.2 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 1.78 GHz.
+Calculado con el turbo que declara NVIDIA, no leído: rendimiento FP32. Ese reloj es de 1.78 GHz.
 
 ##### Identificadores
 
@@ -408,7 +408,7 @@ Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistem
 - Relleno de píxeles: 12.0 Gpíxeles/s
 - Relleno de texturas: 36.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.50 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 1.50 GHz.
 
 ##### Identificadores
 

@@ -377,8 +377,8 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         tip = " ".join(widget.toolTip().split()) if widget.property("report_tooltip") else ""
         short = " ".join(text.split())
         if lines and tip and tip != short:
-            # The whole that only adds to the line («…: cálculo FP32, con el
-            # reloj de 1.10 GHz.») takes its place; another goes under it.
+            # The whole that only adds to the line («…: rendimiento FP32. Ese
+            # reloj es de 1.10 GHz.») takes its place; another goes under it.
             if tip.startswith(short.rstrip(".")):
                 return [tip]
             lines.append(tip)

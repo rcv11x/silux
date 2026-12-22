@@ -261,7 +261,7 @@ Integrada en el Custom APU 0405 · 8 unidades de cómputo · usa la RAM del sist
 - Relleno de píxeles: 25.6 Gpíxeles/s
 - Relleno de texturas: 51.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.60 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 1.60 GHz.
 
 ##### Identificadores
 

@@ -269,7 +269,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 - Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Se calculan, no se leen: unidades de sombreado y unidades de texturas.
+Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -391,7 +391,7 @@ Integrada en el Ryzen 5 5600G · 7 unidades de cómputo · usa la RAM del sistem
 - Relleno de píxeles: 15.2 Gpíxeles/s
 - Relleno de texturas: 53.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.90 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 1.90 GHz.
 
 ##### Identificadores
 

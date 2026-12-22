@@ -30,6 +30,7 @@ que hace falta.
 - Gráficos: una gráfica parada enseña «0 MHz · en reposo», porque esos 0 MHz los da el driver, y la ficha de la frecuencia sigue enseñando el reloj de la memoria. Igual en Inicio, Sensores y el informe
 - Gráficos, en una Intel: los ROPs salen con «—» y, al pasar el ratón, por qué no se leen (su driver no los cuenta), en vez de no salir
 - Gráficos, en una Intel: sin permisos, «Ahora mismo» ya no es una lista de barras vacías con un candado cada una. Salen solo las que tienen dato, y la línea de la cabecera dice lo que añaden los permisos
+- Gráficos: la línea de los datos calculados dice con qué reloj se calculan («Calculado con el reloj máximo, no leído: rendimiento FP32»); a cuánto va ese reloj, al pasar el ratón y en el informe
 - Sistema: dentro de un contenedor (Docker, Podman, Toolbx, Distrobox, LXC…) dice en cuál, porque la distribución es la del contenedor, y el kernel, el hardware y los sensores, los del equipo. También lo dicen la cabecera del informe, la terminal y el JSON
 - Inicio: la ficha de la gráfica ya no dice «Sin gráfica detectada» sin más. Si el equipo no tiene ninguna, como una máquina virtual sin gráfica emulada, no sale; si la gráfica no se puede ver, sale «—» y, al pasar el ratón, por qué. Una gráfica con el driver sin cargar sale arriba, con su nombre
 - Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal

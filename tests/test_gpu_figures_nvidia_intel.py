@@ -13,7 +13,7 @@ import unittest
 
 from silux import gpu_figures, render
 from silux.i18n import _
-from tests import pantalla, qt
+from tests import pantalla, qt, screens
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 
@@ -66,6 +66,48 @@ class TestIntel(unittest.TestCase):
         self.assertEqual(render.tflops(figures.tflops), "405 GFLOPS")
 
 
+class TestTheLineUnderTheCard(unittest.TestCase):
+    """«Se calculan, no se leen: cálculo FP32.» spoke of one figure in the
+    plural and said twice that it is calculated."""
+
+    def test_one_figure_with_its_clock(self):
+        figures = gpu_figures.of(_gpu("core-ultra5-225h", "i915"))
+        self.assertEqual(render.gpu_figures_line(figures),
+                         "Calculado con el reloj máximo, no leído: rendimiento FP32.")
+        whole = ("Calculado con el reloj máximo, no leído: rendimiento FP32. "
+                 "Ese reloj es de 2.20 GHz.")
+        self.assertEqual(render.gpu_figures_tip(figures), whole)
+        # Once in the report, with its clock.
+        report = screens.section("core-ultra5-225h", "Gráficos")
+        self.assertEqual(report.count("no leído:"), 1)
+        self.assertIn(whole, report)
+
+    def test_the_clock_it_was_worked_out_with(self):
+        """NVIDIA's isn't its top clock: never said to be."""
+        gpu = _gpu("i7-10700f", "nvidia")
+        for field, name in (("core_boost_hz", "gpu.calculated.clock.boost"),
+                            ("core_default_app_hz", "gpu.calculated.clock.application")):
+            with self.subTest(field=field):
+                clocks = dataclasses.replace(gpu.clocks, **{field: 2_460_000_000})
+                line = render.gpu_figures_line(
+                    gpu_figures.of(dataclasses.replace(gpu, clocks=clocks)))
+                self.assertIn(_(name), line)
+                self.assertNotIn(_("gpu.calculated.clock.top"), line)
+
+    def test_what_goes_by_no_clock_apart(self):
+        """An RX 580's units are counted; its FP32 and fill rates go by its
+        clock. An RX 9070 XT's units, and nothing by a clock."""
+        polaris = gpu_figures.of(_gpu("xeon-e3-1270v2", "amdgpu"))
+        self.assertEqual(
+            render.gpu_figures_line(polaris),
+            "Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj "
+            "máximo: rendimiento FP32, relleno de píxeles y relleno de texturas.")
+        rdna = gpu_figures.of(_gpu("5800x3d", "amdgpu"))
+        self.assertEqual(render.gpu_figures_line(rdna),
+                         "Calculado, no leído: unidades de sombreado y unidades de texturas.")
+        self.assertEqual(render.gpu_figures_tip(rdna), "")
+
+
 class TestOnThePage(unittest.TestCase):
 
     def test_said_to_be_calculated_with_its_clock_and_no_dashes(self):
@@ -81,7 +123,7 @@ class TestOnThePage(unittest.TestCase):
             fp32 = values[_("gpu.field.fp32")]
             self.assertTrue(fp32.isVisibleTo(section))
             self.assertEqual(fp32.full_text(), "1.7 TFLOPS")
-            # Worked out, once under the card; with what clock, on its hover.
+            # Worked out, once under the card; how fast its clock is, on hover.
             self.assertNotIn("1.30 GHz", section.card_pie.text())
             self.assertIn("1.30 GHz", section.card_pie.toolTip())
             for field in ("gpu.field.units", "gpu.field.tmus", "gpu.field.pixels",

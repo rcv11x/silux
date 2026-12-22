@@ -22,6 +22,7 @@ versions in Spanish.
 - Graphics: an idle GPU shows "0 MHz · at rest", since those 0 MHz come from the driver, and the frequency tile still shows the memory clock. The same on Home, in Sensors and in the report
 - Graphics, on an Intel GPU: ROPs show "—" and, on hover, why they can't be read (the driver doesn't count them), instead of being left out
 - Graphics, on an Intel GPU: without permissions, "Right now" is no longer a list of empty bars, each with a padlock. Only the bars with a figure show, and the line in the header says what permissions add
+- Graphics: the line about worked-out figures says which clock they come from ("Worked out from the top clock, not read: FP32 performance"); how fast that clock is shows on hover and in the report
 - System: inside a container (Docker, Podman, Toolbx, Distrobox, LXC…) it says which one, since the distribution is the container's, and the kernel, the hardware and the sensors the machine's. The report's header, the terminal and the JSON say it too
 - Home: the graphics tile no longer just says "No graphics card detected". On a machine that has none, like a virtual machine with no emulated graphics, the tile isn't shown; when the graphics can't be seen, it reads "—", and hovering says why. A GPU whose driver isn't loaded shows at the top, by its name
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal

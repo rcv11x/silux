@@ -2375,41 +2375,53 @@ def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     return rows
 
 
+# The clock the figures are worked out with (`gpu_figures.Figures.clock_source`),
+# and the figures that go by it: the units are counted without any.
+FIGURES_CLOCKS = {"top": "gpu.calculated.clock.top", "boost": "gpu.calculated.clock.boost",
+                  "application": "gpu.calculated.clock.application"}
+BY_A_CLOCK = frozenset({"gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels"})
+
+
 def gpu_figures_line(figures) -> str:
-    """«Se calculan, no se leen: unidades de proceso, cálculo FP32 y relleno
-    de píxeles»: what of the card is worked out, said once under it, or ""
-    when nothing is. The clock they're worked out with, on hover
-    (`gpu_figures_tip`)."""
+    """«Calculado con el reloj máximo, no leído: rendimiento FP32»: what of
+    the card is worked out and with which clock, said once under it, or ""
+    when nothing is. How fast that clock is, on hover (`gpu_figures_tip`)."""
     if figures is None:
         return ""
     fields = [field for field, _value, _tip in gpu_figure_rows(figures)]
-    if not fields:
-        return ""
-    return _("gpu.calculated.line").format(fields=enumeration(_in_a_sentence(fields)))
+    units = enumeration(_in_a_sentence(f for f in fields if f not in BY_A_CLOCK))
+    clocked = enumeration(_in_a_sentence(f for f in fields if f in BY_A_CLOCK))
+    clock = _(FIGURES_CLOCKS[figures.clock_source])
+    if units and clocked:
+        return _("gpu.calculated.line.both").format(units=units, clock=clock, fields=clocked)
+    if clocked:
+        return _("gpu.calculated.line.clock").format(clock=clock, fields=clocked)
+    return _("gpu.calculated.line").format(fields=units) if units else ""
 
 
 def _in_a_sentence(fields) -> list[str]:
-    """Rows' names inside a sentence: «cálculo FP32», not «Cálculo FP32»;
-    a name that opens with an acronym keeps it («FP32 compute», not «fP32
-    compute»)."""
+    """Rows' names inside a sentence: «relleno de píxeles», not «Relleno de
+    píxeles»; a name that opens with an acronym keeps it («FP32 performance»,
+    not «fP32 performance»). The FP32 one has its own: «calculado: cálculo FP32»
+    says it twice."""
     names = []
     for field in fields:
-        name = _(field)
+        name = _("gpu.calculated.fp32" if field == "gpu.field.fp32" else field)
         keep = len(name) > 1 and name[1].isupper()
         names.append(name if keep else name[:1].lower() + name[1:])
     return names
 
 
 def gpu_figures_tip(figures) -> str:
-    """«…, con el reloj de 2.97 GHz»: the worked-out figures' line with its
-    clock, for its tooltip; "" when no figure goes by a clock."""
+    """The same sentence and how fast its clock is, «Ese reloj es de 2.97
+    GHz.», for its tooltip; "" when no figure goes by one. It starts with
+    the sentence: the report writes it in its place."""
     if figures is None or figures.clock_hz is None:
         return ""
-    fields = [field for field, _value, _tip in gpu_figure_rows(figures)]
-    if not any(f in fields for f in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels")):
+    if not any(field in BY_A_CLOCK for field, _value, _tip in gpu_figure_rows(figures)):
         return ""
-    return _("gpu.calculated.line.clock").format(fields=enumeration(_in_a_sentence(fields)),
-                                                 clock=hz(figures.clock_hz))
+    return (f"{gpu_figures_line(figures)} "
+            + _("gpu.calculated.clock.value").format(clock=hz(figures.clock_hz)))
 
 
 def compute_units(gpu) -> str:

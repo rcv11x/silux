@@ -313,7 +313,7 @@ Integrada en el Ryzen 7 8745HS · 12 unidades de cómputo · usa la RAM del sist
 - Relleno de píxeles: 83.2 Gpíxeles/s
 - Relleno de texturas: 124.8 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.60 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 2.60 GHz.
 
 ##### Identificadores
 
