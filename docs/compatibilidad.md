@@ -56,7 +56,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | NVIDIA con el driver propietario | RTX 5080, RTX 4080 SUPER, RTX 4070 Ti SUPER, RTX 4060, RTX 4050 Laptop, RTX 3080, RTX 3070, RTX 3060 Ti, RTX 3060, RTX 3050 Mobile, GTX 1650 de portátil | ✅ | Sin tipo de memoria ni ROPs: NVML no los publica. Que Silux deje dormir la de un portátil, probado en un modelo. |
 | NVIDIA RTX 20, GTX 10 y anteriores con el driver propietario | — | ❔ | |
 | NVIDIA con `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Menos datos; el ventilador sale en «Uso» de Sensores. |
-| De un portátil, dormidas | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux las reconoce sin despertarlas. Sus datos, despiertas, no se han probado. |
+| Dedicadas que solo se han visto dormidas | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux las reconoce sin despertarlas. Sus datos, despiertas, no se han probado. |
 | Gráficas de ARM | — | ❔ | |
 
 ## Memoria
@@ -77,7 +77,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | NVMe, SSD SATA y discos de platos | ✅ | Con su SMART, que pide al administrador. |
 | Por USB: cajas y pendrives | ✅ | |
 | Lectores de tarjetas | ✅ | Una ranura vacía no sale como un disco. |
-| eMMC y tarjetas microSD | ✅ | No guardan un diagnóstico SMART. |
+| eMMC y tarjetas microSD | ⚠️ | Salen como «SSD». No guardan un diagnóstico SMART. |
 | RAID y discos SAS | ❔ | |
 | La prueba de disco | ⚠️ | Experimental. Comparada con fio en NVMe, y probada en SATA, en un disco de platos y por USB, con ext4, btrfs, exFAT y FAT32. La escritura aleatoria 4K con 32 peticiones, en btrfs, sale un 12-15 % baja. |
 | La prueba de disco en NTFS | ❔ | |

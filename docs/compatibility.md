@@ -56,7 +56,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | NVIDIA with the proprietary driver | RTX 5080, RTX 4080 SUPER, RTX 4070 Ti SUPER, RTX 4060, RTX 4050 Laptop, RTX 3080, RTX 3070, RTX 3060 Ti, RTX 3060, RTX 3050 Mobile, laptop GTX 1650 | ✅ | No memory type or ROPs: NVML doesn't publish them. Letting a laptop's GPU sleep, tested on one model. |
 | NVIDIA RTX 20, GTX 10 and older with the proprietary driver | — | ❔ | |
 | NVIDIA with `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Less data; the fan shows under «Usage» in Sensors. |
-| Laptop cards, asleep | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux recognizes them without waking them. Their data when awake hasn't been tested. |
+| Dedicated cards only seen asleep | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux recognizes them without waking them. Their data when awake hasn't been tested. |
 | ARM graphics | — | ❔ | |
 
 ## Memory
@@ -77,7 +77,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | NVMe, SATA SSDs and hard disks | ✅ | With their SMART, which needs the administrator. |
 | Over USB: enclosures and pen drives | ✅ | |
 | Card readers | ✅ | An empty slot isn't listed as a disk. |
-| eMMC and microSD cards | ✅ | They keep no SMART data. |
+| eMMC and microSD cards | ⚠️ | They show as "SSD". They keep no SMART data. |
 | RAID and SAS disks | ❔ | |
 | The disk test | ⚠️ | Experimental. Checked against fio on NVMe, and tested on SATA, a hard disk and USB, with ext4, btrfs, exFAT and FAT32. Random 4K writes with 32 requests come out 12-15 % low on btrfs. |
 | The disk test on NTFS | ❔ | |
