@@ -111,16 +111,18 @@ _DISK_PLACE = re.compile(r"by-diskseq/[\dp-]+|by-designator/[\w-]+"
                          r"|by-partsets/(?:self|other|shared|all|A|B)/[a-z]+(?:-[AB])?"
                          r"|by-path/(?!.*(?:ip-|iscsi|fc-|sas-|0x|eui\.|naa\.|nqn|iqn))[\w.:+-]+")
 
-# Volumes' names that are an installer's or a tool's, whole.
+# Volumes' names that are an installer's or a tool's, whole. One missing here
+# goes by its number, which says as much; none is told to be unknown.
 _KNOWN_VOLUME = re.compile(r"""
-    # udisks2 (src/udiskslinuxblock.c), blivet and Calamares: the volume's
-    # own UUID, which goes by its substitute.
+    # udisks 2.12.1 (src/udiskslinuxblock.c) and blivet (blivet/formats/
+    # luks.py), so Anaconda: the volume's own UUID, which goes by its
+    # substitute.
     luks-(?:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|…)
     # Debian's: partman-crypto, lib/crypto-base.sh.
   | (?:(?:sd|hd|vd|xvd)[a-z]{1,2}\d+|nvme\d+n\d+p\d+|mmcblk\d+p\d+|md\d+(?:p\d+)?)_crypt
-    # Ubuntu Server's, by curtin.
+    # Ubuntu Server's, by curtin (curtin/block/lvm.py).
   | dm_crypt-\d+
-    # openSUSE's, by YaST.
+    # openSUSE's, by yast-storage-ng (src/lib/y2storage/encryption.rb).
   | cr_(?:root|home|swap|var)|cr-auto-\d+
     # A live Fedora's, by dracut (dmsquash-live).
   | live-(?:base|rw|osimg-min|overlay-pool)
@@ -128,10 +130,12 @@ _KNOWN_VOLUME = re.compile(r"""
 """, re.VERBOSE)
 # And part by part: LVM writes «<group>-<volume>», a dash within either twice.
 _KNOWN_PART = re.compile(r"""
-    # Groups: subiquity's «ubuntu-vg» and «lv-0», ubiquity's «vgubuntu»,
-    # partman-auto-lvm's «<host>-vg» with a distribution's name for host,
-    # Anaconda's product (blivet) alone or with its live system's host name,
-    # Proxmox VE's «pve», archinstall's «ArchinstallVg», openSUSE's «system».
+    # Groups: subiquity 26.10's «ubuntu-vg» (server/controllers/storage.py)
+    # and «lv-0», ubiquity's «vgubuntu», partman-auto-lvm's «<host>-vg»
+    # (lib/auto-lvm.sh) with a distribution's name for host, Anaconda's
+    # product (blivet/blivet.py) alone or with its live system's host name,
+    # pve-installer's «pve» (Proxmox/Install.pm), archinstall 3.0.0's
+    # «ArchinstallVg» (lib/disk/default_layouts.py), openSUSE's «system».
     ubuntu-vg(?:-\d+)? | vg(?:ubuntu|kubuntu|xubuntu|lubuntu|mint) | vg\d* | lv-?\d+
   | (?:debian|ubuntu|mint|kali|raspberrypi|fedora|rhel|centos|cs|rl|almalinux|ol|nobara
       |archlinux|gentoo|nixos|proxmox)(?:-vg)?
@@ -140,14 +144,14 @@ _KNOWN_PART = re.compile(r"""
     # Volumes: named after what is mounted there.
   | root | home | swap(?:_?\d+)? | var(?:_(?:log|tmp|cache|lib|spool|crash))? | tmp | srv | opt
   | usr | boot | data | log | ubuntu-lv | pool\d+ | (?:vm|base)-\d+-(?:disk|cloudinit)(?:-\d+)?
-    # LUKS': Pop!_OS' cryptdata and cryptswap (distinst), the guides' for
+    # LUKS': Pop!_OS' cryptdata and cryptswap (distinst 0.3.2), the guides' for
     # each distribution (ArchWiki «dm-crypt», the NixOS manual).
   | crypt(?:root|home|swap|data|lvm|boot|var|ed)? | luks | enc
     # ZFS pools and what holds the system in them: OpenZFS' root on ZFS
-    # guides, Proxmox VE's, CachyOS'.
+    # guides, Proxmox VE's, CachyOS' (cachyos-calamares, modules/zfs/zfs.conf).
   | rpool | bpool | zroot | zpool | zpcachyos | ROOT | BOOT | pve-1
     # The layers LVM puts under a volume (lvm2, lib/metadata).
-  | real | cow | tpool
+  | real | cow | v?t?pool | [ct](?:data|meta) | cvol
 """, re.VERBOSE)
 _LAYER = re.compile(r"(.+?)(_(?:tdata|tmeta|cdata|cmeta|corig|cvol|vdata|wcorig|mlog"
                     r"|(?:rimage|rmeta|mimage)_\d+))", re.S)
@@ -155,8 +159,18 @@ _ONE_DASH = re.compile(r"(?<!-)-(?!-)")
 # A RAID by its name (mdadm's «CREATE names=yes»): «md_photos», but not the
 # kernel's own modules and functions.
 _NAMED_ARRAY = re.compile(r"(?<![\w.-])md_(?!(?:mod|cluster|linear|multipath|faulty|bitmap|d\d+"
-                          r"|import_device|\w+(?:\+0x|\())\b)([\w.-]*[\w-]|…)")
+                          r"|import_device)\b|\w+(?:\+0x|\())([\w.-]*[\w-]|…)")
 _ARRAY_PART = re.compile(r"(.*\d)(p\d+)")
+
+# btrfs' subvolumes, piece by piece: the ones the installers make (Calamares',
+# Anaconda's, archinstall's, YaST's, CachyOS', NixOS' and Snapper's), named
+# after what is mounted there.
+_SUBVOLUME_WORD = (r"root(?:fs)?|home|var|lib|log|cache|tmp|spool|crash|srv|opt|usr|local|nix|store"
+                   r"|gnu|pkgs?|swap|boot|efi|grub2?|x86_64-efi|i386-pc|persist(?:ent)?|games|images"
+                   r"|libvirt|docker|containers?|machines|portables|flatpak|waydroid|mysql|mariadb"
+                   r"|pgsql|named|mailman|opensuse|ssh|sddm|gdm|plm|lightdm|snapshots?|\d+")
+_SUBVOLUME = re.compile(rf"@|@?[._-]?(?:{_SUBVOLUME_WORD})(?:[_-](?:{_SUBVOLUME_WORD}))*")
+_SUBVOLUME_OPTION = re.compile(r"\b(subvol=)([^\s,'\";)]+)")
 
 # Names by themselves, whatever is around: UUIDs, also as systemd escapes
 # them in a unit; a RAID's, an ID of 128 bits without dashes; a WWN.
@@ -223,7 +237,7 @@ _KNOWN_TOKEN = re.compile(
 _NUMBER = re.compile(r"[-+#]?(?:0x[0-9a-fA-F]{1,11}|\d{1,12})%?")
 _IN_A_NAME = re.compile(rf"(?P<path>/[^\s'\",;()\[\]<>:]*)|(?P<unit>{_UNIT})"
                         r"|(?P<word>[^\s'\",;()\[\]<>=:]+)")
-_TOKEN = re.compile(r"(?:[^\s'\"`,;()\[\]<>:]|:(?=[^\s'\"`,;()\[\]<>]))+")
+_TOKEN = re.compile(r"(?:[^\s'\"`,;()\[\]<>:]|:(?=[^\s'\"`,;()\[\]<>/]))+")
 _PATH_ENDS = re.compile(r"(?=/|[.!?=]*(?:[\s'\"`,;()\[\]<>:]|$))")
 # A sentence's own, after a name.
 _AFTER_A_NAME = ".!?="
@@ -240,9 +254,13 @@ _START = re.compile(rf"""
   | (?P<tag>(?i:\b\w*(?:uuid|label)=["']?
         |\blabel(?:\ is|:)?\s+["']? |\bserial\ ?(?:number|no\.?)\s*[:=]\s*|\bS/N\s*[:=]\s*
         |\(path:\s* |\bunable\ to\ resolve:?\s+
-        |\bserver\s+(?=\S+\s+(?:not|has|is|does|OK)\b)
-        |\b(?:pool|volume|volume\ group|dataset|subvolume)(?:\ name)?\s*[:=]?\s*["'](?=\S)))
-  | (?P<crypt>(?<=Cryptography\ Setup\ for\ )\S.*?(?=\.?$))
+        |\bserver\s+(?=\S+\s+(?:not|has|is|does|OK|error:)(?!\w))
+        |\b(?:pool|volume|volume\ group|dataset|subvolume)(?:\ name)?\s*[:=]?\s*["'](?=\S)
+        |\bcannot\ \w+\ ["'](?=[^\s/]) |\bvolume\s+(?=\S+\s+already\b)
+        |\bmapped\ device\s+ |\bwaiting\ for\ device\s+(?!/|dev-) |\bvirtio-?fs:\ tag\s+<))
+  | (?P<crypt>(?<=Cryptography\ Setup\ for\ )\S[^:]*?(?=\.?$|:\s))
+    # «nas:/export», as NFS writes it.
+  | (?P<remote>(?<![\w.…/:@-])[\w.@-]*\w(?=:/[^\s/'"]))
   | (?P<unit>(?<![\w./…\\-]){_UNIT})
 """, re.VERBOSE)
 _COMMAND_LINE = re.compile(r"(?i)(command line(?: parameters)?:? *\"?)(.+)", re.S)
@@ -364,6 +382,15 @@ class FreeText:
         if split := _ARRAY_PART.fullmatch(name):
             name, partition = split.groups()
         return f"md_{self.part(name)}{partition}"
+
+    def subvolumes(self, options: str) -> str:
+        """A mount's options, with the subvolume btrfs mounts there."""
+        def covered(found: re.Match) -> str:
+            pieces = [piece if not piece or _SUBVOLUME.fullmatch(piece) else self.part(piece)
+                      for piece in found.group(2).split("/")]
+            return found.group(1) + "/".join(pieces)
+
+        return _SUBVOLUME_OPTION.sub(covered, options)
 
     # -- a path ----------------------------------------------------------------
 
@@ -515,7 +542,7 @@ class FreeText:
         """What names something whatever is around it, and the person."""
         from . import privacidad
 
-        text = _IDENTIFIERS.sub(HIDDEN, text)
+        text = self.subvolumes(_IDENTIFIERS.sub(HIDDEN, text))
 
         def address(found: re.Match) -> str:
             try:
@@ -563,6 +590,10 @@ class FreeText:
             elif found["tag"]:
                 new = found["tag"]
                 quote = new[-1] if new[-1] in _QUOTES else quote
+            elif found["remote"]:
+                known = (found["remote"].lower() in _WORDS
+                         or _KERNEL_DEVICE.fullmatch(found["remote"]))
+                new, covered = found["remote"] if known else HIDDEN, not known
             elif found["crypt"]:
                 new, covered = self.volume(found["crypt"]), False
             else:

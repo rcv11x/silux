@@ -311,6 +311,33 @@ class TestLasDireccionesDeProc(unittest.TestCase):
         self.assertEqual(self.limpio.clean_recording()["statfs"],
                          {"/": [1, 2, 3, 4], "/media/unidad1": [5, 6, 7, 8]})
 
+    def test_a_disk_mounted_by_any_link_to_it(self):
+        # Only a UUID of 36 characters was one: a FAT volume's, an NTFS' and
+        # an MBR partition's went out as they are.
+        whole = "0f1e2d3c" + "-aaaa-4bbb-8ccc-0123456789ab"
+        links = ("by-label/Fotos", "by-uuid/7A3C-9E1B", "by-uuid/5E3C1A7B3C1A4F2D",
+                 "by-partuuid/9c7e41d2-03", "by-id/ata-X_123", "by-loop-ref/Fotos",
+                 "by-path/pci-0000:00:17.0-ata-1-part2", f"by-uuid/{whole}")
+        given = [self.limpio._disk_link(f"/dev/disk/{link}") for link in links]
+        self.assertEqual(given, [
+            "/dev/disk/by-label/disco1", "/dev/disk/by-uuid/disco2", "/dev/disk/by-uuid/disco3",
+            "/dev/disk/by-partuuid/disco4", "/dev/disk/by-id/disco5",
+            "/dev/disk/by-loop-ref/disco6",
+            # Where it is plugged; and the one the rule for UUIDs numbers.
+            "/dev/disk/by-path/pci-0000:00:17.0-ata-1-part2", f"/dev/disk/by-uuid/{whole}"])
+        self.assertEqual([self.limpio._disk_link(link) for link in given], given)
+
+    def test_a_volume_mounted_by_its_name(self):
+        text = ("/dev/mapper/cryptroot / btrfs rw,subvol=/@ 0 0\n"
+                "/dev/mapper/mi--grupo-fotos /srv btrfs rw,subvol=/@fotos/@home 0 0\n"
+                "/dev/mi-grupo/fotos /opt ext4 rw 0 0\n"
+                "/dev/md_fotos1 /var ext4 rw 0 0\n/dev/ubuntu-vg/ubuntu-lv /home ext4 rw 0 0\n")
+        self.assertEqual(self.limpio._mounts(text), (
+            "/dev/mapper/cryptroot / btrfs rw,subvol=/@ 0 0\n"
+            "/dev/mapper/volumen1-volumen2 /srv btrfs rw,subvol=/volumen3/@home 0 0\n"
+            "/dev/volumen1/volumen2 /opt ext4 rw 0 0\n"
+            "/dev/md_volumen4 /var ext4 rw 0 0\n/dev/ubuntu-vg/ubuntu-lv /home ext4 rw 0 0\n"))
+
     def test_a_swap_file_goes_by_its_disks_number(self):
         proc = self.limpio.target / "proc"
         (proc / "self").mkdir(parents=True)

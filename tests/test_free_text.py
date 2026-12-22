@@ -130,6 +130,12 @@ PRIVATE_LINES = {
         "Dependency failed for Cryptography Setup for ….",
     "md/raid1:md_zorro: Disk failure on sda1": "md/raid1:md_…: Disk failure on sda1",
     "mpt3sas_cm0: sas_address(0x5" + "000c500a1b2c3d4), phy(0)": "mpt3sas_cm0: sas_address(…), phy(0)",
+    "Timed out waiting for device SAMSUNG_SSD Zorro.": "Timed out waiting for device ….",
+    "cannot import 'zorro': no such pool": "cannot import '…': no such pool",
+    "NFS: nas.casa:/export/fotos: permission denied": "NFS: …:/…: permission denied",
+    "virtio-fs: tag <zorro> not found": "virtio-fs: tag <…> not found",
+    "BTRFS error (device sda3): mount failed, subvol=/@fotos":
+        "BTRFS error (device sda3): mount failed, subvol=/…",
     "/dev/fotos_ana: Can't open blockdev": "/dev/…: Can't open blockdev",
     "Unknown volume 'Mis fotos' in table": "Unknown volume '…' in table",
     "Kernel command line: quiet root=/dev/sda2 LABEL=Zorro":
@@ -173,6 +179,7 @@ PRIVATE_PARAMETERS = {
         "systemd.mount-extra=LABEL=…:/mnt/…:ext4:ro",
     "x=/dev/disk/by-label/Fotos,Zorro,ro": "x=/dev/disk/by-label/…,…,ro",
     'x="LABEL=Mi disco zorro"': 'x="LABEL=…"', '"root=LABEL=Mi disco"': "root=…",
+    "rootflags=subvol=@fotos,noatime": "rootflags=subvol=…,noatime",
     "init=/home/ana/init": "init=/home/…", "username=ana": "username=…",
     "url=http://nas.casa/x": "url=http://…", "iscsi=198.51.100.7": "iscsi=…"}
 
@@ -272,7 +279,27 @@ def _check(self, folder):
         self.assertEqual(rules.path(swap.split()[0]), swap.split()[0])
 
 
+def _check_names(self, folder):
+    """A dump kept from before a rule still has what it covers: no disk,
+    volume or subvolume by a name somebody gave it, nor the kernel's line."""
+    rules = FreeText()
+    line = folder / "proc/cmdline"
+    if line.is_file():
+        given = " ".join(line.read_text().split())
+        self.assertEqual(" ".join(rules.command_line(given)), given)
+    mounts = folder / "proc/self/mounts"
+    for mount in mounts.read_text().splitlines() if mounts.is_file() else ():
+        source, point, _kind, options = mount.split()[:4]
+        self.assertEqual((rules.path(source), rules.path(point), rules.subvolumes(options)),
+                         (source, point, options))
+    for name in folder.glob("sys/devices/virtual/block/*/dm/name"):
+        self.assertEqual(rules.volume(name.read_text().strip()), name.read_text().strip())
+    for block in folder.glob("sys/devices/virtual/block/md*"):
+        self.assertEqual(rules.array(block.name), block.name)
+
+
 per_dump(TestTheDumpsTextsStay, "texts", _check)
+per_dump(TestTheDumpsTextsStay, "names", _check_names)
 
 
 if __name__ == "__main__":

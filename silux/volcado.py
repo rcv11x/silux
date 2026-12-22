@@ -43,7 +43,7 @@ import time
 from typing import Optional
 
 from . import chip_turn, container, privacidad, spd, sysroot
-from .free_text import FreeText
+from .free_text import DISK, HIDDEN, VOLUME, FreeText
 from .pci_address import is_pci_name
 from .providers.hwmon import is_board_chip
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
@@ -981,9 +981,8 @@ OLD_NVML_REASONS = {
 FREE_TEXTS = {("systemd", "fallidos"): "unit", ("kernel", "errores"): "line"}
 
 
-def _recording_up_to_date(folder: pathlib.Path) -> None:
-    """The recorded NVML cards' throttle reasons, as keys, and the free
-    texts covered as they are today."""
+def _nvml_reasons_as_keys(folder: pathlib.Path) -> None:
+    """The recorded NVML cards' throttle reasons, as keys."""
     recording = folder / "grabado.json"
     if not recording.is_file():
         return
@@ -996,13 +995,6 @@ def _recording_up_to_date(folder: pathlib.Path) -> None:
         if keys != reasons:
             card["throttle_reasons"] = keys
             changed = True
-    rules = privacidad.free_text_rules({}, privacidad.machine_words(str(folder)))
-    for (space, key), rule in FREE_TEXTS.items():
-        if isinstance(texts := (data.get(space) or {}).get(key), list):
-            covered = [privacidad.covered_text(text, getattr(rules, rule), None, {})
-                       for text in texts]
-            changed = changed or covered != texts
-            data[space][key] = covered
     if changed:
         recording.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
                              encoding="utf-8")
@@ -1013,9 +1005,9 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
     made by an older version: zero the serial numbers it erases by position,
     which the privacy check can't see (they're bytes, not text), drop what is
     recorded elsewhere, and turn texts it recorded into today's keys. Its time
-    zone becomes UTC, and its kernel line, its kernel's errors and its failed
-    units are covered again: an older version kept the owner's zone and
-    covered fewer names."""
+    zone becomes UTC, and its kernel line and every name of a disk or a
+    volume are covered again: an older version kept the owner's zone and
+    covered fewer."""
     utc_time_zone(folder)
     cmdline = folder / "proc" / "cmdline"
     if cmdline.is_file() and not cmdline.is_symlink():
@@ -1025,7 +1017,10 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
         (folder / path.lstrip("/")).unlink(missing_ok=True)
     for prefix in NEVER_COPIED:
         shutil.rmtree(folder / prefix.strip("/"), ignore_errors=True)
-    _recording_up_to_date(folder)
+    _nvml_reasons_as_keys(folder)
+    recording = folder / sysroot.RECORDING_FILE
+    if recording.is_file():
+        _Anonymizer(folder, json.loads(recording.read_text(encoding="utf-8"))).cover_names_again()
     for top, _dirs, files in os.walk(folder):
         for name in files:
             path = pathlib.Path(top) / name
@@ -1063,8 +1058,10 @@ UDEV_IDENTIFIERS = re.compile(r"ID_(USB_)?SERIAL(_SHORT)?|ID_WWN(_WITH_EXTENSION
 
 
 # Of a block device's udev record, besides `UDEV_KEYS`: what is on it, for
-# what isn't mounted and for a device-mapper's chain. None names anyone; the
-# file systems' UUIDs and labels, and the partitions' names, go.
+# what isn't mounted and for a device-mapper's chain. The volumes' names stay
+# only if they are an installer's, and are numbered if not
+# (`free_text.FreeText.volume`); the file systems' UUIDs and labels, and the
+# partitions' names, go.
 UDEV_BLOCK_KEYS = frozenset({
     "DEVTYPE", "ID_FS_TYPE", "ID_FS_USAGE", "ID_FS_VERSION", "ID_PART_TABLE_TYPE",
     "ID_PART_ENTRY_NUMBER", "DM_NAME", "DM_UUID", "DM_VG_NAME", "DM_LV_NAME",
@@ -1078,30 +1075,47 @@ UDEV_MEMORY_KEYS = re.compile(r"MEMORY_DEVICE_\d+_(TYPE|FORM_FACTOR|LOCATOR|SIZE
 # In a device-mapper's identifier, the volume's own: cryptsetup writes
 # «CRYPT-LUKS2-<its UUID, no dashes>-<name>», LVM «LVM-<VG's id><LV's id>».
 DM_IDS = re.compile(r"[0-9A-Za-z]{16,}")
+# The other tools that write one: multipath-tools, kpartx, dmraid, VDO, Stratis.
+DM_KINDS = re.compile(r"mpath|part\d+|DMRAID|VDO|stratis")
 
 
-def dm_uuid_without_ids(value: str) -> str:
-    """A device-mapper's identifier with its volume's ids at zero: what kind
-    it is (CRYPT-LUKS2, LVM) and its name stay."""
+def dm_uuid_without_ids(value: str, rules: FreeText = FreeText()) -> str:
+    """A device-mapper's identifier with its volume's ids at zero and its
+    name by `rules`: what kind it is (CRYPT-LUKS2, LVM) stays."""
+    if not value.strip("0"):                                # an older dump's, whole at zero
+        return value
     kind, sep, rest = value.partition("-")
     if kind == "CRYPT":
         version, sep2, rest = rest.partition("-")
-        return f"{kind}{sep}{version}{sep2}{DM_IDS.sub(lambda m: '0' * len(m.group()), rest)}"
-    return f"{kind}{sep}{DM_IDS.sub(lambda m: '0' * len(m.group()), rest)}"
+        identifier, dash, name = rest.partition("-")
+        if not DM_IDS.fullmatch(identifier) or not dash:
+            identifier, dash, name = "", "", rest           # CRYPT-PLAIN has no UUID
+        return (f"{kind}{sep}{version}{sep2}{'0' * len(identifier)}{dash}{rules.volume(name)}")
+    rest = DM_IDS.sub(lambda m: "0" * len(m.group()), rest)
+    if kind != "LVM":                                       # any other tool's, or somebody's
+        kind = kind if DM_KINDS.fullmatch(kind) else rules.volume(kind)
+        return f"{kind}{sep}{rules.volume(rest) if rest.strip('0-') else rest}"
+    identifier, dash, layer = rest.partition("-")
+    return f"{kind}{sep}{identifier}{dash}{rules.part(layer)}"
 
 
-def _udev_record_kept(text: str) -> tuple[str, list[str]]:
+def _udev_record_kept(text: str, rules: FreeText = FreeText()) -> tuple[str, list[str]]:
     """A udev record with only the keys Silux reads and those of
-    `UDEV_BLOCK_KEYS`, and the identifiers it had: serial numbers, the
-    bridge's, the WWN. The rest (the partition table's UUID, the by-id links
-    named after the serial) just goes."""
+    `UDEV_BLOCK_KEYS`, with its volume's names by `rules`, and the
+    identifiers it had: serial numbers, the bridge's, the WWN. The rest (the
+    partition table's UUID, the by-id links named after the serial) just
+    goes."""
     kept, secrets = [], []
     for line in text.splitlines():
         key, sep, value = line.removeprefix("E:").partition("=")
         if not (line.startswith("E:") and sep):
             continue
         if key == "DM_UUID":
-            kept.append(f"E:{key}={dm_uuid_without_ids(value)}")
+            kept.append(f"E:{key}={dm_uuid_without_ids(value, rules)}")
+        elif key == "DM_NAME":
+            kept.append(f"E:{key}={rules.volume(value)}")
+        elif key in ("DM_VG_NAME", "DM_LV_NAME"):
+            kept.append(f"E:{key}={rules.part(value)}")
         elif key in UDEV_KEYS or key in UDEV_BLOCK_KEYS or UDEV_MEMORY_KEYS.fullmatch(key):
             kept.append(line)
         elif UDEV_IDENTIFIERS.fullmatch(key) and len(value) >= 4:
@@ -1194,6 +1208,10 @@ class _Anonymizer:
         self.uuids: dict[str, str] = {}
         # Each device mounted by a name somebody gave it (`_disk_link`).
         self.disk_links: dict[str, int] = {}
+        # Each volume, volume group and RAID somebody named (`_volume`), and
+        # the RAIDs' names in sysfs, which are folders too.
+        self.volumes: dict[str, str] = {}
+        self.arrays: dict[str, str] = {}
         # The name someone gave an interface is theirs: besides replacing it
         # where it's known to appear, it's looked for in every byte at the end.
         for old in self.interfaces:
@@ -1205,6 +1223,19 @@ class _Anonymizer:
         # body doesn't name (a live system's squashfs). Otherwise one report
         # called the same folder «unidad1» and «unidad2».
         self.mounts: dict[str, str] = dict(mounts or {})
+        for folder in ("sys/block", "sys/class/block", "sys/devices/virtual/block"):
+            for entry in sorted((target / folder).glob("md_*")):
+                if (new := self._rules().array(entry.name)) != entry.name:
+                    self.arrays[entry.name] = new
+
+    def _rules(self) -> FreeText:
+        """`free_text`'s, with this dump's own numbers for the mounts it has
+        so far and for each volume."""
+        return privacidad.free_text_rules(self.mounts, self.words, self._volume)
+
+    def _volume(self, name: str) -> str:
+        """The number of a volume's name, the same wherever it is."""
+        return self.volumes.setdefault(name, VOLUME.format(len(self.volumes) + 1))
 
     def _secret(self, value: Optional[str], kind: str) -> None:
         """What was taken out, to look for later in every byte. Not what's a
@@ -1297,7 +1328,7 @@ class _Anonymizer:
         return len(extra)
 
     def _replace_text(self, text: str) -> str:
-        for old, new in self.interfaces.items():
+        for old, new in (*self.interfaces.items(), *self.arrays.items()):
             text = re.sub(rf"(?<![\w.-]){re.escape(old)}(?![\w.-])", new, text)
         text = privacidad.without_host(text, self.host) or text
         if self.home:
@@ -1337,6 +1368,15 @@ class _Anonymizer:
             name = path.name
             relative = "/" + str(path.relative_to(self.target))
             data = path.read_bytes()
+            if relative.endswith("/dm/uuid"):
+                # Before the rest of the «uuid» files, at zero whole: this one
+                # says what kind of layer it is.
+                value = data.decode(errors="replace").strip()
+                for identifier in DM_IDS.findall(value):
+                    self._secret(identifier, "disk_serial")
+                path.write_text(self._replace_text(
+                    dm_uuid_without_ids(value, self._rules())) + "\n")
+                continue
             if name in SERIAL_FILES and data.strip():
                 # Without the NUL bytes a USB bridge pads its SCSI serial with:
                 # the number is looked for as it's written elsewhere, and zeros
@@ -1351,16 +1391,16 @@ class _Anonymizer:
                 path.write_text(privacidad.version_without_serial(text))
                 continue
             if relative.startswith(UDEV_DATA + "/"):
-                clean, identifiers = _udev_record_kept(data.decode(errors="replace"))
+                clean, identifiers = _udev_record_kept(data.decode(errors="replace"),
+                                                       self._rules())
                 for identifier in identifiers:
                     self._secret(identifier, "disk_serial")
-                # A volume group's name may carry the machine's (Fedora's
-                # «fedora_<host>»), and a LUKS volume's name its UUID.
+                # A LUKS volume's name carries its UUID.
                 path.write_text(self._replace_text(clean))
                 continue
-            if relative.endswith("/dm/uuid"):
+            if relative.endswith("/dm/name"):
                 path.write_text(self._replace_text(
-                    dm_uuid_without_ids(data.decode(errors="replace").strip())) + "\n")
+                    self._rules().volume(data.decode(errors="replace").strip())) + "\n")
                 continue
             if name == "id" and "/ata_device/" in relative:
                 clean, serial = _identify_without_serial(data.decode(errors="replace"))
@@ -1498,18 +1538,26 @@ class _Anonymizer:
                 new = self._mount(mount_point)
                 if new != mount_point:
                     fields[1] = new
+            if len(fields) > 3:
+                fields[3] = self._rules().subvolumes(fields[3])
             out.append(" ".join(fields))
         return "\n".join(out) + "\n"
 
     def _disk_link(self, source: str) -> str:
-        """A device mounted by its label, its partition's name or its serial
-        number (`/dev/disk/by-label/…`, `by-partlabel`, `by-id`): the link's
-        name is somebody's, and gets a number. A UUID goes with all others."""
-        found = re.fullmatch(r"(/dev/disk/by-(?:label|partlabel|id)/)(.+)", source)
-        if not found:
+        """A mounted device, by the volume's number if it is one somebody
+        named; or by one of udev's links to it (`/dev/disk/by-label/…`):
+        where the link's name is somebody's or one disk's, it gets a number.
+        A UUID goes with all others, but not a FAT volume's, an NTFS' or an
+        MBR partition's, which have another form."""
+        found = re.fullmatch(r"(/dev/(?:disk/by-[\w-]+/)?)(.+)", source, re.S)
+        clean = self._rules().table_path(source)
+        if (not found or clean == source or UUID.fullmatch(found.group(2))
+                or re.fullmatch(r"disco\d+", found.group(2))):
             return source
+        if HIDDEN not in clean:
+            return clean
         number = self.disk_links.setdefault(source, len(self.disk_links) + 1)
-        return f"{found.group(1)}disco{number}"
+        return found.group(1) + DISK.format(number)
 
     def rename_interfaces(self) -> None:
         """The interfaces with names of their own, and any name with a MAC in
@@ -1531,9 +1579,10 @@ class _Anonymizer:
                 path.rename(path.with_name(name))
 
     def _renamed(self, part: str) -> str:
-        """A folder's or file's name, with its interface's substitute and
-        each MAC's, the same one its contents got."""
-        return MAC.sub(lambda m: self._mac(m.group(0)), self.interfaces.get(part, part))
+        """A folder's or file's name, with its interface's substitute, its
+        RAID's and each MAC's, the same one its contents got."""
+        return MAC.sub(lambda m: self._mac(m.group(0)),
+                       self.interfaces.get(part) or self.arrays.get(part, part))
 
     def renamed_path(self, path: str) -> str:
         """`path` as `rename_interfaces` leaves it in the tree. Not
@@ -1573,7 +1622,7 @@ class _Anonymizer:
         # Mount points are numbered by their real path, as in /proc/mounts:
         # covered first, a path holding the user's name became another one.
         mounted_points = {space: {self._mount(p): v for p, v in (self.recording.get(space) or {}).items()}
-                          for space in ("statvfs", "statfs")}
+                          for space in ("statvfs", "statfs", "mount_device")}
         # What each mount's device is, asked by the name the mount has.
         if isinstance(asked := self.recording.get("realpath"), dict):
             self.recording["realpath"] = {self._disk_link(k): v for k, v in asked.items()}
@@ -1604,9 +1653,62 @@ class _Anonymizer:
         clean.get("plataforma", {}).pop("zona_horaria", None)
         return clean
 
-    def _rules(self) -> FreeText:
-        """`free_text`'s, with the mounts numbered so far."""
-        return privacidad.free_text_rules(self.mounts, self.words)
+    def cover_names_again(self) -> None:
+        """In a dump already written, what an older version left of its
+        disks' and volumes' names, and nothing else: its mounts, its
+        addresses and its UUIDs have their numbers."""
+        for path in sorted((self.target / "proc").rglob("*")):
+            if path.is_symlink() or path.name not in ("mounts", "swaps"):
+                continue
+            text = path.read_text(errors="replace")
+            clean = (swaps_without_names(text, self._rules()) if path.name == "swaps" else
+                     self._rules().subvolumes(re.sub(
+                         r"^/dev/\S+", lambda m: self._disk_link(m.group()), text, flags=re.M)))
+            if clean != text:
+                path.write_text(clean)
+        layers = [*self.target.glob("sys/devices/virtual/block/*/dm/*"),
+                  *(self.target / UDEV_DATA.lstrip("/")).glob("b*")]
+        for path in sorted(layers):
+            text = path.read_text(errors="replace")
+            clean = (self._rules().volume(text.strip()) + "\n" if path.name == "name" else
+                     dm_uuid_without_ids(text.strip(), self._rules()) + "\n"
+                     if path.name == "uuid" else _udev_record_kept(text, self._rules())[0])
+            if clean.strip() != text.strip():
+                path.write_text(clean)
+        before = json.dumps(self.recording, sort_keys=True)
+        if isinstance(asked := self.recording.get("realpath"), dict):
+            self.recording["realpath"] = {self._disk_link(k): v for k, v in asked.items()}
+        for (space, key), rule in FREE_TEXTS.items():
+            if isinstance(texts := (self.recording.get(space) or {}).get(key), list):
+                self.recording[space][key] = [privacidad.covered_text(
+                    text, getattr(self._rules(), rule), None, {}) for text in texts]
+        if json.dumps(self.recording, sort_keys=True) != before:
+            (self.target / sysroot.RECORDING_FILE).write_text(
+                json.dumps(self.recording, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+                encoding="utf-8")
+        if self.arrays:
+            self._rename_arrays()
+
+    def _rename_arrays(self) -> None:
+        """The RAIDs somebody named, in a dump already written: their folders,
+        the links to them and wherever a file names one."""
+        names = re.compile(r"(?<![\w.-])(" + "|".join(
+            re.escape(name) for name in sorted(self.arrays, key=len, reverse=True)) + r")(?![\w.-])")
+
+        def renamed(text: str) -> str:
+            return names.sub(lambda found: self.arrays[found.group()], text)
+
+        for path in sorted(self.target.rglob("*"), key=lambda entry: -len(entry.parts)):
+            if path.is_symlink():
+                target = os.readlink(path)
+                if renamed(target) != target:
+                    path.unlink()
+                    os.symlink(renamed(target), path)
+            elif path.is_file() and (text := _text_of(path)) is not None:
+                if renamed(text) != text:
+                    path.write_text(renamed(text))
+            if path.name in self.arrays:
+                path.rename(path.with_name(self.arrays[path.name]))
 
     def _free_text(self, text: str, rule: str) -> str:
         """A kernel error or a unit's name as the anonymous report leaves it
