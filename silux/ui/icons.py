@@ -91,7 +91,7 @@ def _read_svg(svg: bytes, side: int, scale: float = 2.0) -> QPixmap:
 
 def _stroked(body: str, color: str, side: int, scale: float = 2.0) -> QPixmap:
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" '
-           f'stroke="{color}" stroke-width="1.5" stroke-linecap="round" '
+           f'color="{color}" stroke="{color}" stroke-width="1.5" stroke-linecap="round" '
            f'stroke-linejoin="round">{body}</svg>')
     return _read_svg(svg.encode(), side, scale)
 
@@ -126,15 +126,17 @@ FOOT = {
 # A flash memory chip, its legs on two sides (a processor has them on four).
 # Nothing publishes whether a drive is a stick, a box or a card
 # (`providers/storage.py`), so no drawing says it.
-_FLASH = ('<rect x="5.5" y="3" width="9" height="14" rx="1"/>'
-          '<path d="M3 6H5.5 M3 10H5.5 M3 14H5.5 M14.5 6H17 M14.5 10H17 M14.5 14H17"/>')
+_FLASH = ('<rect x="4.75" y="2.75" width="10.5" height="14.5" rx="1"/>'
+          '<path d="M2 5.75H4 M2 10H4 M2 14.25H4 M16 5.75H18 M16 10H18 M16 14.25H18"/>')
 
 # What kind a thing is, where that tells rows apart at a glance (the author's
 # list for the 23rd): a drive's, a network interface's, a device's. In the
 # bar's own strokes and one colour: these are kinds, not brands.
 KINDS = {
-    # The same chip, and a bolt for the faster way it talks.
-    "drive.nvme": _FLASH + '<path d="M10.8 6 L8.3 10.4 H11.7 L9.2 14"/>',
+    # The same chip, and a bolt for the faster way it talks: solid, as a
+    # stroke was lost at this size.
+    "drive.nvme": (_FLASH + '<path fill="currentColor" stroke="none" '
+                            'd="M11 5 H13 L11 9 H13 V10 L9 15 H8 L9 11 H7 V10 Z"/>'),
     "drive.ssd": _FLASH,
     # A spinning disk: its platter and the arm over it.
     "drive.hdd": ('<rect x="3" y="3" width="14" height="14" rx="2"/>'
@@ -153,9 +155,12 @@ KINDS = {
                   '<path d="M8.3 7.2 L12.7 10 L8.3 12.8 Z"/>'),
     "dev.camera": ('<rect x="2.5" y="6" width="11" height="8" rx="1.5"/>'
                    '<path d="M13.5 9 L17.5 6.5V13.5 L13.5 11"/>'),
-    "dev.keyboard": ('<rect x="2.5" y="5.5" width="15" height="9" rx="1.5"/>'
-                     '<path d="M5.5 8.5H5.51 M8.5 8.5H8.51 M11.5 8.5H11.51 M14.5 8.5H14.51 '
-                     'M6.5 11.5H13.5"/>'),
+    # Two rows of keys and the space bar, small enough to need whole pixels:
+    # at 20 of them, a table's size, each stroke's edges fall on them.
+    "dev.keyboard": ('<rect x="2.75" y="4.75" width="14.5" height="10.5" rx="1.5"/>'
+                     '<path stroke-width="1" stroke-linecap="butt" d="M5 7.5H7 M8 7.5H10 '
+                     'M11 7.5H13 M14 7.5H15 M5 9.5H6 M7 9.5H9 M10 9.5H12 M13 9.5H15 '
+                     'M7 12.5H13"/>'),
     "dev.mouse": '<rect x="6" y="3" width="8" height="14" rx="4"/><path d="M10 3V8"/>',
     "dev.bluetooth": '<path d="M6.5 6.5 L13.5 13 L10 16.5V3.5 L13.5 7 L6.5 13.5"/>',
     "dev.gamepad": ('<path d="M6 7H14 A3.5 3.5 0 0 1 17 12.5 L16 15 A1.5 1.5 0 0 1 13.5 15.5 '

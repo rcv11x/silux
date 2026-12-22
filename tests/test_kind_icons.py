@@ -52,16 +52,26 @@ class TestTheKinds(unittest.TestCase):
     def test_nvme_is_the_ssds_chip_and_something_more(self):
         """What is known is that both are flash and one talks NVMe, never
         whether either is a stick, a box or a card: one chip, plus a mark
-        that shows at the smallest size on any screen."""
+        that shows at the smallest size on any screen: solid pixels, not a
+        faint line."""
         qt.app()
         self.assertIn(icons.KINDS["drive.ssd"], icons.KINDS["drive.nvme"])
-        for pixels in (14, 18, 24, 32):
+        for pixels in (14, 18, 20, 25, 30, 40):
             with self.subTest(pixels=pixels):
                 ssd, nvme = (icons.kind_image(kind, "#336699", pixels)
                              for kind in ("drive.ssd", "drive.nvme"))
-                differ = sum(abs(ssd.pixelColor(x, y).alpha() - nvme.pixelColor(x, y).alpha()) > 100
+                differ = sum(nvme.pixelColor(x, y).alpha() - ssd.pixelColor(x, y).alpha() > 200
                              for x in range(pixels) for y in range(pixels))
-                self.assertGreater(differ, pixels * pixels * 0.025)
+                self.assertGreater(differ, pixels * pixels * 0.045)
+
+    def test_the_keyboard_isnt_blurred_at_its_size(self):
+        """At 20 pixels, a table's at 100 % scaling, its strokes lie on the
+        pixels: few half painted."""
+        qt.app()
+        image = icons.kind_image("dev.keyboard", "#336699", 20)
+        alphas = [image.pixelColor(x, y).alpha() for x in range(20) for y in range(20)]
+        solid, half = sum(a > 230 for a in alphas), sum(0 < a <= 230 for a in alphas)
+        self.assertGreater(solid, half)
 
     def test_sharp_on_a_scaled_desktop(self):
         """At 100, 125, 150 and 200 % the pixels painted are the drawing's
