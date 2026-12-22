@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The screenshots of `capturas/`: the real window, anonymous, at rest.
+"""The screenshots of `capturas/`: the real window, anonymous.
 
     python3 tools/capturas_readme.py        # to ~/Imágenes/silux-test/capturas-readme/
 
@@ -11,10 +11,14 @@ renews them there. Portable Linux Apps keeps a copy of its own, made from
 the address in its `apps/silux`: a picture moved or renamed here stays old
 there until a pull request gives it the new address.
 
+A window of `SIZE` painted at `SCALE`, not enlarged afterwards: GitHub
+shows it at less than its pixels, and it stays sharp opened whole.
+
 It refuses if the machine isn't at rest: a game or a build in the
-background shows in every figure. Nothing asks for a password: the
-permissions notice is put aside with «Ahora no», as a person would, and
-the missing driver's notice is left out of the picture. Each page in
+background shows in every figure. Then it gives it a light load of its own
+while the charts fill, so they aren't flat lines: real readings all the
+same. Nothing asks for a password, and what the pictures leave out is the
+notices (permissions, a missing driver, the ask for a report). Each page in
 Spanish and in English, with this user's settings copied to a folder of its
 own (their language and the default accent, nothing saved), and the CPU
 test last, rendering, because it heats the processor. Each image is a WebP
@@ -29,6 +33,7 @@ import json
 import os
 import pathlib
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -45,7 +50,11 @@ CPU_TEST = "prueba-cpu"
 # How long the CPU test renders before it's taken: past the first tiles,
 # with most of the picture in.
 CPU_TEST_S = 35.0
-SIZE = "1100x720"
+SIZE = "1280x800"
+SCALE = 2
+# How much of the picture's foot may be left empty so that no line of text
+# is cut there, in the window's pixels: a table's row and its header.
+FOOT_ROOM = 90
 # At rest: what the processor and the graphics card do with nobody using
 # them, a desktop and a chat open included.
 MAX_CPU_BUSY_PCT = 10.0
@@ -96,17 +105,55 @@ def at_rest() -> str:
     return ""
 
 
+# A light load, so the charts have something to draw: a few threads busy in
+# waves, and a file read again and again from the disk. Run as a program of
+# its own, `python -c LOAD FOLDER`.
+LOAD = """
+import math, os, pathlib, sys, threading, time
+path = pathlib.Path(sys.argv[1]) / "carga.bin"
+def disk():
+    path.write_bytes(os.urandom(1 << 20) * 128)
+    with open(path, "rb", buffering=0) as file:
+        os.fsync(os.open(path, os.O_RDONLY))
+        while True:
+            os.posix_fadvise(file.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+            file.seek(0)
+            for _n in range(int(6 + 5 * math.sin(time.monotonic() / 7))):
+                file.read(4 << 20)
+            time.sleep(0.5)
+if os.fork() == 0:
+    disk()
+workers = max(1, (os.cpu_count() or 2) // 3)
+for number in range(workers - 1):
+    if os.fork() == 0:
+        break
+else:
+    number = workers
+while True:
+    now = time.monotonic()
+    share = 0.35 + 0.3 * math.sin(now / 9 + number / 3) + 0.15 * math.sin(now / 3.1)
+    end = now + 0.1 * max(0.02, share)
+    while time.monotonic() < end:
+        pass
+    time.sleep(max(0.0, now + 0.1 - time.monotonic()))
+"""
+
+
 def settings_for(language: str, folder: pathlib.Path) -> pathlib.Path:
     """A config folder with this user's settings in `language`, the default
     accent and the dark theme: what is changed for the pictures, never in
-    theirs."""
-    from silux import settings
+    theirs. As left by somebody who has already answered: no welcome, no
+    ask for this version's report, nor Home's notice of the permissions."""
+    from silux import __version__, settings
 
     try:
         mine = json.loads(settings.config_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         mine = {}
-    mine.update(language=language, accent="amber", theme="dark", welcome_shown=True)
+    mine.update(language=language, accent="amber", theme="dark", welcome_shown=True,
+                nav_folded=False, font_scale="normal", density="normal",
+                last_run_version=__version__, report_pending="",
+                permission_notice_dismissed=True)
     config = folder / f"config-{language}"
     (config / "silux").mkdir(parents=True, exist_ok=True)
     (config / "silux" / "settings.json").write_text(json.dumps(mine), encoding="utf-8")
@@ -126,10 +173,38 @@ def mark(path: pathlib.Path, folder: pathlib.Path) -> None:
 # -- in the child: one language, one window --------------------------------------
 
 
-def take(destination: pathlib.Path, what: str, seconds: int) -> None:
+def cut_at_the_foot(page) -> bool:
+    """Whether the page's lower edge goes through a line of text or a bar."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QWidget
+
+    view = page.viewport()
+    for widget in page.widget().findChildren(QWidget):
+        if not widget.isVisible() or widget.findChildren(QWidget) or not widget.height():
+            continue
+        top = widget.mapTo(view, QPoint(0, 0)).y()
+        if top < view.height() < top + widget.height():
+            return True
+    return False
+
+
+def leave_nothing_cut(application, page) -> None:
+    """Shorten what the page shows until its last line is a whole one."""
+    margins = page.viewportMargins()
+    for room in range(FOOT_ROOM + 1):
+        page.setViewportMargins(margins.left(), margins.top(), margins.right(), room)
+        application.processEvents()
+        if not cut_at_the_foot(page):
+            return
+    page.setViewportMargins(margins)
+    print("  ojo: algo queda cortado por abajo", file=sys.stderr)
+
+
+def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -> None:
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    os.environ["QT_SCALE_FACTOR"] = str(SCALE)
     sys.path.insert(0, str(ROOT))
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QScrollArea
 
     from silux.collector import Collector
     from silux.privacidad import anonymize
@@ -137,7 +212,7 @@ def take(destination: pathlib.Path, what: str, seconds: int) -> None:
 
     # Without --anonymous, which the window alone refuses: `sample` covers
     # every reading.
-    application, window, _options = appmod.build_app(["--dark", "--size", SIZE])
+    application, window, _options = appmod.build_app(["--dark", "--size", size])
     window.show()
     collector = Collector()
 
@@ -156,6 +231,10 @@ def take(destination: pathlib.Path, what: str, seconds: int) -> None:
             time.sleep(0.02)
 
     def save(name: str) -> None:
+        window._blocked.hide()
+        page = window.stack.currentWidget()
+        if isinstance(page, QScrollArea):
+            leave_nothing_cut(application, page)
         image = window.grab().toImage()
         path = destination / f"{name}.webp"
         image.save(str(path), "WEBP", 90)
@@ -164,17 +243,15 @@ def take(destination: pathlib.Path, what: str, seconds: int) -> None:
     for _n in range(max(2, seconds)):
         sample()
         time.sleep(1.0)
-    if what == "pages":
-        # «Ahora no»: put aside for this session, nothing saved.
-        window.home_page.permission_notice.snooze_button.click()
-        for name, section, tab in PAGES:
+    if what != "cputest":
+        for name, section, tab in PAGES if what == "pages" else PAGES[:1]:
             if tab:
                 window.benchmarks_page.select_tab(tab)
             if not window.select_section(section):
                 raise SystemExit(f"no section {section}")
             settle(0.6)
-            if name == "almacenamiento":
-                window.storage_page.module_notices.hide()
+            if (notices := getattr(window.stack.currentWidget(), "notices", None)) is not None:
+                notices.hide()
                 application.processEvents()
             save(name)
     else:
@@ -196,13 +273,17 @@ def take(destination: pathlib.Path, what: str, seconds: int) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--destino", type=pathlib.Path, default=None)
-    parser.add_argument("--segundos", type=int, default=30,
+    parser.add_argument("--segundos", type=int, default=100,
                         help="cuánto se dejan llenar las gráficas antes de capturar")
-    parser.add_argument("--child", nargs=2, metavar=("WHAT", "FOLDER"),
+    parser.add_argument("--solo-inicio", metavar="ANCHOxALTO", default=None,
+                        help="solo la página de Inicio, a ese tamaño de ventana")
+    parser.add_argument("--sin-comprobar", action="store_true",
+                        help="para probar la herramienta: no mira si el equipo está en reposo")
+    parser.add_argument("--child", nargs=3, metavar=("WHAT", "FOLDER", "SIZE"),
                         help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.child:
-        take(pathlib.Path(args.child[1]), args.child[0], args.segundos)
+        take(pathlib.Path(args.child[1]), args.child[0], args.segundos, args.child[2])
         return 0
 
     sys.path.insert(0, str(ROOT))
@@ -210,20 +291,45 @@ def main() -> int:
         print("Falta webpmux (en el paquete webp o libwebp-tools): pone la marca de "
               "anónima en cada WebP.", file=sys.stderr)
         return 1
-    if why := at_rest():
+    if not args.sin_comprobar and (why := at_rest()):
         print(why, file=sys.stderr)
         return 1
     destination = args.destino or pictures()
-    with tempfile.TemporaryDirectory() as folder:
+    destination.mkdir(parents=True, exist_ok=True)
+    size = args.solo_inicio or SIZE
+    # On the disk the pictures go to: the system's temporary folder may be
+    # in the memory, and reading a file there reads no disk.
+    with tempfile.TemporaryDirectory(dir=destination) as folder:
         folder = pathlib.Path(folder)
-        # The pages first, in both languages; the CPU test last, as it heats.
-        for what in ("pages", "cputest"):
+
+        def children(what: str) -> list[subprocess.Popen]:
+            started = []
             for language in LANGUAGES:
                 out = destination / language
                 out.mkdir(parents=True, exist_ok=True)
                 env = dict(os.environ, XDG_CONFIG_HOME=str(settings_for(language, folder)))
-                subprocess.run([sys.executable, __file__, "--segundos", str(args.segundos),
-                                "--child", what, str(out)], env=env, check=True)
+                started.append(subprocess.Popen(
+                    [sys.executable, __file__, "--segundos", str(args.segundos),
+                     "--child", what, str(out), size], env=env))
+                if what == "cputest":
+                    # Each test wants the whole processor.
+                    started[-1].wait()
+            return started
+
+        # The pages first, both languages under one load; the CPU test last,
+        # as it heats, and with the processor to itself.
+        load = subprocess.Popen([sys.executable, "-c", LOAD, str(folder)],
+                                start_new_session=True)
+        try:
+            taken = children("home" if args.solo_inicio else "pages")
+            failed = [child for child in taken if child.wait()]
+        finally:
+            os.killpg(load.pid, signal.SIGKILL)
+            load.wait()
+        if not failed and not args.solo_inicio:
+            failed = [child for child in children("cputest") if child.wait()]
+        if failed:
+            return 1
         for path in sorted(destination.glob("*/*.webp")):
             mark(path, folder)
     print(f"Míralas antes de copiarlas a capturas/: {destination}")
