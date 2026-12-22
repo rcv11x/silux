@@ -1053,12 +1053,6 @@ lo necesita.
   doble clic no se abre nada. El procesador sí tiene su guarda, con el
   mensaje y la notificación de escritorio; la glibc podría tener la misma,
   pidiendo la compat.
-* `.github/workflows/appimage.yml` · baja · el paso «Publicarlos en la
-  release» solo salta con etiquetas `v*`, y las de las versiones por fecha
-  van sin «v»: nunca corre. Las AppImage de una release se suben a mano,
-  las del CI del commit de publicar, comprobadas antes con
-  `tools/comprobar_appimages.py`. Quitar el paso o atarlo a las etiquetas
-  de verdad.
 * `tests/qt.py` · baja · con Python 3.10 y PySide6 6.9.3, un proceso de la
   suite revienta al terminar, después del último test: `_cerrar` (en
   `atexit`) borra las ventanas que quedan con `shiboken6.delete`, y la pila

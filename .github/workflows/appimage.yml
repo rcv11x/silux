@@ -31,15 +31,20 @@ name: CI
 # dentro el paquete. Enterarse el día que se publica es enterarse tarde.
 #
 # Se construye siempre, porque empaquetar es justo lo que se rompe solo.
+#
+# Also on every tag, a release's: one that isn't the version the code says
+# builds nothing and leaves the run red (`tools/check_version.py`), also for
+# a release made by hand.
 on:
   push:
     branches: [master]
+    tags: ["**"]
   pull_request:
   workflow_dispatch:
 
-# It publishes nothing: a release is made by hand from this run's artifact,
-# after `tools/comprobar_appimages.py` (docs/convenciones.md). So its token
-# only reads, and no checkout keeps it for the steps that follow.
+# It publishes nothing: a release is made from this run's artifact by
+# `tools/publish_release.py` (docs/convenciones.md). So its token only reads,
+# and no checkout keeps it for the steps that follow.
 permissions:
   contents: read
 
@@ -271,11 +276,21 @@ jobs:
     # end, and a packaging failure shows in minutes. What it builds is handed
     # out only by `appimages`, which waits for the tests.
     timeout-minutes: 60
+    outputs:
+      publishable: ${{ steps.version.outputs.publishable }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Before anything is built. An AppImage that says the version already
+      # published would offer itself the update forever.
+      - name: La versión y la etiqueta
+        id: version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 tools/check_version.py --tag "$TAG"
 
       # Lo que hace falta en el runner es solo lo que pide arrancar el
       # resultado para comprobarlo; lo que pide construirlo va dentro del
@@ -474,10 +489,12 @@ jobs:
 
   # The artifact a release is made from: only when every test, the native
   # module's included, and the build passed, so a red run never leaves one
-  # behind.
+  # behind; and only once the code's version isn't one already published.
+  # Until then what was built is `built`, to be tested, for a day.
   appimages:
     runs-on: ubuntu-22.04
     needs: [rust, tests, build]
+    if: needs.build.outputs.publishable == 'yes'
     timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

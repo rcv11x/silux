@@ -770,9 +770,11 @@ class TestTheCiOnlyReads(unittest.TestCase):
         self.assertRegex(above, r"\npermissions:\s*\n\s+contents:\s*read\s*\n")
         self.assertNotIn("write", self.workflow)
 
-    def test_no_tag_starts_it(self):
-        trigger = self.workflow[self.workflow.index("\non:"):self.workflow.index("\npermissions:")]
-        self.assertNotIn("tags:", trigger)
+    def test_a_tag_publishes_nothing(self):
+        """It starts it since December 2026, to refuse one that isn't the
+        code's version (`tests/test_check_version.py`); not to publish."""
+        for publishing in ("gh release", "action-gh-release", "secrets."):
+            self.assertNotIn(publishing, self.workflow)
 
     def test_every_job_has_an_end(self):
         """A hung step held a runner for GitHub's six hours. The longest job
