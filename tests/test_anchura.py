@@ -118,9 +118,9 @@ class TestNadaSeSalePorLaDerecha(unittest.TestCase):
                              f"x={izquierda}..{derecha}")
         return fuera
 
-    def test_las_catorce_secciones_caben_a_lo_ancho(self):
+    def test_las_quince_secciones_caben_a_lo_ancho(self):
         self.assertEqual(self.ventana.width(), ANCHO)
-        self.assertEqual(len(self.secciones), 14)
+        self.assertEqual(len(self.secciones), 15)
         for fila, (clave, _activa) in enumerate(self.secciones):
             with self.subTest(seccion=clave):
                 self.ventana.nav.setCurrentRow(fila)

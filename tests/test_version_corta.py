@@ -37,16 +37,15 @@ class TestLaVersion(unittest.TestCase):
         from tests import qt
         from silux.settings import Preferences
         from silux.ui.app import MainWindow
-        from silux.i18n import _
         qt.app()
         ventana = MainWindow(Preferences().normalized())
         self.addCleanup(ventana.deleteLater)
         from PySide6.QtWidgets import QLabel
         etiquetas = [l.text() for l in ventana.findChildren(QLabel)]
-        corta = _("app.version").format(v=render.version(__version__))
-        self.assertIn(corta, etiquetas)
+        # On «About Silux», where the version is.
+        self.assertIn(f"Silux {render.version(__version__)}", etiquetas)
         if __version__.endswith(".0") or "rc" in __version__:
-            self.assertNotIn(_("app.version").format(v=__version__), etiquetas)
+            self.assertNotIn(f"Silux {__version__}", etiquetas)
 
 
 if __name__ == "__main__":
