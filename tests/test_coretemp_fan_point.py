@@ -2,8 +2,7 @@
 
 A Core i5-4570 (December 2026) reached 83 °C in the processor test, which
 said «above its declared maximum (80 °C). The figure may come out lower» and
-marked the figure with ⚠; Home said «33 °C from its limit (80 °C,
-warning)», and Sensors «declared maximum 80 °C». coretemp's `tempX_max` is
+marked the figure with ⚠, and Sensors «declared maximum 80 °C». coretemp's `tempX_max` is
 «All cooling devices should be turned on» and its `tempX_crit` the
 «Maximum junction temperature» (Documentation/hwmon/coretemp.rst, Linux
 7.3): the processor's limit is the critical one, 100 °C there.
@@ -13,7 +12,6 @@ import unittest
 
 from silux import cputest
 from silux.i18n import _
-from tests.screens import section
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 DUMP = "i5-4570"
@@ -37,10 +35,41 @@ class TestCoretempsFanPoint(unittest.TestCase):
                               temperature_high_c=high, temperature_critical_c=critical)
         self.assertNotIn("hot", cputest.warnings_after(warm))
 
-    def test_home_measures_its_room_to_the_critical(self):
-        home = section(DUMP, "Inicio")
-        self.assertNotIn(f"(80 °C, {_('home.temp.limit.high')})", home)
-        self.assertIn(f"(100 °C, {_('home.temp.limit.critical')})", home)
+    def test_home_says_no_more_than_sensors(self):
+        # At 83 °C, past the fan point and short of the critical one: Home's
+        # status line counts the sensors that Sensors marks, no more and no
+        # less, and names no limit. At 79 °C, none.
+        from silux import thermal, volcado
+        from silux.collector import Collector
+        from tests import pantalla, qt
+
+        app = qt.app()
+        for degrees in (79, 83):
+            with volcado.mounted(EQUIPOS / DUMP) as root:
+                hwmon = next(h for h in (root / "sys/class/hwmon").iterdir()
+                             if (h / "name").read_text().strip() == "coretemp")
+                (hwmon / "temp1_input").write_text(f"{degrees * 1000}\n")
+                collector = Collector()
+                try:
+                    snapshot = collector.snapshot()
+                finally:
+                    collector.close()
+            self.assertEqual(snapshot.cpu.temperature_c, degrees)
+            with self.subTest(degrees=degrees), pantalla.Ventana(snapshot) as window:
+                status = window.home_page.status.text()
+                window.select_section("Sensores")
+                app.processEvents()
+                tree = window.monitor_page.tree
+                normal = tree._rows["coretemp/temp2"].foreground(1).color().name()
+                marked = [s.key for s in snapshot.sensors
+                          if s.chip == "coretemp" and s.key in tree._rows
+                          and tree._rows[s.key].foreground(1).color().name() != normal]
+                self.assertEqual(marked, ["coretemp/temp1"] if degrees == 83 else [])
+                self.assertEqual([s.key for s in snapshot.sensors
+                                  if s.alarm_level != thermal.OK], marked)
+                self.assertEqual(_("home.alarm.high.one").format(n=1) in status, bool(marked))
+                self.assertEqual('href="nav.sensors"' in status, bool(marked))
+                self.assertNotIn("80 °C", status)
 
     def test_sensors_names_it(self):
         from silux.settings import Preferences

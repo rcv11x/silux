@@ -1,7 +1,12 @@
 ## Inicio
 
 Lenovo V130-15IGM
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 7.1.8 · XFCE · encendido 1 min
+- Procesador: Intel Celeron N4000 · 2 núcleos · 2 hilos
+- Gráfica: UHD Graphics 600 (integrada)
+- Memoria: 7.6 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 7.1.8 · XFCE · encendido 1 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -12,14 +17,10 @@ silux-pc · Debian GNU/Linux 13 (trixie) · Linux 7.1.8 · XFCE · encendido 1 m
 
 ### Procesador
 
-Intel Celeron N4000
-2 núcleos · 2 hilos · Celeron (Gemini Lake)
 2.54 GHz 41.0 °C
 
 ### Gráfica
 
-UHD Graphics 600
-integrada · 12 unidades de ejecución
 100 MHz de 650 MHz
 El uso y el consumo, con permisos.
 
@@ -28,30 +29,17 @@ El uso y el consumo, con permisos.
 1.2 GiB de 7.6 GiB
 16 % ocupada
 Aplicaciones 1000.9 MiB · Caché 1.1 GiB · Buffers 72.8 MiB · Libre 5.4 GiB
+Intercambio: 0 B de 8.3 GiB
 
 ### Almacenamiento
 
-380 GB en 2 unidades
-1 × SSD · 1 × Memoria flash
-67.4 GB libres
-Ocupado 35.4 GB · Libre 67.4 GB · Reservado 131 GB · Intercambio 4.9 GB · Sin montar 141 GB
-
-### Temperaturas
-
-Procesador 41.0 °C
-a 64 °C de su límite (105 °C, crítico)
+lee 0 B/s escribe 0 B/s
+67.4 GB libres · 380 GB en 2 unidades
 
 ### Red
 
-wlp2s0 · 192.168.1.120
-Intel Dual Band Wireless-AC 3165 Plus Bluetooth
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-Portátil
-BIOS 6VCN43WW · 2021-11-26
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
+wlp2s0 · 192.168.1.120
 
 ## CPU
 

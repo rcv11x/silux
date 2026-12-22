@@ -87,7 +87,9 @@ class TestLaTarjetaDeMemoriaDeInicio(unittest.TestCase):
 
     def _tarjeta(self, f) -> str:
         with pantalla.Ventana(f) as ventana:
-            return "\n".join(pantalla.textos_de(ventana.home_page.memoria))
+            # Its row in the header, where its type goes, and its card.
+            return "\n".join((ventana.home_page.facts["nav.memory"][1].text(),
+                              *pantalla.textos_de(ventana.home_page.memoria)))
 
     def test_con_permisos_dice_ddr4_y_no_desconocido(self):
         texto = self._tarjeta(_con_permisos(self.amd, DOS_DE_CUATRO))

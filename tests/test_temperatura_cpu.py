@@ -52,7 +52,7 @@ class TestLaTemperaturaDeLaCpu(unittest.TestCase):
                 self.addCleanup(ventana.close)
                 ventana._on_sample(f)
                 ventana._on_sample(f)
-                inicio = re.search(r"([\d.]+)\s*°C", ventana.home_page.cpu.cifras.text())
+                inicio = re.search(r"([\d.]+)\s*°C", ventana.home_page.cpu.nombre.text())
                 ventana.select_section("CPU")           # painted when opened
                 ficha = ventana.cpu_page.live.tile_temp.value.text()
                 if f.cpu.temperature_c is None:

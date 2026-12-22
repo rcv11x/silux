@@ -75,21 +75,6 @@ class TestAnApu(unittest.TestCase):
         self.assertNotIn(f"- {_('gpu.vram.rebar')}:", self.graphics)
         self.assertIn(_("gpu.na.apu.rebar"), self.graphics)
 
-    def test_its_temperature_is_the_chips(self):
-        # Home's Temperatures card names it so when it heads the card; below
-        # it never goes, as the graphics card's own card shows it.
-        from PySide6.QtWidgets import QApplication
-
-        from silux.settings import Preferences
-        from silux.ui.pages.home import HomePage
-        from silux.ui.theme import palette_for
-
-        qt.app()
-        home = HomePage(palette_for(QApplication.instance(), "dark"), Preferences())
-        self.addCleanup(home.deleteLater)
-        readings = home._temperature_readings(shared_snapshot(EQUIPOS / "athlon-3000g"))
-        self.assertIn(("gpu", _("home.temp.gpu.shared")), [r[:2] for r in readings])
-
 
 class TestWhoseTemperature(unittest.TestCase):
     """Only some APUs' drivers give the chip's register as the GPU's
@@ -132,10 +117,10 @@ class TestWhoseTemperature(unittest.TestCase):
                 self.assertIs(_("gpu.tile.package") in graphics, chips)
                 home = HomePage(palette_for(QApplication.instance(), "dark"), Preferences())
                 self.addCleanup(home.deleteLater)
-                names = dict(r[:2] for r in home._temperature_readings(
-                    shared_snapshot(EQUIPOS / dump)))
-                self.assertEqual(names["gpu"], _("home.temp.gpu.shared" if chips
-                                                 else "home.temp.gpu"))
+                home.apply(shared_snapshot(EQUIPOS / dump))
+                self.assertIn("°C", home.gpu.nombre.text())
+                self.assertEqual(home.gpu.nombre.toolTip(),
+                                 _("sensors.chip.apu") if chips else "")
 
 
 class TestChipsetGraphics(unittest.TestCase):

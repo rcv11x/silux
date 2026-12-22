@@ -1,10 +1,10 @@
 """A limit the driver gives every part is no limit of this part.
 
 k10temp gives `temp1_max = 70000` to every AMD before Zen, and Silux took it
-for a limit the part declares: amber from 70 °C and «a 13 °C de su límite
-(70 °C, aviso)» in Home. Its critical point is the part's HTC limit and
-stays, unless its field is all ones: then nobody set it. radeon's critical
-point is the 120 °C it programs on every card.
+for a limit the part declares: amber from 70 °C, and Home counting it as
+one. Its critical point is the part's HTC limit and stays, unless its field
+is all ones: then nobody set it. radeon's critical point is the 120 °C it
+programs on every card.
 """
 
 import unittest
@@ -46,14 +46,14 @@ class TestRadeon(unittest.TestCase):
         self.assertTrue(radeon)
         self.assertEqual([s.critical for s in radeon if s.critical is not None], [])
 
-    def test_home_gives_no_limit(self):
-        from silux.ui import full_report
-        from tests import qt
+    def test_home_claims_nothing_about_limits(self):
+        # Neither its processor nor its graphics declares one: «no
+        # temperature past its limit» would be said of none.
+        from tests import pantalla, qt
 
         qt.app()
-        home = full_report.build(shared_snapshot(EQUIPOS / "a8-6410"), sections=["inicio"])
-        room = _("home.temp.room").split("{grados}")[1].split("{limite}")[0]
-        self.assertNotIn(room, home)
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "a8-6410")) as window:
+            self.assertNotIn(_("home.status.temps.ok"), window.home_page.status.text())
 
 
 if __name__ == "__main__":

@@ -79,7 +79,9 @@ class TestFirstReading(unittest.TestCase):
             self.assertEqual(live.tile_power.value.text(), render.calculating())
             window.select_section("Inicio")
             home = window.stack.currentWidget()
-            self.assertEqual(home.red.cifras.text(), render.calculating())
+            self.assertEqual(home.red.nombre.text(), render.calculating())
+            self.assertEqual(home.discos.nombre.text(), render.calculating())
+            self.assertTrue(home.cpu.nombre.text().startswith(render.calculating()))
             # The second reading takes «Calculando…» away.
             window._on_sample(second)
             for _vez in range(3):

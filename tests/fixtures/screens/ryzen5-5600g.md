@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS PRIME A520M-A II
-silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 29 min
+- Procesador: AMD Ryzen 5 5600G · 6 núcleos · 12 hilos
+- Gráfica: GeForce RTX 4060
+- Memoria: 31.1 GiB
+- Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 29 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 29 min
 
 ### Procesador
 
-AMD Ryzen 5 5600G
-6 núcleos · 12 hilos · Cezanne
 3.51 GHz 49.2 °C
 
 ### Gráfica
 
-GeForce RTX 4060
-PCIe 3.0 × 8 · 3072 núcleos CUDA
-0.0 % 48.0 °C
+0 % 48.0 °C
 
 ### Memoria
 
 5.3 GiB de 31.1 GiB
 17 % ocupada
 Aplicaciones 5.4 GiB · Caché 14.8 GiB · Buffers 57.1 MiB · Libre 10.9 GiB
+Intercambio: 1.4 MiB de 31.1 GiB
 
 ### Almacenamiento
 
-2.0 TB en 2 unidades
-1 × NVMe · 1 × HDD
-1.8 TB libres
-Ocupado 228 GB · Libre 1.8 TB
-
-### Temperaturas
-
-Procesador 49.2 °C
-a 46 °C de su límite (95 °C, según su ficha)
+lee 0 B/s escribe 0 B/s
+1.8 TB libres · 2.0 TB en 2 unidades
 Disco 33.9 °C
 
 ### Red
 
-enp7s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-AMD A520
-BIOS 3405 · 2023-12-13
-UEFI (64 bits) · TPM 2.0
+enp7s0 · 192.168.1.120
 
 ## CPU
 

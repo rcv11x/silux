@@ -173,6 +173,7 @@ def _in_the_report(self, folder):
 per_dump(TestEveryDump, "the_four_rows", _the_four_rows)
 per_dump(TestEveryDump, "the_temperatures_claim", _the_temperatures_claim)
 per_dump(TestEveryDump, "a_chart_only_with_points", _a_chart_only_with_points)
+per_dump(TestEveryDump, "in_the_report", _in_the_report)
 
 
 class TestTheMachine(unittest.TestCase):

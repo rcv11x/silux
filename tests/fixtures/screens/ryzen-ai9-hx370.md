@@ -1,7 +1,12 @@
 ## Inicio
 
 TUXEDO INFINITYBOOK PRO
-silux-pc · TUXEDO OS · Linux 7.0.0 · KDE Plasma · encendido 6 min
+- Procesador: AMD Ryzen AI 9 HX 370 · 12 núcleos · 24 hilos
+- Gráfica: AMD Radeon 890M Graphics (integrada)
+- Memoria: 30.5 GiB
+- Sistema: silux-pc · TUXEDO OS · Linux 7.0.0 · KDE Plasma · encendido 6 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · TUXEDO OS · Linux 7.0.0 · KDE Plasma · encendido 6 min
 
 ### Procesador
 
-AMD Ryzen AI 9 HX 370
-12 núcleos · 24 hilos · Ryzen AI 9 (Strix Point)
 1.9 % 1.13 GHz 44.8 °C
 
 ### Gráfica
 
-AMD Radeon 890M Graphics
-integrada · DDR5 · 16 unidades de cómputo
-1.0 % 35.0 °C
+1 % 35.0 °C
 
 ### Memoria
 
 4.8 GiB de 30.5 GiB
 16 % ocupada
 Aplicaciones 4.4 GiB · Caché 4.2 GiB · Buffers 199.2 MiB · Libre 21.6 GiB
+Intercambio: 0 B de 8.0 GiB
 
 ### Almacenamiento
 
-1.0 TB en 1 unidad
-1 × NVMe
-552 GB libres
-Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
-
-### Temperaturas
-
-Memoria 34.0 °C
-a 51 °C de su límite (85 °C, crítico)
+lee 0 B/s escribe 0 B/s
+552 GB libres · 1.0 TB en 1 unidad
 Disco 17.9 °C
 
 ### Red
 
-eno1 · 192.168.1.120
-Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 279 B/s ↑ 437 B/s
-
-### Placa base
-
-Portátil
-BIOS N.1.22A23 · 2026-07-29
-UEFI (64 bits) · TPM 2.0
+eno1 · 192.168.1.120
 
 ## CPU
 
@@ -306,7 +294,7 @@ Sin medir todavía.
 ### AMD Radeon 890M Graphics
 
 Integrada en el Ryzen AI 9 HX 370 · 16 unidades de cómputo · usa la RAM del sistema
-- Uso: 1 % (vídeo 0.0 %)
+- Uso: 1 % (vídeo 0 %)
 - Frecuencia: 687 MHz
 - Temperatura: 35.0 °C
 - Consumo: 2.1 W (solo la gráfica)

@@ -1,7 +1,12 @@
 ## Inicio
 
 Lenovo LOQ 15IRH8
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · LordOS · encendido 23 h 35 min
+- Procesador: Intel Core i5-12450H · 8 núcleos (4 P + 4 E) · 12 hilos
+- Gráfica: UHD Graphics (integrada) · GeForce RTX 4050 Max-Q / Mobile
+- Memoria: 15.4 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · LordOS · encendido 23 h 35 min
+
+⚠ 2 servicios con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -13,47 +18,31 @@ silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · LordOS · encendid
 
 ### Procesador
 
-Intel Core i5-12450H
-8 núcleos (4 P + 4 E) · 12 hilos · Core i5 (Alder Lake-H)
 3.4 % 719 MHz 47.0 °C
 
 ### Gráfica
 
-UHD Graphics
-integrada · 48 unidades de ejecución
 0 MHz en reposo
-También: GeForce RTX 4050 Max-Q / Mobile. El uso y el consumo, con permisos.
+UHD Graphics
+El uso y el consumo, con permisos.
 
 ### Memoria
 
 6.1 GiB de 15.4 GiB
 40 % ocupada
 Aplicaciones 6.3 GiB · Caché 3.8 GiB · Buffers 131.9 MiB · Libre 5.1 GiB
+Intercambio: 374.1 MiB de 8.0 GiB
 
 ### Almacenamiento
 
-512 GB en 1 unidad
-1 × NVMe
-452 GB libres
-Ocupado 25.4 GB · Libre 452 GB · Reservado 34.8 GB
-
-### Temperaturas
-
-Memoria 41.0 °C
-a 44 °C de su límite (85 °C, crítico)
+lee 0 B/s escribe 0 B/s
+452 GB libres · 512 GB en 1 unidad
 Disco 38.9 °C
 
 ### Red
 
-wlp0s20f3 · 192.168.1.120
-Intel Alder Lake-P PCH CNVi WiFi
 ↓ 166 B/s ↑ 575 B/s
-
-### Placa base
-
-Portátil
-BIOS LZCN44WW · 2025-12-17
-UEFI (64 bits) · TPM 2.0
+wlp0s20f3 · 192.168.1.120
 
 ## CPU
 

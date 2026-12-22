@@ -1,7 +1,12 @@
 ## Inicio
 
 ASRock B550M-HDV
-silux-pc · Fedora Linux 45 (Workstation Edition) · Linux 7.3.6 · GNOME · encendido 4 h 11 min
+- Procesador: AMD Ryzen 7 5700X · 8 núcleos · 16 hilos
+- Gráfica: AMD Radeon RX 7800 XT
+- Memoria: 31.3 GiB
+- Sistema: silux-pc · Fedora Linux 45 (Workstation Edition) · Linux 7.3.6 · GNOME · encendido 4 h 11 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,45 +15,28 @@ silux-pc · Fedora Linux 45 (Workstation Edition) · Linux 7.3.6 · GNOME · enc
 
 ### Procesador
 
-AMD Ryzen 7 5700X
-8 núcleos · 16 hilos · Ryzen 7 (Vermeer)
 3.2 % 3.35 GHz 49.1 °C
 
 ### Gráfica
 
-AMD Radeon RX 7800 XT
-GDDR6 · PCIe 4.0 × 16 · 60 unidades de cómputo
-8.0 % 39.0 °C 25 W
+8 % 39.0 °C 25 W
 
 ### Memoria
 
 6.3 GiB de 31.3 GiB
 20 % ocupada
 Aplicaciones 5.8 GiB · Caché 14.0 GiB · Buffers 34.9 MiB · Libre 11.4 GiB
+Intercambio: 37.7 MiB de 8.0 GiB
 
 ### Almacenamiento
 
-960 GB en 2 unidades
-2 × SSD
-254 GB libres
-Ocupado 673 GB · Libre 254 GB · Reservado 33.6 GB
-
-### Temperaturas
-
-Procesador 49.1 °C
-a 41 °C de su límite (90 °C, según su ficha)
+lee 0 B/s escribe 483.3 kB/s
+254 GB libres · 960 GB en 2 unidades
 
 ### Red
 
-enp1s0f0u8 · 192.168.1.120
-Xiaomi Mi/Redmi series (RNDIS)
 ↓ 42.9 kB/s ↑ 13.8 kB/s
-
-### Placa base
-
-AMD B550
-BIOS P3.90 · 2025-10-01
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
+enp1s0f0u8 · 192.168.1.120
 
 ## CPU
 
@@ -285,7 +273,7 @@ Sin medir todavía.
 ### AMD Radeon RX 7800 XT
 
 XFX · 16 GiB GDDR6 · PCIe 4.0 × 16
-- Uso: 8 % (vídeo 49.0 %)
+- Uso: 8 % (vídeo 49 %)
 - Frecuencia: 174 MHz (memoria 912 MHz)
 - Temperatura: 39.0 °C (punto caliente 47.0 °C)
 - Consumo: 25 W (de 212 W)

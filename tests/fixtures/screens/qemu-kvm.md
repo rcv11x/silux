@@ -1,41 +1,37 @@
 ## Inicio
 
 QEMU Standard PC (i440FX + PIIX, 1996)
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.117 · encendido 11 min
+- Procesador: QEMU Virtual CPU version 2.5+ · 4 núcleos · 4 hilos
+- Gráfica: QEMU Standard VGA
+- Memoria: 3.8 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.117 · encendido 11 min
+
 Máquina virtual · KVM
 
 ### Procesador
 
-QEMU Virtual CPU version 2.5+
-4 núcleos · 4 hilos
+—
 
 ### Gráfica
 
-QEMU Standard VGA
+—
 
 ### Memoria
 
 427.5 MiB de 3.8 GiB
 11 % ocupada
 Aplicaciones 206.2 MiB · Caché 773.5 MiB · Buffers 34.6 MiB · Libre 2.8 GiB
+Sin intercambio
 
 ### Almacenamiento
 
-34.4 GB en 1 unidad
-1 × Virtual
-30.9 GB libres
-Ocupado 2.8 GB · Libre 30.9 GB · Reservado 622 MB
+lee 0 B/s escribe 0 B/s
+30.9 GB libres · 34.4 GB en 1 unidad
 
 ### Red
 
-ens4 · 192.168.1.120
-Intel 82540EM Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-BIOS heredada
-BIOS Arch Linux 1.17.0-2-2 · 2014-04-01
+ens4 · 192.168.1.120
 
 ## CPU
 

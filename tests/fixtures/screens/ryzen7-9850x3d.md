@@ -1,7 +1,12 @@
 ## Inicio
 
 MSI X870E GAMING PLUS WIFI (MS-7E70)
-silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.9 · KDE Plasma · encendido 8 h 22 min
+- Procesador: AMD Ryzen 7 9850X3D · 8 núcleos · 16 hilos
+- Gráfica: GeForce RTX 4080 SUPER
+- Memoria: 62.2 GiB
+- Sistema: silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.9 · KDE Plasma · encendido 8 h 22 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 2 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -9,46 +14,29 @@ silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.9 · KDE P
 
 ### Procesador
 
-AMD Ryzen 7 9850X3D
-8 núcleos · 16 hilos · Ryzen 7 (Granite Ridge)
 1.8 % 5.17 GHz 53.9 °C
 
 ### Gráfica
 
-GeForce RTX 4080 SUPER
-PCIe 4.0 × 16 · 10240 núcleos CUDA
-3.0 % 47.0 °C 72 W
+3 % 47.0 °C 72 W
 
 ### Memoria
 
 14.0 GiB de 62.2 GiB
 23 % ocupada
 Aplicaciones 13.4 GiB · Caché 41.0 GiB · Buffers 249.9 MiB · Libre 7.5 GiB
+Intercambio: 0 B de 8.0 GiB
 
 ### Almacenamiento
 
-11.1 TB en 6 unidades
-3 × NVMe · 2 × SSD · 1 × HDD
-3.2 TB libres
-Ocupado 2.3 TB · Libre 3.2 TB · Reservado 180 GB · Sin montar 5.5 TB
-
-### Temperaturas
-
-Disco 36.9 °C
-a 38 °C de su límite (75 °C, aviso)
-Memoria 36.8 °C · Ventiladores hasta 2752 RPM
+lee 0 B/s escribe 0 B/s
+3.2 TB libres · 11.1 TB en 6 unidades
+Discos hasta 36.9 °C
 
 ### Red
 
-enp14s0 · 192.168.1.120
-Realtek RTL8126 5GbE Controller · 2.5 Gb/s · dúplex completo
 ↓ 848.5 kB/s ↑ 946 B/s
-
-### Placa base
-
-AMD X870E
-BIOS 1.A63 · 2026-09-08
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
+enp14s0 · 192.168.1.120
 
 ## CPU
 

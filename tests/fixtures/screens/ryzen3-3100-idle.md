@@ -1,7 +1,12 @@
 ## Inicio
 
 Biostar B450MH
-silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 28 min
+- Procesador: AMD Ryzen 3 3100 · 4 núcleos · 8 hilos
+- Gráfica: AMD Radeon RX 570 Series
+- Memoria: 15.6 GiB
+- Sistema: silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 28 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 28 min
 
 ### Procesador
 
-AMD Ryzen 3 3100
-4 núcleos · 8 hilos · Ryzen 3 (Matisse)
 13.2 % 4.06 GHz 50.0 °C
 
 ### Gráfica
 
-AMD Radeon RX 570 Series
-GDDR5 · PCIe 3.0 × 4 · 32 unidades de cómputo
-0.0 % 51.0 °C 45 W
+0 % 51.0 °C 45 W
 
 ### Memoria
 
 4.9 GiB de 15.6 GiB
 31 % ocupada
 Aplicaciones 4.6 GiB · Caché 5.5 GiB · Buffers 191.6 MiB · Libre 5.3 GiB
+Intercambio: 0 B de 15.6 GiB
 
 ### Almacenamiento
 
-1.5 TB en 2 unidades
-1 × SSD · 1 × HDD
-963 GB libres
-Ocupado 519 GB · Libre 963 GB · Reservado 18.6 GB
-
-### Temperaturas
-
-Gráfica 51.0 °C
-a 43 °C de su límite (94 °C, crítico)
-Discos 34.0 °C
+lee 0 B/s escribe 8.2 kB/s
+963 GB libres · 1.5 TB en 2 unidades
+Discos hasta 34.0 °C
 
 ### Red
 
-enp4s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 581.3 kB/s ↑ 21.7 kB/s
-
-### Placa base
-
-AMD B450
-BIOS 5.17 · 2025-08-31
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
+enp4s0 · 192.168.1.120
 
 ## CPU
 

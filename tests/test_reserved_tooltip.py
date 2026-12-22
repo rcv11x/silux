@@ -2,7 +2,7 @@
 
 On the 5800X3D's storage bar it reads «Reservado 96.5 GB», which jars:
 it is the space ext4 keeps for root and its own tables. On hover, the
-segment and its legend say so, in Almacenamiento and in Inicio.
+segment and its legend say so.
 """
 
 import re
@@ -44,10 +44,6 @@ class TestTheReservedSpaceExplainsItself(unittest.TestCase):
     def test_in_storage(self):
         with pantalla.Ventana(self.photo) as ventana:
             self._check(self._barra(ventana, "Almacenamiento", lambda v: v.storage_page.total_bar))
-
-    def test_in_home(self):
-        with pantalla.Ventana(self.photo) as ventana:
-            self._check(self._barra(ventana, "Inicio", lambda v: v.home_page.discos.barra))
 
 
 if __name__ == "__main__":

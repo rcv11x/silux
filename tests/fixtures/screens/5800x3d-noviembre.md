@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte X570 AORUS ELITE
-silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 11 h 59 min
+- Procesador: AMD Ryzen 7 5800X3D · 8 núcleos · 16 hilos
+- Gráfica: Radeon RX 9070 XT 16GB
+- Memoria: 31.3 GiB
+- Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 11 h 59 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,46 +15,29 @@ silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 11 h 59 min
 
 ### Procesador
 
-AMD Ryzen 7 5800X3D
-8 núcleos · 16 hilos · Ryzen 7 (Vermeer)
 8.9 % 3.94 GHz 47.8 °C
 
 ### Gráfica
 
-Radeon RX 9070 XT 16GB
-GDDR6 · PCIe 4.0 × 16 · 64 unidades de cómputo
-8.0 % 51.0 °C 47 W
+8 % 51.0 °C 47 W
 
 ### Memoria
 
 9.8 GiB de 31.3 GiB
 31 % ocupada
 Aplicaciones 9.4 GiB · Caché 8.4 GiB · Buffers 23.5 MiB · Libre 13.5 GiB
+Intercambio: 3.7 GiB de 31.3 GiB
 
 ### Almacenamiento
 
-9.5 TB en 5 unidades
-2 × NVMe · 1 × SSD · 2 × HDD
-4.9 TB libres
-Ocupado 1.7 TB · Libre 4.9 TB · Reservado 407 GB · Sin montar 2.5 TB
-
-### Temperaturas
-
-Procesador 47.8 °C
-a 42 °C de su límite (90 °C, según su ficha)
-Discos 44.9 °C · Ventiladores hasta 1448 RPM
+lee 0 B/s escribe 0 B/s
+4.9 TB libres · 9.5 TB en 5 unidades
+Discos hasta 44.9 °C
 
 ### Red
 
-enp6s0 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s · dúplex completo
 ↓ 5.8 kB/s ↑ 36.3 kB/s
-
-### Placa base
-
-AMD X570
-BIOS F40 · 2025-10-28
-UEFI (64 bits) · TPM 2.0
+enp6s0 · 192.168.1.120
 
 ## CPU
 
@@ -250,7 +238,7 @@ Sin medir todavía.
 ### Radeon RX 9070 XT 16GB
 
 PowerColor · 15.9 GiB GDDR6 · PCIe 4.0 × 16
-- Uso: 8 % (vídeo 0.0 %)
+- Uso: 8 % (vídeo 0 %)
 - Frecuencia: 1612 MHz (memoria 2516 MHz)
 - Temperatura: 51.0 °C (punto caliente 53.0 °C)
 - Consumo: 47 W (de 340 W)

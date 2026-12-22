@@ -29,7 +29,7 @@ class TestTheBar(unittest.TestCase):
         self.assertTrue(swaps)
         self.assertEqual(render.space(self.snapshot.disks, swaps)[3], 0)
 
-    def test_on_the_pages(self):
+    def test_on_the_page(self):
         from silux.ui.widgets import StackedBar
 
         # Another disk may have space of its own outside any partition: what
@@ -41,15 +41,13 @@ class TestTheBar(unittest.TestCase):
         unmounted = render.space(self.snapshot.disks, swaps)[4]
         self.assertLess(unmounted, render.space(others, swaps)[4] + swap.size_bytes)
         with pantalla.Ventana(self.snapshot) as window:
-            for section in ("Inicio", "Almacenamiento"):
-                window.select_section(section)
-                segments = [seg for bar in window.stack.currentWidget().findChildren(StackedBar)
-                            for seg in bar._segments]
-                with self.subTest(section):
-                    self.assertIn("swap", {seg.key for seg in segments})
-                    self.assertLessEqual(
-                        {seg.value for seg in segments if seg.key == "unmounted"},
-                        {unmounted} | {render.space((d,), swaps)[4] for d in others})
+            window.select_section("Almacenamiento")
+            segments = [seg for bar in window.stack.currentWidget().findChildren(StackedBar)
+                        for seg in bar._segments]
+            self.assertIn("swap", {seg.key for seg in segments})
+            self.assertLessEqual(
+                {seg.value for seg in segments if seg.key == "unmounted"},
+                {unmounted} | {render.space((d,), swaps)[4] for d in others})
 
 
 class TestAnEncryptedSwap(unittest.TestCase):

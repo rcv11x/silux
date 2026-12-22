@@ -28,7 +28,9 @@ def _charts(window) -> dict:
     graphics = window.graphics_page._sections[0]
     return {
         "home cpu": len(window.home_page.cpu.grafica._values),
-        "home temperature": len(window.home_page.temperaturas.grafica._values),
+        "home gpu": len(window.home_page.gpu.grafica._values),
+        "home disks": len(window.home_page.discos.grafica._values),
+        "home network": len(window.home_page.red.grafica._values),
         "cpu usage": len(window.cpu_page.live.tile_usage.chart._values),
         "cpu cores": len(window.cpu_page.live._core_history[0]),
         "gpu clock": len(graphics.tile_clock.chart._values),

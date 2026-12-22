@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS Zenbook 14
-silux-pc · Arch Linux · Linux 7.3.8 · KDE Plasma · encendido 34 min
+- Procesador: AMD Ryzen AI 5 430 · 4 núcleos (1 Zen 5 + 3 Zen 5c) · 8 hilos
+- Gráfica: AMD Radeon 840M Graphics (integrada)
+- Memoria: 14.8 GiB
+- Sistema: silux-pc · Arch Linux · Linux 7.3.8 · KDE Plasma · encendido 34 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,45 +16,29 @@ silux-pc · Arch Linux · Linux 7.3.8 · KDE Plasma · encendido 34 min
 
 ### Procesador
 
-AMD Ryzen AI 5 430
-4 núcleos (1 Zen 5 + 3 Zen 5c) · 8 hilos · Gorgon Point
 2.5 % 4.55 GHz 56.0 °C
 
 ### Gráfica
 
-AMD Radeon 840M Graphics
-integrada · LPDDR5 · 4 unidades de cómputo
-1.0 % 47.0 °C
+1 % 47.0 °C
 
 ### Memoria
 
 3.9 GiB de 14.8 GiB
 27 % ocupada
 Aplicaciones 3.8 GiB · Caché 3.6 GiB · Buffers 93.6 MiB · Libre 7.3 GiB
+Intercambio: 0 B de 4.0 GiB
 
 ### Almacenamiento
 
-512 GB en 1 unidad
-1 × NVMe
-464 GB libres
-Ocupado 12.7 GB · Libre 464 GB · Reservado 35.1 GB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+464 GB libres · 512 GB en 1 unidad
 Disco 34.9 °C
-a 49 °C de su límite (84 °C, aviso)
 
 ### Red
 
-wlan0 · 192.168.1.120
-MediaTek MT7922 802.11ax PCI Express Wireless Network Adapter
 ↓ 602 B/s ↑ 144 B/s
-
-### Placa base
-
-Portátil
-BIOS UM3406GA.305 · 2026-03-04
-UEFI (64 bits) · TPM 2.0
+wlan0 · 192.168.1.120
 
 ## CPU
 
@@ -304,7 +293,7 @@ Integrada en el Ryzen AI 5 430 · 4 unidades de cómputo · usa la RAM del siste
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
-- Uso: 1 % (vídeo 0.0 %)
+- Uso: 1 % (vídeo 0 %)
 - Frecuencia: 796 MHz (memoria 937 MHz)
 - Temperatura: 47.0 °C
 - Consumo: 0.9 W (solo la gráfica)

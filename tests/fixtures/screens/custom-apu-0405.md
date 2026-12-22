@@ -1,7 +1,12 @@
 ## Inicio
 
 Valve Aerith
-silux-pc · CachyOS · Linux 7.3.3 · KDE Plasma · encendido 5 min
+- Procesador: AMD Custom APU 0405 · 4 núcleos · 8 hilos
+- Gráfica: AMD Custom GPU 0405 (integrada)
+- Memoria: 14.5 GiB
+- Sistema: silux-pc · CachyOS · Linux 7.3.3 · KDE Plasma · encendido 5 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · CachyOS · Linux 7.3.3 · KDE Plasma · encendido 5 min
 
 ### Procesador
 
-AMD Custom APU 0405
-4 núcleos · 8 hilos · Van Gogh
 4.3 % 2.49 GHz 60.0 °C
 
 ### Gráfica
 
-AMD Custom GPU 0405
-integrada · LPDDR5 · 8 unidades de cómputo
-0.0 % 45.0 °C
+0 % 45.0 °C
 
 ### Memoria
 
 4.3 GiB de 14.5 GiB
 30 % ocupada
 Aplicaciones 4.0 GiB · Caché 6.8 GiB · Buffers 14.8 MiB · Libre 3.7 GiB
+Intercambio: 724 KiB de 14.5 GiB
 
 ### Almacenamiento
 
-1.3 TB en 2 unidades
-1 × NVMe · 1 × SSD
-1.1 TB libres
-Ocupado 144 GB · Libre 1.1 TB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+1.1 TB libres · 1.3 TB en 2 unidades
 Disco 40.9 °C
-a 49 °C de su límite (90 °C, aviso)
-Ventilador a 2382 RPM
 
 ### Red
 
-wlan0 · 192.168.1.120
-Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
 ↓ 1.0 kB/s ↑ 486 B/s
-
-### Placa base
-
-Portátil
-BIOS F7A0133 · 2024-08-05
-UEFI (64 bits) · TPM 2.0
+wlan0 · 192.168.1.120
 
 ## CPU
 
@@ -243,7 +231,7 @@ Integrada en el Custom APU 0405 · 8 unidades de cómputo · usa la RAM del sist
 > Su telemetría viene en una versión (2.4) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
-- Uso: 0 % (vídeo 0.0 %)
+- Uso: 0 % (vídeo 0 %)
 - Frecuencia: 200 MHz (memoria 687 MHz)
 - Temperatura: 45.0 °C
 

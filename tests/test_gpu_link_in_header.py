@@ -1,11 +1,11 @@
-"""Home names a card by the link it reaches, like the Graphics header.
+"""The Graphics header names a card by the link it reaches; Home names none.
 
 An idle card drops its link to save power: a laptop's RTX 4050 read
 «PCIe 1.0 × 8» on Home, like a fault, while its Graphics header said
 «PCIe 4.0 × 8».
 
 Fewer lanes at full speed aren't idle, though: an RX 570 trained at × 4 of
-the × 16 both ends allow said «PCIe 3.0 × 16» in both headers. That link is
+the × 16 both ends allow said «PCIe 3.0 × 16» in its header. That link is
 the one named, and the maximum goes to the tooltip.
 """
 
@@ -29,7 +29,7 @@ class TestTheSameLinkEverywhere(unittest.TestCase):
         self.assertEqual(render.gpu_link(gpu), "PCIe 3.0 × 4")
         self.assertIn("PCIe 3.0 × 16", render.gpu_link_tip(gpu))
 
-    def test_the_maximum_is_on_hover_in_both_headers(self):
+    def test_the_maximum_is_on_hover_in_the_header(self):
         from tests import pantalla, qt
         from silux.ui.pages.graphics import GpuSection
         qt.app()
@@ -39,12 +39,8 @@ class TestTheSameLinkEverywhere(unittest.TestCase):
             section = ventana.stack.currentWidget().findChildren(GpuSection)[0]
             self.assertIn("PCIe 3.0 × 4", section.subtitle.text())
             self.assertIn("PCIe 3.0 × 16", section.subtitle.toolTip())
-            ventana.select_section("Inicio")
-            detail = ventana.stack.currentWidget().gpu.detalle
-            self.assertIn("PCIe 3.0 × 4", detail.text())
-            self.assertIn("PCIe 3.0 × 16", detail.toolTip())
 
-    def test_home_and_the_header_agree_on_every_dump(self):
+    def test_the_header_says_it_and_home_does_not_on_every_dump(self):
         from tests import pantalla, qt
         from silux.ui.pages.graphics import GpuSection
         qt.app()
@@ -55,7 +51,8 @@ class TestTheSameLinkEverywhere(unittest.TestCase):
                 cabeceras = [s.subtitle.text() for s in
                              ventana.stack.currentWidget().findChildren(GpuSection)]
                 ventana.select_section("Inicio")
-                inicio = "\n".join(pantalla.textos_de(ventana.stack.currentWidget()))
+                self.assertNotIn("PCIe", "\n".join(
+                    pantalla.textos_de(ventana.stack.currentWidget())))
                 for gpu, cabecera in zip(f.gpus, cabeceras):
                     # An integrated GPU has no link: its header's whole line
                     # says where it is (the author's review of the headers).
@@ -68,7 +65,7 @@ class TestTheSameLinkEverywhere(unittest.TestCase):
                     if enlace != render.DASH:
                         self.assertIn(enlace, cabecera)
                         if gpu.link.downgraded and not gpu.link.fewer_lanes_at_full_speed:
-                            self.assertNotIn(render.pcie_link(gpu.link) + " ·", inicio)
+                            self.assertNotIn(render.pcie_link(gpu.link), cabecera)
 
 
 if __name__ == "__main__":

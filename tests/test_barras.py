@@ -57,7 +57,6 @@ class TestLasBarras(unittest.TestCase):
         for seccion in ("Memoria", "Almacenamiento", "Inicio"):
             ventana.select_section(seccion)
         return {"Inicio, memoria": ventana.home_page.memoria.barra,
-                "Inicio, discos": ventana.home_page.discos.barra,
                 "Memoria": ventana.memory_page.bar,
                 "Almacenamiento": ventana.storage_page.total_bar}
 

@@ -26,8 +26,7 @@ class TestCardIcons(unittest.TestCase):
             home = window.home_page
             for card, section in ((home.cpu, "nav.cpu"), (home.gpu, "nav.graphics"),
                                   (home.memoria, "nav.memory"), (home.discos, "nav.storage"),
-                                  (home.temperaturas, "nav.sensors"), (home.red, "nav.network"),
-                                  (home.placa, "nav.board")):
+                                  (home.red, "nav.network")):
                 with self.subTest(card=card._title_label.text()):
                     self.assertEqual(card.icon_section, section)
                     self.assertTrue(card._icon_label.isVisible())

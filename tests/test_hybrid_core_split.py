@@ -38,10 +38,9 @@ class TestTheSplit(unittest.TestCase):
         snapshot = shared_snapshot(EQUIPOS / "core-ultra5-245k")
         qt.app()
         with pantalla.Ventana(snapshot) as window:
-            home = window.home_page.cpu
-            said = render.cores_by_type(snapshot.cpu)
-            self.assertTrue(home.detalle.text().startswith(f"{said} · {render.threads(14)}"),
-                            home.detalle.text())
+            self.assertEqual(window.home_page.facts["home.card.cpu"][1].text(), " · ".join((
+                "Intel Core Ultra 5 245K", render.cores_by_type(snapshot.cpu),
+                render.threads(14))))
             window.select_section("CPU")
             # The split says it is hybrid: no «· híbrida» after it. One
             # socket isn't counted; its name is said.

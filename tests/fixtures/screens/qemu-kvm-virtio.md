@@ -1,42 +1,38 @@
 ## Inicio
 
 QEMU Standard PC (Q35 + ICH9, 2009)
-silux-pc · Arch Linux · Linux 7.3.8 · Hyprland · encendido 17 min
+- Procesador: Intel Core i5-3210M · 2 núcleos · 2 hilos
+- Gráfica: Virtio 1.0 GPU
+- Memoria: 5.8 GiB
+- Sistema: silux-pc · Arch Linux · Linux 7.3.8 · Hyprland · encendido 17 min
+
 Máquina virtual · KVM
+✓ Todo en orden: ningún servicio con fallos
 
 ### Procesador
 
-Intel Core i5-3210M
-2 núcleos · 2 hilos
 18.7 %
 
 ### Gráfica
 
-Virtio 1.0 GPU
+—
 
 ### Memoria
 
 2.0 GiB de 5.8 GiB
 35 % ocupada
 Aplicaciones 2.0 GiB · Caché 2.3 GiB · Buffers 4.7 MiB · Libre 1.5 GiB
+Intercambio: 0 B de 2.9 GiB
 
 ### Almacenamiento
 
-107 GB en 1 unidad
-1 × Virtual
-98.4 GB libres
-Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
+lee 0 B/s escribe 0 B/s
+98.4 GB libres · 107 GB en 1 unidad
 
 ### Red
 
-ens18 · 192.168.1.120
-Red Hat Virtio network device
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-UEFI (64 bits)
-BIOS 4.2025.02-4~bpo12+1 · 2025-07-10
+ens18 · 192.168.1.120
 
 ## CPU
 

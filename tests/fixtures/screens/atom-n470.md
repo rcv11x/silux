@@ -1,7 +1,12 @@
 ## Inicio
 
 Sony VAIO
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · lightdm-xsession · encendido 28 min
+- Procesador: Intel Atom N470 · 1 núcleo · 2 hilos
+- Gráfica: Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics (integrada)
+- Memoria: 1.9 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · lightdm-xsession · encendido 28 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,14 +15,11 @@ silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · lightdm-xsession �
 
 ### Procesador
 
-Intel Atom N470
-1 núcleo · 2 hilos · Atom (Pineview)
 56.0 % 1.41 GHz 72.0 °C
 
 ### Gráfica
 
-Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics
-integrada
+—
 El uso, con permisos.
 
 ### Memoria
@@ -25,30 +27,17 @@ El uso, con permisos.
 679.9 MiB de 1.9 GiB
 35 % ocupada
 Aplicaciones 539.3 MiB · Caché 528.2 MiB · Buffers 20.2 MiB · Libre 875.4 MiB
+Intercambio: 1.0 MiB de 2.0 GiB
 
 ### Almacenamiento
 
-320 GB en 1 unidad
-1 × HDD
-281 GB libres
-Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
-
-### Temperaturas
-
-Procesador 72.0 °C
-a 28 °C de su límite (100 °C, crítico)
+lee 12.3 kB/s escribe 0 B/s
+281 GB libres · 320 GB en 1 unidad
 
 ### Red
 
-wlan0 · 192.168.1.120
-Ralink RT3090 Wireless 802.11n 1T/1R PCIe
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-Intel NM10
-BIOS R0120Z4 · 2010-05-12
-BIOS heredada
+wlan0 · 192.168.1.120
 
 ## CPU
 

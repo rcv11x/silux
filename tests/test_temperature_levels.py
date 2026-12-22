@@ -10,7 +10,7 @@ own files raised by hand, as the parts would publish them hot.
 
 import unittest
 
-from silux import thermal, volcado
+from silux import render, thermal, volcado
 from silux.collector import Collector
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -191,9 +191,11 @@ class TestEverywhereItIsShown(unittest.TestCase):
                              _("temp.limit.critical").format(v="85 °C"))
 
             home = self._page(window, "Inicio")
-            self.assertEqual(home.temperaturas.nombre.property("level"), "critical")
-            chips = [text for text, _loud in home.badges._chips]
-            self.assertIn("⚠ " + _("home.alarm.crit.one").format(n=1), chips)
+            # The hottest of the disks, in red, and the status line.
+            self.assertIn(f'color:{window._palette.crit}', home.discos.cifras.text())
+            self.assertIn(render.temperature(85.0), home.discos.cifras.text())
+            self.assertIn(_("home.alarm.crit.one").format(n=1), home.status.text())
+            self.assertIn('href="nav.sensors"', home.status.text())
 
             sensors = self._page(window, "Sensores")
             composite = next(s for s in snapshot.sensors
@@ -211,8 +213,10 @@ class TestEverywhereItIsShown(unittest.TestCase):
             snapshot = _collected(dump, **hot)
             with self.subTest(dump=dump), pantalla.Ventana(snapshot) as window:
                 home = self._page(window, "Inicio")
-                self.assertFalse([t for t, _loud in home.badges._chips if t.startswith("⚠")])
-                self.assertEqual(home.temperaturas.nombre.property("level") or "", "")
+                self.assertNotIn("nav.sensors", home.status.text())
+                self.assertIn(_("home.status.temps.ok"), home.status.text())
+                for card in (home.cpu.nombre, home.discos.cifras):
+                    self.assertNotIn("color:", card.text())
                 cpu = self._page(window, "CPU")
                 self.assertEqual(cpu.live.tile_temp.value.property("level") or "", "")
                 if dump == "i5-10400":
@@ -235,7 +239,8 @@ class TestEverywhereItIsShown(unittest.TestCase):
             self.assertEqual(cpu.live.tile_temp.toolTip(),
                              _("temp.limits.sheet").format(v="90 °C"))
             home = self._page(window, "Inicio")
-            self.assertEqual(home.temperaturas.nombre.property("level"), "high")
+            self.assertIn(f'color:{window._palette.warn}', home.cpu.nombre.text())
+            self.assertIn(_("home.alarm.high.one").format(n=1), home.status.text())
             sensors = self._page(window, "Sensores")
             tctl = next(s for s in snapshot.sensors if s.chip_label == "Tctl")
             row = sensors.tree._rows[tctl.key]

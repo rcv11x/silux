@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-silux-pc · Debian GNU/Linux forky/sid · Linux 7.3.4 · KDE Plasma · encendido 1 d 5 h 54 min
+- Procesador: AMD Ryzen 7 5800X · 8 núcleos · 16 hilos
+- Gráfica: Arc A770
+- Memoria: 15.5 GiB
+- Sistema: silux-pc · Debian GNU/Linux forky/sid · Linux 7.3.4 · KDE Plasma · encendido 1 d 5 h 54 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,14 +16,10 @@ silux-pc · Debian GNU/Linux forky/sid · Linux 7.3.4 · KDE Plasma · encendido
 
 ### Procesador
 
-AMD Ryzen 7 5800X
-8 núcleos · 16 hilos · Ryzen 7 (Vermeer)
 2.3 % 3.98 GHz 53.8 °C
 
 ### Gráfica
 
-Arc A770
-PCIe 4.0 × 16 · 512 unidades de ejecución
 53.0 °C 44 W
 
 ### Memoria
@@ -26,31 +27,18 @@ PCIe 4.0 × 16 · 512 unidades de ejecución
 8.3 GiB de 15.5 GiB
 53 % ocupada
 Aplicaciones 8.0 GiB · Caché 6.7 GiB · Buffers 429.9 MiB · Libre 473.3 MiB
+Intercambio: 2.2 GiB de 32.6 GiB
 
 ### Almacenamiento
 
-2.5 TB en 2 unidades
-1 × SSD · 1 × HDD
-1.6 TB libres
-Ocupado 613 GB · Libre 1.6 TB · Reservado 158 GB · Intercambio 35.1 GB · Sin montar 136 GB
-
-### Temperaturas
-
-Procesador 53.8 °C
-a 36 °C de su límite (90 °C, según su ficha)
-Discos 40.0 °C
+lee 4.1 kB/s escribe 159.7 kB/s
+1.6 TB libres · 2.5 TB en 2 unidades
+Discos hasta 40.0 °C
 
 ### Red
 
-enp4s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 2.9 kB/s ↑ 1.3 kB/s
-
-### Placa base
-
-AMD X570
-BIOS 4403 · 2022-04-27
-UEFI (64 bits) · TPM 2.0
+enp4s0 · 192.168.1.120
 
 ## CPU
 

@@ -157,7 +157,7 @@ class TestLasPaginasDicenLoMismo(unittest.TestCase):
             tipo = f.cpu.types[0]
             actual = tipo.clocks.current_hz
             with self.subTest(foto=ultima):
-                inicio = ventana.home_page.cpu.cifras.text()
+                inicio = ventana.home_page.cpu.nombre.text()
                 self.assertAlmostEqual(_hz(inicio), actual, delta=5e6, msg=inicio)
                 ventana.select_section("CPU")           # painted when opened
                 seccion = ventana.cpu_page._sections[tipo.key]

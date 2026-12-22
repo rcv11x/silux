@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS TUF GAMING X670E-PLUS WIFI
-silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE · encendido 4 d 23 h 21 min
+- Procesador: AMD Ryzen 9 7950X · 16 núcleos · 32 hilos
+- Gráfica: AMD Radeon RX 7900 XTX
+- Memoria: 62.4 GiB
+- Sistema: silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE · encendido 4 d 23 h 21 min
+
+⚠ la gráfica se está frenando
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE · encendido 4 d 23 h 21 m
 
 ### Procesador
 
-AMD Ryzen 9 7950X
-16 núcleos · 32 hilos · Ryzen 9 (Raphael)
 1.4 % 5.07 GHz 68.0 °C
 
 ### Gráfica
 
-AMD Radeon RX 7900 XTX
-GDDR6 · PCIe 4.0 × 16 · 96 unidades de cómputo
-3.0 % 48.0 °C 32 W
+3 % 48.0 °C 32 W
 
 ### Memoria
 
 19.8 GiB de 62.4 GiB
 32 % ocupada
 Aplicaciones 19.1 GiB · Caché 13.5 GiB · Buffers 756 KiB · Libre 29.8 GiB
+Intercambio: 11.4 GiB de 31.2 GiB
 
 ### Almacenamiento
 
-4.5 TB en 3 unidades
-3 × NVMe
-392 GB libres
-Ocupado 105 GB · Libre 392 GB · Sin montar 4.0 TB
-
-### Temperaturas
-
-Procesador 68.0 °C
-a 27 °C de su límite (95 °C, según su ficha)
-Discos 51.9 °C · Memoria 57.8 °C · Chipset 71.9 °C · Ventiladores hasta 935 RPM
+lee 0 B/s escribe 0 B/s
+392 GB libres · 4.5 TB en 3 unidades
+Discos hasta 51.9 °C
 
 ### Red
 
-wlp11s0 · 192.168.1.120
-Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800]
 ↓ 628 B/s ↑ 570 B/s
-
-### Placa base
-
-AMD X670E
-BIOS 3886 · 2026-06-24
-UEFI (64 bits) · TPM 2.0
+wlp11s0 · 192.168.1.120
 
 ## CPU
 
@@ -359,7 +347,7 @@ Gigabyte · 24 GiB GDDR6 · PCIe 4.0 × 16
 > Faltan bibliotecas gráficas del sistema: OpenCL.
 > Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
 
-- Uso: 3 % (vídeo 0.0 %)
+- Uso: 3 % (vídeo 0 %)
 - Frecuencia: 72 MHz (memoria 912 MHz)
 - Temperatura: 48.0 °C (punto caliente 56.0 °C)
 - Consumo: 32 W (de 303 W)

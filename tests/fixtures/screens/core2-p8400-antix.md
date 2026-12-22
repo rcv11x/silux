@@ -1,7 +1,12 @@
 ## Inicio
 
 Dell Latitude E6400
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 5.10.240 · icewm · encendido 3 min
+- Procesador: Intel Core2 Duo P8400 · 2 núcleos · 2 hilos
+- Gráfica: Quadro NVS 160M
+- Memoria: 3.8 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 5.10.240 · icewm · encendido 3 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,14 +15,10 @@ silux-pc · Debian GNU/Linux 13 (trixie) · Linux 5.10.240 · icewm · encendido
 
 ### Procesador
 
-Intel Core2 Duo P8400
-2 núcleos · 2 hilos · Core 2 Duo (Penryn-3M)
 606 MHz 34.0 °C
 
 ### Gráfica
 
-Quadro NVS 160M
-PCIe 1.0 × 16
 49.0 °C
 
 ### Memoria
@@ -25,30 +26,17 @@ PCIe 1.0 × 16
 726.7 MiB de 3.8 GiB
 19 % ocupada
 Aplicaciones 420.8 MiB · Caché 414.2 MiB · Buffers 39.1 MiB · Libre 3.0 GiB
+Intercambio: 0 B de 5.7 GiB
 
 ### Almacenamiento
 
-740 GB en 2 unidades
-1 × SSD · 1 × HDD
-530 GB libres
-Ocupado 136 GB · Libre 530 GB · Reservado 49.4 GB · Sin montar 24.0 GB
-
-### Temperaturas
-
-Gráfica 49.0 °C
-a 46 °C de su límite (95 °C, aviso)
+lee 0 B/s escribe 0 B/s
+530 GB libres · 740 GB en 2 unidades
 
 ### Red
 
-wlan1 · 192.168.1.120
-Intel WiFi Link 5100
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-Portátil
-BIOS A34 · 2013-06-04
-BIOS heredada
+wlan1 · 192.168.1.120
 
 ## CPU
 

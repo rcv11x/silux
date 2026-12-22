@@ -1,7 +1,12 @@
 ## Inicio
 
 Lenovo ThinkPad E14 Gen 7
-silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 5 min
+- Procesador: Intel Core Ultra 5 225U · 12 núcleos (2 P + 8 E + 2 LP-E) · 14 hilos
+- Gráfica: Intel Graphics (integrada)
+- Memoria: 14.5 GiB
+- Sistema: silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 5 min
+
+⚠ 2 servicios con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -13,14 +18,10 @@ silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 5 min
 
 ### Procesador
 
-Intel Core Ultra 5 225U
-12 núcleos (2 P + 8 E + 2 LP-E) · 14 hilos · Core Ultra 5 (Arrow Lake-U)
 5.6 % 1.43 GHz 52.0 °C
 
 ### Gráfica
 
-Intel Graphics
-integrada · 64 unidades de ejecución
 0 MHz en reposo
 El uso y el consumo, con permisos.
 
@@ -29,31 +30,18 @@ El uso y el consumo, con permisos.
 4.5 GiB de 14.5 GiB
 31 % ocupada
 Aplicaciones 4.2 GiB · Caché 2.5 GiB · Buffers 409.7 MiB · Libre 7.5 GiB
+Intercambio: 0 B de 29.8 GiB
 
 ### Almacenamiento
 
-1.5 TB en 2 unidades
-2 × NVMe
-603 GB libres
-Ocupado 332 GB · Libre 603 GB · Reservado 65.4 GB · Sin montar 512 GB
-
-### Temperaturas
-
-Disco 40.9 °C
-a 42 °C de su límite (83 °C, aviso)
-Memoria 41.8 °C · Ventiladores hasta 1500 RPM
+lee 0 B/s escribe 0 B/s
+603 GB libres · 1.5 TB en 2 unidades
+Discos hasta 40.9 °C
 
 ### Red
 
-wlp0s20f3 · 192.168.1.120
-Intel Arrow Lake CNVi WiFi
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-Portátil
-BIOS R30ET60W(1.60) · 2026-09-01
-UEFI (64 bits)
+wlp0s20f3 · 192.168.1.120
 
 ## CPU
 

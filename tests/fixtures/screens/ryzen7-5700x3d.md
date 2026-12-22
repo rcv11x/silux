@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte B550 AORUS ELITE V2
-silux-pc · Bazzite · Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
+- Procesador: AMD Ryzen 7 5700X3D · 8 núcleos · 16 hilos
+- Gráfica: Radeon RX 9060 XT
+- Memoria: 15.5 GiB
+- Sistema: silux-pc · Bazzite · Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,45 +15,29 @@ silux-pc · Bazzite · Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
 
 ### Procesador
 
-AMD Ryzen 7 5700X3D
-8 núcleos · 16 hilos · Ryzen 7 (Vermeer)
 4.4 % 2.97 GHz 38.0 °C
 
 ### Gráfica
 
-Radeon RX 9060 XT
-GDDR6 · PCIe 4.0 × 16 · 32 unidades de cómputo
-1.0 % 50.0 °C 11 W
+1 % 50.0 °C 11 W
 
 ### Memoria
 
 3.3 GiB de 15.5 GiB
 21 % ocupada
 Aplicaciones 3.0 GiB · Caché 9.7 GiB · Buffers 292 KiB · Libre 2.8 GiB
+Intercambio: 1.3 GiB de 7.8 GiB
 
 ### Almacenamiento
 
-2.0 TB en 1 unidad
-1 × NVMe
-1.1 TB libres
-Ocupado 902 GB · Libre 1.1 TB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+1.1 TB libres · 2.0 TB en 1 unidad
 Disco 38.9 °C
-a 45 °C de su límite (84 °C, aviso)
 
 ### Red
 
-eno1 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-AMD B550
-BIOS F13 · 2021-07-08
-UEFI (64 bits)
+eno1 · 192.168.1.120
 
 ## CPU
 
@@ -251,7 +240,7 @@ Sin medir todavía.
 ### Radeon RX 9060 XT
 
 ASUS · 15.9 GiB GDDR6 · PCIe 4.0 × 16
-- Uso: 1 % (vídeo 0.0 %)
+- Uso: 1 % (vídeo 0 %)
 - Frecuencia: 0 MHz (en reposo · memoria 192 MHz)
 - Temperatura: 50.0 °C (punto caliente 51.0 °C)
 - Consumo: 11 W (de 160 W)

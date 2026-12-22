@@ -1,7 +1,12 @@
 ## Inicio
 
 Dell Vostro A840
-silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 34 min
+- Procesador: Intel Celeron 560 · 1 núcleo · 1 hilo
+- Gráfica: Mobile GM965/GL960 Integrated Graphics (integrada)
+- Memoria: 1.9 GiB
+- Sistema: silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 34 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,14 +15,11 @@ silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 34 min
 
 ### Procesador
 
-Intel Celeron 560
-1 núcleo · 1 hilo
 97.8 % 1.63 GHz 63.0 °C
 
 ### Gráfica
 
-Mobile GM965/GL960 Integrated Graphics
-integrada
+—
 El uso, con permisos.
 
 ### Memoria
@@ -25,30 +27,17 @@ El uso, con permisos.
 953.3 MiB de 1.9 GiB
 49 % ocupada
 Aplicaciones 801.1 MiB · Caché 624.4 MiB · Buffers 3.3 MiB · Libre 526.8 MiB
+Sin intercambio
 
 ### Almacenamiento
 
-408 GB en 3 unidades
-1 × SSD · 1 × HDD · 1 × Memoria flash
-105 GB libres
-Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 192 GB
-
-### Temperaturas
-
-Procesador 63.0 °C
-a 37 °C de su límite (100 °C, crítico)
-Ventilador a 4618 RPM
+lee 32.8 kB/s escribe 0 B/s
+105 GB libres · 408 GB en 3 unidades
 
 ### Red
 
 Sin conexión
 Ninguna interfaz tiene salida a la red.
-
-### Placa base
-
-Portátil
-BIOS A03 · 2008-09-18
-BIOS heredada
 
 ## CPU
 

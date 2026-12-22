@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte B450M DS3H V2
-silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.2.15 · KDE Plasma · encendido 5 h 29 min
+- Procesador: AMD Ryzen 3 4100 · 4 núcleos · 8 hilos
+- Gráfica: AMD Radeon RX 550 / 550 Series
+- Memoria: 15.5 GiB
+- Sistema: silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.2.15 · KDE Plasma · encendido 5 h 29 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,45 +16,29 @@ silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.2.15 · KDE 
 
 ### Procesador
 
-AMD Ryzen 3 4100
-4 núcleos · 8 hilos · Ryzen 3 (Renoir)
 26.3 % 3.78 GHz 42.4 °C
 
 ### Gráfica
 
-AMD Radeon RX 550 / 550 Series
-GDDR5 · PCIe 3.0 × 4 · 8 unidades de cómputo
-41.0 % 43.0 °C 7.9 W
+41 % 43.0 °C 7.9 W
 
 ### Memoria
 
 5.6 GiB de 15.5 GiB
 36 % ocupada
 Aplicaciones 5.3 GiB · Caché 8.4 GiB · Buffers 2.1 MiB · Libre 1.8 GiB
+Intercambio: 8.1 MiB de 15.5 GiB
 
 ### Almacenamiento
 
-240 GB en 1 unidad
-1 × NVMe
-129 GB libres
-Ocupado 109 GB · Libre 129 GB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+129 GB libres · 240 GB en 1 unidad
 Disco 35.9 °C
-a 44 °C de su límite (80 °C, aviso)
 
 ### Red
 
-wlp8s0f4u2 · 192.168.1.120
-TP-Link Archer T2U PLUS [RTL8821AU]
 ↓ 14.5 kB/s ↑ 4.2 kB/s
-
-### Placa base
-
-AMD B450
-BIOS F67 · 2025-10-28
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
+wlp8s0f4u2 · 192.168.1.120
 
 ## CPU
 

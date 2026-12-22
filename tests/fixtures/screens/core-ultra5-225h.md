@@ -1,7 +1,12 @@
 ## Inicio
 
 System76 Darter Pro
-silux-pc · Debian GNU/Linux forky/sid · Linux 6.18.68 · Hyprland · encendido 1 d 1 h 46 min
+- Procesador: Intel Core Ultra 5 225H · 14 núcleos (4 P + 8 E + 2 LP-E) · 14 hilos
+- Gráfica: Intel(R) Graphics (ARL) (integrada)
+- Memoria: 62.5 GiB
+- Sistema: silux-pc · Debian GNU/Linux forky/sid · Linux 6.18.68 · Hyprland · encendido 1 d 1 h 46 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -13,14 +18,10 @@ silux-pc · Debian GNU/Linux forky/sid · Linux 6.18.68 · Hyprland · encendido
 
 ### Procesador
 
-Intel Core Ultra 5 225H
-14 núcleos (4 P + 8 E + 2 LP-E) · 14 hilos · Core Ultra 5 (Arrow Lake-H)
 1.9 % 1.82 GHz 51.0 °C
 
 ### Gráfica
 
-Intel(R) Graphics (ARL)
-integrada · 112 unidades de ejecución
 0 MHz en reposo
 El uso y el consumo, con permisos.
 
@@ -29,31 +30,18 @@ El uso y el consumo, con permisos.
 12.4 GiB de 62.5 GiB
 20 % ocupada
 Aplicaciones 12.4 GiB · Caché 41.2 GiB · Buffers 1.1 MiB · Libre 8.9 GiB
+Intercambio: 163.0 MiB de 127.2 GiB
 
 ### Almacenamiento
 
-6.0 TB en 2 unidades
-2 × NVMe
-3.7 TB libres
-Ocupado 2.3 TB · Libre 3.7 TB
-
-### Temperaturas
-
-Memoria 40.0 °C
-a 45 °C de su límite (85 °C, crítico)
-Discos 35.9 °C · Ventiladores hasta 3630 RPM
+lee 0 B/s escribe 0 B/s
+3.7 TB libres · 6.0 TB en 2 unidades
+Discos hasta 35.9 °C
 
 ### Red
 
-eno0 · 192.168.1.120
-Intel Ethernet Connection (18) I219-LM · 100 Mb/s · dúplex completo
 ↓ 192 B/s ↑ 0 B/s
-
-### Placa base
-
-Portátil
-BIOS 2025-04-03_04c4e20 · 2025-04-03
-UEFI (64 bits) · TPM 2.0
+eno0 · 192.168.1.120
 
 ## CPU
 

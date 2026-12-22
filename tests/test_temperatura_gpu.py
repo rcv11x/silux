@@ -99,25 +99,19 @@ class TestEnLasTresPaginas(unittest.TestCase):
         self.assertTrue(ficha.tile_temp.isVisible())
         self.assertNotIn(_("gpu.na.notemp"), ficha.sensors_pie.text())
 
-    def test_the_temperatures_card_of_home_doesnt_name_it(self):
-        # That card doesn't list the graphics card's figure, so a graphics
-        # card without one has nothing to explain there: Graphics says why.
-        from silux.i18n import _
-
-        tarjeta = self._ventana(INTEL).home_page.temperaturas
-        self.assertFalse(tarjeta.pie.isVisible())
-        self.assertNotIn(_("home.temp.gpu"), f"{tarjeta.nombre.text()} {tarjeta.cifras.text()}")
-        self.assertNotIn("—", f"{tarjeta.nombre.text()} {tarjeta.cifras.text()}")
+    def test_on_home_the_intel_leaves_no_dash_for_it(self):
+        # Among the figures it does give: Graphics says why it is missing.
+        card = self._ventana(INTEL).home_page.gpu
+        self.assertEqual(card.nombre.text(), "350 MHz   de 1.10 GHz")
+        self.assertNotIn("°C", card.pie.text())
 
     def test_en_inicio_la_radeon_sale_con_su_cifra_y_sin_pie(self):
-        # Its figure in its own card; the Temperatures card names it only
-        # when it is the part closest to its limit.
         from silux import render
 
         inicio = self._ventana(AMD).home_page
-        self.assertFalse(inicio.temperaturas.pie.isVisible())
+        self.assertFalse(inicio.gpu.pie.isVisible())
         grados = foto(EQUIPOS / AMD)[0].gpus[0].temp_c
-        self.assertIn(render.temperature(grados, False), inicio.gpu.cifras.text())
+        self.assertIn(render.temperature(grados, False), inicio.gpu.nombre.text())
 
     def test_en_sensores_se_dice_que_no_hay_rama(self):
         ventana = self._ventana(INTEL)

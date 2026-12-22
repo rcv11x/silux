@@ -1,7 +1,12 @@
 ## Inicio
 
 MSI X870E GAMING PLUS WIFI (MS-7E70)
-silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 9 h 47 min
+- Procesador: AMD Ryzen 9 9950X3D · 16 núcleos · 32 hilos
+- Gráfica: Radeon 610M (integrada) · AMD Radeon RX 9070 XT
+- Memoria: 30.4 GiB
+- Sistema: silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 9 h 47 min
+
+⚠ la gráfica se está frenando
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,47 +15,30 @@ silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 9 h 47 min
 
 ### Procesador
 
-AMD Ryzen 9 9950X3D
-16 núcleos · 32 hilos · Ryzen 9 (Granite Ridge)
 3.4 % 4.88 GHz 63.8 °C
 
 ### Gráfica
 
+8 % 51.0 °C 47 W
 AMD Radeon RX 9070 XT
-GDDR6 · PCIe 5.0 × 16 · 64 unidades de cómputo
-8.0 % 51.0 °C 47 W
-También: Radeon 610M.
 
 ### Memoria
 
 15.6 GiB de 30.4 GiB
 51 % ocupada
 Aplicaciones 15.1 GiB · Caché 8.5 GiB · Buffers 1.9 MiB · Libre 6.7 GiB
+Intercambio: 4.0 GiB de 30.4 GiB
 
 ### Almacenamiento
 
-10.0 TB en 2 unidades
-1 × NVMe · 1 × HDD
-5.6 TB libres
-Ocupado 4.4 TB · Libre 5.6 TB
-
-### Temperaturas
-
-Procesador 63.8 °C
-a 31 °C de su límite (95 °C, según su ficha)
-Disco 38.9 °C · Memoria 43.8 °C · Chipset 58.3 °C · Ventiladores hasta 2803 RPM
+lee 0 B/s escribe 0 B/s
+5.6 TB libres · 10.0 TB en 2 unidades
+Disco 38.9 °C
 
 ### Red
 
-enp16s0 · 192.168.1.120
-Realtek RTL8126 5GbE Controller · 1 Gb/s · dúplex completo
 ↓ 555 B/s ↑ 499 B/s
-
-### Placa base
-
-AMD X870E
-BIOS 1.A41 · 2025-09-24
-UEFI (64 bits) · TPM 2.0
+enp16s0 · 192.168.1.120
 
 ## CPU
 
@@ -319,7 +307,7 @@ Sin medir todavía.
 ### AMD Radeon RX 9070 XT
 
 XFX · 15.9 GiB GDDR6 · PCIe 5.0 × 16 · principal
-- Uso: 8 % (vídeo 0.0 %)
+- Uso: 8 % (vídeo 0 %)
 - Frecuencia: 1578 MHz (memoria 2516 MHz)
 - Temperatura: 51.0 °C (punto caliente 53.0 °C)
 - Consumo: 47 W (de 304 W)
@@ -448,7 +436,7 @@ HDMI-A-1: conectada, pero el sistema no le manda imagen. Su resolución es la pr
 ### Radeon 610M
 
 Integrada en el Ryzen 9 9950X3D · 2 unidades de cómputo · usa la RAM del sistema
-- Uso: 0 % (vídeo 0.0 %)
+- Uso: 0 % (vídeo 0 %)
 - Frecuencia: 600 MHz (memoria 3000 MHz)
 - Temperatura: 47.0 °C
 

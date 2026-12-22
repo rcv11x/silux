@@ -53,7 +53,7 @@ class TestLaQueTrabaja(BancoDrm):
                           Preferences(font_scale="normal").normalized())
         foto = self.foto("active")
         pagina.apply(foto)
-        self.assertEqual(pagina.gpu.nombre.text(), foto.gpus[1].display_name)
+        self.assertEqual(pagina.gpu.detalle.text(), foto.gpus[1].display_name)
         self.assertNotEqual(foto.gpus[0].display_name, foto.gpus[1].display_name)
 
 

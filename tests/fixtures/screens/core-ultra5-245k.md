@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte Z890 GAMING X WIFI7
-silux-pc · openSUSE Tumbleweed · Linux 7.3.5 · KDE Plasma · encendido 3 h 26 min
+- Procesador: Intel Core Ultra 5 245K · 14 núcleos (6 P + 8 E) · 14 hilos
+- Gráfica: Intel Graphics (integrada) · HELLHOUND RX 7900 GRE
+- Memoria: 15.1 GiB
+- Sistema: silux-pc · openSUSE Tumbleweed · Linux 7.3.5 · KDE Plasma · encendido 3 h 26 min
+
+⚠ la gráfica se está frenando
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -13,47 +18,30 @@ silux-pc · openSUSE Tumbleweed · Linux 7.3.5 · KDE Plasma · encendido 3 h 26
 
 ### Procesador
 
-Intel Core Ultra 5 245K
-14 núcleos (6 P + 8 E) · 14 hilos · Core Ultra 5 (Arrow Lake-S)
 4.4 % 1.91 GHz 38.0 °C
 
 ### Gráfica
 
+2 % 43.0 °C 26 W
 HELLHOUND RX 7900 GRE
-GDDR6 · PCIe 4.0 × 16 · 80 unidades de cómputo
-2.0 % 43.0 °C 26 W
-También: Intel Graphics.
 
 ### Memoria
 
 8.9 GiB de 15.1 GiB
 59 % ocupada
 Aplicaciones 8.6 GiB · Caché 4.4 GiB · Buffers 162.2 MiB · Libre 1.9 GiB
+Intercambio: 367.0 MiB de 8.1 GiB
 
 ### Almacenamiento
 
-4.5 TB en 3 unidades
-1 × NVMe · 1 × SSD · 1 × HDD
-1.9 TB libres
-Ocupado 2.3 TB · Libre 1.9 TB · Reservado 292 GB · Intercambio 8.7 GB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+1.9 TB libres · 4.5 TB en 3 unidades
 Disco 39.9 °C
-a 50 °C de su límite (90 °C, aviso)
-Memoria 32.0 °C
 
 ### Red
 
-wlp129s0 · 192.168.1.120
-MediaTek MT7925 802.11be 160MHz 2x2 PCIe Wireless Network Adapter [Filogic 360]
 ↓ 1.5 kB/s ↑ 1.7 kB/s
-
-### Placa base
-
-Sobremesa
-BIOS F21 · 2026-06-11
-UEFI (64 bits)
+wlp129s0 · 192.168.1.120
 
 ## CPU
 
@@ -341,7 +329,7 @@ PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
-- Uso: 2 % (vídeo 0.0 %)
+- Uso: 2 % (vídeo 0 %)
 - Frecuencia: 48 MHz (memoria 912 MHz)
 - Temperatura: 43.0 °C (punto caliente 51.0 °C)
 - Consumo: 26 W (de 236 W)

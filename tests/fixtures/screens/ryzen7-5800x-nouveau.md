@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 5 min
+- Procesador: AMD Ryzen 7 5800X · 8 núcleos · 16 hilos
+- Gráfica: GeForce RTX 3070 LHR
+- Memoria: 31.2 GiB
+- Sistema: silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 5 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,14 +16,11 @@ silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 5 min
 
 ### Procesador
 
-AMD Ryzen 7 5800X
-8 núcleos · 16 hilos · Ryzen 7 (Vermeer)
 1.3 % 1.94 GHz 40.2 °C
 
 ### Gráfica
 
-GeForce RTX 3070 LHR
-PCIe 4.0 × 16
+—
 nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
 
 ### Memoria
@@ -26,29 +28,17 @@ nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
 1.4 GiB de 31.2 GiB
 4 % ocupada
 Aplicaciones 1003.2 MiB · Caché 3.8 GiB · Buffers 10.0 MiB · Libre 26.5 GiB
+Sin intercambio
 
 ### Almacenamiento
 
-248 GB en 2 unidades
-1 × SSD · 1 × Memoria flash
-105 GB libres
-Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 32.0 GB
-
-### Temperaturas
-
-Procesador 40.2 °C
-a 50 °C de su límite (90 °C, según su ficha)
+lee 0 B/s escribe 0 B/s
+105 GB libres · 248 GB en 2 unidades
 
 ### Red
 
 Sin conexión
 Ninguna interfaz tiene salida a la red.
-
-### Placa base
-
-AMD X570
-BIOS 5003 · 2023-10-07
-UEFI (64 bits) · TPM 2.0
 
 ## CPU
 

@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte B550M AORUS ELITE
-silux-pc · CachyOS · Linux 7.3.7 · KDE Plasma · encendido 5 h 33 min
+- Procesador: AMD Ryzen 5 5500 · 6 núcleos · 12 hilos
+- Gráfica: GeForce RTX 3060 Ti
+- Memoria: 19.4 GiB
+- Sistema: silux-pc · CachyOS · Linux 7.3.7 · KDE Plasma · encendido 5 h 33 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,45 +16,29 @@ silux-pc · CachyOS · Linux 7.3.7 · KDE Plasma · encendido 5 h 33 min
 
 ### Procesador
 
-AMD Ryzen 5 5500
-6 núcleos · 12 hilos · Cezanne
 2.8 % 3.16 GHz 29.9 °C
 
 ### Gráfica
 
-GeForce RTX 3060 Ti
-PCIe 3.0 × 16 · 4864 núcleos CUDA
-0.0 % 29.0 °C 31 W
+0 % 29.0 °C 31 W
 
 ### Memoria
 
 6.5 GiB de 19.4 GiB
 34 % ocupada
 Aplicaciones 6.4 GiB · Caché 5.8 GiB · Buffers 107.9 MiB · Libre 7.1 GiB
+Intercambio: 2.9 GiB de 19.4 GiB
 
 ### Almacenamiento
 
-1.1 TB en 2 unidades
-1 × NVMe · 1 × Memoria flash
-787 GB libres
-Ocupado 270 GB · Libre 787 GB · Reservado 66.6 GB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+787 GB libres · 1.1 TB en 2 unidades
 Disco 27.9 °C
-a 47 °C de su límite (75 °C, aviso)
 
 ### Red
 
-enp4s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 500 B/s ↑ 126 B/s
-
-### Placa base
-
-AMD B550
-BIOS FHd · 2026-08-18
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
+enp4s0 · 192.168.1.120
 
 ## CPU
 

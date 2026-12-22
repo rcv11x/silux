@@ -44,12 +44,20 @@ def _without(*folders: str):
 
 
 def _card(snapshot):
+    """Whether Home shows its graphics, the name it gives them in the header
+    and why there is none. The header's row and the card come and go
+    together, and say the same why."""
     qt.app()
     with pantalla.Ventana(snapshot) as window:
         window.select_section("Inicio")
         qt.app().processEvents()
-        card = window.stack.currentWidget().gpu
-        return card.isVisibleTo(card.parentWidget()), card.nombre.text(), card.nombre.toolTip()
+        home = window.stack.currentWidget()
+        card = home.gpu
+        name, value = home.facts["home.card.gpu"]
+        shown = card.isVisibleTo(card.parentWidget())
+        assert name.isVisibleTo(home) == value.isVisibleTo(home) == shown
+        assert snapshot.gpus or value.toolTip() == card.nombre.toolTip()
+        return shown, value.text(), value.toolTip()
 
 
 class TestHomesGraphicsCard(unittest.TestCase):

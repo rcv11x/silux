@@ -1,7 +1,12 @@
 ## Inicio
 
 HP 100-5010la
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · XFCE · encendido 1 d 1 h 36 min
+- Procesador: AMD Athlon II X2 250u · 2 núcleos · 2 hilos
+- Gráfica: Mobility Radeon HD 4225/4250 (integrada)
+- Memoria: 7.5 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · XFCE · encendido 1 d 1 h 36 min
+
+✓ Todo en orden: ningún servicio con fallos
 
 > **Faltan 2 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -9,44 +14,28 @@ silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · XFCE · encendido 
 
 ### Procesador
 
-AMD Athlon II X2 250u
-2 núcleos · 2 hilos · Athlon II X2 (Regor)
 36.5 % 1.10 GHz 54.0 °C
 
 ### Gráfica
 
-Mobility Radeon HD 4225/4250
-integrada
+—
 
 ### Memoria
 
 2.5 GiB de 7.5 GiB
 33 % ocupada
 Aplicaciones 2.2 GiB · Caché 3.7 GiB · Buffers 239.7 MiB · Libre 1.4 GiB
+Intercambio: 0 B de 7.7 GiB
 
 ### Almacenamiento
 
-240 GB en 1 unidad
-1 × SSD
-198 GB libres
-Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
-
-### Temperaturas
-
-Procesador 54.0 °C
-lo más caliente ahora
+lee 0 B/s escribe 0 B/s
+198 GB libres · 240 GB en 1 unidad
 
 ### Red
 
-wlp2s0 · 192.168.1.120
-Ralink RT3090 Wireless 802.11n 1T/1R PCIe
 ↓ 1.3 kB/s ↑ 580 B/s
-
-### Placa base
-
-Sobremesa
-BIOS 6.04 · 2010-08-20
-BIOS heredada
+wlp2s0 · 192.168.1.120
 
 ## CPU
 

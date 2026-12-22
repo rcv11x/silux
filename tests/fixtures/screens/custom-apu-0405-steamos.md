@@ -1,7 +1,12 @@
 ## Inicio
 
 Valve Aerith
-silux-pc · SteamOS · Linux 7.2.15 · KDE · encendido 6 min
+- Procesador: AMD Custom APU 0405 · 4 núcleos · 8 hilos
+- Gráfica: AMD Custom GPU 0405 (integrada)
+- Memoria: 14.5 GiB
+- Sistema: silux-pc · SteamOS · Linux 7.2.15 · KDE · encendido 6 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · SteamOS · Linux 7.2.15 · KDE · encendido 6 min
 
 ### Procesador
 
-AMD Custom APU 0405
-4 núcleos · 8 hilos · Van Gogh
 16.8 % 1.95 GHz 61.2 °C
 
 ### Gráfica
 
-AMD Custom GPU 0405
-integrada · LPDDR5 · 8 unidades de cómputo
-0.0 % 58.0 °C
+0 % 58.0 °C
 
 ### Memoria
 
 3.6 GiB de 14.5 GiB
 25 % ocupada
 Aplicaciones 3.2 GiB · Caché 8.2 GiB · Buffers 408.8 MiB · Libre 2.6 GiB
+Intercambio: 28 KiB de 23.2 GiB
 
 ### Almacenamiento
 
-1.0 TB en 1 unidad
-1 × NVMe
-449 GB libres
-Ocupado 564 GB · Libre 449 GB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+449 GB libres · 1.0 TB en 1 unidad
 Disco 61.9 °C
-a 22 °C de su límite (84 °C, aviso)
-Ventilador a 3011 RPM
 
 ### Red
 
-wlan0 · 192.168.1.120
-Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
 ↓ 28.7 MB/s ↑ 147.8 kB/s
-
-### Placa base
-
-Portátil
-BIOS F7A0133 · 2024-08-05
-UEFI (64 bits) · TPM 2.0
+wlan0 · 192.168.1.120
 
 ## CPU
 
@@ -248,7 +236,7 @@ Integrada en el Custom APU 0405 · 8 unidades de cómputo · usa la RAM del sist
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
-- Uso: 0 % (vídeo 0.0 %)
+- Uso: 0 % (vídeo 0 %)
 - Frecuencia: 200 MHz (memoria 400 MHz)
 - Temperatura: 58.0 °C
 

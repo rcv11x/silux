@@ -1,7 +1,12 @@
 ## Inicio
 
 Dell Pro Max Desktops
-silux-pc · Ubuntu 26.04.1 LTS · Linux 7.0.0 · KDE Plasma · encendido 4 d 0 h 52 min
+- Procesador: Intel Core Ultra 9 285K · 24 núcleos (8 P + 16 E) · 24 hilos
+- Gráfica: Intel Graphics (integrada) · GeForce RTX 5080
+- Memoria: 62.2 GiB
+- Sistema: silux-pc · Ubuntu 26.04.1 LTS · Linux 7.0.0 · KDE Plasma · encendido 4 d 0 h 52 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -13,47 +18,30 @@ silux-pc · Ubuntu 26.04.1 LTS · Linux 7.0.0 · KDE Plasma · encendido 4 d 0 h
 
 ### Procesador
 
-Intel Core Ultra 9 285K
-24 núcleos (8 P + 16 E) · 24 hilos · Core Ultra 9 (Arrow Lake-S)
 7.6 % 3.06 GHz 45.0 °C
 
 ### Gráfica
 
+1 % 42.0 °C 39 W
 GeForce RTX 5080
-PCIe 5.0 × 16 · 10752 núcleos CUDA
-1.0 % 42.0 °C 39 W
-También: Intel Graphics.
 
 ### Memoria
 
 20.8 GiB de 62.2 GiB
 33 % ocupada
 Aplicaciones 23.2 GiB · Caché 18.5 GiB · Buffers 67.0 MiB · Libre 20.6 GiB
+Intercambio: 0 B de 48.8 GiB
 
 ### Almacenamiento
 
-1.0 TB en 1 unidad
-1 × NVMe
-809 GB libres
-Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+809 GB libres · 1.0 TB en 1 unidad
 Disco 26.9 °C
-a 56 °C de su límite (83 °C, aviso)
-Ventiladores hasta 737 RPM
 
 ### Red
 
-eth0 · 192.168.1.120
-Intel Ethernet Connection (19) I219-LM · 1 Gb/s · dúplex completo
 ↓ 97.7 kB/s ↑ 106.8 kB/s
-
-### Placa base
-
-Sobremesa
-BIOS 1.21.0 · 2026-11-10
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
+eth0 · 192.168.1.120
 
 ## CPU
 

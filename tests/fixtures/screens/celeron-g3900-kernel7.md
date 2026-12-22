@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS H110M-D
-silux-pc · Linux Mint 22.3 · Linux 7.0.0 · Cinnamon · encendido 8 min
+- Procesador: Intel Celeron G3900 · 2 núcleos · 2 hilos
+- Gráfica: HD Graphics 510 (integrada)
+- Memoria: 3.7 GiB
+- Sistema: silux-pc · Linux Mint 22.3 · Linux 7.0.0 · Cinnamon · encendido 8 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -13,14 +18,10 @@ silux-pc · Linux Mint 22.3 · Linux 7.0.0 · Cinnamon · encendido 8 min
 
 ### Procesador
 
-Intel Celeron G3900
-2 núcleos · 2 hilos · Celeron (Skylake)
 14.3 % 2.80 GHz 31.0 °C
 
 ### Gráfica
 
-HD Graphics 510
-integrada · 12 unidades de ejecución
 350 MHz de 950 MHz
 El uso y el consumo, con permisos.
 
@@ -29,30 +30,17 @@ El uso y el consumo, con permisos.
 1.4 GiB de 3.7 GiB
 37 % ocupada
 Aplicaciones 1.1 GiB · Caché 1.5 GiB · Buffers 111.7 MiB · Libre 1017.1 MiB
+Intercambio: 0 B de 2.0 GiB
 
 ### Almacenamiento
 
-750 GB en 2 unidades
-1 × SSD · 1 × HDD
-183 GB libres
-Ocupado 49.4 GB · Libre 183 GB · Reservado 17.5 GB · Sin montar 500 GB
-
-### Temperaturas
-
-Procesador 31.0 °C
-a 69 °C de su límite (100 °C, crítico)
+lee 0 B/s escribe 0 B/s
+183 GB libres · 750 GB en 2 unidades
 
 ### Red
 
-wlx00005e0053b0 · 192.168.1.120
-TP-Link TL-WN822N Version 4 RTL8192EU
 ↓ 228 B/s ↑ 0 B/s
-
-### Placa base
-
-Intel H110
-BIOS 4211 · 2019-05-29
-UEFI (64 bits)
+wlx00005e0053b0 · 192.168.1.120
 
 ## CPU
 

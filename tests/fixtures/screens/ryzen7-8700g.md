@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte B650M DS3H
-silux-pc · Arch Linux · Linux 7.3.7 · Hyprland · encendido 4 h 36 min
+- Procesador: AMD Ryzen 7 8700G · 8 núcleos · 16 hilos
+- Gráfica: Radeon 780M (integrada) · AMD Radeon RX 6600
+- Memoria: 30.4 GiB
+- Sistema: silux-pc · Arch Linux · Linux 7.3.7 · Hyprland · encendido 4 h 36 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,47 +16,30 @@ silux-pc · Arch Linux · Linux 7.3.7 · Hyprland · encendido 4 h 36 min
 
 ### Procesador
 
-AMD Ryzen 7 8700G
-8 núcleos · 16 hilos · Ryzen 7 (Phoenix)
 3.0 % 4.09 GHz 71.5 °C
 
 ### Gráfica
 
+15 % 47.0 °C 23 W
 AMD Radeon RX 6600
-GDDR6 · PCIe 4.0 × 8 · 28 unidades de cómputo
-15.0 % 47.0 °C 23 W
-También: Radeon 780M.
 
 ### Memoria
 
 10.0 GiB de 30.4 GiB
 33 % ocupada
 Aplicaciones 9.5 GiB · Caché 13.7 GiB · Buffers 32.7 MiB · Libre 7.2 GiB
+Intercambio: 1.5 GiB de 4.0 GiB
 
 ### Almacenamiento
 
-1.9 TB en 5 unidades
-2 × NVMe · 1 × SSD · 2 × Memoria flash
-433 GB libres
-Ocupado 1.0 TB · Libre 433 GB · Reservado 37.6 GB · Sin montar 363 GB
-
-### Temperaturas
-
-Procesador 71.5 °C
-a 24 °C de su límite (95 °C, según su ficha)
-Discos 40.9 °C · Chipset 54.6 °C
+lee 0 B/s escribe 0 B/s
+433 GB libres · 1.9 TB en 5 unidades
+Discos hasta 40.9 °C
 
 ### Red
 
-enp14s0 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
 ↓ 7.9 kB/s ↑ 2.8 kB/s
-
-### Placa base
-
-AMD B650
-BIOS F32b · 2024-09-03
-UEFI (64 bits) · TPM 2.0
+enp14s0 · 192.168.1.120
 
 ## CPU
 
@@ -254,7 +242,7 @@ Sin medir todavía.
 ### AMD Radeon RX 6600
 
 Gigabyte · 8 GiB GDDR6 · PCIe 4.0 × 8 · principal
-- Uso: 15 % (vídeo 0.0 %)
+- Uso: 15 % (vídeo 0 %)
 - Frecuencia: 698 MHz (memoria 1750 MHz)
 - Temperatura: 47.0 °C (punto caliente 48.0 °C)
 - Consumo: 23 W (de 100 W)
@@ -378,7 +366,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 ### Radeon 780M
 
 Integrada en el Ryzen 7 8700G · 12 unidades de cómputo · usa la RAM del sistema
-- Uso: 0 % (vídeo 0.0 %)
+- Uso: 0 % (vídeo 0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
 - Temperatura: 50.0 °C
 

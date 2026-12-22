@@ -56,12 +56,11 @@ class TestPagina(unittest.TestCase):
         self.pagina.apply(muestras.foto_real())
         self.assertTrue(self.pagina.title.text())
 
-    def test_las_cuatro_tarjetas_dicen_algo(self):
+    def test_every_card_says_something(self):
         self.pagina.apply(muestras.foto_real())
-        for tarjeta in (self.pagina.cpu, self.pagina.gpu,
-                        self.pagina.memoria, self.pagina.discos):
-            self.assertTrue(tarjeta.nombre.text(),
-                            f"{tarjeta._seccion} se ha quedado en blanco")
+        for card in (self.pagina.cpu, self.pagina.gpu, self.pagina.memoria,
+                     self.pagina.discos, self.pagina.red):
+            self.assertTrue(card.nombre.text(), f"{card._section} is blank")
 
     def test_pulsar_una_tarjeta_pide_su_seccion(self):
         from PySide6.QtCore import QPoint, Qt
@@ -141,17 +140,16 @@ class TestTarjetaDeGraficaEnLaPortada(unittest.TestCase):
             name="UHD Graphics G4", vendor="Intel", integrated=True,
             clocks=GpuClocks(core_hz=1_100_000_000, core_max_hz=1_300_000_000))
         self.pagina.apply(foto)
-        cifras = self.pagina.gpu.cifras.text()
-        self.assertTrue(cifras, "la ficha se quedó sin ninguna cifra")
-        self.assertIn("Hz", cifras)
+        self.assertEqual(self.pagina.gpu.nombre.text(), "1.10 GHz   de 1.30 GHz")
 
     def test_y_dice_que_es_integrada_en_vez_de_dejar_el_hueco(self):
         foto = self._foto(name="UHD Graphics G4", integrated=True)
         self.pagina.apply(foto)
-        self.assertTrue(self.pagina.gpu.detalle.text())
+        self.assertEqual(self.pagina.facts["home.card.gpu"][1].text(),
+                         "UHD Graphics G4 (integrada)")
 
-    def test_un_dato_que_falta_no_se_cuela_en_la_linea_de_detalle(self):
-        """«— · PCIe 1.0 × 16» se lee como si sobrara algo. Y sobraba."""
+    def test_a_missing_datum_leaves_no_dash_beside_the_name(self):
+        """«— · PCIe 1.0 × 16» read as if something were left over."""
         from silux.model import GpuMemory, PcieLink
 
         foto = self._foto(
@@ -159,9 +157,10 @@ class TestTarjetaDeGraficaEnLaPortada(unittest.TestCase):
             memory=GpuMemory(total_bytes=6 * 1024**3),   # sin tipo: NVML no lo da
             link=PcieLink(current_speed_gts=2.5, current_width=16))
         self.pagina.apply(foto)
-        detalle = self.pagina.gpu.detalle.text()
-        self.assertFalse(detalle.startswith(render.DASH), detalle)
-        self.assertNotIn(f"{render.DASH} ·", detalle)
+        self.assertEqual(self.pagina.facts["home.card.gpu"][1].text(), "GeForce GTX 1660 Ti")
+        # Its card has no figure to show: the dash alone, and nothing beside.
+        self.assertEqual(self.pagina.gpu.nombre.text(), render.DASH)
+        self.assertEqual(self.pagina.gpu.detalle.text(), "")
 
 
 class TestCopiarUnValor(unittest.TestCase):

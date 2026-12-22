@@ -2,7 +2,8 @@
 read is «—» with why (docs/convenciones.md), on real dumps.
 
 An Atom's GPU, without RC6, had a row «En reposo: —»; a virtual machine, a
-Home card «Sin sensores de temperatura». They go. A radeon that registers
+Home card «Sin sensores de temperatura», and then «ninguna temperatura pasa
+de su límite». They go. A radeon that registers
 no hwmon doesn't publish its temperature, as nouveau on a 3070; an eMMC's
 model is its CID's name.
 """
@@ -97,12 +98,13 @@ class TestGraphics(unittest.TestCase):
 
 class TestHome(unittest.TestCase):
 
-    def test_a_virtual_machine_has_no_temperature_card(self):
+    def test_a_virtual_machine_says_nothing_of_temperatures(self):
         qt.app()
         for dump, shown in (("qemu-kvm", False), ("i5-10400", True)):
             with self.subTest(dump), pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
                 page = _open(window, "Inicio")
-                self.assertEqual(page.temperaturas.isVisible(), shown)
+                self.assertEqual(_("home.status.temps.ok") in page.status.text(), shown)
+                self.assertEqual("°C" in " ".join(pantalla.textos_de(page)), shown)
 
 
 class TestStorage(unittest.TestCase):

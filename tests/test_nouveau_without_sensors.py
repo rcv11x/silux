@@ -61,6 +61,7 @@ class TestNouveauWithoutSensors(unittest.TestCase):
             window.select_section("Inicio")
             geometry.settle(app)
             card = window.home_page.gpu
+            self.assertEqual(card.nombre.text(), render.DASH)
             self.assertFalse(card.cifras.isVisibleTo(card))
             self.assertIn(_("prov.drm.nouveau"), card.pie.text())
             self.assertTrue(card.pie.isVisibleTo(card))

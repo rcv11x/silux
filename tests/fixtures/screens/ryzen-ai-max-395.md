@@ -1,7 +1,12 @@
 ## Inicio
 
 Framework Desktop
-silux-pc · Ubuntu 25.10 · Linux 6.18.18 · GNOME · encendido 18 h 27 min
+- Procesador: AMD RYZEN AI MAX+ 395 · 16 núcleos · 32 hilos
+- Gráfica: AMD Radeon 8060S Graphics (integrada)
+- Memoria: 122.8 GiB
+- Sistema: silux-pc · Ubuntu 25.10 · Linux 6.18.18 · GNOME · encendido 18 h 27 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,46 +15,29 @@ silux-pc · Ubuntu 25.10 · Linux 6.18.18 · GNOME · encendido 18 h 27 min
 
 ### Procesador
 
-AMD RYZEN AI MAX+ 395
-16 núcleos · 32 hilos · Ryzen AI MAX+ (Strix Halo)
 1.6 % 4.02 GHz 48.9 °C
 
 ### Gráfica
 
-AMD Radeon 8060S Graphics
-integrada · LPDDR5 · 40 unidades de cómputo
-0.0 % 34.0 °C
+0 % 34.0 °C
 
 ### Memoria
 
 19.0 GiB de 122.8 GiB
 16 % ocupada
 Aplicaciones 18.1 GiB · Caché 55.0 GiB · Buffers 10.1 GiB · Libre 39.7 GiB
+Intercambio: 212 KiB de 8.0 GiB
 
 ### Almacenamiento
 
-12.0 TB en 3 unidades
-2 × NVMe · 1 × Memoria flash
-2.7 TB libres
-Ocupado 8.6 TB · Libre 2.7 TB · Reservado 725 GB
-
-### Temperaturas
-
-Disco 46.9 °C
-a 43 °C de su límite (90 °C, aviso)
-Ventilador a 834 RPM
+lee 0 B/s escribe 0 B/s
+2.7 TB libres · 12.0 TB en 3 unidades
+Discos hasta 46.9 °C
 
 ### Red
 
-wlp192s0 · 192.168.1.120
-MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-Mini PC
-BIOS 03.03 · 2025-09-16
-UEFI (64 bits) · TPM 2.0
+wlp192s0 · 192.168.1.120
 
 ## CPU
 
@@ -281,7 +269,7 @@ Integrada en el RYZEN AI MAX+ 395 · 40 unidades de cómputo · usa la RAM del s
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
-- Uso: 0 % (vídeo 0.0 %)
+- Uso: 0 % (vídeo 0 %)
 - Frecuencia: 633 MHz
 - Temperatura: 34.0 °C
 - Consumo: 1.5 W (solo la gráfica)

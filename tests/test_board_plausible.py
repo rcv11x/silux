@@ -80,18 +80,27 @@ class TestOnHome(unittest.TestCase):
 
         qt.app()
 
-    def test_a_saturated_chipset_probe_is_no_chipset_temperature(self):
-        from silux.i18n import _
+    def _status(self, value: float) -> str:
+        """Home's status line with the IT8688's sixth probe, which declares
+        90 °C, reading `value`."""
         from tests import pantalla
 
-        snapshot = shared_snapshot(EQUIPOS / "7800x3d")
-        saturated = dataclasses.replace(snapshot, sensors=tuple(
-            dataclasses.replace(s, value=127.0) if s.key == "prom21_xhci/temp1" else s
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        key = "it8688_40050607/temp6"
+        self.assertEqual(next(s.high for s in snapshot.sensors if s.key == key), 90.0)
+        changed = dataclasses.replace(snapshot, sensors=tuple(
+            dataclasses.replace(s, value=value) if s.key == key else s
             for s in snapshot.sensors))
-        with pantalla.Ventana(saturated) as window:
-            text = "\n".join(pantalla.textos_de(window.home_page.temperaturas))
-        self.assertNotIn("127", text)
-        self.assertNotIn(_("home.temp.chipset"), text)
+        with pantalla.Ventana(changed) as window:
+            return window.home_page.status.text()
+
+    def test_a_saturated_probe_is_no_alarm(self):
+        from silux.i18n import _
+
+        high = _("home.alarm.high.one").format(n=1)
+        # A real reading past its limit is; the end of its register isn't.
+        self.assertIn(high, self._status(95.0))
+        self.assertNotIn(high, self._status(127.0))
 
 
 if __name__ == "__main__":

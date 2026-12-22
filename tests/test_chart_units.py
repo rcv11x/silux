@@ -38,9 +38,6 @@ class TestFahrenheitKeepsTheCurve(unittest.TestCase):
     def test_cpu(self):
         self._check("CPU", lambda v: v.cpu_page.live.tile_temp.chart)
 
-    def test_home(self):
-        self._check("Inicio", lambda v: v.home_page.temperaturas.grafica)
-
     def test_graphics(self):
         self._check("Gráficos", lambda v: v.graphics_page._sections[0].tile_temp.chart)
 

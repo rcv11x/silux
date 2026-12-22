@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-silux-pc · Ubuntu 24.04.5 LTS · Linux 7.0.0 · bspwm · encendido 2 h 45 min
+- Procesador: AMD Ryzen 7 5800X · 8 núcleos · 16 hilos
+- Gráfica: GeForce RTX 3070 LHR
+- Memoria: 31.2 GiB
+- Sistema: silux-pc · Ubuntu 24.04.5 LTS · Linux 7.0.0 · bspwm · encendido 2 h 45 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,45 +16,29 @@ silux-pc · Ubuntu 24.04.5 LTS · Linux 7.0.0 · bspwm · encendido 2 h 45 min
 
 ### Procesador
 
-AMD Ryzen 7 5800X
-8 núcleos · 16 hilos · Ryzen 7 (Vermeer)
 4.3 % 4.20 GHz 43.2 °C
 
 ### Gráfica
 
-GeForce RTX 3070 LHR
-PCIe 4.0 × 16 · 5888 núcleos CUDA
-0.0 % 37.0 °C 15 W
+0 % 37.0 °C 15 W
 
 ### Memoria
 
 6.7 GiB de 31.2 GiB
 21 % ocupada
 Aplicaciones 8.0 GiB · Caché 13.6 GiB · Buffers 9.3 MiB · Libre 9.7 GiB
+Intercambio: 96 KiB de 82.9 GiB
 
 ### Almacenamiento
 
-1.0 TB en 1 unidad
-1 × NVMe
-626 GB libres
-Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
-
-### Temperaturas
-
+lee 0 B/s escribe 0 B/s
+626 GB libres · 1.0 TB en 1 unidad
 Disco 41.9 °C
-a 41 °C de su límite (83 °C, aviso)
 
 ### Red
 
-wlp4s0 · 192.168.1.120
-Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 ↓ 0 B/s ↑ 140 B/s
-
-### Placa base
-
-AMD X570
-BIOS 5003 · 2023-10-07
-UEFI (64 bits) · TPM 2.0
+wlp4s0 · 192.168.1.120
 
 ## CPU
 

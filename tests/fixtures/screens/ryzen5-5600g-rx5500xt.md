@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte B550 GAMING X V2
-silux-pc · Linux Mint 22.3 · Linux 7.0.0 · Cinnamon · encendido 13 min
+- Procesador: AMD Ryzen 5 5600G · 6 núcleos · 12 hilos
+- Gráfica: AMD Radeon Graphics (integrada) · AMD Radeon RX 5500 XT
+- Memoria: 13.5 GiB
+- Sistema: silux-pc · Linux Mint 22.3 · Linux 7.0.0 · Cinnamon · encendido 13 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -10,46 +15,29 @@ silux-pc · Linux Mint 22.3 · Linux 7.0.0 · Cinnamon · encendido 13 min
 
 ### Procesador
 
-AMD Ryzen 5 5600G
-6 núcleos · 12 hilos · Cezanne
 3.8 % 4.44 GHz 42.2 °C
 
 ### Gráfica
 
+0 % 33.0 °C 3.0 W
 AMD Radeon RX 5500 XT
-GDDR6 · PCIe 3.0 × 8 · 22 unidades de cómputo
-0.0 % 33.0 °C 3.0 W
-También: AMD Radeon Graphics.
 
 ### Memoria
 
 3.0 GiB de 13.5 GiB
 22 % ocupada
 Aplicaciones 2.7 GiB · Caché 2.5 GiB · Buffers 184.3 MiB · Libre 8.2 GiB
+Intercambio: 0 B de 2.0 GiB
 
 ### Almacenamiento
 
-1.2 TB en 3 unidades
-3 × SSD
-153 GB libres
-Ocupado 295 GB · Libre 153 GB · Reservado 32.7 GB · Sin montar 740 GB
-
-### Temperaturas
-
-Procesador 42.2 °C
-a 53 °C de su límite (95 °C, según su ficha)
+lee 225.3 kB/s escribe 5.3 MB/s
+153 GB libres · 1.2 TB en 3 unidades
 
 ### Red
 
-enp6s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-AMD B550
-BIOS F13 · 2021-07-08
-UEFI (64 bits)
+enp6s0 · 192.168.1.120
 
 ## CPU
 
@@ -378,7 +366,7 @@ Integrada en el Ryzen 5 5600G · 7 unidades de cómputo · usa la RAM del sistem
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
-- Uso: 0 % (vídeo 0.0 %)
+- Uso: 0 % (vídeo 0 %)
 - Frecuencia: 400 MHz (memoria 1600 MHz)
 - Temperatura: 30.0 °C
 

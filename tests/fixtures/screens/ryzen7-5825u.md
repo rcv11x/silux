@@ -1,7 +1,12 @@
 ## Inicio
 
 silux-pc
-Void Linux · Linux 7.3.9 · umbriel · encendido 12 h 01 min
+- Procesador: AMD Ryzen 7 5825U · 8 núcleos · 16 hilos
+- Gráfica: AMD Radeon Graphics (integrada)
+- Memoria: 15.0 GiB
+- Sistema: Void Linux · Linux 7.3.9 · umbriel · encendido 12 h 01 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,44 +16,29 @@ Void Linux · Linux 7.3.9 · umbriel · encendido 12 h 01 min
 
 ### Procesador
 
-AMD Ryzen 7 5825U
-8 núcleos · 16 hilos · Ryzen 7 (Barceló)
 5.7 % 3.84 GHz 76.1 °C
 
 ### Gráfica
 
-AMD Radeon Graphics
-integrada · DDR4 · 8 unidades de cómputo
-10.0 % 50.0 °C
+10 % 50.0 °C
 
 ### Memoria
 
 3.8 GiB de 15.0 GiB
 25 % ocupada
 Aplicaciones 4.1 GiB · Caché 5.9 GiB · Buffers 1.7 MiB · Libre 5.1 GiB
+Sin intercambio
 
 ### Almacenamiento
 
-1.3 TB en 3 unidades
-1 × NVMe · 1 × SSD · 1 × sin tipo conocido
-77.9 GB libres
-Ocupado 434 GB · Libre 77.9 GB · Sin montar 752 GB
-
-### Temperaturas
-
-Procesador 76.1 °C
-a 19 °C de su límite (95 °C, según su ficha)
+lee 0 B/s escribe 0 B/s
+77.9 GB libres · 1.3 TB en 3 unidades
 Disco 40.9 °C
 
 ### Red
 
-enp2s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 1.5 MB/s ↑ 17.2 kB/s
-
-### Placa base
-
-Sin datos de la placa
+enp2s0 · 192.168.1.120
 
 ## CPU
 
@@ -296,7 +286,7 @@ Integrada en el Ryzen 7 5825U · 8 unidades de cómputo · usa la RAM del sistem
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
-- Uso: 10 % (vídeo 0.0 %)
+- Uso: 10 % (vídeo 0 %)
 - Frecuencia: 2000 MHz (memoria 1200 MHz)
 - Temperatura: 50.0 °C
 

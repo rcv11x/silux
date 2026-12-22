@@ -10,6 +10,7 @@ firmware's boot card, is the one in use.
 import dataclasses
 import unittest
 
+from silux import render
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -46,10 +47,12 @@ class TestTwoDedicatedCards(unittest.TestCase):
         radeon = self.snapshot.gpus[1].name
         geforce = self.snapshot.gpus[0].name
         with pantalla.Ventana(self.snapshot) as window:
-            texts = pantalla.textos_de(window.home_page)
-        joined = "\n".join(texts)
-        self.assertIn(radeon, texts)
-        self.assertIn(geforce, joined.split(radeon, 1)[1])
+            home = window.home_page
+            self.assertEqual(home.gpu.detalle.text(), radeon)
+            self.assertIn(render.temperature(self.snapshot.gpus[1].temp_c),
+                          home.gpu.nombre.text())
+            # Both are the machine's: the header names them.
+            self.assertEqual(home.facts["home.card.gpu"][1].text(), f"{geforce} · {radeon}")
 
 
 class TestGraphicsStartsWithTheWorkingCard(unittest.TestCase):

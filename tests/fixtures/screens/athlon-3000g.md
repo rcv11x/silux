@@ -1,7 +1,10 @@
 ## Inicio
 
 MSI A320M-A PRO (MS-7C51)
-silux-pc · Arch Linux · Linux 7.3.5 · KDE · encendido 5 min
+- Procesador: AMD Athlon 3000G · 2 núcleos · 4 hilos
+- Gráfica: AMD Radeon Vega 3 Graphics (integrada)
+- Memoria: 3.3 GiB
+- Sistema: silux-pc · Arch Linux · Linux 7.3.5 · KDE · encendido 5 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -12,45 +15,28 @@ silux-pc · Arch Linux · Linux 7.3.5 · KDE · encendido 5 min
 
 ### Procesador
 
-AMD Athlon 3000G
-2 núcleos · 4 hilos · Athlon (Picasso)
 5.9 % 2.91 GHz 27.8 °C
 
 ### Gráfica
 
-AMD Radeon Vega 3 Graphics
-integrada · DDR4 · 3 unidades de cómputo
-0.0 % 27.0 °C
+0 % 27.0 °C
 
 ### Memoria
 
 1.6 GiB de 3.3 GiB
 50 % ocupada
 Aplicaciones 1.4 GiB · Caché 1.6 GiB · Buffers 66.2 MiB · Libre 203.6 MiB
+Sin intercambio
 
 ### Almacenamiento
 
-624 GB en 2 unidades
-1 × HDD · 1 × Memoria flash
-518 GB libres
-Ocupado 71.9 GB · Libre 518 GB · Reservado 34.0 GB
-
-### Temperaturas
-
-Procesador 27.8 °C
-lo más caliente ahora
+lee 0 B/s escribe 8.4 MB/s
+518 GB libres · 624 GB en 2 unidades
 
 ### Red
 
-enp37s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-AMD A320
-BIOS 1.30 · 2019-11-08
-UEFI (64 bits)
+enp37s0 · 192.168.1.120
 
 ## CPU
 

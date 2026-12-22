@@ -11,7 +11,6 @@ from silux.i18n import _
 from silux.model import Disk
 from silux.providers.storage import _kind
 from tests import pantalla, qt
-from tests.test_interface_language import visible_texts
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot
 
 
@@ -37,8 +36,6 @@ class TestOnThePages(unittest.TestCase):
         self.assertEqual(sum(int(c.split(" ×")[0]) for c in counts), len(snapshot.disks))
         self.assertIn("1 × SSD", counts)
         with pantalla.Ventana(snapshot) as window:
-            window.select_section("Inicio")
-            self.assertIn("1 × SSD", " ".join(visible_texts(window.stack.currentWidget())))
             window.select_section("Almacenamiento")
             line = window.stack.currentWidget().subtitle.text()
             self.assertTrue(line.startswith(" · ".join(counts)), line)

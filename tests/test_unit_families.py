@@ -90,7 +90,10 @@ class TestEveryPage(unittest.TestCase):
                              render.size(sum(d.size_bytes or 0 for d in snapshot.disks)))
             window.select_section("Inicio")
             home = window.stack.currentWidget()
-            self.assertTrue(home.discos.nombre.toolTip().endswith("TiB"))
+            free = sum(p.free_bytes or 0 for d in snapshot.disks for p in d.mounted_partitions)
+            total = sum(d.size_bytes or 0 for d in snapshot.disks)
+            self.assertEqual(home.discos.detalle.toolTip(),
+                             f"{render.size(free)} libres · {render.size(total)} en 6 unidades")
 
 
 if __name__ == "__main__":

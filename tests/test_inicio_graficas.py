@@ -78,28 +78,13 @@ class TestLasGraficasDeInicio(unittest.TestCase):
         else:
             self.skipTest("el uso de la gráfica va y viene entre fotos")
 
-    def test_la_de_temperaturas_es_la_de_la_pieza_que_encabeza(self):
-        # La curva es de la misma pieza que la cifra grande de encima: la más
-        # caliente, que no cede el sitio por décimas (MARGEN_DEL_TITULAR).
-        from silux.ui.pages.home import MARGEN_DEL_TITULAR
-
-        def lecturas(f):
-            todas = {"cpu": f.cpu.temperature_c,
-                     "gpu": f.gpus[0].temp_c if f.gpus else None}
-            discos = [d.temp_c for d in f.disks if d.temp_c is not None]
-            todas["disco"] = max(discos) if discos else None
-            return {k: v for k, v in todas.items() if v is not None}
-
-        esperadas, titular = [], None
-        for f in self.fotos:
-            ahora = lecturas(f)
-            if not ahora:
-                self.skipTest("este equipo no publica temperaturas")
-            lider = max(ahora, key=ahora.get)
-            if titular not in ahora or ahora[lider] - ahora[titular] >= MARGEN_DEL_TITULAR:
-                titular = lider
-            esperadas.append(ahora[titular])
-        self._comparar(self.inicio.temperaturas.grafica, esperadas)
+    def test_the_disks_is_what_they_all_read_and_write(self):
+        expected = []
+        for snapshot in self.fotos:
+            rates = [d.io.total_rate_bps for d in snapshot.disks
+                     if d.io.total_rate_bps is not None]
+            expected.append(sum(rates) if rates else None)
+        self._comparar(self.inicio.discos.grafica, expected)
 
     def test_la_de_red_es_lo_que_mueve_la_interfaz_principal(self):
         from silux.ui.pages.network import main_interface
@@ -111,7 +96,7 @@ class TestLasGraficasDeInicio(unittest.TestCase):
         self._comparar(self.inicio.red.grafica, ritmos)
 
     def test_una_muestra_por_foto_y_no_mas(self):
-        for tarjeta in (self.inicio.cpu, self.inicio.temperaturas):
+        for tarjeta in (self.inicio.cpu, self.inicio.discos, self.inicio.red):
             self.assertLessEqual(len(tarjeta.grafica._values), len(self.fotos))
 
 

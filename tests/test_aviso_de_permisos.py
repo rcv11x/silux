@@ -83,10 +83,12 @@ class TestElAvisoDeInicio(unittest.TestCase):
         raiz = inicio.widget()
         def alto(widget):
             return widget.mapTo(raiz, widget.rect().topLeft()).y()
-        self.assertEqual(alto(inicio.title.parentWidget()),
-                         raiz.layout().contentsMargins().top())
-        self.assertGreater(alto(aviso), alto(inicio.title.parentWidget()))
-        for tarjeta in (inicio.cpu, inicio.memoria, inicio.placa):
+        header = inicio.title
+        while header.parentWidget() is not raiz:
+            header = header.parentWidget()
+        self.assertEqual(alto(header), raiz.layout().contentsMargins().top())
+        self.assertGreaterEqual(alto(aviso), alto(header) + header.height())
+        for tarjeta in (inicio.cpu, inicio.memoria, inicio.red):
             self.assertLess(alto(aviso), alto(tarjeta))
 
     def test_con_todo_leido_no_sale(self):

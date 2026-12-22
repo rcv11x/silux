@@ -1,7 +1,12 @@
 ## Inicio
 
 HP Pavilion Gaming Laptop 15-ec1xxx
-silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 4 min
+- Procesador: AMD Ryzen 5 4600H · 6 núcleos · 12 hilos
+- Gráfica: NVIDIA GeForce GTX 1650 · Radeon Vega Series / Radeon Vega Mobile Series (integrada)
+- Memoria: 15.0 GiB
+- Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 4 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -12,47 +17,30 @@ silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 4 min
 
 ### Procesador
 
-AMD Ryzen 5 4600H
-6 núcleos · 12 hilos · Ryzen 5 (Renoir)
 3.9 % 2.23 GHz 42.4 °C
 
 ### Gráfica
 
+3 % 31.0 °C 14 W
 NVIDIA GeForce GTX 1650
-PCIe 3.0 × 8 · 896 núcleos CUDA
-3.0 % 31.0 °C 14 W
-También: Radeon Vega Series / Radeon Vega Mobile Series.
 
 ### Memoria
 
 5.4 GiB de 15.0 GiB
 36 % ocupada
 Aplicaciones 5.3 GiB · Caché 2.3 GiB · Buffers 2.4 MiB · Libre 7.3 GiB
+Intercambio: 0 B de 15.0 GiB
 
 ### Almacenamiento
 
-1.2 TB en 2 unidades
-1 × NVMe · 1 × SSD
-Ninguna partición montada
-Sin montar 1.2 TB
-
-### Temperaturas
-
-Procesador 42.4 °C
-a 63 °C de su límite (105 °C, según su ficha)
+lee 0 B/s escribe 0 B/s
+Ninguna partición montada · 1.2 TB en 2 unidades
 Disco 25.9 °C
 
 ### Red
 
-enp5s0f4u1 · 192.168.1.120
-Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s · dúplex completo
 ↓ 220 B/s ↑ 0 B/s
-
-### Placa base
-
-Portátil
-BIOS F.35 · 2024-12-16
-UEFI (64 bits) · TPM 2.0
+enp5s0f4u1 · 192.168.1.120
 
 ## CPU
 
@@ -395,7 +383,7 @@ Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistem
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
-- Uso: 2 % (vídeo 0.0 %)
+- Uso: 2 % (vídeo 0 %)
 - Frecuencia: 400 MHz (memoria 1600 MHz)
 - Temperatura: 31.0 °C
 

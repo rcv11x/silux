@@ -1,7 +1,12 @@
 ## Inicio
 
 ASUS TUF GAMING B650M-PLUS WIFI
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · KDE · encendido 4 h 13 min
+- Procesador: AMD Ryzen 5 9600X · 6 núcleos · 12 hilos
+- Gráfica: RX 9060 XT
+- Memoria: 62.5 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · KDE · encendido 4 h 13 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · KDE · encendido 4
 
 ### Procesador
 
-AMD Ryzen 5 9600X
-6 núcleos · 12 hilos · Ryzen 5 (Granite Ridge)
 1.7 % 3.43 GHz 52.1 °C
 
 ### Gráfica
 
-RX 9060 XT
-GDDR6 · PCIe 4.0 × 16 · 32 unidades de cómputo
-4.0 % 35.0 °C 13 W
+4 % 35.0 °C 13 W
 
 ### Memoria
 
 8.3 GiB de 62.5 GiB
 13 % ocupada
 Aplicaciones 7.6 GiB · Caché 7.4 GiB · Buffers 316.5 MiB · Libre 47.2 GiB
+Sin intercambio
 
 ### Almacenamiento
 
-2.0 TB en 3 unidades
-2 × NVMe · 1 × SSD
-109 GB libres
-Ocupado 1.8 TB · Libre 109 GB · Reservado 68.0 GB
-
-### Temperaturas
-
-Disco 34.9 °C
-a 40 °C de su límite (75 °C, aviso)
-Memoria 34.8 °C
+lee 0 B/s escribe 0 B/s
+109 GB libres · 2.0 TB en 3 unidades
+Discos hasta 34.9 °C
 
 ### Red
 
-eno1 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
 ↓ 78 B/s ↑ 0 B/s
-
-### Placa base
-
-AMD B650
-BIOS 3279 · 2025-07-21
-UEFI (64 bits) · TPM 2.0
+eno1 · 192.168.1.120
 
 ## CPU
 
@@ -287,7 +275,7 @@ Sin medir todavía.
 ### RX 9060 XT
 
 PowerColor · 15.9 GiB GDDR6 · PCIe 4.0 × 16
-- Uso: 4 % (vídeo 0.0 %)
+- Uso: 4 % (vídeo 0 %)
 - Frecuencia: 52 MHz (memoria 912 MHz)
 - Temperatura: 35.0 °C (punto caliente 37.0 °C)
 - Consumo: 13 W (de 175 W)

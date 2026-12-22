@@ -1,7 +1,12 @@
 ## Inicio
 
 AZW SER8
-silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.8 · KDE Plasma · encendido 2 h 53 min
+- Procesador: AMD Ryzen 7 8745HS · 8 núcleos · 16 hilos
+- Gráfica: AMD Radeon 780M Graphics (integrada)
+- Memoria: 28.1 GiB
+- Sistema: silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.8 · KDE Plasma · encendido 2 h 53 min
+
+⚠ 1 servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -11,46 +16,29 @@ silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.8 · KDE P
 
 ### Procesador
 
-AMD Ryzen 7 8745HS
-8 núcleos · 16 hilos · Ryzen 7 (Hawk Point)
 2.7 % 1.90 GHz 45.6 °C
 
 ### Gráfica
 
-AMD Radeon 780M Graphics
-integrada · DDR5 · 12 unidades de cómputo
-0.0 % 32.0 °C
+0 % 32.0 °C
 
 ### Memoria
 
 6.7 GiB de 28.1 GiB
 24 % ocupada
 Aplicaciones 7.3 GiB · Caché 9.0 GiB · Buffers 2.9 MiB · Libre 11.8 GiB
+Intercambio: 0 B de 8.0 GiB
 
 ### Almacenamiento
 
-1.0 TB en 1 unidad
-1 × NVMe
-829 GB libres
-Ocupado 82.1 GB · Libre 829 GB · Sin montar 109 GB
-
-### Temperaturas
-
-Memoria 33.8 °C
-a 51 °C de su límite (85 °C, crítico)
+lee 0 B/s escribe 0 B/s
+829 GB libres · 1.0 TB en 1 unidad
 Disco 33.9 °C
 
 ### Red
 
-enp1s0 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
 ↓ 180 B/s ↑ 0 B/s
-
-### Placa base
-
-Mini PC
-BIOS HPT.8xxx.SER8.V035.P8C0M0C15.14.Link · 2025-06-26
-UEFI (64 bits) · TPM 2.0
+enp1s0 · 192.168.1.120
 
 ## CPU
 
@@ -299,7 +287,7 @@ Integrada en el Ryzen 7 8745HS · 12 unidades de cómputo · usa la RAM del sist
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
-- Uso: 0 % (vídeo 0.0 %)
+- Uso: 0 % (vídeo 0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
 - Temperatura: 32.0 °C
 

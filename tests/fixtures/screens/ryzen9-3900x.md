@@ -1,7 +1,12 @@
 ## Inicio
 
 Gigabyte X570 AORUS ELITE
-silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 4 d 23 h 12 min
+- Procesador: AMD Ryzen 9 3900X · 12 núcleos · 24 hilos
+- Gráfica: AMD Radeon RX 6900 XT
+- Memoria: 62.7 GiB
+- Sistema: silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 4 d 23 h 12 min
+
+⚠ 34 servicios con fallos
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -12,46 +17,29 @@ silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 4 d 23 h 12 min
 
 ### Procesador
 
-AMD Ryzen 9 3900X
-12 núcleos · 24 hilos · Ryzen 9 (Matisse)
 18.1 % 4.22 GHz 61.0 °C
 
 ### Gráfica
 
-AMD Radeon RX 6900 XT
-GDDR6 · PCIe 4.0 × 16 · 80 unidades de cómputo
-9.0 % 52.0 °C 48 W
+9 % 52.0 °C 48 W
 
 ### Memoria
 
 44.9 GiB de 62.7 GiB
 72 % ocupada
 Aplicaciones 44.2 GiB · Caché 7.1 GiB · Buffers 2.5 MiB · Libre 11.5 GiB
+Intercambio: 6.3 GiB de 32.0 GiB
 
 ### Almacenamiento
 
-3.0 TB en 4 unidades
-2 × NVMe · 1 × HDD · 1 × sin tipo conocido
-886 GB libres
-Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · En un pool ZFS 2.0 TB
-
-### Temperaturas
-
-Procesador 61.0 °C
-a 34 °C de su límite (95 °C, según su ficha)
-Discos 37.9 °C · Ventiladores hasta 2265 RPM
+lee 0 B/s escribe 0 B/s
+886 GB libres · 3.0 TB en 4 unidades
+Discos hasta 37.9 °C
 
 ### Red
 
-br0 · 192.168.1.120
-1 Gb/s
 ↓ 4.2 MB/s ↑ 2.7 MB/s
-
-### Placa base
-
-AMD X570
-BIOS F39 · 2024-03-22
-UEFI (64 bits) · TPM 2.0
+br0 · 192.168.1.120
 
 ## CPU
 
@@ -270,7 +258,7 @@ ASRock · 16 GiB GDDR6 · PCIe 4.0 × 16
 > No se sabe todavía de qué es el voltaje de memoria que da amdgpu.
 > En esta generación de tarjetas no se sabe a qué parte de la memoria corresponde. Hasta saberlo, no se enseña.
 
-- Uso: 9 % (vídeo 0.0 %)
+- Uso: 9 % (vídeo 0 %)
 - Frecuencia: 121 MHz (memoria 2000 MHz)
 - Temperatura: 52.0 °C (punto caliente 58.0 °C)
 - Consumo: 48 W (de 281 W)

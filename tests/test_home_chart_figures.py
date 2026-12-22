@@ -30,26 +30,19 @@ class TestHomeChartFigures(unittest.TestCase):
     def _under_the_cursor(self, chart) -> str:
         return chart._hover_text(chart._values[-1], len(chart._values) - 1)
 
-    def _headline_degrees(self, home, dump) -> float:
-        """The Temperatures chart follows the reading on top of its card."""
-        readings = home._temperature_readings(shared_snapshot(EQUIPOS / dump))
-        return next(r[2] for r in readings if r[0] == home._titular_de_temperaturas)
-
     def test_each_chart_with_its_unit(self):
         from silux import render
         home = self._home("5800x3d-noviembre")
-        expected = {"cpu": render.percent(8.9), "gpu": render.percent(8.0),
-                    "temperaturas": render.temperature(self._headline_degrees(home, "5800x3d-noviembre")),
-                    "red": render.rate(42148.0)}
+        # amdgpu counts its usage in whole points.
+        expected = {"cpu": render.percent(8.9), "gpu": "8 %",
+                    "discos": render.rate(0.0), "red": render.rate(42148.0)}
         for card, figure in expected.items():
             with self.subTest(card=card):
                 self.assertIn(figure, self._under_the_cursor(getattr(home, card).grafica))
 
-    def test_in_fahrenheit_and_bits(self):
+    def test_in_bits(self):
         from silux import render
-        home = self._home("5800x3d-noviembre", temperature_unit="f", network_unit="bits")
-        self.assertIn(render.temperature(self._headline_degrees(home, "5800x3d-noviembre"), True),
-                      self._under_the_cursor(home.temperaturas.grafica))
+        home = self._home("5800x3d-noviembre", network_unit="bits")
         self.assertIn(render.rate(42148.0, True), self._under_the_cursor(home.red.grafica))
 
     def test_a_gpu_clock_in_its_unit(self):

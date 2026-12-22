@@ -1,7 +1,12 @@
 ## Inicio
 
 GOOGLE Cyan
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · LXQt · encendido 11 h 30 min
+- Procesador: Intel Celeron N3060 · 2 núcleos · 2 hilos
+- Gráfica: HD Graphics 400 (integrada)
+- Memoria: 3.8 GiB
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · LXQt · encendido 11 h 30 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -12,14 +17,10 @@ silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · LXQt · encendido 
 
 ### Procesador
 
-Intel Celeron N3060
-2 núcleos · 2 hilos · Celeron (Braswell)
 52.8 % 586 MHz 39.5 °C
 
 ### Gráfica
 
-HD Graphics 400
-integrada · 12 unidades de ejecución
 200 MHz de 600 MHz
 El uso y el consumo, con permisos.
 
@@ -28,30 +29,17 @@ El uso y el consumo, con permisos.
 1.1 GiB de 3.8 GiB
 30 % ocupada
 Aplicaciones 866.1 MiB · Caché 2.2 GiB · Buffers 44.1 MiB · Libre 673.3 MiB
+Intercambio: 188.8 MiB de 10.2 GiB
 
 ### Almacenamiento
 
-543 GB en 2 unidades
-2 × SSD
-453 GB libres
-Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB · Sin montar 31.3 GB
-
-### Temperaturas
-
-Procesador 39.5 °C
-a 51 °C de su límite (90 °C, crítico)
+lee 4.1 kB/s escribe 24.6 kB/s
+453 GB libres · 543 GB en 2 unidades
 
 ### Red
 
-wlp2s0 · 192.168.1.120
-Intel Wireless 7265
 ↓ 0 B/s ↑ 0 B/s
-
-### Placa base
-
-Portátil
-BIOS MrChromebox-2509.4 · 2025-11-30
-UEFI (64 bits) · TPM 1.2
+wlp2s0 · 192.168.1.120
 
 ## CPU
 

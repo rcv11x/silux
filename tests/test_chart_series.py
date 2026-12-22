@@ -120,16 +120,16 @@ class TestGraphics(_Page):
 class TestHome(_Page):
     section = "Inicio"
 
-    def base(self, f): return _disks(_cpu_temp(f, 50.0), {"sda": 25.0})
-    def missing(self, f): return _disks(_cpu_temp(f, None), {"sda": None})
-    def raw(self, f): return _disks(_cpu_temp(f, RAW_DEGREES), {"sda": 25.0})
-    def chart(self, v): return v.home_page.temperaturas.grafica
+    def base(self, f): return _main_iface(f, "enp1s0", rx_rate_bps=1000.0, tx_rate_bps=0.0)
+    def missing(self, f): return _main_iface(f, "enp1s0", rx_rate_bps=None, tx_rate_bps=None)
+    # Both ways together, on a 1 Gb/s link.
+    def raw(self, f): return _main_iface(f, "enp1s0", rx_rate_bps=3.2e9, tx_rate_bps=0.0)
+    def chart(self, v): return v.home_page.red.grafica
 
     def other(self, f, ventana):
-        # The disk takes the headline: the chart is the disk's now. Without
-        # the processor's reading, since a disk that declares no limit
-        # doesn't head the card over a part that does.
-        return _disks(_cpu_temp(f, None), {"sda": 60.0}), [60.0]
+        # Another interface is the main one.
+        return _rename(_main_iface(f, "enp1s0", rx_rate_bps=500.0, tx_rate_bps=0.0),
+                       "enp1s0", "enp2s0"), [500.0]
 
     def test_one_series(self): self._run()
 

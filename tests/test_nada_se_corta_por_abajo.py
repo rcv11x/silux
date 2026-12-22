@@ -102,18 +102,23 @@ class TestNadaSeCortaPorAbajo(unittest.TestCase):
                                 f"y pide {pide}")
         return cortadas
 
-    def test_la_tarjeta_de_red_de_inicio_con_un_nombre_de_dos_lineas(self):
-        self._poner("i5-10400")
+    def test_a_home_card_whose_foot_grows_to_two_lines(self):
+        # Laid out first with a card that has no foot: the cell has to learn
+        # that its child grew. From two columns to one, which lays them again.
+        self.ventana.resize(840, 900)
+        self.addCleanup(self.ventana.resize, 1440, 900)
+        self._poner("5800x3d")
         self.ventana.select_section("Inicio")
         _asentar(self.app)
-        red = self.ventana.home_page.red
-        detalle = red.detalle
-        self.assertIn("RTL8111/8168/8211/8411", detalle.text())
-        una_linea = detalle.fontMetrics().lineSpacing()
-        # El caso: a este ancho el nombre no cabe en una línea.
-        self.assertGreater(detalle.heightForWidth(detalle.width()), una_linea * 1.5)
-        self.assertGreaterEqual(detalle.height(), detalle.heightForWidth(detalle.width()))
-        self.assertGreaterEqual(red.height(), red.heightForWidth(red.width()))
+        self._poner("ryzen7-5800x-nouveau")
+        card = self.ventana.home_page.gpu
+        foot = card.pie
+        self.assertIn("nouveau", foot.text())
+        one_line = foot.fontMetrics().lineSpacing()
+        # The case: at this width it doesn't fit on one line.
+        self.assertGreater(foot.heightForWidth(foot.width()), one_line * 1.5)
+        self.assertGreaterEqual(foot.height(), foot.heightForWidth(foot.width()))
+        self.assertGreaterEqual(card.height(), card.heightForWidth(card.width()))
 
     def test_ninguna_seccion_con_ningun_volcado(self):
         for carpeta in volcados():
