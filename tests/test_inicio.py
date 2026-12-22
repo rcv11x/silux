@@ -285,10 +285,10 @@ class TestTodasLasPaginasRecibenElMuestreo(unittest.TestCase):
                 repartidas = {n.attr for n in ast.walk(nodo)
                               if isinstance(n, ast.Attribute)
                               and n.attr.endswith("_page")}
-        # Ajustes no enseña ni un dato del equipo: preferencias y poco más.
-        # Es la única que puede quedarse fuera, y se dice aquí para que
-        # añadir otra a la lista sea una decisión y no un descuido.
-        sin_datos_del_equipo = {"settings_page"}
+        # Settings (preferences) and About (Silux's own) show nothing of the
+        # machine. They are named here so that adding another is a decision
+        # and not an oversight.
+        sin_datos_del_equipo = {"settings_page", "about_page"}
 
         self.assertTrue(construidas and repartidas)
         self.assertEqual(construidas - repartidas - sin_datos_del_equipo, set(),
