@@ -6,6 +6,7 @@ distribución de publicación continua enseñaba «Versión —» y «Variante �
 que no son datos que falten.
 """
 
+import dataclasses
 import unittest
 
 from silux import render
@@ -116,6 +117,46 @@ class TestSistemaYElUsoDeLaMemoria(unittest.TestCase):
         system = shared_snapshot(EQUIPOS / "i7-9700t").system
         self.assertIn("-rc5", system.kernel)
         self.assertTrue(render.system_header_line(system).startswith("Linux 7.4.0-rc5 · "))
+
+    def test_a_release_candidate_however_its_distribution_writes_it(self):
+        """Fedora's «7.4.0-0.rc5.40.fc46» read «Linux 7.4.0», a release."""
+        fedora_between = "7.4.0-0.rc7.261218g93204efc930b.57.fc46.x86_64"
+        for release, shown in (
+                ("7.4.0-0.rc5.40.fc46.x86_64", "7.4.0-rc5"),
+                (fedora_between, "7.4.0-rc7"),
+                # Fedora's own number, before the kernel's rc1.
+                ("7.4.0-0.rc0.261020gf47d223627f8.1.fc46.x86_64", "7.4.0-rc0"),
+                ("7.4.0-0.rc7.53.eln160.x86_64", "7.4.0-rc7"),
+                ("7.4.0-070400rc7-generic", "7.4.0-rc7"),
+                ("7.4.0-rc7-1-mainline", "7.4.0-rc7"),
+                ("7.4.0-rc7-2.g45a31dc-default", "7.4.0-rc7"),
+                ("7.4.0-rc7-2-cachyos-rc", "7.4.0-rc7"),
+                ("7.4.0-rc7+", "7.4.0-rc7"),
+                ("7.3.11-rc1", "7.3.11-rc1"),
+                ("7.4-rc6-amd64", "7.4-rc6"),
+                # Not candidates: a package or a name with those letters.
+                ("7.3.10-070310-generic", "7.3.10"),
+                ("7.3.8-200.fc44.x86_64", "7.3.8"),
+                ("7.3.10-1-cachyos-rc", "7.3.10"),
+                ("7.3.10-arc770", "7.3.10"),
+                ("7.3.10-src2-custom", "7.3.10"),
+                ("6.12.118+deb13-amd64", "6.12.118"),
+                ("7.3.9_1", "7.3.9"),
+                ("5.14.0-611.5.1.el9_7.x86_64", "5.14.0"),
+                ("custom", None)):
+            with self.subTest(release=release):
+                self.assertEqual(render.kernel_version(release), shown)
+
+    def test_a_debian_candidate_is_told_by_its_build(self):
+        # Experimental's release is «7.4-amd64»: only its package's version,
+        # in the build, says which candidate it is.
+        build = "#1 SMP PREEMPT_DYNAMIC Debian 7.4~rc6-1~exp1 (2026-12-14) · gcc 15.2.0"
+        self.assertEqual(render.kernel_version("7.4-amd64", build), "7.4-rc6")
+        stable = "#1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-12-10) · gcc 14.2.0"
+        self.assertEqual(render.kernel_version("6.12.118+deb13-amd64", stable), "6.12.118")
+        system = dataclasses.replace(shared_snapshot(EQUIPOS / "5800x3d").system,
+                                     kernel="7.4-amd64", kernel_build=build)
+        self.assertTrue(render.system_header_line(system).startswith("Linux 7.4-rc6 · "))
 
     def test_kde_named_as_the_desktop_row_names_it(self):
         # Without Plasma's version read, the row says «KDE»: so does the line.

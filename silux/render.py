@@ -4902,16 +4902,35 @@ def packages(counts) -> Optional[str]:
     return " · ".join(f"{thousands(n)} ({PACKAGE_MANAGERS.get(m, m)})" for m, n in counts)
 
 
+# A release candidate's number, wherever its distribution writes it: Arch and
+# the kernel's own «7.4.0-rc7», Fedora «7.4.0-0.rc7.53.fc46», Ubuntu's mainline
+# builds «7.4.0-070400rc7-generic». Never after a letter: «-arc770» is a name
+# someone gave their kernel. Debian leaves it out of the release («7.4-amd64»)
+# and gives its package's version in the build: «Debian 7.4~rc6-1~exp1».
+_CANDIDATE = re.compile(r"(?<![A-Za-z])rc(\d+)")
+_DEBIAN_CANDIDATE = re.compile(r"\bDebian \d[\d.]*~rc(\d+)")
+
+
+def kernel_version(release: str, build: Optional[str] = None) -> Optional[str]:
+    """A kernel's version without what its distribution adds, «7.4.0», and
+    «7.4.0-rc5» for a release candidate: «7.4.0» alone is a release the
+    machine doesn't run. None with no version in it."""
+    version = re.search(r"\d+\.\d+(?:\.\d+)?", release)
+    if version is None:
+        return None
+    candidate = (_CANDIDATE.search(release, version.end())
+                 or _DEBIAN_CANDIDATE.search(build or ""))
+    return version.group(0) + (f"-rc{candidate.group(1)}" if candidate else "")
+
+
 def system_header_line(system) -> str:
     """System's header, one line: «Linux 7.3.9 · KDE Plasma · encendido
     15 h 06 min». The kernel's whole release, the session, the machine's
     name and the desktop's version are in the page's cards."""
     kernel = None
     if system.kernel:
-        # A release candidate keeps its «-rc5»: «7.4.0» alone is a release
-        # the machine doesn't run.
-        found = re.search(r"\d+\.\d+(?:\.\d+)?(?:-rc\d+)?", system.kernel)
-        kernel = f"Linux {found.group(0)}" if found else system.kernel
+        version = kernel_version(system.kernel, system.kernel_build)
+        kernel = f"Linux {version}" if version else system.kernel
     # As the Desktop row names it (`desktop`): «KDE Plasma» only where
     # Plasma's version was read.
     desktop_name = ("KDE Plasma" if system.desktop == "KDE" and system.desktop_version
