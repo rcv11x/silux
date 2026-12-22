@@ -2060,6 +2060,9 @@ class MainWindow(QMainWindow):
             # no hay forma de retraducirlos sin volver a montarlas.
             i18n.set_language(prefs.language)
             self._name_status_buttons()
+            # What is read once was written in the language of then, its
+            # notices and why something is missing among it.
+            self.sampler.refresh_static()
 
         appearance_changed = ((prefs.theme, prefs.accent, prefs.density, prefs.font_scale)
                               != (previous.theme, previous.accent, previous.density,
