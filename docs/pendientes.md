@@ -1104,7 +1104,16 @@ lo necesita.
   (clase ff, subclase 5d). `_kind` mira el protocolo sin comprobar que la
   subclase sea la de arranque (la 01, la única en la que el protocolo
   significa algo según HID 1.11), y los volcados no guardan
-  `bInterfaceSubClass`: con ella se reconocería el mando.
+  `bInterfaceSubClass`: con ella se reconocería el mando. Mientras tanto no
+  lleva icono, porque tiene una interfaz que no es de entrada.
+* `providers/devices.py` · baja · los controladores de luces que se presentan
+  con la interfaz de arranque de un teclado salen como «teclado», y con su
+  icono: el ITE 048d:8297 de las placas Gigabyte (volcado `5800x3d`) y el
+  «Intel ARC RGB Controller» (`ryzen7-5800x-arc-a770`). Sus interfaces son
+  las mismas que las de un teclado de verdad (una sola, 03/01, o esa y otras
+  dos HID), así que con lo que se lee hoy no se distinguen. El descriptor de
+  informes HID (`report_descriptor`, bajo cada interfaz) dice si el aparato
+  tiene teclas; habría que leerlo y guardarlo en los volcados.
 * `providers/devices.py` · baja · un adaptador Wi-Fi USB de Realtek
   (`rtw88_8821au`) sale como «propio del fabricante»: su clase es 0xff, pero
   su interfaz publica una carpeta `net/`. Un aparato se conoce por lo que

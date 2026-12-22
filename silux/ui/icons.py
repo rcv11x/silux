@@ -190,6 +190,12 @@ USB_ETHERNET_DRIVERS = frozenset({
     "sr9700", "sr9800"})
 
 
+def usb_icon(device) -> Optional[str]:
+    """A USB device's icon, or None: not a «keyboard» with an interface of
+    another class too, which a gamepad also is."""
+    return None if device.not_only_input else USB_ICONS.get(device.kind)
+
+
 def drive_icon(disk, virtual_machine: bool = False) -> Optional[str]:
     """A disk's icon, or None: pen drives, virtual disks and those of a kind
     not known have none. Nor has one that isn't on NVMe, SATA or USB: an

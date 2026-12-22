@@ -230,10 +230,10 @@ def _check_network(test, snapshot, page) -> None:
 
 def _check_devices(test, snapshot, page) -> None:
     test.assertEqual({port: item.data(0, ROLE_KIND) for port, item in page._usb_items.items()},
-                     {u.port: icons.USB_ICONS.get(u.kind) for u in snapshot.usb_devices})
+                     {u.port: icons.usb_icon(u) for u in snapshot.usb_devices})
     test.assertEqual([row[0].kind for row in page.nodriver._cells],
                      [icons.PCI_ICONS.get(d.kind) for d in snapshot.driverless_pci]
-                     + [icons.USB_ICONS.get(u.kind) for u in snapshot.driverless_usb])
+                     + [icons.usb_icon(u) for u in snapshot.driverless_usb])
 
 
 class TestOnThePages(unittest.TestCase):
@@ -348,6 +348,19 @@ class TestOnThePages(unittest.TestCase):
                         self.assertEqual(leads[0], leads[1])
                     shown.add(leads[0])
                 self.assertEqual(shown, {True, False})
+
+    def test_a_gamepad_with_a_keyboards_interface_gets_none(self):
+        """An 8BitDo pad has a boot keyboard's interface beside XInput's
+        (class ff): its word is «keyboard», and its icon would insist. A
+        keyboard, on the same dump, has its own."""
+        snapshot = shared_snapshot(EQUIPOS / "ryzen9-7950x")
+        pad = next(u for u in snapshot.usb_devices if u.usb_id == "2dc8:310b")
+        self.assertEqual(pad.kind, "keyboard")
+        with _page("ryzen9-7950x", "nav.devices") as page:
+            kinds = {u.port: page._usb_items[u.port].data(0, ROLE_KIND)
+                     for u in snapshot.usb_devices if u.kind == "keyboard"}
+        self.assertIsNone(kinds.pop(pad.port))
+        self.assertEqual(set(kinds.values()), {"dev.keyboard"})
 
     def test_the_usb_icons_go_before_the_tree_scrolls(self):
         with _page("5800x3d", "nav.devices") as page:

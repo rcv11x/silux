@@ -41,7 +41,7 @@ NODRIVER_HEADERS = ("dev.col.device", "dev.col.kind", "dev.col.id")
 DONDE_SUENA = {"hdmi": "dev.sound.where.gpu", "board": "dev.sound.where.board",
                "usb": "dev.sound.where.usb", "virtual": "dev.sound.where.virtual"}
 
-# Where a row of the USB tree keeps its icon (`icons.USB_ICONS`), if any.
+# Where a row of the USB tree keeps its icon (`icons.usb_icon`), if any.
 ROLE_KIND = int(Qt.ItemDataRole.UserRole) + 1
 
 
@@ -281,7 +281,7 @@ class DevicesPage(ScrollPage):
             (render.usb_name(u), f"{render.usb_kind(u)} · USB", u.usb_id or render.DASH)
             for u in usb],
             kinds=[icons.PCI_ICONS.get(d.kind) for d in sin_driver]
-            + [icons.USB_ICONS.get(u.kind) for u in usb])
+            + [icons.usb_icon(u) for u in usb])
         hints = [render.driver_hint(d) for d in sin_driver]
         known = "\n".join(h for h in hints if h)
         if self.nodriver_hints.text() != known:
@@ -327,7 +327,7 @@ class DevicesPage(ScrollPage):
         # teclado»), porque el nombre ya es lo que es.
         self.usb.setColumnHidden(1, not any(render.usb_maker(u) for u in usb))
         self.usb.setColumnHidden(2, not any(u.product or u.ids_product for u in usb))
-        self.usb.set_any_icon(any(u.kind in icons.USB_ICONS for u in usb))
+        self.usb.set_any_icon(any(icons.usb_icon(u) for u in usb))
         self._ajustar_alto()
 
     @staticmethod
@@ -358,7 +358,7 @@ class DevicesPage(ScrollPage):
             tip = f"{named}\n{tip}"
         tones = ["muted" if device.is_hub else "ink", "ink_dim", "ink_dim", speed_tone]
         # Qt ignores a value equal to the one the cell already has.
-        row.setData(0, ROLE_KIND, icons.USB_ICONS.get(device.kind))
+        row.setData(0, ROLE_KIND, icons.usb_icon(device))
         for column, (text, tone) in enumerate(zip(texts, tones)):
             row.setText(column, text)
             row.setToolTip(column, tip)

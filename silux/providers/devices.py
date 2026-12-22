@@ -76,6 +76,13 @@ def _kind(node: str) -> str:
     return "other"
 
 
+def _not_only_input(node: str) -> bool:
+    """Whether any of its interfaces isn't of the input class (HID, 03)."""
+    interfaces = sorted(glob.glob(os.path.join(sysroot.path(node), "*:*")))
+    return any((read_text(f"{sysroot.unrooted(i)}/bInterfaceClass") or "03").lower() != "03"
+               for i in interfaces)
+
+
 # A root hub's interface («1-0:1.0»): the kernel always binds `hub` to it.
 _ROOT_INTERFACE = re.compile(r"\d+-0:1\.0")
 
@@ -158,6 +165,7 @@ class ConnectedDevices(Provider):
                     listed = usbids.lookup(int(vendor_id, 16), int(product_id, 16))
                 except ValueError:
                     listed = None
+            kind = _kind(node)
             device = UsbDevice(
                 port=port,
                 vendor=vendor,
@@ -165,7 +173,8 @@ class ConnectedDevices(Provider):
                 usb_id=f"{vendor_id}:{product_id}" if vendor_id and product_id else None,
                 ids_vendor=listed[0] if listed else None,
                 ids_product=listed[1] if listed else None,
-                kind=_kind(node),
+                kind=kind,
+                not_only_input=kind in ("keyboard", "mouse") and _not_only_input(node),
                 speed_mbps=speed,
                 version=(read_text(f"{node}/version") or "").strip() or None,
             )

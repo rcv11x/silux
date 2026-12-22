@@ -635,6 +635,10 @@ class UsbDevice:
     # Every interface is the maker's own class (0xff): a program may drive
     # it without a kernel driver, as libfprint does a fingerprint reader.
     vendor_class_only: bool = False
+    # A keyboard or a mouse by its boot protocol, with an interface of
+    # another class beside it: a gamepad's own, a serial port. It may be
+    # neither, and gets no icon.
+    not_only_input: bool = field(default=False, metadata=WINDOW_ONLY)
 
     @property
     def parent(self) -> Optional[str]:
