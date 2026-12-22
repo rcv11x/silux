@@ -63,7 +63,7 @@ class TestAfterInstalling(unittest.TestCase):
         from silux import updates
         from silux.ui import app as app_module
         from silux.ui.dialogs import UpdatedDialog
-        from tests import pantalla
+        from tests import pantalla, qt
         from tests.test_equipos import EQUIPOS, shared_snapshot
 
         def answered(dialog):
@@ -73,9 +73,14 @@ class TestAfterInstalling(unittest.TestCase):
         release = updates.Release((2026, 12, 7), "2026.12.7", "https://example.org", {})
         with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window, \
                 mock.patch.object(UpdatedDialog, "exec", answered), \
+                mock.patch.object(updates, "replaceable_path",
+                                  return_value="/tmp/silux.AppImage"), \
                 mock.patch.object(app_module.os, "execve") as execve:
             window._version_nueva = release
-            window._instalada("/tmp/silux.AppImage", None)
+            window._instalar_version = lambda _release, path: path
+            window._actualizar()
+            window._tarea_de_red.wait(5000)
+            qt.app().processEvents()
         return execve
 
     def test_restart_now(self):

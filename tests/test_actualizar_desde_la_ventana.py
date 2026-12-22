@@ -9,9 +9,9 @@ import os
 import unittest
 from unittest import mock
 
-from silux import __version__, updates
+from silux import __version__, i18n, updates
 from silux.i18n import _
-from tests import qt
+from tests import geometry, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 # Ahead of any version by date as well as of the pruebas.
@@ -228,6 +228,128 @@ class TestLaVentana(unittest.TestCase):
         shown.assert_called_once()
         self.assertTrue(v.update_button.isHidden())
 
+
+class TestWhileItDownloads(unittest.TestCase):
+    """One download at a time. Folding the bar or changing the theme wrote
+    the buttons anew, ready to press: a second download started, and its end
+    broke on a version already installed.
+
+    The cases: the bar folded and unfolded; the theme, the language and the
+    letter changed; the download done, failed, and the window closed before
+    it ends."""
+
+    TARGET = "/tmp/silux-x86_64.AppImage"
+
+    def setUp(self):
+        import threading
+
+        self.app = qt.app()
+        self.addCleanup(i18n.set_language, i18n.current())
+        self.addCleanup(qt.reset_theme)
+        self.ended = threading.Event()
+        self.addCleanup(self.ended.set)
+        self.failure = None
+        self.asked = []
+        # Patched for the whole test: a dialog left open would block the run.
+        for name, target in (("done", "silux.ui.dialogs.UpdatedDialog.exec"),
+                             ("warned", "PySide6.QtWidgets.QMessageBox.warning")):
+            patch = mock.patch(target)
+            setattr(self, name, patch.start())
+            self.addCleanup(patch.stop)
+        patch = mock.patch.object(updates, "replaceable_path", return_value=self.TARGET)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def _download(self, release, target):
+        self.asked.append(release)
+        self.ended.wait(10)
+        if self.failure is not None:
+            raise self.failure
+        return target
+
+    def _downloading(self):
+        from silux.settings import Preferences
+        from silux.ui.app import MainWindow
+
+        window = MainWindow(Preferences(theme="dark", welcome_shown=True).normalized())
+        self.addCleanup(qt.close_and_delete, window)
+        window.resize(900, 680)
+        window.show()
+        window._instalar_version = self._download
+        window._buscada(NUEVA, None)
+        geometry.settle(self.app)
+        window.settings_page.update_install.click()
+        return window
+
+    def _end(self, window):
+        self.ended.set()
+        self.assertTrue(window._tarea_de_red.wait(5000))
+        geometry.settle(self.app)
+
+    def _says_so_and_cannot_be_asked_again(self, window):
+        geometry.settle(self.app)
+        saying = _("updates.downloading").format(version="9999.12.31")
+        folded = window._nav_delegate.folded
+        self.assertEqual(window.update_button.text(), "↑" if folded else saying)
+        self.assertEqual(window.update_button.toolTip(), saying)
+        self.assertEqual(window.settings_page.update_install.text(), saying)
+        for button in (window.update_button, window.settings_page.update_install):
+            self.assertFalse(button.isHidden())
+            self.assertFalse(button.isEnabled())
+            button.click()
+        window._actualizar()
+        self.assertEqual(self.asked, [NUEVA])
+
+    def test_whatever_writes_the_buttons_anew(self):
+        window = self._downloading()
+        self._says_so_and_cannot_be_asked_again(window)
+        for folded in (True, False):
+            with self.subTest(folded=folded):
+                window._toggle_nav()
+                self.assertEqual(window._nav_delegate.folded, folded)
+                self._says_so_and_cannot_be_asked_again(window)
+        for change in ({"theme": "light"}, {"language": "en"}, {"font_scale": "máximo"}):
+            with self.subTest(**change):
+                before = window.settings_page
+                window._on_preferences(dataclasses.replace(window.prefs, **change))
+                geometry.settle(self.app)
+                self.assertIsNot(window.settings_page, before)
+                self._says_so_and_cannot_be_asked_again(window)
+        self._end(window)
+        self.done.assert_called_once()
+        self.assertTrue(window.update_button.isHidden())
+        self.assertTrue(window.settings_page.update_install_row.isHidden())
+
+    def test_failed_it_can_be_asked_again(self):
+        window = self._downloading()
+        window._toggle_nav()
+        window._toggle_nav()
+        self.failure = updates.UpdateError("offline", "no network")
+        self._end(window)
+        self.assertIn(_("updates.err.offline"), self.warned.call_args[0][2])
+        install = window.settings_page.update_install
+        self.assertTrue(install.isEnabled())
+        self.assertTrue(window.update_button.isEnabled())
+        self.assertEqual(install.text(), _("updates.button").format(version="9999.12.31"))
+        self.assertEqual(window.update_button.text(), _("updates.button.short"))
+        self.failure = None
+        install.click()
+        self._end(window)
+        self.done.assert_called_once()
+        self.assertEqual(self.asked, [NUEVA, NUEVA])
+
+    def test_closed_meanwhile_nothing_opens_over_it(self):
+        """Its end can reach a window already closed: with a dialog open, Qt
+        doesn't quit."""
+        for failure in (None, updates.UpdateError("offline", "no network")):
+            with self.subTest(failure=failure):
+                self.ended.clear()
+                window = self._downloading()
+                window.close()
+                self.failure = failure
+                self._end(window)
+                self.done.assert_not_called()
+                self.warned.assert_not_called()
 
 
 class TestTheCompatibleOneOnAModernProcessor(unittest.TestCase):

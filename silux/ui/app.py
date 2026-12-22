@@ -496,6 +496,8 @@ class MainWindow(QMainWindow):
         self._buscar_version = updates.check_in_child
         self._instalar_version = updates.install_in_child
         self._version_nueva: Optional[updates.Release] = None
+        # The one being downloaded and put in place, until `_instalada`.
+        self._installing: Optional[updates.Release] = None
         self._tarea_de_red: Optional[_TareaDeRed] = None
         # Sending the report, replaceable as the above, and the dialog it
         # was for: closed meanwhile, the answer goes nowhere.
@@ -1126,6 +1128,9 @@ class MainWindow(QMainWindow):
             self._instalacion.done.disconnect(self._instalacion_terminada)
             self._instalacion.cancel()
             self._instalacion = None
+        # How the download ended isn't said over a closed window: Qt gives up
+        # quitting when another one shows (`_welcome_at_start`).
+        self._installing = None
         self.settings_page.wait_for_tasks()
         if self._report_preview is not None:
             self._report_preview.cancel_annex()
@@ -1925,22 +1930,32 @@ class MainWindow(QMainWindow):
         return UpdateCheck(at_start=self.prefs.check_updates, runs=runs, **self._last_check)
 
     def _pintar_version_nueva(self) -> None:
+        """The new version's button in the bar and in Settings. While one is
+        being installed, both say so and can't be pressed, also once a theme,
+        a language or folding the bar has written them anew."""
         nueva = getattr(self, "_version_nueva", None)
+        installing = getattr(self, "_installing", None)
+        folded = self._nav_delegate.folded
         text = None
-        if nueva is not None:
+        if installing is not None:
+            text = _("updates.downloading").format(
+                version=render.version(installing.version_text))
+            self.update_button.setText("↑" if folded else text)
+        elif nueva is not None:
             text = _("updates.button").format(version=render.version(nueva.version_text))
             # In the bar, two words that fit on one line («Actualizar a
             # 2026.12.24» took two); folded, an arrow. The version, on hover.
-            folded = self._nav_delegate.folded
             self.update_button.setText("↑" if folded else _("updates.button.short"))
+        if text is not None:
             self.update_button.setToolTip(text)
-        self.update_button.setVisible(nueva is not None)
+        self.update_button.setEnabled(installing is None)
+        self.update_button.setVisible(text is not None)
         if hasattr(self, "report_notice"):
             self._paint_foot()
         # Called while the pages are rebuilt too, before the new Settings.
         page = getattr(self, "settings_page", None)
         if page is not None and shiboken6.isValid(page):
-            page.set_new_version(text)
+            page.set_new_version(text, enabled=installing is None)
 
     def show_updates(self) -> None:
         """Settings, scrolled down to its updates."""
@@ -1956,7 +1971,7 @@ class MainWindow(QMainWindow):
         """«Actualizar»: si esta copia se puede sustituir, se baja y se cambia."""
         from PySide6.QtWidgets import QMessageBox
         nueva = self._version_nueva
-        if nueva is None:
+        if nueva is None or self._installing is not None:
             return
         ruta = updates.replaceable_path()
         if ruta is None:
@@ -1965,25 +1980,26 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, _("settings.group.updates"),
                                     _("updates.manual").format(motivo=motivo, url=nueva.url))
             return
-        downloading = _("updates.downloading").format(version=render.version(nueva.version_text))
-        self.update_button.setEnabled(False)
-        self.update_button.setText(downloading)
-        self.settings_page.set_new_version(downloading, enabled=False)
+        self._installing = nueva
+        self._pintar_version_nueva()
         self._lanzar(lambda: self._instalar_version(nueva, ruta), self._instalada)
 
     def _instalada(self, ruta, error) -> None:
         from PySide6.QtWidgets import QMessageBox
 
         from .dialogs import UpdatedDialog
-        self.update_button.setEnabled(True)
+        installed, self._installing = self._installing, None
+        if installed is None:
+            # The window closed meanwhile (`closeEvent`): nothing opens over it.
+            return
         if error is not None:
             self._pintar_version_nueva()
             QMessageBox.warning(self, _("settings.group.updates"),
                                 self._motivo(error, installing=True))
             return
-        nueva, self._version_nueva = self._version_nueva, None
+        self._version_nueva = None
         self._pintar_version_nueva()
-        dialog = UpdatedDialog(nueva.version_text, application_icon(), self)
+        dialog = UpdatedDialog(installed.version_text, application_icon(), self)
         dialog.exec()
         if dialog.wants_restart():
             # El mismo camino: el acceso directo apunta a él y sigue valiendo.

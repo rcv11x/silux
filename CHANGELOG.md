@@ -71,6 +71,7 @@ que hace falta.
 - Almacenamiento: si la temperatura de un disco SATA falta por permisos, la tabla lo dice con un candado, igual que su ficha, y no con «—»
 - Si cerrabas Silux nada más abrirlo por primera vez, la bienvenida podía quedarse abierta sola y el programa no terminaba
 - Al cerrar Silux mientras una lectura tardaba (nada más abrirlo con el equipo cargado, o con la ventana de la contraseña abierta), el programa podía fallar y perder el tamaño de la ventana, los últimos minutos del historial y el final de una grabación. Ahora cierra bien y lo guarda todo
+- Mientras se bajaba una versión nueva, plegar la barra lateral o cambiar el tema, el idioma o la letra volvía a activar «Actualizar», y se podía bajar dos veces. Ahora sigue en «Bajando…» hasta que termina
 - Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
 - Gráficos: si una pantalla conectada está en reposo o desactivada, la nota lo dice así. Antes decía que el sistema «no le manda imagen», y parecía un fallo
 - Una cifra ya no se queda al final de una línea con su unidad en la siguiente («33.0» y, debajo, «°C»)
