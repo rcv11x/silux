@@ -124,6 +124,15 @@ GPU_CHIP = re.compile(r"^(amdgpu|radeon|i915|xe|nouveau)")
 SUPERIO_CHIPS = re.compile(
     r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|nzxt|asus_wmi_sensors|atk0110)")
 
+# it87's chips count the time a fan takes to go round, in 16 bits, and all of
+# them on is a fan that doesn't turn: `FAN16_FROM_REG` gives 1350000 / (2 ×
+# count), and 0 for 0xffff (drivers/hwmon/it87.c, Linux 6.18, and the driver
+# outside the kernel). A counter read just short of the end gives the least
+# it can say, 10 RPM: on a still fan or an empty header, now and then. With
+# the older 8-bit counters nothing gives 10.
+IT87_CHIPS = re.compile(r"^it8\d")
+IT87_SLOWEST_RPM = 1350000 // (2 * 0xfffe)
+
 _CORE_LABEL = re.compile(r"^Core\s+(\d+)$", re.IGNORECASE)
 _PACKAGE_LABEL = re.compile(r"^(Package id \d+|Tdie|Tctl|CPU Temperature)$", re.IGNORECASE)
 _VCORE_LABEL = re.compile(r"(vcore|cpu\s*v(core|oltage)|vid)", re.IGNORECASE)
@@ -1362,6 +1371,8 @@ class HwmonSensors(Provider):
         if raw is None:
             return None
         kind, divisor = MEASUREMENTS[prefix]
+        if kind is SensorKind.FAN and raw == IT87_SLOWEST_RPM and IT87_CHIPS.match(chip):
+            raw = 0
 
         def threshold(entry_name: str) -> Optional[float]:
             value = read_limit(str(path).replace(suffix, f"_{entry_name}"))
