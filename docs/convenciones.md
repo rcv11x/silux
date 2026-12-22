@@ -260,7 +260,7 @@ Los pasos, por orden:
 4. Las notas, desde `.github/release-notes.md`.
 5. `python3 tools/publish_release.py CARPETA NOTAS`, que lo comprueba todo y
    enseña lo que haría, sin publicar nada. Con `--publicar`, publica, y solo
-   si el autor escribe en ese momento «publicar» y la versión.
+   si escribo en ese momento «publicar» y la versión.
 
 **Nunca con `gh release create` a mano.** La herramienta toma la etiqueta del
 código, no de quien publica, y se niega si la versión ya está publicada o es
