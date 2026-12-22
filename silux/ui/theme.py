@@ -92,6 +92,10 @@ LEVEL_COLOURS = {thermal.HIGH: "warn", thermal.CRITICAL: "crit"}
 # matches (`widgets.paint_level`).
 LEVEL_PROPERTY = {thermal.HIGH: "high", thermal.CRITICAL: "critical"}
 
+# What a maker's logo of a single colour is painted in on the theme where its
+# own wouldn't read (`brand.LOGOS`).
+WHITE, BLACK = "#FFFFFF", "#000000"
+
 
 # Las superficies casi no llevan borde: lo que separa una tarjeta del fondo es
 # su tono, y `line_soft` es apenas un filo. Con un borde del mismo peso en

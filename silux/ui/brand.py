@@ -24,9 +24,8 @@ from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from .. import sysroot
 from ..model import Board
 from . import icons, theme
-from .theme import Palette
+from .theme import BLACK, WHITE, Palette
 
-WHITE, BLACK = "#FFFFFF", "#000000"
 # Each maker's file for a light background and for a dark one; None where
 # the same reads on both. A logo of a single colour that wouldn't is painted
 # white (black, on the light theme) instead of having a second file.
