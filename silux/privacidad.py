@@ -358,9 +358,19 @@ def any_mac(text: Optional[str]) -> Optional[str]:
 
 
 def unit_without_instance(unit: str) -> str:
-    """A unit with an instance, the name after its «@», with «…» for it."""
+    """A unit with an instance, the name after its «@», with «…» for it; and
+    one systemd names after a path (systemd.unit(5): «/» is «-», and the rest
+    escaped), with «…» unless it is the system's own: a disk's UUID or label,
+    a folder somebody named."""
     template, at, rest = unit.partition("@")
     if not at:
+        name, dot, kind = unit.rpartition(".")
+        if kind in ("swap", "device"):
+            return f"…{dot}{kind}"
+        if kind in ("mount", "automount"):
+            path = "/" + re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)),
+                                name.strip("-").replace("-", "/"))
+            return unit if is_system_mount(path) else f"…{dot}{kind}"
         return unit
     _instance, dot, kind = rest.rpartition(".")
     return f"{template}@…{dot}{kind}" if dot else f"{template}@…"
@@ -651,7 +661,9 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             # An instance can carry a name: a network, a VPN, a user.
             failed_units=(tuple(unit_without_instance(u) for u in system.failed_units)
                           if system.failed_units is not None else None),
-            kernel_errors=(tuple((any_mac(_clean(text, host, names)), times)
+            # And a file system's UUID: «BTRFS error: devid 2 uuid … is missing».
+            kernel_errors=(tuple((_DISK_BY_NAME.sub(r"\1…", _UUID.sub(
+                                      "…", any_mac(_clean(text, host, names)))), times)
                                  for text, times in system.kernel_errors)
                            if system.kernel_errors is not None else None),
             # Hidden when read already; again here, as what goes out (a

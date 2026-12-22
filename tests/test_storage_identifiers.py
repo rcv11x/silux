@@ -8,6 +8,7 @@ pool's name, a RAID's UUID and name, a mounted btrfs' folder in sysfs, and the
 kernel's command line. The layers' kinds stay: they are what a dump is for.
 """
 
+import dataclasses
 import json
 import os
 import pathlib
@@ -144,6 +145,25 @@ class TestNoneOfThemLeaves(unittest.TestCase):
 
     def test_the_json(self):
         self._clean(json.dumps(model.to_jsonable(self.anonymous), ensure_ascii=False), "json")
+
+    def test_what_failed(self):
+        """The kernel's errors name a file system by its UUID (btrfs/volumes.c),
+        and systemd a mount, a swap or a disk by its path, escaped."""
+        s = SECRETS
+        escaped = s["swap"].replace("-", r"\x2d")
+        label = s["file system label"]
+        broken = dataclasses.replace(self.snapshot, system=dataclasses.replace(
+            self.snapshot.system,
+            failed_units=(rf"dev-disk-by\x2duuid-{escaped}.swap",
+                          rf"dev-disk-by\x2dlabel-{label}.device",
+                          f"run-media-ainhoa-{label}.mount", "boot-efi.mount", "cups.service"),
+            kernel_errors=((f"BTRFS error (device sda3): devid 2 uuid {s['btrfs']} is missing", 1),
+                           (f"EXT4-fs (sda1): /dev/disk/by-label/{label}: bad superblock", 2))))
+        covered = privacidad.anonymize(broken).system
+        self.assertEqual(covered.failed_units, ("….swap", "….device", "….mount",
+                                                "boot-efi.mount", "cups.service"))
+        self._clean(json.dumps(model.to_jsonable(covered), ensure_ascii=False), "json")
+        self._clean(full_report.build(broken, inside_app=True), "report")
 
     def test_the_kinds_stay(self):
         """Under a substitute, what a dump is for: which device it is."""
