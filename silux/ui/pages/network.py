@@ -81,26 +81,6 @@ def link_ceiling(interfaz) -> Optional[float]:
     return interfaz.speed_mbps * 1e6 / 8 * 1.1
 
 
-def possible_rates() -> list[str]:
-    """What a rate can say up to a hundred gigabits a second, in bytes and in
-    bits: the unit is changed on this very page."""
-    return [text for bits in (False, True) for text in render.possible_texts(
-        lambda value, bits=bits: render.rate(value, bits), 1.25e10)]
-
-
-def _widest_traffic() -> dict:
-    """What the traffic table's columns can come to say, by column: totals up
-    to a petabyte, in packets as many as fill it, and a million lost."""
-    rates = [render.calculating(), *possible_rates()]
-    totals = render.possible_texts(render.decimal_size, 1000 ** 5)
-    million = render.thousands(10 ** 6 - 1)
-    texts = {"net.col.down": rates, "net.col.up": rates,
-             "net.col.received": totals, "net.col.sent": totals,
-             "net.col.packets": [render.thousands(10 ** 12 - 1)],
-             "net.col.lost": [f"{million} " + _("net.errors.short").format(n=million)]}
-    return {TRAFFIC_HEADERS.index(header): said for header, said in texts.items()}
-
-
 def series_name(interface) -> str:
     """The interface as its charts are keyed, which their history keeps on
     disk: never an address nor the network it joined. systemd names a USB
@@ -181,9 +161,11 @@ class NetworkPage(ScrollPage):
 
         traffic_card = Card(_("net.card.traffic"))
         traffic_card.body.addLayout(self._build_unit_switch())
+        # A rate at its widest, in both units: past it they change to GB/s.
+        rates = [render.rate(999.9e6), render.rate(999.9e6 / 8, bits=True)]
         self.traffic = Table([_(h) for h in TRAFFIC_HEADERS],
                              numeric=(False, True, True, True, True, True, True),
-                             icon_color=palette.muted, widest=_widest_traffic())
+                             icon_color=palette.muted, widest={1: rates, 2: rates})
         traffic_card.body.addWidget(self.traffic)
         layout.addWidget(traffic_card)
 
@@ -283,9 +265,13 @@ class NetworkPage(ScrollPage):
         self.tile_tx = StatTile(_("net.col.sent"), "", self._p)
         for tile in (self.tile_down, self.tile_up, self.tile_rx, self.tile_tx):
             fila.add(tile)
-        # The widest each can write: a rate, and a total up to petabytes.
+        # Lo más ancho que puede escribir cada una: un ritmo hasta los cien
+        # gigabits, en bytes o en bits (se cambia desde esta misma página), y
+        # un total hasta petabytes.
+        ritmos = [texto for bits in (False, True) for texto in render.possible_texts(
+            lambda valor, bits=bits: render.rate(valor, bits), 1.25e10)]
         for tile in (self.tile_down, self.tile_up):
-            tile.reserve(possible_rates())
+            tile.reserve(ritmos)
         for tile in (self.tile_rx, self.tile_tx):
             tile.reserve(render.possible_texts(render.decimal_size, 1000 ** 5))
         # Las dos de totales no llevan gráfica: son contadores que solo suben,

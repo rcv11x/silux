@@ -328,36 +328,65 @@ class TestOnThePages(unittest.TestCase):
             self.assertGreater(starts.pop(), icons.kind_side(page.usb.fontMetrics().height()))
 
     def test_the_icons_dont_come_or_go_with_the_figures(self):
-        """At rest and at full speed, at every width from a narrow window to a
-        wide one: whether there are icons is decided for the widest figures,
-        so the names never jump while running."""
+        """At every width from a narrow window to a wide one, the names don't
+        move while the rates grow, and other figures that outgrow their
+        columns take the icons away once, not back and forth."""
         snapshot = shared_snapshot(EQUIPOS / "5800x3d")
-        busy = dataclasses.replace(
-            snapshot,
-            network=tuple(dataclasses.replace(i, traffic=dataclasses.replace(
-                i.traffic, rx_rate_bps=999.9e6, tx_rate_bps=999.9e6, rx_bytes=100 * 10**6,
-                tx_bytes=100 * 10**6, rx_packets=10**11, tx_packets=10**11, rx_dropped=500_000,
-                rx_errors=500_000)) for i in snapshot.network),
-            disks=tuple(dataclasses.replace(d, temp_c=100.0, io=dataclasses.replace(
-                d.io, read_rate_bps=999.9e6, write_rate_bps=999.9e6)) for d in snapshot.disks))
-        for section, table in (("nav.network", "traffic"), ("nav.storage", "disks")):
+
+        def at(rate, packets=None):
+            """The machine moving `rate` bytes a second everywhere."""
+            counted = {} if packets is None else dict(
+                rx_packets=packets, tx_packets=packets, rx_dropped=packets, rx_errors=packets)
+            return dataclasses.replace(
+                snapshot,
+                network=tuple(dataclasses.replace(i, traffic=dataclasses.replace(
+                    i.traffic, rx_rate_bps=rate, tx_rate_bps=rate, **counted))
+                    for i in snapshot.network),
+                disks=tuple(dataclasses.replace(d, io=dataclasses.replace(
+                    d.io, read_rate_bps=rate, write_rate_bps=rate)) for d in snapshot.disks))
+
+        rates = [at(rate) for rate in (0.0, 1.5e3, 12.5e3, 999.9e3, 99.9e6, 999.9e6, 1.2e9, 0.0)]
+        outgrown = [at(0.0), at(0.0, 10**14), at(0.0)]
+        for section, name in (("nav.network", "traffic"), ("nav.storage", "disks")):
             with _page("5800x3d", section) as page:
                 window, shown = page.window(), set()
-                for width in range(1600, window.minimumWidth(), -20):
+                for width in range(1920, 759, -20):
                     window.resize(width, 900)
                     QApplication.processEvents()
-                    leads = []
-                    # Each state as in a window just opened: a column keeps
-                    # the width the figures before gave it.
-                    for state in (snapshot, busy):
-                        rows = getattr(window.stack.currentWidget(), table)
-                        rows._anchos = [0] * len(rows._anchos)
-                        window.stack.currentWidget().apply(state)
-                        leads.append(rows._cells[0][0].lead > 0)
+                    page = window.stack.currentWidget()
+                    table = getattr(page, name)
+
+                    def leads(states):
+                        # As in a window just opened at this width: a column
+                        # keeps the width that figures before gave it.
+                        table._anchos = [0] * len(table._anchos)
+                        table._fitted_for = None
+                        seen = []
+                        for state in states:
+                            page.apply(state)
+                            seen.append(table._cells[0][0].lead > 0)
+                        return seen
+
                     with self.subTest(section=section, width=width):
-                        self.assertEqual(leads[0], leads[1])
-                    shown.add(leads[0])
+                        calm = leads(rates)
+                        self.assertEqual(len(set(calm)), 1, calm)
+                        shown.add(calm[0])
+                        # Never back once gone, until the window changes.
+                        gone = leads(outgrown)
+                        self.assertEqual(gone, sorted(gone, reverse=True))
                 self.assertEqual(shown, {True, False})
+
+    def test_the_default_window_has_them(self):
+        """At 900 px wide the interfaces' icons are there when the table has
+        room for them as it stands, not for figures it may never show."""
+        with _page("5800x3d", "nav.network") as page:
+            window = page.window()
+            window.resize(900, 680)
+            for _round in range(3):
+                QApplication.processEvents()
+            table = window.stack.currentWidget().traffic
+            self.assertEqual(table.horizontalScrollBar().maximum(), 0)
+            self.assertGreater(table._cells[0][0].lead, 0)
 
     def test_a_gamepad_with_a_keyboards_interface_gets_none(self):
         """An 8BitDo pad has a boot keyboard's interface beside XInput's

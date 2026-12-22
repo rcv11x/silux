@@ -4242,8 +4242,8 @@ class Table(QScrollArea):
         """`icon_color`: the colour of the icons its rows may carry in their
         first cell (`set_rows`); without it, the table takes none.
 
-        `widest`: what the columns whose figures change can come to say
-        (`render.possible_texts`), to decide whether the icons fit.
+        `widest`: the widest texts of the columns whose figures come and
+        go, a rate's, to decide whether the icons fit (`_fit_icons`).
 
         `cede`: las columnas de texto que pueden salir recortadas, con
         puntos suspensivos, cuando la tabla no cabe (`_encajar`).
@@ -4269,6 +4269,9 @@ class Table(QScrollArea):
                         for column, texts in (widest or {}).items()}
         # The room its icons ask for in the first column (`_place_icons`).
         self._icon_room = 0
+        # Whether they fit, and the width and rows that was decided for.
+        self._icons_fit = False
+        self._fitted_for: Optional[tuple] = None
         self._picked: Optional[int] = None
         # (fila, columna) → su candado, para las celdas que lo han tenido.
         self._candados: dict[tuple[int, int], "LockMark"] = {}
@@ -4551,15 +4554,27 @@ class Table(QScrollArea):
     def _fit_icons(self) -> int:
         """The room kept for the icons, on every row alike. None where the
         table would cut a text or scroll for them: the icon only helps, and
-        goes before a datum does. Decided with the widest figures (`widest`)
-        and not with those of now: the names would jump with the traffic."""
+        goes before a datum does.
+
+        Decided when the width or the rows change, with room for the widest
+        rates (`widest`), and not on every sample: the names would jump with
+        the traffic. If a total or a count outgrows what is left, the icons
+        go once and stay away until the next decision."""
         room = self._icon_room
         width = self.viewport().width()
         if room and width > 0:
-            contents = [max(ancho, self._widest.get(column, 0))
-                        for column, ancho in enumerate(self._anchos)]
-            contents[0] += room
-            if self._width_in_two_lines(contents) > width:
+            contents = list(self._anchos)
+            decided_for = (width, [(row[0].full_text(), row[0].kind) for row in self._cells])
+            if decided_for != self._fitted_for:
+                self._fitted_for = decided_for
+                self._icons_fit = True
+                contents = [max(ancho, self._widest.get(column, 0))
+                            for column, ancho in enumerate(contents)]
+            if self._icons_fit:
+                contents[0] += room
+                self._icons_fit = (self._width_in_two_lines(contents, self.MIN_ICON_COLUMN_GAP)
+                                   <= width)
+            if not self._icons_fit:
                 room = 0
         if self._icon_color:
             for row in self._cells:
@@ -4621,7 +4636,8 @@ class Table(QScrollArea):
             self._leave_out(self._spare_to_leave_out(self.viewport().width()))
         out = self.left_out
         anchos = [0 if c in out else ancho for c, ancho in enumerate(self._anchos)]
-        anchos[0] += self._fit_icons()
+        icon_room = self._fit_icons()
+        anchos[0] += icon_room
         # The gaps between columns narrow first, down to a floor, before a
         # column is cut: a few pixels of air cost less than a word.
         gap = theme.METRICS.grid_hspace
@@ -4644,7 +4660,8 @@ class Table(QScrollArea):
                 anchos[self._roomy] += max(0, self.viewport().width() - sum(anchos) - hueco)
         shown = columnas - len(out)
         if sobra > 0 and shown > 1 and self.viewport().width() > 0:
-            narrower = max(0, min(gap - self.MIN_COLUMN_GAP, -(-sobra // (shown - 1))))
+            least = self.MIN_ICON_COLUMN_GAP if icon_room else self.MIN_COLUMN_GAP
+            narrower = max(0, min(gap - least, -(-sobra // (shown - 1))))
             gap -= narrower
             sobra -= narrower * (shown - 1)
         if sobra > 0 and self.viewport().width() > 0:
@@ -4744,8 +4761,11 @@ class Table(QScrollArea):
     HOLGURA_MAXIMA = 14
     # The least air between two columns of a table that doesn't fit.
     MIN_COLUMN_GAP = 8
-    # The air between an icon and its text, of the icon's side.
-    ICON_GAP = 0.45
+    # The same with its icons, before they go: only at the widest figures.
+    MIN_ICON_COLUMN_GAP = 4
+    # The air between an icon and its text, of the icon's side: its drawing
+    # leaves some more in its own box.
+    ICON_GAP = 0.25
 
     def set_header(self, column: int, title: str, two_lines: bool = False) -> None:
         """Rename a column, for a datum whose name depends on what it holds.
@@ -4771,15 +4791,16 @@ class Table(QScrollArea):
         full = self._headers[column] if self._shortened and column in self._short else ""
         return "\n".join(text for text in (full, self._tips.get(column, "")) if text)
 
-    def _width_in_two_lines(self, contents: Optional[Sequence[int]] = None) -> int:
+    def _width_in_two_lines(self, contents: Optional[Sequence[int]] = None,
+                            gap: int = MIN_COLUMN_GAP) -> int:
         """What the table takes with every column and its full title broken
-        into two lines at most, at the least air between columns. `contents`:
-        how wide each column's texts are; without it, those it has had."""
+        into two lines at most, `gap` between columns. `contents`: how wide
+        each column's texts are; without it, those it has had."""
         widths = [max(ancho, self._title_width(column, self._two_lines,
                                                self._headers[column]
                                                if column in self._short else None))
                   for column, ancho in enumerate(self._anchos if contents is None else contents)]
-        return sum(widths) + self.MIN_COLUMN_GAP * max(0, len(widths) - 1)
+        return sum(widths) + gap * max(0, len(widths) - 1)
 
     def _two_lines(self, text: str) -> list[str]:
         """`text` broken between two words where its longer line is shortest,

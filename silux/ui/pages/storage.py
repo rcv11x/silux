@@ -63,6 +63,7 @@ PART_HEADERS = ("storage.col.part", "storage.col.fs", "storage.col.mount", "stor
 COLUMNA_CAPACIDAD = 3
 COLUMNA_OCUPADO = 4
 COLUMNA_TEMPERATURA = 5
+RATE_COLUMNS = (6, 7)
 
 # Qué disco es y cómo está: lo que se mira. La salud va detrás de la
 # identidad y no al final de catorce filas.
@@ -248,15 +249,8 @@ class StoragePage(ScrollPage):
                            numeric=(False, False, False, True, True, True, True, True),
                            cede=(1,),      # el modelo, antes que cortar las cifras
                            pick_rows=True, icon_color=self._p.muted,
-                           widest={COLUMNA_OCUPADO: render.possible_texts(render.decimal_size,
-                                                                          1000 ** 5),
-                                   COLUMNA_TEMPERATURA: [render.temperature(
-                                       100.0, self._prefs.fahrenheit)],
-                                   **{DISK_HEADERS.index(tile): [
-                                       render.calculating(),
-                                       *render.possible_texts(render.rate, 16e9)]
-                                      for tile in ("storage.tile.reading",
-                                                   "storage.tile.writing")}})
+                           # A rate at its widest: past it, it changes to GB/s.
+                           widest={column: [render.rate(999.9e6)] for column in RATE_COLUMNS})
         self.disks.row_picked.connect(self._on_row_picked)
         disk_card.body.addWidget(self.disks)
         layout.addWidget(disk_card)
