@@ -374,8 +374,8 @@ class ElidingLabel(Label):
         word wider than the label: word wrap never breaks inside a word, and
         «BOOT_IMAGE=/arch/boot/…» came out cut at the edge with no «…». Only
         what is painted: copying and the tooltip keep the text as it is."""
-        if not text or max((metrics.horizontalAdvance(w) for w in text.split()),
-                           default=0) <= available:
+        # At plain spaces only: a figure and its unit are one word.
+        if not text or max(map(metrics.horizontalAdvance, text.split(" "))) <= available:
             return text
         return " ".join(ZERO_WIDTH_SPACE.join(word)
                         if metrics.horizontalAdvance(word) > available else word

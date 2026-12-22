@@ -135,6 +135,17 @@ class TestTheLabel(unittest.TestCase):
                 self.assertNotEqual(label.text(), label.full_text())
                 self.assertEqual(label.toolTip(), label.full_text())
 
+    def test_wider_than_its_cell_it_breaks_and_isnt_lost_past_the_edge(self):
+        from silux.ui.widgets import ElidingLabel
+        label = ElidingLabel("336.0 Gtexels/s")
+        self.addCleanup(label.deleteLater)
+        label.permitir_lineas(2)
+        width = label.fontMetrics().horizontalAdvance("336.0 Gtexels/s") - 15
+        label.resize(width, 60)
+        label.show()
+        for line in lines_of(label.painted_text(), label.font(), width):
+            self.assertLessEqual(label.fontMetrics().horizontalAdvance(line), width)
+
     def test_every_label_of_the_window_is_one(self):
         """A bare `QLabel(…)` would bring it back wherever it is used. A
         maker's logo is a picture, with no text."""
