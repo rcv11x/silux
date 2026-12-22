@@ -4109,6 +4109,13 @@ def throttle_episode(episode, ahora_ns: int) -> Optional[str]:
     return _(key).format(tiempo=how_long, motivos=reasons)
 
 
+def gpu_core_top_row(clocks) -> str:
+    """The name of the row with the highest clock the driver gives for the
+    core: by what it is (`GpuClocks.core_max_kind`), as a card may go past it."""
+    return {"game": "gpu.clock.coregame",
+            "top_step": "gpu.clock.coretop"}.get(clocks.core_max_kind, "gpu.clock.coremax")
+
+
 def gpu_clock_limits(clocks) -> Optional[str]:
     """«350 MHz – 900 MHz», only if someone changed the engine's limits.
 

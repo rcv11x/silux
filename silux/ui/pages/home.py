@@ -761,13 +761,12 @@ class HomePage(ScrollPage):
             pieces.append(render.hz(gpu.clocks.core_hz))
             moulds.append(("clock", _clocks()))
             chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), gpu.clocks.core_hz, FROM_ZERO)
-            if gpu.clocks.core_max_hz:
+            if ceiling := gpu.clocks.core_ceiling_hz:
                 # With its ceiling beside it: 350 MHz alone doesn't say if
-                # it is much.
-                pieces.append(_("home.gpu.ofmax").format(
-                    max=render.hz(gpu.clocks.core_max_hz)))
+                # it is much. Not a clock it goes past.
+                pieces.append(_("home.gpu.ofmax").format(max=render.hz(ceiling)))
                 moulds.append(("top clock", (pieces[-1],)))
-                chart = (*chart[:2], (0.0, gpu.clocks.core_max_hz))
+                chart = (*chart[:2], (0.0, ceiling))
         elif not pieces and gpu.clocks.core_hz == 0:
             # In a line of figures, one piece: «0 MHz en reposo».
             pieces.append(f"{render.hz(0)} {_('gpu.clock.idle')}")
@@ -775,7 +774,7 @@ class HomePage(ScrollPage):
             # A reading like any other: with no point, the chart went each
             # time it stopped and came back with the next clock.
             chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), 0,
-                     (0.0, gpu.clocks.core_max_hz) if gpu.clocks.core_max_hz else FROM_ZERO)
+                     (0.0, ceiling) if (ceiling := gpu.clocks.core_ceiling_hz) else FROM_ZERO)
         return pieces, moulds, temp_at, chart
 
     def _apply_gpu(self, snapshot: Snapshot) -> None:

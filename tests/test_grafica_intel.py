@@ -194,7 +194,7 @@ class TestEnLaPagina(unittest.TestCase):
 
     def test_en_amd_siguen_como_estaban(self):
         seccion = self._seccion(self.amd)
-        self.assertTrue(self._visible(seccion.clocks, "gpu.clock.coremax"))
+        self.assertTrue(self._visible(seccion.clocks, "gpu.clock.coregame"))
         for clave in ("gpu.clock.silmax", "gpu.clock.efficient", "gpu.clock.silmin",
                       "gpu.clock.limits"):
             self.assertFalse(self._visible(seccion.clocks, clave), clave)

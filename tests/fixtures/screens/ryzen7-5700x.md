@@ -331,7 +331,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 #### Relojes y enlace
 
 - Núcleo: 174 MHz
-- Núcleo (máximo): 2.12 GHz
+- Núcleo (reloj de juego): 2.12 GHz
 - Memoria: 912 MHz · 7.3 Gb/s efectivos
 - Memoria (máximo): 2436 MHz · 19.5 Gb/s efectivos
 - SoC: 600 MHz

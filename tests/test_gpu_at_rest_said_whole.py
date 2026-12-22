@@ -6,9 +6,10 @@ What the evening's review found after point a):
 - the English figures' line wrote «fP32 compute»: a row's name opening with
   an acronym keeps it inside a sentence.
 
-On 5800x3d's RX 9070 XT, at 0 MHz in its dump.
+On an RX 5500 XT, at 0 MHz in its dump.
 """
 
+import dataclasses
 import unittest
 
 from silux import cli, i18n, render
@@ -19,9 +20,11 @@ from tests.test_equipos import EQUIPOS, shared_snapshot
 class TestTheTerminal(unittest.TestCase):
 
     def test_at_rest_after_the_figures(self):
-        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
-        gpu = snapshot.gpus[0]
+        # An RX 5500 XT: a card whose last step is its maximum.
+        snapshot = shared_snapshot(EQUIPOS / "ryzen5-5600g-rx5500xt")
+        gpu = next(g for g in snapshot.gpus if not g.integrated)
         self.assertEqual(gpu.clocks.core_hz, 0)
+        snapshot = dataclasses.replace(snapshot, gpus=(gpu,))
         text = cli.dump(snapshot, cli.Style(enabled=False), only=["graphics"])
         line = next(l for l in text.splitlines() if l.strip().startswith(_("gpu.clock.core")))
         self.assertTrue(line.rstrip().endswith(f"{render.hz(gpu.clocks.core_max_hz)} · "

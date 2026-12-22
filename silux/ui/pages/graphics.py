@@ -145,10 +145,14 @@ MEMORY_FIELDS = ("gpu.vram.total", "gpu.vram.type", "gpu.vram.bus", "gpu.vram.ba
                  "gpu.vram.visible", "gpu.vram.rebar", "gpu.vram.chips",
                  "gpu.vram.shared")
 
-CLOCK_FIELDS = ("gpu.clock.core", "gpu.clock.coremax", "gpu.clock.silmax", "gpu.clock.efficient",
-                "gpu.clock.silmin", "gpu.clock.limits", "gpu.clock.memory", "gpu.clock.memavg",
-                "gpu.clock.memmax", "SoC", "gpu.clock.profile", "gpu.clock.pstate",
-                "gpu.clock.link", "gpu.clock.linkmax", "gpu.clock.linkerrors")
+CLOCK_FIELDS = ("gpu.clock.core", "gpu.clock.coremax", "gpu.clock.coregame", "gpu.clock.coretop",
+                "gpu.clock.silmax", "gpu.clock.efficient", "gpu.clock.silmin", "gpu.clock.limits",
+                "gpu.clock.memory", "gpu.clock.memavg", "gpu.clock.memmax", "SoC",
+                "gpu.clock.profile", "gpu.clock.pstate", "gpu.clock.link",
+                "gpu.clock.linkmax", "gpu.clock.linkerrors")
+# The highest clock the driver gives for the core, a row for each thing it can
+# be (`render.gpu_core_top_row`).
+CORE_TOPS = {"gpu.clock.coremax", "gpu.clock.coregame", "gpu.clock.coretop"}
 
 # El estado y las temperaturas de dentro de la tarjeta. La del núcleo no
 # está: es la de la ficha de arriba. Tampoco el consumo ni su límite, que
@@ -269,7 +273,7 @@ NA_INTEL_SIN_MOTIVOS = {
 
 # The silicon's frequencies, which only Intel publishes. Not through
 # `not_applicable`: an AMD doesn't lack them, its driver counts the clock in
-# steps, and «Núcleo (máximo)» already says that.
+# steps, and the row of the last one already says that.
 SILICIO = ("gpu.clock.silmax", "gpu.clock.efficient", "gpu.clock.silmin")
 
 # Cuando «Consumo y temperaturas» se va entera, lo escondido se nombra al pie
@@ -987,7 +991,11 @@ class GpuSection(QWidget):
         k = self.clocks.set
         # Parado no es una frecuencia: «0 MHz» se lee como un fallo de lectura.
         k(_("gpu.clock.core"), render.gpu_clock(gpu.clocks.core_hz))
-        k(_("gpu.clock.coremax"), render.hz(gpu.clocks.core_max_hz))
+        # The same clock in three rows, of which one shows (`_relojes_de_mas`).
+        top = render.hz(gpu.clocks.core_max_hz)
+        k(_("gpu.clock.coremax"), top)
+        k(_("gpu.clock.coregame"), top, tooltip=_("gpu.tip.coregame"))
+        k(_("gpu.clock.coretop"), top, tooltip=_("gpu.tip.coretop"))
         k(_("gpu.clock.silmax"), render.hz(gpu.clocks.silicon_max_hz),
           tooltip=_("gpu.tip.silmax"))
         k(_("gpu.clock.efficient"), render.hz(gpu.clocks.efficient_hz),
@@ -1401,6 +1409,7 @@ class GpuSection(QWidget):
             sobran.add("gpu.clock.coremax")
         else:
             sobran.update(SILICIO)
+        sobran.update(CORE_TOPS - {render.gpu_core_top_row(gpu.clocks)})
         # La UHD 630 tiene la eficiente y la mínima en 350 MHz: la misma cifra
         # dos veces. Queda la mínima, y lo de eficiente pasa a su globo.
         if silicio and gpu.clocks.efficient_hz == gpu.clocks.silicon_min_hz:

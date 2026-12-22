@@ -255,11 +255,19 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         if detail_text:
             lines.append(_row(style, "", style.dim(detail_text)))
         # At 0, «0 MHz de 2.52 GHz · en reposo»: «en reposo de 2.52 GHz» isn't said.
-        core = _("cli.dump.of").format(value=render.hz(gpu.clocks.core_hz),
-                                       max=render.hz(gpu.clocks.core_max_hz))
+        # A clock the card goes past is not what it is «of»: a row of its own.
+        top, core = render.hz(gpu.clocks.core_max_hz), render.hz(gpu.clocks.core_hz)
+        passable = gpu.clocks.core_max_hz != gpu.clocks.core_ceiling_hz
+        if not passable:
+            core = _("cli.dump.of").format(value=core, max=top)
         if gpu.clocks.core_hz == 0:
             core = f"{core} · {_('gpu.clock.idle')}"
         lines.append(_row(style, _("gpu.clock.core"), core))
+        if passable:
+            # Shorter names than the window's: the column is 22 letters wide.
+            lines.append(_row(style, _("cli.dump.gameclock")
+                              if gpu.clocks.core_max_kind == "game"
+                              else _("cli.dump.driverclock"), top))
         lines.append(_row(style, _("cli.dump.memclock"), _("cli.dump.of").format(
             value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
             max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
