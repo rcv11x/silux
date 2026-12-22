@@ -916,16 +916,19 @@ def _members(where: dict[str, tuple[str, str]]) -> set[str]:
                 names.update(os.listdir(devices))
             except OSError:
                 pass
-    found, left = set(), list(names)
+    found, left, block = set(), list(names), sysroot.path(SYS_BLOCK)
     while left:
         name = left.pop()
         if name in found:
             continue
         found.add(name)
-        try:
-            left.extend(os.listdir(sysroot.path(SYS_BLOCK) / name / "slaves"))
-        except OSError:
-            pass
+        # A partition of a RAID (md126p1) or of a bcache is in the folder of
+        # what it is a part of, and what is under is under that.
+        for folder in (block / name, *(p.parent for p in block.glob(f"*/{name}"))):
+            try:
+                left.extend(os.listdir(folder / "slaves"))
+            except OSError:
+                pass
     return found - set(where)
 
 

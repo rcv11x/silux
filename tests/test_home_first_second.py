@@ -154,9 +154,12 @@ class TestTheSpaceNotMounted(unittest.TestCase):
         shutil.copytree(source, folder / "dump", symlinks=True)
         dump = folder / "dump"
         (dump / "proc/mounts").write_text("".join(f"{line} rw 0 0\n" for line in table))
-        for name, below in devices:
+        for name, below, *parts in devices:
+            real = dump / "sys/devices/virtual/block" / name
             for part in below:
-                (dump / "sys/devices/virtual/block" / name / "slaves" / part).mkdir(parents=True)
+                (real / "slaves" / part).mkdir(parents=True)
+            for part in parts:
+                (real / part).mkdir()
             (dump / "sys/block" / name).symlink_to(f"../devices/virtual/block/{name}")
         for name in btrfs:
             (dump / "sys/fs/btrfs/0000/devices" / name).mkdir(parents=True)
@@ -183,6 +186,16 @@ class TestTheSpaceNotMounted(unittest.TestCase):
                 "volume group": ([boot, "/dev/dm-0 / ext4"], [("dm-0", ["sda1", "sda3"])]),
                 "volume group on a raid": ([boot, "/dev/dm-0 / ext4"],
                                            [("dm-0", ["md0"]), ("md0", ["sda3"])]),
+                # The board's own RAID (Intel RST): it has partitions, and
+                # what is under is the RAID's, not theirs.
+                "a raid's partition": ([boot, "/dev/md126p1 / ext4"],
+                                       [("md126", ["sda3"], "md126p1")]),
+                "encrypted on one": ([boot, "/dev/dm-0 / ext4"],
+                                     [("dm-0", ["md126p1"]), ("md126", ["sda3"], "md126p1")]),
+                "btrfs on one": ([boot, "/dev/md126p1 / btrfs"],
+                                 [("md126", ["sda3"], "md126p1")], ["md126p1"]),
+                "a bcache's partition": ([boot, "/dev/bcache0p1 / ext4"],
+                                         [("bcache0", ["sda3"], "bcache0p1")]),
                 "btrfs on two": ([boot, "/dev/sda1 / btrfs"], (), ["sda1", "sda3"]),
                 "whole disk": ([boot, "/dev/sda / ext4"],)}.items():
             with self.subTest(case=case):
