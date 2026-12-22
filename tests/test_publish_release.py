@@ -27,7 +27,8 @@ class TestTheOnlyWay(unittest.TestCase):
     for what each test spoils."""
 
     def publish(self, *words, version="2026.12.23", built=None, published="2026.12.19 2026.12.17",
-                head=HEAD, master=HEAD, changes="", notes=None, changelog=None):
+                head=HEAD, master=HEAD, changes="", notes=None, changelog=None,
+                answer="publicar 2026.12.23", terminal=True):
         where = folder(self, {name: built or version for name in APPIMAGES})
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -50,6 +51,8 @@ class TestTheOnlyWay(unittest.TestCase):
                 mock.patch.object(tool, "ask", side_effect=ask), \
                 mock.patch.object(tool, "problems_with_the_changelogs", return_value=heads), \
                 mock.patch("builtins.print", side_effect=lambda *a, **_k: said.append(a[0])), \
+                mock.patch.object(tool.sys, "stdin", mock.Mock(isatty=lambda: terminal)), \
+                mock.patch("builtins.input", side_effect=[answer]), \
                 mock.patch.object(tool.subprocess, "run",
                                   side_effect=lambda c, **k: create(c, **k) if c[0] == "gh"
                                   else real_run(c, **k)):
@@ -60,6 +63,20 @@ class TestTheOnlyWay(unittest.TestCase):
         code, said, done = self.publish("--publicar", *words, **state)
         self.assertEqual((code, done), (1, []), said)
         return said
+
+    def test_nothing_is_published_without_the_ok_written_then(self):
+        for answer in ("", "s", "sí", "publicar", "publicar 2026.12.19", "PUBLICAR 2026.12.23"):
+            with self.subTest(answer=answer):
+                self.refused(answer=answer)
+        # Piped in, by a script or an assistant.
+        self.assertIn("a mano", self.refused(terminal=False))
+
+    def test_the_trial_shows_what_it_would_do_and_does_nothing(self):
+        code, said, done = self.publish("--titulo", "2026.12.23 «Hopper»")
+        self.assertEqual((code, done), (0, []))
+        for shown in ("2026.12.23 «Hopper»", HEAD[:9], *APPIMAGES, "gh release create",
+                      "no se ha publicado nada"):
+            self.assertIn(shown, said)
 
     def test_ready_it_only_checks_until_told(self):
         self.assertEqual(self.publish()[::2], (0, []))
