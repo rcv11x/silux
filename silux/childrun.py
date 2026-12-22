@@ -19,7 +19,7 @@ import threading
 import time
 from typing import Callable, Optional, Sequence
 
-from . import pychild
+from . import logfile, pychild
 
 
 @dataclasses.dataclass(frozen=True)
@@ -74,6 +74,8 @@ def run(module: str, argument: str,
     # Its tracebacks plain: from 3.13 Python colours them with FORCE_COLOR,
     # into a pipe too.
     env["PYTHON_COLORS"] = "0"
+    # And one also when native code takes the child down, for the log.
+    env["PYTHONFAULTHANDLER"] = "1"
     try:
         child = subprocess.Popen(
             pychild.command(module, argument),
@@ -87,6 +89,7 @@ def run(module: str, argument: str,
         return Outcome(not_started=str(error))
 
     finished = threading.Event()
+    killed = threading.Event()
 
     def watch() -> None:
         deadline = time.monotonic() + timeout_s
@@ -97,6 +100,7 @@ def run(module: str, argument: str,
                 if finished.wait(grace_s):
                     return
             if stopped or time.monotonic() > deadline:
+                killed.set()
                 child.kill()
                 return
 
@@ -146,6 +150,10 @@ def run(module: str, argument: str,
         # Saved, and on to a report: a terminal showing it runs an escape
         # sequence.
         errors = "".join(errors_read)
+        if not killed.is_set():
+            logfile.child_died(module, child.returncode, errors)
+        # The log's part is not the page's: there, how it ended.
+        errors = logfile.without_crash(errors)
         return Outcome(detail=readable(errors).strip()[-2000:] or f"exit {child.returncode}")
     return Outcome(answer=answer)
 

@@ -90,6 +90,7 @@ silux/
 ├─ render.py        the only place a value becomes text
 ├─ collector.py     runs the providers; their order matters
 ├─ failures.py      Silux's own failures, kept for the report
+├─ logfile.py       the failure log on the user's disk, and native crashes
 ├─ cli.py           terminal output, JSON, sensors and the report
 ├─ report.py        the Markdown report for bug reports
 ├─ privacidad.py    what identifies someone: the report and screenshots

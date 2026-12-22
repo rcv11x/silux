@@ -137,3 +137,9 @@ report also includes what only the administrator can read. At the end it
 carries the raw data it read, which lets Silux's tests reproduce your
 machine. It leaves out the machine's name, its addresses and every serial
 number.
+
+Silux writes down what goes wrong in `~/.local/share/silux/silux.log`, crashes
+included. Open it from "About Silux" → "Open the log". It has none of your
+personal data either, and it's never sent or put in the report: if someone
+needs it, you copy it yourself. With `--verbose`, the terminal shows it all as
+it happens.

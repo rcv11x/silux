@@ -26,7 +26,7 @@ from .i18n import _
 # window's parser.
 WINDOW_OPTIONS = frozenset((
     "--interval", "--dark", "--light", "--compact", "--accent", "--font-scale", "--size",
-    "--anonymous", "--screenshot", "--samples", "--page", "--tab", "--welcome"))
+    "--anonymous", "--verbose", "--screenshot", "--samples", "--page", "--tab", "--welcome"))
 # What every `Parser` has, the window's and the terminal's.
 HELP_OPTIONS = frozenset(("-h", "--help"))
 # The widest the help gets, however wide the terminal: longer lines read
@@ -121,6 +121,7 @@ def add_window_options(everyday, testers) -> None:
 def add_both_options(target) -> None:
     """What the window and the terminal both take."""
     target.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
+    target.add_argument("--verbose", action="store_true", help=_("gui.opt.verbose"))
 
 
 def window_parser() -> Parser:

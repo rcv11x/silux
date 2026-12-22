@@ -40,7 +40,7 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Optional
 
-from . import pychild, rawcpuid
+from . import logfile, pychild, rawcpuid
 
 # Below this the call weighs more than the memory, and the figure stops
 # speaking about the machine and speaks about ctypes.
@@ -357,6 +357,7 @@ def query(cache_bytes: Optional[int],
     env["PYTHONPATH"] = os.pathsep.join(
         [root] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
     )
+    env["PYTHONFAULTHANDLER"] = "1"
     try:
         completed = subprocess.run(
             pychild.command("silux.membench", str(cache_bytes or 0),
@@ -366,6 +367,8 @@ def query(cache_bytes: Optional[int],
     except (OSError, subprocess.SubprocessError):
         return MemoryResult(reason="no_arranco")
     if completed.returncode != 0 or not completed.stdout:
+        logfile.child_died("silux.membench", completed.returncode,
+                           (completed.stderr or b"").decode("utf-8", "replace"))
         return MemoryResult(reason="no_arranco")
     try:
         data = json.loads(completed.stdout)

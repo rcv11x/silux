@@ -8,6 +8,7 @@ tester's Performance page went blank, his report said nothing.
 import sys
 import threading
 import unittest
+from unittest import mock
 
 from silux import failures
 from tests import qt
@@ -75,6 +76,41 @@ class TestTheHooks(Hooks):
         self.assertEqual(recorded.recent(), ())
 
 
+    def test_a_panic_of_the_rust_module_is_one(self):
+        """pyo3's `PanicException` is a `BaseException`, not an `Exception`."""
+        class PanicException(BaseException):
+            pass
+
+        recorded = failures.Failures()
+        failures.install_hooks(recorded)
+        try:
+            raise PanicException("index out of bounds")
+        except PanicException:
+            sys.excepthook(*sys.exc_info())
+        [failure] = recorded.recent()
+        self.assertIn("index out of bounds", failure.error)
+
+
+class TestTheSampling(unittest.TestCase):
+    def test_what_breaks_outside_the_providers_keeps_its_traceback(self):
+        """Only its message reached the status bar, and no report nor log."""
+        from silux.ui import sampler as sampler_module
+
+        qt.app()
+        recorded = failures.Failures()
+        sampler = sampler_module.Sampler()
+        self.addCleanup(sampler.deleteLater)
+        sampler.failures = recorded
+        said = []
+        sampler.failed.connect(said.append)
+        with mock.patch.object(sampler_module, "Collector", side_effect=ValueError("no photo")):
+            sampler.run()
+        self.assertEqual(said, ["no photo"])
+        [failure] = recorded.recent()
+        self.assertEqual((failure.where, failure.error), ("sampling", "ValueError: no photo"))
+        self.assertIn("in run", failure.trace)
+
+
 class TestTheWindowsReport(Hooks):
     def test_carries_them(self):
         from silux.i18n import _
@@ -85,6 +121,7 @@ class TestTheWindowsReport(Hooks):
         qt.app()
         window = MainWindow(Preferences().normalized())
         self.addCleanup(window.deleteLater)
+        self.assertIs(window.sampler.failures, window.failures)
         failures.install_hooks(window.failures)
         run_the_loop_with(_broken_slot)
         snapshot = window.for_the_report(shared_snapshot(EQUIPOS / "i5-10400"))

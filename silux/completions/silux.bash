@@ -7,7 +7,7 @@
 
 
 
-_shtab_silux_option_strings=(--cli -r --report --send --short --without-permissions --with-identifiers -j --json -s --sensors -w --watch --only --get --no-color --completion --cpu-test --threads --duration --db-info --version --interval --dark --light --compact --accent --font-scale --size --screenshot --page --tab --samples --welcome --anonymous -h --help)
+_shtab_silux_option_strings=(--cli -r --report --send --short --without-permissions --with-identifiers -j --json -s --sensors -w --watch --only --get --no-color --completion --cpu-test --threads --duration --db-info --version --interval --dark --light --compact --accent --font-scale --size --screenshot --page --tab --samples --welcome --anonymous --verbose -h --help)
 
 _shtab_silux__r_COMPGEN=_shtab_compgen_files
 _shtab_silux___report_COMPGEN=_shtab_compgen_files
@@ -45,6 +45,7 @@ _shtab_silux___dark_nargs=0
 _shtab_silux___light_nargs=0
 _shtab_silux___compact_nargs=0
 _shtab_silux___anonymous_nargs=0
+_shtab_silux___verbose_nargs=0
 _shtab_silux__h_nargs=0
 _shtab_silux___help_nargs=0
 

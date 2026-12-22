@@ -13,7 +13,8 @@ reporta un «no lo tiene».
 **Descartado.** Un registro global de errores: los tests que rompen un
 proveedor a propósito ensuciarían el informe de otros. Cada `Collector`
 lleva el suyo (`silux/failures.py`) y la foto los trae en
-`Snapshot.failures`.
+`Snapshot.failures`. El registro en disco (`silux/logfile.py`) sí es uno por
+proceso, pero solo existe si lo abre el programa, y el informe no lo lee.
 
 **Dónde vive.** `Collector._our_failure`, `collector.is_the_systems` y
 `tests/test_collector.py`.

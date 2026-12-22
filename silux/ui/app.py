@@ -32,10 +32,13 @@ from typing import Optional
 # Antes que Qt, y por eso está aquí en medio y no arriba con los demás: en un
 # procesador sin x86-64-v2 la línea siguiente es la que se lleva el programa
 # por delante, y desde dentro de ella ya no hay forma de explicar nada.
+# The log's end is registered before Qt's own cleaning up, to run after it.
+from .. import logfile
 from .guarda import comprobar as _comprobar_procesador
 
 _comprobar_procesador()
 
+import PySide6
 import shiboken6
 from PySide6.QtCore import (
     QElapsedTimer,
@@ -46,6 +49,7 @@ from PySide6.QtCore import (
     Qt,
     QTimer,
     Signal,
+    qVersion,
 )
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QIcon, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
@@ -525,6 +529,7 @@ class MainWindow(QMainWindow):
         self._check_at_start.timeout.connect(self.buscar_actualizacion)
 
         self.sampler = Sampler(interval_ms=prefs.interval_ms)
+        self.sampler.failures = self.failures
         self.sampler.sampled.connect(self._on_sample)
         self.sampler.failed.connect(self._on_failure)
         self.sampler.module_loaded.connect(self._on_module_loaded)
@@ -2055,6 +2060,7 @@ class MainWindow(QMainWindow):
             # The same path: the menu entry points to it and is still good.
             # Fresh, as if launched from the menu: the new copy mounts at
             # another path and its AppRun adds its own.
+            logfile.flush()
             os.execve(str(path), [str(path), *sys.argv[1:]], system_environment())
         except OSError as failed:
             # It started a moment ago; this window is gone, but not in silence.
@@ -2989,43 +2995,61 @@ def seccion_que_falta(window: MainWindow, nombre: str) -> Optional[str]:
     return None
 
 
-def _callar_el_portal() -> None:
-    """Silencia un aviso de Qt que no le dice nada a nadie.
+# What Qt says that tells nobody anything. As it starts, Qt gives the desktop
+# portal the application's name, and the portal looks for its menu entry: an
+# AppImage that isn't in the menu has none, and works just the same.
+QT_NOISE = ("Could not register app ID",)
 
-    Al arrancar, Qt se presenta al portal de escritorio con el identificador
-    de la aplicación, y el portal lo busca entre los .desktop instalados. Un
-    AppImage que no se ha integrado en el menú no tiene ninguno, así que suelta
-    «Could not register app ID: App info not found for 'silux'» y sigue
-    funcionando igual: el registro solo sirve para que el escritorio sepa de
-    quién es la ventana.
 
-    Se filtra ese mensaje y nada más; el resto de lo que diga Qt pasa tal cual,
-    porque un aviso que sí importe no se puede perder por callar este.
-    """
+def _listen_to_qt() -> None:
+    """What Qt says goes to the log (`logfile.qt_message`), but for its
+    noise."""
     from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 
-    def filtro(tipo, contexto, mensaje):
-        if "Could not register app ID" in mensaje:
+    levels = {QtMsgType.QtDebugMsg: logfile.DEBUG, QtMsgType.QtInfoMsg: logfile.INFO,
+              QtMsgType.QtWarningMsg: logfile.WARNING, QtMsgType.QtCriticalMsg: logfile.ERROR,
+              QtMsgType.QtFatalMsg: logfile.FATAL}
+
+    def heard(kind, context, message) -> None:
+        if any(noise in message for noise in QT_NOISE):
             return
-        destino = sys.stderr if tipo != QtMsgType.QtInfoMsg else sys.stdout
-        print(mensaje, file=destino)
+        level = levels.get(kind, logfile.WARNING)
+        category = context.category or ""
+        logfile.qt_message(level, message, category)
 
-    qInstallMessageHandler(filtro)
+    qInstallMessageHandler(heard)
 
 
-def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindow, argparse.Namespace]:
+def _stop_listening_to_qt() -> None:
+    from PySide6.QtCore import qInstallMessageHandler
+
+    qInstallMessageHandler(None)
+
+
+def read_options(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    """The window's options, checked. Leaves the interface in its language."""
     # The help and the options' errors are read in a terminal: in its
     # language. The window, in the one chosen.
     i18n.set_language(i18n.TERMINAL)
-    from ..options import FONT_SCALES, window_parser
+    from ..options import window_clash, window_parser
     parser = window_parser()
     args = parser.parse_args(argv)
-    from ..options import window_clash
     if clash := window_clash(args):
         parser.exit(2, clash + "\n")
     i18n.set_language(prefs_module.load().language)
+    return args
+
+
+def build_app(argv: Optional[list[str]] = None, args: Optional[argparse.Namespace] = None,
+              ) -> tuple[QApplication, MainWindow, argparse.Namespace]:
+    """The application and its window, not shown yet. `args`: the options
+    already read."""
+    if args is None:
+        args = read_options(argv)
 
     from dataclasses import replace
+
+    from ..options import FONT_SCALES
 
     guardadas = prefs = prefs_module.load()
     if args.interval is not None:
@@ -3052,7 +3076,7 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
                               "window_width", "window_height")
                 if getattr(guardadas, campo) != getattr(prefs, campo)}
 
-    _callar_el_portal()
+    _listen_to_qt()
     # El identificador de la entrada de menú que abre esta copia: `silux`, o
     # `silux-dev` desde el repositorio. En Wayland el compositor no adivina
     # qué ventana pertenece a qué entrada: lo saca de `setDesktopFileName`, y
@@ -3191,7 +3215,30 @@ def main(argv: Optional[list[str]] = None) -> int:
     # Until the window exists, a signal just ends it.
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, _exit_before_the_window)
-    app, window, args = build_app(argv)
+    args = read_options(argv)
+    # A capture says and keeps only what fails, as the terminal's options.
+    opens = not args.screenshot
+    if opens:
+        logfile.say_line(f"Silux {render.version(__version__)}")
+    logfile.start(window=opens, verbose=args.verbose,
+                  versions=f"PySide6 {PySide6.__version__} / Qt {qVersion()}")
+    try:
+        return _run(args)
+    except Exception as exc:
+        # Python prints the traceback, as it is Silux that ends.
+        sys.excepthook = sys.__excepthook__
+        failures.Failures().record("start", exc)
+        raise
+    finally:
+        # With the window gone: Qt calling into a Python that is ending
+        # would crash.
+        _stop_listening_to_qt()
+        logfile.flush()
+
+
+def _run(args: argparse.Namespace) -> int:
+    """The window, or its capture, until it closes."""
+    app, window, args = build_app(args=args)
     failures.install_hooks(window.failures)
 
     # Antes de las dos ramas y una sola vez. Un nombre que no existe se tragaba

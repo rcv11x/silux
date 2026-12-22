@@ -59,6 +59,28 @@ is published, `tools/comprobar_privacidad.py` checks it, and the tests send
 every kind of report Silux makes through the server
 (`tests/test_report_server.py`).
 
+## The failure log
+
+What breaks in Silux is written to `silux.log`, in `~/.local/share/silux`,
+readable only by the user. It is for the user to look at: nothing sends it,
+and neither the report nor its annex carries it.
+
+- It has the version, the distribution, the kernel, the desktop, and the
+  versions of Python and Qt; then each warning and error, with its
+  traceback.
+- The machine's name, the user's name, home folders, mount points, MAC and
+  IP addresses, UUIDs, email addresses and serial numbers are covered before
+  a line is written (`Cover` in `silux/privacidad.py`,
+  `tests/test_log_privacy.py`). If that can't be done, the text isn't written.
+- When native code crashes, Python writes the traceback on the spot, to a
+  file of its own next to the log (`crash-….txt`, also readable only by the
+  user), and there it can't be cleaned: it can name the home folder. The next
+  time the window opens, it is cleaned, added to the log and deleted.
+- At most two files of 512 KiB, `silux.log` and `silux.log.1`.
+- As root it isn't written: Silux says in the terminal what fails.
+
+"About Silux" → "Open the log" opens it. Deleting it breaks nothing.
+
 ## What runs with privileges
 
 Silux reads most data as the user. What only the administrator can read

@@ -474,8 +474,8 @@ class TestTheUploadsChild(unittest.TestCase):
         self.assertNotIn("SSLKEYLOGFILE", seen["env"])
         self.assertNotIn("/tmp/evil", seen["env"]["PYTHONPATH"])
         self.assertEqual(seen["env"]["LANG"], "es_ES.UTF-8")
-        self.assertTrue(set(seen["env"]) <= set(childrun.CLEAN_KEEPS) | {"PYTHONPATH",
-                                                                          "PYTHON_COLORS"})
+        self.assertLessEqual(set(seen["env"]), set(childrun.CLEAN_KEEPS) | {
+            "PYTHONPATH", "PYTHON_COLORS", "PYTHONFAULTHANDLER"})
 
 
 def _answer_when_asked(main: int, typed: bytes, errors: io.StringIO, question: str):

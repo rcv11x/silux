@@ -2,7 +2,8 @@
 
 A provider that breaks gets a note on its page; a failure no page can show
 (a reading between samples) is not swallowed either. Each collector keeps
-its own, so what one test breaks does not show up in another's report.
+its own, so what one test breaks does not show up in another's report. Each
+one goes to the log too (`logfile`), when there is one open.
 """
 
 from __future__ import annotations
@@ -10,7 +11,9 @@ from __future__ import annotations
 import sys
 import threading
 import traceback
+from typing import Optional
 
+from . import logfile
 from .model import Failure
 
 # The newest ones. The same failure again only counts: one that repeats every
@@ -34,13 +37,16 @@ class Failures:
             self._by_key[(where, error)] = failure
             while len(self._by_key) > LIMIT:
                 del self._by_key[next(iter(self._by_key))]
+        logfile.failure(where, error, trace)
         return failure
 
     def caught(self, exc: Exception, prefix: str = "ui") -> Failure:
         """One our code caught to go on: kept as `install_hooks` keeps the
         rest, with where it broke, and still to the terminal."""
-        traceback.print_exception(type(exc), exc, exc.__traceback__)
-        return self.record(_where(exc.__traceback__, prefix), exc)
+        failure = self.record(_where(exc.__traceback__, prefix), exc)
+        if not logfile.says_it():
+            traceback.print_exception(type(exc), exc, exc.__traceback__)
+        return failure
 
     def recent(self) -> tuple[Failure, ...]:
         with self._lock:
@@ -67,20 +73,32 @@ def install_hooks(failures: Failures) -> None:
 
     A slot, a paint or a timer that raises doesn't stop Qt: PySide hands the
     exception to `sys.excepthook` and goes on, and threads to
-    `threading.excepthook`. An interrupt is not a failure.
+    `threading.excepthook`. An interrupt is not a failure. With a log open
+    (`logfile`), it is the one that speaks in the terminal.
     """
     previous, previous_thread = sys.excepthook, threading.excepthook
 
     def hook(kind, value, trace) -> None:
-        if isinstance(value, Exception):
+        if _is_a_failure(value):
             failures.record(_where(trace, "ui"), value)
+            if logfile.says_it():
+                return
         previous(kind, value, trace)
 
     def thread_hook(args) -> None:
-        if isinstance(args.exc_value, Exception):
+        if _is_a_failure(args.exc_value):
             name = args.thread.name if args.thread is not None else "?"
             failures.record(f"thread {name}", args.exc_value)
+            if logfile.says_it():
+                return
         previous_thread(args)
 
     sys.excepthook = hook
     threading.excepthook = thread_hook
+
+
+def _is_a_failure(value: Optional[BaseException]) -> bool:
+    """Not somebody stopping it. A panic in the Rust module is one, and it
+    isn't an `Exception` (pyo3's `PanicException`)."""
+    return value is not None and not isinstance(
+        value, (KeyboardInterrupt, SystemExit, GeneratorExit))

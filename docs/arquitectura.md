@@ -200,6 +200,10 @@ silux/
 │                  guarda la ventana y no se pierde al rehacer las páginas
 ├─ throttling.py   desde cuándo lleva frenándose algo, y por qué
 ├─ registro.py     graba la sesión a un CSV
+├─ failures.py     los fallos de Silux, con su traza: al informe y al registro
+├─ logfile.py      el registro de fallos (silux.log), lo que la ventana dice
+│                  en la terminal y la traza de una caída, que recoge el
+│                  siguiente arranque
 ├─ i18n.py         el idioma de la interfaz; el original es el español
 ├─ sysroot.py      leer un equipo volcado en vez del de verdad
 ├─ volcado.py      volcar este equipo, anonimizado: lo usan tools/ y el anexo

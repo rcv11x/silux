@@ -34,7 +34,7 @@ import sys
 import tempfile
 from typing import Any, Iterator, Optional
 
-from . import pychild, system_env
+from . import logfile, pychild, system_env
 
 # Generous: loading the three's drivers is the slow part, and when something
 # truly hangs the driver is stuck and will never answer.
@@ -797,6 +797,8 @@ def query() -> dict[str, Any]:
     env["PYTHONPATH"] = os.pathsep.join(
         [root] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
     )
+    # For the log to say in which call a driver took it down.
+    env["PYTHONFAULTHANDLER"] = "1"
     try:
         completed = subprocess.run(
             pychild.command("silux.gpuapi"),
@@ -808,6 +810,8 @@ def query() -> dict[str, Any]:
         return {**empty, "ended": "not started"}
 
     if completed.returncode < 0:
+        logfile.child_died("silux.gpuapi", completed.returncode,
+                           (completed.stderr or b"").decode("utf-8", "replace"))
         return {**empty, "ended": f"signal {-completed.returncode}"}
     if completed.returncode != 0:
         return {**empty, "ended": f"exit {completed.returncode}"}

@@ -18,6 +18,7 @@ from typing import Optional
 from PySide6.QtCore import QMutex, QThread, QWaitCondition, Signal
 
 from ..collector import Collector
+from ..failures import Failures
 
 # Cada cuánto se leen, mientras se espera, los contadores que el hardware da
 # como un instante (el uso de una AMD, `GpuState.between_samples`). Medido en
@@ -45,6 +46,8 @@ class Sampler(QThread):
         self._module_to_load = ""
         # The thread's collector, for `stop` to cut a blocked sample.
         self._collector = None
+        # Where what breaks here is kept with its traceback: the window's.
+        self.failures: Optional[Failures] = None
 
     def set_interval(self, milliseconds: int) -> None:
         self._mutex.lock()
@@ -100,13 +103,18 @@ class Sampler(QThread):
             collector.abort()
         self.wait(10000)
 
+    def _broke(self, exc: Exception) -> None:
+        if self.failures is not None:
+            self.failures.record("sampling", exc)
+        self.failed.emit(str(exc))
+
     def run(self) -> None:
         # El colector se crea DENTRO del hilo: así la afinidad que fija CPUID
         # afecta solo a este hilo y no al de la interfaz.
         try:
             collector = Collector()
         except Exception as exc:                        # noqa: BLE001
-            self.failed.emit(str(exc))
+            self._broke(exc)
             return
         self._collector = collector
 
@@ -131,12 +139,12 @@ class Sampler(QThread):
                 try:
                     collector.request_elevation()
                 except Exception as exc:                # noqa: BLE001
-                    self.failed.emit(str(exc))
+                    self._broke(exc)
             collector.interval_s = self._interval_ms / 1000
             try:
                 snapshot = collector.snapshot()
             except Exception as exc:                    # noqa: BLE001
-                self.failed.emit(str(exc))
+                self._broke(exc)
             else:
                 self.sampled.emit(snapshot)
             if elevating:

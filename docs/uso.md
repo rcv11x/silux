@@ -135,3 +135,8 @@ No se envía nada hasta que pulsas «Enviar». Puede pedir la contraseña para
 leer también lo que solo ve el administrador. Al final lleva los datos en
 crudo que ha leído, que sirven para reproducir tu equipo en las pruebas de
 Silux. No lleva el nombre del equipo, ni direcciones, ni números de serie.
+
+Silux apunta lo que le falla en `~/.local/share/silux/silux.log`, también si se
+cierra de golpe. Se abre en «Acerca de Silux» → «Abrir el registro». Tampoco
+lleva datos tuyos, y no se envía ni va dentro del informe: si hace falta,
+cópialo tú. Con `--verbose`, la terminal enseña todo eso según pasa.

@@ -95,6 +95,7 @@ complete -c silux -n _shtab_silux_using -l tab -xka "cpu memory disk" -d 'the Pe
 complete -c silux -n _shtab_silux_using -l samples -x -d 'how many samples before the screenshot (with --interval 1, 65 are one minute of charts)'
 complete -c silux -n _shtab_silux_using -l welcome -xka "1 2 3" -d 'with --screenshot: the welcome over the window, on its screen N (1 or 2)'
 complete -c silux -n _shtab_silux_using -l anonymous -d 'hide what identifies the computer: name, addresses and serial numbers'
+complete -c silux -n _shtab_silux_using -l verbose -d 'also show minor warnings and the details of each failure'
 complete -c silux -n _shtab_silux_using -s h -l help -d 'show this help and exit'
 
 complete -c silux-gui -w silux

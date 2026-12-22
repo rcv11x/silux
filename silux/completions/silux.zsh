@@ -47,6 +47,7 @@ _shtab_silux_options=(
   "--samples[how many samples before the screenshot (with --interval 1, 65 are one minute of charts)]:N:"
   "--welcome[with --screenshot\: the welcome over the window, on its screen N (1 or 2)]:N:(1 2 3)"
   "--anonymous[hide what identifies the computer\: name, addresses and serial numbers]"
+  "--verbose[also show minor warnings and the details of each failure]"
   {-h,--help}"[show this help and exit]"
 )
 

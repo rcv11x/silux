@@ -1652,8 +1652,8 @@ def _shown_path(path: pathlib.Path) -> str:
 def main(argv: Optional[list[str]] = None) -> int:
     # The terminal speaks English; the report comes out in the language
     # chosen in Settings (`report_text`).
-    from . import as_root, i18n
-    from .options import how_to_call, mixed, sides
+    from . import as_root, failures, i18n, logfile
+    from .options import mixed, sides
     i18n.set_language(i18n.TERMINAL)
     # As root, before anything else: only an environment Silux chose.
     if as_root.start_clean("silux.cli", list(sys.argv[1:] if argv is None else argv)):
@@ -1666,6 +1666,26 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    # What fails goes to the log too. What this prints stays as it was, on
+    # both its outputs: scripts read it, with 2>&1 as well.
+    logfile.start(verbose=args.verbose)
+    try:
+        return _run(args, parser)
+    except BrokenPipeError:
+        # Whoever was reading left (`silux | head`).
+        raise
+    except Exception as exc:
+        failures.Failures().record("terminal", exc)
+        raise
+    finally:
+        logfile.stop()
+
+
+def _run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    """What the options ask for."""
+    from . import i18n
+    from .options import how_to_call
 
     # NO_COLOR, set and not empty, means no colours in any program
     # (https://no-color.org).
