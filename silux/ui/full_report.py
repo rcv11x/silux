@@ -357,8 +357,9 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
             detail = ". ".join(p for p in (detail, why) if p)
         return [f"- {widget.caption.text()}: {figure}" + (f" ({detail})" if detail else "")]
     if isinstance(widget, ChipRow):
-        chips = [_texto_de_etiqueta(c) for c in widget.findChildren(QLabel)
-                 if c.isVisibleTo(raiz) and c.text().strip()]
+        # The labels it has, not those in sight: it makes them anew when its
+        # width changes, and until Qt shows the new ones none was read.
+        chips = [_texto_de_etiqueta(c) for c in widget.badges() if c.text().strip()]
         return [" · ".join(chips)] if chips else []
     if isinstance(widget, InfoGrid):
         return [("- " + ": ".join(f)) if len(f) == 2 else "- " + " · ".join(f)

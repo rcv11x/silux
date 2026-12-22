@@ -3037,6 +3037,10 @@ class ChipRow(QWidget):
             if widget.toolTip() != ayuda:
                 widget.setToolTip(ayuda)
 
+    def badges(self) -> tuple[Badge, ...]:
+        """Its labels, in order."""
+        return tuple(self._widgets)
+
     def filas(self) -> int:
         """Cuántas líneas de insignias hay montadas ahora mismo."""
         return max(1, self._column.count())
