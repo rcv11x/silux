@@ -82,6 +82,7 @@ AMD Ryzen 7 9850X3D
 - Tecnología: TSMC N4
 - Encapsulado: AM5 (LGA-1718)
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v4
 - Núcleos: 8
 - Hilos: 16 (SMT activo)
 - 3D V-Cache: sí, 96 MiB de L3

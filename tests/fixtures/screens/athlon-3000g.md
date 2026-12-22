@@ -76,6 +76,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: GF 12LP
 - Encapsulado: AM4
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v3
 - Núcleos: 2
 - Hilos: 4 (SMT activo)
 - Virtualización: AMD-V (soportada)

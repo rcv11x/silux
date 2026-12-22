@@ -513,6 +513,8 @@
   "cpu.launch.quarter.3": "Q3 {year}",
   "cpu.launch.quarter.4": "Q4 {year}",
   "cpu.tip.launch": "The date is for this exact model: another with the same codename may have come out earlier or later.",
+  "cpu.field.level": "x86-64 level",
+  "cpu.tip.level": "The instructions that can be used here, in four groups: v1 is any x86-64, v2 goes up to SSE4.2, v3 adds AVX2 and v4 adds AVX-512. Some distributions need a minimum level to install, and others have faster packages for v3 or v4.",
   "cpu.field.microcode": "Microcode",
   "cpu.field.model": "Model",
   "cpu.field.package": "Package",

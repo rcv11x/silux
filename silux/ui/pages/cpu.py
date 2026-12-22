@@ -54,8 +54,8 @@ LIMIT_FIELDS = ("cpu.limit.tdp", "cpu.limit.pl1", "cpu.limit.pl2", "cpu.throttle
 PROCESSOR_FIELDS = (
     "cpu.field.vendor", "cpu.field.spec", "cpu.field.codename", "cpu.field.launch",
     "cpu.field.process",
-    "cpu.field.package", "cpu.field.arch", "cpu.field.cores", "cpu.field.threads",
-    "cpu.field.vcache", "cpu.field.virt", "cpu.field.voltage",
+    "cpu.field.package", "cpu.field.arch", "cpu.field.level", "cpu.field.cores",
+    "cpu.field.threads", "cpu.field.vcache", "cpu.field.virt", "cpu.field.voltage",
 )
 # Con qué números se identifica el silicio. Hacen falta para un informe o
 # para buscar una errata, y casi nunca para otra cosa: van plegados.
@@ -289,6 +289,10 @@ class TypeSection(QWidget):
         if launch is not None:
             p(_("cpu.field.launch"), launch, tooltip=_("cpu.tip.launch"))
         p(_("cpu.field.arch"), cpu_type.architecture or render.DASH)
+        level = render.x86_64_level(cpu_type)
+        self.processor.set_visible(_("cpu.field.level"), level is not None)
+        if level is not None:
+            p(_("cpu.field.level"), level, tooltip=_("cpu.tip.level"))
         p(_("cpu.field.cores"), str(cpu_type.cores))
         p(_("cpu.field.threads"), f"{cpu_type.threads}" + (_("cpu.smt.on") if cpu_type.smt else ""))
         # Only on a part that has it.

@@ -79,6 +79,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: TSMC 7nm FinFET
 - Encapsulado: AM4
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v3
 - Núcleos: 6
 - Hilos: 12 (SMT activo)
 - Virtualización: AMD-V (soportada)

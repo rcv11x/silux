@@ -100,6 +100,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: TSMC N7FF
 - Encapsulado: AM4 (PGA-1331)
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v3
 - Núcleos: 12
 - Hilos: 24 (SMT activo)
 - Virtualización: AMD-V (soportada)

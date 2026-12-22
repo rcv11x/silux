@@ -73,6 +73,7 @@ Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 - Tecnología: 45 nm
 - Encapsulado: (necesita permisos)
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v1
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: VT-x (soportada)

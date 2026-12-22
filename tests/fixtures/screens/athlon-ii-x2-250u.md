@@ -67,6 +67,7 @@ AMD Athlon II X2 250u
 - Tecnología: 45 nm
 - Encapsulado: AM3 (PGA-938)
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v1
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: AMD-V (soportada)

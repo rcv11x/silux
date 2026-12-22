@@ -26,6 +26,7 @@ Cómo leer las tablas:
 | Núcleos e hilos | `/sys/devices/system/cpu/cpuN/topology/core_id` y `physical_package_id` | `lscpu -e=CPU,CORE,SOCKET` | no |
 | Tipos de núcleo (P y E) | `/sys/devices/cpu_core/cpus` y `/sys/devices/cpu_atom/cpus` | `cat /sys/devices/cpu_core/cpus` * | no |
 | Instrucciones | CPUID, por la tabla de `silux/features.py` | `grep -m1 flags /proc/cpuinfo`. Cuatro cambian de nombre: `pni` es SSE3, `fma` es FMA3, `ht` y `clflush` | no |
+| Nivel de x86-64 | las `flags` de `/proc/cpuinfo`, por la tabla del ABI de AMD64 (`silux/features.py`) | `/lib64/ld-linux-x86-64.so.2 --help \| grep supported` | no |
 | Virtualización | CPUID (VT-x o AMD-V) | `lscpu \| grep Virtualization` | no |
 | Microcódigo | `/sys/devices/system/cpu/cpu0/microcode/version` | `grep -m1 microcode /proc/cpuinfo` | no |
 | Encapsulado | la tabla de Silux, por nombre en clave y número de modelo; si no está, la tabla del firmware (SMBIOS tipo 4, «Processor Upgrade») | `sudo dmidecode -t 4 \| grep Upgrade`. dmidecode escribe «Socket BGA1155» para el código 24h, que la especificación llama LGA1155 | solo la del firmware |

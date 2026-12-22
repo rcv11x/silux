@@ -75,6 +75,7 @@ Intel Celeron 560
 - Fabricante: Intel
 - Especificación: Intel(R) Celeron(R) CPU 560 @ 2.13GHz
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v1
 - Núcleos: 1
 - Hilos: 1
 - Virtualización: no soportada

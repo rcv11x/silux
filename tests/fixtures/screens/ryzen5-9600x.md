@@ -79,6 +79,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: TSMC N4
 - Encapsulado: AM5 (LGA-1718)
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v4
 - Núcleos: 6
 - Hilos: 12 (SMT activo)
 - Virtualización: AMD-V (soportada)

@@ -125,6 +125,29 @@ def decode(reader) -> tuple[str, ...]:
     return tuple(found)
 
 
+# What each x86-64 level adds to the one below, by the kernel's flag names
+# (System V ABI, AMD64 supplement 1.0, «Micro-Architecture Levels»). LZCNT is
+# `abm` there and SSE3 `pni`; OSXSAVE is `xsave`, which the kernel drops when
+# it doesn't turn it on. The first level is any x86-64 processor.
+X86_64_LEVELS: tuple[frozenset[str], ...] = (
+    frozenset({"lm"}),
+    frozenset({"cx16", "lahf_lm", "popcnt", "pni", "sse4_1", "sse4_2", "ssse3"}),
+    frozenset({"avx", "avx2", "bmi1", "bmi2", "f16c", "fma", "abm", "movbe", "xsave"}),
+    frozenset({"avx512f", "avx512bw", "avx512cd", "avx512dq", "avx512vl"}),
+)
+
+
+def x86_64_level(flags) -> Optional[int]:
+    """The x86-64 level, 1 to 4, of a processor whose `/proc/cpuinfo` lists
+    `flags`; None when it isn't an x86-64 or lists none."""
+    level = 0
+    for needed in X86_64_LEVELS:
+        if not needed.issubset(flags):
+            break
+        level += 1
+    return level or None
+
+
 def pretty(name: str) -> str:
     return PRETTY.get(name, name.upper().replace("_", "-"))
 

@@ -102,6 +102,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: TSMC N3B
 - Encapsulado: LGA 1851
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v3
 - Núcleos: 8
 - Hilos: 8
 - Virtualización: VT-x (soportada)
@@ -154,6 +155,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Tecnología: TSMC N3B
 - Encapsulado: LGA 1851
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v3
 - Núcleos: 16
 - Hilos: 16
 - Virtualización: VT-x (soportada)

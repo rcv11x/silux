@@ -64,6 +64,7 @@ Máquina virtual · KVM · 4 núcleos · 4 hilos
 - Fabricante: Intel
 - Especificación: QEMU Virtual CPU version 2.5+
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v2
 - Núcleos: 4
 - Hilos: 4
 - Virtualización: dentro de una máquina virtual
