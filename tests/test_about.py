@@ -199,6 +199,23 @@ class TestItsLinks(unittest.TestCase):
                 self.assertEqual([stop.text() for stop in stops if isinstance(stop, QLabel)
                                   and "<a href" not in stop.text()], [])
 
+    def test_shift_tab_goes_past_them_too(self):
+        """It stayed for good on a link its label begins with (Discord's)."""
+        app = qt.app()
+        with mock.patch.object(db, "donors", lambda: ("Alba",)), _window(900, 680) as window:
+            window.activateWindow()
+            QTest.qWaitForWindowActive(window)
+            page = window.about_page
+            page.notices_button.setFocus(Qt.FocusReason.BacktabFocusReason)
+            stops = []
+            while (stop := app.focusWidget()) is not page.whats_new_button and len(stops) < 40:
+                stops.append(stop)
+                QTest.keyClick(stop, Qt.Key.Key_Backtab)
+                geometry.settle(app)
+            self.assertIs(app.focusWidget(), page.whats_new_button)
+            links = [stop for stop in stops if isinstance(stop, QLabel)]
+            self.assertEqual(len(links), 2, "both links, once each")
+
     def test_whats_new(self):
         with _window() as window:
             QTest.mouseClick(window.about_page.whats_new_button, Qt.MouseButton.LeftButton)

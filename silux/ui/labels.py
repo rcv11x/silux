@@ -7,7 +7,7 @@ from typing import Optional
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFont, QRawFont
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QWidget
 
 from .. import render
 
@@ -71,6 +71,13 @@ class Label(QLabel):
         # What joins a unit depends on the letter, and only its slash needs it.
         if event.type() == QEvent.Type.FontChange and "/" in self.text():
             self.setText(self._given)
+
+    def focusNextPrevChild(self, forward: bool) -> bool:  # noqa: N802
+        """Shift+Tab leaves the label from a link that is its first text: Qt
+        looks for the one before from there, finds the same and never leaves."""
+        if not forward and self.hasSelectedText() and self.selectionStart() == 0:
+            return QFrame.focusNextPrevChild(self, False)
+        return super().focusNextPrevChild(forward)
 
     def focusInEvent(self, event) -> None:  # noqa: N802
         """With links the keyboard reaches, Tab goes straight to the first
