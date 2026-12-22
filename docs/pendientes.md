@@ -1010,7 +1010,15 @@ lo necesita.
 
 ## Empaquetado y CI
 
-
+* `tools/build_appimage.py` · media · las AppImage enlazan las licencias de
+  las bibliotecas MIT, BSD, zlib y parecidas, pero no llevan su texto, que
+  esas licencias piden junto al binario; tampoco el del código de otros que
+  va dentro de Qt. Cambian con la base: el empaquetador tiene que copiar
+  `/usr/share/doc/PAQUETE/copyright` de cada una al construir, y los de
+  Python, Qt y el arranque.
+* `tests/test_compatibility_table.py` · baja · solo mira los procesadores:
+  una gráfica de un volcado que falte en `docs/compatibilidad.md`, o una de
+  más, pasa.
 * AppRun · media · para la 12.9 · con una glibc anterior a la 2.34, el AppImage normal no
   avisa: su Python arranca (pide 2.17), pero la ventana se cae al importar
   Qt con una traza que acaba en «version `GLIBC_2.34' not found», y con

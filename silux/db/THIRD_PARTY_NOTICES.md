@@ -379,9 +379,11 @@ Las versiones son las de las AppImage de diciembre de 2026. PySide6 y las
 bibliotecas de Ubuntu reciben arreglos, así que una AppImage posterior puede
 llevar una más nueva.
 
-Son archivos sueltos, así que puedes cambiarlos por tu propia versión:
-`--appimage-extract` los saca a la carpeta `squashfs-root`, y desde ahí
-`squashfs-root/AppRun` abre Silux.
+Qt, PySide6 y las bibliotecas de `usr/lib` son archivos sueltos, así que puedes
+cambiarlos por tu propia versión: `--appimage-extract` los saca a la carpeta
+`squashfs-root`, y desde ahí `squashfs-root/AppRun` abre Silux. libfuse va
+compilada dentro del arranque: para cambiarla hay que volver a compilarlo, con
+lo que hay en <https://github.com/AppImage/type2-runtime>.
 
 ### Qt, PySide6 y shiboken6
 
@@ -419,7 +421,10 @@ Su texto está en `silux/db/licenses/LGPL-2.1.txt`; dentro de la AppImage, en
 
 Las compila Ubuntu, 22.04 en la normal y 20.04 en la compat, salvo ICU, que
 viene con PySide6. Su código fuente está en
-`https://launchpad.net/ubuntu/+source/`, con el nombre de cada paquete.
+`https://launchpad.net/ubuntu/+source/`, con el nombre de cada paquete (libuuid
+es `util-linux`; liblzma, `xz-utils`; PCRE, `pcre3`; libpng, `libpng1.6`; zstd,
+`libzstd`; libcap, `libcap2`; y las `libxcb-*` con fila propia, `xcb-util` y
+`xcb-util-*`).
 
 | | Normal | Compat | Licencia |
 |---|---|---|---|
@@ -466,7 +471,7 @@ Python. Dentro de él van:
 | mimalloc | sí | no la lleva | [MIT](https://docs.python.org/3.14/license.html#mimalloc) |
 | ncurses y libedit | no las lleva | sí | [MIT/X11](https://invisible-island.net/ncurses/ncurses-license.html) y [BSD](https://www.thrysoee.dk/editline/) |
 
-También libffi, zlib y el código de otros que lista su documentación:
+También libffi, zlib, libuuid y el código de otros que lista su documentación:
 <https://docs.python.org/3.14/license.html> y
 <https://docs.python.org/3.10/license.html>.
 
