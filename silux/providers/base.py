@@ -87,6 +87,10 @@ class Draft:
     bluetooth: list = field(default_factory=list)
     # PCI address → slot name, from the firmware's table (permissions).
     pci_slot_names: dict = field(default_factory=dict)
+    # The same table's PCIe and M.2 slots as it gives them, and those shown.
+    board_slot_table: list[dict] = field(default_factory=list)
+    board_slots: tuple = ()
+    board_slots_doubts: frozenset[str] = frozenset()
     privileged: PrivilegedState = field(default_factory=PrivilegedState)
     sensors: list[Sensor] = field(default_factory=list)
     driver_hints: list[DriverHint] = field(default_factory=list)
@@ -185,6 +189,8 @@ class Draft:
             disks=tuple(self.disks),
             batteries=tuple(self.batteries),
             pci_devices=tuple(self.pci_devices),
+            board_slots=self.board_slots,
+            board_slots_doubts=self.board_slots_doubts,
             platform=self.platform,
             usb_devices=tuple(self.usb_devices),
             usb_display_outputs=tuple(self.usb_display_outputs),

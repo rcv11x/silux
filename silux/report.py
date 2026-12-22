@@ -268,7 +268,20 @@ def _board(snapshot: Snapshot, anonymous: bool) -> str:
         f" · versión {board.system_version or '—'}"
         f" · familia {board.system_family or '—'}",
         f"- Chasis: {in_spanish(board.chassis) if board.chassis else '—'}",
+        *_slots(snapshot),
     ])
+
+
+def _slots(snapshot: Snapshot) -> list[str]:
+    """The firmware's slots, or why its list isn't believed, which no page
+    says: to see on whose board the rules of `providers/slots.py` fall short."""
+    if snapshot.board_slots_doubts:
+        return [f"- Ranuras: tabla del firmware descartada "
+                f"({', '.join(sorted(snapshot.board_slots_doubts))})"]
+    return [f"- Ranura {slot.name}: {slot.form} · tamaño {slot.size or '—'}"
+            f" · carriles {slot.lanes or '—'} · PCIe {slot.generation or '—'} · {slot.state}"
+            f"{'' if slot.confirmed or slot.state != 'free' else ' (según el firmware)'}"
+            f" · {slot.address or '—'}" for slot in snapshot.board_slots]
 
 
 def _secure_boot(board) -> str:

@@ -682,6 +682,11 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
         system_version=version_without_serial(board.system_version))
     if covered_board != board:
         changes["board"] = covered_board
+    # The slots' names are the firmware's free text.
+    covered_slots = tuple(dataclasses.replace(slot, name=_clean(slot.name, host, names))
+                          for slot in snapshot.board_slots)
+    if covered_slots != snapshot.board_slots:
+        changes["board_slots"] = covered_slots
 
     if snapshot.gpus:
         # The monitor carries its serial number too, in the EDID: it's shown

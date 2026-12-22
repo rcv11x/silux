@@ -252,6 +252,8 @@ class PrivilegedMemory(Provider):
             )
         # Each board slot's name, from the same table.
         draft.pci_slot_names = smbios.system_slots(structures)
+        # And the slots themselves, for `BoardSlots` to check against the bus.
+        draft.board_slot_table = smbios.expansion_slots(structures)
         draft.capabilities.add("smbios")
         PrivilegedMemory._fill_socket(draft, smbios.processor_socket(structures))
 

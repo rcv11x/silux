@@ -1159,7 +1159,7 @@ def note_title(note, titles: dict = NEED_TITLES) -> str:
 # solve bring theirs (`Note.what`), which the window counts and lists.
 NOTE_NAMES = {
     "batteries": "nav.battery", "board": "nav.board", "board.name": "missing.board.name",
-    "board.packages.pciids": "missing.pciids",
+    "board.packages.pciids": "missing.pciids", "board_slots": "board.card.slots",
     "cpu.clocks.base_hz": "what.cpu.base", "cpu.clocks.bus_hz": "missing.cpu.bus",
     "cpu.clocks.current_hz": "missing.cpu.clock", "cpu.clocks.driver": "missing.cpu.driver",
     "cpu.clocks.max_hz": "missing.cpu.max", "cpu.clocks.max_turbo_hz": "missing.cpu.maxturbo",
@@ -4879,6 +4879,94 @@ def pci_slot_name(raw: Optional[str]) -> str:
     """A slot's name from the firmware's table, «J98 · M.2 WLAN slot» for
     «J98;M.2 WLAN slot;»: some firmware separates its parts with semicolons."""
     return " · ".join(part.strip() for part in (raw or "").split(";") if part.strip())
+
+
+def slot_size(slot) -> str:
+    """What fits in a board's slot: «x16», «M.2», «U.2»."""
+    if slot.form == "pcie":
+        return f"x{slot.size}" if slot.size else DASH
+    if slot.form == "m2_wifi":
+        return _("board.slot.m2wifi")
+    return "M.2" if slot.form == "m2" else slot.form
+
+
+def slot_lanes(slot) -> str:
+    """«PCIe 4.0 × 4», or what is known of it."""
+    pieces = (f"PCIe {slot.generation}.0" if slot.generation else None,
+              f"× {slot.lanes}" if slot.lanes else None)
+    return " ".join(p for p in pieces if p) or DASH
+
+
+def slot_contents(slot) -> str:
+    """What a slot carries, or that it is free."""
+    if slot.state == "used":
+        return " · ".join(slot.devices) or _("board.slot.used")
+    if slot.state == "free" and not slot.confirmed:
+        return _("board.slot.free.firmware")
+    return _({"free": "board.slot.free", "maybe_sata": "board.slot.maybesata",
+              "maybe_wifi": "board.slot.maybewifi"}.get(
+        slot.state, "board.slot.unavailable"))
+
+
+def slot_contents_tip(slot) -> Optional[str]:
+    return {"maybe_sata": _("board.slot.maybesata.tip"),
+            "maybe_wifi": _("board.slot.maybewifi.tip"),
+            "unavailable": _("board.slot.unavailable.tip")}.get(slot.state)
+
+
+def _slot_in_a_sentence(slot) -> str:
+    """«x16 (a x4)», «x1», «M.2 (a x4)», «de 4 carriles»."""
+    size = slot_size(slot)
+    if size == DASH:
+        if not slot.lanes:
+            return _("board.slots.unsized")
+        return _("board.slots.oflane" if slot.lanes == 1 else "board.slots.oflanes").format(
+            lanes=slot.lanes)
+    # One for Wi-Fi has the one lane they all have.
+    if not slot.lanes or slot.lanes == slot.size or slot.form == "m2_wifi":
+        return size
+    return _("board.slots.at").format(size=size, lanes=slot.lanes)
+
+
+def slots_summary(slots) -> Optional[str]:
+    """«Según el firmware, quedan 2 ranuras libres: una x16 (a x4) y una x1.»,
+    or without the firmware where the bus says it too; that every one is
+    taken when it is so, and None when some can't be told."""
+    free = [s for s in slots if s.state == "free"]
+    if not free:
+        if not slots or any(s.state != "used" for s in slots):
+            return None
+        return (_("board.slots.full.one") if len(slots) == 1
+                else _("board.slots.full.many").format(n=len(slots)))
+    alike: dict[str, int] = {}
+    for slot in free:
+        text = _slot_in_a_sentence(slot)
+        alike[text] = alike.get(text, 0) + 1
+    pieces = [_("board.slots.piece").format(
+        # In words up to nine: «4 x1» reads as a measure.
+        n=_(f"board.slots.count.{n}") if n < 10 else n, slot=text)
+        for text, n in alike.items()]
+    if all(s.confirmed for s in free):
+        text = _("board.slots.free.one" if len(free) == 1 else "board.slots.free.many")
+    else:
+        text = _("board.slots.firmware.one" if len(free) == 1 else "board.slots.firmware.many")
+    return text.format(n=len(free), slots=enumeration(pieces))
+
+
+def slots_doubt(doubts) -> str:
+    """Why no slot is shown: a table that contradicts what is plugged in, or
+    one nothing plugged in can confirm."""
+    return _("board.slots.unchecked" if doubts == {"nothing_checks"} else "board.slots.doubt")
+
+
+def slots_notes(slots) -> list[str]:
+    """What the list of slots can't tell, a sentence each."""
+    notes = []
+    if any(s.state == "free" for s in slots):
+        notes.append(_("board.slots.shared"))
+    if slots and not any(s.form in ("m2", "m2_wifi") for s in slots):
+        notes.append(_("board.slots.nom2"))
+    return notes
 
 
 # What a file name drops from the processor's short name: the maker, the

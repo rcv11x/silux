@@ -259,6 +259,10 @@ Algunos proveedores, por lo que no es obvio de su nombre:
   rejilla de núcleos de la página de CPU.
 - `pci.py` da la plataforma (IOMMU, virtualización, BAR por encima de 4 GB) y
   el enlace de cada pieza PCIe, que se lee en cada muestra porque cambia solo.
+- `slots.py` da las ranuras PCIe y M.2 de la placa y cuáles están libres, de la
+  tabla del firmware (SMBIOS tipo 9, con permisos). En la mayoría de las placas
+  esa tabla miente, así que se compara entera con el bus PCI y, con una sola
+  cosa que no cuadre, no se enseña ninguna; por qué, en `REASONS`.
 - `devices.py` lista USB, sonido, cámaras y Bluetooth. No abre nunca un
   número de serie ni una dirección.
 - `hdaudio.py` nombra los códecs de sonido por sysfs (`vendor_name` y

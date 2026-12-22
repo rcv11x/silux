@@ -599,6 +599,33 @@ class PciDevice:
 
 
 @dataclass(frozen=True, slots=True)
+class BoardSlot:
+    """A PCIe or M.2 slot of the board, from the firmware's table and only
+    where the PCI bus agrees with it (`providers/slots.py`)."""
+
+    name: str                                # as the firmware writes it: "PCIEX16"
+    # "pcie", "m2", "m2_wifi" (keys A and E), or the connector's own name,
+    # the same in every language: "U.2", "OCP".
+    form: str
+    # The connector's length in lanes, only for "pcie". None when the table
+    # doesn't say it or contradicts itself.
+    size: Optional[int] = None
+    lanes: Optional[int] = None              # the ones that reach it
+    generation: Optional[int] = None
+    # "used", "free", "unavailable" (it hangs from a processor that isn't
+    # fitted), "maybe_sata" (an M.2 with nothing on PCIe that may hold a SATA
+    # drive, which the firmware doesn't see) or "maybe_wifi" (one that may
+    # hold the machine's Wi-Fi, which is in none of the slots).
+    state: str = "free"
+    # Whether the PCI bus says it too: something behind a slot in use, the
+    # port of a free one with nothing. Most desktops hide an empty slot's
+    # port, and then «free» is only the firmware's word.
+    confirmed: bool = False
+    address: Optional[str] = None            # the port's or the card's, if it exists
+    devices: tuple[str, ...] = ()            # what it carries, by name
+
+
+@dataclass(frozen=True, slots=True)
 class Platform:
     """What the board and its firmware have enabled."""
 
@@ -2871,6 +2898,11 @@ class Snapshot:
     disks: tuple[Disk, ...] = ()
     batteries: tuple[Battery, ...] = ()
     pci_devices: tuple[PciDevice, ...] = ()
+    # The board's slots, with permissions. Empty with `board_slots_doubts`
+    # when the firmware has a table and it can't be believed: why, by
+    # `providers.slots.REASONS`.
+    board_slots: tuple[BoardSlot, ...] = ()
+    board_slots_doubts: frozenset[str] = frozenset()
     platform: Platform = field(default_factory=Platform)
     usb_devices: tuple[UsbDevice, ...] = ()
     # The outputs of a USB display adapter (DisplayLink's evdi): a DRM card

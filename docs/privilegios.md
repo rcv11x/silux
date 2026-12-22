@@ -12,7 +12,7 @@ peticiones y ninguna más (`privileged/protocol.py`):
 
 | Petición | Qué lee |
 |---|---|
-| `smbios` | La tabla SMBIOS completa: los módulos de memoria y los nombres de las ranuras |
+| `smbios` | La tabla SMBIOS completa: los módulos de memoria, y las ranuras de la placa con su nombre y si están libres |
 | `msr` | Una lista cerrada de registros del procesador: el voltaje del núcleo |
 | `smart` | El diagnóstico de cada disco, con los comandos fijos de lectura |
 | `gpu_pmu` | Los contadores de uso de los motores de la gráfica Intel, y su energía |

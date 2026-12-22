@@ -4511,8 +4511,9 @@ class Table(QScrollArea):
                     break
         return super().eventFilter(watched, event)
 
-    def set_cell_tone(self, fila: int, columna: int, tono: str) -> None:
-        """A cell's tone: «yes», «no» or none.
+    def set_cell_tone(self, fila: int, columna: int, tono: str, symbol: bool = True) -> None:
+        """A cell's tone: «yes», «no» or none. `symbol`: it holds a lone one,
+        larger than the text around it; a word keeps its size.
 
         A yes or a no is read at a glance: the style sheet gives its colour
         and the caller its symbol, as colour alone can't be all that tells
@@ -4525,7 +4526,7 @@ class Table(QScrollArea):
                 # Un símbolo suelto en la letra de las cifras es un trazo fino
                 # que se pierde: va en la de la interfaz, más grande y gruesa.
                 celda.setFont(ui_font(theme.METRICS.base_pt + 2, QFont.Weight.Bold)
-                              if tono else value_font())
+                              if tono and symbol else value_font())
                 celda.setMinimumHeight(celda.fontMetrics().height())
                 celda.style().unpolish(celda)
                 celda.style().polish(celda)

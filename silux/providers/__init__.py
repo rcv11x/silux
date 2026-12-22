@@ -21,6 +21,7 @@ from .pci import PciDevices, PlatformInfo
 from .privileged_memory import PrivilegedMemory
 from .procfs import CpuUsage
 from .rapl import PowerLimits, RaplPower
+from .slots import BoardSlots
 from .spd_modules import SpdModules
 from .storage import Disks
 from .sysfs_cpu import SysfsClocks, SysfsTopology
@@ -36,6 +37,7 @@ __all__ = [
     "RaplPower", "ImcTraffic", "DerivedSensors",
     "Batteries",
     "DrmGpus", "DisplayOutputs", "GpuState", "GpuApis", "NvidiaGpus", "NetworkInterfaces",
-    "ConnectedDevices", "CpuIdle", "ThermalThrottleCounts", "PowerLimits", "PciDevices", "PlatformInfo",
+    "ConnectedDevices", "CpuIdle", "ThermalThrottleCounts", "PowerLimits", "PciDevices",
+    "BoardSlots", "PlatformInfo",
     "SystemHealth", "SystemIdentity", "SystemSecurity", "SystemState", "SystemDependencies", "PrivilegedMemory", "SpdModules", "Disks",
 ]

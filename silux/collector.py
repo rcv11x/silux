@@ -25,6 +25,7 @@ from .providers import (
     AmdPstateClocks,
     ArmIdentity,
     Batteries,
+    BoardSlots,
     ConnectedDevices,
     CppcClocks,
     CpuidIdentity,
@@ -100,6 +101,7 @@ DEFAULT_PROVIDERS: tuple[type[Provider], ...] = (
     Disks,
     Batteries,
     PciDevices,         # after the cards, disks and network: it uses their names
+    BoardSlots,         # after it: what each slot carries, by those names
     ConnectedDevices,
     NvidiaGpus,
     SystemState,
@@ -386,6 +388,7 @@ class Collector:
         draft.disks = list(static.disks)
         draft.platform = static.platform
         draft.pci_slot_names = dict(static.pci_slot_names)
+        draft.board_slot_table = list(static.board_slot_table)
         draft.privileged = static.privileged
         draft.sensors = list(static.sensors)
         draft.driver_hints = list(static.driver_hints)

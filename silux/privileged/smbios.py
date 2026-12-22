@@ -348,6 +348,79 @@ def system_slots(structures: list[Structure]) -> dict[str, str]:
     return slots
 
 
+# The Slot Type field of type 9 (DSP0134 3.9.0, table 45), for what a PCIe
+# card or drive goes in: the slot's form, its physical size in lanes and its
+# generation. The old buses (ISA, PCI, AGP…) aren't among them.
+_SLOT_FORMS = {
+    0x14: ("m2_wifi", None), 0x15: ("m2_wifi", None),   # M.2 keys A and E
+    0x16: ("m2", None), 0x17: ("m2", None),             # keys B and M
+    0x18: ("MXM", None), 0x19: ("MXM", None), 0x1A: ("MXM", None), 0x1B: ("MXM", None),
+    0x1C: ("MXM", None), 0x1D: ("MXM", None), 0x1E: ("MXM", None),
+    0x1F: ("U.2", 2), 0x20: ("U.2", 3), 0x24: ("U.2", 4), 0x25: ("U.2", 5),
+    0x21: ("Mini PCIe", None), 0x22: ("Mini PCIe", None), 0x23: ("Mini PCIe", None),
+    0x26: ("OCP", None), 0x27: ("OCP", None), 0x28: ("OCP", None),
+    0xC4: ("pcie", None),                               # Gen 6 and beyond
+    0xC5: ("E1", None), 0xC6: ("E3", None),
+}
+# Each PCIe generation's block: the type with no size, then ×1 to ×16. The
+# first one doesn't say its generation: the specification calls it Gen 1 in a
+# note, and firmware writes it for any.
+_BARE_PCI_EXPRESS = 0xA5
+for _first, _generation in ((_BARE_PCI_EXPRESS, None), (0xAB, 2), (0xB1, 3), (0xB8, 4), (0xBE, 5)):
+    _SLOT_FORMS[_first] = ("pcie", _generation)
+    for _offset, _size_in_lanes in enumerate((1, 2, 4, 8, 16), start=1):
+        _SLOT_FORMS[_first + _offset] = ("pcie", _generation, _size_in_lanes)
+# Table 46, for the serial buses.
+_SLOT_WIDTHS = {0x08: 1, 0x09: 2, 0x0A: 4, 0x0B: 8, 0x0C: 12, 0x0D: 16, 0x0E: 32}
+# Table 47. «Other» (01h) and «unknown» (02h) are no usage.
+_SLOT_USAGES = {0x03: "free", 0x04: "used", 0x05: "unavailable"}
+
+
+def _slot_address(structure: Structure, offset: int = 0x0D) -> Optional[str]:
+    """A slot's PCI address (SMBIOS 2.6 and later), or None if marked
+    unknown."""
+    segment, bus, devfn = (structure.word(offset), structure.byte(offset + 2),
+                           structure.byte(offset + 3))
+    if segment is None or bus is None or devfn is None:
+        return None
+    if segment == 0xFFFF or bus == 0xFF or devfn == 0xFF:
+        return None
+    return f"{segment:04x}:{bus:02x}:{devfn >> 3:02x}.{devfn & 7:x}"
+
+
+def expansion_slots(structures: list[Structure]) -> list[dict]:
+    """The PCIe and M.2 slots the table declares (type 9), as it gives them:
+    whether that is true is `providers.slots`' to check."""
+    slots = []
+    for structure in structures:
+        if structure.type != 9 or structure.byte(0x05) not in _SLOT_FORMS:
+            continue
+        form, generation, *size = _SLOT_FORMS[structure.byte(0x05)]
+        # The physical width (3.4) comes after the peer groups, five bytes each.
+        peers = structure.byte(0x12)
+        physical = structure.byte(0x14 + 5 * peers) if peers is not None else None
+        name = structure.text(0x04) or ""
+        slots.append({
+            # It goes to a terminal: nothing in it can be an escape code.
+            "name": "".join(c for c in name if c.isprintable()).strip() or None,
+            "form": form,
+            "size": size[0] if size else _SLOT_WIDTHS.get(physical),
+            "lanes": _SLOT_WIDTHS.get(structure.byte(0x06)),
+            # Plain «PCI Express» is meant for slots as long as they are
+            # wide, and is written for any, with its length as its lanes.
+            "lanes_or_size": structure.byte(0x05) == _BARE_PCI_EXPRESS and not size
+            and physical is None,
+            "generation": generation,
+            "usage": _SLOT_USAGES.get(structure.byte(0x07)),
+            "address": _slot_address(structure),
+            # Where else the slot's devices are, when it is split into
+            # several links (7.10.9, from 3.2 on).
+            "peers": tuple(address for n in range(peers or 0)
+                           if (address := _slot_address(structure, 0x13 + 5 * n))),
+        })
+    return slots
+
+
 def package_name(spec_name: str) -> str:
     """«Socket LGA1155» as the CPU table writes it: «LGA 1155». A bare
     number or letter keeps its «Socket»."""

@@ -480,6 +480,22 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             ("SKU", board.system_sku)))
         lines.append("")
 
+    slots = snapshot.board_slots
+    if slots or snapshot.board_slots_doubts:
+        _heading(lines, style, _("board.card.slots"))
+        if summary := render.slots_summary(slots):
+            _wrapped_row(lines, style, "", summary)
+        # What isn't known of a slot isn't a dash here, where nothing can
+        # explain it.
+        _rows(lines, style, ((slot.name, " · ".join(
+            text for text in (render.slot_size(slot), render.slot_lanes(slot),
+                              render.slot_contents(slot)) if text != render.DASH))
+            for slot in slots))
+        for note in (render.slots_notes(slots) if slots
+                     else [render.slots_doubt(snapshot.board_slots_doubts)]):
+            _wrapped_row(lines, style, "", note)
+        lines.append("")
+
     platform = snapshot.platform
     rows = ((_("board.plat.iommu"), render.iommu(platform)),
             (_("board.plat.virt"), render.virtualization(platform)),
@@ -1214,7 +1230,7 @@ SECTIONS = ("home", "cpu", "caches", "board", "memory", "graphics", "storage",
 JSON_SECTIONS = {
     "cpu": ("cpu",),
     "caches": ("cpu",),
-    "board": ("board", "platform"),
+    "board": ("board", "board_slots", "board_slots_doubts", "platform"),
     "memory": ("modules", "spd", "memory_array", "memory_traffic"),
     "graphics": ("gpus", "usb_display_outputs"),
     "storage": ("disks",),
