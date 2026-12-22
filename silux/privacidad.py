@@ -454,7 +454,7 @@ def _clean_device_key(key: str, host: Optional[str], names: dict[str, str]) -> s
 def without_home(text: str) -> str:
     """A traceback names where Silux runs from, and from a checkout that is
     inside the user's home folder."""
-    for home in _homes():
+    for home in person_homes():
         text = text.replace(home, "~")
     return text
 
@@ -506,7 +506,7 @@ def _without_paths(text: str, mounts: dict[str, str]) -> str:
     covered twice. Each path also as Python's `repr` writes it in an error,
     and without format characters, which `readable` takes out of a text."""
     covered: dict[str, str] = {}
-    for real, new in (*mounts.items(), *((home, "~") for home in _homes())):
+    for real, new in (*mounts.items(), *((home, "~") for home in person_homes())):
         for form in (real, readable(real), readable(repr(real)[1:-1])):
             covered.setdefault(form, new)
     if covered:
@@ -573,7 +573,7 @@ def person_home() -> Optional[str]:
     return found.pw_dir if found and len(found.pw_dir) > 1 else None
 
 
-def _homes() -> tuple[str, ...]:
+def person_homes() -> tuple[str, ...]:
     """The person's home folder by each name a text may give it, the longest
     first: as `person_home` has it, and where it really is. A program says
     the folder it works in by its real path, and on Fedora Atomic (Silverblue,

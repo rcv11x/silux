@@ -87,19 +87,33 @@ class TestTheReasonCarriesNoFolderOfTheirs(unittest.TestCase):
                  "/dev/sdc1 /mnt/discos/copias-de-ana ext4 rw 0 0\n"
                  "//nas/ana /srv/nas-de-ana cifs rw 0 0\n"
                  "tmpfs /tmp tmpfs rw 0 0\n/dev/sda2 /etc btrfs rw 0 0\n"
-                 "portal /run/user/1000/doc fuse.portal rw 0 0\n")
+                 "portal /run/user/1000/doc fuse.portal rw 0 0\n"
+                 # A subvolume of its own on CachyOS, and NixOS's store.
+                 "/dev/sda2 /var/tmp btrfs rw 0 0\n/dev/sda2 /nix/store btrfs ro 0 0\n"
+                 # Fedora Atomic: its /home, a person's own folder mounted
+                 # apart, another's, and a disk in the person's.
+                 "/dev/sda3 /var/home btrfs rw 0 0\n/dev/sda4 /var/home/luisa btrfs rw 0 0\n"
+                 "/dev/sda5 /var/home/marta btrfs rw 0 0\n"
+                 "/dev/sdd1 /var/home/luisa/Fotos-de-Luisa ext4 rw 0 0\n")
         original = pathlib.Path.read_text
 
         def read_text(path, *args, **kwargs):
             return table if str(path) == "/proc/mounts" else original(path, *args, **kwargs)
 
         with mock.patch.object(pathlib.Path, "read_text", read_text):
+            with self.subTest("Atomic"), mock.patch.dict(os.environ, {"HOME": "/var/home/luisa"}):
+                self.assertEqual(
+                    annex.covered_reason("OSError: ['/var/home/luisa/x', '/var/home/marta', "
+                                         "'/var/home/luisa/Fotos-de-Luisa']"),
+                    "OSError: ['~/x', '/media/…', '/media/…']")
             for folder in ("/run/media/ana/FOTOS 2025", "/mnt/discos/copias-de-ana",
                            "/srv/nas-de-ana"):
                 with self.subTest(folder=folder):
                     said = annex.covered_reason(f"FileNotFoundError: ['/tmp', '{folder}']")
                     self.assertEqual(said, "FileNotFoundError: ['/tmp', '/media/…']")
             for text in ("PermissionError: '/etc/os-release'", "OSError: '/usr/lib/python3.14'",
+                         "FileNotFoundError: ['/tmp', '/var/tmp', '/usr/tmp', '/']",
+                         "OSError: '/nix/store/abc-python3/bin/python3'",
                          "exit code 1", "OSError: [Errno 28] No space left on device"):
                 with self.subTest(text=text):
                     self.assertEqual(annex.covered_reason(text), text)

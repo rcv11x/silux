@@ -423,9 +423,11 @@ def covered_reason(text: str) -> str:
 
 
 # Where the system mounts its own, under names that are nobody's: some of
-# them on Fedora Atomic and in a container only.
+# them on Fedora Atomic, on NixOS or in a container only.
 _SYSTEM_FOLDERS = ("/proc/", "/sys/", "/dev/", "/run/", "/tmp/", "/etc/", "/sysroot/",
-                   "/var/lib/", "/var/home/")
+                   "/var/lib/", "/var/tmp/", "/nix/")
+# Fedora Atomic's /home. What is mounted inside is someone's, as in /home.
+_ATOMIC_HOME = "/var/home"
 
 
 def _mounts_someone_chose() -> dict[str, str]:
@@ -443,7 +445,8 @@ def _mounts_someone_chose() -> dict[str, str]:
         fields = line.split()
         point = sysroot.unescape_mount(fields[1]) if len(fields) > 1 else "/"
         if point.startswith("/run/media/") or not (
-                privacidad.is_system_mount(point) or point == privacidad.person_home()
+                privacidad.is_system_mount(point) or point == _ATOMIC_HOME
+                or point in privacidad.person_homes()
                 or (point + "/").startswith(_SYSTEM_FOLDERS)):
             chosen[point] = "/media/…"
     return chosen
