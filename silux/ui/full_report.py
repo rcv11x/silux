@@ -326,6 +326,10 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         return []
     if widget.property("report_title"):
         return []                    # its section writes it as a heading
+    if widget.property("about_its_chart"):
+        # What a curve draws and how far back: the report has no curve, and
+        # under the card's figures it read as if they were of that stretch.
+        return []
     if isinstance(widget, LockMark):
         return [f"({_('report.locked')})"]
     if isinstance(widget, (QAbstractButton, Sparkline)):

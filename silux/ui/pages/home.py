@@ -12,7 +12,7 @@ from __future__ import annotations
 import html
 from typing import Optional, Sequence
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QGridLayout,
@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 from ... import disk_health, render, thermal
 from ...charts import ChartHistory, Series
 from ...i18n import _
-from ...model import Need, Snapshot
+from ...model import Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
@@ -60,6 +60,20 @@ LOGO_SIDE = 10
 # these many of a tile's chart; the others', this share of theirs.
 TALL_SHARE, TALL_LEAST, TALL_MOST = 0.18, 3, 9
 LOW_SHARE = 0.3
+NBSP = "\u00a0"
+
+
+def _measures(sensor: Sensor) -> bool:
+    """A reading of its own: not a fixed filler, nor another driver's copy,
+    nor what the part can't read (`Sensor.plausible`)."""
+    return not sensor.placeholder and sensor.mirror_of is None and sensor.plausible
+
+
+def _has_a_limit(sensor: Sensor) -> bool:
+    """A temperature whose part, or its maker's sheet, gives a limit: without
+    one, nothing says whether it is past it."""
+    return (sensor.kind is SensorKind.TEMPERATURE and thermal.headroom(
+        sensor.value, sensor.high, sensor.critical, sensor.sheet_high) is not None)
 
 
 # The widest each figure can be written, from `render.possible_texts`, as the
@@ -126,6 +140,8 @@ class _TarjetaResumen(Card):
         self.chart_label = QLabel("")
         self.chart_label.setObjectName("Muted")
         self.chart_label.setFont(ui_font(theme.METRICS.small_pt))
+        self.chart_label.setWordWrap(True)
+        self.chart_label.setProperty("about_its_chart", True)
         self.chart_label.hide()
         if self.grafica is not None:
             self.grafica.set_marked()
@@ -146,6 +162,9 @@ class _TarjetaResumen(Card):
         self.pie.setFont(ui_font(theme.METRICS.small_pt))
         self.pie.hide()
         self.body.addWidget(self.pie)
+        # Without its chart, what is left goes at the top; with it, the chart
+        # takes the height.
+        self.body.addStretch(0)
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.LeftButton:
@@ -190,12 +209,61 @@ class _TarjetaResumen(Card):
         self._measure = measure
         self._say_the_chart()
 
+    def keep_the_chart(self, first_reading: bool) -> None:
+        """No chart where nothing gives it a point (nouveau, an Intel without
+        permissions or a clock): a tall empty box read as a fault. It comes
+        back with the first point; on the first reading its room is kept, for
+        the point that comes next."""
+        self.grafica.setVisible(first_reading or self.grafica.series is not None)
+
     def _say_the_chart(self) -> None:
         shown = self.grafica is not None and self.grafica.series is not None
         text = render.chart_line(self._measure, self.grafica.seconds_shown) if shown else ""
         if self.chart_label.text() != text:
             self.chart_label.setText(text)
         self.chart_label.setVisible(bool(text))
+
+
+class _LastPieceWhole(QLabel):
+    """A line whose last piece goes whole to the next one, «encendido 21 h
+    43 min»: it broke inside it. Its spaces are non-breaking only where the
+    label is wide enough for the piece, so a narrow window's page isn't
+    pushed out; the report writes them plain."""
+
+    def __init__(self) -> None:
+        super().__init__("")
+        self.setWordWrap(True)
+        self._line, self._last = "", ""
+
+    def set_line(self, line: str, last: str) -> None:
+        """`line`, which ends with `last`."""
+        self._line, self._last = line, last
+        self._fit()
+
+    def _at(self, width: int) -> str:
+        if not self._last or self.fontMetrics().horizontalAdvance(self._last) > width:
+            return self._line
+        return self._line.removesuffix(self._last) + self._last.replace(" ", NBSP)
+
+    def _fit(self) -> None:
+        text = self._at(self.width())
+        if self.text() != text:
+            self.setText(text)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._fit()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        advance = self.fontMetrics().horizontalAdvance
+        word = max(map(advance, self._line.split()), default=0)
+        return QSize(word, super().minimumSizeHint().height())
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802
+        # Of what it will say at that width, not of what it says now.
+        return self.fontMetrics().boundingRect(
+            QRect(0, 0, max(1, width), 1 << 20), int(Qt.TextFlag.TextWordWrap),
+            self._at(width)).height()
 
 
 class HomePage(ScrollPage):
@@ -345,7 +413,8 @@ class HomePage(ScrollPage):
         # {key: (its name, what it says)}.
         self.facts: dict[str, tuple[QLabel, QLabel]] = {}
         for row, key in enumerate(FACTS):
-            name, value = QLabel(_(key)), QLabel("")
+            name = QLabel(_(key))
+            value = _LastPieceWhole() if key == "nav.system" else QLabel("")
             name.setObjectName("Muted")
             name.setFont(ui_font(letter - 1))
             value.setFont(ui_font(letter))
@@ -422,6 +491,8 @@ class HomePage(ScrollPage):
         self._apply_memory(snapshot)
         self._apply_disks(snapshot)
         self._apply_network(snapshot)
+        for card in (self.cpu, self.gpu, self.discos, self.red):
+            card.keep_the_chart(snapshot.first_reading)
 
     def _apply_header(self, snapshot: Snapshot) -> None:
         system, cpu = snapshot.system, snapshot.cpu
@@ -436,8 +507,10 @@ class HomePage(ScrollPage):
         several = len(snapshot.gpus) > 1
         graphics = []
         for gpu in snapshot.gpus:
+            # A card without a name already says it: «AMD, gráfica integrada».
+            named = gpu.display_name or not render.maker(gpu.vendor)
             notes = [note for note in (
-                _("gpu.chip.integrated") if gpu.integrated else None,
+                _("gpu.chip.integrated") if gpu.integrated and named else None,
                 render.gpu_rest(gpu) if several and gpu.resting else None) if note]
             graphics.append(render.gpu_name(gpu) + (f" ({', '.join(notes)})" if notes else ""))
         total = system.memory.total_bytes
@@ -451,7 +524,9 @@ class HomePage(ScrollPage):
                                            render.system_header_line(system)])):
             name, value = self.facts[key]
             text = " · ".join(p for p in parts if p) or render.DASH
-            if value.text() != text:
+            if key == "nav.system":
+                value.set_line(text, text.split(" · ")[-1] if system.uptime_seconds else "")
+            elif value.text() != text:
                 value.setText(text)
             # A machine without graphics has no row for them; where they
             # can't be seen, «—» and why on hover.
@@ -471,7 +546,8 @@ class HomePage(ScrollPage):
         page that explains it. When nothing is, what was looked at is said:
         what couldn't be asked is left out, never called fine."""
         checked, issues = [], []
-        levels = [s.alarm_level for s in snapshot.sensors if s.alarm_level != thermal.OK]
+        readings = [s for s in snapshot.sensors if _measures(s)]
+        levels = [s.alarm_level for s in readings if s.alarm_level != thermal.OK]
         if levels:
             critical = levels.count(thermal.CRITICAL)
             issues.append((
@@ -479,7 +555,7 @@ class HomePage(ScrollPage):
                     n=critical) if critical else
                 _("home.alarm.high.one" if len(levels) == 1 else "home.alarm.high.many").format(
                     n=len(levels)), "nav.sensors"))
-        elif snapshot.sensors:
+        elif any(_has_a_limit(s) for s in readings):
             checked.append(_("home.status.temps.ok"))
         verdicts = [disk_health.verdict(d.health).level for d in snapshot.disks]
         flagged = sum(level in (disk_health.BACKUP, disk_health.WATCH) for level in verdicts)
@@ -631,7 +707,9 @@ class HomePage(ScrollPage):
                        # Of which one, with several: the one that works.
                        render.gpu_name(gpu) if len(snapshot.gpus) > 1 else "",
                        "", " ".join(p for p in (unread, locked) if p))
-        self.gpu.nombre.setToolTip("" if pieces else unread)
+        # An APU whose driver reads the whole chip's temperature: said.
+        whose = _("sensors.chip.apu") if gpu.temp_is_the_chips else ""
+        self.gpu.nombre.setToolTip(whose if pieces else unread)
         series = self.gpu.grafica.series
         self.gpu.set_measure(_("home.chart.clock" if series and series.unit == "Hz"
                                else "home.chart.usage"))

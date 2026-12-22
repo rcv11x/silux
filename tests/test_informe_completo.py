@@ -45,6 +45,9 @@ def _visibles(pagina) -> list[str]:
     left_out |= {id(label) for widget in pagina.findChildren(QWidget)
                   if callable(getattr(widget, "report_lines", None))
                   for label in widget.findChildren(QLabel)}
+    # What a curve draws and how far back: the report has no curve.
+    left_out |= {id(label) for label in pagina.findChildren(QLabel)
+                 if label.property("about_its_chart")}
     texts = []
     for tree in pagina.findChildren(QTreeWidget):
         if tree.isVisibleTo(pagina):
