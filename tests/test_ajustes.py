@@ -187,6 +187,13 @@ class TestLaMaqueta(unittest.TestCase):
                 pagina.set_privileges(None)
                 self.assertEqual(not pagina.remove_helper_button.isHidden(), instalado)
                 if instalado:
+                    # On the right, beside the others of its row.
+                    self.app.processEvents()
+                    row = pagina.remove_helper_button.parentWidget()
+                    shown = [b for b in (pagina.remove_helper_button, pagina.explain_button,
+                                         pagina.permission_button) if not b.isHidden()]
+                    self.assertEqual(shown[-1].geometry().right(), row.rect().right())
+                    self.assertGreater(shown[0].x(), row.width() // 2)
                     pedidos = []
                     pagina.remove_helper_requested.connect(lambda: pedidos.append(1))
                     pagina.remove_helper_button.click()

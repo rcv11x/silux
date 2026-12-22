@@ -707,8 +707,8 @@ class SettingsPage(ScrollPage):
         self.remove_helper_button.setToolTip(_("settings.perm.remove.tip"))
         self.remove_helper_button.clicked.connect(self.remove_helper_requested.emit)
         botones = FoldingRow()
-        botones.add_widget(self.remove_helper_button)
         botones.add_stretch(1)
+        botones.add_widget(self.remove_helper_button)
         botones.add_widget(self.explain_button)
         botones.add_widget(self.permission_button)
         self._accion_de_permisos = "grant"
