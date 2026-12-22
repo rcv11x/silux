@@ -364,7 +364,9 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         return [("- " + ": ".join(f)) if len(f) == 2 else "- " + " · ".join(f)
                 for f in _filas(widget._grid, raiz, stacked=widget._stacked)]
     if isinstance(widget, Table):
-        return _tabla(_filas(widget._grid, raiz, columnas=True))
+        # On paper there is room for the columns the window has none for.
+        with widget.every_column():
+            return _tabla(_filas(widget._grid, raiz, columnas=True))
     if isinstance(widget, QTreeWidget):
         return _arbol(widget)
     if isinstance(widget, QLabel):

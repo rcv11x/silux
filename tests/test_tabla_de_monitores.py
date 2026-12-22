@@ -75,16 +75,28 @@ class TestElNombreDelMonitor(unittest.TestCase):
 class TestLaTabla(unittest.TestCase):
 
     def test_a_900_px_ninguna_cifra_sale_cortada(self):
+        """The name and the colour give way, whole on hover, and when it was
+        made is left out: not a resolution nor a refresh."""
+        for density in ("compact", "normal"):
+            with self.subTest(density=density):
+                self._no_figure_cut("5800x3d", density, notes=True)
+        # «3840 × 2160 (la preferida)» and three or four monitors: the note
+        # after a figure goes, whole on hover, and not the figure.
+        for dump in ("7800x3d", "ryzen9-9950x3d"):
+            with self.subTest(dump=dump):
+                self._no_figure_cut(dump, "normal", notes=False)
+
+    def _no_figure_cut(self, dump: str, density: str, notes: bool):
         from silux.settings import Preferences
         from silux.ui import theme
         from silux.ui.app import MainWindow
 
         app = qt.app()
-        f = foto(EQUIPOS / "5800x3d")[0]
-        prefs = Preferences(density="compact", window_width=900, window_height=680).normalized()
+        f = foto(EQUIPOS / dump)[0]
+        prefs = Preferences(density=density, window_width=900, window_height=680).normalized()
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp}):
-            theme.apply(app, "dark", "compact", prefs.font_scale)
+            theme.apply(app, "dark", density, prefs.font_scale)
             self.addCleanup(theme.set_density, "normal", "normal")
             ventana = MainWindow(prefs)
             self.addCleanup(ventana.close)
@@ -97,11 +109,15 @@ class TestLaTabla(unittest.TestCase):
             ventana.select_section("Gráficos")
             for _vez in range(6):
                 app.processEvents()
-            tabla = ventana.graphics_page._sections[0].displays
-            self.assertEqual(len(tabla._cells), 2)
-            cortadas = [celda.full_text() for fila in tabla._cells for celda in fila[2:]
-                        if celda.text() != celda.full_text()]
+            tabla = next(s.displays for s in ventana.graphics_page._sections
+                         if len(s.displays._cells) >= 2)
+            cortadas = [celda.full_text() for fila in tabla._cells for celda in fila[2:5]
+                        if not celda.isHidden() and celda.text() != celda.full_text()
+                        and (notes or not celda.text().startswith(
+                            celda.full_text().partition(" (")[0]))]
             self.assertEqual(cortadas, [])
+            # Without a side bar, which hid the last columns instead.
+            self.assertEqual(tabla.horizontalScrollBar().maximum(), 0)
 
 
 class TestTheMakersNamesAreTheSuites(unittest.TestCase):

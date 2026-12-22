@@ -148,6 +148,66 @@ class TestAColumnItCanDoWithout(unittest.TestCase):
     """Where nothing else makes it fit, a table leaves out the columns it
     was told it can do without, and takes them back when there is room."""
 
+    def test_the_two_rates_go_and_come_together(self):
+        """Storage's read and write rates went one by one, and by the width
+        of that moment: copying a file took «Leyendo» away, for good."""
+        import dataclasses
+
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.pages.storage import RATE_COLUMNS, StoragePage
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        app = qt.app()
+        self.addCleanup(qt.reset_theme)
+        theme.apply(app, "dark", "normal", "normal")
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+
+        def moving(rate):
+            return dataclasses.replace(snapshot, disks=tuple(
+                dataclasses.replace(d, io=dataclasses.replace(
+                    d.io, read_rate_bps=rate, write_rate_bps=rate)) for d in snapshot.disks))
+        page = StoragePage(theme.DARK, Preferences().normalized())
+        self.addCleanup(qt.close_and_delete, page)
+        seen = set()
+        for width in range(600, 1500, 60):
+            page.resize(width, 700)
+            page.show()
+            columns = []
+            for rate in (0.0, 999.9e6, 0.0):
+                page.apply(moving(rate))
+                _asentar(app)
+                columns.append(page.disks.left_out)
+            with self.subTest(width=width):
+                self.assertEqual(len(set(columns)), 1, columns)
+                self.assertIn(len(columns[0] & set(RATE_COLUMNS)), (0, 2))
+            seen.add(bool(columns[0] & set(RATE_COLUMNS)))
+        self.assertEqual(seen, {True, False})
+
+    def test_the_report_has_every_column(self):
+        """It is read from the window's tables: a column with no room there
+        was missing from the report too."""
+        from silux.ui import full_report
+        from silux.ui.widgets import Table
+
+        app = qt.app()
+        box = QWidget()
+        self.addCleanup(box.close)
+        layout = QVBoxLayout(box)
+        table = Table(["Unidad", "Modelo", "Tipo", "Capacidad", "Temperatura"],
+                      numeric=(False, False, False, True, True), spare=(3, 4))
+        layout.addWidget(table)
+        box.resize(200, 300)
+        box.show()
+        table.set_rows(FILAS)
+        _asentar(app)
+        self.assertEqual(table.left_out, frozenset({3, 4}))
+        lines = full_report._lineas(table, box)
+        self.assertIn("| Unidad | Modelo | Tipo | Capacidad | Temperatura |", lines)
+        self.assertIn(FILAS[0][4], "\n".join(lines))
+        self.assertEqual(table.left_out, frozenset({3, 4}))
+        self.assertFalse(table._cells[0][4].isVisibleTo(table))
+
     def test_it_leaves_it_out_only_where_nothing_else_fits(self):
         from silux.ui.widgets import Table
 

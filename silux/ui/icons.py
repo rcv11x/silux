@@ -220,16 +220,24 @@ USB_ETHERNET_DRIVERS = frozenset({
 
 # The PCI drivers of cards with an RJ45 socket: those that name no fibre in
 # what they tell `ethtool` (drivers/net/ethernet, Linux 7.0), Realtek's own
-# r8125, and Intel's e1000, e1000e and igb and Realtek's r8169, whose few
-# cards for fibre their pci.ids name gives away (`_FIBRE`). The other drivers
-# (ixgbe, i40e, mlx5_core, atlantic…) serve cards with either socket, and
-# nothing in sysfs says which.
+# r8125, and Intel's e1000, e1000e and igb and Realtek's r8169, but for the
+# chips `_MAYBE_FIBRE` names. The other drivers (ixgbe, i40e, mlx5_core,
+# atlantic…) serve cards with either socket, and nothing in sysfs says which.
 PCI_SOCKET_DRIVERS = frozenset({
     "8139cp", "8139too", "alx", "atl1", "atl1c", "atl1e", "atl2", "b44", "e100", "e1000",
     "e1000e", "igb", "igc", "jme", "r8125", "r8169", "sis190", "via-rhine"})
+# Those drivers' cards for fibre, by their pci.ids name. Most say it; the
+# rest are called as the ones for copper («82576 Gigabit Network Connection»
+# is 8086:10e6 and 8086:10c9), so none of that name is known to have an RJ45:
+# the ids with FIBER, SERDES or SGMII in Intel's e1000_hw.h (e1000, igb) and
+# hw.h (e1000e), Linux 7.0, that the pci.ids of 2026 doesn't tell apart.
 # RTL8127 is one id for a card with RJ45 and another with SFP+ (r8169's
 # `sfp_mode`).
-_FIBRE = re.compile(r"fib(?:er|re)|serdes|sfp|backplane|rtl8127", re.IGNORECASE)
+_MAYBE_FIBRE = re.compile(
+    r"fib(?:er|re)|serdes|sgmii|sfp|backplane|rtl8127"
+    r"|82545gm|82546gb|82571eb|82572ei|82576\b|dh89|i210 gigabit network|"
+    r"i350 gigabit connection|connection i354", re.IGNORECASE)
+_SOME_FOR_FIBRE = frozenset({"e1000", "e1000e", "igb", "r8169"})
 
 
 def usb_icon(device) -> Optional[str]:
@@ -289,7 +297,10 @@ def network_icon(interface, virtual_machine: bool = False) -> Optional[str]:
         return "net.ethernet"
     if not interface.pci_slot:
         return None
-    known = interface.driver in PCI_SOCKET_DRIVERS and not _FIBRE.search(interface.model or "")
+    known = interface.driver in PCI_SOCKET_DRIVERS
+    if interface.driver in _SOME_FOR_FIBRE:
+        # Without a name (no pci.ids, a card newer than it) nobody knows.
+        known = bool(interface.model) and not _MAYBE_FIBRE.search(interface.model)
     return "net.ethernet" if known else "net.wired"
 
 
