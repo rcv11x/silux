@@ -50,9 +50,9 @@ class TestTheAppsWords(unittest.TestCase):
             "about.donors.why": "Por invitarme a un café y ayudar a que Silux siga adelante. "
                                 "Si quieres sumarte:",
             "about.network": "Silux solo sale a la red para buscar versiones nuevas (se apaga "
-                             "en Ajustes) y cuando pulsas «Enviar» en el informe: me llega "
-                             "a mí y queda en mi servidor y en un canal privado de Discord. No se "
-                             "guarda tu IP.",
+                             "en Ajustes), para bajar una cuando pulsas «Actualizar» y para mandar "
+                             "el informe cuando pulsas «Enviar»: me llega a mí y queda en mi "
+                             "servidor y en un canal privado de Discord. No se guarda tu IP.",
             "report.upload.privacy": "Este informe anónimo me llega a mí, el autor de Silux. Mi "
                                      "servidor lo borra a los 90 días; guardo una copia anónima "
                                      "en mis notas privadas y en mi canal privado de Discord, "
@@ -68,9 +68,10 @@ class TestTheAppsWords(unittest.TestCase):
             "about.donors.why": "For buying me a coffee and helping Silux keep going. If you'd "
                                 "like to join them:",
             "about.network": "Silux only goes on the network to look for new versions (you can "
-                             "turn that off in Settings) and when you press \"Send\" on "
-                             "the report: it comes to me and is kept on my server and in a "
-                             "private Discord channel. Your IP isn't stored.",
+                             "turn that off in Settings), to download one when you press "
+                             "\"Update\", and to send the report when you press \"Send\": it "
+                             "comes to me and is kept on my server and in a private Discord "
+                             "channel. Your IP isn't stored.",
             "report.upload.privacy": "This anonymous report comes to me, Silux's author. My "
                                      "server deletes it after 90 days; I keep an anonymous copy "
                                      "in my private notes and my private Discord channel, to "

@@ -207,6 +207,49 @@ class TestItsLinks(unittest.TestCase):
             self.assertTrue(card.entries)
 
 
+class TestItSaysNoLessThanThereIs(unittest.TestCase):
+    """The logos were «the processors' and the graphics cards'» when most are
+    of boards and computers; what runs as root, «reads the SMBIOS table» when
+    it reads much more; and the network, without the download."""
+
+    def _says(self, key, words):
+        self.addCleanup(i18n.set_language, i18n.current())
+        for language, said in words.items():
+            i18n.set_language(language)
+            for word in said:
+                with self.subTest(language=language, word=word):
+                    self.assertIn(word, _(key))
+
+    def test_whose_logos_it_carries(self):
+        from silux.ui import brand
+
+        for maker in ("intel", "nvidia", "gigabyte", "lenovo"):
+            file, _tint = brand.logo_file(maker, dark=False)
+            self.assertTrue((pathlib.Path(brand.__file__).parent / "assets" / file).is_file())
+        self._says("about.logos", {
+            "es": ("procesadores", "gráficas", "placas", "equipos"),
+            "en": ("processors", "graphics cards", "motherboards", "computers")})
+
+    def test_what_the_helper_does(self):
+        import inspect
+        import re
+
+        from silux.privileged import helper
+
+        # One more thing it can do, and the text is looked at again.
+        self.assertEqual(set(re.findall(r'action == "(\w+)"', inspect.getsource(helper.handle))),
+                         {"ping", "smbios", "msr", "smart", "gpu_pmu", "imc", "rapl",
+                          "load_module"})
+        self._says("about.polkit", {
+            "es": ("administrador", "RAM", "discos", "voltaje", "consumo", "carga el driver"),
+            "en": ("administrator", "memory", "drive", "voltage", "power", "loads the driver")})
+
+    def test_when_it_goes_on_the_network(self):
+        self._says("about.network", {
+            "es": ("buscar versiones", "«Actualizar»", "«Enviar»"),
+            "en": ("look for new versions", '"Update"', '"Send"')})
+
+
 class TestItSaysNothingOfTheMachine(unittest.TestCase):
 
     def test_neither_in_the_report_nor_to_copy_nor_in_the_json(self):
