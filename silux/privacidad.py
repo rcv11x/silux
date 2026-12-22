@@ -1128,8 +1128,10 @@ def _covered_ipv6(found: re.Match) -> str:
     return whole
 
 
-# An email address, and those that are nobody's.
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+# An email address, and those that are nobody's. Tried only where a run of its
+# letters begins: from each letter of a long one without spaces, it took the
+# square of its length.
+EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ALLOWED_EMAILS = re.compile(
     r"(noreply@anthropic\.com|noreply@github\.com|git@github\.com"
     r"|@example\.(com|org|net)|@kernel\.org)$", re.I)

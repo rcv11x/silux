@@ -10,6 +10,7 @@ another's, a router, a disk no longer plugged in.
 import contextlib
 import pathlib
 import pwd
+import time
 import unittest
 import uuid
 from unittest import mock
@@ -129,6 +130,24 @@ class TestEachKind(unittest.TestCase):
         with machine(host="arch", login="silux", home="/home/silux"):
             self.assertEqual(privacidad.Cover().text("Arch silux/ui/app.py"),
                              "Arch silux/ui/app.py")
+
+
+class TestALongText(unittest.TestCase):
+
+    def test_it_takes_no_more_than_its_length(self):
+        """A megabyte with no spaces in an error froze the window a minute.
+        Each shape is what one of the patterns looks for, over and over."""
+        with machine():
+            cover = privacidad.Cover()
+        slow = []
+        for piece in ("a", "7", "f0", "a.", "a@", "ab:", "::", "1.", "/", "/home/", "/mnt/a",
+                      "serial=", "serial='", "aa-", "luis_", " ", "\\", "dead:"):
+            text = piece * (200_000 // len(piece))
+            started = time.process_time()
+            cover.text(text)
+            if time.process_time() - started > 2:
+                slow.append(piece)
+        self.assertEqual(slow, [])
 
 
 class TestThisMachines(unittest.TestCase):
