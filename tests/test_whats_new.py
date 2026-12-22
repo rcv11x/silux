@@ -192,6 +192,37 @@ LONG = {
 }
 
 
+class TestItsBackground(Window):
+    def test_the_page_under_it_never_shows_through(self):
+        """The pages' cards lost their box, and this one with them: its title
+        and buttons were written over the page's own text."""
+        from PySide6.QtCore import QPoint
+
+        from silux.ui import theme
+
+        from tests import qt
+
+        self.addCleanup(qt.reset_theme)
+        for tone in ("dark", "light"):
+            theme.apply(self.app, tone, "normal", "normal")
+            window = self.window(theme=tone)
+            window.select_section("nav.about")
+            card = window.show_whats_new(ENTRIES[:2]).card
+            self.app.processEvents()
+            picture = window.grab().toImage()
+            surface = theme.palette_for(self.app, tone).q("surface").rgb()
+            corner = card.mapTo(window, QPoint(0, 0))
+            # Its margin, all around: nothing of its own is written there.
+            inside = [(x, y) for x in range(12, card.width() - 12, 7)
+                      for y in (3, card.height() - 4)]
+            inside += [(x, y) for y in range(12, card.height() - 12, 7)
+                       for x in (3, card.width() - 4)]
+            other = [(x, y) for x, y in inside
+                     if picture.pixel(corner.x() + x, corner.y() + y) != surface]
+            with self.subTest(theme=tone):
+                self.assertEqual(other, [])
+
+
 class TestAfterAnUpdate(Window):
     def test_every_version_it_skipped_over_the_window(self):
         window = self.window(last_run_version="2026.12.5")

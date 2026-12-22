@@ -55,6 +55,9 @@ class WhatsNew(QWidget):
         m = theme.METRICS
         self.card = QFrame(self)
         self.card.setObjectName("Card")
+        # With its box, as Home's: over the window it is what keeps the page
+        # under it from showing through.
+        self.card.setProperty("keepcard", True)
         column = QVBoxLayout(self.card)
         column.setContentsMargins(m.card_pad_h, m.card_pad_v, m.card_pad_h, m.card_pad_v)
         column.setSpacing(m.card_gap)
