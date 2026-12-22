@@ -641,6 +641,8 @@ class GpuSection(QWidget):
         self.sensors_outside.setWordWrap(True)
         self.sensors_outside.setFont(ui_font(theme.METRICS.small_pt))
         self.sensors_outside.setVisible(False)
+        # In line with the sections' content, as the folded grey line.
+        self.sensors_outside.setContentsMargins(side, 0, side, 0)
         # Its whole, on hover, goes under it in the report.
         self.sensors_outside.setProperty("report_tooltip", True)
         layout.addWidget(self.sensors_outside)

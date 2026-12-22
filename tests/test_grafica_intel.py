@@ -147,6 +147,19 @@ class TestEnLaPagina(unittest.TestCase):
                 "list.nor")))), line.toolTip())
         self.assertIn(_("gpu.na.intel.throttle"), line.toolTip())
 
+    def test_the_line_starts_where_the_sections_content_does(self):
+        """It sat at the cards' edge, left of everything else."""
+        from PySide6.QtCore import QPoint
+
+        section = self._seccion(self.intel)
+        section.resize(900, 1200)
+        section.show()
+        self.addCleanup(section.close)
+        qt.app().processEvents()
+        line, grid = section.sensors_outside, section.clocks
+        self.assertEqual(line.mapTo(section, line.contentsRect().topLeft()).x(),
+                         grid.mapTo(section, QPoint(0, 0)).x())
+
     def test_en_una_intel_no_se_nombra_el_driver_de_amd(self):
         from PySide6.QtWidgets import QLabel
 
