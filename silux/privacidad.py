@@ -990,20 +990,29 @@ _MAC_ANYHOW = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{2}([:_-])(?:[0-9A-Fa-f]{2
                          r"[0-9A-Fa-f]{2}(?![0-9A-Fa-f])")
 _BYTE = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
 _IPV4_IN_TEXT = re.compile(rf"(?<![\w.])(?:{_BYTE}\.){{3}}{_BYTE}(?!\w|\.\d)")
+# An IPv6 address that ends as an IPv4 one: «::ffff:203.0.113.7».
+_IPV4_IN_IPV6 = re.compile(rf"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{{0,4}}:){{2,7}}(?:{_BYTE}\.){{3}}{_BYTE}"
+                           r"(?!\w|\.\d)")
 # What may be an IPv6 address; `ipaddress` says whether it is.
 _IPV6_IN_TEXT = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,8}"
                            r"(?:%[\w.-]+)?")
 # A field called «serial» with its value: a dataclass in an error message
 # («serial='S5GX…'»), udev's «ID_SERIAL_SHORT=…», «Serial Number: …», «S/N: …»
-# and the makers' tags, which are one too.
+# and the makers' tags, which are one too. The value whole: up to its closing
+# quote, of text or of bytes; without quotes, also the words after it that
+# read like more of a number («AB 12 CD»).
 _SERIAL_FIELD = re.compile(
     r"(?i)((?:\b|_)(?:serial(?:[ _-]?(?:number|num|no|short))?|s/n|(?:service|asset)[ _-]tag)\b"
-    r"['\"]?\s*[:=]\s*['\"]?)(?!None\b)([^\s'\",;)}\]]+)")
+    r"['\"]?\s*[:=]\s*)(?!None\b)"
+    r"(?:(b?(['\"]))(?:\\.|(?!\3)[^\\\n])*\3"
+    r"|(?:b?['\"])?[^\s'\",;)}\]]+(?:[ ](?-i:[A-Z0-9][A-Z0-9_-]*|[0-9a-f]{1,8})\b)*)")
 # A disk by whatever name says which one it is.
 _DISK_LINK = re.compile(r"(/dev/disk/by-[a-z]+/)[^\s,:'\"]+")
 # Somebody's folder, whoever's: the person's own is already «~».
 _SOMEBODYS_HOME = re.compile(r"(?<![\w.-])((?:/var)?/home/)[^/\s'\":,;)]+")
-_SOMEBODYS_MEDIA = re.compile(r"(?<![\w.-])((?:/run)?/media/)[^'\"\n]*")
+# Where disks are mounted, by a desktop or by hand: whatever hangs from there,
+# as one that is gone is on no list, and its being gone is what fails.
+_SOMEBODYS_MEDIA = re.compile(r"(?<![\w.-])((?:/run)?/media/|/mnt/)[^'\"\n]*")
 # Where what is mounted is the system's, or gone with the session.
 _NOT_A_DISKS_MOUNT = ("/proc", "/sys", "/dev", "/run", "/tmp", "/etc", "/var/lib")
 # Names that are Silux's own or everyone's: covered, they would only make a
@@ -1049,10 +1058,12 @@ class Cover:
     also when it isn't this machine's.
 
     Reads the machine when made (some milliseconds), so it is made when there
-    is something to write, not before.
+    is something to write, not before. `before`, one made earlier: what it
+    knew is still covered, as a disk just pulled out is no longer on any list
+    and its mount is what the error names.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, before: Optional[Cover] = None) -> None:
         # Silux's own folder first: from a checkout or a pip install it is
         # inside the home folder, and «silux/ui/app.py» says all there is
         # to say.
@@ -1068,8 +1079,12 @@ class Cover:
         own.update(_more_serials())
         self._own = {text.lower(): covered for text, covered in own.items()
                      if text.lower() not in _NOBODYS_LOGIN}
-        self._own_pattern = re.compile(_by_length(self._own), re.I) if self._own else None
         self._names = self._people()
+        if before is not None:
+            self._mounts = {**before._mounts, **self._mounts}
+            self._own = {**before._own, **self._own}
+            self._names = {**before._names, **self._names}
+        self._own_pattern = re.compile(_by_length(self._own), re.I) if self._own else None
 
     @staticmethod
     def _people() -> dict[str, str]:
@@ -1096,10 +1111,12 @@ class Cover:
             text = self._own_pattern.sub(
                 lambda m: self._own.get(m.group().lower(), COVERED_OWN), text)
         text = EMAIL.sub(COVERED_EMAIL, text)
-        text = _SERIAL_FIELD.sub(rf"\1{COVERED_ID}", text)
+        text = _SERIAL_FIELD.sub(
+            lambda m: f"{m.group(1)}{m.group(2) or ''}{COVERED_ID}{m.group(3) or ''}", text)
         text = _HEX_ID.sub(COVERED_ID, _UUID.sub(COVERED_ID, text))
         text = _MAC_ANYHOW.sub(COVERED_MAC, text)
         text = MAC_IN_NAME.sub(rf"\1{COVERED_MAC}", text)
+        text = _IPV4_IN_IPV6.sub(COVERED_IP, text)
         text = _IPV6_IN_TEXT.sub(_covered_ipv6, text)
         text = _IPV4_IN_TEXT.sub(
             lambda m: m.group() if m.group().startswith(("127.", "0.")) else COVERED_IP, text)

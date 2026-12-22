@@ -185,6 +185,13 @@ class TestWhatIsPrivate(WithAFolder):
             for part in gone:
                 self.assertNotIn(part, written)
 
+    def test_a_disk_pulled_out_with_the_window_open(self):
+        with machine(mounts=["/datos/boda"]):
+            logfile.start(window=True)
+        with machine(mounts=[]), mock.patch.object(logfile, "COVER_FOR_S", -1):
+            self.breaks("no /datos/boda/a.png")
+        self.assertIn("no [mount]/a.png", self.text())
+
     def test_what_cannot_be_covered_is_not_written(self):
         with mock.patch("silux.privacidad.Cover", side_effect=OSError("no /proc")):
             logfile.start()
@@ -249,6 +256,9 @@ class TestWhatRepeats(WithAFolder):
 
 
 class _NoCover:
+    def __init__(self, before=None):
+        pass
+
     def text(self, text):
         return text
 
@@ -280,7 +290,8 @@ class TestItsSize(WithAFolder):
         """Eight processes on one log that turns meanwhile: every line whole."""
         code = ("import sys\n"
                 "from silux import logfile, privacidad\n"
-                "privacidad.Cover = type('C', (), {'text': lambda self, t: t})\n"
+                "privacidad.Cover = type('C', (), {'__init__': lambda self, before=None: None,\n"
+                "                                  'text': lambda self, t: t})\n"
                 "logfile.LIMIT_BYTES = 60_000\n"
                 "logfile.LOCK_TRIES = 2000\n"
                 "logfile.start()\n"
@@ -513,7 +524,7 @@ class TestACrashOfBefore(WithAFolder):
                 "    os.write(2, b'/home/ana: a driver')\n"
                 "except OSError:\n"
                 "    pass\n"
-                "print(min(opened), logfile._log._crash_fd)\n"
+                "print(min(opened), logfile._log._crash_fd, flush=True)\n"
                 "os._exit(0)\n")
         env = {name: value for name, value in os.environ.items() if name != "PYTHONFAULTHANDLER"}
         done = subprocess.run(["sh", "-c", 'exec "$0" -c "$1" 2>&-', sys.executable, code],

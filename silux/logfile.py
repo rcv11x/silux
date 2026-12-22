@@ -244,7 +244,7 @@ class Log:
 
             now = time.monotonic()
             if self._cover is None or now - self._cover_made > COVER_FOR_S:
-                self._cover, self._cover_made = privacidad.Cover(), now
+                self._cover, self._cover_made = privacidad.Cover(self._cover), now
             return self._cover.text(text)
         except Exception as exc:  # noqa: BLE001
             return f"[not written: it couldn't be covered, {type(exc).__name__}]"

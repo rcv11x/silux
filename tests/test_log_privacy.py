@@ -56,6 +56,8 @@ CASES = {
     "mac in a name": ("no enx00005e0053af in /sys/class/net", ["5e0053"]),
     "ipv4": ("[Errno 113] 203.0.113.37:443: no route", ["203.0", "113.37"]),
     "ipv6": ("connect to 2001:db8:8603:8900::1f failed", ["2001", "8900", "1f "]),
+    "ipv6 ending as an ipv4": ("::ffff:203.0.113.37 and 2001:db8::203.0.113.7:",
+                               ["ffff", "203.0", "0.113", "2001"]),
     "ipv6 before a colon": ("fe80::53af%wlan0: refused", ["fe80", "53af"]),
     "ipv6 after a colon": ("ip:2001:db8::7", ["2001", "db8"]),
     "host": ("ssh://torre-de-ana/x and TORRE-DE-ANA.lan", ["torre", "TORRE"]),
@@ -74,6 +76,10 @@ CASES = {
     "a sata disk's serial": ("bad page of wd-wcc4n1234567", ["wcc4n", "1234567"]),
     "a board's serial": ("MS-7C91-998877", ["998877"]),
     "a serial nobody knew": ("DiskInfo(name='sda', serial='ZZ99X', size=4)", ["ZZ99X"]),
+    "one in bytes": ("Smart(serial=b'ZZ99X', x=b'y')", ["ZZ99X"]),
+    "one with spaces": ("Serial: XK 7Q ZW", ["XK", "7Q", "ZW"]),
+    "one with spaces, in quotes": ("{'serial': 'zq 7w xk', 'size': 4}", ["zq", "7w", "xk"]),
+    "a mount by hand, gone": ("[Errno 5] '/mnt/fotos-boda/a.png'", ["fotos", "boda"]),
     "a service tag": ("Service Tag: 7XK3Q, S/N: 99ZZ1", ["7XK3Q", "99ZZ1"]),
     "udev's": ("E:ID_SERIAL_SHORT=QQ77", ["QQ77"]),
     "an interface with a name": ("no ruizvpn", ["ruizvpn"]),
@@ -114,6 +120,24 @@ class TestEachKind(unittest.TestCase):
             for text in KEPT:
                 with self.subTest(text):
                     self.assertEqual(cover.text(text), text)
+
+    def test_what_is_gone_is_still_covered(self):
+        """The disk is pulled out, and that is why it fails: neither its
+        mount nor its serial number is on any list by then."""
+        with machine(own={"QQ-778899": "el número de serie de un disco"},
+                     mounts=["/datos/boda"]):
+            before = privacidad.Cover()
+        with machine(own={}, mounts=[]):
+            covered = privacidad.Cover(before).text("/datos/boda/a.png of QQ-778899")
+        self.assertEqual(covered, "[mount]/a.png of [private]")
+
+    def test_the_rest_of_the_line_stays(self):
+        with machine():
+            cover = privacidad.Cover()
+        self.assertEqual(cover.text("DiskInfo(name='sda', serial=b'ZZ99X', size=4)"),
+                         "DiskInfo(name='sda', serial=b'[id]', size=4)")
+        self.assertEqual(cover.text("serial=ZZ99X is wrong, size 4"),
+                         "serial=[id] is wrong, size 4")
 
     def test_siluxs_own_folder_is_left_out(self):
         code = pathlib.Path(privacidad.__file__).resolve()
