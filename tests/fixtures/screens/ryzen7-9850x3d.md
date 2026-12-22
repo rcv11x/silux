@@ -48,7 +48,7 @@ AMD Ryzen 7 9850X3D
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
 - Frecuencia: 5.17 GHz (613 MHz – 5.65 GHz)
-- Uso: 2 % (carga 0.68)
+- Uso: 1.8 % (carga 0.68)
 - Temperatura: 53.9 °C
 - Consumo: 40 W
 
@@ -414,7 +414,7 @@ Unidad Todas las unidades
 | nvme0n1 | HP SSD EX950 2TB | NVMe | 2.0 TB | — | 36.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | XPG GAMMIX S70 BLADE | NVMe | 2.0 TB | — | 23.9 °C | 0 B/s | 0 B/s |
 | nvme2n1 | XPG GAMMIX S70 BLADE | NVMe | 2.0 TB | 836 GB | 22.9 °C | 0 B/s | 0 B/s |
-| sda | Seagate ZA1920CV10002 | SSD | 1.9 TB | 1.1 TB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | Seagate ZA1920CV10002 | SSD | 1.9 TB | 1.1 TB | (necesita permisos) | 0 B/s | 0 B/s |
 | sdc | TOSHIBA DT01ACA200 | HDD | 2.0 TB | 36.9 kB | 36.0 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas

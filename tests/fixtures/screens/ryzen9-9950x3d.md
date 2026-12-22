@@ -52,7 +52,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
 - Frecuencia: 4.88 GHz (624 MHz – 5.76 GHz)
-- Uso: 3 % (carga 1.69)
+- Uso: 3.4 % (carga 1.69)
 - Temperatura: 63.8 °C
 - Consumo: 85 W
 
@@ -565,7 +565,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | CT2000E100SSD8 | NVMe | 2.0 TB | 1.6 TB | 38.9 °C | 0 B/s | 0 B/s |
-| sda | ST8000VN004-3CP101 | HDD | 8.0 TB | 2.9 TB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | ST8000VN004-3CP101 | HDD | 8.0 TB | 2.9 TB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

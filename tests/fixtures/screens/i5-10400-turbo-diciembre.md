@@ -49,7 +49,7 @@ Intel Core i5-10400
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 4.00 GHz (800 MHz – 4.30 GHz)
-- Uso: 95 % (carga 5.14)
+- Uso: 95.3 % (carga 5.14)
 - Temperatura: 54.0 °C (núcleos 52.8 °C)
 - Consumo: 49 W (75 % de 65 W)
 

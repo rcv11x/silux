@@ -57,7 +57,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
 - Frecuencia: 2.23 GHz (1.40 GHz – 4.00 GHz)
-- Uso: 4 % (carga 0.78)
+- Uso: 3.9 % (carga 0.78)
 - Temperatura: 42.4 °C
 - Consumo: (necesita permisos)
 
@@ -501,7 +501,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN7100 1TB | NVMe | 1.0 TB | — | 25.9 °C | 0 B/s | 0 B/s |
-| sda | KINGSTON SA400S37240G | SSD | 240 GB | — | — | 0 B/s | 0 B/s |
+| sda | KINGSTON SA400S37240G | SSD | 240 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

@@ -56,7 +56,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 * Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 0.59 GHz (480 MHz – 2.48 GHz)
-- Uso: 53 % (carga 2.47)
+- Uso: 52.8 % (carga 2.47)
 - Temperatura: 39.5 °C
 - Consumo: (necesita permisos)
 
@@ -339,7 +339,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | — | 4.1 kB/s | 24.6 kB/s |
+| sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | (necesita permisos) | 4.1 kB/s | 24.6 kB/s |
 | mmcblk0 | — | SSD | 31.3 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas

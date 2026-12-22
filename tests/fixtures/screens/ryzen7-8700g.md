@@ -50,7 +50,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 4.09 GHz (423 MHz – 5.18 GHz)
-- Uso: 3 % (carga 1.52)
+- Uso: 3.0 % (carga 1.52)
 - Temperatura: 71.5 °C
 - Consumo: (necesita permisos)
 
@@ -497,7 +497,7 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme1n1 | CT1000T500SSD8 | NVMe | 1.0 TB | 700 GB | 40.9 °C | 0 B/s | 0 B/s |
 | nvme0n1 | KINGSTON SNV2S500G | NVMe | 500 GB | 330 GB | 39.9 °C | 0 B/s | 0 B/s |
-| sda | CT240BX500SSD1 | SSD | 240 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | CT240BX500SSD1 | SSD | 240 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
 | sdb | DT 101 II | Memoria flash | 8.0 GB | — | — | 0 B/s | 0 B/s |
 | sdc | ProductCode | Memoria flash | 115 GB | — | — | 0 B/s | 0 B/s |
 

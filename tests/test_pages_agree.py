@@ -10,6 +10,7 @@ temperature in Storage against its own in Sensors.
 import re
 import unittest
 
+from silux import render
 from silux.i18n import _
 from silux.model import DeviceKind, SensorKind
 from tests import pantalla, qt
@@ -82,7 +83,30 @@ class TestPagesAgree(unittest.TestCase):
                     with self.subTest(gpu=gpu.name, what="edge"):
                         self.assert_same(said(section.tile_temp.figure_text()), in_sensors(edge))
 
-            table = pages["nav.storage"].disks
+            # The processor's and each card's usage as Home writes it: «9 %»
+            # on CPU was «9.0 %» there.
+            if snapshot.cpu.usage_percent is not None and snapshot.cpu.types:
+                usage = pages["nav.cpu"].live.tile_usage.figure_text()
+                self.assertEqual(usage, render.percent(snapshot.cpu.usage_percent))
+                self.assertIn(usage, window.home_page.cpu.nombre.text())
+            for gpu, section in zip(snapshot.gpus, sections):
+                if gpu.busy_percent is not None:
+                    with self.subTest(gpu=gpu.name, what="usage"):
+                        self.assertEqual(section.tile_usage.figure_text(),
+                                         render.gpu_usage(gpu, gpu.busy_percent))
+
+            # A temperature missing in the table is missing alike in its card:
+            # a dash beside a padlock said two things.
+            storage = pages["nav.storage"]
+            for row, disk in enumerate(storage._discos):
+                grid = storage._cards[disk.name].grid
+                if not grid.value_label(_("gpu.sensor.temp")).isHidden() \
+                        or grid.is_locked(_("gpu.sensor.temp")):
+                    with self.subTest(disk=disk.name, what="padlock"):
+                        self.assertEqual(storage.disks.is_cell_locked(row, 5),
+                                         grid.is_locked(_("gpu.sensor.temp")))
+
+            table = storage.disks
             disks = {d.name: d for d in snapshot.disks}
             for cells in table._cells:
                 unit = cells[0].full_text() if hasattr(cells[0], "full_text") else cells[0].text()

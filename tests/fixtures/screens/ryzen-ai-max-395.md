@@ -51,7 +51,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
 - Frecuencia: 4.02 GHz (625 MHz – 5.19 GHz)
-- Uso: 2 % (carga 0.63)
+- Uso: 1.6 % (carga 0.63)
 - Temperatura: 48.9 °C
 - Consumo: 15 W
 

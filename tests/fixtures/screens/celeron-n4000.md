@@ -364,7 +364,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | SAMSUNG MZ7LN256 | SSD | 256 GB | 35.4 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | SAMSUNG MZ7LN256 | SSD | 256 GB | 35.4 GB | (necesita permisos) | 0 B/s | 0 B/s |
 | sdb | DataTraveler 3.0 | Memoria flash | 124 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas

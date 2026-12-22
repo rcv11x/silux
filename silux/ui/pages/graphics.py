@@ -778,11 +778,11 @@ class GpuSection(QWidget):
         # toda allí, con su barra.
         for tile in (self.tile_usage, self.tile_clock, self.tile_temp, self.tile_power):
             fila.add(tile)
-        # Lo más ancho que puede escribir cada una: tres cifras para el uso y
-        # los vatios, los grados con su decimal (también en Fahrenheit) y
-        # cuatro cifras para los megahercios.
-        for tile in (self.tile_usage, self.tile_power):
-            tile.reserve([render.figure(999)])
+        # The widest each one can write: the usage up to «100.0» (an Intel's
+        # has its decimal), three figures for the watts, the degrees with
+        # theirs (in Fahrenheit too) and four figures for the megahertz.
+        self.tile_usage.reserve([render.percent_figure(100.0)])
+        self.tile_power.reserve([render.figure(999)])
         self.tile_temp.reserve([render.temperature_figure(999.9)])
         self.tile_clock.reserve([render.figure(9999)])
         self.tile_usage.chart.set_range(0, 100)
@@ -1521,7 +1521,7 @@ class GpuSection(QWidget):
         if gpu.busy_percent is None and getattr(self, "first_reading", False):
             self.tile_usage.update_value(render.calculating(), word=True)
         else:
-            self.tile_usage.update_value(render.figure(gpu.busy_percent))
+            self.tile_usage.update_value(render.gpu_usage_figure(gpu, gpu.busy_percent))
         # El detalle del uso deja de repetir la memoria: ahora tiene su cuadro.
         self.tile_usage.set_detail(
             _("gpu.tile.video").format(

@@ -49,7 +49,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.84 GHz (411 MHz – 4.55 GHz)
-- Uso: 6 % (carga 2.06)
+- Uso: 5.7 % (carga 2.06)
 - Temperatura: 76.1 °C
 - Consumo: (necesita permisos)
 
@@ -415,8 +415,8 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | ADATA LEGEND 710 | NVMe | 512 GB | 434 GB | 40.9 °C | 0 B/s | 0 B/s |
-| sda | SSD 512GB | SSD | 512 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdb | EMTEC X150 240GB | — | 240 GB | — | — | 0 B/s | 0 B/s |
+| sda | SSD 512GB | SSD | 512 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
+| sdb | EMTEC X150 240GB | — | 240 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

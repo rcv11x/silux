@@ -46,7 +46,7 @@ AMD Ryzen 7 5800X3D
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.94 GHz (576 MHz – 4.55 GHz)
-- Uso: 9 % (carga 2.40)
+- Uso: 8.9 % (carga 2.40)
 - Temperatura: 47.8 °C
 - Consumo: —
 
@@ -388,9 +388,9 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN850X HS 1000GB | NVMe | 1.0 TB | 449 GB | 44.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 2TB | NVMe | 2.0 TB | 939 GB | 38.9 °C | 0 B/s | 0 B/s |
-| sdc | CT500MX500SSD1 | SSD | 500 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sda | ST2000DM008-2FR1 | HDD | 2.0 TB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdb | ST4000DM004-2CV1 | HDD | 4.0 TB | 272 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdc | CT500MX500SSD1 | SSD | 500 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
+| sda | ST2000DM008-2FR1 | HDD | 2.0 TB | — | (necesita permisos) | 0 B/s | 0 B/s |
+| sdb | ST4000DM004-2CV1 | HDD | 4.0 TB | 272 GB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

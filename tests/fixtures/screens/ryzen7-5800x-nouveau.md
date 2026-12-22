@@ -54,7 +54,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 * Máxima (kernel): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
 - Frecuencia: 1.94 GHz
-- Uso: 1 % (carga 0.14)
+- Uso: 1.3 % (carga 0.14)
 - Temperatura: 40.2 °C
 - Consumo: (necesita permisos)
 
@@ -385,7 +385,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdb | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
+| sdb | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | (necesita permisos) | 0 B/s | 0 B/s |
 | sda | Cruzer U | Memoria flash | 8.0 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas

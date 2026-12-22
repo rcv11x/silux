@@ -52,7 +52,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 1.91 GHz (800 MHz – 5.20 GHz)
-- Uso: 4 % (carga 0.65)
+- Uso: 4.4 % (carga 0.65)
 - Temperatura: 38.0 °C (núcleos 36.0 °C)
 - Consumo: (necesita permisos)
 
@@ -584,8 +584,8 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Vi3000 Internal PCIe NVMe M.2 SSD 1TB | NVMe | 1.0 TB | 685 GB | 39.9 °C | 0 B/s | 0 B/s |
-| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 289 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sda | WDC WD30EZRZ-22Z5HB0 | HDD | 3.0 TB | 1.3 TB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 289 GB | (necesita permisos) | 0 B/s | 0 B/s |
+| sda | WDC WD30EZRZ-22Z5HB0 | HDD | 3.0 TB | 1.3 TB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
