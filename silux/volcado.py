@@ -1160,6 +1160,8 @@ class _Anonymizer:
         # Each distinct UUID its own substitute, numbered as they're found
         # (`_uuid`).
         self.uuids: dict[str, str] = {}
+        # Each device mounted by a name somebody gave it (`_disk_link`).
+        self.disk_links: dict[str, int] = {}
         # The name someone gave an interface is theirs: besides replacing it
         # where it's known to appear, it's looked for in every byte at the end.
         for old in self.interfaces:
@@ -1451,6 +1453,7 @@ class _Anonymizer:
             fields = line.split(" ")
             if not fields[0].startswith("/dev/"):
                 continue
+            fields[0] = self._disk_link(fields[0])
             if len(fields) > 1:
                 mount_point = sysroot.unescape_mount(fields[1])
                 new = self._mount(mount_point)
@@ -1458,6 +1461,16 @@ class _Anonymizer:
                     fields[1] = new
             out.append(" ".join(fields))
         return "\n".join(out) + "\n"
+
+    def _disk_link(self, source: str) -> str:
+        """A device mounted by its label, its partition's name or its serial
+        number (`/dev/disk/by-label/…`, `by-partlabel`, `by-id`): the link's
+        name is somebody's, and gets a number. A UUID goes with all others."""
+        found = re.fullmatch(r"(/dev/disk/by-(?:label|partlabel|id)/)(.+)", source)
+        if not found:
+            return source
+        number = self.disk_links.setdefault(source, len(self.disk_links) + 1)
+        return f"{found.group(1)}disco{number}"
 
     def rename_interfaces(self) -> None:
         """The interfaces with names of their own, and any name with a MAC in
@@ -1522,6 +1535,9 @@ class _Anonymizer:
         # covered first, a path holding the user's name became another one.
         mounted_points = {space: {self._mount(p): v for p, v in (self.recording.get(space) or {}).items()}
                           for space in ("statvfs", "statfs")}
+        # What each mount's device is, asked by the name the mount has.
+        if isinstance(asked := self.recording.get("realpath"), dict):
+            self.recording["realpath"] = {self._disk_link(k): v for k, v in asked.items()}
         # Before the texts are replaced: a unit's instance read as an email.
         units = (self.recording.get("systemd") or {}).get("fallidos")
         if isinstance(units, list):
