@@ -2395,6 +2395,9 @@ class DiskHealth:
     # A SATA disk's whole attribute table: (number, normalized, raw). The
     # names depend on the maker; the number doesn't.
     attributes: tuple[tuple[int, int, int], ...] = ()
+    # Those that count a fault on almost any disk (5, 197, 198, 199) and
+    # something else on this one's family (`drivedb.NO_FAULT_NAMES`).
+    no_fault_attributes: tuple[int, ...] = ()
     # The write counter came out below what the disk holds: it counts in a
     # unit nobody knows, so neither it nor the read one is shown.
     counters_unit_unknown: bool = False

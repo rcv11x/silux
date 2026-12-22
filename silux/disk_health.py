@@ -88,7 +88,8 @@ def verdict(health: Optional[DiskHealth], locked: bool = False) -> Verdict:
     if any(sectors):
         reasons.append(Reason("sectors", figures=sectors))
     crc = next((raw for number, _normalized, raw in health.attributes
-                if number == SATA_CRC_ATTRIBUTE), 0)
+                if number == SATA_CRC_ATTRIBUTE
+                and number not in health.no_fault_attributes), 0)
     if crc:
         reasons.append(Reason("cable", crc))
     reasons.sort(key=lambda r: not backup_reason(r))

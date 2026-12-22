@@ -96,6 +96,19 @@ RAW_COUNTS_USED = {"Crucial/Micron Client SSDs": (202,)}
 # normalized 20. What it holds isn't known; a raw value printed in hex is a bit
 # field too, not a figure.
 UNCLEAR_LIFE = (230,)
+# The attributes Silux takes for a fault on any disk: sectors replaced,
+# pending and unreadable, and transfers that arrived wrong.
+FAULT_ATTRIBUTES = (5, 197, 198, 199)
+# The names drivedb.h gives them, in r6366, on the families that keep
+# something there that is no fault: what the computer read and wrote, or
+# nothing. An OCZ Vertex 460 in good health had «18 432 sectors it couldn't
+# read», which were the GiB read from it. Its other names for them do count
+# faults («Uncor_Read_Error_Ct», «Read_Failure_Blk_Ct»), and a name not here
+# is taken for one: not to hide a fault for its name.
+NO_FAULT_NAMES = frozenset({
+    "Host_Reads_GiB", "Host_Writes_GiB", "Read_Sectors_Tot_Ct", "Write_Sectors_Tot_Ct",
+    "Not_In_Use",
+})
 # The order a family's life attributes are tried in when it names several:
 # the ones Silux has read the longest first, then the rest by number.
 LIFE_ORDER = (231, 233, 177, 202, 169)
@@ -206,9 +219,12 @@ def table(source: str) -> list[dict]:
                 or family == "DEFAULT"):
             continue
         units, own, named, used = {}, [], set(), set(RAW_COUNTS_USED.get(family, ()))
+        no_fault = set()
         for attribute, raw_format, name, _kind in PRESET.findall(presets):
             number = int(attribute)
             named.add(number)
+            if number in FAULT_ATTRIBUTES and name in NO_FAULT_NAMES:
+                no_fault.add(number)
             if (name in LIFE_NAMES and raw_format.startswith("raw")
                     and number not in UNCLEAR_LIFE):
                 own.append(number)
@@ -223,6 +239,8 @@ def table(source: str) -> list[dict]:
                "units": units, "life": life}
         if used := sorted(a for a in used if a in own):
             row["used"] = used
+        if no_fault:
+            row["no_fault"] = sorted(no_fault)
         rows.append(row)
     return rows
 
@@ -241,6 +259,8 @@ class Family:
     # Those of them whose raw half counts the life used (`USED_NAMES`,
     # `RAW_COUNTS_USED`): the normalized one has to be 100 minus it.
     raw_used: tuple[int, ...] = ()
+    # Of `FAULT_ATTRIBUTES`, those it keeps something else in.
+    no_fault: tuple[int, ...] = ()
 
     def matches(self, model: str, firmware: Optional[str]) -> bool:
         return bool(self.model.fullmatch(model)) and (
@@ -280,7 +300,8 @@ def _compiled(rows: list[dict]) -> tuple[Family, ...]:
             continue
         families.append(Family(row["family"], model, firmware,
                                {int(k): v for k, v in row["units"].items()},
-                               tuple(row.get("life", ())), tuple(row.get("used", ()))))
+                               tuple(row.get("life", ())), tuple(row.get("used", ())),
+                               tuple(row.get("no_fault", ()))))
     return tuple(families)
 
 

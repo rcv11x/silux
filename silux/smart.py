@@ -328,6 +328,13 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
     if hours is not None and hours > PLAUSIBLE_HOURS:
         hours = None
 
+    family = drivedb.database().family(model, firmware)
+    # Where this family keeps no fault, whatever the number usually means.
+    no_fault = tuple(a for a in (family.no_fault if family else ()) if a in table)
+
+    def faults(attr_id: int) -> Optional[int]:
+        return None if attr_id in no_fault else raw(attr_id)
+
     written = in_bytes(*ATA_WRITTEN)
     return DiskHealth(
         power_on_hours=hours,
@@ -347,9 +354,10 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
         # Each by its own name: a reallocated sector already failed and was
         # replaced by a spare; a pending one can't be read now; an
         # uncorrectable one couldn't be read in the disk's offline scan.
-        reallocated_sectors=raw(ATA_REALLOCATED),
-        pending_sectors=raw(ATA_PENDING),
-        uncorrectable_sectors=raw(ATA_UNCORRECTABLE),
+        reallocated_sectors=faults(ATA_REALLOCATED),
+        pending_sectors=faults(ATA_PENDING),
+        uncorrectable_sectors=faults(ATA_UNCORRECTABLE),
+        no_fault_attributes=no_fault,
         attributes=tuple((attr_id, normalized, raw_value)
                          for attr_id, (normalized, raw_value) in sorted(table.items())),
     )

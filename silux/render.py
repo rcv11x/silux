@@ -2986,6 +2986,9 @@ def smart_rows(health, fahrenheit: bool = False,
             rows.append((_(key), thousands(value) if isinstance(value, int) else str(value)))
     for number, normalized, raw in health.attributes:
         key = (SMART_SPINNING.get(number) if spinning else None) or SMART_COMMON.get(number)
+        if number in health.no_fault_attributes:
+            # «Unreadable sectors» over the GiB this family counts there.
+            key = None
         name = _(key) if key else _("smart.attr.other")
         decoded = (smart_temperature(raw, fahrenheit) if number in PACKED_TEMPERATURES
                    else None)

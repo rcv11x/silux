@@ -5,7 +5,7 @@
     python3 tools/gen_smart_units.py --offline  # uses the cached copy
 
 smartmontools' drive database names each attribute per family of disks, and
-the name says what it holds. Two things are kept, for every family, in
+the name says what it holds. This much is kept, for every family, in
 `silux/db/smart_units.json`, with its model and firmware patterns:
 
 - the unit of the write and read counters (241, 242, 246 and 247): most
@@ -16,7 +16,9 @@ the name says what it holds. Two things are kept, for every family, in
   wrote, not its life (`silux.drivedb.LIFE_NAMES`);
 - which of those count the life used in their raw half, so that the
   normalized one has to be 100 minus it (`silux.drivedb.USED_NAMES` and
-  `RAW_COUNTS_USED`).
+  `RAW_COUNTS_USED`);
+- which of those that count a fault on almost any disk hold something else
+  (`silux.drivedb.NO_FAULT_NAMES`).
 
 Every family goes in, also those with neither: a disk of a known family
 without a life attribute is not one whose family is unknown. The file's
@@ -95,7 +97,7 @@ def main() -> int:
             continue
         rows.append(row)
     salida = {
-        "schema": 3,
+        "schema": 4,
         "sources": {"smartmontools": {
             "repo": REPO, "branch": DRIVEDB_BRANCH, "commit": DRIVEDB_COMMIT,
             "date": DRIVEDB_DATE, "file": DRIVEDB_FILE}},
