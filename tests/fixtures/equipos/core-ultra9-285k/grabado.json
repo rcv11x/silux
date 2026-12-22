@@ -2098,7 +2098,7 @@
   }
  },
  "realpath": {
-  "/dev/disk/by-label/fscache": "/dev/nvme0n1p2",
+  "/dev/disk/by-label/disco1": "/dev/nvme0n1p2",
   "/dev/nvme0n1p2": "/dev/nvme0n1p2",
   "/dev/nvme0n1p4": "/dev/nvme0n1p4"
  },

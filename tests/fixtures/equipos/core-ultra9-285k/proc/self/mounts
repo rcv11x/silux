@@ -1,4 +1,4 @@
-/dev/disk/by-label/fscache /media/unidad1 ext4 rw,relatime 0 0
+/dev/disk/by-label/disco1 /media/unidad1 ext4 rw,relatime 0 0
 /dev/loop0 /media/unidad3 squashfs ro,noatime,errors=continue,threads=single 0 0
 /dev/nvme0n1p2 /media/unidad4 ext4 rw,relatime 0 0
 /dev/nvme0n1p4 /media/unidad2 ext4 rw,relatime 0 0
