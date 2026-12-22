@@ -3112,6 +3112,11 @@ class ChipRow(QWidget):
             self._chips = chips
             for widget, (text, _tono) in zip(self._widgets, chips):
                 if widget.text() != text:
+                    if self._swatches:
+                        # A legend's figure one digit shorter keeps its width:
+                        # the ones after it went back and forth with it.
+                        widget.setMinimumWidth(max(widget.minimumWidth(),
+                                                   widget.sizeHint().width()))
                     widget.setText(text)
             self._poner_muestras()
             return
