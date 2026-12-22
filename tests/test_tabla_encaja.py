@@ -375,5 +375,32 @@ class TestLasUnidadesEnCompacto(unittest.TestCase):
                              tabla.viewport().width())
 
 
+class TestNarrowedWhileHidden(unittest.TestCase):
+
+    def test_a_window_narrowed_while_on_another_page(self):
+        """Its board page, opened afterwards, had the table as wide as before:
+        the driver of each device was out of the page, with no way to see it."""
+        from tests import pantalla
+
+        snapshot = shared_snapshot(EQUIPOS / "qemu-kvm")
+        with pantalla.Ventana(snapshot) as window:
+            app = qt.app()
+            for height in (1080, 480):      # the page scrolled before, or didn't
+                with self.subTest(height=height):
+                    window.resize(1920, height)
+                    window.select_section("nav.board")
+                    _asentar(app)
+                    window.select_section("nav.home")
+                    window.resize(900, 680)
+                    _asentar(app)
+                    window.select_section("nav.board")
+                    _asentar(app)
+                    table = window.board_page.pci
+                    last = table._cells[0][-1]
+                    self.assertEqual(table.horizontalScrollBar().maximum(), 0)
+                    self.assertLessEqual(last.mapTo(table, QPoint(last.width(), 0)).x(),
+                                         table.viewport().width())
+
+
 if __name__ == "__main__":
     unittest.main()

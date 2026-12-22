@@ -4039,6 +4039,16 @@ class _CuerpoDeTabla(QWidget):
         super().resizeEvent(event)
         self._colocar()
 
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        # Resized while hidden, Qt tells it on showing, and the scroll area
+        # answers with a second size that Qt tells nobody: the grid stayed as
+        # wide as the first one and its last columns were cut off.
+        grid = self.layout()
+        if grid is not None and grid.geometry() != self.rect():
+            grid.setGeometry(self.rect())
+            self._colocar()
+
     def event(self, event) -> bool:  # noqa: N802
         resultado = super().event(event)
         if event.type() == QEvent.Type.LayoutRequest:
