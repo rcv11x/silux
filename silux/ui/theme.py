@@ -751,6 +751,9 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QProgressBar::chunk {{ background: {p.accent}; border-radius: 3px; }}
     QScrollBar::handle:vertical {{ background: {p.line}; border-radius: 4px; min-height: 28px; }}
     QScrollBar::handle:vertical:hover {{ background: {p.muted}; }}
+    /* Nothing to scroll: its room is kept, and nothing is drawn in it
+       (`ScrollPage`). */
+    QScrollBar::handle:vertical:disabled {{ background: transparent; }}
     QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
     QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 

@@ -3335,8 +3335,6 @@ class FoldingNotice(QFrame):
         # Before Qt applies the style sheet, not to have to repaint by hand.
         self.setProperty("tone", tone)
         m = theme.METRICS
-        # Its width when its page was this wide (`_settled_width`).
-        self._page_width, self._narrowest = -1, 0
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 4,
@@ -3397,32 +3395,13 @@ class FoldingNotice(QFrame):
         Its buttons in a row while the line keeps enough, then one over the
         other; where not even so, all give way."""
         margins = self.layout().contentsMargins()
-        room = self._settled_width() - margins.left() - margins.right() - self._row.spacing()
+        room = self.width() - margins.left() - margins.right() - self._row.spacing()
         least = self.line.fontMetrics().averageCharWidth() * self.LINE_LEAST
         column = max((p.sizeHint().width() for p in self._top._pieces()), default=0)
         most = next((room - buttons for buttons in (self._top.row_width(), column)
                      if room - buttons >= least), 16777215)      # Qt's «no maximum»
         if self.line.maximumWidth() != most:
             self.line.setMaximumWidth(most)
-
-    def _settled_width(self) -> int:
-        """This one's width, without the page's scroll bar if it has come out
-        while the page was as wide as now.
-
-        The line's room sets how many lines it takes, and those, whether the
-        page needs its bar, which takes from that room: where the two
-        disagreed, bar and line took turns until the stack was full."""
-        page = self.parentWidget()
-        while page is not None and not isinstance(page, QScrollArea):
-            page = page.parentWidget()
-        width = self.width()
-        if page is not None and page.width() == self._page_width:
-            grown = width - self._narrowest
-            if 0 < grown <= page.verticalScrollBar().sizeHint().width():
-                return self._narrowest
-        self._page_width = page.width() if page is not None else -1
-        self._narrowest = width
-        return width
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -4417,7 +4396,22 @@ class Fact(Card):
 class ScrollPage(QScrollArea):
     """A page of the window: a scroll area that stays where the user left it.
 
-    Its content stops at `page_width`, next to the sidebar."""
+    Its content stops at `page_width`, next to the sidebar.
+
+    The scroll bar's room is always kept, drawn or not. A bar that comes and
+    goes changes the page's width, that where its texts break, and those
+    whether the bar is needed: at some heights the two took turns until the
+    stack was full."""
+
+    def __init__(self, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self.verticalScrollBar().rangeChanged.connect(self._show_what_scrolls)
+        self._show_what_scrolls(0, 0)
+
+    def _show_what_scrolls(self, least: int, most: int) -> None:
+        # Disabled, the theme draws nothing of it.
+        self.verticalScrollBar().setEnabled(most > least)
 
     def setWidget(self, widget: QWidget) -> None:  # noqa: N802
         super().setWidget(widget)
