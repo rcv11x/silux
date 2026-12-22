@@ -980,9 +980,9 @@ OLD_NVML_REASONS = {
 # for each of its texts.
 FREE_TEXTS = {("systemd", "fallidos"): "unit", ("kernel", "errores"): "line"}
 # The most of one that is read from somebody else's annex: the kernel's own are
-# under 1000 characters (Linux 6.16, PRINTKRB_RECORD_MAX), its command line
-# under 4096, and with one made up on purpose the rules take a time that grows
-# with its square.
+# of 1024 characters at most (Linux 6.16, PRINTKRB_RECORD_MAX) and its command
+# line of 2048 or 4096, and with one made up on purpose the rules take a time
+# that grows with its square.
 LONGEST_TEXT = 4096
 # And the field of the snapshot's system each one ends in.
 FREE_TEXT_FIELDS = {("systemd", "fallidos"): "failed_units",
