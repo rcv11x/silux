@@ -581,8 +581,8 @@ class HomePage(ScrollPage):
             checked.append(_("home.status.units.ok"))
         # Of the kernel's errors, only these: most of the others are noise (a
         # firmware table it doesn't like, a feature the board lacks).
-        if any(text.startswith(HARDWARE_ERROR)
-               for text, _times in snapshot.system.kernel_errors or ()):
+        # The mark may come after who writes it: «mce: [Hardware Error]: …».
+        if any(HARDWARE_ERROR in text for text, _times in snapshot.system.kernel_errors or ()):
             issues.append((_("home.status.hardware"), "nav.system"))
         # Not a throttled card: amdgpu says so of cards nearly idle and cool
         # (its hot spot's flag at 40 °C), and NVIDIA of one at its usual power

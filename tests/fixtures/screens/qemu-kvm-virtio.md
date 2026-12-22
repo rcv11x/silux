@@ -16,7 +16,7 @@ Máquina virtual · KVM
 ### Gráfica
 
 —
-El driver virtio_gpu no publica qué está haciendo.
+No se ha podido leer qué está haciendo (driver virtio_gpu).
 
 ### Memoria
 

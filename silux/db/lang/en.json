@@ -1500,7 +1500,7 @@
   "home.gpu.locked.power": "Power, with permissions.",
   "home.gpu.locked.usage": "Usage, with permissions.",
   "home.gpu.ofmax": "of {max}",
-  "home.gpu.unread": "The {driver} driver doesn't publish what it's doing.",
+  "home.gpu.unread": "What it's doing couldn't be read ({driver} driver).",
   "home.loading": "Reading the machine…",
   "home.mem.noswap": "No swap",
   "home.mem.of": "{usada} of {total}",

@@ -561,6 +561,15 @@ class TestTheStatusLine(unittest.TestCase):
         home = _home(self, shared_snapshot(EQUIPOS / "ryzen7-5700x-7900gre"))
         self.assertEqual(_plain(home.status), "⚠ errores de hardware en el registro del kernel")
         self.assertEqual(_links(home), ["nav.system"])
+        # However the kernel begins the line: who writes it first (mce), or
+        # the firmware's own errors with their number (APEI).
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        for line in ("mce: [Hardware Error]: CPU 1: Machine Check: 0 Bank 5: bea0000000000108",
+                     "{1}[Hardware Error]: Hardware error from APEI Generic Hardware Error"):
+            with self.subTest(line=line):
+                home.apply(dataclasses.replace(base, system=dataclasses.replace(
+                    base.system, kernel_errors=((line, 1),))))
+                self.assertEqual(_links(home), ["nav.system"])
 
     def test_the_kernels_other_errors_are_no_fault(self):
         # Nor a journal that couldn't be read.

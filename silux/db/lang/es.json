@@ -1500,7 +1500,7 @@
   "home.gpu.locked.power": "El consumo, con permisos.",
   "home.gpu.locked.usage": "El uso, con permisos.",
   "home.gpu.ofmax": "de {max}",
-  "home.gpu.unread": "El driver {driver} no publica qué está haciendo.",
+  "home.gpu.unread": "No se ha podido leer qué está haciendo (driver {driver}).",
   "home.loading": "Leyendo el equipo…",
   "home.mem.noswap": "Sin intercambio",
   "home.mem.of": "{usada} de {total}",
