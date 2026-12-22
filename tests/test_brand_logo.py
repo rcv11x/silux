@@ -254,6 +254,69 @@ class TestTheLogoBesideTheName(unittest.TestCase):
                     self.assertTrue(header.brand.isVisible())
                     self.assertGreaterEqual(box.height(), header.brand.height())
 
+    def test_there_at_every_usual_window(self):
+        """The permissions' line, asked whole, took the logo away from 900 px
+        (the window's first size) to 1280. The i5-10400's headers have one
+        each, atom-n470's card and the i9-12900k's machine the longest names:
+        two lines beside the logo, and never gone at one width and back at a
+        narrower one."""
+        self.addCleanup(qt.reset_theme)
+        theme.apply(qt.app(), "light", "normal", "normal")
+        for dump in ("i5-10400", "atom-n470", "i9-12900k"):
+            with pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+                for width, height in ((900, 680), (1000, 700), (1100, 700), (1280, 720),
+                                      (1280, 800), (1366, 768)):
+                    window.resize(width, height)
+                    for section, page, header in self._headers(window):
+                        for _pass in range(4):
+                            qt.app().processEvents()
+                        with self.subTest(dump=dump, section=section, width=width):
+                            logo, title = header.brand, header.title
+                            self.assertTrue(logo.isVisible())
+                            self.assertLessEqual(_x(logo, window) + logo.width(),
+                                                 _x(title, window))
+                            self.assertLessEqual(title.heightForWidth(title.width()),
+                                                 2 * title.heightForWidth(1 << 20))
+                            self._assert_nothing_cut(logo.parentWidget())
+
+    def _assert_nothing_cut(self, header):
+        from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
+
+        for widget in header.findChildren(QWidget):
+            if not widget.isVisible() or widget is header.logo:
+                continue
+            corner = widget.mapTo(header, QPoint(widget.width(), widget.height()))
+            self.assertLessEqual(corner.x(), header.width(), widget)
+            self.assertLessEqual(corner.y(), header.height(), widget)
+            if isinstance(widget, QLabel) and widget.wordWrap():
+                self.assertGreaterEqual(widget.height(), widget.heightForWidth(widget.width()))
+            if isinstance(widget, QAbstractButton) and widget.text():
+                self.assertGreaterEqual(widget.width(), widget.minimumSizeHint().width())
+
+    def test_gone_before_the_name_takes_three_lines(self):
+        # A name of three lines beside it and two without it.
+        from PySide6.QtWidgets import QLabel
+
+        qt.app()
+        logo = brand.BrandLogo("nav.board", theme.LIGHT)
+        header = brand.LogoHeader(logo)
+        self.addCleanup(header.deleteLater)
+        name = QLabel("Desktop " * 6)
+        name.setWordWrap(True)
+        header.column.addWidget(name)
+        line, room = name.heightForWidth(1 << 20), header._room
+
+        def lines(width):
+            return round(name.heightForWidth(width) / line)
+
+        seen = set()
+        for width in range(name.minimumSizeHint().width() + room, 900, 5):
+            shown = header._has_room(width)
+            beside, alone = lines(width - room), lines(width)
+            self.assertEqual(shown, beside <= 2 or beside == alone, (width, beside, alone))
+            seen.add((shown, min(beside, 3)))
+        self.assertLessEqual({(True, 1), (True, 2), (False, 3)}, seen)
+
     def test_it_never_covers_the_name_at_the_smallest_window(self):
         snapshot = shared_snapshot(EQUIPOS / "atom-n470")
         with pantalla.Ventana(snapshot) as window:

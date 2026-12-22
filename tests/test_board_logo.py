@@ -218,20 +218,31 @@ class TestOnThePage(unittest.TestCase):
         snapshot = dataclasses.replace(shared_snapshot(EQUIPOS / "n100"), board=Board())
         self.assertIsNone(self._shown(snapshot))
 
-    def test_the_logo_never_over_the_name_in_the_narrowest_window(self):
-        # The dumps' longest machine name.
-        with pantalla.Ventana(shared_snapshot(EQUIPOS / "i9-12900k")) as window:
-            window.resize(theme.METRICS.min_window_w, theme.METRICS.min_window_h)
-            window.select_section("Placa base")
-            qt.app().processEvents()
-            page = window.stack.currentWidget()
-            logo, title = page.brand, page.title
-            left = title.mapTo(window, QPoint(0, 0)).x()
-            if logo.isVisible():
-                self.assertLessEqual(logo.mapTo(window, QPoint(0, 0)).x() + logo.width(), left)
-            self.assertGreaterEqual(title.height(), title.heightForWidth(title.width()))
-            self.assertLessEqual(left + title.width(),
-                                 page.mapTo(window, QPoint(0, 0)).x() + page.width())
+    def test_the_logo_never_over_the_name_down_to_the_narrowest_window(self):
+        # The dumps' longest machine name, and a short one. Also at the
+        # narrowest width that still has the logo, not only at the narrowest.
+        for dump in ("i9-12900k", "i5-10400"):
+            with pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+                window.select_section("Placa base")
+                page = window.stack.currentWidget()
+                logo, title = page.brand, page.title
+                shown = []
+                for width in range(900, theme.METRICS.min_window_w - 1, -20):
+                    window.resize(width, theme.METRICS.min_window_h)
+                    for _pass in range(4):
+                        qt.app().processEvents()
+                    with self.subTest(dump=dump, width=width):
+                        left = title.mapTo(window, QPoint(0, 0)).x()
+                        if logo.isVisible():
+                            shown.append(width)
+                            self.assertLessEqual(
+                                logo.mapTo(window, QPoint(0, 0)).x() + logo.width(), left)
+                        self.assertGreaterEqual(title.height(),
+                                                title.heightForWidth(title.width()))
+                        self.assertLessEqual(left + title.width(),
+                                             page.mapTo(window, QPoint(0, 0)).x() + page.width())
+                self.assertIn(900, shown)
+                self.assertLess(min(shown), 900)
 
 
 class TestEachFile(unittest.TestCase):

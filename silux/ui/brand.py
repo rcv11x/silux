@@ -615,24 +615,32 @@ class LogoHeader(QWidget):
         margins = self.column.contentsMargins()
         return self.column.minimumSize().width() - margins.left() - margins.right()
 
-    def _comfortable(self) -> int:
-        """The column's width with nothing but its wrapping text wrapped: a
-        line with a button (what permissions would bring) whole."""
-        widest = self._narrowest()
+    def _has_room(self, width: int) -> bool:
+        """Whether the logo fits in a header this wide: nothing pushed out
+        beside it, and neither the name nor the line under it broken into
+        three lines or more that would be fewer without it.
+
+        Two lines are as tall as the logo. Asked for one, the logo came and
+        went as the window grew: shown while the name took two either way,
+        gone where it just fitted without it, and back. The permissions' line
+        may break too: asked whole, it took the logo away at the usual
+        windows, 900 to 1280 px wide."""
+        beside = width - self._room
+        if beside < self._narrowest():
+            return False
         for index in range(self.column.count()):
-            item = self.column.itemAt(index)
-            widget = item.widget()
-            if widget is not None and (widget.isHidden()
-                                       or isinstance(widget, QLabel) and widget.wordWrap()):
+            text = self.column.itemAt(index).widget()
+            if not isinstance(text, QLabel) or not text.wordWrap() or text.isHidden():
                 continue
-            widest = max(widest, item.sizeHint().width())
-        return widest
+            # A width nothing breaks at gives one line's height, as the label
+            # counts it.
+            height, line = text.heightForWidth(beside), text.heightForWidth(1 << 20)
+            if height > 2 * line and height > text.heightForWidth(width):
+                return False
+        return True
 
     def _fit_logo(self, width: int) -> None:
-        # The logo stays only while the whole column still fits beside it
-        # unwrapped: with large letters or a small window it goes before any
-        # line or button is squeezed or wrapped.
-        shown = not self.logo.absent and width >= self._comfortable() + self._room
+        shown = not self.logo.absent and self._has_room(width)
         if self.logo.isVisibleTo(self) != shown:
             self._show_logo(shown)
 
