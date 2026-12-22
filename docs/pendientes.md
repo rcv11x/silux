@@ -1111,9 +1111,13 @@ lo necesita.
   icono: el ITE 048d:8297 de las placas Gigabyte (volcado `5800x3d`) y el
   «Intel ARC RGB Controller» (`ryzen7-5800x-arc-a770`). Sus interfaces son
   las mismas que las de un teclado de verdad (una sola, 03/01, o esa y otras
-  dos HID), así que con lo que se lee hoy no se distinguen. El descriptor de
-  informes HID (`report_descriptor`, bajo cada interfaz) dice si el aparato
-  tiene teclas; habría que leerlo y guardarlo en los volcados.
+  dos HID), así que con lo que se lee hoy no se distinguen. Lo mismo con
+  «ratón»: lo dicen de sí el mando giratorio Griffin PowerMate
+  (`ryzen-ai-max-395`) y la tableta Wacom Intuos5 (`i5-8600k`), por su
+  interfaz de arranque de ratón. El descriptor de
+  informes HID (`report_descriptor`, bajo cada interfaz) dice qué es cada
+  aparato (teclado, ratón, rueda, lápiz); habría que leerlo y guardarlo en
+  los volcados.
 * `providers/devices.py` · baja · un adaptador Wi-Fi USB de Realtek
   (`rtw88_8821au`) sale como «propio del fabricante»: su clase es 0xff, pero
   su interfaz publica una carpeta `net/`. Un aparato se conoce por lo que
