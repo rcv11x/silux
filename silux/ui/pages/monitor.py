@@ -20,7 +20,6 @@ from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QLabel,
     QLineEdit,
     QSizePolicy,
     QVBoxLayout,
@@ -34,6 +33,7 @@ from ...providers.hwmon import ACPI_ZONES_CHIP, THINKPAD_EC_CHIP
 from ...settings import Preferences
 from ...tracking import Tracker
 from .. import theme
+from ..labels import Label
 from ..sensortree import SensorTree
 from ..theme import Palette, ui_font
 from ..widgets import (
@@ -121,7 +121,7 @@ class MonitorPage(ScrollPage):
         # grey line: it asks for nothing.
         self.absent_fold = Plegable(_("sensors.unread"))
         self.absent_fold.setObjectName("UnreadLine")
-        self.absent = QLabel("")
+        self.absent = Label("")
         self.absent.setObjectName("Muted")
         self.absent.setWordWrap(True)
         self.absent_fold.body.addWidget(self.absent)

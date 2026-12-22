@@ -29,6 +29,7 @@ from ...i18n import _
 from ...model import DISK_KINDS, Disk, Snapshot
 from ...settings import Preferences
 from .. import icons, theme
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -116,7 +117,7 @@ class _DiskCard(Card):
         super().__init__(render.disk_label(disco))
         self.name = disco.name
         # Its health at a glance, first: a level and why.
-        self.level = QLabel("")
+        self.level = Label("")
         self.level.setFont(ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold))
         self.why = _muted_label()
         self.body.addWidget(self.level)
@@ -167,7 +168,7 @@ class _DiskCard(Card):
 
 
 def _muted_label() -> QLabel:
-    label = QLabel("")
+    label = Label("")
     label.setObjectName("Muted")
     label.setWordWrap(True)
     label.setFont(ui_font(theme.METRICS.small_pt))
@@ -281,10 +282,10 @@ class StoragePage(ScrollPage):
 
     def _build_header(self) -> QWidget:
         card = Card()
-        self.title = QLabel(_("storage.loading"))
+        self.title = Label(_("storage.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
         self.total_bar = StackedBar(self._p)
@@ -329,7 +330,7 @@ class StoragePage(ScrollPage):
         self.choice_box = box = ElidingComboBox(widest=40)
         box.setToolTip(_("storage.disks.tip"))
         box.activated.connect(self._on_choice_box)
-        caption = QLabel(_("storage.disks.label"))
+        caption = Label(_("storage.disks.label"))
         caption.setObjectName("Muted")
         caption.setFont(ui_font(theme.METRICS.base_pt))
         choice = QHBoxLayout()
@@ -342,7 +343,7 @@ class StoragePage(ScrollPage):
         choice.addStretch(1)
         self.choice_row = choice
         # Said once when the drive chosen goes.
-        self.chosen_gone = QLabel("")
+        self.chosen_gone = Label("")
         self.chosen_gone.setObjectName("Muted")
         self.chosen_gone.setWordWrap(True)
         self.chosen_gone.hide()

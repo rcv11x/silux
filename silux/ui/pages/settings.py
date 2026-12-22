@@ -50,6 +50,7 @@ from ... import settings as settings_module
 from ...i18n import _
 from ...settings import Preferences, config_path
 from .. import theme
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -172,11 +173,11 @@ class Interruptor(QAbstractButton):
         pintor.end()
 
 
-class Insignia(QLabel):
+class Insignia(Label):
     """Un estado en una pastilla de color: «En el menú», «Sin conceder»."""
 
     def __init__(self, palette: Palette, parent: Optional[QWidget] = None):
-        super().__init__(parent)
+        super().__init__(parent=parent)
         self._p = palette
         self.tono = ""
         self.setFont(ui_font(theme.METRICS.small_pt))
@@ -212,12 +213,12 @@ class _Renglon(FoldingRow):
 
         textos = QVBoxLayout()
         textos.setSpacing(2)
-        self.nombre = QLabel(nombre)
+        self.nombre = Label(nombre)
         self.nombre.setObjectName("FieldValue")
         self.nombre.setWordWrap(True)
         self.nombre.setFont(ui_font(m.base_pt))
         textos.addWidget(self.nombre)
-        self.explicacion = QLabel(explicacion)
+        self.explicacion = Label(explicacion)
         self.explicacion.setObjectName("Muted")
         self.explicacion.setWordWrap(True)
         # Más pequeña que el nombre: acompaña al ajuste, no compite con él.
@@ -246,7 +247,7 @@ class NumberBox(LeavesTheWheel, QDoubleSpinBox):
             field.setTextMargins(wanted, 0, 0, 0)
 
 
-class SavedMark(QLabel):
+class SavedMark(Label):
     """«✓ Guardado» beside the setting just changed, in green, gone in 2 s:
     where the eyes are, not in the status bar. «✕ No se guardó», in red,
     stays until the next change. Laid over the setting's row, so that
@@ -256,7 +257,7 @@ class SavedMark(QLabel):
     GAP = 10
 
     def __init__(self, parent: Optional[QWidget] = None):
-        super().__init__(parent)
+        super().__init__(parent=parent)
         self.setObjectName("SavedMark")
         self.setFont(ui_font(theme.METRICS.small_pt))
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -328,7 +329,7 @@ class SavedMark(QLabel):
         """Whether the words of `label`, as wrapped, come into `room`."""
         flags = int(Qt.TextFlag.TextWordWrap) if label.wordWrap() else 0
         drawn = QFontMetrics(label.font()).boundingRect(
-            QRect(0, 0, max(1, label.width()), 10_000), flags, label.text())
+            QRect(0, 0, max(1, label.width()), 10_000), flags, render.keep_units(label.text()))
         drawn.moveTopLeft(label.geometry().topLeft())
         return drawn.intersects(room)
 
@@ -577,7 +578,7 @@ class SettingsPage(ScrollPage):
         self.history_minutes = self._history_combo(HISTORY_MINUTES,
                                                    self._prefs.history_minutes_days)
         self.history_hours = self._history_combo(HISTORY_HOURS, self._prefs.history_hours_days)
-        self.history_size = QLabel(_("settings.history.size.none"))
+        self.history_size = Label(_("settings.history.size.none"))
         self.history_size.setWordWrap(True)
         self.history_size.setObjectName("FieldValue")
         self.history_size.setFont(ui_font(theme.METRICS.small_pt))
@@ -752,11 +753,11 @@ class SettingsPage(ScrollPage):
         fila.addWidget(self.desktop_fix)
         self._arreglo = arreglo
         # Where this copy is, small: the whole path in the tooltip.
-        self.desktop_path = QLabel("")
+        self.desktop_path = Label("")
         self.desktop_path.setObjectName("Muted")
         self.desktop_path.setWordWrap(True)
         self.desktop_path.setFont(ui_font(m.small_pt))
-        self.desktop_fragile = QLabel(_("settings.shortcut.fragile"))
+        self.desktop_fragile = Label(_("settings.shortcut.fragile"))
         self.desktop_fragile.setObjectName("WarnText")
         self.desktop_fragile.setWordWrap(True)
         self.desktop_fragile.setFont(ui_font(m.small_pt))
@@ -829,7 +830,7 @@ class SettingsPage(ScrollPage):
         self.check_updates = self._interruptor(self._prefs.check_updates)
         self.update_now = Button(_("settings.updates.now"))
         self.update_now.clicked.connect(self.update_check_requested.emit)
-        self.update_status = QLabel("")
+        self.update_status = Label("")
         self.update_status.setObjectName("Muted")
         self.update_status.setWordWrap(True)
         self.update_status.hide()
@@ -870,7 +871,7 @@ class SettingsPage(ScrollPage):
     def _build_reset(self) -> Card:
         """Where the settings are saved, and the button that undoes them."""
         card = Card(_("settings.reset.do"))
-        path = QLabel(_("settings.savedat").format(ruta=render.home_path(config_path())))
+        path = Label(_("settings.savedat").format(ruta=render.home_path(config_path())))
         path.setObjectName("Muted")
         path.setWordWrap(True)
         path.setFont(ui_font(theme.METRICS.small_pt))

@@ -59,6 +59,7 @@ from ... import cpu_ranking, cputest, inhibit, render
 from ...i18n import _
 from ...settings import Preferences
 from .. import theme
+from ..labels import Label
 from ..renderview import PAINT_MS, RenderView, on_screen
 from ..tarjeta import draw_cpu_test
 from ..theme import Palette, ui_font, value_font
@@ -842,10 +843,10 @@ class CoresPanel(Card):
 
         # The cores' mean clock beside the package's temperature and power:
         # what a test holds is read there at a glance.
-        self.package_clock = QLabel(render.DASH)
+        self.package_clock = Label(render.DASH)
         self.package_clock.setToolTip(_("cputest.panel.clock.tip"))
-        self.package_temp = QLabel(render.DASH)
-        self.package_power = QLabel(render.DASH)
+        self.package_temp = Label(render.DASH)
+        self.package_power = Label(render.DASH)
         # Each as wide as its widest figure from the start: grown a digit
         # under the test, the frame painted before the layout caught up
         # showed «111 \».
@@ -871,7 +872,7 @@ class CoresPanel(Card):
         part = QVBoxLayout(self.rate_part)
         part.setContentsMargins(0, 0, 0, 0)
         part.setSpacing(self.body.spacing())
-        self.rate = QLabel(render.DASH)
+        self.rate = Label(render.DASH)
         self.rate.setFont(value_font(m.tile_value_pt, bold=True))
         self.rate.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         rate = QHBoxLayout()
@@ -886,7 +887,7 @@ class CoresPanel(Card):
 
     @staticmethod
     def _caption(key: str) -> QLabel:
-        label = QLabel(_(key))
+        label = Label(_(key))
         label.setObjectName("Muted")
         label.setFont(ui_font(theme.METRICS.base_pt))
         return label
@@ -974,22 +975,22 @@ class ResultPanel(Card):
         self._prefs = prefs
         m = theme.METRICS
         # Green when every tile gave its fingerprint, red when one didn't.
-        self.checked = QLabel("")
+        self.checked = Label("")
         self.checked.setObjectName("FieldValue")
         self.checked.setWordWrap(True)
         self.checked.setFont(ui_font(m.base_pt + 1, QFont.Weight.DemiBold))
-        self.figure = QLabel("")
+        self.figure = Label("")
         self.figure.setWordWrap(True)
         self.figure.setFont(value_font(m.hero_pt, bold=True))
-        self.secondary = QLabel("")
+        self.secondary = Label("")
         self.secondary.setObjectName("Muted")
-        self.versus = QLabel("")
-        self.what = QLabel("")
+        self.versus = Label("")
+        self.what = Label("")
         self.what.setObjectName("Muted")
-        self.held = QLabel("")
-        self.second = QLabel("")
+        self.held = Label("")
+        self.second = Label("")
         self.second.setFont(value_font(m.tile_value_pt, bold=True))
-        self.scaling = QLabel("")
+        self.scaling = Label("")
         self.scaling.setObjectName("Muted")
         for label in (self.secondary, self.versus, self.what, self.held, self.scaling):
             label.setWordWrap(True)
@@ -1001,7 +1002,7 @@ class ResultPanel(Card):
         self.save_button = Button(_("cputest.button.save"))
         self.save_button.setObjectName("GhostButton")
         self.save_button.clicked.connect(self.save_requested)
-        self.saved = QLabel("")
+        self.saved = Label("")
         self.saved.setObjectName("Muted")
         self.saved.setWordWrap(True)
         row = QHBoxLayout()
@@ -1063,7 +1064,7 @@ class LastResultCard(Card):
         self._prefs = prefs or Preferences()
         self._latest: Optional[cputest.Result] = None
         m = theme.METRICS
-        self.when = QLabel("")
+        self.when = Label("")
         self.when.setObjectName("Muted")
         self.when.setFont(ui_font(m.base_pt))
         self.body.addWidget(self.when)
@@ -1079,7 +1080,7 @@ class LastResultCard(Card):
         for key, curve in (("cputest.last.rays", self.rays), ("cputest.last.clock", self.clock)):
             column = QVBoxLayout()
             column.setSpacing(2)
-            caption = QLabel(_(key))
+            caption = Label(_(key))
             caption.setObjectName("Muted")
             caption.setFont(ui_font(m.base_pt))
             self.curve_captions.append(caption)
@@ -1324,7 +1325,7 @@ class NameAndButtons(QWidget):
 
     def __init__(self, buttons: Sequence[QWidget], spacing: int, parent=None):
         super().__init__(parent)
-        self.name = QLabel("")
+        self.name = Label("")
         self.name.setWordWrap(True)
         self._buttons = QWidget()
         pair = QHBoxLayout(self._buttons)
@@ -1697,7 +1698,7 @@ class CpuTestSection(QWidget):
         self.history = Table([_("cputest.history.col.when"), _("cputest.option.test"),
                               _("cputest.history.col.figure")],
                              numeric=(False, False, True), cede=(1,), roomy=1)
-        self.history_empty = QLabel(_("cputest.history.empty"))
+        self.history_empty = Label(_("cputest.history.empty"))
         self.history_empty.setObjectName("Muted")
         self.history_empty.setWordWrap(True)
         self.history_empty.setFont(ui_font(m.base_pt))
@@ -1707,7 +1708,7 @@ class CpuTestSection(QWidget):
         self.ranking = RankingBars(palette)
         # Until the table has enough processors: when the comparison comes,
         # and the report that fills it.
-        self.ranking_empty = QLabel(render.counted("cputest.ranking.empty",
+        self.ranking_empty = Label(render.counted("cputest.ranking.empty",
                                                    cpu_ranking.MIN_PROCESSORS))
         self.ranking_empty.setObjectName("Muted")
         self.ranking_empty.setWordWrap(True)
@@ -1768,10 +1769,10 @@ class CpuTestSection(QWidget):
         full = QVBoxLayout(self.full)
         full.setContentsMargins(0, 0, 0, 0)
         full.setSpacing(card.body.spacing())
-        self.machine = QLabel(render.DASH)
+        self.machine = Label(render.DASH)
         self.machine.setObjectName("Headline")
         self.machine.setWordWrap(True)
-        intro = QLabel(_("cputest.intro"))
+        intro = Label(_("cputest.intro"))
         intro.setObjectName("Subhead")
         intro.setWordWrap(True)
 
@@ -1820,7 +1821,7 @@ class CpuTestSection(QWidget):
         pair.addWidget(self.run_button)
         self.choice_line = ChoicesAndButtons(options, buttons, m.grid_hspace)
 
-        self.about = QLabel("")
+        self.about = Label("")
         self.about.setObjectName("Muted")
         self.about.setWordWrap(True)
         self.about.setFont(ui_font(m.base_pt))
@@ -1830,7 +1831,7 @@ class CpuTestSection(QWidget):
         self.warning = ElidingLabel("")
         self.warning.setObjectName("WarnText")
         self.warning.setFont(ui_font(m.base_pt))
-        self.blocked_note = QLabel("")
+        self.blocked_note = Label("")
         self.blocked_note.setObjectName("Muted")
         self.blocked_note.setWordWrap(True)
         self.blocked_note.hide()
@@ -1880,7 +1881,7 @@ class CpuTestSection(QWidget):
         return card
 
     def _caption(self, key: str) -> QLabel:
-        label = QLabel(_(key))
+        label = Label(_(key))
         label.setObjectName("Muted")
         label.setFont(ui_font(theme.METRICS.base_pt))
         self.captions.append(label)

@@ -77,6 +77,7 @@ from ..charts import ChartHistory, Series, Shown
 from ..i18n import _
 from ..model import Need
 from . import icons, theme
+from .labels import Label
 from .theme import Palette, mono_font, ui_font, value_font
 
 # --------------------------------------------------------------------------
@@ -98,7 +99,7 @@ def avisar_copiado(cerca_de: QLabel, texto: str = "") -> None:
     ventana = cerca_de.window()
     if ventana is None:
         return
-    globo = QLabel(texto or _("app.copied"), ventana)
+    globo = Label(texto or _("app.copied"), ventana)
     globo.setObjectName("Toast")
     globo.setFont(ui_font(max(7, theme.METRICS.small_pt - 1)))
     globo.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -173,7 +174,7 @@ def page_width(room: int) -> int:
                round(min(room * PAGE_SHARE, growing, PAGE_WIDEST * letter)))
 
 
-class ElidingLabel(QLabel):
+class ElidingLabel(Label):
     """Recorta con puntos suspensivos y deja el texto completo en el tooltip.
 
     QLabel no sabe hacer esto por sí solo: o desborda la tarjeta o fuerza a
@@ -185,7 +186,7 @@ class ElidingLabel(QLabel):
     """
 
     def __init__(self, text: str = "", parent: Optional[QWidget] = None):
-        super().__init__(parent)
+        super().__init__(parent=parent)
         self._full = ""
         # El tooltip que puso quien usa la etiqueta: de dónde sale el dato,
         # por qué falta. Manda sobre el del recorte.
@@ -306,7 +307,7 @@ class ElidingLabel(QLabel):
         """Each painted line of the text: its left, its baseline and its
         width, laid out as QLabel lays it (its alignment, its word wrap)."""
         rect = self.contentsRect()
-        layout = QTextLayout(self.text(), self.font())
+        layout = QTextLayout(self.painted_text(), self.font())
         option = layout.textOption()
         if self.wordWrap():
             option.setWrapMode(option.WrapMode.WrapAtWordBoundaryOrAnywhere)
@@ -395,7 +396,7 @@ class ElidingLabel(QLabel):
             # Entero si cabe en sus líneas partiendo por palabras; si no, se
             # recorta lo que cabría en ellas, con algo de margen porque las
             # líneas no se llenan hasta el borde.
-            shown = self._breakable(self._full, metricas, available)
+            shown = self._breakable(render.keep_units(self._full), metricas, available)
             alto = metricas.boundingRect(0, 0, available, 100000,
                                          int(Qt.TextFlag.TextWordWrap), shown).height()
             if alto <= metricas.lineSpacing() * self._lineas + 1:
@@ -899,7 +900,7 @@ class Card(QFrame):
         if title:
             # Como viene escrito, sin pasarlo a mayúsculas: «nvme0n1» y
             # «enp6s0» son nombres, y «NVME0N1» no lo es de nada.
-            self._title_label = QLabel(title)
+            self._title_label = Label(title)
             self._title_label.setObjectName("CardTitle")
             # No indent: with the style sheet's padding the label has a frame,
             # and QLabel then indents by half an «x», about 5 px off the content
@@ -912,7 +913,7 @@ class Card(QFrame):
             # card or a widget holding it names one (`card_icon`): Home's
             # cards, each a different section. On a section's own page every
             # card would carry the same one.
-            self._icon_label = QLabel()
+            self._icon_label = Label()
             self._icon_label.setObjectName("CardIcon")
             self._icon_label.hide()
             row = QHBoxLayout()
@@ -991,7 +992,7 @@ def card_icon_side(title: QLabel) -> int:
     return max(12, round(title.fontMetrics().height() * 0.8))
 
 
-class Badge(QLabel):
+class Badge(Label):
     """A label in a `ChipRow`: a pill by default; `kind` gives another look
     («HeaderText», «LegendItem»: plain text)."""
 
@@ -2604,7 +2605,7 @@ class Sparkline(QWidget):
         painter.drawText(caja, Qt.AlignmentFlag.AlignCenter, texto)
 
 
-class _Cifra(QLabel):
+class _Cifra(Label):
     """La cifra de una ficha grande, con su unidad pintada detrás.
 
     La cifra va a la izquierda, como la etiqueta de debajo, y la unidad
@@ -2747,7 +2748,7 @@ class StatTile(Card):
 
         # La unidad la pinta la cifra (`_Cifra`). Esta etiqueta no se enseña:
         # guarda el texto, y su letra y su color salen de la hoja de estilo.
-        self.unit = QLabel(unit, self)
+        self.unit = Label(unit, self)
         self.unit.setObjectName("TileUnit")
         self.unit.hide()
         self._paleta = palette
@@ -2765,7 +2766,7 @@ class StatTile(Card):
         row.addStretch(1)
         self._pasar_unidad()
 
-        self.caption = QLabel(label)
+        self.caption = Label(label)
         self.caption.setObjectName("TileLabel")
 
         # Línea opcional de contexto: sin ella, un "7 W" no dice si está bien.
@@ -3098,7 +3099,7 @@ def tone_for(need) -> str:
 
 def notice_label(text: str, name: str) -> QLabel:
     """A line of a notice, in the notice's size, hidden while it says nothing."""
-    label = QLabel(text)
+    label = Label(text)
     label.setObjectName(name)
     label.setWordWrap(True)
     label.setFont(ui_font(theme.METRICS.small_pt))
@@ -3119,7 +3120,7 @@ def _says_something(widget: QWidget) -> bool:
     return not buttons or any(not b.isHidden() for b in buttons)
 
 
-class WrappingLine(QLabel):
+class WrappingLine(Label):
     """A label that breaks into lines only when it must: it asks for its
     whole text on one line. A wrapping QLabel asks for a width of its own
     guessing, and beside its buttons it broke with room to spare."""
@@ -3719,7 +3720,7 @@ class PermissionNotice(FoldingNotice):
 
         # What the helper said the last time it closed without answering:
         # in sight, as it is why the button may not work.
-        self.failure = QLabel("")
+        self.failure = Label("")
         self.failure.setObjectName("WarnText")
         self.failure.setWordWrap(True)
         self.failure.setTextFormat(Qt.TextFormat.PlainText)
@@ -3794,7 +3795,7 @@ class PermissionNotice(FoldingNotice):
             fila = QHBoxLayout()
             fila.setSpacing(6)
             fila.addWidget(LockMark(self._p.info, theme.METRICS.small_pt + 2))
-            etiqueta = QLabel(texto)
+            etiqueta = Label(texto)
             etiqueta.setObjectName("NoticeBody")
             etiqueta.setWordWrap(self._compact)
             fila.addWidget(etiqueta, 1)
@@ -3919,7 +3920,7 @@ class ProgressLine(QWidget):
         if divided:
             layout.addWidget(Divider())
             layout.addSpacing(max(0, air - layout.spacing()))
-        self.label = QLabel("")
+        self.label = Label("")
         self.label.setObjectName("Muted")
         self.label.setWordWrap(True)
         self.bar = QProgressBar()
@@ -4204,13 +4205,13 @@ class Fact(Card):
 
     def __init__(self, name: str, parent: Optional[QWidget] = None):
         super().__init__(parent=parent)
-        self.name = QLabel(name)
+        self.name = Label(name)
         self.name.setObjectName("FieldName")
         self.name.setWordWrap(True)
-        self.value = QLabel("")
+        self.value = Label("")
         self.value.setObjectName("Headline")
         self.value.setFont(ui_font(theme.METRICS.headline_px))
-        self.detail = QLabel("")
+        self.detail = Label("")
         self.detail.setObjectName("Muted")
         self.detail.setWordWrap(True)
         for widget in (self.name, self.value, self.detail):
@@ -4409,7 +4410,7 @@ class Table(QScrollArea):
         # Titles as they are written, with a capital only at the start: in
         # spaced capitals they were the template's look.
         for column, title in enumerate(self._headers):
-            label = QLabel(title)
+            label = Label(title)
             label.setObjectName("ColumnTitle")
             # On one line while the table fits; in a narrow one it breaks
             # between words to its column's width (`_encajar`), which it
@@ -4986,7 +4987,8 @@ class Table(QScrollArea):
         margins = label.contentsMargins()
         inner = max(1, width - margins.left() - margins.right() - 2 * label.margin())
         box = QFontMetricsF(label.font()).boundingRect(
-            QRectF(0, 0, inner, 100000), int(Qt.TextFlag.TextWordWrap), label.text())
+            QRectF(0, 0, inner, 100000), int(Qt.TextFlag.TextWordWrap),
+            render.keep_units(label.text()))
         return math.ceil(box.height()) + margins.top() + margins.bottom() + 2 * label.margin()
 
     def _title_width(self, column: int, pieces, text: Optional[str] = None) -> int:
@@ -5242,7 +5244,7 @@ class LevelBar(QWidget):
         painter.end()
 
 
-class ReservedLabel(QLabel):
+class ReservedLabel(Label):
     """A label that asks for its reserved width when there's room, and can
     shrink and wrap when there isn't: as a minimum, the reservation pushed
     a narrow window's page off the right edge.
@@ -5266,7 +5268,8 @@ class ReservedLabel(QLabel):
         margins = self.contentsMargins()
         inner = max(1, width - margins.left() - margins.right() - 2 * self.margin())
         needed = self.fontMetrics().boundingRect(
-            QRect(0, 0, inner, 1 << 20), int(Qt.TextFlag.TextWordWrap), self.reserved_text).height()
+            QRect(0, 0, inner, 1 << 20), int(Qt.TextFlag.TextWordWrap),
+            render.keep_units(self.reserved_text)).height()
         return max(height, needed + margins.top() + margins.bottom() + 2 * self.margin())
 
 
@@ -5308,7 +5311,7 @@ class LevelList(QWidget):
 
     def add(self, name: str) -> None:
         fila = len(self._rows)
-        nombre = QLabel(name)
+        nombre = Label(name)
         nombre.setObjectName("FieldName")
         nombre.setFont(ui_font(theme.METRICS.small_pt))
         # Two lines before the row runs off a narrow window.
@@ -5317,7 +5320,7 @@ class LevelList(QWidget):
         cifra = ReservedLabel("")
         cifra.setObjectName("FieldValue")
         cifra.setFont(value_font())
-        porcentaje = QLabel("")
+        porcentaje = Label("")
         porcentaje.setObjectName("FieldValue")
         porcentaje.setFont(value_font(bold=True))
         for etiqueta in (cifra, porcentaje):
@@ -5605,7 +5608,7 @@ class ShareButtons(QWidget):
         row.setSpacing(6)
         # Under the buttons, and in as many lines as it needs: beside them, a
         # saved file's folder made the page wider than a narrow window.
-        self.note = QLabel("")
+        self.note = Label("")
         self.note.setObjectName("Muted")
         self.note.setFont(ui_font(theme.METRICS.small_pt))
         self.note.setWordWrap(True)

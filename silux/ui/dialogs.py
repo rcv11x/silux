@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from .. import render
 from ..i18n import _
 from . import theme
+from .labels import Label
 from .widgets import Button
 
 # Los cuatro párrafos, en este orden: qué lee, qué pasa si se dan esta vez,
@@ -99,14 +100,14 @@ class PermissionsDialog(QDialog):
                                   m.page_margin + 6, m.page_margin + 2)
         layout.setSpacing(m.card_gap + 4)
 
-        titulo = QLabel(_("perm.explain.title"))
+        titulo = Label(_("perm.explain.title"))
         titulo.setObjectName("Headline")
         titulo.setWordWrap(True)
         layout.addWidget(titulo)
 
         # Asked again after the helper closed without answering: what it said
         # comes first, before explaining what giving them does.
-        self.failure = QLabel(render.helper_failure(failure) if failure is not None else "")
+        self.failure = Label(render.helper_failure(failure) if failure is not None else "")
         self.failure.setObjectName("WarnText")
         self.failure.setWordWrap(True)
         self.failure.setTextFormat(Qt.TextFormat.PlainText)
@@ -118,7 +119,7 @@ class PermissionsDialog(QDialog):
         for clave in PARRAFOS:
             if read_only and clave == "perm.explain.always":
                 clave = "perm.readonly"
-            parrafo = QLabel(_(clave))
+            parrafo = Label(_(clave))
             parrafo.setWordWrap(True)
             parrafo.setTextFormat(Qt.TextFormat.PlainText)
             parrafo.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -131,7 +132,7 @@ class PermissionsDialog(QDialog):
         # de `python3` con código dentro, y no se puede cambiar: pkexec elige
         # su texto por la ruta del programa (docs/privilegios.md). Se dice en
         # pequeño debajo de los botones y en el globo del de «esta vez».
-        self.window_note = QLabel(_("perm.explain.window"))
+        self.window_note = Label(_("perm.explain.window"))
         self.window_note.setObjectName("Muted")
         self.window_note.setWordWrap(True)
         self.window_note.setFont(theme.ui_font(theme.METRICS.small_pt))
@@ -144,7 +145,7 @@ class PermissionsDialog(QDialog):
         # nada: no se ofrece. Se dice que ya están, y queda «para siempre»
         # si el ayudante no está instalado.
         self.grant_button.setVisible(not concedidos)
-        self.granted_label = QLabel(_("perm.explain.granted"))
+        self.granted_label = Label(_("perm.explain.granted"))
         self.granted_label.setObjectName("FieldName")
         self.granted_label.setVisible(concedidos)
         # Con los puntos suspensivos: abre otro diálogo, el de polkit, y no
@@ -211,7 +212,7 @@ class MoveAppImageDialog(QDialog):
         layout.setContentsMargins(m.page_margin + 6, m.page_margin + 4,
                                   m.page_margin + 6, m.page_margin + 2)
         layout.setSpacing(m.card_gap + 4)
-        title = QLabel(_("settings.shortcut.move.title"))
+        title = Label(_("settings.shortcut.move.title"))
         title.setObjectName("Headline")
         title.setWordWrap(True)
         layout.addWidget(title)
@@ -220,7 +221,7 @@ class MoveAppImageDialog(QDialog):
             texto = html.escape(_(key).format(ruta=render.home_path(path)))
             # «~/AppImages» in one piece: the line broke after the slash.
             texto = texto.replace("~/AppImages", "<nobr>~/AppImages</nobr>")
-            paragraph = QLabel(texto)
+            paragraph = Label(texto)
             paragraph.setWordWrap(True)
             paragraph.setTextFormat(Qt.TextFormat.RichText)
             paragraph.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)

@@ -16,7 +16,6 @@ import time
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QLabel,
     QVBoxLayout,
     QWidget,
 )
@@ -35,6 +34,7 @@ from ...model import (
 from ...providers.spd_modules import UNREADABLE
 from ...settings import Preferences
 from .. import theme
+from ..labels import Label
 from ..theme import Palette, ui_font, value_font
 from ..widgets import (
     Button,
@@ -157,7 +157,7 @@ class MemoryPage(ScrollPage):
         self._slots_host = ResponsiveRow(min_item_width=290)
         layout.addWidget(self._slots_host)
 
-        self.spd_missing = QLabel("")
+        self.spd_missing = Label("")
         self.spd_missing.setObjectName("Muted")
         self.spd_missing.setWordWrap(True)
         self.spd_missing.setFont(ui_font(theme.METRICS.small_pt))
@@ -175,7 +175,7 @@ class MemoryPage(ScrollPage):
                                                TIMING_HEADERS.index("memory.timing.trc")))
         self.timings.set_header_tooltip(TIMING_HEADERS.index("memory.timing.taa"),
                                         _("memory.tip.taa"))
-        self.spd_note = QLabel(_("memory.spd.note"))
+        self.spd_note = Label(_("memory.spd.note"))
         self.spd_note.setObjectName("Muted")
         self.spd_note.setWordWrap(True)
         self.spd_note.setFont(ui_font(theme.METRICS.small_pt))
@@ -196,7 +196,7 @@ class MemoryPage(ScrollPage):
 
     def _build_header(self) -> QWidget:
         card = Card()
-        self.title = QLabel(_("memory.loading"))
+        self.title = Label(_("memory.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
         self.badges = ChipRow(as_text=True)
@@ -213,7 +213,7 @@ class MemoryPage(ScrollPage):
         # Lo que la barra no dice, en un renglón: cuánta queda de verdad
         # disponible y cómo va el intercambio. Y el desglose entero —que
         # vivía en Sistema, repetido con esta misma barra— plegado debajo.
-        self.usage_line = QLabel("")
+        self.usage_line = Label("")
         self.usage_line.setObjectName("Muted")
         self.usage_line.setWordWrap(True)
         self.usage_line.setFont(ui_font(theme.METRICS.small_pt))
@@ -227,7 +227,7 @@ class MemoryPage(ScrollPage):
         # Dos cosas que la gente no sabe que le pasan: la memoria en un solo
         # canal y el perfil rápido sin activar. Las dos se calculaban ya y
         # salían escondidas dentro de la ficha de un módulo, a dos clics.
-        self.avisos = QLabel()
+        self.avisos = Label()
         self.avisos.setObjectName("NoticeHint")
         self.avisos.setWordWrap(True)
         self.avisos.hide()
@@ -328,7 +328,7 @@ class MemoryPage(ScrollPage):
         self.traffic_grid.add(_("memory.traffic.cpu"),
                               tooltip=_("memory.traffic.cpu.tip"))
 
-        self.traffic_note = QLabel(_("memory.traffic.note"))
+        self.traffic_note = Label(_("memory.traffic.note"))
         self.traffic_note.setObjectName("Muted")
         self.traffic_note.setWordWrap(True)
         self.traffic_note.setFont(ui_font(theme.METRICS.small_pt))
@@ -345,10 +345,10 @@ class MemoryPage(ScrollPage):
         what it gave, next to the modules it was measured on.
         """
         card = Card(_("memory.card.lasttest"))
-        self.test_when = QLabel("")
+        self.test_when = Label("")
         self.test_when.setObjectName("Muted")
         self.test_when.setFont(ui_font(theme.METRICS.small_pt))
-        self.test_summary = QLabel("")
+        self.test_summary = Label("")
         self.test_summary.setWordWrap(True)
         # The size of the page's values: «Sin medir todavía.» read smaller,
         # as a footnote.
@@ -500,7 +500,7 @@ class MemoryPage(ScrollPage):
             line.set_abierto(was_open)
             for note in told:
                 # The hint too: the report reads this, not the tooltips.
-                row = QLabel(" ".join(p for p in (note.message, note.hint) if p))
+                row = Label(" ".join(p for p in (note.message, note.hint) if p))
                 row.setObjectName("Muted")
                 row.setWordWrap(True)
                 line.body.addWidget(row)

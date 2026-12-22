@@ -23,7 +23,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
-    QLabel,
     QTextBrowser,
     QToolButton,
     QVBoxLayout,
@@ -34,6 +33,7 @@ from .. import render, system_env, updates
 from ..changelog import Entry
 from ..i18n import _
 from . import icons, theme
+from .labels import Label
 from .theme import Palette, ui_font
 from .widgets import Button
 
@@ -63,12 +63,12 @@ class WhatsNew(QWidget):
         titles = QVBoxLayout()
         titles.setSpacing(2)
         single = len(self.entries) == 1
-        self.title = QLabel(_("whatsnew.title").format(version=render.version(
+        self.title = Label(_("whatsnew.title").format(version=render.version(
             self.entries[0].version)) if single else _("whatsnew.title.many"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
         titles.addWidget(self.title)
-        self.date = QLabel(render.day(self.entries[0].day) if single else "")
+        self.date = Label(render.day(self.entries[0].day) if single else "")
         self.date.setObjectName("Muted")
         self.date.setFont(ui_font(m.base_pt))
         self.date.setVisible(single)

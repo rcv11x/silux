@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ... import render
 from ...i18n import _
@@ -20,6 +20,7 @@ from ...model import Cache, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..cachemap import CacheMap
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import Card, ChipRow, ScrollPage, Table, let_go
 
@@ -58,10 +59,10 @@ class CachesPage(ScrollPage):
 
         # -- resumen --------------------------------------------------------
         summary = Card()
-        self.total = QLabel("—")
+        self.total = Label("—")
         self.total.setObjectName("Headline")
         self.total.setWordWrap(True)
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
         # A header's labels: a line of text, not pills (a pill says a state
@@ -70,7 +71,7 @@ class CachesPage(ScrollPage):
         # Que la L3 no sea igual en todo el procesador es la razón de ser de un
         # X3D de dos chiplets, y en una tabla de tamaños se lee como dos filas
         # cualesquiera. Va escrito.
-        self.reparto = QLabel()
+        self.reparto = Label()
         self.reparto.setObjectName("Muted")
         self.reparto.setWordWrap(True)
         self.reparto.hide()
@@ -78,7 +79,7 @@ class CachesPage(ScrollPage):
         summary.body.addWidget(self.subtitle)
         summary.body.addWidget(self.chips)
         # QEMU gives each virtual core 4 MB of L2 of its own making.
-        self.virtual_pie = QLabel(_("caches.virtual"))
+        self.virtual_pie = Label(_("caches.virtual"))
         self.virtual_pie.setObjectName("Muted")
         self.virtual_pie.setWordWrap(True)
         self.virtual_pie.hide()
@@ -89,7 +90,7 @@ class CachesPage(ScrollPage):
         # -- mapa -----------------------------------------------------------
         map_card = Card(_("caches.card.map"))
         self.map = CacheMap(palette)
-        legend = QLabel(
+        legend = Label(
             _("caches.map.note")
         )
         legend.setObjectName("Muted")
@@ -105,7 +106,7 @@ class CachesPage(ScrollPage):
         self.table = self._tabla(con_latencia=False)
         detail.body.addWidget(self.table)
         # De dónde sale la columna de latencia, cuando la hay.
-        self.latency_note = QLabel(_("caches.latency.note"))
+        self.latency_note = Label(_("caches.latency.note"))
         self.latency_note.setObjectName("Muted")
         self.latency_note.setWordWrap(True)
         self.latency_note.setFont(ui_font(theme.METRICS.small_pt))
@@ -113,7 +114,7 @@ class CachesPage(ScrollPage):
         detail.body.addWidget(self.latency_note)
         # What the table's ways and line are, in one short line; how they
         # work, on hover. They were two boxes of text under the table.
-        self.glossary = QLabel(_("caches.glossary"))
+        self.glossary = Label(_("caches.glossary"))
         self.glossary.setObjectName("Muted")
         self.glossary.setWordWrap(True)
         self.glossary.setFont(ui_font(theme.METRICS.small_pt))

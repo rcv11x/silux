@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from ... import privacidad, render
 from ...charts import ChartHistory, Series
@@ -24,6 +24,7 @@ from ...i18n import _
 from ...model import NetworkInterface, Snapshot
 from ...settings import Preferences
 from .. import icons, theme
+from ..labels import Label
 from ..theme import Palette
 from ..widgets import (
     Button,
@@ -219,11 +220,11 @@ class NetworkPage(ScrollPage):
 
     def _build_header(self) -> QWidget:
         card = Card()
-        self.title = QLabel(_("net.loading"))
+        self.title = Label(_("net.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
         self.title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
@@ -237,7 +238,7 @@ class NetworkPage(ScrollPage):
         fila.setContentsMargins(0, 0, 0, 0)
         fila.setSpacing(6)
 
-        explicacion = QLabel(_("net.units.note"))
+        explicacion = Label(_("net.units.note"))
         explicacion.setObjectName("Muted")
         explicacion.setFont(theme.ui_font(theme.METRICS.small_pt))
         explicacion.setWordWrap(True)

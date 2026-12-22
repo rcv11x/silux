@@ -56,6 +56,7 @@ from ..history_store import Bucket, HistoryStore, runs, silence_allowed
 from ..i18n import _
 from ..model import PLAUSIBLE
 from . import theme
+from .labels import Label
 from .theme import Palette
 from .widgets import FlowLayout
 
@@ -673,7 +674,7 @@ class HistoryView(QDialog):
         self._end: Optional[float] = None
 
         layout = QVBoxLayout(self)
-        heading = QLabel(title)
+        heading = Label(title)
         heading.setObjectName("CardTitle")
         pills = QWidget()
         flow = FlowLayout(pills)
@@ -707,7 +708,7 @@ class HistoryView(QDialog):
         self.plot.dragged = self._drag
         self.plot.zoomed = self._zoom
         layout.addWidget(self.plot, 1)
-        self.stats = QLabel("")
+        self.stats = Label("")
         self.stats.setObjectName("Muted")
         # In a narrow window it takes two lines rather than widen the view.
         self.stats.setWordWrap(True)

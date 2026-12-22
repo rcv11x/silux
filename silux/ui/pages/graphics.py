@@ -25,6 +25,7 @@ from ...settings import Preferences
 from ...throttling import ThrottleTracker
 from .. import icons, theme
 from ..brand import BrandLogo, LogoHeader
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -631,7 +632,7 @@ class GpuSection(QWidget):
         for name in EXPERT_FIELDS:
             self.expert.add(_(name))
         self.expert_fold.body.addWidget(self.expert)
-        self.expert_pie = QLabel("")
+        self.expert_pie = Label("")
         self.expert_pie.setObjectName("Muted")
         self.expert_pie.setWordWrap(True)
         self.expert_pie.setFont(ui_font(theme.METRICS.small_pt))
@@ -642,7 +643,7 @@ class GpuSection(QWidget):
         layout.addWidget(fila)
         # What «Consumo y temperaturas» would explain, when that card has
         # nothing of its own to show and goes (`_apply_not_applicable`).
-        self.sensors_outside = QLabel("")
+        self.sensors_outside = Label("")
         self.sensors_outside.setObjectName("Muted")
         self.sensors_outside.setWordWrap(True)
         self.sensors_outside.setFont(ui_font(theme.METRICS.small_pt))
@@ -678,7 +679,7 @@ class GpuSection(QWidget):
         self.codecs = Table([_(h) for h in CODEC_HEADERS],
                             numeric=(False, False, False, True, False), cede=(4,))
         self.codec_card.body.addWidget(self.codecs)
-        self.codecs_note = QLabel("")
+        self.codecs_note = Label("")
         self.codecs_note.setObjectName("Muted")
         self.codecs_note.setWordWrap(True)
         self.codecs_note.setFont(ui_font(theme.METRICS.small_pt))
@@ -710,18 +711,18 @@ class GpuSection(QWidget):
         # enseñaba cuatro filas seguidas —DP-1, DP-2, HDMI-A-1, HDMI-A-2— con
         # los seis campos a guiones y solo la quinta con datos: cuatro quintas
         # partes de la tabla eran conectores que esa carcasa ni siquiera trae.
-        self.displays_free = QLabel("")
+        self.displays_free = Label("")
         self.displays_free.setObjectName("Muted")
         self.displays_free.setWordWrap(True)
         self.displays_free.setFont(ui_font(theme.METRICS.small_pt))
         display_card.body.addWidget(self.displays_free)
         # A USB display adapter's outputs, under the GPU that draws them.
-        self.displays_usb = QLabel("")
+        self.displays_usb = Label("")
         self.displays_usb.setObjectName("Muted")
         self.displays_usb.setWordWrap(True)
         self.displays_usb.setFont(ui_font(theme.METRICS.small_pt))
         display_card.body.addWidget(self.displays_usb)
-        self.displays_note = QLabel("")
+        self.displays_note = Label("")
         self.displays_note.setObjectName("Muted")
         self.displays_note.setWordWrap(True)
         self.displays_note.setFont(ui_font(theme.METRICS.small_pt))
@@ -745,14 +746,14 @@ class GpuSection(QWidget):
 
     def _build_header(self) -> QWidget:
         card = Card()
-        self.title = QLabel(_("gpu.loading"))
+        self.title = Label(_("gpu.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
         # The report writes each card's name as the heading of its section.
         self.title.setProperty("report_title", True)
         self.report_title_label = self.title
         self.title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
@@ -762,7 +763,7 @@ class GpuSection(QWidget):
         header.column.setSpacing(card.body.spacing())
         for widget in (self.title, self.subtitle):
             header.column.addWidget(widget)
-        self.recorte = QLabel()
+        self.recorte = Label()
         self.recorte.setObjectName("NoticeHint")
         self.recorte.setWordWrap(True)
         self.recorte.hide()
@@ -812,7 +813,7 @@ class GpuSection(QWidget):
     def _empty_note() -> QLabel:
         """What a table says when it has nothing to list, as Devices says it
         of the cameras."""
-        label = QLabel("")
+        label = Label("")
         label.setObjectName("Muted")
         label.setWordWrap(True)
         label.setFont(ui_font(theme.METRICS.small_pt))
@@ -826,7 +827,7 @@ class GpuSection(QWidget):
         Misma forma que la de las salidas libres, que resuelve lo mismo un
         poco más abajo en esta página.
         """
-        etiqueta = QLabel("")
+        etiqueta = Label("")
         etiqueta.setObjectName("Muted")
         etiqueta.setWordWrap(True)
         etiqueta.setFont(ui_font(theme.METRICS.small_pt))
@@ -1698,7 +1699,7 @@ class GpuSection(QWidget):
         line = Plegable(_("gpu.unread"))
         line.setObjectName("UnreadLine")
         for why in whys:
-            row = QLabel(why)
+            row = Label(why)
             row.setObjectName("Muted")
             row.setWordWrap(True)
             line.body.addWidget(row)
@@ -1838,7 +1839,7 @@ class GraphicsPage(ScrollPage):
                                         m.page_margin, m.page_margin)
         self._layout.setSpacing(m.section_gap)
 
-        self._empty = QLabel(_("gpu.none"))
+        self._empty = Label(_("gpu.none"))
         self._empty.setObjectName("Subhead")
         self._empty.setWordWrap(True)
         self._empty.hide()

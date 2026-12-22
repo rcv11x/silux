@@ -27,6 +27,7 @@ from ...model import CpuType, Need, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -114,7 +115,7 @@ class TypeSection(QWidget):
         # The report writes it as the heading of what follows.
         self.report_title_label: Optional[QLabel] = None
         if title:
-            heading = QLabel(title)
+            heading = Label(title)
             heading.setObjectName("SectionTitle")
             heading.setWordWrap(True)
             heading.setProperty("report_title", True)
@@ -135,7 +136,7 @@ class TypeSection(QWidget):
         for name in PROCESSOR_FIELDS:
             self.processor.add(_(name))
         processor_card.body.addWidget(self.processor)
-        self.virtual_foot = QLabel(_("cpu.virtual.foot"))
+        self.virtual_foot = Label(_("cpu.virtual.foot"))
         self.virtual_foot.setObjectName("Muted")
         self.virtual_foot.setWordWrap(True)
         self.virtual_foot.setFont(ui_font(m.small_pt))
@@ -155,20 +156,20 @@ class TypeSection(QWidget):
         for name in CLOCK_FIELDS:
             self.clocks.add(_(name))
         clocks_card.body.addWidget(self.clocks)
-        self.turbo_hint = QLabel("")
+        self.turbo_hint = Label("")
         self.turbo_hint.setObjectName("Accent")
         self.turbo_hint.setWordWrap(True)
         self.turbo_hint.setFont(ui_font(m.small_pt))
         self.turbo_hint.hide()
         clocks_card.body.addWidget(self.turbo_hint)
-        self.favoured_hint = QLabel("")
+        self.favoured_hint = Label("")
         self.favoured_hint.setObjectName("Muted")
         self.favoured_hint.setWordWrap(True)
         self.favoured_hint.setFont(ui_font(m.small_pt))
         self.favoured_hint.hide()
         clocks_card.body.addWidget(self.favoured_hint)
         # What a machine without a frequency driver has not (rule 5).
-        self.clocks_foot = QLabel("")
+        self.clocks_foot = Label("")
         self.clocks_foot.setObjectName("Muted")
         self.clocks_foot.setWordWrap(True)
         self.clocks_foot.setFont(ui_font(m.small_pt))
@@ -188,7 +189,7 @@ class TypeSection(QWidget):
         features_card = Card(_("cpu.card.features"))
         self.chips = ChipRow()
         features_card.body.addWidget(self.chips)
-        self.feature_count = QLabel("")
+        self.feature_count = Label("")
         self.feature_count.setObjectName("Muted")
         self.feature_count.setWordWrap(True)
         self.feature_count.setFont(ui_font(m.small_pt))
@@ -537,13 +538,13 @@ class CpuPage(ScrollPage):
         for name in LIMIT_FIELDS:
             self.limits.add(_(name))
         self.energy_card.body.addWidget(self.limits)
-        self.idle_title = QLabel(_("cpu.idle.title"))
+        self.idle_title = Label(_("cpu.idle.title"))
         self.idle_title.setObjectName("FieldName")
         self.idle_title.setFont(ui_font(theme.METRICS.small_pt))
         self.energy_card.body.addWidget(self.idle_title)
         self.idle_bar = StackedBar(palette)
         self.energy_card.body.addWidget(self.idle_bar)
-        self.idle_note = QLabel("")
+        self.idle_note = Label("")
         self.idle_note.setObjectName("Muted")
         self.idle_note.setWordWrap(True)
         self.idle_note.setFont(ui_font(theme.METRICS.small_pt))
@@ -569,12 +570,12 @@ class CpuPage(ScrollPage):
 
     def _build_header(self) -> QWidget:
         card = Card()
-        self.title = QLabel(_("cpu.loading"))
+        self.title = Label(_("cpu.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
         self.title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
@@ -758,7 +759,7 @@ class CpuPage(ScrollPage):
         for note, names in by_note.values():
             # The hint too: the report reads this, not the tooltips.
             why = " ".join(part for part in (note.message, note.hint) if part)
-            row = QLabel(f"{render.enumeration(names)}: {why}" if names else why)
+            row = Label(f"{render.enumeration(names)}: {why}" if names else why)
             row.setObjectName("Muted")
             row.setWordWrap(True)
             row.setToolTip(render.note_tip(note))

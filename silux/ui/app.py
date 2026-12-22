@@ -52,7 +52,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
-    QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
@@ -85,6 +84,7 @@ from ..settings import Preferences
 from ..tracking import Tracker
 from . import icons, qt_translations, theme
 from .collecting import CollectingHere
+from .labels import Label
 from .pages.about import COFFEE_URL, COMMUNITY_URL, AboutPage
 from .pages.battery import BatteryPage
 from .pages.benchmarks import BenchmarksPage
@@ -293,7 +293,7 @@ class FootNotice(QFrame):
         self._ends: list[QWidget] = []
         self._texts = texts = QVBoxLayout()
         texts.setSpacing(1)
-        self.label = QLabel(text)
+        self.label = Label(text)
         self.label.setObjectName("NavNoticeTitle" if detail else "NavNoticeText")
         # Broken only where a large type leaves no room for one line, and
         # always between words.
@@ -304,7 +304,7 @@ class FootNotice(QFrame):
         # took two lines of the bar.
         self.label.setFont(ui_font(max(7, theme.METRICS.small_pt - bool(detail))))
         texts.addWidget(self.label)
-        self.detail = QLabel(detail)
+        self.detail = Label(detail)
         self.detail.setObjectName("NavNoticeText")
         self.detail.setWordWrap(True)
         self.detail.setFont(ui_font(max(7, theme.METRICS.small_pt - 2)))
@@ -741,10 +741,10 @@ class MainWindow(QMainWindow):
         # mismo dibujo que el icono de la ventana y el del menú.
         oscuro = self._palette.bg == theme.DARK.bg
         lado_marca = round(m.headline_px * 1.15)
-        self.brand_mark = QLabel()
+        self.brand_mark = Label()
         self.brand_mark.setPixmap(icons.mark(oscuro, lado_marca))
         self.brand_mark.setFixedSize(lado_marca, lado_marca)
-        wordmark = QLabel("Silux")
+        wordmark = Label("Silux")
         wordmark.setObjectName("Headline")
         wordmark.setWordWrap(True)
         self.wordmark = wordmark

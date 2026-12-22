@@ -15,7 +15,7 @@ from collections import defaultdict, deque
 from typing import Optional
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ... import render
 from ...charts import ChartHistory, Series
@@ -24,6 +24,7 @@ from ...model import Need, Snapshot, thread_name
 from ...settings import Preferences
 from .. import theme
 from ..corematrix import CoreMatrix
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -113,7 +114,7 @@ class CpuLiveSection(QWidget):
         # El punto de acento de las celdas no significa nada por sí solo. Esta
         # línea es la que lo traduce, y por eso va debajo de la rejilla y no en
         # la ficha de arriba: separadas, el punto se queda sin explicar.
-        self.calidad = QLabel()
+        self.calidad = Label()
         self.calidad.setObjectName("Muted")
         self.calidad.setFont(ui_font(max(7, m.small_pt - 1)))
         self.calidad.setWordWrap(True)

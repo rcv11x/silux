@@ -25,7 +25,6 @@ from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
-    QLabel,
     QPlainTextEdit,
     QTextBrowser,
     QVBoxLayout,
@@ -36,6 +35,7 @@ from .. import annex, render
 from ..i18n import _
 from . import theme
 from .background import BackgroundCommand, CommandResult
+from .labels import Label
 from .widgets import Button
 
 
@@ -69,11 +69,11 @@ class ReportPreviewDialog(QDialog):
         layout.setContentsMargins(m.page_margin, m.page_margin, m.page_margin, m.page_margin)
         layout.setSpacing(m.card_gap)
 
-        intro = QLabel(_("report.preview.intro"))
+        intro = Label(_("report.preview.intro"))
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        self.missing = QLabel()
+        self.missing = Label()
         self.missing.setObjectName("Muted")
         self.missing.setWordWrap(True)
         self.grant_button = Button(_("perm.read.button"))
@@ -96,7 +96,7 @@ class ReportPreviewDialog(QDialog):
 
         # What «Enviar» does with it, and then how it went; Discord beside it,
         # for whoever prefers to paste it there.
-        self.upload_line = QLabel(_("report.upload.privacy"))
+        self.upload_line = Label(_("report.upload.privacy"))
         self.upload_line.setObjectName("Muted")
         self.upload_line.setWordWrap(True)
         self.send_button = Button(_("report.preview.send"))
@@ -117,7 +117,7 @@ class ReportPreviewDialog(QDialog):
         # Where it shows whatever the reader is scrolled to: «Enviar» and
         # «Guardar…» wait for the annex, and a disabled button says nothing
         # about why.
-        self.annex_status = QLabel()
+        self.annex_status = Label()
         self.annex_status.setObjectName("Muted")
         # The preview says only the annex's size: this shows it whole, as it
         # is saved and sent.

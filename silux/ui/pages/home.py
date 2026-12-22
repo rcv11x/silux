@@ -30,6 +30,7 @@ from ...model import Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
+from ..labels import Label
 from ..theme import Palette
 from ..widgets import (
     Button,
@@ -128,10 +129,10 @@ class _TarjetaResumen(Card):
         self.nombre.setWordWrap(True)
         # Where the longest figures would take two lines, on the first one.
         self.nombre.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.detalle = QLabel("")
+        self.detalle = Label("")
         self.detalle.setObjectName("Subhead")
         self.detalle.setWordWrap(True)
-        self.cifras = QLabel("")
+        self.cifras = Label("")
         self.cifras.setObjectName("Subhead")
         self.cifras.setWordWrap(True)
         for label in (self.nombre, self.detalle, self.cifras):
@@ -141,7 +142,7 @@ class _TarjetaResumen(Card):
         self.barra = StackedBar(palette) if body == "bar" else None
         # What the curve draws and how far back it goes: three figures over
         # one line don't say which it is.
-        self.chart_label = QLabel("")
+        self.chart_label = Label("")
         self.chart_label.setObjectName("Muted")
         self.chart_label.setFont(ui_font(theme.METRICS.small_pt))
         self.chart_label.setWordWrap(True)
@@ -165,7 +166,7 @@ class _TarjetaResumen(Card):
             self.body.addWidget(self.barra)
 
         # A line at the foot: what this part lacks, and so isn't above.
-        self.pie = QLabel("")
+        self.pie = Label("")
         self.pie.setObjectName("Muted")
         self.pie.setWordWrap(True)
         self.pie.setFont(ui_font(theme.METRICS.small_pt))
@@ -240,7 +241,7 @@ class _TarjetaResumen(Card):
         self.chart_label.setVisible(bool(text))
 
 
-class _LastPieceWhole(QLabel):
+class _LastPieceWhole(Label):
     """A line whose last piece goes whole to the next one, «encendido 21 h
     43 min»: it broke inside it. Its spaces are non-breaking only where the
     label is wide enough for the piece, so a narrow window's page isn't
@@ -272,14 +273,15 @@ class _LastPieceWhole(QLabel):
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         advance = self.fontMetrics().horizontalAdvance
-        word = max(map(advance, self._line.split()), default=0)
+        # A figure and its unit are one word here: `split()` would part them.
+        word = max(map(advance, render.keep_units(self._line).split(" ")), default=0)
         return QSize(word, super().minimumSizeHint().height())
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802
         # Of what it will say at that width, not of what it says now.
         return self.fontMetrics().boundingRect(
             QRect(0, 0, max(1, width), 1 << 20), int(Qt.TextFlag.TextWordWrap),
-            self._at(width)).height()
+            render.keep_units(self._at(width))).height()
 
 
 class HomePage(ScrollPage):
@@ -403,7 +405,7 @@ class HomePage(ScrollPage):
         beside its name and four rows, and how it is under them."""
         m = theme.METRICS
         card = Card()
-        self.title = QLabel(_("home.loading"))
+        self.title = Label(_("home.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
         # Here and not only in Settings: this page already is the machine's
@@ -432,8 +434,8 @@ class HomePage(ScrollPage):
         # {key: (its name, what it says)}.
         self.facts: dict[str, tuple[QLabel, QLabel]] = {}
         for row, key in enumerate(FACTS):
-            name = QLabel(_(key))
-            value = _LastPieceWhole() if key == "nav.system" else QLabel("")
+            name = Label(_(key))
+            value = _LastPieceWhole() if key == "nav.system" else Label("")
             name.setObjectName("Muted")
             name.setFont(ui_font(letter - 1))
             value.setFont(ui_font(letter))
@@ -451,7 +453,7 @@ class HomePage(ScrollPage):
         self.badges = ChipRow(as_text=True)
         self.badges.hide()
         header.column.addWidget(self.badges)
-        self.status = QLabel("")
+        self.status = Label("")
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.RichText)
         self.status.setFont(ui_font(m.base_pt))

@@ -70,6 +70,7 @@ versions in Spanish.
 - If you closed Silux while a reading was taking its time (right after opening it on a busy computer, or with the password window open), it could crash and lose the window's size, the last few minutes of the history and the end of a recording. Now it closes cleanly and saves everything
 - Home says how much space isn't mounted ("4.8 TB free · 2.5 TB unmounted · 9.5 TB across 5 drives"), so it doesn't look taken
 - The text under the big figures is no longer cut short ("no drive reports its tem…") on a small or scaled screen: it goes on two lines. On Graphics, the bars' names stay on one line when there's room
+- A figure no longer ends a line with its unit on the next one ("33.0" and, below, "°C"), on any page
 - Sensors: while recording to CSV, changing the theme, the density or the text size stopped the recording without a word. It now goes on in the same file, and the page keeps your search and your place
 - Battery: a voltage no computer's battery can have (over 60 V, like 114.54 V) is no longer shown: it reads "—", and hovering shows the value the firmware gave
 - Privacy: the report can no longer carry a disk's label, serial number or UUID when the machine mounts it by that name, when it's on the kernel's command line, or when a kernel error or a mount that fails names it

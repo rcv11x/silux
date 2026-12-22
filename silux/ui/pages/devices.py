@@ -31,6 +31,7 @@ from ...i18n import _
 from ...model import Snapshot
 from ...settings import Preferences
 from .. import icons, theme
+from ..labels import Label
 from ..theme import Palette, ui_font, value_font
 from ..widgets import Card, ChipRow, InfoGrid, ResponsiveRow, ScrollPage, Table, let_go
 from .board import PCI_KINDS
@@ -173,10 +174,10 @@ class DevicesPage(ScrollPage):
         layout.setSpacing(m.section_gap)
 
         cabecera = Card()
-        self.title = QLabel(_("dev.title.none"))
+        self.title = Label(_("dev.title.none"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
         self.badges = ChipRow(as_text=True)
@@ -263,7 +264,7 @@ class DevicesPage(ScrollPage):
 
     @staticmethod
     def _nota(texto: str) -> QLabel:
-        etiqueta = QLabel(texto)
+        etiqueta = Label(texto)
         etiqueta.setObjectName("Muted")
         etiqueta.setWordWrap(True)
         etiqueta.setFont(ui_font(theme.METRICS.small_pt))

@@ -36,6 +36,7 @@ from ...disktest import GIB, KIB, MIB
 from ...i18n import _
 from ...settings import Preferences
 from .. import tarjeta, theme
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -447,9 +448,9 @@ class TestRows(QWidget):
         inside = QVBoxLayout(block)
         inside.setContentsMargins(0, 0, 0, 0)
         inside.setSpacing(0)
-        words = QLabel(test_words(test))
+        words = Label(test_words(test))
         words.setFont(ui_font(theme.METRICS.base_pt + 1))
-        code = QLabel(test.name)
+        code = Label(test.name)
         code.setObjectName("Muted")
         code.setFont(ui_font(theme.METRICS.small_pt - 1))
         inside.addWidget(words)
@@ -463,7 +464,7 @@ class TestRows(QWidget):
         """The figure is what a test is read for: as large and as bold as a
         card's, and as wide as the widest of its column, so the shorter ones
         end by their bar instead of a reserved width away."""
-        figure = QLabel(render.DASH)
+        figure = Label(render.DASH)
         font = value_font(bold=True)
         font.setPixelSize(theme.METRICS.headline_px)
         figure.setFont(font)
@@ -472,7 +473,7 @@ class TestRows(QWidget):
 
     @staticmethod
     def _head(direction: str) -> QLabel:
-        head = QLabel(_(COLUMNS[direction]))
+        head = Label(_(COLUMNS[direction]))
         head.setObjectName("ColumnTitle")
         return head
 
@@ -491,7 +492,7 @@ class TestRows(QWidget):
                 # How much it moved from the test before, at the foot of the
                 # figure's cell: the figure stays in the middle of its row,
                 # level with its bar and with the other direction's.
-                change = QLabel("")
+                change = Label("")
                 change.setFont(ui_font(theme.METRICS.small_pt - 1))
                 change.hide()
                 self._grid.addWidget(bar, row, 1 + 2 * index)
@@ -507,7 +508,7 @@ class TestRows(QWidget):
             axis = Axis(self._p)
             self._axes.append(axis)
             self._grid.addWidget(axis, len(tests) + 1, 1 + 2 * index)
-        unit = QLabel(_("disktest.unit"))
+        unit = Label(_("disktest.unit"))
         unit.setObjectName("Muted")
         unit.setFont(ui_font(theme.METRICS.small_pt))
         self._grid.addWidget(unit, len(tests) + 1, 0)
@@ -776,10 +777,10 @@ class DiskTestTab(ScrollPage):
         card = Card()
         # The labels of its lists.
         self.captions: list[QLabel] = []
-        title = QLabel(_("disktest.title"))
+        title = Label(_("disktest.title"))
         title.setObjectName("Headline")
         title.setWordWrap(True)
-        intro = QLabel(_("disktest.intro"))
+        intro = Label(_("disktest.intro"))
         intro.setObjectName("Subhead")
         intro.setWordWrap(True)
 
@@ -874,11 +875,11 @@ class DiskTestTab(ScrollPage):
         same_height(self.place_box, self.profile_box, self.size_box, self.laps_box,
                     self.run_button, self.cancel_button)
 
-        self.about = QLabel("")
+        self.about = Label("")
         self.about.setObjectName("Muted")
         self.about.setWordWrap(True)
         self.about.setFont(ui_font(theme.METRICS.base_pt))
-        self.blocked_note = QLabel("")
+        self.blocked_note = Label("")
         self.blocked_note.setObjectName("Muted")
         self.blocked_note.hide()
         self.progress = ProgressLine()
@@ -910,7 +911,7 @@ class DiskTestTab(ScrollPage):
             caption.setMinimumWidth(widest)
 
     def _caption(self, key: str) -> QLabel:
-        label = QLabel(_(key))
+        label = Label(_(key))
         label.setObjectName("Muted")
         label.setFont(ui_font(theme.METRICS.base_pt))
         self.captions.append(label)
@@ -920,14 +921,14 @@ class DiskTestTab(ScrollPage):
         card = Card(_("memtest.card.result"))
         # A disk with nothing measured says so under its empty table,
         # instead of showing another's.
-        self.empty = QLabel(_("disktest.empty"))
+        self.empty = Label(_("disktest.empty"))
         self.empty.setObjectName("Muted")
         self.empty.setWordWrap(True)
 
-        self.disk_name = QLabel("")
+        self.disk_name = Label("")
         self.disk_name.setFont(ui_font(theme.METRICS.base_pt + 3))
         self.disk_name.setWordWrap(True)
-        self.conditions = QLabel("")
+        self.conditions = Label("")
         self.conditions.setObjectName("Muted")
         self.conditions.setWordWrap(True)
         card.body.addWidget(self.disk_name)
@@ -964,10 +965,10 @@ class DiskTestTab(ScrollPage):
              _("disktest.col.best"), _("disktest.col.worst"), _("disktest.col.spread"),
              _("disktest.col.queue_cpu")],
             numeric=(False, False, True, True, True, True, True, True))
-        self.laps_note = QLabel(_("disktest.detail.note"))
+        self.laps_note = Label(_("disktest.detail.note"))
         self.laps_note.setObjectName("Muted")
         self.laps_note.setWordWrap(True)
-        self.method = QLabel("")
+        self.method = Label("")
         self.method.setObjectName("Muted")
         self.method.setWordWrap(True)
         self.detail = QWidget()
@@ -1745,7 +1746,7 @@ class DiskTestTab(ScrollPage):
                 cells.append(render.temperature(result.temperature_peak_c, fahrenheit))
                 rows.append(cells)
             table.set_rows(rows)
-            heading = QLabel(" · ".join(part for part in (
+            heading = Label(" · ".join(part for part in (
                 disk, _(ENGINES[engine]) if engine in ENGINES else "",
                 _(PROFILE_NAMES[profile]) if profile in PROFILE_NAMES else profile) if part))
             heading.setObjectName("FieldName")

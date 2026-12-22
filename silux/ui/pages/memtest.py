@@ -27,6 +27,7 @@ from ... import memtest, render
 from ...i18n import _
 from ...settings import Preferences
 from .. import tarjeta, theme
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -262,7 +263,7 @@ class LevelGrid(QWidget):
             widgets += [nanoseconds, cycles]
             layout.setRowMinimumHeight(top + 3, 8)
             self.rows[level] = widgets
-        self.unit = QLabel("")
+        self.unit = Label("")
         self.unit.setObjectName("Muted")
         self.unit.setFont(ui_font(theme.METRICS.small_pt))
         self.unit.setWordWrap(True)
@@ -322,16 +323,16 @@ class LevelGrid(QWidget):
 
     @staticmethod
     def _head(key: str) -> QLabel:
-        head = QLabel(_(key))
+        head = Label(_(key))
         head.setObjectName("ColumnTitle")
         return head
 
     @staticmethod
     def _name(level: str) -> tuple[QLabel, QLabel]:
-        name = QLabel(level_name(level))
+        name = Label(level_name(level))
         name.setFont(ui_font(theme.METRICS.base_pt + 1))
         name.setWordWrap(True)
-        size = QLabel("")
+        size = Label("")
         size.setObjectName("Muted")
         size.setFont(ui_font(theme.METRICS.small_pt - 1))
         size.setWordWrap(True)
@@ -339,7 +340,7 @@ class LevelGrid(QWidget):
 
     @staticmethod
     def _big() -> QLabel:
-        label = QLabel("")
+        label = Label("")
         font = value_font()
         font.setPointSizeF(font.pointSizeF() + 3)
         font.setWeight(font.Weight.DemiBold)
@@ -349,7 +350,7 @@ class LevelGrid(QWidget):
 
     @staticmethod
     def _small() -> QLabel:
-        label = QLabel("")
+        label = Label("")
         label.setObjectName("Muted")
         label.setFont(ui_font(theme.METRICS.small_pt - 1))
         label.setAlignment(Qt.AlignmentFlag.AlignRight)
@@ -536,10 +537,10 @@ class MemoryTestTab(ScrollPage):
 
     def _build_header(self) -> Card:
         card = Card()
-        title = QLabel(_("memtest.title"))
+        title = Label(_("memtest.title"))
         title.setObjectName("Headline")
         title.setWordWrap(True)
-        self.intro = QLabel(_("memtest.intro"))
+        self.intro = Label(_("memtest.intro"))
         self.intro.setObjectName("Subhead")
         self.intro.setWordWrap(True)
         self.run_button = Button(_("memtest.button.run"))
@@ -549,7 +550,7 @@ class MemoryTestTab(ScrollPage):
         self.cancel_button.setObjectName("Danger")
         self.cancel_button.clicked.connect(self._cancel)
         self.cancel_button.hide()
-        self.blocked_note = QLabel("")
+        self.blocked_note = Label("")
         self.blocked_note.setObjectName("Muted")
         self.blocked_note.hide()
         # On the right, as in the Disk tab.
@@ -578,12 +579,12 @@ class MemoryTestTab(ScrollPage):
 
     def _build_result(self) -> Card:
         card = Card(_("memtest.card.result"))
-        self.cpu_name = QLabel("")
+        self.cpu_name = Label("")
         self.cpu_name.setFont(ui_font(theme.METRICS.base_pt + 3))
         self.cpu_name.setWordWrap(True)
         self.cpu_name.hide()
         card.body.addWidget(self.cpu_name)
-        self.conditions = QLabel("")
+        self.conditions = Label("")
         self.conditions.setObjectName("Muted")
         self.conditions.setWordWrap(True)
         card.body.addWidget(self.conditions)
@@ -653,11 +654,11 @@ class MemoryTestTab(ScrollPage):
             [_("memtest.col.operation"), _("memtest.col.one"), _("memtest.col.all")],
             numeric=(False, True, True))
         inside.addWidget(self.rates_table)
-        self.threads_note = QLabel("")
+        self.threads_note = Label("")
         self.threads_note.setObjectName("Muted")
         self.threads_note.setWordWrap(True)
         inside.addWidget(self.threads_note)
-        self.method = QLabel("")
+        self.method = Label("")
         self.method.setObjectName("Muted")
         self.method.setWordWrap(True)
         inside.addWidget(self.method)

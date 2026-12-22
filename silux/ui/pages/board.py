@@ -13,7 +13,7 @@ string» que trae la BIOS de fábrica.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ... import render
 from ...i18n import _
@@ -21,6 +21,7 @@ from ...model import Board, Snapshot
 from ...settings import Preferences
 from .. import icons, theme
 from ..brand import BrandLogo, LogoHeader
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -106,7 +107,7 @@ class BoardPage(ScrollPage):
         self.firmware = self._grid_card(top, _("storage.field.firmware"), FIRMWARE_FIELDS)
         self.chipset = self._grid_card(bottom, _("board.field.chipset"),
                                        CHIPSET_FIELDS)
-        self.board_pie = QLabel("")
+        self.board_pie = Label("")
         self.board_pie.setObjectName("Muted")
         self.board_pie.setWordWrap(True)
         self.board_pie.setFont(ui_font(theme.METRICS.small_pt))
@@ -140,7 +141,7 @@ class BoardPage(ScrollPage):
         # a folded grey line, as what a page can't read on every other page.
         self.pci_unread = Plegable(_("board.unread"))
         self.pci_unread.setObjectName("UnreadLine")
-        unknown = QLabel(_("board.pci.slots.unknown"))
+        unknown = Label(_("board.pci.slots.unknown"))
         unknown.setObjectName("Muted")
         unknown.setWordWrap(True)
         self.pci_unread.body.addWidget(unknown)
@@ -172,12 +173,12 @@ class BoardPage(ScrollPage):
 
     def _build_header(self) -> Card:
         card = Card()
-        self.title = QLabel(_("board.loading"))
+        self.title = Label(_("board.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
         self.title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 

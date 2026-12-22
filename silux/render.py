@@ -3043,6 +3043,25 @@ def thousands(value: Optional[int]) -> str:
     return f"{value:,}".replace(",", THOUSANDS_SPACE)
 
 
+# A figure's space before its unit, in any text: «33.0 °C», «2.5 Gb/s», «90 s».
+# Symbols only, whole: a word («16 hilos», «5 minutes») may start a line.
+_BEFORE_A_UNIT = re.compile(
+    r"(?<=\d) (?=(?:°C|%|[kMG]?Hz|[mkµ]?[WVA]|[mkM]?Wh|m?Ah|RPM|[MGT]T/s"
+    r"|[kKMGTP]?i?B(?:/s)?|[kKMGT]?b/s|bits?|IOPS|[MGT]?FLOPS"
+    r"|G(?:pixels|píxeles|texels)/s|[nµm]?s|min|h|d|[nµm]m)(?![\w/]))")
+NO_BREAK_SPACE = "\u00a0"
+
+
+def keep_units(text: str) -> str:
+    """The text with each figure held to its unit by a no-break space: a line
+    that wrapped left «33.0» at its end and «°C» at the next one's start.
+
+    For what is painted (`ui.labels.Label`), never for what is written: in
+    the terminal, the JSON and the report the space stays a plain one, which
+    is what whoever searches them types."""
+    return _BEFORE_A_UNIT.sub(NO_BREAK_SPACE, text) if " " in text else text
+
+
 def seconds(value: Optional[float]) -> str:
     """«13.3 s»."""
     return DASH if _none(value) else f"{float(value):.1f} s"

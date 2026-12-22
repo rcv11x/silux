@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QTextBrowser, QVBoxL
 from ... import __version__, build_id, db, render, system_env, updates
 from ...i18n import _
 from .. import theme
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import Button, Card, Divider, Plegable, ResponsiveRow, ScrollPage
 
@@ -175,7 +176,7 @@ class AboutPage(ScrollPage):
     @staticmethod
     def _label(text: str, name: str, size: Optional[int] = None,
                selectable: bool = False) -> QLabel:
-        label = QLabel(text)
+        label = Label(text)
         label.setObjectName(name)
         label.setWordWrap(True)
         if size is not None:
@@ -289,7 +290,7 @@ class AboutPage(ScrollPage):
         column.setContentsMargins(0, top, 0, 0)
         column.setSpacing(3)
         if title is not None:
-            heading = QLabel(title)
+            heading = Label(title)
             heading.setObjectName("ColumnTitle")
             column.addWidget(heading)
             column.addSpacing(2)

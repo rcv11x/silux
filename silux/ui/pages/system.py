@@ -12,7 +12,7 @@ barra donde la caché ocupa su parte lo explica sin párrafos.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ... import render
 from ...i18n import _
@@ -20,6 +20,7 @@ from ...model import Snapshot, System
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
+from ..labels import Label
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -106,7 +107,7 @@ class SystemPage(ScrollPage):
         self.kernel_errors = Table([_("sys.kerr.message"), _("sys.kerr.times")],
                                    numeric=(False, True), cede=(0,))
         self.kernel_errors_card.body.addWidget(self.kernel_errors)
-        self.kernel_errors_pie = QLabel("")
+        self.kernel_errors_pie = Label("")
         self.kernel_errors_pie.setObjectName("Muted")
         self.kernel_errors_pie.setFont(ui_font(theme.METRICS.small_pt))
         self.kernel_errors_pie.hide()
@@ -151,7 +152,7 @@ class SystemPage(ScrollPage):
         abajo.add(self.boot_card)
         layout.addWidget(abajo)
         # Lo que este equipo no publica, dicho: el arranque de un GRUB.
-        self.extra_pie = QLabel("")
+        self.extra_pie = Label("")
         self.extra_pie.setObjectName("Muted")
         self.extra_pie.setWordWrap(True)
         self.extra_pie.setFont(ui_font(theme.METRICS.small_pt))
@@ -172,10 +173,10 @@ class SystemPage(ScrollPage):
 
     def _build_header(self) -> QWidget:
         card = Card()
-        self.title = QLabel(_("sys.loading"))
+        self.title = Label(_("sys.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 

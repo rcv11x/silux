@@ -15,13 +15,14 @@ consumo al lado, la primera parece una promesa que el equipo no cumple.
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
 
 from ... import render
 from ...i18n import _
 from ...model import Battery, Snapshot
 from ...settings import Preferences
 from .. import theme
+from ..labels import Label
 from ..theme import Palette
 from ..widgets import Card, ChipRow, InfoGrid, ResponsiveRow, ScrollPage, StatTile
 
@@ -63,10 +64,10 @@ class _SeccionBateria(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(m.section_gap)
 
-        self.title = QLabel("")
+        self.title = Label("")
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
-        self.subtitle = QLabel("")
+        self.subtitle = Label("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
         self.badges = ChipRow(as_text=True)
@@ -112,7 +113,7 @@ class _SeccionBateria(QWidget):
         self.limites.add(_("bat.limit.end"))
         self.limites.add(_("bat.limit.conservation"))
         self.limites_card.body.addWidget(self.limites)
-        pista = QLabel(_("bat.limit.hint"))
+        pista = Label(_("bat.limit.hint"))
         pista.setObjectName("Muted")
         pista.setWordWrap(True)
         self.limites_card.body.addWidget(pista)
@@ -276,7 +277,7 @@ class BatteryPage(ScrollPage):
                                         m.page_margin, m.page_margin)
         self._layout.setSpacing(m.section_gap)
 
-        self.vacio = QLabel(_("bat.none"))
+        self.vacio = Label(_("bat.none"))
         self.vacio.setObjectName("Muted")
         self.vacio.setFont(theme.ui_font(m.base_pt))
         self.vacio.setWordWrap(True)

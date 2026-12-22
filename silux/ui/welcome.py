@@ -31,6 +31,7 @@ from .. import desktop, i18n
 from ..i18n import _
 from ..settings import Preferences
 from . import theme
+from .labels import Label
 from .pages.settings import ACCENT_NAMES, FONT_SCALES, THEMES, Interruptor
 from .theme import Palette, ui_font
 from .widgets import Button, ElidingComboBox, clear_layout
@@ -143,13 +144,13 @@ class WelcomeDialog(QDialog):
         self._go(self._page)
 
     def _title(self, text: str) -> QLabel:
-        label = QLabel(text)
+        label = Label(text)
         label.setObjectName("Headline")
         label.setWordWrap(True)
         return label
 
     def _paragraph(self, text: str) -> QLabel:
-        label = QLabel(text)
+        label = Label(text)
         label.setWordWrap(True)
         label.setObjectName("Muted")
         label.setFont(ui_font(theme.METRICS.base_pt))
@@ -206,7 +207,7 @@ class WelcomeDialog(QDialog):
                                           ("welcome.theme", self.theme_box),
                                           ("welcome.accent", self.accent_box),
                                           ("welcome.font", self.font_box))):
-            name = QLabel(_(key))
+            name = Label(_(key))
             name.setFont(ui_font(m.base_pt))
             grid.addWidget(name, row, 0)
             grid.addWidget(box, row, 1)
@@ -253,7 +254,7 @@ class WelcomeDialog(QDialog):
             row = QHBoxLayout()
             texts = QVBoxLayout()
             texts.setSpacing(2)
-            name = QLabel(_("welcome.menu"))
+            name = Label(_("welcome.menu"))
             name.setFont(ui_font(m.base_pt))
             texts.addWidget(name)
             texts.addWidget(self._paragraph(_("welcome.menu.help")))
@@ -264,7 +265,7 @@ class WelcomeDialog(QDialog):
 
         # Applied as it is switched, like the choices of the first screen.
         row = QHBoxLayout()
-        name = QLabel(_("settings.updates.label"))
+        name = Label(_("settings.updates.label"))
         name.setFont(ui_font(m.base_pt))
         name.setWordWrap(True)
         row.addWidget(name, 1)
@@ -274,7 +275,7 @@ class WelcomeDialog(QDialog):
         row.addWidget(self.updates_switch, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addLayout(row)
 
-        permissions = QLabel(_("welcome.permissions.title"))
+        permissions = Label(_("welcome.permissions.title"))
         permissions.setFont(ui_font(m.base_pt, QFont.Weight.DemiBold))
         layout.addWidget(permissions)
         layout.addWidget(self._paragraph(_("welcome.permissions")))
