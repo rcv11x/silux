@@ -334,9 +334,9 @@ XFX · 15.9 GiB GDDR6 · PCIe 5.0 × 16 · principal
 - Infinity Cache: 64 MiB
 - Unidades de sombreado: 4096
 - Unidades de texturas: 256
-- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
-- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
-- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Cálculo FP32: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
+- Relleno de píxeles: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
+- Relleno de texturas: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
 
 Calculado, no leído: unidades de sombreado y unidades de texturas.
 

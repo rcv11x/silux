@@ -37,9 +37,11 @@ AMD_DUAL_ISSUE = (11, 12)
 # 9070 XT tops at 2520 MHz against 2970, and its figures came out 15 % under
 # AMD's; an RX 6900 XT tops at 2660 against 2250, and an RX 6600 at 2750
 # against 2491, above. Integrated ones and earlier cards top at the boost
-# (890M 2900, Vega 3 1100, RX 550 1183). The line is drawn from the suite's
-# dumps, not from any AMD document; a GPU table with each model's boost
-# from official sources would give every card its figures.
+# (890M 2900, Vega 3 1100, RX 550 1183). On RDNA 3 amdgpu lowers that step to
+# the card's game clock (`GameClockAc` in smu_v13_0_0_ppt.c and
+# smu_v13_0_7_ppt.c, Linux 7.0); for the rest, the line is drawn from the
+# suite's dumps. A table with each model's boost from official sources would
+# give every card its figures.
 AMD_TOP_STEP_IS_NOT_THE_BOOST = 10
 # A CUDA core does one fused multiply-add per clock: NVIDIA's own count of
 # FP32 operations, Ampere's doubled lanes included in its cores.

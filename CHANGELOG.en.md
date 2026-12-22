@@ -79,6 +79,7 @@ versions in Spanish.
 - A Steam Deck shows under its own name, "Steam Deck" or "Steam Deck OLED", not as "Valve Aerith", the codename its firmware gives. The firmware's names are still on Motherboard
 - Graphics: an Arc's OpenGL driver no longer shows as "tm"
 - Graphics, on an NVIDIA card with driver 615 or later: if the card says it's held back by the board's limit or by NVIDIA's reliability policy, its state says so instead of "not held back". Hovering over it explains that healthy cards show it too
+- Graphics, on a dedicated Radeon: it's clearer why FP32 performance and the fill rates show "—". AMD gives them at the card's boost clock, and its driver doesn't publish it
 - Graphics: what the kernel flags on each engine of an Intel card ("hevc, sfc") moves to "For experts", with what it means. In the table it looked like the list of codecs
 - Terminal: an Intel card's engines show by their name ("copy", "video"), not as "engine.copy"
 - Home and System: a release candidate kernel from Fedora, Debian or Ubuntu shows as one ("Linux 7.4.0-rc5"), not as the final release

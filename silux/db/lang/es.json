@@ -1163,7 +1163,7 @@
   "gpu.lefttosleep": "En pausa: ningún programa la usa, y así el driver puede apagarla.",
   "gpu.lefttosleep.short": "sin usar",
   "gpu.loading": "Leyendo la gráfica…",
-  "gpu.na.amd.noboost": "Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.",
+  "gpu.na.amd.noboost": "AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.",
   "gpu.na.amd.silent": "En esta tarjeta, amdgpu no publica {campos}.",
   "gpu.na.apu": "En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.",
   "gpu.na.apu.link": "Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.",
