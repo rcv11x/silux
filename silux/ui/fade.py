@@ -13,12 +13,19 @@ them, which runs while something fades: a quarter of a second per sample.
 
 from __future__ import annotations
 
-from typing import Optional
+import math
+from typing import NamedTuple, Optional
 
 import shiboken6
-from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPixmap, QRegion
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
+
+
+class _Picture(NamedTuple):
+    pixmap: QPixmap
+    margin: QPoint             # how far before the label it starts (`_margin`)
+    size: QSize                # the label's
 
 
 class Fade(QObject):
@@ -39,8 +46,8 @@ class Fade(QObject):
         super().__init__(label)
         self._label = label
         self._ground = QColor(ground)
-        self._before: Optional[QPixmap] = None
-        self._after: Optional[QPixmap] = None
+        self._before: Optional[_Picture] = None
+        self._after: Optional[_Picture] = None
         self._clock = QElapsedTimer()
         # The label is painting its own picture.
         self._taking = False
@@ -99,24 +106,38 @@ class Fade(QObject):
     def _take_the_new_one(self) -> None:
         """How the label will look, once it has its text and its size: at
         the first step, never while it is being painted, which Qt forbids."""
-        size = self._label.size() * self._label.devicePixelRatioF()
-        if self._after is None or self._after.size() != size:
+        if self._after is None or self._after.size != self._label.size():
             self._after = self._picture()
 
-    def _picture(self) -> QPixmap:
+    def _margin(self) -> QPoint:
+        """How far before the label a picture of it starts: from a whole
+        pixel of the screen. At 125 or 150 % a label may start between two,
+        and a picture taken from its corner moved every letter a bit."""
+        ratio = self._label.devicePixelRatioF()
+        place = self._label.mapTo(self._label.window(), QPoint())
+
+        def back(at: int) -> int:
+            # Whole again within 20 for any scale in steps of 5 %.
+            return next((n for n in range(20)
+                         if abs((at - n) * ratio - round((at - n) * ratio)) < 1e-6), 0)
+
+        return QPoint(back(place.x()), back(place.y()))
+
+    def _picture(self) -> _Picture:
         label = self._label
-        ratio = label.devicePixelRatioF()
-        picture = QPixmap(round(label.width() * ratio), round(label.height() * ratio))
-        picture.setDevicePixelRatio(ratio)
+        ratio, margin = label.devicePixelRatioF(), self._margin()
+        pixmap = QPixmap(math.ceil((label.width() + margin.x()) * ratio),
+                         math.ceil((label.height() + margin.y()) * ratio))
+        pixmap.setDevicePixelRatio(ratio)
         # On its ground and not on nothing: the letters are smoothed against
         # what is under them.
-        picture.fill(self._ground)
+        pixmap.fill(self._ground)
         self._taking = True
         try:
-            label.render(picture, QPoint(), QRegion(), QWidget.RenderFlag(0))
+            label.render(pixmap, margin, QRegion(), QWidget.RenderFlag(0))
         finally:
             self._taking = False
-        return picture
+        return _Picture(pixmap, margin, label.size())
 
     def paint(self) -> bool:
         """Paint the label on its way; False when it has to paint itself."""
@@ -127,17 +148,17 @@ class Fade(QObject):
         painter = QPainter(label)
         try:
             painter.fillRect(label.rect(), self._ground)
-            painter.drawPixmap(self._place(self._before), self._before)
+            painter.drawPixmap(self._place(self._before), self._before.pixmap)
             if self._after is not None:
                 painter.setOpacity(share)
-                painter.drawPixmap(self._place(self._after), self._after)
+                painter.drawPixmap(self._place(self._after), self._after.pixmap)
         finally:
             painter.end()
         return True
 
-    def _place(self, picture: QPixmap) -> QPoint:
+    def _place(self, picture: _Picture) -> QPoint:
         """Where a picture taken at another size goes in the label's size
         now, for both texts to be in the same place."""
-        free = self._label.height() - round(picture.height() / picture.devicePixelRatio())
+        free = self._label.height() - picture.size.height()
         middle = bool(self._label.alignment() & Qt.AlignmentFlag.AlignVCenter)
-        return QRect(0, free // 2 if middle else 0, 1, 1).topLeft()
+        return QPoint(0, free // 2 if middle else 0) - picture.margin

@@ -13,6 +13,10 @@ working when nothing changes. The cases:
 """
 
 import dataclasses
+import os
+import pathlib
+import subprocess
+import sys
 import unittest
 from unittest import mock
 
@@ -172,6 +176,65 @@ class TestATile(_WithFades):
         tile.window().hide()
         tile.update_value("45")
         self.assertFalse(tile.value.fade.running)
+
+
+# Each figure of some pages, fading to itself: how far its painting is from
+# the usual one, the most of any pixel's channels.
+TO_ITSELF = """
+from silux.ui import theme
+from silux.ui.fade import Fade
+from tests import geometry, pantalla, qt
+from tests.test_equipos import EQUIPOS, shared_snapshot
+app = qt.app()
+theme.apply(app, "dark", "normal")
+figures = worst = 0
+with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+    window.resize(1280, 720)
+    Fade.on = True
+    for section in ("nav.home", "nav.cpu", "nav.graphics"):
+        window.select_section(section)
+        geometry.settle(app)
+        for fade in window.stack.currentWidget().findChildren(Fade):
+            label = fade._label
+            if not label.isVisible():
+                continue
+            def look():
+                # Inside its edges, which fall between two pixels.
+                ratio, at = label.devicePixelRatioF(), label.mapTo(window, label.rect().topLeft())
+                # Kept while its bytes are read: they are its own memory.
+                image = window.grab().toImage().copy(
+                    round(at.x() * ratio) + 1, round(at.y() * ratio) + 1,
+                    int(label.width() * ratio) - 2, int(label.height() * ratio) - 2)
+                return bytes(image.constBits())
+            fade.finish()
+            usual = look()
+            fade.before_change()
+            fade._take_the_new_one()
+            assert fade.running
+            fading = look()
+            fade.finish()
+            figures += 1
+            worst = max(worst, *(abs(a - b) for a, b in zip(usual, fading)))
+print("scale", app.devicePixelRatio(), "figures", figures > 5, "worst", worst)
+"""
+
+
+@unittest.skipIf(QApplication is None, "no PySide6")
+class TestAtEveryScale(unittest.TestCase):
+    """At 125 or 150 % a label may start between two pixels: its picture
+    started at one, and the whole figure jumped with every sample."""
+
+    def test_what_stays_doesnt_move(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        running = {scale: subprocess.Popen(
+            [sys.executable, "-c", TO_ITSELF], cwd=root, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_SCALE_FACTOR=scale))
+            for scale in ("1.25", "1.5", "1.75")}
+        for scale, process in running.items():
+            with self.subTest(scale=scale):
+                out, err = process.communicate(timeout=120)
+                self.assertIn(f"scale {scale} figures True worst 0", out, err[-1500:])
 
 
 class TestThePages(_WithFades):
