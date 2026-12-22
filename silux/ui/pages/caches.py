@@ -136,7 +136,10 @@ class CachesPage(ScrollPage):
                      _("caches.col.sets"), _("caches.col.shared")]
         if con_latencia:
             cabeceras.append(_("caches.col.latency"))
-        return Table(cabeceras, numeric=(False,) + (True,) * (len(cabeceras) - 1))
+        # In a narrow window, without the sets: the size, the ways and the
+        # line give them.
+        return Table(cabeceras, numeric=(False,) + (True,) * (len(cabeceras) - 1),
+                     spare=(cabeceras.index(_("caches.col.sets")),))
 
     # -- actualización ------------------------------------------------------
 

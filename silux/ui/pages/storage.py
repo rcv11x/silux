@@ -247,17 +247,25 @@ class StoragePage(ScrollPage):
         disk_card = Card(_("storage.card.disks"))
         self.disks = Table([_(h) for h in DISK_HEADERS],
                            numeric=(False, False, False, True, True, True, True, True),
-                           cede=(1,),      # el modelo, antes que cortar las cifras
+                           # Where it doesn't fit, without the rates, which the
+                           # tiles above say of the drive picked; then without
+                           # what is used, which the partitions say; and the
+                           # model cut, before any other figure.
+                           cede=(1,), spare=(COLUMNA_OCUPADO, *RATE_COLUMNS),
                            pick_rows=True, icon_color=self._p.muted,
                            # A rate at its widest: past it, it changes to GB/s.
                            widest={column: [render.rate(999.9e6)] for column in RATE_COLUMNS})
         self.disks.row_picked.connect(self._on_row_picked)
+        self.disks.locked_clicked.connect(self.elevation_requested)
         disk_card.body.addWidget(self.disks)
         layout.addWidget(disk_card)
 
         part_card = Card(_("storage.card.parts"))
-        self.disks.locked_clicked.connect(self.elevation_requested)
-        self.parts = Table([_(h) for h in PART_HEADERS], numeric=(False, False, False, True, True, True))
+        self.parts = Table([_(h) for h in PART_HEADERS],
+                           numeric=(False, False, False, True, True, True),
+                           # Without what is free where it doesn't fit: the
+                           # size and what is used give it.
+                           cede=(2,), spare=(5,))
         part_card.body.addWidget(self.parts)
         layout.addWidget(part_card)
 
@@ -685,6 +693,10 @@ class StoragePage(ScrollPage):
                              self._first_reading))
             for x in discos
         ] or [(_("storage.none"), d, d, d, d, d, d, d)],
+            # The padlock its card has: with permissions, its SMART may say it.
+            locked={(row, COLUMNA_TEMPERATURA): (self._p.info,
+                                                 self._lock_tip("gpu.sensor.temp", x))
+                    for row, x in enumerate(discos) if "gpu.sensor.temp" in self._candados_de(x)},
             kinds=[icons.drive_icon(x, self._virtual_machine) for x in discos])
         self._mark_row(discos)
         for fila, x in enumerate(discos):
@@ -693,10 +705,6 @@ class StoragePage(ScrollPage):
             self.disks.set_cell_level(fila, COLUMNA_TEMPERATURA, x.temp_level)
             # The binary figures on hover, as the capacity in a disk's card.
             self.disks.set_cell_tooltip(fila, COLUMNA_CAPACIDAD, render.size(x.size_bytes))
-            # The padlock its card has: with permissions, its SMART may say it.
-            locked={(row, COLUMNA_TEMPERATURA): (self._p.info,
-                                                 self._lock_tip("gpu.sensor.temp", x))
-                    for row, x in enumerate(discos) if "gpu.sensor.temp" in self._candados_de(x)},
             self.disks.set_cell_tooltip(fila, COLUMNA_OCUPADO,
                                         render.size(x.used_bytes) if x.used_bytes else "")
 
@@ -985,7 +993,16 @@ class StoragePage(ScrollPage):
         if (disco.transport == "usb" or disco.kind == "Flash"
                 or not disco.keeps_smart):
             return ""
+        # Its diagnosis already read: as its card says it.
+        if disco.health.power_on_hours is not None:
+            return _("storage.na.temp.sata")
         return _("storage.tip.notemp")
+
+    def _lock_tip(self, key: str, disk: Disk) -> str:
+        """A padlock's tooltip. A SATA disk's temperature also says its other
+        road, which needs no permissions: drivetemp."""
+        other = self._por_que_sin_temperatura(disk) if key == "gpu.sensor.temp" else ""
+        return "\n\n".join(t for t in (render.lock_tooltip(self._candado), other) if t)
 
     def _candados_de(self, disco: Disk) -> set[str]:
         """Los campos que llevan candado, y no guion: lo que el diagnóstico
@@ -993,17 +1010,8 @@ class StoragePage(ScrollPage):
 
         Mientras no se haya leído el de este disco: después, lo que siga
         faltando es que el disco no lo cuenta, y se esconde y se dice al pie.
-        # Its diagnosis already read: as its card says it.
-        if disco.health.power_on_hours is not None:
-            return _("storage.na.temp.sata")
         """
         if (self._candado is None or disco.health.power_on_hours is not None
-    def _lock_tip(self, key: str, disk: Disk) -> str:
-        """A padlock's tooltip. A SATA disk's temperature also says its other
-        road, which needs no permissions: drivetemp."""
-        other = self._por_que_sin_temperatura(disk) if key == "gpu.sensor.temp" else ""
-        return "\n\n".join(t for t in (render.lock_tooltip(self._candado), other) if t)
-
                 or not disco.asks_for_smart):
             return set()
         salud = disco.health

@@ -834,6 +834,10 @@ lo necesita.
   movimiento fluido, en pantalla y a 1920 maximizado, era un 32,6 % de un
   hilo frente al 3,6 % sin deslizar (i5-10400, 60 Hz). Vuelve cuando, medido
   en pantalla, con fluido no pase del doble que sin él.
+* `ui/sensortree.py` · media · con la ventana de fábrica (900×680), Máx, Media
+  y la curva quedan fuera, tras la barra horizontal del árbol: sus columnas las
+  ajusta cada uno y se guardan, así que no ceden solas. Decidir cuál se quita o
+  se estrecha primero. `test_anchura` lo deja fuera por esto.
 * `ui/pages/home.py` · media · para después de la próxima versión: elegir qué
   fichas salen en Inicio y moverlas de sitio, y que se guarde en los ajustes.
 * `ui/pages/storage.py` · media · para la próxima versión: con una unidad elegida,

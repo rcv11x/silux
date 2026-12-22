@@ -297,6 +297,51 @@ def _broken_picture_lines(page) -> list[str]:
             and not view.teaser_in_one_line()]
 
 
+def _scrolled_tables(page) -> list[str]:
+    """The tables and trees with a side bar: a column out of sight. Devices'
+    tree had its speeds there at 900 px. Not Sensors' tree, whose columns
+    each one sets as wide as they like: at 900 px it does scroll
+    (docs/pendientes.md)."""
+    from PySide6.QtWidgets import QTreeView
+
+    from silux.ui.sensortree import SensorTree
+    from silux.ui.widgets import Table
+
+    return [f"{'/'.join(getattr(table, '_headers', ())) or type(table).__name__}: "
+            f"{table.horizontalScrollBar().maximum()} px out"
+            for table in page.findChildren(Table) + page.findChildren(QTreeView)
+            if table.isVisibleTo(page) and table.horizontalScrollBar().maximum() > 0
+            and not isinstance(table, SensorTree)]
+
+
+def _broken_buttons(page) -> list[str]:
+    """The buttons with their words in more than one line."""
+    from silux.ui.widgets import Button
+
+    return [button.text() for button in page.findChildren(Button)
+            if button.isVisibleTo(page) and button._lines > 1]
+
+
+def _mixed_rows(page) -> list[str]:
+    """The rows of cards where one has its values under their names and
+    another beside them."""
+    from silux.ui.widgets import InfoGrid, ResponsiveRow
+
+    mixed = []
+    for row in page.findChildren(ResponsiveRow):
+        tops = {}
+        for card in row._a_la_vista():
+            for grid in card.findChildren(InfoGrid):
+                if grid.isVisibleTo(page) and any(
+                        label.isVisibleTo(page) for label in grid._names.values()):
+                    tops.setdefault(card.y(), []).append(grid)
+        for grids in tops.values():
+            if len({grid._stacked for grid in grids}) > 1:
+                mixed.append(", ".join(f"{next(iter(g._names))}: "
+                                       f"{'under' if g._stacked else 'beside'}" for g in grids))
+    return mixed
+
+
 def _short_controls(page) -> list[str]:
     """The buttons, lists and boxes shown lower than their own text: a fixed
     height that didn't grow with the font cuts them."""
@@ -358,9 +403,11 @@ class _EveryPageAt:
 
     def _check(self, folder, density: str = "normal", scale: str = "máximo",
                width: int | None = None, snapshot=None, height: int = ALTO,
-               whole_lines: bool = False):
+               whole_lines: bool = False, usual: bool = False):
         """`whole_lines`: that no short line is cut or broken either, which
-        a window much narrower than a screen may do."""
+        a window much narrower than a screen may do. `usual`: a width people
+        use, where no table scrolls sideways, no button breaks its words and
+        a row's cards are laid out alike."""
         from silux.ui.app import MainWindow
         from tests.test_equipos import shared_snapshot
 
@@ -415,6 +462,10 @@ class _EveryPageAt:
                     self.assertEqual(_cut_paragraphs(window.stack.currentWidget()), [])
                     self.assertEqual(_short_controls(window.stack.currentWidget()), [])
                     self.assertEqual(_stretched_lists(window.stack.currentWidget()), [])
+                    if usual or whole_lines:
+                        self.assertEqual(_scrolled_tables(window.stack.currentWidget()), [])
+                        self.assertEqual(_broken_buttons(window.stack.currentWidget()), [])
+                        self.assertEqual(_mixed_rows(window.stack.currentWidget()), [])
                     if whole_lines:
                         self.assertEqual(_cut_details(window.stack.currentWidget()), [])
                         self.assertEqual(_broken_bar_names(window.stack.currentWidget()), [])
@@ -472,6 +523,16 @@ class TestEveryFontAt720(_EveryPageAt, unittest.TestCase):
 
 
 per_dump(TestEveryFontAt720, "every_page", TestEveryFontAt720._every_page)
+
+
+class TestTheWindowItOpensWith(_EveryPageAt, unittest.TestCase):
+    """At 900×680 with the letter it comes with: narrow and usual."""
+
+    def _every_page(self, folder):
+        self._check(folder, scale="normal", width=900, height=680, usual=True)
+
+
+per_dump(TestTheWindowItOpensWith, "every_page", TestTheWindowItOpensWith._every_page)
 
 
 # The screens Silux is checked on, as the desktop gives them to a program: a

@@ -694,12 +694,36 @@ class ResponsiveRow(QWidget):
         width = max(self._min_item_width, widget.minimumSizeHint().width())
         if widget.findChild(ReservedLabel) is not None:
             width = max(width, widget.sizeHint().width())
-        # A child may ask more of a column than its minimum, for choosing
-        # columns only: a card whose headline would wrap. Its minimum still
-        # rules a single column, or a narrow window ran off the edge.
-        if callable(asks := getattr(widget, "column_width", None)):
-            width = max(width, asks())
+        return max(width, self._asked(widget))
+
+    def _asked(self, widget: QWidget) -> int:
+        """What a child asks of a column over its minimum, for choosing
+        columns only: a card whose headline would wrap (`column_width`), and
+        a table of names and values, room for both side by side. With three
+        network cards in a row, the one with the longest names had its
+        values under them, and the other two beside. Its minimum still rules
+        a single column, or a narrow window ran off the edge."""
+        asks = getattr(widget, "column_width", None)
+        width = asks() if callable(asks) else 0
+        # Before the page is shown it has no width of its own to choose by.
+        for grid in widget.findChildren(InfoGrid) if self.isVisible() else ():
+            # Not one folded away (a disk's whole diagnosis).
+            if grid.isVisibleTo(widget):
+                width = max(width, grid.width_beside() + self._side_margins(grid, widget))
         return width
+
+    @staticmethod
+    def _side_margins(inner: QWidget, outer: QWidget) -> int:
+        """What the layouts between `inner` and `outer` leave at the sides."""
+        taken, holder = 0, inner.parentWidget()
+        while holder is not None:
+            if (layout := holder.layout()) is not None:
+                margins = layout.contentsMargins()
+                taken += margins.left() + margins.right()
+            if holder is outer:
+                break
+            holder = holder.parentWidget()
+        return taken
 
     def recheck(self) -> None:
         """Choose the columns again: a child's text changed what it asks
@@ -758,17 +782,15 @@ class ResponsiveRow(QWidget):
         return 1
 
     def _asks_fit(self, children: list[QWidget], columns: int, usable: int) -> bool:
-        """Whether what each child asks (`column_width`) fits the cell it
-        would get. The columns are stretched alike, so a cell is a share of
-        the row, or more where the last child spans what is left."""
+        """Whether what each child asks (`_asked`) fits the cell it would
+        get. The columns are stretched alike, so a cell is a share of the
+        row, or more where the last child spans what is left."""
         gap = self._grid.spacing()
         share = (usable - gap * (columns - 1)) / columns
         for index, widget in enumerate(children):
-            if not callable(asks := getattr(widget, "column_width", None)):
-                continue
             last = index == len(children) - 1
             span = (columns - index % columns) if (self._span_last and last) else 1
-            if asks() > share * span + gap * (span - 1):
+            if self._asked(widget) > share * span + gap * (span - 1):
                 return False
         return True
 
@@ -1310,14 +1332,19 @@ class InfoGrid(QWidget):
             for widget, alignment in value:
                 self._grid.addWidget(widget, row, 1, alignment)
 
-    def _wants_stacked(self, width: int) -> bool:
-        names = [label.sizeHint().width() for label in self._names.values()
-                 if not label.isHidden()]
+    def width_beside(self) -> int:
+        """The least width that leaves the values room beside their names; 0
+        with no row to show."""
+        names = [label.sizeHint().width() for name, label in self._names.items()
+                 if name not in self._ocultas]
         if not names:
-            return False
-        room = width - max(names) - self._grid.horizontalSpacing()
+            return 0
         sample = next(iter(self._values.values()))
-        return room < sample.fontMetrics().averageCharWidth() * VALUE_MIN_CHARACTERS
+        return (max(names) + self._grid.horizontalSpacing()
+                + sample.fontMetrics().averageCharWidth() * VALUE_MIN_CHARACTERS)
+
+    def _wants_stacked(self, width: int) -> bool:
+        return width < self.width_beside()
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -3201,6 +3228,34 @@ class FoldingNotice(QFrame):
         self._open = False
         self._always_open = False
 
+    # The least room its line keeps, in characters, for its buttons to stay
+    # whole beside it.
+    LINE_LEAST = 24
+
+    def _keep_buttons_whole(self) -> None:
+        """The line wraps before a button breaks its words: squeezed alike,
+        «Leer con permisos» took two lines beside a text with room to wrap.
+        Its buttons in a row while the line keeps enough, then one over the
+        other; where not even so, all give way."""
+        margins = self.layout().contentsMargins()
+        room = self.width() - margins.left() - margins.right() - self._row.spacing()
+        least = self.line.fontMetrics().averageCharWidth() * self.LINE_LEAST
+        column = max((p.sizeHint().width() for p in self._top._pieces()), default=0)
+        most = next((room - buttons for buttons in (self._top.row_width(), column)
+                     if room - buttons >= least), 16777215)      # Qt's «no maximum»
+        if self.line.maximumWidth() != most:
+            self.line.setMaximumWidth(most)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._keep_buttons_whole()
+
+    def event(self, event) -> bool:  # noqa: N802
+        # Its buttons come, go and change their text after it is laid out.
+        if event.type() == QEvent.Type.LayoutRequest:
+            self._keep_buttons_whole()
+        return super().event(event)
+
     def make_inline(self) -> None:
         """No frame and no padding, its buttons right after the text: a page's
         own line of text that can be acted on («the detail needs
@@ -4715,7 +4770,9 @@ class Table(QScrollArea):
                     sobra -= taken
         if sobra > 0 and self.viewport().width() > 0:
             suelo = QFontMetrics(value_font()).averageCharWidth() * 10
-            suelos = {c: max(suelo, heads[c]) for c in self._cede if c < columnas}
+            # Its title may take two lines too, as the ones over figures did.
+            suelos = {c: max(suelo, self._title_width(c, self._two_lines))
+                      for c in self._cede if c < columnas and c not in out}
             while sobra > 0:
                 cedibles = [c for c, minimo in suelos.items() if anchos[c] > minimo]
                 if not cedibles:
@@ -4724,6 +4781,8 @@ class Table(QScrollArea):
                 quita = min(sobra, anchos[ancha] - suelos[ancha], 8)
                 anchos[ancha] -= quita
                 sobra -= quita
+            for c in suelos:
+                heads[c] = min(heads[c], max(anchos[c], suelos[c]))
         if self._grid.horizontalSpacing() != gap:
             self._grid.setHorizontalSpacing(gap)
         titles = 0
