@@ -5,9 +5,11 @@
 
 Run after publishing a version that changes what these pages show, not
 after every version (`docs/convenciones.md`), and from the published
-commit, so each picture carries its version. The README, Portable Linux
-Apps and the release announcement take them from `master` by fixed URLs,
-so renewing them here renews them everywhere.
+commit, so each picture carries its version. The README and the release
+announcement take them from `master` by fixed URLs, so renewing them here
+renews them there. Portable Linux Apps keeps a copy of its own, made from
+the address in its `apps/silux`: a picture moved or renamed here stays old
+there until a pull request gives it the new address.
 
 It refuses if the machine isn't at rest: a game or a build in the
 background shows in every figure. Nothing asks for a password: the

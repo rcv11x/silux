@@ -264,8 +264,12 @@ se niega si no lo está, pero su límite no lo caza todo: una llamada que
 comparte pantalla lo pasa. Por eso se miran también sus cifras. Saca las de
 `capturas/es/` y `capturas/en/` en WebP, anónimas y con la versión nueva al
 pie; se miran y van a `master` en un commit que solo toca `capturas/`. El
-README, Portable Linux Apps y el anuncio las toman de `master` por su URL
-fija, así que con eso se renuevan en todos los sitios.
+README y el anuncio las toman de `master` por su URL fija, así que con eso se
+renuevan. Portable Linux Apps no: guarda su propia copia, que hizo de la
+dirección escrita en su archivo `apps/silux`. Solo la rehace si esa dirección
+sigue existiendo, y cuando su mantenedor lo acepta. Por eso las imágenes no se
+mueven ni se renombran, y si alguna cambia de sitio hay que mandarle un pull
+request con la dirección nueva.
 
 Debajo del título de cada versión, una línea «Con informes de Ana, Luis y
 Marta.» con quien mandó los informes que la arreglaron, si ha dado permiso
