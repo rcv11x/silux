@@ -705,26 +705,26 @@ Esta distribución no declara versión ni variante.
 - Hilos: 5847
 - Archivos abiertos: 41 488
 - Servicios con fallos: systemd-tmpfiles-clean.service
-- Errores del kernel: 121 desde el arranque, de 22 tipos · 1 mensaje sin importancia
+- Errores del kernel: 121 desde el arranque, de 15 tipos · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
+| amdgpu 0000:0c:00.0: … pin failed | 33 |
 | [drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM | 33 |
 | usb 5-2.2.4.4: device descriptor read/64, error -32 | 19 |
-| amdgpu 0000:0c:00.0: 000000001018fea7 pin failed | 10 |
 | Write-error on swap-device (252:0:11091984) | 10 |
-| amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed | 8 |
 | usb 5-2.2.4.4: device not accepting address 16, error -71 | 8 |
-| amdgpu 0000:0c:00.0: 000000002a645e5d pin failed | 6 |
 | xhci_hcd 0000:0e:00.3: ERROR: unexpected setup address command completion code 0x11. | 4 |
-| amdgpu 0000:0c:00.0: 00000000b3e732a5 pin failed | 3 |
 | i2c i2c-0: adapter quirk: msg too long (addr 0x0050, size 256, read) | 2 |
 | amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1123: core_link_write_dpcd (DP_DOWNSPREAD_CTRL) failed | 2 |
 | amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1128: core_link_write_dpcd (DP_LANE_COUNT_SET) failed | 2 |
+| amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1156: core_link_write_dpcd (DP_LINK_BW_SET) failed | 2 |
+| usb 5-2.2.4-port4: unable to enumerate USB device | 2 |
+| usb 5-2.2.1: device descriptor read/64, error -32 | 1 |
 
-Y 10 tipos más. Para verlos todos: journalctl -k -b -p err
+Y 3 tipos más. Para verlos todos: journalctl -k -b -p err
 
 ### Mensajes del kernel sin importancia
 

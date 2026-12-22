@@ -214,7 +214,7 @@
   "diario_legible": true,
   "errores": [
    "virt/tdx: TDX not supported by the host platform",
-   "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  620.85.02  Release Build  (ptr1337@silux-pc)  Do 3. Dez 10:37:40 CET 2026"
+   "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  …"
   ]
  },
  "nvml": {

@@ -602,7 +602,7 @@ Esta distribución no declara versión ni variante.
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_SB_.PLTF.C00E (20260408/dspkginit-438) | 1 |
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_SB_.PLTF.C00F (20260408/dspkginit-438) | 1 |
 | platform MSFT0201:00: AMD-Vi: [Firmware Bug]: No ACPI device matched UID, but 1 device matched HID. | 1 |
-| platform acp_asoc_acp70.0: warning: No matching ASoC machine driver found | 1 |
+| platform …: warning: No matching ASoC machine driver found | 1 |
 | hid-multitouch 0018:2808:0224.0001: Returned feature report did not match the request | 1 |
 
 ### Mensajes del kernel sin importancia

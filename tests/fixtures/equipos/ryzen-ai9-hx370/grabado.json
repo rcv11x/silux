@@ -210,7 +210,7 @@
    "ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20251212/psobject-220)",
    "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.SBRG.EC0._REG.DPMF], AE_NOT_FOUND (20251212/psargs-365)",
    "ACPI Error: Aborting method \\_SB.PCI0.SBRG.EC0._REG due to previous error (AE_NOT_FOUND) (20251212/psparse-543)",
-   "platform acp_asoc_acp70.0: warning: No matching ASoC machine driver found",
+   "platform …: warning: No matching ASoC machine driver found",
    "ACPI BIOS Error (bug): Could not resolve symbol [^^^^NPCF.ACBT], AE_NOT_FOUND (20251212/psargs-365)",
    "ACPI Error: Aborting method \\_SB.PCI0.SBRG.EC0._Q83 due to previous error (AE_NOT_FOUND) (20251212/psparse-543)",
    "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.INOU.PWUP.NPCF], AE_NOT_FOUND (20251212/psargs-365)",

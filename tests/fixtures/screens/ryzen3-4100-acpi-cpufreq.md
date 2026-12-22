@@ -534,7 +534,7 @@ Linux 7.2.15 · KDE Plasma · encendido 5 h 29 min
 
 | Mensaje | Veces |
 |---|---|
-| amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152) | 67 |
+| amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format … little-endian (0x34324152) | 67 |
 | ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220) | 2 |
 | integrity: Problem loading X.509 certificate -22 | 2 |
 | ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.GPP0.VGA], AE_ALREADY_EXISTS (20260408/dswload2-326) | 1 |

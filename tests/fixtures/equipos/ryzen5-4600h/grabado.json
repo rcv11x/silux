@@ -209,16 +209,16 @@
   "errores": [
    "virt/tdx: TDX not supported by the host platform",
    "ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \\_PR_.P000 (20260408/dspkginit-438)",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "Invalid ELF header magic: != ELF",
-   "ACPI Error: No handler for Region [VRTC] (00000000210df137) [SystemCMOS] (20260408/evregion-131)",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "Invalid ELF header magic: != \\x7fELF",
+   "ACPI Error: No handler for Region [VRTC] (…) [SystemCMOS] (20260408/evregion-131)",
    "ACPI Error: Region SystemCMOS (ID=5) has no handler (20260408/exfldio-261)",
    "ACPI Error: Aborting method \\TAAD.RTWT due to previous error (AE_NOT_EXIST) (20260408/psparse-545)",
    "ACPI Error: Aborting method \\TAAD._GRT due to previous error (AE_NOT_EXIST) (20260408/psparse-545)",
@@ -226,7 +226,7 @@
    "ACPI BIOS Error (bug): AE_AML_BUFFER_LIMIT, Index (0x000000032) is beyond end of object (length 0x32) (20260408/exoparg2-393)",
    "ACPI Error: Aborting method \\_SB.WMID.WQBZ due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545)",
    "ACPI Error: Aborting method \\_SB.WMID.WQBE due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545)",
-   "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  620.73.04  Release Build  (notroot@)  Sat Nov 21 09:47:38 UTC 2026"
+   "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  …"
   ]
  },
  "nvml": {

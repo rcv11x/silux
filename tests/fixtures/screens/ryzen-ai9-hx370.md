@@ -628,7 +628,7 @@ Esta distribución no declara variante.
 | ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.GPP5.WLAN._DSM], AE_ALREADY_EXISTS (20251212/dswload2-326) | 1 |
 | ACPI BIOS Error (bug): Could not resolve symbol [\_SB.PCI0.SBRG.EC0._REG.DPMF], AE_NOT_FOUND (20251212/psargs-365) | 1 |
 | ACPI Error: Aborting method \_SB.PCI0.SBRG.EC0._REG due to previous error (AE_NOT_FOUND) (20251212/psparse-543) | 1 |
-| platform acp_asoc_acp70.0: warning: No matching ASoC machine driver found | 1 |
+| platform …: warning: No matching ASoC machine driver found | 1 |
 | ACPI BIOS Error (bug): Could not resolve symbol [^^^^NPCF.ACBT], AE_NOT_FOUND (20251212/psargs-365) | 1 |
 | ACPI BIOS Error (bug): Could not resolve symbol [\_SB.INOU.PWUP.NPCF], AE_NOT_FOUND (20251212/psargs-365) | 1 |
 | ACPI Error: Aborting method \_SB.INOU.PWUP due to previous error (AE_NOT_FOUND) (20251212/psparse-543) | 1 |

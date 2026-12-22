@@ -725,7 +725,7 @@ Esta distribución no declara variante.
 
 | Mensaje | Veces |
 |---|---|
-| kvm [1564041]: vcpu0, guest rIP: 0xffffffffa8512eef Unhandled WRMSR(0xc0010007) = 0xffff | 44 |
+| kvm [1564041]: vcpu0, guest rIP: … Unhandled WRMSR(0xc0010007) = 0xffff | 44 |
 | usbhid 8-1:1.1: can't add hid device: -110 | 7 |
 | usbhid 8-1:1.1: probe with driver usbhid failed with error -110 | 7 |
 | usb 8-1: failed to send control message: -19 | 4 |

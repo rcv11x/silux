@@ -534,7 +534,7 @@ Esta distribución no declara versión ni variante.
 
 | Mensaje | Veces |
 |---|---|
-| NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 620.85.02 Release Build (ptr1337@silux-pc) Do 3. Dez 10:37:40 CET 2026 | 1 |
+| NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 … | 1 |
 
 ### Mensajes del kernel sin importancia
 

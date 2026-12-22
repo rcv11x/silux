@@ -645,7 +645,7 @@ Esta distribución no declara variante.
 | Mensaje | Veces |
 |---|---|
 | kvm_intel: VMX not supported by CPU 12 | 3 |
-| Failed to mount dev-binderfs.mount - /dev/binderfs. | 1 |
+| kernel: … | 1 |
 | cpufreq: cpufreq_boost_trigger_state: Cannot enable BOOST | 1 |
 | cpufreq: store_boost: Cannot enable BOOST! | 1 |
 

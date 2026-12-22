@@ -734,14 +734,14 @@ Esta distribución no declara versión ni variante.
 |---|---|
 | Invalid ELF header magic: != \x7fELF | 9 |
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_PR_.P000 (20260408/dspkginit-438) | 1 |
-| ACPI Error: No handler for Region [VRTC] (00000000210df137) [SystemCMOS] (20260408/evregion-131) | 1 |
+| ACPI Error: No handler for Region [VRTC] (…) [SystemCMOS] (20260408/evregion-131) | 1 |
 | ACPI Error: Region SystemCMOS (ID=5) has no handler (20260408/exfldio-261) | 1 |
 | ACPI Error: Aborting method \TAAD.RTWT due to previous error (AE_NOT_EXIST) (20260408/psparse-545) | 1 |
 | ACPI Error: Aborting method \TAAD._GRT due to previous error (AE_NOT_EXIST) (20260408/psparse-545) | 1 |
 | ACPI BIOS Error (bug): AE_AML_BUFFER_LIMIT, Index (0x000000032) is beyond end of object (length 0x32) (20260408/exoparg2-393) | 1 |
 | ACPI Error: Aborting method \_SB.WMID.WQBZ due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545) | 1 |
 | ACPI Error: Aborting method \_SB.WMID.WQBE due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545) | 1 |
-| NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 620.73.04 Release Build (notroot@) Sat Nov 21 09:47:38 UTC 2026 | 1 |
+| NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 … | 1 |
 
 ### Mensajes del kernel sin importancia
 
