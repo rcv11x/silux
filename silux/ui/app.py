@@ -1134,6 +1134,9 @@ class MainWindow(QMainWindow):
         self._memory_run.cancel()
         self._disk_run.cancel()
         self._cpu_run.cancel()
+        # The big render is a window of its own: left open, with nothing
+        # measuring behind it, Silux didn't end.
+        self.benchmarks_page.render_test.stop()
         if self._instalacion is not None:
             self._instalacion.done.disconnect(self._instalacion_terminada)
             self._instalacion.cancel()

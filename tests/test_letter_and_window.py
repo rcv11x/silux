@@ -397,6 +397,30 @@ class TestTheWindow(_WithItsOwnSettings):
         geometry.settle(self.app)
         self.assertFalse(window._something_open())
 
+    def test_closing_the_window_closes_the_big_render(self):
+        """It is a window of its own, so Silux went on running with it and
+        nothing measuring: minimised, with nothing to see either."""
+        for state in ("open", "minimised", "full screen", "closed before", "never opened"):
+            with self.subTest(state=state):
+                window = self._window(1280, 800)
+                section = window.benchmarks_page.render_test
+                if state != "never opened":
+                    section.show_big()
+                    big = section.big
+                    self.assertTrue(big.isVisible())
+                    if state == "minimised":
+                        big.showMinimized()
+                    elif state == "full screen":
+                        big.toggle_full_screen()
+                    elif state == "closed before":
+                        big.close()
+                    geometry.settle(self.app)
+                window.close()
+                geometry.settle(self.app)
+                # What Qt looks at to end the program.
+                self.assertEqual([w for w in self.app.topLevelWidgets() if w.isVisible()], [])
+                self.assertIsNone(section.big)
+
     def test_full_hd_is_as_it_was_with_the_sidebar_folded_too(self):
         from silux.ui.widgets import PAGE_MAX_WIDTH
         for size in ((1920, 1080), (1920, 1200)):
