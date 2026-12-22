@@ -92,6 +92,15 @@ class TestTheDialog(unittest.TestCase):
             self._settle(400)
         self.assertIsNone(self.window._welcome)
 
+    def test_not_once_the_window_is_closed(self):
+        """Closed before the welcome came, it opened alone and Silux never
+        ended: another window showing takes back Qt's quitting."""
+        with mock.patch.object(self.window.sampler, "start"):
+            self.window.start()
+            self.window.close()
+            self._settle(600)
+        self.assertIsNone(getattr(self.window, "_welcome", None))
+
     def test_skipping_touches_nothing_of_the_system(self):
         dialog = self.window.show_welcome()
         with mock.patch("silux.desktop.set_shortcuts") as written, \

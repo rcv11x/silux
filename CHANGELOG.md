@@ -63,6 +63,7 @@ que hace falta.
 
 ### 🐛 Arreglos
 
+- Si cerrabas Silux nada más abrirlo por primera vez, la bienvenida podía quedarse abierta sola y el programa no terminaba
 - Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
 - Sensores: grabando a CSV, cambiar el tema, la densidad o el tamaño de la letra cortaba la grabación sin avisar. Ahora sigue en el mismo archivo, y la página conserva lo que buscabas y por dónde ibas
 - Batería: si el firmware da un voltaje que ninguna batería de un equipo puede tener (más de 60 V, como 114,54 V), ya no se enseña: sale «—», y al pasar el ratón se ve el valor que dio

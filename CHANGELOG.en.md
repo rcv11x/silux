@@ -55,6 +55,7 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
+- If you closed Silux right after opening it for the first time, the welcome could stay open on its own and the program never quit
 - The text under the big figures is no longer cut short ("no drive reports its tem…") on a small or scaled screen: it goes on two lines. On Graphics, the bars' names stay on one line when there's room
 - Sensors: while recording to CSV, changing the theme, the density or the text size stopped the recording without a word. It now goes on in the same file, and the page keeps your search and your place
 - Battery: a voltage no computer's battery can have (over 60 V, like 114.54 V) is no longer shown: it reads "—", and hovering shows the value the firmware gave

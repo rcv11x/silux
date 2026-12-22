@@ -1081,9 +1081,15 @@ class MainWindow(QMainWindow):
             self._check_at_start.start(3000)
         if not self.prefs.welcome_shown:
             # Once the window is on screen: the welcome changes it as it goes.
-            QTimer.singleShot(300, self, self.show_welcome)
+            QTimer.singleShot(300, self, self._welcome_at_start)
 
     # -- the welcome ----------------------------------------------------------
+
+    def _welcome_at_start(self) -> None:
+        # Not over a window closed meanwhile: Qt gives up quitting when
+        # another one shows, and Silux went on with the welcome alone.
+        if self.isVisible():
+            self.show_welcome()
 
     def show_welcome(self, page: int = 0):
         """The welcome of the first time, over this window. Each choice is a
