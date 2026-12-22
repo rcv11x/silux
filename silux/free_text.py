@@ -255,29 +255,72 @@ _LINE_NUMBER = re.compile(r"(?::\d{1,5}){1,2}$")
 # A sentence's own, after a name.
 _AFTER_A_NAME = ".!?="
 _QUOTES = "'\"`"
+_OPENING = re.compile(r"(?<![\w'\"])['\"](?=\S)")
 # What the substitutes look like: a text cleaned already is read the same.
 _NUMBERED = re.compile(rf"{HIDDEN}|(?<!\w)media[/-]unidad\d+|volumen\d+")
+
+# A file server goes by its name in every message that says «server», but where
+# one of these follows, or its number: what the error formats of Linux 6.16
+# write there that is no name.
+_AFTER_SERVER = (r"(?i:a|addr(?:ess|s)?|and|are|as|at|by|can(?:not)?|certificate|closed|config\w*|did"
+                 r"|does|error|failed|failure|for|from|had|has|hostname|if|in|inode|ip|is|key(?:ring)?"
+                 r"|list|name|not|of|on|or|path|port|process|reported|reset|responded|response"
+                 r"|returned|returns|sent|session|side|socket|state|supports?|that|thread|to|type"
+                 r"|version|was|weight|will|with|work|\d+|0x[0-9a-f]+)")
+# The messages of a file system, a share or a volume, by how their line begins:
+# there, what is in quotes is a name: of a folder of the host (vboxsf), of a
+# subvolume (btrfs), of a file.
+_FILE_SYSTEM = re.compile(
+    r"(?i)(?:[\w.-]+(?:\[\d+\])?: )?(?:btrfs|vboxsf|overlay(?:fs)?|ext[234](?:-fs)?|xfs|jfs|jbd2|f2fs"
+    r"(?:-fs)?|bcachefs|ntfs3?(?:-fs)?|exfat(?:-fs)?|fat(?:-fs)?|vfat|udf(?:-fs)?|isofs|hfs(?:plus)?"
+    r"|erofs|squashfs|nilfs2?|orangefs|cifs|smb3?|nfsv?4?|nfsd|pnfs|root-(?:nfs|cifs)|lockd|k?afs"
+    r"|ceph|libceph|rbd|nbd\d*|9p(?:net\w*)?|virtio-?fs|fuse|netfs|cachefiles|fs-cache|zfs"
+    r"|vfs|device-mapper|md)\b"
+    # cryptsetup-generator's, of a volume (systemd v258).
+    r"|.*\bcrypttab ['\"]")
+# But after one of these, it is the message's own word.
+_NOT_A_NAME = re.compile(r"(?i)\b(?:option|parameter|nls|not load|io ?charset|codepage|protocol|mode"
+                         r"|algorithm|operation|message|type|feature|mapping|transform|tfm|compression"
+                         r"|version|target|key|value|event|support for)s? $")
+# device-mapper's answers to who names a volume (Linux 6.16,
+# drivers/md/dm-ioctl.c): nearly every field is one, so only its own words stay.
+_VOLUMES_NAMED = re.compile(r"device-mapper: ioctl: ")
+_VOLUMES_WORDS = _WORDS | frozenset("""
+    @cancel_deferred_remove adding aligned arguments beyond byte change cmd contain core creating
+    data deferred dev dm empty end exceeds extends finding geometry immutable initial inside
+    interface interpret ioctl kernel limits mapped message messages mismatch name new next
+    no non-existent old one output outside parameters params queue range received remove removed
+    rename replace sent set settings size spec split string structure supplied supply table target
+    targets terminated type types uuid vs
+""".split())
 
 # Where a name may start.
 _START = re.compile(rf"""
     (?P<url>\b[a-z][a-z0-9+.-]*://[^\s'",;()<>]*[^\s'",;()<>:.!?=])
-  | (?P<server>(?<![\w:/\\])(?:\\\\|//)(?=[\w…\[]))
+  | (?P<server>(?<![\w:/\\])(?:\\\\|//)(?=[^\s\\/'"`,;()<>=:.!?]))
   | (?P<path>(?<![\w.…</])/(?=[^\s/'"])
         |/(?=(?:mnt|run/media|home|dev/(?:disk|mapper|md|zvol))/[^\s/'"]))
   | (?P<tag>(?i:\b\w*(?:uuid|label)=["']?
         |\blabel(?:\ is|:)?\s+["']? |\bserial\ ?(?:number|no\.?)\s*[:=]\s*|\bS/N\s*[:=]\s*
         |\(path:\s* |\bunable\ to\ resolve:?\s+
-        |\bserver\s+(?=\S+\s+(?:not|has|is|does|OK|error:)(?!\w))
         |\b(?:pool|volume|volume\ group|dataset|subvolume)(?:\ name)?\s*[:=]?\s*["'](?=\S)
         |\b(?:part)?uuid(?::\s*|\s+)["']?
         |\bcannot\ \w+\ ["'](?=[^\s/]) |\bvolume\s+(?=\S+\s+(?:already|is|has)\b)
-        |\bvolume\ group\s+(?=[^\s"'])
-        # A mount's description, where systemd says it instead of its name;
-        # its own units', and snapd's, say what they mount.
-        |\bfailed\ to\ mount\s+(?!/|\S+\.mount\b|kernel\ |huge\ pages|posix\ |fuse\ control
-            |arbitrary\ executable|rpc\ pipe|nfsd\ |temporary\ directory|mount\ unit\ for\ )
-        |\bmapped\ device\s+ |\bwaiting\ for\ device\s+(?!/|dev-) |\bvirtio-?fs:\ tag\s+<))
-  | (?P<crypt>(?<=Cryptography\ Setup\ for\ )\S[^:]*?(?=\.?$|:\s))
+        |\bvolume\ group\s+(?=[^\s"']) |\bhostname\s+["']
+        # A mount's or a swap's description, where systemd says it instead of
+        # its name (v258, src/core/mount.c and swap.c); its own units', and
+        # snapd's, say what they mount.
+        |\b(?:failed|timed\ out)\ (?:to\ mount|(?:un)?mounting|to\ activate\ swap
+            |(?:de)?activating\ swap)\s+(?!/|\S+\.(?:mount|swap)\b|kernel\ |huge\ pages
+            |posix\ |fuse\ control|arbitrary\ executable|rpc\ pipe|nfsd\ |temporary\ directory
+            |mount\ unit\ for\ )
+        |\bmapped\ device\s+ |\bwaiting\ for\ device\s+(?!/|dev-) |\bvirtio-?fs:\ tag\s+<
+        # A share of a distributed file system, with one backslash, and a
+        # server's name where its address goes (fs/smb/client).
+        |\bpath=(?=\\) |\breferral\s+(?=\\) |\bip=\ option\s*\())
+  | (?P<host>\b[Ss]erver\s+(?!(?:{_AFTER_SERVER})(?!\w))[\w…][^\s'"`,;()<>=\[\]]*)
+    # Of an encrypted volume and of dm-integrity's and dm-verity's.
+  | (?P<crypt>(?<=(?:graphy|ection)\ Setup\ for\ )\S[^:]*?(?=\.?$|:\s))
     # «nas:/export», as NFS writes it.
   | (?P<remote>(?<![\w.…/:@-])[\w.@-]*\w(?=:/[^\s/'"]))
   | (?P<unit>(?<![\w./…\\-]){_UNIT})
@@ -350,6 +393,26 @@ def _path_unit(path: str) -> str:
                    else "".join(f"\\x{byte:02x}" for byte in c.encode(errors="replace"))
                    for c in path.strip("/"))
     return (r"\x2e" + name[1:] if name.startswith(".") else name) or "-"
+
+
+def _together(text: str) -> str:
+    """A name of several words is one «…»."""
+    return re.sub(rf"{HIDDEN}(?: {HIDDEN})+(?=[.,;:'\")\]]*(?:\s|$))", HIDDEN, text)
+
+
+def _closing(text: str, start: int, quote: str) -> Optional[int]:
+    """Where the quote opened before `start` closes: a name may have quotes
+    of its own, so it is the last one before the next that opens."""
+    ends = re.compile(re.escape(quote) + r"(?!\w)")
+    found = ends.search(text, start)
+    if found is None:
+        return None
+    another = re.compile(rf"(?<=[\s(=,\[]){re.escape(quote)}(?=\S)").search(text, found.end())
+    limit = another.start() if another else len(text)
+    last = found.start()
+    while (found := ends.search(text, last + 1, limit)) is not None:
+        last = found.start()
+    return last
 
 
 class FreeText:
@@ -589,7 +652,32 @@ class FreeText:
         if found := _COMMAND_LINE.search(text):
             return (self._line(text[:found.start()]) + found.group(1)
                     + self._command_line(found.group(2)))
-        return self._scan(self.array(self._identifiers(text)))
+        text = self.array(self._identifiers(text))
+        if found := _VOLUMES_NAMED.search(text):
+            return text[:found.end()] + _together(
+                self._only_known(text[found.end():], _VOLUMES_WORDS))
+        return self._scan(self._quoted(text) if _FILE_SYSTEM.match(text) else text)
+
+    def _quoted(self, text: str) -> str:
+        """A file system's message, with what it has in quotes covered: a
+        path, a server's share or a «LABEL=» by its own rule, later."""
+        out, at = [], 0
+        while opening := _OPENING.search(text, at):
+            quote, start = opening.group(), opening.end()
+            end = _closing(text, start, quote)
+            if end is None:
+                break
+            name = text[start:end]
+            out.append(text[at:start])
+            if _NOT_A_NAME.search(text, 0, opening.start()):
+                key, given, _value = name.partition("=")
+                name = f"{key}={HIDDEN}" if given else name
+            elif not re.match(r"/|\\\\|(?i:\w*(?:label|uuid)=)", name):
+                name = self.subvolume(name) if "subvol" in text else (
+                    name if self._only_known(name) == name else HIDDEN)
+            out.append(name + quote)
+            at = end + 1
+        return "".join(out) + text[at:]
 
     def _scan(self, text: str, whole: bool = False) -> str:
         """`text` from name to name. After one that was covered, only known
@@ -613,6 +701,10 @@ class FreeText:
             elif found["tag"]:
                 new = found["tag"]
                 quote = new[-1] if new[-1] in _QUOTES else quote
+            elif found["host"]:                        # one word: no host's name has spaces
+                end = start + len(found["host"].rstrip(_AFTER_A_NAME + ":"))
+                new = re.sub(r"\S+$", HIDDEN, text[start:end])
+                covered = False
             elif found["remote"]:
                 known = (found["remote"].lower() in _WORDS
                          or _KERNEL_DEVICE.fullmatch(found["remote"]))
@@ -631,8 +723,7 @@ class FreeText:
                 at = self._where_it_goes_on(text, end, quote, whole)
                 out.append(self._only_known(text[end:at]))
         out.append(text[at:])
-        # A name of several words is one «…».
-        return re.sub(rf"{HIDDEN}(?: {HIDDEN})+(?=[.,;:'\")]*(?:\s|$))", HIDDEN, "".join(out))
+        return _together("".join(out))
 
     def _path_at(self, text: str, start: int) -> tuple[str, int]:
         """The path that starts there, clean, and where it ends."""
@@ -654,13 +745,19 @@ class FreeText:
     def _where_it_goes_on(text: str, start: int, quote: str, whole: bool) -> int:
         if whole:
             return len(text)
-        if quote and (closing := re.compile(re.escape(quote) + r"(?!\w)").search(text, start)):
-            return closing.start()
+        if quote and (closing := _closing(text, start, quote)) is not None:
+            return closing
         found = re.compile(r":(?=\s|$)").search(text, start)
-        return found.start() if found else len(text)
+        end = found.start() if found else len(text)
+        # Inside a bracket, to the last that closes it: a name may have more.
+        for opening, closing in ("()", "[]"):
+            if text.rfind(opening, 0, start) > text.rfind(closing, 0, start):
+                last = text.rfind(closing, start, end)
+                end = last if last != -1 else end
+        return end
 
-    def _only_known(self, text: str) -> str:
-        previous = False                      # whether the word before was known
+    def _only_known(self, text: str, words: frozenset[str] = _WORDS) -> str:
+        previous = False                     # whether the word before was known
 
         def token(found: re.Match) -> str:
             nonlocal previous
@@ -674,7 +771,7 @@ class FreeText:
                 return self._unit(found["unit"])
             word = found["word"].rstrip(".!?")
             end = found["word"][len(word):]
-            known = (word.lower() in _WORDS or bool(_KNOWN_TOKEN.fullmatch(word))
+            known = (word.lower() in words or bool(_KNOWN_TOKEN.fullmatch(word))
                      or bool(_KERNEL_DEVICE.fullmatch(word)) or not re.search(r"\w", word)
                      or previous and bool(_NUMBER.fullmatch(word)))
             previous = known and word != HIDDEN and bool(word)

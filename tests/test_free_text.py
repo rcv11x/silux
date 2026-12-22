@@ -106,6 +106,21 @@ SYSTEM_LINES = (
     "/soc/mmc@7e300000: could not find phandle",
     "OF: /axi/pcie@1000110000/pcie@0,0: Missing device_node",
     "/cpus/cpu@0: missing enable-method property", "/reserved-memory/linux,cma: no size",
+    # What a file system's message has in quotes, and no name.
+    "BTRFS error (device sda3): subvol '@home' does not match subvolid 257",
+    "BTRFS error (device sda3): '@/.snapshots' is not a valid subvolume",
+    "BTRFS error: unrecognized mount option 'nospace_cash'",
+    "vboxsf: Count not load 'utf8' nls",
+    "libceph: auth protocol 'cephx' msgr authentication failed: -1",
+    "device-mapper: ioctl: Unable to remove open device dm-3",
+    "device-mapper: ioctl: only supply one of name or uuid, cmd(3)",
+    # A server that isn't somebody's, or without its name.
+    "NFS: v4 server returned a bad sequence-id error!",
+    "CIFS: VFS: Autodisabling the use of server inode numbers",
+    "Bluetooth: server not found", "PDM: error adding server 7",
+    "Timed out mounting FUSE Control File System.",
+    "Failed to mount POSIX Message Queue File System.",
+    "Failed unmounting boot-efi.mount - /boot/efi.",
     # A file with the number of its line.
     "/etc/fstab:9: Failed to parse mount option.",
     "Failed to parse /etc/crypttab:3, ignoring.",
@@ -115,6 +130,55 @@ PRIVATE_LINES = {
     "/etc/systemd/system/mnt-Zorro.mount:7: Unknown key": "/etc/systemd/system/mnt-….mount:7: "
                                                           "Unknown key",
     "/mnt/zorro/fstab:9: bad line": "/mnt/…:9: bad line",
+    # Linux 6.16's, with the file each is in; systemd v258's, at the end.
+    "vboxsf: Host rejected mount of 'Fotos de Zorro' with error -71":          # fs/vboxsf/super.c
+        "vboxsf: Host rejected mount of '…' with error -71",
+    "vboxsf: Host rejected mount of 'L'Zorro 'uno' dos' with error -71":
+        "vboxsf: Host rejected mount of '…' with error -71",
+    "NFS: Server nas-zorro reports our clientid is in use":                    # fs/nfs/nfs4state.c
+        "NFS: Server … reports our clientid is in use",
+    "NFS: migration recovery failed (server nas-zorro)":
+        "NFS: migration recovery failed (server …)",
+    "NFS: volatile file handles not supported (server nas.zorro)":
+        "NFS: volatile file handles not supported (server …)",
+    "NFS: Broken NFSv4 server nas-zorro is returning a delegation":            # fs/nfs/nfs4proc.c
+        "NFS: Broken NFSv4 server … is returning a delegation",
+    "NFS: state manager failed on NFSv4 server zorro with error 13":
+        "NFS: state manager failed on NFSv4 server … with error 13",
+    "BTRFS error (device sda3): subvol '@zorro' does not match subvolid 257":  # fs/btrfs/super.c
+        "BTRFS error (device sda3): subvol '…' does not match subvolid 257",
+    "BTRFS error (device sda3): 'Mis fotos' is not a valid subvolume":
+        "BTRFS error (device sda3): '…' is not a valid subvolume",
+    "BTRFS error: unrecognized mount option 'subvolume=zorro'":
+        "BTRFS error: unrecognized mount option 'subvolume=…'",
+    "overlayfs: failed to resolve 'zorro/upper': -2":                          # fs/overlayfs
+        "overlayfs: failed to resolve '…': -2",
+    r"CIFS: VFS: parse_dfs_referrals: [path=\nas\zorro uno] num_referrals must be at least > 0, "
+    "but we got 0":                                                            # fs/smb/client/misc.c
+        "CIFS: VFS: parse_dfs_referrals: [path=…] num_referrals must be at least > 0, but we got 0",
+    r"CIFS: VFS: \\nas\IPC$ smb2_get_dfs_refer: failed to parse DFS referral \nas\zorro: -2":
+        r"CIFS: VFS: \\…: failed to parse DFS referral …: -2",                  # smb2ops.c
+    "CIFS: bad ip= option (nas-zorro)": "CIFS: bad ip= option (…)",            # fs_context.c
+    "device-mapper: ioctl: Unable to rename non-existent device, zorro to mi fotos":
+        "device-mapper: ioctl: Unable to rename non-existent device, … to …",  # drivers/md/dm-ioctl.c
+    "device-mapper: ioctl: Unable to change name on mapped device zorro to one that already "
+    "exists: fotos": "device-mapper: ioctl: Unable to change name on mapped device … to one that "
+                     "already exists: …",
+    "device-mapper: ioctl: Invalid ioctl structure: uuid CRYPT-PLAIN-zorro, name zorro, dev fd05":
+        "device-mapper: ioctl: Invalid ioctl structure: uuid …, name …, dev fd05",
+    'VFS: Cannot open root device "zorro" or unknown-block(0,0): error -6':    # init/do_mounts.c
+        'VFS: Cannot open root device "…" or unknown-block(0,0): error -6',
+    "CIFS: VFS: \\\\🦊zorro\\fotos BAD_NETWORK_NAME": "CIFS: VFS: \\\\…",
+    "Device '/dev/sda3' matches both crypttab 'zorro' and 'mi zorro'":         # cryptsetup-generator
+        "Device '/dev/sda3' matches both crypttab '…' and '…'",
+    "Timed out mounting Disco Zorro.": "Timed out mounting ….",                # src/core/mount.c
+    "Failed unmounting Disco Zorro.": "Failed unmounting ….",
+    "Timed out unmounting Disco Zorro.": "Timed out unmounting ….",
+    "Failed to activate swap Disco Zorro.": "Failed to activate swap ….",      # src/core/swap.c
+    "Failed to start Integrity Protection Setup for zorro.":                   # integritysetup
+        "Failed to start Integrity Protection Setup for ….",
+    "Failed to start Verity Integrity Protection Setup for zorro.":
+        "Failed to start Verity Integrity Protection Setup for ….",
     # Where a path ends there is no telling: the words after it stay only
     # if they are the message's.
     "/mnt/Mis fotos is not a mount point": "/mnt/… is not a mount point",
