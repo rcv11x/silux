@@ -112,8 +112,9 @@ def _cmdline(s: Secrets) -> str:
         f"rootflags=subvol=@{n('rootflags=')} cifspass={n('cifspass=')} rd.iscsi.password={n('rd.iscsi.password=')} quiet\n"))
 
 
-# A unit, or a line of the kernel's log, for each name in it; and what must
-# still be read there, which is what failed.
+# A unit for each name in it, and what must still be read there, which is what
+# failed; and the lines of the kernel's log, of which `test_kernel_log` says
+# what is left.
 def _units(s: Secrets) -> dict[str, str]:
     n, u = s.name, s.uuid
     return {
@@ -135,49 +136,32 @@ def _units(s: Secrets) -> dict[str, str]:
         "boot-efi.mount": "boot-efi.mount", "cups.service": "cups.service"}
 
 
-def _errors(s: Secrets) -> dict[str, str]:
+def _errors(s: Secrets) -> tuple[str, ...]:
     n, u = s.name, s.uuid
     unit = n("generator")
-    return {
-        f"BTRFS error (device sda3): devid 2 uuid {u('btrfs devid')} is missing":
-            "BTRFS error (device sda3): devid 2 uuid … is missing",
-        f"BTRFS error (device sda4): device belongs to fsid {u('btrfs fsid').upper()}":
-            "BTRFS error (device sda4): device belongs to fsid …",
-        f"/dev/disk/by-uuid/{u('blockdev UUID')}: Can't lookup blockdev":
-            "/dev/disk/by-uuid/…: Can't lookup blockdev",
-        f"/dev/disk/by-label/{n('blockdev label')}: Can't open blockdev":
-            "/dev/disk/by-label/…: Can't open blockdev",
-        f"/dev/disk/by-uuid/{n('blockdev vfat', '9D7F-3C5E')}: bad superblock":
-            "/dev/disk/by-uuid/…: bad superblock",
-        f"/dev/mapper/{n('blockdev mapper')}: failed to open": ": failed to open",
-        f"/dev/mapper/{s['dm name']}: unable to read": ": unable to read",
-        f"EXT4-fs (sda1): /dev/disk/by-label/Mis {n('label with a space')}: bad geometry":
-            "EXT4-fs (sda1): /dev/disk/by-label/…: bad geometry",
-        f"Failed to mount mnt-{unit}.mount - /mnt/{unit}.": "Failed to mount mnt-….mount",
+    return (
+        f"BTRFS error (device sda3): devid 2 uuid {u('btrfs devid')} is missing",
+        f"BTRFS error (device sda4): device belongs to fsid {u('btrfs fsid').upper()}",
+        f"/dev/disk/by-uuid/{u('blockdev UUID')}: Can't lookup blockdev",
+        f"/dev/disk/by-label/{n('blockdev label')}: Can't open blockdev",
+        f"/dev/disk/by-uuid/{n('blockdev vfat', '9D7F-3C5E')}: bad superblock",
+        f"/dev/mapper/{n('blockdev mapper')}: failed to open",
+        f"/dev/mapper/{s['dm name']}: unable to read",
+        f"EXT4-fs (sda1): /dev/disk/by-label/Mis {n('label with a space')}: bad geometry",
+        f"Failed to mount mnt-{unit}.mount - /mnt/{unit}.",
         rf"Failed to create unit file '/run/systemd/generator/mnt-{unit}.mount', as it already "
-        "exists. Duplicate entry in '/etc/fstab'?":
-            "Failed to create unit file '/run/systemd/generator/mnt-….mount', as it already "
-            "exists. Duplicate entry in '/etc/fstab'?",
-        f"exFAT-fs (sdb1): error, /run/media/{LOGIN}/{n('a path in /run/media')}/a":
-            "exFAT-fs (sdb1): error, /run/media/…",
-        f"FAT-fs (sdb2): error on /mnt/{s['a mount in /mnt']}/{n('a file on a mount')}":
-            "FAT-fs (sdb2): error on /media/unidad",
-        f'VFS: Cannot open root device "LABEL={n("root device")}" or unknown-block(0,0): error -6':
-            'VFS: Cannot open root device "LABEL=…" or unknown-block(0,0): error -6',
-        f'VFS: Cannot open root device "PARTUUID={n("root PARTUUID", "cf0a7405-06")}" or x':
-            'VFS: Cannot open root device "PARTUUID=…"',
-        rf"CIFS: VFS: \\{n('file server')}\{n('share')} has not responded in 180 seconds":
-            r"CIFS: VFS: \\… has not responded in 180 seconds",
-        rf"CIFS: VFS: \\{n('server address', '198.51.100.44')} Send error in SessSetup = -13":
-            r"CIFS: VFS: \\… Send error in SessSetup = -13",
-        f"overlayfs: failed to resolve '{HOME}/{n('a path in the home')}': -2":
-            "overlayfs: failed to resolve '/home/…': -2",
-        f"md/raid1:md_{s['md name']}: Disk failure on sda1": "Disk failure on sda1",
-        f"BTRFS: device label {n('btrfs label')} devid 1 transid 7 /dev/sda3 bad":
-            "BTRFS: device label … devid 1 transid 7 /dev/sda3 bad",
-        f"Pool '{n('pool in an error')}' has encountered an uncorrectable I/O failure":
-            "Pool '…' has encountered an uncorrectable I/O failure",
-        f"usb 1-1: SerialNumber: {n('USB serial')}": "usb 1-1: SerialNumber: …"}
+        "exists. Duplicate entry in '/etc/fstab'?",
+        f"exFAT-fs (sdb1): error, /run/media/{LOGIN}/{n('a path in /run/media')}/a",
+        f"FAT-fs (sdb2): error on /mnt/{s['a mount in /mnt']}/{n('a file on a mount')}",
+        f'VFS: Cannot open root device "LABEL={n("root device")}" or unknown-block(0,0): error -6',
+        f'VFS: Cannot open root device "PARTUUID={n("root PARTUUID", "cf0a7405-06")}" or x',
+        rf"CIFS: VFS: \\{n('file server')}\{n('share')} has not responded in 180 seconds",
+        rf"CIFS: VFS: \\{n('server address', '198.51.100.44')} Send error in SessSetup = -13",
+        f"overlayfs: failed to resolve '{HOME}/{n('a path in the home')}': -2",
+        f"md/raid1:md_{s['md name']}: Disk failure on sda1",
+        f"BTRFS: device label {n('btrfs label')} devid 1 transid 7 /dev/sda3 bad",
+        f"Pool '{n('pool in an error')}' has encountered an uncorrectable I/O failure",
+        f"usb 1-1: SerialNumber: {n('USB serial')}")
 
 
 def _stack(machine: pathlib.Path, s: Secrets) -> None:
@@ -254,9 +238,9 @@ def _swaps(s: Secrets) -> str:
             "/swapfile file\t4194300\t0\t-7\n")
 
 
-def machine_of_secrets(folder: pathlib.Path) -> tuple[pathlib.Path, Secrets, dict, dict]:
-    """A machine with an invented name everywhere, its names, and what its
-    units and its kernel's errors must still say."""
+def machine_of_secrets(folder: pathlib.Path) -> tuple[pathlib.Path, Secrets, dict, tuple]:
+    """A machine with an invented name everywhere, its names, what its units
+    must still say and its kernel's errors."""
     machine = folder / "machine"
     shutil.copytree(EQUIPOS / "i5-10400", machine, symlinks=True)
     s = Secrets(login=LOGIN)
@@ -367,10 +351,13 @@ class TestNoneOfThemLeaves(unittest.TestCase):
             for expected, found in zip(self.units.values(), system.failed_units, strict=True):
                 with self.subTest(where=where, unit=expected):
                     self.assertTrue(found.startswith(expected), found)
+            self.assertEqual(sum(times for _text, times in system.kernel_errors), len(self.errors))
             lines = [text for text, _times in system.kernel_errors]
-            for expected in self.errors.values():
+            for expected in ("BTRFS error (device sda3): ", "EXT4-fs (sda1): ", "usb 1-1: ",
+                             "VFS: ", "CIFS: "):
                 with self.subTest(where=where, error=expected):
-                    self.assertTrue(any(expected in line for line in lines), lines)
+                    self.assertTrue(any(line.startswith(expected) for line in lines), lines)
+        self.assertEqual(self.anonymous.system.kernel_errors, self.again.system.kernel_errors)
 
     def test_a_swap_file_keeps_its_name_and_its_disk(self):
         for where, system, disks in (
@@ -402,7 +389,6 @@ class TestNoneOfThemLeaves(unittest.TestCase):
         self.assertRegex((self.dump / "run/udev/data/b252:2").read_text(),
                          rf"E:DM_NAME={name}\nE:DM_UUID=CRYPT-LUKS2-0+-{name}\n")
         recorded = json.loads((self.dump / sysroot.RECORDING_FILE).read_text())
-        self.assertIn(f"/dev/mapper/{name}: unable to read", recorded["kernel"]["errores"])
         self.assertEqual(recorded["realpath"][f"/dev/mapper/{name}"], "/dev/dm-2")
         volume = (blocks / "dm-3/dm/name").read_text().strip()
         group, _dash, logical = volume.partition("-")

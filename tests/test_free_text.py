@@ -356,9 +356,6 @@ def _check(self, folder):
     rules = FreeText()
     for unit in (answers.get("systemd") or {}).get("fallidos") or ():
         self.assertEqual(rules.unit(unit), unit)
-    zeros = "00000000-0000-0000-0000-000000000000"
-    for line in (answers.get("kernel") or {}).get("errores") or ():
-        self.assertEqual(rules.line(line), line.replace(zeros, "…"))
     swaps = folder / "proc/swaps"
     for swap in swaps.read_text().splitlines()[1:] if swaps.is_file() else ():
         self.assertEqual(rules.path(swap.split()[0]), swap.split()[0])

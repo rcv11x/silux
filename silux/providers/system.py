@@ -15,8 +15,9 @@ import subprocess
 import time
 from typing import Optional
 
-from .. import container, kernel, privacidad, sysroot, system_deps
+from .. import container, kernel, kernel_log, privacidad, sysroot, system_deps
 from ..i18n import _
+from ..kernel_log import VARYING as _VARYING
 from ..model import Boot, DeviceKind, Memory, Need, Sensor, SensorKind, Swap, System, Vulnerability
 from ..system_env import system_environment
 from .base import Draft, Provider, on_its_own, read_int, read_text
@@ -755,9 +756,6 @@ def system_journal_readable() -> Optional[bool]:
     return any(os.access(path, os.R_OK) for path in journals)
 
 
-# What changes between two messages of the same fault: addresses, numbers.
-_VARYING = re.compile(r"0x[0-9a-fA-F]+|\d+")
-
 # The lines of a kernel dump (a WARN or an oops) after its message: a
 # continuation, which journalctl keeps indented, the modules loaded, the
 # machine, the registers and the call trace. They are that fault's detail,
@@ -768,21 +766,21 @@ _DUMP_LINE = re.compile(
     r"---\[ end trace|-+\[ cut here \]-+)")
 
 
-# Control characters but the tab: a message can carry one, as the ELF magic's
-# 0x7F in «Invalid ELF header magic: != \x7fELF», which a page draws as a box.
-_CONTROL = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f]")
+def is_dump_line(line: str) -> bool:
+    """Whether it is a kernel dump's (`_DUMP_LINE`), and no error of its own."""
+    return bool(_DUMP_LINE.match(line))
 
 
 def group_errors(lines) -> tuple[tuple[str, int], ...]:
     """The same fault repeated is one line with how many times: grouped by
     the message without its numbers, each kept as it first came, its
-    control characters written as codes (`_CONTROL`). A kernel dump's lines
-    are left out (`_DUMP_LINE`)."""
+    control characters written as codes (`kernel_log.written`). A kernel
+    dump's lines are left out (`_DUMP_LINE`)."""
     groups: dict[str, list] = {}
     for line in lines:
-        if _DUMP_LINE.match(line):
+        if is_dump_line(line):
             continue
-        line = _CONTROL.sub(lambda m: f"\\x{ord(m.group()):02x}", line)
+        line = kernel_log.written(line)
         key = _VARYING.sub("#", line)
         if key in groups:
             groups[key][1] += 1

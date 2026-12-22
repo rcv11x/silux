@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from ... import disk_health, render, thermal
 from ...charts import ChartHistory, Series
 from ...i18n import _
+from ...kernel_log import HARDWARE_ERROR
 from ...model import Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
@@ -54,9 +55,6 @@ from ..widgets import (
 
 # The rows of the card at the top, in order.
 FACTS = ("home.card.cpu", "home.card.gpu", "nav.memory", "nav.system")
-# What the kernel puts before what the hardware reports as failing (a machine
-# check, an ECC error): `HW_ERR` in Linux's include/linux/printk.h.
-HARDWARE_ERROR = "[Hardware Error]"
 # Their letter, over the page's own; their names go a point smaller, so the
 # title and what each says come first.
 FACTS_LETTER = 1.1

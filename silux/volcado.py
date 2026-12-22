@@ -42,12 +42,13 @@ import tempfile
 import time
 from typing import Optional
 
-from . import chip_turn, container, privacidad, spd, sysroot
+from . import chip_turn, container, kernel_log, privacidad, spd, sysroot
 from .free_text import DISK, HIDDEN, VOLUME, FreeText
 from .pci_address import is_pci_name
 from .providers.hwmon import is_board_chip
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
 from .providers.sysfs_cpu import FREQUENCY_SOURCES
+from .providers.system import is_dump_line
 
 # What is copied is what the mounted dump answers: one list for both.
 WATCHED_TREES = sysroot.PREFIXES
@@ -976,15 +977,13 @@ OLD_NVML_REASONS = {
 }
 
 
-# What the recording holds that somebody wrote, and `free_text.FreeText`'s rule
-# for each of its texts.
-FREE_TEXTS = {("systemd", "fallidos"): "unit", ("kernel", "errores"): "line"}
-# The most of one that is read from somebody else's annex: the kernel's own are
-# of 1024 characters at most (Linux 6.16, PRINTKRB_RECORD_MAX) and its command
-# line of 2048 or 4096, and with one made up on purpose the rules take a time
-# that grows with its square.
+# The most of a unit's name or of the kernel's command line that is read from
+# somebody else's annex: the first is of 256 characters at most (systemd,
+# UNIT_NAME_MAX) and the second of 2048 or 4096, and with one made up on
+# purpose the rules take a time that grows with its square.
 LONGEST_TEXT = 4096
-# And the field of the snapshot's system each one ends in.
+# What the recording holds that anybody can have written, and the field of the
+# snapshot's system each one ends in.
 FREE_TEXT_FIELDS = {("systemd", "fallidos"): "failed_units",
                     ("kernel", "errores"): "kernel_errors"}
 
@@ -1129,6 +1128,13 @@ def _udev_record_kept(text: str, rules: FreeText = FreeText()) -> tuple[str, lis
         elif UDEV_IDENTIFIERS.fullmatch(key) and len(value) >= 4:
             secrets.append(value)
     return "".join(f"{line}\n" for line in kept), secrets
+
+
+def covered_errors(lines: list) -> list[str]:
+    """The kernel's error lines as the anonymous report leaves them, one by
+    one, for `group_errors` to count them again. The lines of a kernel dump,
+    which it leaves out, hold programs' names and memory: they don't go."""
+    return [kernel_log.covered(line) for line in map(str, lines) if not is_dump_line(line)]
 
 
 def swaps_without_names(text: str, rules: FreeText) -> str:
@@ -1634,14 +1640,18 @@ class _Anonymizer:
         # What each mount's device is, asked by the name the mount has.
         if isinstance(asked := self.recording.get("realpath"), dict):
             self.recording["realpath"] = {self._disk_link(k): v for k, v in asked.items()}
-        # As they are, and not after the rest is replaced: a unit's instance
-        # reads as an email, and a UUID at zero is one `anonymize` covers.
-        texts = {(space, key): [self._free_text(text, rule) for text in found]
-                 for (space, key), rule in FREE_TEXTS.items()
-                 if isinstance(found := (self.recording.get(space) or {}).get(key), list)}
+        # As it is, and not after the rest is replaced: a unit's instance
+        # reads as an email.
+        units = (self.recording.get("systemd") or {}).get("fallidos")
+        errors = (self.recording.get("kernel") or {}).get("errores")
+        # What an error names isn't left, but it is looked for at the end.
+        for text in errors or ():
+            MAC.sub(lambda m: self._mac(m.group(0)), text)
         clean = self._replace_in(self.recording)
-        for (space, key), found in texts.items():
-            clean[space][key] = found
+        if isinstance(units, list):
+            clean["systemd"]["fallidos"] = [self._unit(unit) for unit in units]
+        if isinstance(errors, list):
+            clean["kernel"]["errores"] = covered_errors(errors)
         for card in (clean.get("nvml") or {}).get("tarjetas") or ():
             if isinstance(card, dict) and card.get("uuid"):
                 card["uuid"] = privacidad.mask(card["uuid"])
@@ -1687,11 +1697,11 @@ class _Anonymizer:
         before = json.dumps(self.recording, sort_keys=True)
         if isinstance(asked := self.recording.get("realpath"), dict):
             self.recording["realpath"] = {self._disk_link(k): v for k, v in asked.items()}
-        for (space, key), rule in FREE_TEXTS.items():
-            if isinstance(texts := (self.recording.get(space) or {}).get(key), list):
-                self.recording[space][key] = [privacidad.covered_text(
-                    str(text)[:LONGEST_TEXT], getattr(self._rules(), rule), None, {})
-                    for text in texts]
+        if isinstance(units := (self.recording.get("systemd") or {}).get("fallidos"), list):
+            self.recording["systemd"]["fallidos"] = [privacidad.covered_text(
+                str(unit)[:LONGEST_TEXT], self._rules().unit, None, {}) for unit in units]
+        if isinstance(errors := (self.recording.get("kernel") or {}).get("errores"), list):
+            self.recording["kernel"]["errores"] = covered_errors(errors)
         if json.dumps(self.recording, sort_keys=True) != before:
             (self.target / sysroot.RECORDING_FILE).write_text(
                 json.dumps(self.recording, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
@@ -1720,16 +1730,15 @@ class _Anonymizer:
             if path.name in self.arrays:
                 path.rename(path.with_name(self.arrays[path.name]))
 
-    def _free_text(self, text: str, rule: str) -> str:
-        """A kernel error or a unit's name as the anonymous report leaves it
+    def _unit(self, unit: str) -> str:
+        """A unit's name as the anonymous report leaves it
         (`privacidad.covered_text`), with the names this dump gives, and
         settled: `anonymize`, read from the dump, finds nothing to cover, or
         there would be no annex (`_what_anonymize_would_cover`)."""
-        MAC.sub(lambda m: self._mac(m.group(0)), text)      # to look for it at the end
-        text = self._replace_text(privacidad.covered_text(
-            text, getattr(self._rules(), rule), self.host, self.interfaces))
+        unit = self._replace_text(privacidad.covered_text(
+            unit, self._rules().unit, self.host, self.interfaces))
         settled = privacidad.free_text_rules({}, self.words)
-        return privacidad.covered_text(text, getattr(settled, rule), None, {})
+        return privacidad.covered_text(unit, settled.unit, None, {})
 
 
 # -- checking -------------------------------------------------------------------

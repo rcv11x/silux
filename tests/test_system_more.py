@@ -34,6 +34,23 @@ JOURNAL = [
     "logitech-djreceiver 0003:046D:C54D.000C: logi_dj_recv_query_paired_devices error:-32",
 ]
 
+# A warning and the kernel's dump under it, as the journal gives its lines.
+WARNING = [
+    "[drm:nv_drm_atomic_commit [nvidia_drm]] *ERROR* [nvidia-drm] [GPU ID 0x00000100] "
+    "Flip event timeout on head 0",
+    "Modules linked in: snd_seq_dummy nvidia_uvm(O) nvidia_drm(O) vfat fat",
+    " crypto_user zram nvme uas nvme_core",
+    "CPU: 11 UID: 0 PID: 652 Comm: nvidia-modeset/ Tainted: G           O        7.3.7 #1",
+    "Tainted: [O]=OOT_MODULE",
+    "Hardware name: Maker's board/BOARD, BIOS F1 01/01/2026",
+    "RIP: 0010:__nv_drm_handle_flip_event+0x1e4/0x1f0 [nvidia_drm]",
+    "Code: 89 df 48 83 c4 18 5b 41 5c <0f> 0b 31 db eb",
+    "RSP: 0018:ffffd570 EFLAGS: 00010282", "RAX: ffff8e7c RBX: ffff8e7c RCX: 00000001",
+    "R10: 00000100 R11: ffffffff R12: ffff8e7c", "FS:  00000000(0000) GS:ffff8e81(0000)",
+    "CS:  0010 DS: 0000 ES: 0000 CR0: 80050033", "CR2: 00007f5a CR3: 96c12000 CR4: 00f50ef0",
+    "PKRU: 55555554", "Call Trace:", " <TASK>", " ? up+0x76/0x100", " kthread+0xfd/0x130",
+    " </TASK>", "---[ end trace 0 ]---"]
+
 # dpkg's status file, two installed and one removed.
 DPKG = """Package: plasma-workspace
 Status: install ok installed
@@ -167,11 +184,7 @@ class TestTheSources(unittest.TestCase):
         """An NVIDIA's flip timeout, twice, each with the kernel's dump:
         «Modules linked in», «RIP», «Code», the registers and the call
         trace came out as 42 kinds of error, from a Ryzen 5 5500's report."""
-        import json
-
-        recorded = json.loads((EQUIPOS / "ryzen5-5500" / "grabado.json").read_text())
-        lines = recorded["kernel"]["errores"]
-        self.assertEqual(len(lines), 68)
+        lines = [*JOURNAL, *(2 * WARNING)]
         groups = dict(system.group_errors(lines))
         self.assertEqual(groups["[drm:nv_drm_atomic_commit [nvidia_drm]] *ERROR* "
                          "[nvidia-drm] [GPU ID 0x00000100] Flip event timeout on head 0"], 2)
@@ -180,7 +193,7 @@ class TestTheSources(unittest.TestCase):
                 self.assertFalse(text.startswith((" ", "Modules linked in:", "RIP:", "Code:",
                                                   "RSP:", "RAX:", "CR2:", "PKRU:",
                                                   "Call Trace:", "Hardware name:")), text)
-        self.assertLessEqual(len(groups), 10)
+        self.assertEqual(len(groups), 5)
 
     def test_journal_and_systemd_asked_every_half_minute(self):
         from silux.providers.base import Draft
@@ -289,8 +302,7 @@ class TestPrivacy(unittest.TestCase):
         system_ = privacidad.anonymize(snapshot).system
         self.assertIsNone(system_.timezone)
         self.assertEqual(system_.failed_units, ("wg-quick@….service", "cups.service"))
-        self.assertEqual(system_.kernel_errors,
-                         ((f"wlp4s0: associated with {privacidad.MAC} (try 1/3)", 2),))
+        self.assertEqual(system_.kernel_errors, (("wlp4s0: …", 2),))
 
     def test_and_so_does_a_dump(self):
         from silux import volcado
@@ -302,7 +314,7 @@ class TestPrivacy(unittest.TestCase):
             clean = cleaner.clean_recording()
         self.assertNotIn("zona_horaria", clean["plataforma"])
         self.assertEqual(clean["systemd"]["fallidos"], ["wg-quick@….service"])
-        self.assertNotIn("00:00:5e:00:53:42", clean["kernel"]["errores"][0])
+        self.assertEqual(clean["kernel"]["errores"], ["wlp4s0: …"])
 
 
 @unittest.skipIf(QApplication is None, "no PySide6")

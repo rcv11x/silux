@@ -22,7 +22,7 @@ import socket
 import unicodedata
 from typing import Callable, Optional
 
-from . import sysroot
+from . import kernel_log, sysroot
 from .free_text import MOUNT, FreeText, is_system_mount
 from .model import Snapshot, short_vendor
 from .pci_address import PCI_NAME
@@ -607,8 +607,8 @@ def free_text_rules(mounts: dict[str, str], words: frozenset[str], number=None) 
 
 def covered_text(text: str, rule: Callable[[str], str], host: Optional[str],
                  names: dict[str, str]) -> str:
-    """A kernel's error or a unit's name, with one of `FreeText`'s rules and
-    without the machine's name, its interfaces' or any MAC."""
+    """A unit's name, with one of `FreeText`'s rules and without the
+    machine's name, its interfaces' or any MAC."""
     return rule(any_mac(_clean(text, host, names)) or "")
 
 
@@ -648,12 +648,13 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             system, hostname=HOST_NAME if system.hostname else system.hostname,
             # Where someone lives, to the city.
             timezone=None,
-            # A disk, a folder, a network or a person can be in either.
+            # A disk, a folder, a network or a person can be in either. Of a
+            # unit, those are covered; of a kernel error, only what is known
+            # for certain is left.
             failed_units=(tuple(covered_text(unit, free.unit, host, names)
                                 for unit in system.failed_units)
                           if system.failed_units is not None else None),
-            kernel_errors=(tuple((covered_text(text, free.line, host, names), times)
-                                 for text, times in system.kernel_errors)
+            kernel_errors=(kernel_log.covered_groups(system.kernel_errors)
                            if system.kernel_errors is not None else None),
             # A swap file on another disk names its mount, or its owner's home.
             swaps=tuple(dataclasses.replace(

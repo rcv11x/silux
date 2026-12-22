@@ -19,7 +19,8 @@ class TestWhatNobodyForesaw(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = pathlib.Path(name)
             with volcado.mounted(machine_with_errors(folder)), mock.patch.object(
-                    volcado._Anonymizer, "_free_text", lambda self, text, rule: text):
+                    volcado._Anonymizer, "_unit", lambda self, unit: unit), mock.patch.object(
+                    volcado, "covered_errors", list):
                 dump = volcado.dump("out", folder)
             answers = json.loads((dump / sysroot.RECORDING_FILE).read_text())
             self.assertNotIn("errores", answers["kernel"])

@@ -20,19 +20,10 @@ from tests.test_equipos import EQUIPOS
 
 DISK = str(uuid.uuid5(uuid.NAMESPACE_URL, "https://example.invalid/disk"))
 ERRORS = {
-    f"BTRFS error (device sda3): devid 2 uuid {DISK} is missing":
-        "BTRFS error (device sda3): devid 2 uuid … is missing",
-    f"BTRFS error (device sda3): device belongs to fsid {DISK}":
-        "BTRFS error (device sda3): device belongs to fsid …",
-    f"/dev/disk/by-uuid/{DISK}: Can't lookup blockdev":
-        "/dev/disk/by-uuid/…: Can't lookup blockdev",
-    "/dev/disk/by-label/Fotos: Can't lookup blockdev":
-        "/dev/disk/by-label/…: Can't lookup blockdev",
-    "wlan0: deauthenticated from 00:00:5e:00:53:01 (Reason: 6)":
-        f"wlan0: deauthenticated from {privacidad.MAC} (Reason: 6)",
-    "Failed to mount mnt-Fotos.mount - /mnt/Fotos.": "Failed to mount mnt-….mount - /mnt/….",
-    "nfs: server nas.casa not responding, timed out":
-        "nfs: server … not responding, timed out"}
+    f"BTRFS error (device sda3): devid 2 uuid {DISK} is missing": "BTRFS error (device sda3): …",
+    "wlan0: deauthenticated from 00:00:5e:00:53:01 (Reason: 6)": "wlan0: …",
+    f"/dev/disk/by-uuid/{DISK}: Can't lookup blockdev": "kernel: …",
+    "nfs: server nas.casa not responding, timed out": "nfs: …"}
 UNITS = {"mnt-Fotos.mount": "mnt-….mount", "var-lib-docker.mount": "var-lib-docker.mount",
          "wg-quick@" + "casa.service": "wg-quick@….service", "swapfile.swap": "swapfile.swap"}
 

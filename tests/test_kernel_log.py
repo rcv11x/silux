@@ -1,0 +1,186 @@
+"""Of a kernel error, only what is known for certain leaves the machine: who
+wrote it, about which device and how many times. Whatever a name is and
+wherever it is in the message, it isn't left, and nothing has to know it for
+one. The window shows each one whole.
+"""
+
+import dataclasses
+import json
+import random
+import unittest
+
+from silux import cli, kernel_log, model, privacidad, volcado
+from silux.providers.system import group_errors
+from silux.ui import full_report
+from tests import qt
+from tests.per_dump import per_dump
+from tests.test_equipos import EQUIPOS, shared_snapshot
+
+# A name where the kernel, or systemd in its log, writes one. Formats of Linux
+# 6.16 and systemd v258; the name is the same in all, to look for it.
+NAME = "zorroxq"
+WITH_A_NAME = (
+    "BTRFS error (device sda3): devid 2 uuid {} is missing",
+    "BTRFS error (device {}): open_ctree failed: -5",
+    "BTRFS: device label {} devid 1 transid 7 /dev/sda3 scanned by mount (12)",
+    "BTRFS error (device sda3): subvol '@{}' does not match subvolid 257",
+    "EXT4-fs (sda1): /dev/disk/by-label/{}: bad geometry",
+    "EXT4-fs error (device sda1): ext4_lookup:1855: inode #2: comm {}: bad entry",
+    "XFS (dm-3): Invalid device [/dev/mapper/{}], error=-2",
+    "vboxsf: Host rejected mount of '{}' with error -71",
+    "overlayfs: failed to resolve '{}/upper': -2",
+    "/dev/mapper/{}: Can't lookup blockdev", "{}: Can't open blockdev",
+    "VFS: Cannot open root device \"LABEL={}\" or unknown-block(0,0): error -6",
+    "device-mapper: ioctl: Unable to rename non-existent device, {} to {}",
+    "device-mapper: table: 253:5: {}: device lookup failed",
+    "md/raid1:md_{}: Disk failure on sda1", "md_{}: bad",
+    "CIFS: VFS: \\\\{}\\fotos has not responded in 180 seconds",
+    "NFS: Server {} reports our clientid is in use", "nfs: server {} not responding",
+    "lockd: cannot unmonitor {}", "libceph: mon0 {}:6789 session lost",
+    "nvme nvme1: Connect for subsystem {} is not allowed", "nvme_tcp: malformed address: {}",
+    "iscsi: {} offline", "Pool '{}' has encountered an uncorrectable I/O failure",
+    "usb 1-2: Product: {}", "usb 1-2: SerialNumber: {}", "input: {} as /devices/virtual/x",
+    "hid-generic {}: bad report", "hid-generic 0003:046D:C52B.0001: {}: bad report",
+    "Bluetooth: hci0: device {} lost", "Bluetooth: {}: bad", "wlan0: authenticated with {}",
+    "{}: port 1(eth0) entered disabled state", "r8169 0000:03:00.0 {}: Link is Down",
+    "Out of memory: Killed process 812 ({}) total-vm:1kB", "traps: {}[12] general protection",
+    "nouveau 0000:01:00.0: {}[2629]: channel failed to initialise, -17",
+    "NVRM: Xid (PCI:0000:01:00): 109, pid=28, name={}, channel 0x10",
+    "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  620.85.02  Release Build  ({}@pc)",
+    "Failed to mount mnt-{}.mount - /mnt/{}.", "Timed out mounting {}.",
+    "systemd[1]: Failed to start {}.", "systemd-cryptsetup[12]: Volume {} already active.",
+    "Kernel command line: root=LABEL={} quiet", "Unknown kernel command line parameters \"{}\"",
+    "[drm:x [{}]] *ERROR* bad", "[{}]: bad", "({}) bad", "{}", "{} bad", " {}", "é {}: ñ",
+    "mce: [Hardware Error]: {}", "{}[Hardware Error]: x", "ACPI Error: {} bad", "{} 0000:01:00.0: x")
+
+
+class TestNoNameIsLeft(unittest.TestCase):
+
+    NAMES = (NAME, "Mis fotos " + NAME, f"L'{NAME} (2): x", f"{NAME}: nouveau", NAME.upper(),
+             f"0000:01:00.0 {NAME}", f"amdgpu {NAME}", f"{NAME}/a", f"…{NAME}")
+
+    def test_wherever_it_is(self):
+        for line in WITH_A_NAME:
+            for name in self.NAMES:
+                message = line.replace("{}", name)
+                with self.subTest(message=message):
+                    covered = kernel_log.covered(message)
+                    self.assertNotIn(NAME, covered.lower())
+                    self.assertEqual(kernel_log.covered(covered), covered, "twice isn't once")
+
+    def test_words_thrown_together(self):
+        """Whatever the order: the pieces of a message, and a name."""
+        dice = random.Random(20261223)
+        pieces = [*("nouveau", "usb", "1-2", "0000:01:00.0", "BTRFS", "error", "(device sda3)", "[drm]",
+                    "ata1.00", "[Hardware Error]", "(sda1)", "…", "kernel", "\x7f", "12", "-5", "0x1f"),
+                  *(word for line in WITH_A_NAME for word in line.split() if "{}" not in word)]
+        for _turn in range(20_000):
+            words = dice.choices(pieces, k=dice.randint(1, 6))
+            words.insert(dice.randint(0, len(words)), NAME)
+            message = "".join(word + dice.choice((" ", " ", ": ", ":", "", "(", ")", "["))
+                              for word in words)
+            covered = kernel_log.covered(message)
+            self.assertNotIn(NAME, covered, message)
+            self.assertEqual(kernel_log.covered(covered), covered, message)
+
+
+class TestWhoAndWhat(unittest.TestCase):
+
+    def test_the_driver_and_its_device(self):
+        for message, expected in {
+                "nouveau 0000:01:00.0: made up": "nouveau 0000:01:00.0: …",
+                "usb 5-2.2.4-port4: made up": "usb 5-2.2.4-port4: …",
+                "usbhid 8-1:1.1: made up": "usbhid 8-1:1.1: …",
+                "hid-steam 0003:28DE:1205.0003: made up": "hid-steam 0003:28DE:1205.0003: …",
+                "i2c_designware AMDI0010:00: made up": "i2c_designware AMDI0010:00: …",
+                "Bluetooth: hci0: made up": "Bluetooth: hci0: …",
+                "EXT4-fs (nvme0n1p2): made up": "EXT4-fs (nvme0n1p2): …",
+                "BTRFS error (device dm-0 state E): made up": "BTRFS error (device dm-0): …",
+                "ata1.00: made up": "ata1.00: …", "wlp4s0: made up": "wlp4s0: …",
+                "r8169 0000:03:00.0 enp3s0: made up": "r8169 0000:03:00.0: …",
+                "[drm:made_up [amdgpu]] *ERROR* made up": "amdgpu: …",
+                "ACPI Error: made up": "ACPI: …", "x86/cpu: made up": "x86/cpu: …",
+                "mce: [Hardware Error]: made up": "[Hardware Error]: …",
+                "systemd[1]: made up": "systemd: …",
+                # A driver nobody knows, about a device of a form that is known.
+                "zorro 0000:01:00.0: made up": "kernel 0000:01:00.0: …",
+                "made up": "kernel: …", "": "kernel: …"}.items():
+            with self.subTest(message=message):
+                self.assertEqual(kernel_log.covered(message), expected)
+
+    def test_a_device_only_by_its_form(self):
+        for name in ("0000:01:00.0", "1-2.3:1.0", "sda1", "dm-3", "nvme0n1p2", "hci0", "ata12.01",
+                     "PNP0C0A:00", "enp6s0", "wlo1", "md127", "DVI-I-2"):
+            with self.subTest(device=name):
+                self.assertTrue(kernel_log.is_device(name))
+        for name in ("sda1x", "fotos", "FOTO:01", "enx00005e005301", "br-0123456789ab", "md_fotos",
+                     "casa0", "tailscale0", "nas-1", "00:00:5e:00:53:01", "0000:01:00.0 fotos",
+                     "sda1\n", "zt5u4uptmb", "wg0", "docker0"):
+            with self.subTest(name=name):
+                self.assertFalse(kernel_log.is_device(name))
+
+
+class TestHowManyTimes(unittest.TestCase):
+
+    def test_what_reads_the_same_is_one(self):
+        groups = (("usb 1-2: SerialNumber: a", 2), ("usb 1-2: Product: b", 3), ("fotos: c", 1),
+                  ("ACPI Error: d", 4), ("casa: e", 5))
+        self.assertEqual(kernel_log.covered_groups(groups),
+                         (("usb 1-2: …", 5), ("kernel: …", 6), ("ACPI: …", 4)))
+
+    def test_a_dumps_lines_add_up_to_the_same(self):
+        """The annex says them one by one, and the report how many times."""
+        lines = ["usb 1-2: Product: b", "usb 1-3: Product: c", "fotos: c", "fotos: d",
+                 " a call trace's line", "Hardware name: somebody's", "ACPI Error: d"]
+        self.assertEqual(group_errors(volcado.covered_errors(lines)),
+                         kernel_log.covered_groups(group_errors(lines)))
+        self.assertEqual(len(volcado.covered_errors(lines)), 5)
+
+
+class TestWhereItGoes(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        qt.app()
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        cls.snapshot = dataclasses.replace(base, system=dataclasses.replace(
+            base.system, kernel_errors=((f"/dev/mapper/{NAME}: Can't lookup blockdev", 3),
+                                        (f"usb 1-2: Product: {NAME}", 1))))
+
+    def test_it_is_whole_in_the_window_and_not_in_a_report(self):
+        whole = full_report.build(self.snapshot, sections=["system"], anonymous=False,
+                                  inside_app=True)
+        self.assertIn(NAME, whole)
+        for text in (full_report.build(self.snapshot, inside_app=True),
+                     full_report.build(self.snapshot, sections=["system"], inside_app=True)):
+            self.assertNotIn(NAME, text)
+            self.assertIn("usb 1-2: …", text)
+
+    def test_nor_in_the_anonymous_json_or_terminal(self):
+        covered = privacidad.anonymize(self.snapshot)
+        self.assertEqual(covered.system.kernel_errors, (("kernel: …", 3), ("usb 1-2: …", 1)))
+        self.assertNotIn(NAME, json.dumps(model.to_jsonable(covered)))
+        self.assertNotIn(NAME, cli.dump(covered, cli.Style(False)))
+
+
+class TestTheDumps(unittest.TestCase):
+    pass
+
+
+def _check(self, folder):
+    """A dump has its kernel's errors as a report has them, and none is lost:
+    as many as the lines that came."""
+    recorded = (json.loads((folder / "grabado.json").read_text()).get("kernel") or {}).get("errores")
+    if recorded is None:
+        return
+    self.assertEqual(volcado.covered_errors(recorded), recorded)
+    groups = group_errors(recorded)
+    self.assertEqual(kernel_log.covered_groups(groups), groups)
+    self.assertEqual(sum(times for _text, times in groups), len(recorded))
+
+
+per_dump(TestTheDumps, "errors", _check)
+
+
+if __name__ == "__main__":
+    unittest.main()
