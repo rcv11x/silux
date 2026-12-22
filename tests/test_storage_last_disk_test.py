@@ -51,6 +51,24 @@ class TestTheLastTestUnderItsDisk(TabCase):
             self.assertEqual(tab.plan().disks, ("nvme0n1",))
             self.assertIn("6592", visible_texts(tab))
 
+    def test_the_link_goes_under_the_sentence(self):
+        """Beside it, it left the sentence so little room in a narrow card
+        that it took five lines."""
+        from tests import geometry
+
+        disktest.save_history([recorded("970-evo-plus-ext4"), recorded("sn850x-btrfs")])
+        with pantalla.Ventana(self.snapshot) as window:
+            open_storage(window)
+            for width in (1366, 900):
+                window.resize(width, 768)
+                geometry.settle(self.app, 6)
+                card = window.storage_page._cards["nvme0n1"]
+                with self.subTest(width=width):
+                    summary, link = card.test_summary.geometry(), card.test_link.geometry()
+                    self.assertGreater(link.top(), summary.bottom())
+                    self.assertEqual(summary.width(), card.test_line.width())
+                    self.assertEqual(link.left(), summary.left())
+
     def test_a_test_that_ends_shows_on_the_spot(self):
         """Rule 9: the line appears without leaving Storage."""
         with pantalla.Ventana(self.snapshot) as window:

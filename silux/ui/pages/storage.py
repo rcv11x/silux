@@ -148,18 +148,20 @@ class _DiskCard(Card):
         self.body.addWidget(self._last_test_line())
 
     def _last_test_line(self) -> QWidget:
-        """Its last disk test, in short, and the way to its tab."""
+        """Its last disk test, in short, and under it the way to its tab:
+        beside it, the link took the sentence's room in a narrow card."""
         self.test_line = QWidget()
-        row = QHBoxLayout(self.test_line)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(8)
+        column = QVBoxLayout(self.test_line)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
         self.test_summary = _muted_label()
-        link = Button(_("memory.lasttest.open"))
-        link.setObjectName("TextButton")
-        link.setCursor(Qt.CursorShape.PointingHandCursor)
-        link.clicked.connect(self._ask_for_its_test)
-        row.addWidget(self.test_summary, 1)
-        row.addWidget(link, 0, Qt.AlignmentFlag.AlignTop)
+        self.test_link = Button(_("memory.lasttest.open"))
+        self.test_link.setObjectName("TextButton")
+        self.test_link.setProperty("flush", True)
+        self.test_link.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.test_link.clicked.connect(self._ask_for_its_test)
+        column.addWidget(self.test_summary)
+        column.addWidget(self.test_link, 0, Qt.AlignmentFlag.AlignLeft)
         self.test_line.hide()
         return self.test_line
 
