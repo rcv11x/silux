@@ -210,8 +210,8 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
     from silux.privacidad import anonymize
     from silux.ui import app as appmod
 
-    # Without --anonymous, which the window alone refuses: `sample` covers
-    # every reading.
+    # Not `--anonymous`: it is for `--screenshot`. Every sample shown here is
+    # covered by `sample`, and the window's own sampler isn't started.
     application, window, _options = appmod.build_app(["--dark", "--size", size])
     window.show()
     collector = Collector()
