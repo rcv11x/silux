@@ -712,7 +712,7 @@ Esta distribución no declara versión ni variante.
 - Sesión: wayland
 - Shell: zsh
 - Gráficos: Mesa 26.3.1
-- Kernel contaminado: un módulo de fuera del kernel (it87, v4l2loopback) · un módulo sin firmar (it87, v4l2loopback)
+- Kernel contaminado: módulos de fuera del kernel y sin firmar: it87, v4l2loopback
 
 ### Actividad
 

@@ -732,7 +732,7 @@ Esta distribución no declara versión ni variante.
 - Shell: bash
 - Gráficos: Mesa 26.3.1
 - Control de acceso: ninguno
-- Kernel contaminado: un módulo de fuera del kernel (vboxdrv, vboxnetadp, vboxnetflt) · un módulo sin firmar (vboxdrv, vboxnetadp, vboxnetflt)
+- Kernel contaminado: módulos de fuera del kernel y sin firmar: vboxdrv, vboxnetadp, vboxnetflt
 
 ### Actividad
 

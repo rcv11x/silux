@@ -525,7 +525,7 @@ Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
 - Shell: bash
 - Gráficos: Mesa 26.3.2
 - Control de acceso: SELinux, aplicando sus reglas
-- Kernel contaminado: un sistema fuera de especificación (el OverDrive de amdgpu) · un módulo de fuera del kernel (gcadapter_oc, hid_hori, hid_logitech_new, hid_tmff_new, kvmfr, razermouse, ryzen_smu, system76_io, system76_thelio_io, v4l2loopback, vhba, zenergy) · un módulo sin firmar (gcadapter_oc, hid_hori, hid_logitech_new, hid_tmff_new, kvmfr, razermouse, ryzen_smu, system76_io, system76_thelio_io, v4l2loopback, vhba, zenergy)
+- Kernel contaminado: un sistema fuera de especificación (el OverDrive de amdgpu) · módulos de fuera del kernel y sin firmar: gcadapter_oc, hid_hori, hid_logitech_new, hid_tmff_new, kvmfr, razermouse, ryzen_smu, system76_io, system76_thelio_io, v4l2loopback, vhba, zenergy
 
 ### Actividad
 

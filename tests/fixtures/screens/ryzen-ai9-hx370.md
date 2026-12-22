@@ -607,7 +607,7 @@ Esta distribución no declara variante.
 - Shell: bash
 - Gráficos: Mesa 26.1.6
 - Control de acceso: AppArmor
-- Kernel contaminado: un módulo de fuera del kernel (clevo_wmi, tuxedo_compatibility_check, tuxedo_io, tuxedo_keyboard, uniwill_wmi, yt6801) · un módulo sin firmar (clevo_wmi, tuxedo_compatibility_check, tuxedo_io, tuxedo_keyboard, uniwill_wmi, yt6801)
+- Kernel contaminado: módulos de fuera del kernel y sin firmar: clevo_wmi, tuxedo_compatibility_check, tuxedo_io, tuxedo_keyboard, uniwill_wmi, yt6801
 
 ### Actividad
 

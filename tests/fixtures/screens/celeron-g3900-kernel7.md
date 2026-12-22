@@ -521,7 +521,7 @@ Esta distribución no declara variante.
 - Shell: bash
 - Gráficos: Mesa 25.2.8
 - Control de acceso: AppArmor
-- Kernel contaminado: un módulo con licencia no compatible con la GPL (zfs) · un módulo de fuera del kernel (spl, zfs)
+- Kernel contaminado: módulo con licencia no compatible con la GPL y de fuera del kernel: zfs · módulo de fuera del kernel: spl
 
 ### Actividad
 

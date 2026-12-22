@@ -798,7 +798,7 @@ Esta distribución no declara variante.
 - Shell: zsh
 - Gráficos: Mesa 26.2.8
 - Control de acceso: SELinux, aplicando sus reglas
-- Kernel contaminado: un módulo de fuera del kernel (v4l2loopback, vboxdrv, vboxnetadp, vboxnetflt)
+- Kernel contaminado: módulos de fuera del kernel: v4l2loopback, vboxdrv, vboxnetadp, vboxnetflt
 
 ### Actividad
 

@@ -3416,15 +3416,38 @@ TAINT_BITS = 20
 TAINT_LETTERS = "PFSRMBUDAWCIOELKXTNJ"
 
 
+# The bits that say what a module is like: its license, forced in, from
+# staging, out of tree, unsigned. The others a module can set (live patching,
+# a distribution's mark…) say something of the kernel.
+MODULE_KIND_BITS = (0, 1, 10, 12, 13)
+
+
 def taint_reasons(mask: int, modules: tuple = ()) -> list[str]:
-    """Why the kernel is tainted, one translated reason per bit set, with the
-    modules that set it: «un módulo de fuera del kernel (nvidia)»."""
+    """Why the kernel is tainted, in the bits' order. The modules alike are
+    named once, with all they are: «módulos de fuera del kernel y sin firmar:
+    it87, v4l2loopback». A bit whose module isn't known (unloaded since) is
+    said without a name."""
+    alike: dict[tuple[int, ...], list[str]] = {}
+    for name, letters in modules:
+        kinds = tuple(bit for bit in MODULE_KIND_BITS
+                      if mask >> bit & 1 and TAINT_LETTERS[bit] in letters)
+        if kinds:
+            alike.setdefault(kinds, []).append(name)
     reasons = []
     for bit in range(TAINT_BITS):
-        if mask >> bit & 1:
+        if not mask >> bit & 1:
+            continue
+        reason = _(f"sys.taint.{bit}")
+        if bit not in MODULE_KIND_BITS:
             names = [name for name, letters in modules if TAINT_LETTERS[bit] in letters]
-            reason = _(f"sys.taint.{bit}")
             reasons.append(f"{reason} ({', '.join(names)})" if names else reason)
+        elif not any(bit in kinds for kinds in alike):
+            reasons.append(reason)
+        # Each group once, at the first bit it has.
+        for kinds in sorted(k for k in alike if k[0] == bit):
+            reasons.append(counted(
+                "sys.taint.modules", len(alike[kinds]), names=", ".join(alike[kinds]),
+                what=enumeration([_(f"sys.taint.which.{kind}") for kind in kinds])))
     return reasons
 
 
@@ -3443,7 +3466,7 @@ def taint_culprits(snapshot) -> tuple:
 
 
 def tainted(mask: int | None, modules: tuple = ()) -> str:
-    """«no», or the reasons: «out-of-tree module · unsigned module»."""
+    """«no», or the reasons: «the kernel issued a warning · unsigned module: wl»."""
     if mask is None:
         return DASH
     if not mask:

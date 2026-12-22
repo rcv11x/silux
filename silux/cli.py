@@ -798,7 +798,7 @@ def _system(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("sys.act.processes"), render.thousands(system.processes)
          if system.processes else None),
         (_("sys.act.threads"), render.thousands(system.threads) if system.threads else None),
-        (_("sys.kernel.tainted"), render.tainted(system.tainted, system.tainting_modules)
+        (_("sys.kernel.tainted"), render.tainted(system.tainted, render.taint_culprits(snapshot))
          if system.tainted is not None else None),
         (_("sys.act.kernelerrors"),
          render.kernel_errors(system.kernel_errors, system.kernel_journal_readable))))

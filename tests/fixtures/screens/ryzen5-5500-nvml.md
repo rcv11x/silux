@@ -519,7 +519,7 @@ Esta distribución no declara versión ni variante.
 - Shell: fish
 - Gráficos: NVIDIA 620.85.02
 - Control de acceso: ninguno
-- Kernel contaminado: un módulo de fuera del kernel (nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm)
+- Kernel contaminado: módulos de fuera del kernel: nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm
 
 ### Actividad
 

@@ -707,7 +707,7 @@ Linux 7.3.9 · KDE Plasma · encendido 8 h 22 min
 - Shell: bash
 - Gráficos: NVIDIA 620.85.02
 - Control de acceso: SELinux, aplicando sus reglas
-- Kernel contaminado: un módulo de fuera del kernel (nct6687, nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm)
+- Kernel contaminado: módulos de fuera del kernel: nct6687, nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm
 
 ### Actividad
 

@@ -661,7 +661,7 @@ Esta distribución no declara variante.
 - Shell: bash
 - Gráficos: NVIDIA 620.73.04
 - Control de acceso: AppArmor
-- Kernel contaminado: un módulo con licencia no compatible con la GPL (zfs) · el kernel dio un aviso · un módulo de fuera del kernel (nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm, spl, zfs)
+- Kernel contaminado: módulo con licencia no compatible con la GPL y de fuera del kernel: zfs · el kernel dio un aviso · módulos de fuera del kernel: nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm, spl
 
 ### Actividad
 

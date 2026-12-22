@@ -742,7 +742,7 @@ Esta distribución no declara versión ni variante.
 - Shell: zsh
 - Gráficos: Mesa 26.3.1
 - Control de acceso: ninguno
-- Kernel contaminado: un programa lo pidió · un módulo de fuera del kernel (acpi_call, evdi, razermouse, vboxdrv, vboxnetadp, vboxnetflt, vmmon, vmnet) · un módulo sin firmar (acpi_call, evdi, razermouse, vboxdrv, vboxnetadp, vboxnetflt, vmmon, vmnet)
+- Kernel contaminado: un programa lo pidió · módulos de fuera del kernel y sin firmar: acpi_call, evdi, razermouse, vboxdrv, vboxnetadp, vboxnetflt, vmmon, vmnet
 
 ### Actividad
 

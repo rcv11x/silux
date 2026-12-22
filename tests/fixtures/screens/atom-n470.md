@@ -473,7 +473,7 @@ Esta distribución no declara variante.
 - Shell: bash
 - Gráficos: Mesa 25.0.7
 - Control de acceso: AppArmor
-- Kernel contaminado: un módulo con licencia no compatible con la GPL (wl) · el kernel dio un aviso · un módulo de fuera del kernel (wl) · un módulo sin firmar (wl)
+- Kernel contaminado: módulo con licencia no compatible con la GPL, de fuera del kernel y sin firmar: wl · el kernel dio un aviso
 
 ### Actividad
 

@@ -707,7 +707,7 @@ Esta distribución no declara versión ni variante.
 - Shell: zsh
 - Gráficos: Mesa 26.3.2
 - Control de acceso: AppArmor
-- Kernel contaminado: un módulo de fuera del kernel (system76_acpi, system76_io) · un módulo sin firmar (system76_acpi, system76_io) · compilado con struct randomization
+- Kernel contaminado: módulos de fuera del kernel y sin firmar: system76_acpi, system76_io · compilado con struct randomization
 
 ### Actividad
 

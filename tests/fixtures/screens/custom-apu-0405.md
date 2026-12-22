@@ -559,7 +559,7 @@ Esta distribución no declara versión ni variante.
 - Shell: fish
 - Gráficos: Mesa 26.2.6
 - Control de acceso: ninguno
-- Kernel contaminado: un módulo de fuera del kernel (vmmon, vmnet) · un módulo sin firmar (vmmon, vmnet)
+- Kernel contaminado: módulos de fuera del kernel y sin firmar: vmmon, vmnet
 
 ### Actividad
 

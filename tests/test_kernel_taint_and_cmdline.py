@@ -11,7 +11,7 @@ import re
 import unittest
 from unittest import mock
 
-from silux import privacidad, render
+from silux import cli, i18n, privacidad, render
 from silux.i18n import _
 from tests import pantalla, qt
 from tests.arbol import arbol
@@ -72,17 +72,19 @@ class TestTaint(unittest.TestCase):
         snapshot = foto(EQUIPOS / "celeron-g3900")[0]
         self.assertIn(("zfs", "PO"), snapshot.system.tainting_modules)
         text = render.tainted(snapshot.system.tainted, snapshot.system.tainting_modules)
-        self.assertIn(_("sys.taint.0") + " (zfs)", text)
+        self.assertIn("con licencia no compatible con la GPL", text)
+        self.assertEqual(len(re.findall(r"\bzfs\b", text)), 1)
         for language in ("es", "en"):
-            with self.subTest(language):
-                reason = _load(language)["sys.taint.0"].lower()
-                self.assertNotIn("propietario", reason)
-                self.assertNotIn("proprietary", reason)
-                self.assertIn("gpl", reason)
+            for key in ("sys.taint.0", "sys.taint.which.0"):
+                with self.subTest(language, key=key):
+                    reason = _load(language)[key].lower()
+                    self.assertNotIn("propietario", reason)
+                    self.assertNotIn("proprietary", reason)
+                    self.assertIn("gpl", reason)
 
 
 MODULES = {"/proc/meminfo": "MemTotal: 1 kB\n",
-           "/proc/sys/kernel/tainted": "12288\n",
+           "/proc/sys/kernel/tainted": "12289\n",
            "/sys/module/nvidia/taint": "POE\n",
            "/sys/module/vboxdrv/taint": "OE\n",
            "/sys/module/ext4/taint": "\n"}
@@ -102,10 +104,44 @@ class TestWhichModuleTaintsIt(unittest.TestCase):
     def test_the_modules_are_read_with_their_letters(self):
         self.assertEqual(_state().tainting_modules, (("nvidia", "POE"), ("vboxdrv", "OE")))
 
-    def test_each_reason_names_its_modules(self):
-        system = _state()
-        self.assertEqual(render.tainted(system.tainted, system.tainting_modules),
-                         f"{_('sys.taint.12')} (nvidia, vboxdrv) · {_('sys.taint.13')} (nvidia, vboxdrv)")
+    def test_each_module_once_with_all_it_is(self):
+        """The modules alike together, one or several; the others apart; what
+        no module says, as it was."""
+        # (mask, modules, Spanish, English)
+        cases = (
+            # Two modules, each out of tree and unsigned.
+            (12288, (("it87", "OE"), ("v4l2loopback", "OE")),
+             "módulos de fuera del kernel y sin firmar: it87, v4l2loopback",
+             "out-of-tree and unsigned modules: it87, v4l2loopback"),
+            # One alone, with a kernel warning before it.
+            (12801, (("wl", "POE"),),
+             "módulo con licencia no compatible con la GPL, de fuera del kernel y sin firmar: wl"
+             " · el kernel dio un aviso",
+             "GPL-incompatible, out-of-tree and unsigned module: wl"
+             " · the kernel issued a warning"),
+            # Not the same ones: only some unsigned.
+            (12288, (("nvidia", "O"), ("nvidia_uvm", "O"), ("vboxdrv", "OE")),
+             "módulos de fuera del kernel: nvidia, nvidia_uvm"
+             " · módulo de fuera del kernel y sin firmar: vboxdrv",
+             "out-of-tree modules: nvidia, nvidia_uvm"
+             " · out-of-tree and unsigned module: vboxdrv"),
+            # In the tree, unsigned: a kernel built by hand.
+            (8192, (("amdgpu", "E"), ("btusb", "E")),
+             "módulos sin firmar: amdgpu, btusb", "unsigned modules: amdgpu, btusb"),
+            # The unsigned one was unloaded: the mark stays, and nobody says whose.
+            (12288, (("zfs", "O"),),
+             "módulo de fuera del kernel: zfs · un módulo sin firmar",
+             "out-of-tree module: zfs · an unsigned module"),
+            # A mark of the kernel's own keeps its sentence.
+            (32768, (("livepatch_fix", "K"),),
+             "el kernel está parcheado en vivo (livepatch_fix)",
+             "the kernel is live patched (livepatch_fix)"),
+        )
+        for mask, modules, spanish, english in cases:
+            for language, wanted in (("es", spanish), ("en", english)):
+                with self.subTest(language, mask=mask, modules=modules), \
+                     i18n.speaking(language):
+                    self.assertEqual(render.tainted(mask, modules), wanted)
 
     def test_a_warning_is_no_module_and_nothing_is_read(self):
         files = {**MODULES, "/proc/sys/kernel/tainted": "512\n"}
@@ -152,11 +188,12 @@ class TestOnTheSystemPage(unittest.TestCase):
     def test_the_modules_are_named_on_the_page(self):
         import dataclasses
         photo = foto(EQUIPOS / "5800x3d")[0]
+        state = _state()
         photo = dataclasses.replace(photo, system=dataclasses.replace(
-            photo.system, tainting_modules=_state().tainting_modules))
+            photo.system, tainted=state.tainted, tainting_modules=state.tainting_modules))
         with pantalla.Ventana(photo) as window:
             tainted = self.page(window).kernel._values[_("sys.kernel.tainted")]
-            self.assertIn("(nvidia, vboxdrv)", tainted.full_text())
+            self.assertIn("de fuera del kernel y sin firmar: vboxdrv", tainted.full_text())
 
     def test_amdgpus_overdrive_is_named(self):
         """An RX 7900 XTX with OverDrive on: amdgpu marks the kernel out of
@@ -167,6 +204,9 @@ class TestOnTheSystemPage(unittest.TestCase):
             tainted = self.page(window).kernel._values[_("sys.kernel.tainted")]
             self.assertIn(f"{_('sys.taint.2')} ({_('sys.taint.overdrive')})",
                           tainted.full_text())
+        # In the terminal too.
+        self.assertIn(f"{_('sys.taint.2')} ({_('sys.taint.overdrive')})",
+                      cli.dump(photo, cli.Style(False)))
 
     def test_hidden_when_the_dump_has_no_reading(self):
         with pantalla.Ventana(foto(EQUIPOS / "i5-10400")[0]) as window:

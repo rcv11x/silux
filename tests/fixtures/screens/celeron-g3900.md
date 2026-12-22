@@ -513,7 +513,7 @@ Esta distribución no declara variante.
 - Sesión: x11
 - Shell: bash
 - Gráficos: Mesa 25.2.8
-- Kernel contaminado: un módulo con licencia no compatible con la GPL (zfs) · un módulo de fuera del kernel (8192eu, spl, zfs) · un módulo sin firmar (8192eu)
+- Kernel contaminado: módulo con licencia no compatible con la GPL y de fuera del kernel: zfs · módulo de fuera del kernel: spl · módulo de fuera del kernel y sin firmar: 8192eu
 
 ### Actividad
 

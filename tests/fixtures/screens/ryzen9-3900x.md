@@ -696,7 +696,7 @@ Esta distribución no declara versión ni variante.
 - Shell: zsh
 - Gráficos: Mesa 26.3.1
 - Control de acceso: ninguno
-- Kernel contaminado: un módulo con licencia no compatible con la GPL (zfs) · un módulo de fuera del kernel (it87, spl, zfs) · un módulo sin firmar (it87, spl, zfs)
+- Kernel contaminado: módulo con licencia no compatible con la GPL, de fuera del kernel y sin firmar: zfs · módulos de fuera del kernel y sin firmar: it87, spl
 
 ### Actividad
 

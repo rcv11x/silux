@@ -629,7 +629,7 @@ Esta distribución no declara variante.
 - Shell: zsh
 - Gráficos: NVIDIA 595.112.07
 - Control de acceso: AppArmor
-- Kernel contaminado: un módulo de fuera del kernel (nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm, vboxdrv, vboxnetadp, vboxnetflt) · un módulo sin firmar (vboxdrv, vboxnetadp, vboxnetflt)
+- Kernel contaminado: módulos de fuera del kernel: nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm · módulos de fuera del kernel y sin firmar: vboxdrv, vboxnetadp, vboxnetflt
 
 ### Actividad
 

@@ -717,7 +717,7 @@ Esta distribución no declara versión ni variante.
 - Shell: bash
 - Gráficos: NVIDIA 620.73.04
 - Control de acceso: ninguno
-- Kernel contaminado: un módulo de fuera del kernel (nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm, spl, zfs)
+- Kernel contaminado: módulos de fuera del kernel: nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm, spl, zfs
 
 ### Actividad
 

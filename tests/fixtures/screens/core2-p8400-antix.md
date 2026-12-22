@@ -494,7 +494,7 @@ Esta distribución no declara variante.
 - Sesión: x11
 - Shell: zsh
 - Gráficos: Mesa 25.0.7
-- Kernel contaminado: un módulo con licencia no compatible con la GPL (wl) · un módulo de fuera del kernel (wl) · un módulo sin firmar (wl)
+- Kernel contaminado: módulo con licencia no compatible con la GPL, de fuera del kernel y sin firmar: wl
 
 ### Actividad
 
