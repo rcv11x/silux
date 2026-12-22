@@ -561,7 +561,7 @@ class TestOnThePages(unittest.TestCase):
             self.assertEqual([_mark(card) for card in (
                 page.usb_card, page.sound_card, page.cameras_card, page.bluetooth_card,
                 page.nodriver_card)],
-                ["dev.usb", "dev.sound", "dev.camera", "dev.bluetooth", None])
+                ["dev.usb", "dev.sound", "dev.camera", "dev.bluetooth", "topic.nodriver"])
 
     def test_a_drive_changed_for_another_kind_changes_its_icon(self):
         """`sda` unplugged and another plugged in between two samples: the
