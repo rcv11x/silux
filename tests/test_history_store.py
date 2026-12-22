@@ -331,6 +331,82 @@ class TestAClockThatIsSet(StoreTest):
         self.assertEqual(len(minutes), 20)
         self.assertTrue(all(row[4] == 70.0 and row[6] == 60 for row in minutes))
 
+    def samples(self, store: HistoryStore, start: float, seconds: int, value: float) -> None:
+        """One a second from `start`, with the clock there and a batch every
+        five minutes, as the program has them."""
+        for second in range(seconds):
+            self.clock.now = start + second
+            store.record("cpu/usage", "%", value, self.clock.now)
+            if second % 300 == 299:
+                self.assertTrue(store.flush_now())
+
+    def counted(self, table: str) -> int:
+        return sum(row[6] for row in self.rows(table))
+
+    def test_a_mean_is_never_worked_out_with_what_waits(self):
+        """Set back into a minute from another session: what came late for
+        it was taken away from the file, which didn't have it yet, and its
+        mean read 10 instead of 20."""
+        first = HistoryStore(self.folder, clock=self.clock)
+        self.samples(first, NOW - 3600, 10, 20.0)
+        first.close()
+        store = self.store()
+        self.samples(store, NOW, 900, 50.0)
+        self.samples(store, NOW - 3600 + 30, 20, 30.0)
+        for name in ("waiting", "written"):
+            with self.subTest(minute=name):
+                read = store.read("cpu/usage", "%", NOW - 3660, NOW - 3540, 120)
+                self.assertEqual({b.mean for b in read.buckets if b.at < NOW - 3600 + 30}, {20.0})
+                self.assertEqual({b.mean for b in read.buckets if b.at >= NOW - 3600 + 30}, {30.0})
+                self.assertEqual(sum(b.n for b in read.buckets), 30)
+            self.assertTrue(store.flush_now())
+
+    def test_what_waits_is_written_when_memory_starts_over(self):
+        """The clock set as far as memory reaches, back or ahead (a night
+        asleep, too), empties it: the last batch went with it."""
+        for name, jump in (("back", -2 * 86400), ("ahead", 8 * 3600),
+                           ("ahead, almost all of it", 6 * 3600 - 60)):
+            with self.subTest(clock=name):
+                self.folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-jump-"))
+                store = self.store()
+                self.samples(store, NOW, 1400, 50.0)
+                self.samples(store, NOW + 1400 + jump, 600, 60.0)
+                if jump > 0:
+                    # Still to be written, it is seen where it was.
+                    read = store.read("cpu/usage", "%", NOW, self.clock.now + 1, 2000)
+                    self.assertEqual(sum(b.n for b in read.buckets), 2000)
+                store.close()
+                self.assertEqual(self.counted("minutes"), 2000)
+
+    def test_closing_writes_what_is_ahead(self):
+        store = self.store()
+        self.samples(store, NOW, 440, 50.0)
+        self.samples(store, NOW - 7200, 600, 60.0)
+        store.close()
+        self.assertEqual(self.counted("minutes"), 1040)
+
+    def test_an_hour_already_summarised_takes_what_comes_late(self):
+        """Its minutes had it and it didn't: a week later the minutes go,
+        and with them all that was measured after the clock was set back."""
+        hour = NOW // 3600 * 3600
+        first = HistoryStore(self.folder, clock=self.clock)
+        self.samples(first, hour, 2 * 3600, 50.0)
+        first.close()
+        self.assertEqual(self.counted("hours"), 3600)
+        # The next session begins back in that hour, and goes on in it.
+        self.clock.now = hour + 600
+        store = self.store()
+        self.samples(store, hour + 600, 1800, 90.0)
+        store.close()
+        [row] = [row for row in self.rows("hours") if row[2] == hour]
+        self.assertEqual((row[6], row[5]), (5400, 90.0))
+        self.assertAlmostEqual(row[4], (3600 * 50 + 1800 * 90) / 5400)
+        # And once: what is summarised later takes each minute as it is.
+        self.clock.now = hour + 4 * 3600
+        self.store().close()
+        self.assertEqual(self.counted("hours"), self.counted("minutes"))
+        self.assertEqual(self.counted("minutes"), 9000)
+
     def test_a_clock_set_ahead_while_it_runs_deletes_nothing(self):
         boot = [1000.0]
         store = HistoryStore(self.folder, clock=self.clock, boot_clock=lambda: boot[0])

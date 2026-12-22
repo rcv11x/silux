@@ -35,7 +35,6 @@ memory. This keeps it in an SQLite file in the data folder
 from __future__ import annotations
 
 import fcntl
-import itertools
 import logging
 import math
 import os
@@ -225,29 +224,33 @@ class _Seconds:
         self.first: Optional[int] = None
         self.newest: Optional[int] = None
 
-    def add(self, second: int, value: float) -> None:
-        """`value` for `second`. One before the first, or older than the
-        span, comes only with a clock set back: it is kept too, and past the
-        span the ring starts over from it."""
+    def starts_over(self, second: int) -> bool:
+        """Whether `second` is a whole span away from the newest, after a
+        long sleep or with the clock set: nothing it holds stays beside it."""
+        return self.newest is not None and abs(second - self.newest) >= self.span
+
+    def leaving(self, second: int, since: int) -> Iterator[tuple[int, float, int]]:
+        """What it holds from `since` that goes when `second` comes."""
         if self.newest is None:
-            self.first = self.newest = second
-        elif second <= self.newest - self.span:
+            return iter(())
+        until = self.newest + 1 if self.starts_over(second) else second - self.span + 1
+        return self.items(since, until)
+
+    def add(self, second: int, value: float) -> None:
+        """`value` for `second`. One before the first comes only with a clock
+        set back: it is kept too."""
+        if self.starts_over(second):
             self.values = array("f", [math.nan]) * self.span
             self.counts = bytearray(self.span)
+            self.newest = None
+        if self.newest is None:
             self.first = self.newest = second
         elif second > self.newest:
             # The seconds between are a gap: what the ring held there is
             # older than the span.
-            if second - self.newest >= self.span:
-                self.values = array("f", [math.nan]) * self.span
-                self.counts = bytearray(self.span)
-            else:
-                for gap in range(self.newest + 1, second):
-                    self.values[gap % self.span] = math.nan
-                    self.counts[gap % self.span] = 0
-                index = second % self.span
-                self.values[index] = math.nan
-                self.counts[index] = 0
+            for gap in range(self.newest + 1, second + 1):
+                self.values[gap % self.span] = math.nan
+                self.counts[gap % self.span] = 0
             self.newest = second
         elif second < self.first:
             self.first = second
@@ -291,29 +294,21 @@ class _Seconds:
         return other
 
 
-def _minute_summaries(seconds: _Seconds, since: int,
-                      until: int) -> list[tuple[int, float, float, float, int]]:
-    """The minutes from `since` to `until` with a second in them, each as
-    (minute, low, mean, high, n): the mean weighed by each second's count."""
-    minutes: dict[int, list[float]] = {}
-    for second, value, n in seconds.items(since, until):
-        slot = minutes.get(second - second % 60)
-        if slot is None:
-            minutes[second - second % 60] = [value, value * n, value, n]
-        else:
-            slot[0] = min(slot[0], value)
-            slot[1] += value * n
-            slot[2] = max(slot[2], value)
-            slot[3] += n
-    return [(minute, low, total / n, high, n) for minute, (low, total, high, n)
-            in sorted(minutes.items())]
+def _summaries(points: Iterable[tuple], step: int) -> list[tuple[int, float, float, float, int]]:
+    """The points, (time, low, mean, high, n) each, by stretches of `step`
+    seconds: the same of each stretch that has any, its mean weighed by each
+    point's count."""
+    stretches: dict[int, list[float]] = {}
+    for t, low, mean, high, n in points:
+        _join(stretches, t // step * step, low, mean, high, n)
+    return [(t, low, total / n, high, n) for t, (low, total, high, n)
+            in sorted(stretches.items())]
 
 
-def _summary(minute: int,
-             points: Iterable[tuple[int, float]]) -> tuple[int, float, float, float, int]:
-    """The points of a minute, (second, value) each, as `_minute_summaries`."""
-    values = [value for _second, value in points]
-    return minute, min(values), sum(values) / len(values), max(values), len(values)
+def _minute_summaries(seconds: Iterable[tuple[int, float, int]]
+                      ) -> list[tuple[int, float, float, float, int]]:
+    """The minutes of some seconds, (second, value, count) each."""
+    return _summaries(((second, value, value, value, n) for second, value, n in seconds), 60)
 
 
 # Version 2 kept the seconds in the file, a row per series and minute: its
@@ -561,9 +556,11 @@ class HistoryStore:
         # twice nor missed.
         self._seconds: dict[tuple[str, str], _Seconds] = {}
         self._minutes_until: Optional[int] = None
-        # The points whose minute was already in the file when they came (the
-        # clock was set back), as (second, value): the next batch adds them.
-        self._late: dict[tuple[str, str], list[tuple[int, float]]] = {}
+        # What the next batch adds apart from `_seconds`, as (second, value,
+        # count): the points whose minute was already in the file when they
+        # came (the clock was set back), and what a ring that started over
+        # had not given yet.
+        self._late: dict[tuple[str, str], list[tuple[int, float, int]]] = {}
         # `_lock` keeps a commit and a read apart; `_queue_lock`, only what
         # is in memory (`_seconds`, `_asked`), so `record` in the window's
         # thread never waits for a commit. Taken in that order when both are.
@@ -796,9 +793,12 @@ class HistoryStore:
             seconds = self._seconds.get((key, unit))
             if seconds is None:
                 seconds = self._seconds[(key, unit)] = _Seconds(self._seconds_span())
+            # A long sleep or a clock set can push out what waits to be written.
+            if waiting := list(seconds.leaving(second, self._minutes_until or 0)):
+                self._late.setdefault((key, unit), []).extend(waiting)
             seconds.add(second, value)
             if self._minutes_until is not None and second < self._minutes_until:
-                self._late.setdefault((key, unit), []).append((second, value))
+                self._late.setdefault((key, unit), []).append((second, value, 1))
 
     def _seconds_span(self) -> int:
         """How many seconds each series keeps in memory."""
@@ -972,22 +972,24 @@ class HistoryStore:
         seconds in memory, and on a sweep rolls the minutes up into hours and
         lets the old points go. The last one (`final`) writes the minute
         under way too: nothing more comes from this Silux, and the next one
-        adds its seconds to that same row. Whether it wrote anything."""
-        if final:
-            until = (math.floor(now) // 60 + 1) * 60
-        else:
-            until = math.floor(now - LATE_S) // 60 * 60
+        adds its seconds to that same row; and what is ahead of now, from
+        before the clock was set back. Whether it wrote anything."""
+        until = math.floor(now - LATE_S) // 60 * 60
         with self._queue_lock:
+            if final:
+                newest = [kept.newest for kept in self._seconds.values()
+                          if kept.newest is not None]
+                until = (max([math.floor(now), *newest]) // 60 + 1) * 60
             since = self._minutes_until
             if since is None:
                 oldest = [first for first in (kept.oldest() for kept in self._seconds.values())
                           if first is not None]
                 since = min(oldest) // 60 * 60 if oldest else until
             rows = [(key, unit, summary) for (key, unit), kept in self._seconds.items()
-                    for summary in _minute_summaries(kept, since, until)]
+                    for summary in _minute_summaries(kept.items(since, until))]
             late = {key: list(points) for key, points in self._late.items()}
-        rows += [(key, unit, _summary(minute, points)) for (key, unit), found in late.items()
-                 for minute, points in itertools.groupby(sorted(found), lambda p: p[0] // 60 * 60)]
+        rows += [(key, unit, summary) for (key, unit), points in late.items()
+                 for summary in _minute_summaries(points)]
         if not rows and not sweep:
             with self._lock:
                 self._minutes_until = max(since, until)
@@ -995,6 +997,7 @@ class HistoryStore:
         try:
             connection.executemany(_merge_sql(MINUTES.table), [
                 (self._series_id(connection, key, unit), *summary) for key, unit, summary in rows])
+            self._add_to_their_hours(connection, rows)
             if sweep:
                 self._let_old_seconds_go(now)
                 settled = now if final else now - 2 * self.flush_interval()
@@ -1019,6 +1022,20 @@ class HistoryStore:
         except BaseException:
             connection.rollback()
             raise
+
+    def _add_to_their_hours(self, connection: sqlite3.Connection, rows: list[tuple]) -> None:
+        """What a batch adds to minutes whose hour was already summarised (the
+        clock was set back) goes into that hour too: it isn't made again, and
+        with its minutes gone it would be all that is left."""
+        row = connection.execute("SELECT until FROM rolled WHERE tier = ?",
+                                 (HOURS.table,)).fetchone()
+        behind: dict[tuple[str, str], list[tuple]] = {}
+        for key, unit, summary in rows:
+            if row is not None and summary[0] < row[0]:
+                behind.setdefault((key, unit), []).append(summary)
+        connection.executemany(_merge_sql(HOURS.table), [
+            (self._series_id(connection, key, unit), *hour)
+            for (key, unit), minutes in behind.items() for hour in _summaries(minutes, HOURS.step)])
 
     def cap_bytes(self) -> int:
         """The most the file holds now: a MiB for each series the charts
@@ -1154,14 +1171,15 @@ class HistoryStore:
                 with self._queue_lock:
                     kept = self._seconds.get((key, unit))
                     # The seconds' tier reads every second in memory; the
-                    # others, those whose minute isn't in the file yet, and
-                    # those that came late for it.
+                    # others, those whose minute isn't in the file yet; and
+                    # both, what waits apart from them (`_late`).
                     since = start if tier is SECONDS or mark is None else max(start, mark)
                     memory = list(kept.items(since, end)) if kept else []
-                    if tier is not SECONDS:
-                        memory += [(second, value, 1)
-                                   for second, value in self._late.get((key, unit), ())
-                                   if start <= second < end]
+                    # A late second is in the ring as well, if it reaches it.
+                    held = (range(kept.oldest(), kept.newest + 1) if kept and tier is SECONDS
+                            else ())
+                    memory += [point for point in self._late.get((key, unit), ())
+                               if start <= point[0] < end and point[0] not in held]
         except sqlite3.Error as exc:
             log.warning("history: reading failed (%s)", exc)
             return Read([], tier.step, width)
@@ -1208,6 +1226,7 @@ class HistoryStore:
         if coarser is None:
             return [], None
         also: list[tuple] = []
+        waiting: list[tuple] = []
         if tier is SECONDS:
             with self._queue_lock:
                 kept = self._seconds.get(name)
@@ -1215,6 +1234,10 @@ class HistoryStore:
                 if oldest is not None:
                     also = [(value, value, value, n) for _second, value, n
                             in kept.items(oldest, (oldest // coarser.step + 1) * coarser.step)]
+                    # Of those, the ones the file doesn't have yet.
+                    waiting = [(value, value, value, n)
+                               for second, value, n in self._late.get(name, ())
+                               if oldest <= second < (oldest // coarser.step + 1) * coarser.step]
         else:
             oldest = connection.execute(f"SELECT min(t) FROM {tier.table} WHERE series = ?",
                                         (series,)).fetchone()[0]
@@ -1241,6 +1264,8 @@ class HistoryStore:
         elif coarser is MINUTES and (mark is None or inside >= mark):
             # This session's part of it isn't in the file yet.
             also = []
+        elif point and waiting:
+            [(_inside, *point)] = _summaries(((inside, *part) for part in (point, *waiting)), step)
         point = _without(point, also) if point else None
         if point is None:
             return found, None
