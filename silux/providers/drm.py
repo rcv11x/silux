@@ -26,7 +26,7 @@ import re
 import time
 from typing import Optional
 
-from .. import amdgpu, drmmode, edid, gpumetrics, i915, pciids, sysroot, thermal, xe
+from .. import amdgpu, drmmode, edid, gpumetrics, i915, kernel, pciids, sysroot, thermal, xe
 from ..i18n import _
 from ..model import (
     RADEON_APUS,
@@ -916,7 +916,8 @@ class GpuState(Provider):
                 with_instants.append(device)
             gpu["memory"] = _used_memory(device, gpu.get("memory") or GpuMemory())
             gpu["link"] = _link(device, gpu.get("link") or PcieLink())
-            gpu["clocks"] = _clocks(device, root, draft.hwmon_reads, self._profile(device))
+            gpu["clocks"] = _clocks(device, root, draft.hwmon_reads, self._profile(device),
+                                    gpu.get("amd_family"))
             if gpu.get("driver") == "amdgpu" and (sclk := _sclk_file(device)) is not None:
                 gpu["clocks"] = self._amd_clock(device, gpu["clocks"])
                 with_amd_clock.append((device, sclk))
@@ -1643,8 +1644,9 @@ def _first(*candidate_list: Optional[int]) -> Optional[int]:
 
 def _clocks(device: pathlib.Path,
              node: Optional[pathlib.Path] = None, reads: Optional[dict] = None,
-             profile: Optional[str] = None) -> GpuClocks:
-    """The card's clocks; `profile`, its power profile as `GpuState` keeps it."""
+             profile: Optional[str] = None, family: Optional[int] = None) -> GpuClocks:
+    """The card's clocks; `profile`, its power profile as `GpuState` keeps
+    it, and `family`, a Radeon's (`Gpu.amd_family`)."""
     core = _levels(device / "pp_dpm_sclk")
     memory = _levels(device / "pp_dpm_mclk")
     hwmon = _hwmon(device)
@@ -1657,8 +1659,7 @@ def _clocks(device: pathlib.Path,
         core_hz=_first(frequencies.get("sclk"), active(core),
                          _intel_hz(device, node, "cur")),
         memory_hz=_first(frequencies.get("mclk"), active(memory)),
-        core_max_hz=_first(max((n.hz for n in core), default=None),
-                             _intel_hz(device, node, "max")),
+        **_core_top(core, family, _intel_hz(device, node, "max")),
         core_min_hz=_intel_hz(device, node, "min"),
         silicon_min_hz=_intel_hz(device, node, "RPn"),
         efficient_hz=_intel_hz(device, node, "RP1"),
@@ -1673,6 +1674,16 @@ def _clocks(device: pathlib.Path,
         overdrive=_overdrive(device) if core else None,
         **_overdrive_table(device),
     )
+
+
+def _core_top(levels: tuple[GpuClockLevel, ...], family: Optional[int],
+              intel_hz: Optional[int]) -> dict:
+    """The highest clock the driver gives for the core and what it is: a
+    Radeon's last step (`amdgpu.core_top_kind`), or an Intel's limit."""
+    if levels:
+        return {"core_max_hz": max(level.hz for level in levels),
+                "core_max_kind": amdgpu.core_top_kind(family, kernel.running())}
+    return {"core_max_hz": intel_hz, "core_max_kind": "maximum" if intel_hz else None}
 
 
 # How often a card's power profile is read again (`GpuState._profile`).

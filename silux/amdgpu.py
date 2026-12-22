@@ -107,6 +107,31 @@ GFX_GENERATION = {
     152: 12,                                # GC 12.0.0
 }
 
+# The dedicated cards whose last `pp_dpm_sclk` step is not their maximum:
+# amdgpu writes there the game clock of the card's own table (`GameClockAc`),
+# «not the peak frequency the card can achieve», and its ioctl's
+# `max_engine_clock` repeats it. Each with the first kernel where it is so
+# on all of them:
+# - RDNA 3 (145), Linux 6.3: smu_v13_0_0_ppt.c (Navi 31 and 32) since 6.2,
+#   commit 7a18e089eff0; smu_v13_0_7_ppt.c (Navi 33) since 6.3, 86f3a961f367.
+#   Both reached 6.1's stable releases too, which a distribution's version
+#   («6.1.0-28») doesn't tell.
+# - RDNA 4 (152), always: smu_v14_0_2_ppt.c came with it, 3e55845c3983.
+# Every other family's step is the top the firmware gives: no other file of
+# the driver touches it (read at v7.3).
+GAME_CLOCK_SINCE = {145: (6, 3), 152: (0, 0)}
+
+
+def core_top_kind(family: Optional[int], running: Optional[tuple[int, int]]) -> str:
+    """What a card's last `pp_dpm_sclk` step is, on the running kernel: its
+    «maximum», its «game» clock, or a «top_step» that nothing says which of
+    the two it is (an RDNA 3 card on an old kernel, a family not read or not
+    in the table above)."""
+    since = GAME_CLOCK_SINCE.get(family)
+    if since is None:
+        return "maximum" if family in GFX_GENERATION else "top_step"
+    return "game" if (running or (0, 0)) >= since else "top_step"
+
 
 def _rops_per_backend(family: Optional[int], external_rev: Optional[int]) -> Optional[int]:
     if not family:

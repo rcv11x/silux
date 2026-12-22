@@ -1634,7 +1634,13 @@ class GpuClockLevel:
 class GpuClocks:
     core_hz: Optional[int] = None
     memory_hz: Optional[int] = None
+    # The highest clock the driver gives for the core, and what it is:
+    # «maximum», the core doesn't go past it; «game», a dedicated Radeon's
+    # game clock, which it does; «top_step», one of the two and nothing says
+    # which (`amdgpu.core_top_kind`). Without a kind, a maximum
+    # (`core_ceiling_hz`).
     core_max_hz: Optional[int] = None
+    core_max_kind: Optional[str] = None
     # An NVIDIA's boost clock as its maker declares it (NVML's customer boost).
     core_boost_hz: Optional[int] = None
     # Its default application clock, where the driver still gives it.
@@ -1672,6 +1678,11 @@ class GpuClocks:
     od_core_hz: Optional[tuple[int, int]] = None
     od_memory_hz: Optional[tuple[int, int]] = None
     od_voltage_offset_mv: Optional[int] = None
+
+    @property
+    def core_ceiling_hz(self) -> Optional[int]:
+        """`core_max_hz` where it is a maximum: what a reading can be «of»."""
+        return self.core_max_hz if self.core_max_kind in (None, "maximum") else None
 
 
 # The OpenCL platforms that are Mesa's. Another (ROCm's «AMD Accelerated

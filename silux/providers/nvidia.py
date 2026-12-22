@@ -377,6 +377,7 @@ def _fill(gpu: dict, card: nvml.NvidiaGpu) -> None:
         clocks,
         core_hz=clocks.core_hz if clocks.core_hz is not None else card.core_hz,
         core_max_hz=clocks.core_max_hz or card.core_max_hz,
+        core_max_kind=clocks.core_max_kind or ("maximum" if card.core_max_hz else None),
         core_boost_hz=clocks.core_boost_hz or card.core_boost_hz,
         core_default_app_hz=clocks.core_default_app_hz or card.core_default_app_hz,
         memory_hz=clocks.memory_hz if clocks.memory_hz is not None else card.memory_hz,
