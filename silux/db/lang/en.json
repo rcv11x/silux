@@ -1499,6 +1499,7 @@
   "home.chart.disks": "reads and writes combined",
   "home.chart.label": "{medida} · last {tramo}",
   "home.chart.network": "down and up combined",
+  "home.chart.power": "power",
   "home.chart.usage": "usage",
   "home.cores.many": "{n} cores",
   "home.cores.one": "{n} core",

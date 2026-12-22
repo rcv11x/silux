@@ -69,9 +69,13 @@ class TestTheSecondReadingMovesNothing(unittest.TestCase):
                           if card.grafica is not None]
                 window._on_sample(second)
                 after = places()
-                # The columns, always.
-                self.assertEqual([(shown, x, w) for shown, x, _y, w, _h in before],
-                                 [(shown, x, w) for shown, x, _y, w, _h in after])
+                # The columns, always; as wide to the pixel too, unless the
+                # page came to fit whole without a chart and lost its side bar.
+                self.assertEqual([(shown, x > 0) for shown, x, _y, _w, _h in before],
+                                 [(shown, x > 0) for shown, x, _y, _w, _h in after])
+                bar = home.verticalScrollBar().sizeHint().width()
+                for (_s, x, _y, w, _h), (_s2, x2, _y2, w2, _h2) in zip(before, after):
+                    self.assertLessEqual(max(abs(x - x2), abs(w - w2)), bar)
                 # And the heights, unless a chart that gets no point goes
                 # (`keep_the_chart`): its room was kept for the reading that
                 # didn't come.
@@ -88,6 +92,13 @@ class TestTheSpaceNotMounted(unittest.TestCase):
 
     def _says_what_storage_says(self, folder):
         snapshot = shared_snapshot(folder)
+                # The processor's goes only here: a dump's /proc/stat stands
+                # still. The graphics card's, only where its usage was on its
+                # way and its driver doesn't give it: not where it was known
+                # from the first to wait for permissions.
+                if first.gpus and charts[1] != home.gpu.grafica.isVisibleTo(home):
+                    self.assertIsNone(
+                        first.permission_note(f"gpus.{first.working_gpu}.usage"))
         if not snapshot.disks:
             return
         window = _window(self, 505, 700)

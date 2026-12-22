@@ -307,6 +307,46 @@ class TestTheGraphics(unittest.TestCase):
         self.assertTrue(home.gpu.pie.isVisibleTo(home.gpu))
         self.assertEqual(home.gpu.chart_label.text(), "reloj · últimos 90 s")
 
+    def test_an_intel_that_stops_and_starts_keeps_its_chart(self):
+        # «0 MHz en reposo» gave no point: the chart went and came back.
+        snapshot = shared_snapshot(EQUIPOS / "i3-1115g4")
+        window = _window(self, snapshot)
+        card = window.home_page.gpu
+        clocks = snapshot.gpus[0].clocks
+        for second, hz in ((2, 0), (4, 600_000_000), (6, 0)):
+            window._on_sample(later(_gpu(
+                snapshot, clocks=dataclasses.replace(clocks, core_hz=hz)), second))
+            geometry.settle(qt.app())
+            self.assertTrue(card.grafica.isVisible())
+            self.assertEqual(card.chart_label.text(), "reloj · últimos 90 s")
+            self.assertEqual(list(card.grafica._values)[-1], hz)
+
+    def test_an_intel_whose_power_is_read_and_its_usage_isnt(self):
+        """RAPL readable without permissions: with 0.3 W alone, the card was
+        as tall as the processor's and empty."""
+        for dump, said in (("i5-10400-rapl", "0.3 W"), ("ryzen7-5800x-arc-a770", "44 W")):
+            with self.subTest(dump=dump):
+                snapshot = shared_snapshot(EQUIPOS / dump)
+                window = _window(self, snapshot)
+                card = window.home_page.gpu
+                window._on_sample(later(snapshot, 2))
+                geometry.settle(qt.app())
+                self.assertTrue(card.grafica.isVisible())
+                self.assertEqual(card.chart_label.text(), "consumo · últimos 90 s")
+                self.assertEqual(card.grafica.series.unit, "W")
+                chart = card.grafica
+                self.assertEqual(chart._values[-1], snapshot.gpus[snapshot.working_gpu].power_w)
+                self.assertIn(said, chart._hover_text(chart._values[-1], 0))
+                # With permissions, its usage, and its name under it.
+                window._on_sample(later(_gpu(snapshot, busy_percent=4.2), 4))
+                geometry.settle(qt.app())
+                self.assertEqual(card.chart_label.text(), "uso · últimos 90 s")
+                self.assertEqual(list(card.grafica._values)[-1], 4.2)
+
+    def test_one_that_gives_its_usage_draws_it_and_not_its_power(self):
+        card = _window(self, shared_snapshot(EQUIPOS / "core-ultra9-285k")).home_page.gpu
+        self.assertEqual(card.chart_label.text(), "uso · últimos 90 s")
+
     def test_whole_points_where_the_driver_counts_them(self):
         for dump, usage, said in (("5800x3d", 83.0, "83 %"), ("i9-12900k", 11.0, "11 %"),
                                   # With permissions, worked out from the

@@ -379,6 +379,8 @@ class HomePage(ScrollPage):
         series = self.gpu.grafica.series
         if series and series.unit == "Hz":
             return render.hz(value)
+        if series and series.unit == "W":
+            return render.watts(value)
         return render.whole_percent(value) if self._whole_gpu else render.percent(value)
 
     def _rate_figure(self, value: float) -> str:
@@ -683,6 +685,13 @@ class HomePage(ScrollPage):
         if gpu.power_w is not None:
             pieces.append(render.watts(gpu.power_w))
             moulds.append(_watts())
+            if (chart is None and not gpu.resting and gpu.busy_percent is None
+                    and (not snapshot.first_reading
+                         or snapshot.permission_note(f"gpus.{index}.usage"))):
+                # An Intel without permissions, whose power RAPL gives: with
+                # no usage to draw, its card was tall and empty. The same
+                # points as Graphics' own chart of it.
+                chart = (Series(f"{gpu.pci_slot}/power", "W"), gpu.power_w, None)
         if not pieces and gpu.clocks.core_hz:
             # An Intel without permissions gives no usage, no temperature and
             # no watts: they come from the kernel's PMU. Its clock is in sysfs
@@ -701,6 +710,10 @@ class HomePage(ScrollPage):
             # In a line of figures, one piece: «0 MHz en reposo».
             pieces.append(f"{render.hz(0)} {_('gpu.clock.idle')}")
             moulds.append((pieces[-1], *_clocks()))
+            # A reading like any other: with no point, the chart went each
+            # time it stopped and came back with the next clock.
+            chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), 0,
+                     (0.0, gpu.clocks.core_max_hz) if gpu.clocks.core_max_hz else None)
         return pieces, moulds, temp_at, chart
 
     def _apply_gpu(self, snapshot: Snapshot) -> None:
@@ -749,9 +762,14 @@ class HomePage(ScrollPage):
         series = self.gpu.grafica.series
         # What it drew is no longer read (the permissions were taken back): no
         # curve of before under figures of now. Asleep, its past is still its.
-        lost = chart is None and not gpu.resting and not snapshot.first_reading
+        # On the first reading, only a usage that is on its way keeps the room:
+        # one that waits for permissions doesn't come with the second.
+        coming = (snapshot.first_reading and gpu.busy_percent is None
+                  and snapshot.permission_note(f"gpus.{index}.usage") is None)
+        lost = chart is None and not gpu.resting and not coming
         self.gpu.set_measure("" if lost else _(
-            "home.chart.clock" if series and series.unit == "Hz" else "home.chart.usage"))
+            {"Hz": "home.chart.clock", "W": "home.chart.power"}.get(
+                series.unit if series else "", "home.chart.usage")))
 
     def _apply_memory(self, snapshot: Snapshot) -> None:
         memory = snapshot.system.memory

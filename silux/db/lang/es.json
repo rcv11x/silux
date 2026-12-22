@@ -1499,6 +1499,7 @@
   "home.chart.disks": "lectura y escritura sumadas",
   "home.chart.label": "{medida} · últimos {tramo}",
   "home.chart.network": "bajada y subida sumadas",
+  "home.chart.power": "consumo",
   "home.chart.usage": "uso",
   "home.cores.many": "{n} núcleos",
   "home.cores.one": "{n} núcleo",
