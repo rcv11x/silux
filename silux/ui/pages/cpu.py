@@ -122,9 +122,9 @@ class TypeSection(QWidget):
             # Its own row, the whole width: beside a rule, a wrapping label
             # takes a guessed width, and without wrapping it can't narrow
             # with the largest font. The rule under it sets the group apart
-            # from the cards above.
+            # from the cards above; both begin where the cards' titles do.
             block = QVBoxLayout()
-            block.setContentsMargins(0, m.section_gap, 0, 0)
+            block.setContentsMargins(m.card_pad_h, m.section_gap, m.card_pad_h, 0)
             block.setSpacing(max(2, m.section_gap // 3))
             block.addWidget(heading)
             block.addWidget(Divider())

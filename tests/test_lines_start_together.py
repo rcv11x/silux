@@ -1,8 +1,9 @@
-"""A folded line and a link on a line of its own start where the text above
-does, on every page.
+"""A folded line, a link on a line of its own and a hybrid's kinds of core
+start where the text by them does.
 
-Network's «5 interfaces virtuales» began 15 px to its left, and Memory's
-«Medirla en Rendimiento ›» 8 px to its right.
+Network's «5 interfaces virtuales» began 15 px to its left, Memory's
+«Medirla en Rendimiento ›» 8 px to its right, and CPU's «Núcleos P» 16 px to
+its left.
 """
 
 import unittest
@@ -63,6 +64,32 @@ class TestTheyStartTogether(unittest.TestCase):
                     with self.subTest(density=density, dump=name, section=section):
                         self.assertEqual(self._off(window.stack.currentWidget()), [])
                 qt.close_and_delete(window)
+
+    def test_the_kinds_of_core(self):
+        """Their name and the rule under it, with what they are the title of."""
+        from silux.ui.pages.cpu import TypeSection
+        from silux.ui.widgets import Divider
+
+        app = qt.app()
+        self.addCleanup(qt.reset_theme)
+        for density in ("compact", "normal", "spacious"):
+            theme.apply(app, "dark", density, "normal")
+            window = MainWindow(Preferences(density=density).normalized())
+            window.resize(1366, 768)
+            window.show()
+            window._on_sample(shared_snapshot(EQUIPOS / "i5-12450h"))
+            window.select_section("nav.cpu")
+            geometry.settle(app)
+            page = window.cpu_page
+            sections = page.findChildren(TypeSection)
+            self.assertEqual(len(sections), 2)
+            for section in sections:
+                title = section.report_title_label
+                rule = min(section.findChildren(Divider), key=lambda d: d.mapTo(section, QPoint(0, 0)).y())
+                field = section.processor.findChildren(QLabel)[0]
+                with self.subTest(density=density, title=title.text()):
+                    self.assertEqual({_left(title, page), _left(rule, page)}, {_left(field, page)})
+            qt.close_and_delete(window)
 
 
 if __name__ == "__main__":
