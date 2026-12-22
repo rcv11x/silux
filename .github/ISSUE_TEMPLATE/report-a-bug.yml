@@ -32,8 +32,8 @@ body:
     attributes:
       label: Version / Versión
       description: |
-        What `silux --version` or the sidebar says.
-        Lo que dice `silux --version` o la barra lateral.
+        What `silux --version` or About Silux says.
+        Lo que dice `silux --version` o «Acerca de Silux».
       placeholder: 2026.11.30 (20261130.858e1ff)
     validations:
       required: true

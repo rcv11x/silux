@@ -8,8 +8,8 @@ Silux es rolling release: cada versión se llama por el día en que sale
 (2026.11.28) y la última es la que hay que usar. Las pruebas de antes
 (0.4-prueba1 a 0.4-prueba14) se quedan como se publicaron.
 
-Cada copia dice de qué versión y de qué commit salió: `silux --version`, la
-barra lateral y la cabecera del informe. Al pedir ayuda, ese par es lo primero
+Cada copia dice de qué versión y de qué commit salió: `silux --version`,
+«Acerca de Silux» y la cabecera del informe. Al pedir ayuda, ese par es lo primero
 que hace falta.
 
 ---
@@ -80,6 +80,7 @@ que hace falta.
 - Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
 - Sensores: grabando a CSV, cambiar el tema, la densidad o el tamaño de la letra cortaba la grabación sin avisar. Ahora sigue en el mismo archivo, y la página conserva lo que buscabas y por dónde ibas
 - Batería: si el firmware da un voltaje que ninguna batería de un equipo puede tener (más de 60 V, como 114,54 V), ya no se enseña: sale «—», y al pasar el ratón se ve el valor que dio
+- Privacidad: el informe ya no puede llevar la etiqueta, el número de serie ni el UUID de un disco cuando el equipo lo monta por ese nombre, cuando sale en la línea de arranque o cuando lo nombran un error del kernel o un montaje que falla
 - Privacidad, en una Raspberry Pi o en otra placa ARM: el número de serie de la placa ya no sale en el informe, ni la dirección física de la Ethernet que el firmware de la Pi deja en la línea de órdenes del kernel, que en una Pi 3 o anterior lleva parte de ese número. Y en cualquier equipo, Silux tapa los números de serie y las direcciones físicas que lleve la línea de órdenes del kernel
 - Ajustes: cambiar un ajuste ya no deshace lo que se guarda solo: la barra lateral plegada, lo que abres, cierras o fijas en Sensores, el disco elegido en Almacenamiento, lo elegido en la bienvenida, y la última versión abierta, que hacía salir otra vez «Qué hay de nuevo» y la petición del informe. «Restablecer» deja también el intervalo de muestreo en su valor de fábrica, deja al momento en su valor de fábrica la barra lateral, el disco elegido y la vista de Sensores, y ya no vuelve a sacar la bienvenida, «Qué hay de nuevo» ni la petición del informe
 - Avisos de permisos: «No volver a mostrar» solo esconde el de Inicio. Cada página sigue con su línea y su botón para leer con permisos, y en Ajustes puedes volver a mostrar el de Inicio
