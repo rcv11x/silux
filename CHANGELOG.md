@@ -85,6 +85,7 @@ que hace falta.
 - Gráficos, en una Intel dedicada (Arc): salen su consumo, su límite de potencia y la tensión del núcleo, y el enlace PCIe de verdad (PCIe 4.0 × 16 en una A770), que antes no salía
 - Placa base: una Arc ya no sale «en la placa», ni su sonido: los dos están en la gráfica. En Dispositivos, su HDMI dice de qué gráfica es
 - Gráficos: el driver de OpenGL de una Arc ya no sale como «tm»
+- Gráficos, en una NVIDIA con el driver 615 o posterior: si la tarjeta dice que está limitada por la placa o por la política de fiabilidad de NVIDIA, el estado lo dice, en vez de «no está limitada». Al pasar el ratón explica que también sale en tarjetas que están bien
 - Gráficos: lo que el kernel marca en cada motor de una Intel («hevc, sfc») pasa a «Para expertos», con lo que significa. En la tabla parecía la lista de códecs
 - Terminal: los motores de una gráfica Intel salen con su nombre («copia», «vídeo») y no como «engine.copy»
 - Historial de las gráficas: si el reloj del equipo se atrasa mientras Silux está abierto (pasa al arrancar con Windows y Linux en el mismo equipo), ya no se pierde lo que se mide después. Tampoco los últimos minutos antes de suspender el equipo muchas horas

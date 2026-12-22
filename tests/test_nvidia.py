@@ -71,6 +71,20 @@ class TestMotivosDeRecorte(unittest.TestCase):
         self.assertIn("gpu.throttle.nv.swpower", motivos)
         self.assertIn("gpu.throttle.nv.hwthermal", motivos)
 
+    def test_the_two_reasons_of_nvml_615(self):
+        """The driver said the card was limited, and Silux «not held back»."""
+        self.assertEqual(nvml._reasons(0x400), ("gpu.throttle.nv.reliability",))
+        self.assertEqual(nvml._reasons(0x200), ("gpu.throttle.nv.board",))
+        self.assertEqual(nvml._reasons(0x401), ("gpu.throttle.nv.reliability",))
+        self.assertEqual(nvml._reasons(0x404),
+                         ("gpu.throttle.nv.swpower", "gpu.throttle.nv.reliability"))
+
+    def test_a_reason_not_in_the_table_is_still_one(self):
+        self.assertEqual(nvml._reasons(0x800), ("gpu.throttle.nv.unknown",))
+        self.assertEqual(nvml._reasons(0x1000 | 0x20),
+                         ("gpu.throttle.nv.swthermal", "gpu.throttle.nv.unknown"))
+        self.assertEqual(nvml._reasons(0), ())
+
 
 class TestCasado(unittest.TestCase):
     def test_completa_la_tarjeta_que_drm_dejo_vacia(self):

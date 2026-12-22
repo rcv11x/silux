@@ -1006,7 +1006,7 @@ class GpuSection(QWidget):
         self.sensors.set_name_text(_("gpu.sensor.temp"), name)
         s(_("gpu.sensor.temp"), render.temperature(celsius, fahrenheit))
         s(_("gpu.sensor.state"), render.throttle_state(gpu),
-          tooltip=_("gpu.tip.state"))
+          tooltip=render.throttle_tip(gpu))
         s(_("gpu.sensor.hotspot"), render.temperature(gpu.hotspot_c, fahrenheit),
           tooltip=_("gpu.tip.hotspot"))
         s(_("gpu.sensor.memtemp"), render.temperature(gpu.memory_temp_c, fahrenheit))

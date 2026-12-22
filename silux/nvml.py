@@ -56,7 +56,14 @@ THROTTLE_REASONS = {
     0x0000000000000040: "gpu.throttle.nv.hwthermal",
     0x0000000000000080: "gpu.throttle.nv.hwpower",
     0x0000000000000100: "gpu.throttle.nv.display",
+    # NVML 615 on: «the board limit (operating) policy» and «the reliability
+    # policy» are «currently limiting the GPU clocks» (nvml.h).
+    0x0000000000000200: "gpu.throttle.nv.board",
+    0x0000000000000400: "gpu.throttle.nv.reliability",
 }
+# «New reasons might be added to this list in the future», nvml.h warns: one
+# of those is still a reason, and the card isn't «not held back».
+UNKNOWN_REASON = "gpu.throttle.nv.unknown"
 # Not a reason: the answer when there is none.
 NO_REASON = 0x0000000000000001
 
@@ -739,5 +746,6 @@ def _slot(bus_id: str) -> Optional[str]:
 
 def _reasons(flags: int) -> tuple[str, ...]:
     """The throttle reasons, leaving out «idle»."""
-    return tuple(reason for bit, reason in THROTTLE_REASONS.items()
-                 if flags & bit and bit != NO_REASON)
+    known = tuple(reason for bit, reason in THROTTLE_REASONS.items()
+                  if flags & bit and bit != NO_REASON)
+    return known + ((UNKNOWN_REASON,) if flags & ~sum(THROTTLE_REASONS) else ())
