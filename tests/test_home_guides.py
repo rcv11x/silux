@@ -173,6 +173,17 @@ class TestTheyDontGetInTheWay(unittest.TestCase):
         self.assertEqual(_guides(chart), [])
         self.assertEqual(chart._geometria(), _chart(size=(100, 78), guides=False)._geometria())
 
+    def test_its_scale_is_the_same_with_the_column_or_without(self):
+        """Without it, a clock at 350 MHz was drawn from -200 to 400 MHz, and
+        on widening said «400 / 200 / 0 MHz» over that curve."""
+        clocks = (350e6, 340e6, 350e6)
+        narrow = _chart(CLOCK, clocks, None, size=(60, 78))
+        wide = _chart(CLOCK, clocks, None)
+        self.assertEqual(figures(narrow), [])
+        self.assertNotEqual(figures(wide), [])
+        self.assertEqual(narrow._base()["escala"], wide._base()["escala"])
+        self.assertEqual(narrow._base()["escala"][0], 0.0)
+
     def test_one_crisp_line_at_every_scale(self):
         for scale in (1.0, 1.25, 1.5, 2.0):
             with self.subTest(scale=scale):
