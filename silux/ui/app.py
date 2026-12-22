@@ -2021,6 +2021,10 @@ class MainWindow(QMainWindow):
             # Fresh, as if launched from the menu: the new copy mounts at
             # another path and its AppRun adds its own.
             from ..system_env import system_environment
+            # The new copy takes this process's place, and nothing of this
+            # one runs after it: closed first, it keeps what closing keeps
+            # (its size, the folded bar, the history's last minutes).
+            self.close()
             os.execve(str(ruta), [str(ruta), *sys.argv[1:]], system_environment())
 
     def _on_preferences(self, prefs: Preferences, from_settings: bool = False) -> None:
