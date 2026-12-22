@@ -87,6 +87,7 @@ que hace falta.
 - Una Steam Deck sale con su nombre, «Steam Deck» o «Steam Deck OLED», y no como «Valve Aerith», el nombre en clave que da su firmware. Los que da siguen en Placa base
 - Gráficos: el driver de OpenGL de una Arc ya no sale como «tm»
 - Gráficos, en una NVIDIA con el driver 615 o posterior: si la tarjeta dice que está limitada por la placa o por la política de fiabilidad de NVIDIA, el estado lo dice, en vez de «no está limitada». Al pasar el ratón explica que también sale en tarjetas que están bien
+- Gráficos, en una Radeon dedicada: el porqué de que el rendimiento FP32 y los rellenos salgan con «—» se entiende mejor. AMD los da con el turbo de la tarjeta, y su driver no lo publica
 - Gráficos: lo que el kernel marca en cada motor de una Intel («hevc, sfc») pasa a «Para expertos», con lo que significa. En la tabla parecía la lista de códecs
 - Terminal: los motores de una gráfica Intel salen con su nombre («copia», «vídeo») y no como «engine.copy»
 - Inicio y Sistema: un kernel candidato de Fedora, Debian o Ubuntu se ve como candidato («Linux 7.4.0-rc5») y no como la versión final

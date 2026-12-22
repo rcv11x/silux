@@ -374,9 +374,9 @@ Gigabyte · 24 GiB GDDR6 · PCIe 4.0 × 16
 - Infinity Cache: 96 MiB
 - Unidades de sombreado: 6144
 - Unidades de texturas: 384
-- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
-- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
-- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Cálculo FP32: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
+- Relleno de píxeles: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
+- Relleno de texturas: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
 
 Calculado, no leído: unidades de sombreado y unidades de texturas.
 
