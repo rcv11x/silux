@@ -245,7 +245,7 @@ class StoragePage(ScrollPage):
                                      "storage/write": self.tile_write.chart,
                                      "storage/temperature": self.tile_temp.chart})
 
-        disk_card = Card(_("storage.card.disks"))
+        disk_card = Card(_("storage.card.disks"), kind="nav.storage", color=self._p.muted)
         self.disks = Table([_(h) for h in DISK_HEADERS],
                            numeric=(False, False, False, True, True, True, True, True),
                            # Where it doesn't fit, without the rates, which the
@@ -261,7 +261,7 @@ class StoragePage(ScrollPage):
         disk_card.body.addWidget(self.disks)
         layout.addWidget(disk_card)
 
-        part_card = Card(_("storage.card.parts"))
+        part_card = Card(_("storage.card.parts"), kind="topic.partitions", color=self._p.muted)
         self.parts = Table([_(h) for h in PART_HEADERS],
                            numeric=(False, False, False, True, True, True),
                            # Without what is free where it doesn't fit: the
@@ -806,7 +806,9 @@ class StoragePage(ScrollPage):
         if card is None:
             return
         grid, barra = card.grid, card.bar
-        card.set_kind(icons.drive_icon(disco, self._virtual_machine), self._p.muted)
+        # One whose kind isn't known is still a drive: the section's.
+        card.set_kind(icons.drive_icon(disco, self._virtual_machine) or "nav.storage",
+                      self._p.muted)
 
         usado = disco.used_bytes
         if disco.size_bytes and usado:

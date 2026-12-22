@@ -108,7 +108,7 @@ class CpuLiveSection(QWidget):
                                "cpu/temperature": self.tile_temp.chart,
                                "cpu/power": self.tile_power.chart})
 
-        cores_card = Card(_("cpu.card.cores"))
+        cores_card = Card(_("cpu.card.cores"), kind="topic.cores", color=palette.muted)
         self.cores = CoreMatrix(palette)
         cores_card.body.addWidget(self.cores)
         # El punto de acento de las celdas no significa nada por sí solo. Esta

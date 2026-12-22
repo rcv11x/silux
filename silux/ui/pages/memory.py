@@ -166,7 +166,8 @@ class MemoryPage(ScrollPage):
         self.spd_missing.hide()
         layout.addWidget(self.spd_missing)
 
-        self.timings_card = Card(_("memory.card.timings"))
+        self.timings_card = Card(_("memory.card.timings"), kind="topic.timings",
+                                 color=self._p.muted)
         self.timings = Table([_(h) for h in TIMING_HEADERS],
                              numeric=(False, True, True, True, True, True, True, True, True),
                              # Where it doesn't fit, without tRC and then tRAS:
@@ -316,7 +317,7 @@ class MemoryPage(ScrollPage):
         la memoria está dando y lo que podría dar—, y en una sola lista se
         leen como la misma cifra medida dos veces.
         """
-        card = Card(_("memory.card.traffic"))
+        card = Card(_("memory.card.traffic"), kind="topic.traffic", color=self._p.muted)
 
         self.traffic_grid = InfoGrid()
         self.traffic_grid.add(_("memory.traffic.now"))
@@ -344,7 +345,8 @@ class MemoryPage(ScrollPage):
         The test itself lives in Performance, with the others: here is only
         what it gave, next to the modules it was measured on.
         """
-        card = Card(_("memory.card.lasttest"))
+        # The test's: that of the section it is run in.
+        card = Card(_("memory.card.lasttest"), kind="nav.benchmark", color=self._p.muted)
         self.test_when = Label("")
         self.test_when.setObjectName("Muted")
         self.test_when.setFont(ui_font(theme.METRICS.small_pt))
@@ -747,7 +749,8 @@ class MemoryPage(ScrollPage):
             # chip 0x50 va en el primer canal). Antes era «Canal A» con
             # permisos y «Módulo 1» sin ellos: la misma pieza con dos nombres.
             numero += 1
-            card = Card(_("memory.module.n").format(n=numero))
+            card = Card(_("memory.module.n").format(n=numero), kind="nav.memory",
+                        color=self._p.muted)
             if del_spd and module.spd is not None:
                 # La dirección del chip es el único dato de posición que hay.
                 card.setToolTip(_("memory.tip.module").format(

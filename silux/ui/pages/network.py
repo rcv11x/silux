@@ -163,7 +163,7 @@ class NetworkPage(ScrollPage):
         follow_charts(charts, {"network/down": self.tile_down.chart,
                                "network/up": self.tile_up.chart})
 
-        traffic_card = Card(_("net.card.traffic"))
+        traffic_card = Card(_("net.card.traffic"), kind="topic.traffic", color=self._p.muted)
         traffic_card.body.addLayout(self._build_unit_switch())
         # A rate at its widest, in both units: past it they change to GB/s.
         rates = [render.rate(999.9e6), render.rate(999.9e6 / 8, bits=True)]
@@ -196,7 +196,7 @@ class NetworkPage(ScrollPage):
         caja = QVBoxLayout(self.virtual_box)
         caja.setContentsMargins(0, 0, 0, 0)
         caja.setSpacing(m.section_gap)
-        virtual_card = Card(_("net.card.virtual"))
+        virtual_card = Card(_("net.card.virtual"), kind="topic.virtual", color=self._p.muted)
         self.virtual_traffic = Table([_(h) for h in TRAFFIC_HEADERS],
                                      numeric=(False, True, True, True, True, True, True),
                                      spare=SPARE_COLUMNS)
@@ -334,7 +334,8 @@ class NetworkPage(ScrollPage):
                               cell_tips={**self._packet_tips(fisicas), **words})
         self._apply_cards(fisicas, self._cards_host, "fisicas")
         for interface, kind in zip(fisicas, kinds):
-            self._groups["fisicas"][interface.name].set_kind(kind, self._p.muted)
+            # One whose kind isn't known is still a network: the section's.
+            self._groups["fisicas"][interface.name].set_kind(kind or "nav.network", self._p.muted)
         self._apply_virtuales(virtuales)
         self._apply_notices(snapshot)
 
@@ -425,6 +426,8 @@ class NetworkPage(ScrollPage):
             self.virtual_traffic.set_rows(self._filas_de_trafico(virtuales),
                                           cell_tips=self._packet_tips(virtuales))
             self._apply_cards(virtuales, self._virtual_cards_host, "virtuales")
+            for card in self._groups["virtuales"].values():
+                card.set_kind("topic.virtual", self._p.muted)
 
     def _filas_de_trafico(self, interfaces) -> list:
         d = render.DASH

@@ -131,7 +131,7 @@ class TypeSection(QWidget):
             layout.addLayout(block)
             self.report_title_label = heading
 
-        processor_card = Card(_("cpu.card.processor"))
+        processor_card = Card(_("cpu.card.processor"), kind="nav.cpu", color=palette.muted)
         self.processor = InfoGrid()
         for name in PROCESSOR_FIELDS:
             self.processor.add(_(name))
@@ -149,7 +149,8 @@ class TypeSection(QWidget):
         self.identity_fold.body.addWidget(self.identity)
         processor_card.body.addWidget(self.identity_fold)
 
-        clocks_card = self.clocks_card = Card(_("cpu.card.clocks"))
+        clocks_card = self.clocks_card = Card(_("cpu.card.clocks"), kind="topic.clocks",
+                                              color=palette.muted)
         self.clocks = InfoGrid()
         # The highest clock seen, for `render.turbo_deduction`.
         self._reached_hz: Optional[float] = None
@@ -181,12 +182,13 @@ class TypeSection(QWidget):
         columns.add(clocks_card)
         layout.addWidget(columns)
 
-        cache_card = Card(_("cpu.card.cache"))
+        cache_card = Card(_("cpu.card.cache"), kind="nav.caches", color=palette.muted)
         self.caches = InfoGrid()
         cache_card.body.addWidget(self.caches)
         layout.addWidget(cache_card)
 
-        features_card = Card(_("cpu.card.features"))
+        features_card = Card(_("cpu.card.features"), kind="topic.instructions",
+                             color=palette.muted)
         self.chips = ChipRow()
         features_card.body.addWidget(self.chips)
         self.feature_count = Label("")
@@ -533,7 +535,7 @@ class CpuPage(ScrollPage):
 
         # Cuánto puede gastar y cuánto descansa: lo que explica un consumo en
         # reposo alto o un procesador que no llega a su frecuencia.
-        self.energy_card = Card(_("cpu.card.energy"))
+        self.energy_card = Card(_("cpu.card.energy"), kind="topic.power", color=palette.muted)
         self.limits = InfoGrid()
         for name in LIMIT_FIELDS:
             self.limits.add(_(name))

@@ -130,9 +130,9 @@ class SystemPage(ScrollPage):
         # Esta página empieza por lo que es suyo: qué sistema es.
         # Las tres en una fila que se reparte sola (ver `BoardPage`).
         row = ResponsiveRow(min_item_width=400, span_last=True)
-        self.os = self._grid_card(row, _("sys.card.os"), OS_FIELDS)
-        self.kernel = self._grid_card(row, _("sys.card.kernel"), KERNEL_FIELDS)
-        activity_card = Card(_("sys.card.activity"))
+        self.os = self._grid_card(row, _("sys.card.os"), OS_FIELDS, "nav.system")
+        self.kernel = self._grid_card(row, _("sys.card.kernel"), KERNEL_FIELDS, "topic.kernel")
+        activity_card = Card(_("sys.card.activity"), kind="nav.sensors", color=self._p.muted)
         self.activity = InfoGrid()
         for name in ACTIVITY_FIELDS:
             self.activity.add(_(name))
@@ -140,7 +140,8 @@ class SystemPage(ScrollPage):
         row.add(activity_card)
         layout.addWidget(row)
 
-        self.kernel_errors_card = Card(_("sys.card.kernelerrors"))
+        self.kernel_errors_card = Card(_("sys.card.kernelerrors"), kind="topic.errors",
+                                       color=self._p.muted)
         # The message cut where it doesn't fit; whole in its tooltip.
         self.kernel_errors = Table([_("sys.kerr.message"), _("sys.kerr.times")],
                                    numeric=(False, True), cede=(0,))
@@ -164,7 +165,8 @@ class SystemPage(ScrollPage):
 
         # Las mitigaciones del procesador: el resumen a la vista y la lista,
         # con el texto del kernel tal cual, plegada.
-        self.security_card = Card(_("sys.card.security"))
+        self.security_card = Card(_("sys.card.security"), kind="topic.security",
+                                  color=self._p.muted)
         self.security = InfoGrid()
         for name in SECURITY_FIELDS:
             self.security.add(_(name))
@@ -179,7 +181,7 @@ class SystemPage(ScrollPage):
         # The vulnerabilities and swap, one over the other beside the boot:
         # the swap alone took half the width for one line.
         abajo = ResponsiveRow(min_item_width=400, span_last=True)
-        self.swap_card = Card(_("sys.card.swap"))
+        self.swap_card = Card(_("sys.card.swap"), kind="topic.swap", color=self._p.muted)
         self.swap = InfoGrid()
         self.swap_card.body.addWidget(self.swap)
         self._swap_signature: tuple = ()
@@ -191,7 +193,7 @@ class SystemPage(ScrollPage):
         stacked.addWidget(self.swap_card)
         stacked.addStretch(1)
         abajo.add(column)
-        self.boot_card = Card(_("sys.card.boot"))
+        self.boot_card = Card(_("sys.card.boot"), kind="topic.boot", color=self._p.muted)
         self.boot = InfoGrid()
         for name in BOOT_FIELDS:
             self.boot.add(_(name))
@@ -208,9 +210,9 @@ class SystemPage(ScrollPage):
 
         layout.addStretch(1)
 
-    @staticmethod
-    def _grid_card(host: ResponsiveRow, title: str, fields: tuple[str, ...]) -> InfoGrid:
-        card = Card(title)
+    def _grid_card(self, host: ResponsiveRow, title: str, fields: tuple[str, ...],
+                   kind: str) -> InfoGrid:
+        card = Card(title, kind=kind, color=self._p.muted)
         grid = InfoGrid()
         for name in fields:
             grid.add(_(name))

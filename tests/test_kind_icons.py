@@ -308,7 +308,8 @@ def _check_storage(test, snapshot, page) -> None:
         test.assertEqual(cells[0].kind, kind, disk.name)
         # The word is still there: the icon doesn't replace it.
         test.assertEqual(cells[2].full_text(), render.disk_kind(disk.kind))
-        test.assertEqual(_mark(page._cards[disk.name]), kind)
+        # A title has the section's where the kind isn't known.
+        test.assertEqual(_mark(page._cards[disk.name]), kind or "nav.storage")
 
 
 def _check_network(test, snapshot, page) -> None:
@@ -320,7 +321,7 @@ def _check_network(test, snapshot, page) -> None:
         # No column says the kind here: its word is on hover.
         test.assertEqual(cell.explanation(),
                          render.network_kind(interface.kind) if kind else "")
-        test.assertEqual(_mark(card), kind)
+        test.assertEqual(_mark(card), kind or "nav.network")
 
 
 def _check_devices(test, snapshot, page) -> None:
@@ -364,7 +365,8 @@ class TestOnThePages(unittest.TestCase):
         with _page("qemu-kvm", "nav.storage") as page:
             page.apply(guest)
             self.assertIsNone(page.disks._cells[0][0].kind)
-            self.assertIsNone(_mark(page._cards["nvme0n1"]))
+            # Its title says a drive, and not which kind.
+            self.assertEqual(_mark(page._cards["nvme0n1"]), "nav.storage")
 
     def test_the_icons_go_before_a_text_is_cut(self):
         """Narrowed little by little, the table drops its icons before it
@@ -554,8 +556,8 @@ class TestOnThePages(unittest.TestCase):
             page.apply(dataclasses.replace(snapshot, disks=tuple(
                 flash if d is platters else d for d in snapshot.disks)))
             self.assertIs(page._cards[platters.name], card)
-            self.assertIsNone(_mark(card))
-            self.assertTrue(card.kind_mark.isHidden())
+            self.assertEqual(_mark(card), "nav.storage")
+            self.assertFalse(card.kind_mark.isHidden())
             cell = next(r[0] for r in page.disks._cells if r[0].full_text() == platters.name)
             self.assertIsNone(cell.kind)
 

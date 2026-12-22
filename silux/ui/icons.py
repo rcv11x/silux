@@ -196,6 +196,78 @@ KINDS = {
 # kind: the sidebar's own drive.
 KINDS["dev.storage"] = NAV["nav.storage"]
 
+# What a section inside a page is about, before its title: one drawing for one
+# subject on every page. A subject that is a page's own, or a kind of thing,
+# takes that one's (`nav.memory`, `dev.gpu`); these are the rest. No title of
+# those pages goes without, or the ones beside it look out of line. Never a
+# cogwheel: it reads as «settings».
+KINDS.update(NAV)
+KINDS.update({
+    "topic.cores": ('<rect x="3" y="3" width="5.75" height="5.75" rx="1"/>'
+                    '<rect x="11.25" y="3" width="5.75" height="5.75" rx="1"/>'
+                    '<rect x="3" y="11.25" width="5.75" height="5.75" rx="1"/>'
+                    '<rect x="11.25" y="11.25" width="5.75" height="5.75" rx="1"/>'),
+    "topic.power": '<path d="M11.25 2.5 L4.5 11.5 H9.5 L8.75 17.5 L15.5 8.5 H10.5 Z"/>',
+    # A clock signal, not a clock's face: that would be the time.
+    "topic.clocks": '<path d="M2.5 14.5H5.5V5.5H10V14.5H14.5V5.5H17.5"/>',
+    "topic.timings": ('<circle cx="10" cy="11.5" r="6"/>'
+                      '<path d="M8 2.5H12 M10 2.5V5.5 M10 11.5 L12.25 9.25"/>'),
+    "topic.instructions": '<path d="M6 6 L2.5 10 L6 14 M14 6 L17.5 10 L14 14 M11.5 4.5 L8.5 15.5"/>',
+    # What goes in and out, of the memory or of a network interface.
+    "topic.traffic": ('<path d="M6.5 16.5V3.5 M3 7 L6.5 3.5 L10 7 '
+                      'M13.5 3.5V16.5 M10 13 L13.5 16.5 L17 13"/>'),
+    "topic.swap": ('<path d="M3 6.5H16.5 M13 3 L16.5 6.5 L13 10 '
+                   'M17 13.5H3.5 M7 10 L3.5 13.5 L7 17"/>'),
+    # A whole and the part taken from it.
+    "topic.partitions": ('<path d="M8.5 4.5 A6.75 6.75 0 1 0 15.5 11.5H8.5Z '
+                         'M11.75 2.75 A6 6 0 0 1 17.25 8.25H11.75Z"/>'),
+    "topic.boot": '<path d="M10 2.75V9.5 M6 5.25 A6.75 6.75 0 1 0 14 5.25"/>',
+    "topic.security": ('<path d="M10 2.5 L16.5 5V9.5 C16.5 13.5 13.75 16.25 10 17.5 '
+                       'C6.25 16.25 3.5 13.5 3.5 9.5V5Z"/>'),
+    "topic.errors": '<path d="M10 3 L17.5 16.5H2.5Z M10 8V12 M10 14.25H10.01"/>',
+    # A solid in space: what draws in 3D.
+    "topic.3d": ('<path d="M10 2.75 L16.5 6.25V13.75L10 17.25L3.5 13.75V6.25Z '
+                 'M3.5 6.25L10 9.75L16.5 6.25 M10 9.75V17.25"/>'),
+    # A device over the socket it goes in: not a card, which is the graphics
+    # one's, in the first row under this title.
+    "topic.pcie": ('<rect x="4.75" y="2.75" width="10.5" height="6.5" rx="1"/>'
+                   '<path d="M8 9.5V12.75 M12 9.5V12.75 M2.75 11.75V16.75H17.25V11.75"/>'),
+    # Slots of three lengths, as on a board: ×16, ×4 and ×1.
+    "topic.slots": ('<rect x="2.5" y="3" width="15" height="3.5" rx="1"/>'
+                    '<rect x="2.5" y="8.25" width="10" height="3.5" rx="1"/>'
+                    '<rect x="2.5" y="13.5" width="5.5" height="3.5" rx="1"/>'),
+    # The code written in a chip: wide and with four legs, for no one to take
+    # it for the flash drive's or the processor's, which are empty.
+    "topic.firmware": ('<rect x="2.5" y="4.75" width="15" height="10.5" rx="1"/>'
+                       '<path d="M6 2.5V4.5 M14 2.5V4.5 M6 15.5V17.5 M14 15.5V17.5 '
+                       'M8 7.75L5.75 10L8 12.25 M12 7.75L14.25 10L12 12.25"/>'),
+    # A chip and what it joins. A square in another is the board's at this size.
+    "topic.chipset": ('<rect x="6.75" y="6.75" width="6.5" height="6.5" rx="1"/>'
+                      '<path d="M6.5 6.5L4 4 M13.5 6.5L16 4 M6.5 13.5L4 16 M13.5 13.5L16 16"/>'
+                      '<g fill="currentColor"><circle cx="3.5" cy="3.5" r="1"/>'
+                      '<circle cx="16.5" cy="3.5" r="1"/><circle cx="3.5" cy="16.5" r="1"/>'
+                      '<circle cx="16.5" cy="16.5" r="1"/></g>'),
+    # What the board has on and off.
+    "topic.platform": '<path d="M2.75 5.5L4.25 7L7 4 M2.75 13.5L4.25 15L7 12 M10.5 5.75H17.25 M10.5 13.75H17.25"/>',
+    # The computer by its label, with its maker, its model and its SKU. Not by
+    # its shape: a chassis type can't be trusted (a Steam Deck's says laptop).
+    "topic.machine": '<path d="M3 3H10L17 10L10 17L3 10Z M6.75 6.75H6.76"/>',
+    # A penguin, for Linux.
+    "topic.kernel": ('<path d="M10 2.5C7.5 2.5 6.5 4.25 6.5 6.25C6.5 8.75 4 10.5 4 14C4 16.5 6.5 17.25 '
+                     '10 17.25C13.5 17.25 16 16.5 16 14C16 10.5 13.5 8.75 13.5 6.25C13.5 4.25 12.5 2.5 '
+                     '10 2.5Z M7.5 17C6.75 13.25 8 11 10 11C12 11 13.25 13.25 12.5 17"/>'
+                     '<path fill="currentColor" stroke="none" d="M8.25 6.5H11.75L10 9Z"/>'),
+    # A motor.
+    "topic.engines": ('<path d="M8 3.25H13 M10.5 3.25V5.75 M5.5 5.75H12.5L14.75 8V9.5H17V14.5H14.75V16H8.25'
+                      'L5.5 13.5Z M2.75 7V12.25 M2.75 9.75H5.5"/>'),
+    # Traffic with nothing solid around it.
+    "topic.virtual": ('<path d="M2.75 5V4.25A1.5 1.5 0 0 1 4.25 2.75H5 M8.5 2.75H11.5 '
+                      'M15 2.75H15.75A1.5 1.5 0 0 1 17.25 4.25V5 M17.25 8.5V11.5 '
+                      'M17.25 15V15.75A1.5 1.5 0 0 1 15.75 17.25H15 M11.5 17.25H8.5 '
+                      'M5 17.25H4.25A1.5 1.5 0 0 1 2.75 15.75V15 M2.75 11.5V8.5 '
+                      'M6 8H13.5 M11.75 6.25L13.5 8 M14 12H6.5 M8.25 13.75L6.5 12"/>'),
+})
+
 
 # A USB device's kind (`providers/devices.py`) and a PCI one's
 # (`providers/pci.py`), as `KINDS` draws them. The ones left out have no icon:

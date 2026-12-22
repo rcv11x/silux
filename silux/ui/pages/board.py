@@ -103,10 +103,11 @@ class BoardPage(ScrollPage):
         # sitio, dos y la última a lo ancho cuando no. En dos filas fijas, a
         # 2560 px la página era dos tarjetas medio vacías y otra debajo.
         top = bottom = ResponsiveRow(min_item_width=400, span_last=True)
-        self.board = self._grid_card(top, _("nav.board"), BOARD_FIELDS)
-        self.firmware = self._grid_card(top, _("storage.field.firmware"), FIRMWARE_FIELDS)
+        self.board = self._grid_card(top, _("nav.board"), BOARD_FIELDS, "nav.board")
+        self.firmware = self._grid_card(top, _("storage.field.firmware"), FIRMWARE_FIELDS,
+                                        "topic.firmware")
         self.chipset = self._grid_card(bottom, _("board.field.chipset"),
-                                       CHIPSET_FIELDS)
+                                       CHIPSET_FIELDS, "topic.chipset")
         self.board_pie = Label("")
         self.board_pie.setObjectName("Muted")
         self.board_pie.setWordWrap(True)
@@ -114,13 +115,13 @@ class BoardPage(ScrollPage):
         self.board_pie.hide()
         self.board.parentWidget().body.addWidget(self.board_pie)
         self.system = self._grid_card(bottom, _("board.card.system"),
-                                      SYSTEM_FIELDS)
+                                      SYSTEM_FIELDS, "topic.machine")
         self.system_card = self.system.parentWidget()
         layout.addWidget(bottom)
 
         # Lo que cuelga del bus PCI: una sola tabla, con lo que va en una
         # ranura primero y los controladores de la placa después.
-        self.pci_card = Card(_("board.card.pci"))
+        self.pci_card = Card(_("board.card.pci"), kind="topic.pcie", color=self._p.muted)
         self.pci = Table([_(h) for h in PCI_HEADERS], cede=(1, 4), icon_color=self._p.muted)
         self.pci_card.body.addWidget(self.pci)
         self._pci_con_ranura = False
@@ -150,7 +151,8 @@ class BoardPage(ScrollPage):
         self.pci_card.hide()
         layout.addWidget(self.pci_card)
 
-        self.platform_card = Card(_("board.card.platform"))
+        self.platform_card = Card(_("board.card.platform"), kind="topic.platform",
+                                  color=self._p.muted)
         self.platform = InfoGrid()
         for name in PLATFORM_FIELDS:
             self.platform.add(_(name), tooltip=_("board.tip.above4g")
@@ -161,9 +163,9 @@ class BoardPage(ScrollPage):
 
         self._notice_signature: tuple = ()
 
-    @staticmethod
-    def _grid_card(host: ResponsiveRow, title: str, fields: tuple[str, ...]) -> InfoGrid:
-        card = Card(title)
+    def _grid_card(self, host: ResponsiveRow, title: str, fields: tuple[str, ...],
+                   kind: str) -> InfoGrid:
+        card = Card(title, kind=kind, color=self._p.muted)
         grid = InfoGrid()
         for name in fields:
             grid.add(_(name))

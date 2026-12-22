@@ -885,9 +885,13 @@ class KindMark(QWidget):
 
 
 class Card(QFrame):
-    """Panel con título opcional. El contenido va en `body`."""
+    """Panel con título opcional. El contenido va en `body`.
 
-    def __init__(self, title: str = "", parent: Optional[QWidget] = None, flat: bool = False):
+    `kind` is what the section is about, as `icons.KINDS` draws it, and
+    `color` the theme's for its icon."""
+
+    def __init__(self, title: str = "", parent: Optional[QWidget] = None, flat: bool = False,
+                 kind: Optional[str] = None, color: str = ""):
         super().__init__(parent)
         self.setObjectName("CardFlat" if flat else "Card")
         m = theme.METRICS
@@ -917,17 +921,21 @@ class Card(QFrame):
             # A section's icon, small and grey, as in the sidebar, when the
             # card or a widget holding it names one (`card_icon`): Home's
             # cards, each a different section. On a section's own page every
-            # card would carry the same one.
+            # card would carry the same one: there each has its subject's
+            # (`kind`).
             self._icon_label = Label()
             self._icon_label.setObjectName("CardIcon")
             self._icon_label.hide()
             row = QHBoxLayout()
             row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(max(6, m.card_gap - 2))
+            # No more than 8: the icons have their own margin, and in the
+            # roomiest layout a long title went down a line for it.
+            row.setSpacing(max(6, min(8, m.card_gap - 2)))
             row.addWidget(self._icon_label, 0, Qt.AlignmentFlag.AlignTop)
             row.addWidget(self._title_label, 1)
             outer.addLayout(row)
             self._title_row = row
+            self.set_kind(kind, color)
             # Prototype: a section is its title and a rule under it.
             rule = QFrame()
             rule.setObjectName("SectionRule")
@@ -950,8 +958,8 @@ class Card(QFrame):
             self._title_label.setToolTip(text)
 
     def set_kind(self, kind: Optional[str], color: str) -> None:
-        """The icon of what the card is about, a disk's or an interface's
-        kind (`icons.KINDS`), before its title; None for no icon."""
+        """The icon of what the card is about (`icons.KINDS`): its subject, or
+        a disk's or an interface's kind. Before its title; None for no icon."""
         if self._title_label is None or (kind is None and self.kind_mark is None):
             return
         if self.kind_mark is None:

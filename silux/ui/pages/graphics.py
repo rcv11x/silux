@@ -602,7 +602,7 @@ class GpuSection(QWidget):
         self._unread_line: Optional[Plegable] = None
         layout.addWidget(self._build_tiles())
 
-        self.now_card = Card(_("gpu.card.now"))
+        self.now_card = Card(_("gpu.card.now"), kind="nav.sensors", color=self._p.muted)
         self.now = LevelList(self._p)
         for name in NOW_FIELDS:
             self.now.add(_(name))
@@ -614,7 +614,8 @@ class GpuSection(QWidget):
         self.elevation_buttons: list = []
 
         fila = ResponsiveRow(min_item_width=280)
-        self.card, self.card_pie = self._grid_card(fila, _("gpu.card.card"), CARD_FIELDS)
+        self.card, self.card_pie = self._grid_card(fila, _("gpu.card.card"), CARD_FIELDS,
+                                                   "dev.gpu")
         self.inventory_fold = Plegable(_("gpu.card.inventory"))
         self.inventory = InfoGrid()
         for name in INVENTORY_FIELDS:
@@ -626,7 +627,7 @@ class GpuSection(QWidget):
 
         fila = ResponsiveRow(min_item_width=280)
         self.clocks, self.clocks_pie = self._grid_card(
-            fila, _("gpu.card.clocks"), CLOCK_FIELDS)
+            fila, _("gpu.card.clocks"), CLOCK_FIELDS, "topic.clocks")
         self.expert_fold = Plegable(_("gpu.card.expert"))
         self.expert = InfoGrid()
         for name in EXPERT_FIELDS:
@@ -657,7 +658,7 @@ class GpuSection(QWidget):
         # Una tarjeta moderna no es un bloque «al 40 %»: son varias unidades
         # independientes, y saber cuál va cargada distingue «no da más» de
         # «solo está saturado el decodificador de video».
-        self.engine_card = Card(_("gpu.card.engines"))
+        self.engine_card = Card(_("gpu.card.engines"), kind="topic.engines", color=self._p.muted)
         self.engine_summary = InfoGrid()
         self.engine_summary.add(_("gpu.engines.idle"))
         self.engines = Table([_(h) for h in ENGINE_HEADERS], numeric=(False, False, True))
@@ -675,7 +676,7 @@ class GpuSection(QWidget):
         # Lo que decide si un vídeo se ve gastando dos vatios o quemando la
         # CPU. Y decodificar no es codificar: casi todas leen AV1 y muy pocas
         # lo escriben.
-        self.codec_card = Card(_("gpu.card.codecs"))
+        self.codec_card = Card(_("gpu.card.codecs"), kind="dev.video", color=self._p.muted)
         self.codecs = Table([_(h) for h in CODEC_HEADERS],
                             numeric=(False, False, False, True, False), cede=(4,))
         self.codec_card.body.addWidget(self.codecs)
@@ -686,7 +687,7 @@ class GpuSection(QWidget):
         self.codec_card.body.addWidget(self.codecs_note)
         layout.addWidget(self.codec_card)
 
-        self.api_card = api_card = Card(_("gpu.card.apis"))
+        self.api_card = api_card = Card(_("gpu.card.apis"), kind="topic.3d", color=self._p.muted)
         self.apis = Table([_(h) for h in API_HEADERS], numeric=(False, True, False, False),
                           cede=(2, 3))
         api_card.body.addWidget(self.apis)
@@ -695,7 +696,8 @@ class GpuSection(QWidget):
         api_card.body.addWidget(self.apis_none)
         layout.addWidget(api_card)
 
-        self.display_card = display_card = Card(_("gpu.card.displays"))
+        self.display_card = display_card = Card(_("gpu.card.displays"), kind="dev.monitor",
+                                                color=self._p.muted)
         # Where it doesn't fit, when it was made is left out, and its size;
         # then the name or the colour is cut, whole on hover, and last the
         # note after a resolution or a refresh («48–240 Hz (admite)»), never
@@ -733,9 +735,9 @@ class GpuSection(QWidget):
 
     # -- construcción -------------------------------------------------------
 
-    def _grid_card(self, host: ResponsiveRow, title: str,
-                   fields: tuple[str, ...]) -> tuple[InfoGrid, QLabel]:
-        card = Card(title)
+    def _grid_card(self, host: ResponsiveRow, title: str, fields: tuple[str, ...],
+                   kind: str) -> tuple[InfoGrid, QLabel]:
+        card = Card(title, kind=kind, color=self._p.muted)
         grid = InfoGrid()
         for name in fields:
             grid.add(_(name))
@@ -836,7 +838,7 @@ class GpuSection(QWidget):
         return etiqueta
 
     def _build_sensor_card(self) -> Card:
-        card = Card(_("gpu.card.sensors"))
+        card = Card(_("gpu.card.sensors"), kind="topic.power", color=self._p.muted)
         self.sensors = InfoGrid()
         for name in SENSOR_FIELDS:
             self.sensors.add(_(name))
@@ -847,7 +849,7 @@ class GpuSection(QWidget):
         return card
 
     def _build_memory_card(self) -> Card:
-        card = Card(_("gpu.card.vram"))
+        card = Card(_("gpu.card.vram"), kind="nav.memory", color=self._p.muted)
         self.memory = InfoGrid()
         for name in MEMORY_FIELDS:
             self.memory.add(_(name))
