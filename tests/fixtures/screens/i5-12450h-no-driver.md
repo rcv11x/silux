@@ -319,16 +319,17 @@ El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
+> Algunas bibliotecas gráficas no contestan: VA-API.
+> VA-API: su driver no arrancó.
 
 > **Falta un paquete del sistema**
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: (necesita permisos)
 - Frecuencia: 0 MHz (en reposo)
@@ -795,7 +796,8 @@ Sensores: 48 en 7 dispositivos
 **Datos que faltan:**
 
 - `gpus.1` (falta un módulo del kernel): No hay ningún driver cargado para GeForce RTX 4050 Max-Q / Mobile.
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL y VA-API. (opencl=platforms, vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: VA-API. (vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (0-0050: ENXIO)

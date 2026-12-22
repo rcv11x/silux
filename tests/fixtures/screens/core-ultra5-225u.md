@@ -381,7 +381,7 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 

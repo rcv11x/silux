@@ -188,9 +188,9 @@ Sin medir todavía.
 
 Red Hat
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
-* El uso de su motor gráfico y su motor de vídeo.
+* Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 

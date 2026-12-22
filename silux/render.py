@@ -1176,6 +1176,8 @@ NOTE_NAMES = {
     "gpus.*.power_w": "what.gpu.power", "gpus.*.temp_c": "missing.gpu.temp",
     "gpus.*.usage": "what.gpu.usage", "gpus.*.vmem": "missing.gpu.vmem",
     "gpus.apis": "missing.gpu.apis", "gpus.apis.failed": "missing.gpu.apis",
+    "gpus.apis.opencl": "missing.gpu.apis", "gpus.apis.vaapi": "missing.gpu.apis",
+    "gpus.apis.vulkan": "missing.gpu.apis",
     "gpus.displays": "missing.gpu.displays", "gpus.load": "what.gpu.usage",
     "gpus.nvidia": "missing.gpu.nvidia", "gpus.packages.apis": "missing.gpu.apis",
     "gpus.packages.nvml": "missing.gpu.nvml", "gpus.packages.pnpids": "missing.pnpids",

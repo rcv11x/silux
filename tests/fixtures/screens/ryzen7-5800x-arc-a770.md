@@ -280,8 +280,12 @@ Intel · 15.9 GiB · PCIe 4.0 × 16
 > El ayudante de permisos solo abre el contador de la integrada. Leer el de una Arc pide cambiar el ayudante, y eso está propuesto aparte. Mejor sin dato que con el uso de la otra gráfica.
 
 > **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
+> Algunas bibliotecas gráficas no contestan: VA-API.
+> VA-API: su driver no arrancó.
+
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: —
 - Frecuencia: 0 MHz (en reposo)
@@ -744,7 +748,8 @@ Sensores: 52 en 8 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL y VA-API. (opencl=platforms, vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: VA-API. (vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `gpus.0.usage` (este equipo no lo expone): El uso de esta gráfica todavía no se lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

@@ -241,7 +241,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 

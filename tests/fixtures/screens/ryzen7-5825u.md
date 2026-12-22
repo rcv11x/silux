@@ -282,9 +282,9 @@ Integrada en el Ryzen 7 5825U · 8 unidades de cómputo · usa la RAM del sistem
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 10 % (vídeo 0 %)
 - Frecuencia: 2000 MHz (memoria 1200 MHz)
@@ -784,7 +784,7 @@ Sensores: 51 en 6 dispositivos
 **Datos que faltan:**
 
 - `board.name` (este equipo no lo expone): La BIOS no publica el modelo de la placa.
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `gpus.0.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.2) que Silux aún no lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

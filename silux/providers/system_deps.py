@@ -16,6 +16,7 @@ from ..i18n import _
 from ..model import Need
 from ..privileged.client import PrivilegedClient, already_root
 from .base import Draft, Provider, read_text
+from .gpu_apis import expected_libraries
 from .system import init_system
 
 # The graphics libraries by their common names.
@@ -140,6 +141,18 @@ class SystemDependencies(Provider):
             return
         if all(key in missing for key in ("vulkan", "egl", "opengl", "opencl")):
             draft.notes = [n for n in draft.notes if n.path != "gpus.apis"]
+        for key in missing:
+            # gpu-apis couldn't look for its drivers either: said once, here.
+            draft.resolve(f"gpus.apis.{key}")
+        if not expected_libraries(draft.gpus).intersection(missing):
+            # Nothing this machine should have: a note for each, which the
+            # page folds. Its package only where this distribution's is known.
+            for key in missing:
+                package = system_deps.package_text(system_deps.BY_KEY[key], family)
+                draft.note("gpus.packages.apis", Need.PACKAGE,
+                           _("deps.graphics.loader").format(api=GRAPHICS_NAMES[key]),
+                           _hint([package], family) if family else "", key="deps.graphics.loader")
+            return
         packages = []
         for key in missing:
             text = system_deps.package_text(system_deps.BY_KEY[key], family)

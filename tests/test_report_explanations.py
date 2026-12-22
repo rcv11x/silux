@@ -68,7 +68,7 @@ class TestTheReportSaysWhy(unittest.TestCase):
         title = next(i for i, line in enumerate(lines) if line.endswith(_("gpu.unread")))
         # At the level of the card titles beside it.
         self.assertEqual(lines[title], f"#### {_('gpu.unread')}")
-        rows = [line for line in lines[title + 1:] if line][:3]
+        rows = [line for line in lines[title + 1:] if line][:4]     # three whys and it
         whys = [row for row in rows if row.startswith("* ")]
         after = next(row for row in rows if not row.startswith("* "))
         self.assertTrue(whys)

@@ -169,11 +169,13 @@ class NvidiaGpus(Provider):
                 target["fan_of_the_machine"] = True
 
         # The notice that an NVIDIA comes empty is not needed: it does not.
-        # Nor that its driver publishes no DRM node: NVML answered for it.
+        # Nor that its driver publishes no DRM node: NVML answered for it. It
+        # says nothing of the graphics libraries: theirs stay.
         answered = {f"gpus.{i}" for i, gpu in enumerate(draft.gpus)
                     if gpu.get("pci_slot") in {c.pci_slot for c in cards}}
         draft.notes = [n for n in draft.notes
                        if not (n.need is Need.DRIVER and n.path.startswith("gpus.")
+                               and not n.path.startswith("gpus.apis")
                                and ("NVIDIA" in n.message
                                     or (n.path in answered and n.key == "prov.drm.nodrm")))]
 

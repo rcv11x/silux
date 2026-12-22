@@ -314,10 +314,10 @@ Sin medir todavía.
 
 MSI · 8 GiB · PCIe 4.0 × 16
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. En esta tarjeta nouveau no publica ningún sensor, ni la temperatura.
-* El uso de su motor gráfico, su decodificador de vídeo y su codificador de vídeo.
+* Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 #### Tarjeta
 

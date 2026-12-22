@@ -335,17 +335,13 @@ Sin medir todavía.
 
 Gigabyte · 24 GiB GDDR6 · PCIe 4.0 × 16
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 > **Falta un paquete del sistema**
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-> **Falta un paquete del sistema**
-> Faltan bibliotecas gráficas del sistema: OpenCL.
-> Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: falta la biblioteca que carga sus drivers.
 
 - Uso: 3 % (vídeo 0 %)
 - Frecuencia: 72 MHz (memoria 912 MHz)
@@ -1022,9 +1018,8 @@ Sensores: 160 en 13 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=library)
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-- `gpus.packages.apis` (falta un paquete del sistema): Faltan bibliotecas gráficas del sistema: OpenCL. Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
+- `gpus.packages.apis` (falta un paquete del sistema): Sin OpenCL: falta la biblioteca que carga sus drivers.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

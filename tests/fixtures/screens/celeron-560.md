@@ -252,10 +252,10 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
-* El uso de su motor de vídeo.
+* Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 - Uso: (necesita permisos)
 - Frecuencia: —

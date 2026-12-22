@@ -46,8 +46,8 @@ la biblioteca está y no tiene a quién preguntar.
 | Vulkan (`libvulkan.so.1`) | La versión de Vulkan y lo que declara cada tarjeta | `libvulkan1` | `libvulkan1` | `vulkan-loader` | `vulkan-icd-loader` | `media-libs/vulkan-loader` | No sale su fila en «Bibliotecas gráficas» | Sí, en Gráficos, junto con las demás que falten |
 | EGL (`libEGL.so.1`) | Preguntar a OpenGL sin abrir una ventana | `libegl1` | `libegl1` | `libglvnd-egl` | `libglvnd` | `media-libs/libglvnd` | No sale OpenGL | Sí, igual |
 | OpenGL (`libGL.so.1`) | La versión de OpenGL y su driver | `libgl1` | `libgl1` | `libglvnd-glx` | `libglvnd` | `media-libs/libglvnd` | No sale OpenGL | Sí, igual |
-| OpenCL (`libOpenCL.so.1`) | Las plataformas de cálculo de cada tarjeta | `ocl-icd-libopencl1` | `ocl-icd-libopencl1` | `ocl-icd` | `ocl-icd` | `dev-libs/opencl-icd-loader` | No sale OpenCL | Sí, igual |
-| VA-API (`libva.so.2`, `libva-drm.so.2`) | Qué codecs decodifica y codifica cada tarjeta | `libva2 libva-drm2` | `libva2 libva-drm2` | `libva` | `libva` | `media-libs/libva` | No salen los codecs | Sí, igual |
+| OpenCL (`libOpenCL.so.1`) | Las plataformas de cálculo de cada tarjeta | `ocl-icd-libopencl1` | `ocl-icd-libopencl1` | `ocl-icd` | `ocl-icd` | `dev-libs/opencl-icd-loader` | No sale OpenCL | Si es la única que falta, solo en la línea gris de Gráficos |
+| VA-API (`libva.so.2`, `libva-drm.so.2`) | Qué codecs decodifica y codifica cada tarjeta | `libva2 libva-drm2` | `libva2 libva-drm2` | `libva` | `libva` | `media-libs/libva` | No salen los codecs | Sí, igual; con el driver de NVIDIA o una gráfica emulada, solo en la línea gris |
 
 ## Permisos
 

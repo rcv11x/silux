@@ -316,9 +316,9 @@ Sin medir todavía.
 
 MSI · 8 GiB · PCIe 4.0 × 16
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: VA-API.
-> VA-API: su driver no arrancó.
+#### Por qué faltan algunos datos
+
+* Sin VA-API: el driver de NVIDIA no la incluye.
 
 - Uso: 0 %
 - Frecuencia: 225 MHz (memoria 405 MHz)
@@ -811,7 +811,7 @@ Sensores: 65 en 9 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: VA-API. (vaapi=initialize; vaapi: libva info: VA-API version 1.20.0 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so | libva info: va_openDriver() returns -1)
+- `gpus.apis.vaapi` (biblioteca gráfica no disponible): Sin VA-API: el driver de NVIDIA no la incluye. (vaapi=initialize; vaapi: libva info: VA-API version 1.20.0 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so | libva info: va_openDriver() returns -1)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

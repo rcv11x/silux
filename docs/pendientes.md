@@ -1520,12 +1520,18 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   el tooltip, el caso 2 de la regla. En Gráficos, los 0 MHz que da el driver
   son un dato: «0 MHz», con «en reposo» en la línea pequeña de su ficha. Lo
   mismo en Sensores, la terminal y el informe.
-* `providers/gpu_apis.py` · baja · el aviso «Sin OpenCL: no hay ningún
-  driver instalado» no dice qué instalar. Para decirlo hace falta una tabla
-  por fabricante, generación y distribución, con su fuente: el runtime de
-  Intel cubre de Broadwell en adelante, y varios volcados que dicen «Sin
-  OpenCL» (`atom-n470`, `core2-e7400`, `athlon-ii-x2-250u`) no tienen
-  ningún driver de OpenCL posible.
+* `providers/gpu_apis.py` · baja · la línea «Sin OpenCL: no hay ningún
+  driver instalado» no dice qué instalar (el paquete solo sale cuando falta
+  la biblioteca que carga los drivers). Para decirlo hace falta una tabla
+  por fabricante, generación, distribución y versión, con su fuente: el
+  runtime de Intel cubre de Broadwell en adelante, el de cada distribución
+  empieza y acaba en generaciones distintas, y varios volcados sin OpenCL
+  (`atom-n470`, `core2-e7400`, `athlon-ii-x2-250u`) no tienen ningún driver
+  posible.
+* `providers/gpu_apis.py` · baja · Vulkan y VA-API siguen siendo un aviso en
+  gráficas antiguas que quizá nunca los han tenido (`i5-2450m`, `fx-8150`,
+  `atom-n470`, `core2-t5550`, `core2-e7400`). Para plegarlos hace falta saber
+  qué generaciones cubre cada driver, con su fuente (Mesa, los de VA-API).
 * La gráfica integrada del `i7-6700k` está en `vfio-pci` y su clase PCI es
   0x038000 («Display controller»): `drm.GRAPHICS_CLASSES` solo mira 0x0300 y
   0x0302, y no sale en Gráficos. Decidir si esa clase cuenta como gráfica.

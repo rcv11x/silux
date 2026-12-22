@@ -94,15 +94,19 @@ ONLY_SOME = frozenset({"gpu.field.isa", "gpu.field.l2", "gpu.field.mall", "gpu.f
 # AMD's count, not every card's.
 DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 
-# A card's notes that only say what its driver doesn't give: folded in a
-# grey line under the header, not a notice (the author's decision).
-FOLDED_NOTES = frozenset({"prov.drm.nouveau"})
+# The notes that only say what a card's driver doesn't give, or a library
+# nobody expects on this machine (no OpenCL driver, VA-API on NVIDIA's):
+# folded in a grey line under the header, not a notice (the author's
+# decision).
+FOLDED_NOTES = frozenset({"prov.drm.nouveau", "prov.apis.noopencl", "prov.apis.novaapi",
+                          "prov.apis.novulkan", "deps.graphics.loader"})
 
 
 def is_folded(note) -> bool:
-    """Whether a card's note goes to its grey line: nouveau's, and what is
-    said of its temperature that asks for nothing (no sensor of its own; the
-    processor's shown instead): they ask for nothing (docs/convenciones.md)."""
+    """Whether a note goes to the card's grey line: nouveau's, a library
+    nobody expects here, and what is said of its temperature that asks for
+    nothing (no sensor of its own; the processor's shown instead): they ask
+    for nothing (docs/convenciones.md)."""
     return note.key in FOLDED_NOTES or (
         note.path.endswith(".temp_c") and render.is_informative(note))
 
@@ -589,6 +593,8 @@ class GpuSection(QWidget):
         self._unread_host.setContentsMargins(side, 0, side, 0)
         layout.addLayout(self._unread_host)
         self._folded_notes: tuple = ()
+        # The page's, about no card in particular: the graphics libraries'.
+        self._folded_libraries: tuple = ()
         self._now_gap = ""
         self._temp_gap = ""
         self._unread_signature: tuple = ()
@@ -858,8 +864,9 @@ class GpuSection(QWidget):
         its name. What only says what the driver doesn't give goes to the
         folded grey line (`is_folded`)."""
         self._folded_notes = tuple(n for n in notes if is_folded(n))
+        self._folded_libraries = tuple(n for n in page_notes if is_folded(n))
         self._apply_unread()
-        notes = [n for n in notes if not is_folded(n)] + list(page_notes)
+        notes = [n for n in (*notes, *page_notes) if not is_folded(n)]
         signature = tuple((n.path, n.need, n.title, n.message, n.hint, n.helper_outdated)
                           for n in notes)
         if signature == self._notice_signature:
@@ -1654,9 +1661,7 @@ class GpuSection(QWidget):
         self.now_pie.setText(foot if keep else "")
         self.now_pie.setVisible(bool(foot) and keep)
         self.now_card.setVisible(keep)
-        # Under the line's title, «Esta gráfica no publica…» said it twice.
-        self._now_gap = ("" if keep or not gaps else _("gpu.now.gap.line").format(
-            engines=render.enumeration(gaps, "list.and")))
+        self._now_gap = "" if keep else foot
         # A driver that doesn't publish the card's temperature (radeon
         # without hwmon): its tile and row go, and this says why.
         self._temp_gap = (_("gpu.unread.temp").format(driver=gpu.driver)
@@ -1664,15 +1669,22 @@ class GpuSection(QWidget):
         self._apply_unread()
 
     def _apply_unread(self) -> None:
-        """The folded grey line: what this card's driver doesn't give
+        """The folded grey line, why some data is missing. Its heading speaks
+        of neither the card nor its driver, as a library that isn't installed
+        is neither's fault. Under it, what this card's driver doesn't give
         (`FOLDED_NOTES`), the temperature it doesn't publish unless one of
-        those says it (nouveau's), and what «Ahora mismo» would have said had
-        it any bar. Rebuilt only when what it says changes."""
-        whys = [" ".join(p for p in (n.message, n.hint) if p) for n in self._folded_notes]
+        those says it (nouveau's), what «Ahora mismo» would have said had it
+        any bar, and the libraries nobody expects here. Rebuilt only when
+        what it says changes."""
+        def told(notes) -> list[str]:
+            return [" ".join(p for p in (n.message, n.hint) if p) for n in notes]
+
+        whys = told(self._folded_notes)
         if self._temp_gap and not self._folded_notes:
             whys.append(self._temp_gap)
         if self._now_gap:
             whys.append(self._now_gap)
+        whys += told(self._folded_libraries)
         signature = tuple(whys)
         if signature == self._unread_signature:
             return

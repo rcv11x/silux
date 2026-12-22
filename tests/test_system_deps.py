@@ -161,9 +161,29 @@ class TestTheNotes(unittest.TestCase):
         # Its OpenCL loader is not Arch's or Fedora's ocl-icd.
         notas = _package_notes(_photo("i7-10700f", {"opencl": False, "vulkan": True,
                                                     "egl": True, "opengl": True, "vaapi": True}))
+        self.assertEqual(notas["gpus.packages.apis"].message,
+                         _("deps.graphics.loader").format(api="OpenCL"))
         self.assertEqual(notas["gpus.packages.apis"].hint,
-                         f'{_("deps.graphics.why")} '
-                         + _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"))
+                         _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"))
+
+    def test_libva_missing_where_nobody_expects_va_api(self):
+        """NVIDIA's own driver alone, and an emulated card: once, folded, and
+        no second note saying VA-API isn't there. With another library
+        missing too, one notice for all. An Intel should have it: a notice."""
+        there = {"vulkan": True, "egl": True, "opengl": True, "opencl": True, "vaapi": False}
+        for dump in ("ryzen7-5800x", "qemu-kvm-virtio"):
+            with self.subTest(dump=dump):
+                notes = [n for n in _photo(dump, there).notes if "VA-API" in n.message]
+                self.assertEqual([(n.path, n.key, n.message) for n in notes],
+                                 [("gpus.packages.apis", "deps.graphics.loader",
+                                   _("deps.graphics.loader").format(api="VA-API"))])
+        notes = [n for n in _photo("ryzen7-5800x", {**there, "egl": False}).notes
+                 if "VA-API" in n.message]
+        self.assertEqual([n.message for n in notes],
+                         [_("deps.graphics").format(cuales="EGL, VA-API")])
+        note = _package_notes(_photo("i5-10400", there))["gpus.packages.apis"]
+        self.assertEqual((note.key, note.message),
+                         ("", _("deps.graphics").format(cuales="VA-API")))
 
     def test_a_distribution_of_no_family_names_every_one(self):
         dep = system_deps.BY_KEY["opencl"]
