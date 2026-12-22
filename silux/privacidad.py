@@ -131,6 +131,9 @@ _MAC_VALUE = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(
 # the model, its memory and its factory, shared by every such board.
 CPUINFO_SERIAL = re.compile(r"^Serial[ \t]*:[ \t]*(\S.*?)[ \t]*$", re.M)
 _TAGGED = re.compile(r"\b(UUID|PARTUUID|LABEL|PARTLABEL)=[^\s,:]+")
+# A disk by the name somebody gave it or by its serial number, in whatever
+# parameter: «todisk=/dev/disk/by-label/fscache».
+_DISK_BY_NAME = re.compile(r"(/dev/disk/by-(?:label|partlabel|id)/)[^\s,:]+")
 # NixOS starts its system from `/nix/store/<hash>-nixos-system-<name>-<label>`,
 # and `<name>` is `system.name`, the host name unless set otherwise
 # (nixpkgs, nixos/modules/system/activation/top-level.nix); the hash is of
@@ -181,6 +184,7 @@ def hide_cmdline_identifiers(cmdline: str, token: Optional[str] = None) -> tuple
             parameter = f"{key}=…"
         else:
             parameter = _UUID.sub("…", _TAGGED.sub(lambda m: f"{m.group(1)}=…", parameter))
+            parameter = _DISK_BY_NAME.sub(r"\1…", parameter)
             parameter = _NIXOS_SYSTEM.sub("/nix/store/…-nixos-system-…", parameter)
             parameter = hide_boot_identifiers(parameter, token)
         hidden.append(parameter)

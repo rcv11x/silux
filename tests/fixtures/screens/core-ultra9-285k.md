@@ -695,7 +695,7 @@ Esta distribución no declara variante.
 - Kernel: 138.4 s
 - Espacio de usuario: 22.2 s
 - Total: 227.7 s
-- Línea de arranque: vmlinuz-latestxp ip=… boot=casper todisk=/dev/disk/by-label/fscache netboot=nfs nfsroot=… noquiet nosplash locale=en_US bootkbd=eu console-setup/layoutcode=eu initrd=initrd.img-latestxp
+- Línea de arranque: vmlinuz-latestxp ip=… boot=casper todisk=/dev/disk/by-label/… netboot=nfs nfsroot=… noquiet nosplash locale=en_US bootkbd=eu console-setup/layoutcode=eu initrd=initrd.img-latestxp
 
 ## Rendimiento
 

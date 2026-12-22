@@ -95,7 +95,11 @@ def _machine(folder: pathlib.Path) -> pathlib.Path:
         f"rd.luks.uuid=luks-{s['luks']} rd.luks.name={s['luks']}=cryptroot "
         f"cryptdevice=PARTUUID={s['partition']}:cryptroot rd.md.uuid={s['raid']} "
         f"resume=UUID={s['swap']} root=LABEL={label} root=PARTLABEL={s['partition label']} "
-        f"zfs={s['zfs pool']}/ROOT/linux root=ZFS={s['zfs pool']}/ROOT/linux quiet\n")
+        f"zfs={s['zfs pool']}/ROOT/linux root=ZFS={s['zfs pool']}/ROOT/linux "
+        # In a parameter nobody listed, and in systemd's own.
+        f"todisk=/dev/disk/by-label/{label} other=/dev/disk/by-id/nvme-X_{s['partition']} "
+        f"other=/dev/disk/by-partlabel/{s['partition label']} "
+        f"systemd.mount-extra=/dev/disk/by-label/{label}:/mnt quiet\n")
     return machine
 
 
