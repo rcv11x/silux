@@ -54,6 +54,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | Intel Arc dedicadas, con `i915` | Arc A770 | ⚠️ | Con temperatura, consumo y memoria. El uso no se lee todavía. |
 | Intel con `xe` | — | ❔ | |
 | NVIDIA con el driver propietario | RTX 5080, RTX 4080 SUPER, RTX 4070 Ti SUPER, RTX 4060, RTX 4050 Laptop, RTX 3080, RTX 3070, RTX 3060 Ti, RTX 3060, RTX 3050 Mobile, GTX 1650 de portátil | ✅ | Sin tipo de memoria ni ROPs: NVML no los publica. Que Silux deje dormir la de un portátil, probado en un modelo. |
+| NVIDIA GTX 16 de sobremesa con el driver propietario | GTX 1660 Ti | ⚠️ | Vista solo en capturas de una versión anterior. Falta un informe con la de ahora. |
 | NVIDIA RTX 20, GTX 10 y anteriores con el driver propietario | — | ❔ | |
 | NVIDIA con `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Menos datos; el ventilador sale en «Uso» de Sensores. |
 | Dedicadas que solo se han visto dormidas | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux las reconoce sin despertarlas. Sus datos, despiertas, no se han probado. |

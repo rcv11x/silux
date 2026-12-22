@@ -54,6 +54,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | Dedicated Intel Arc, with `i915` | Arc A770 | ⚠️ | With temperature, power and memory. Usage isn't read yet. |
 | Intel with `xe` | — | ❔ | |
 | NVIDIA with the proprietary driver | RTX 5080, RTX 4080 SUPER, RTX 4070 Ti SUPER, RTX 4060, RTX 4050 Laptop, RTX 3080, RTX 3070, RTX 3060 Ti, RTX 3060, RTX 3050 Mobile, laptop GTX 1650 | ✅ | No memory type or ROPs: NVML doesn't publish them. Letting a laptop's GPU sleep, tested on one model. |
+| NVIDIA GTX 16 for desktops with the proprietary driver | GTX 1660 Ti | ⚠️ | Seen only in screenshots of an earlier version. A report from the current one is missing. |
 | NVIDIA RTX 20, GTX 10 and older with the proprietary driver | — | ❔ | |
 | NVIDIA with `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Less data; the fan shows under «Usage» in Sensors. |
 | Dedicated cards only seen asleep | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux recognizes them without waking them. Their data when awake hasn't been tested. |
