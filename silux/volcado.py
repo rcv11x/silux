@@ -1987,7 +1987,8 @@ def _without_free_texts(work: pathlib.Path, fields: list[str]) -> list[dict]:
     for (space, key), name in FREE_TEXT_FIELDS.items():
         if (any(re.match(rf"system\.{name}\b", field) for field in fields)
                 and (recording.get(space) or {}).pop(key, None) is not None):
-            removed.append({"ruta": f"{sysroot.RECORDING_FILE}: {space}.{key}", "dato": "text"})
+            removed.append({"ruta": f"{sysroot.RECORDING_FILE}: {space}.{key}",
+                            "dato": "free_text"})
     if removed:
         path.write_text(json.dumps(recording, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     return removed

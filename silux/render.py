@@ -4471,6 +4471,7 @@ ANNEX_WHAT = {
     "machine_name": "annex.what.machine_name",
     "mount": "annex.what.mount",
     "text": "annex.what.text",
+    "free_text": "annex.what.free_text",
 }
 
 
@@ -4499,7 +4500,8 @@ def annex_refusal(fields: list[str], files: Optional[dict] = None) -> str:
 
 
 def annex_removed(removed: list[dict]) -> Optional[str]:
-    """The files taken out of the annex and what each held, or None."""
+    """What was taken out of the annex, a file or one of `grabado.json`'s
+    answers, and what each held, or None."""
     if not removed:
         return None
     items = "; ".join(_("report.annex.removed.item").format(

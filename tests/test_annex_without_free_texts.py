@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import annex, render, sysroot, volcado
+from silux import annex, i18n, render, sysroot, volcado
 from tests.test_annex_with_disk_errors import machine_with_errors
 
 
@@ -28,7 +28,18 @@ class TestWhatNobodyForesaw(unittest.TestCase):
             self.assertLessEqual(
                 {"grabado.json: kernel.errores", "grabado.json: systemd.fallidos"},
                 {entry["ruta"] for entry in removed})
-            self.assertIn("kernel.errores", render.annex_removed(removed))
+            # Each said as what it is, and not as the computer's name in a
+            # text, nor counted as a file.
+            texts = [entry for entry in removed if entry["ruta"].endswith(("errores", "fallidos"))]
+            for language, told, thing in (
+                    ("es", "un nombre dentro de un error del kernel o de un servicio que falla",
+                     "archivo"),
+                    ("en", "a name inside a kernel error or a service that failed", "file")):
+                with self.subTest(language=language), i18n.speaking(language):
+                    said = render.annex_removed(texts)
+                    self.assertEqual(said.count(told), 2, said)
+                    self.assertNotIn(thing, said)
+                    self.assertNotIn(thing, render.annex_removed(texts[:1]))
             self.assertNotIn("Fotos", annex.to_text(dump))
 
 
