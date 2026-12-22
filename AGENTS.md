@@ -152,7 +152,7 @@ the dumps for the ones the change touches and name them. The list goes in
 the commit or in the branch's document, and the Opus reviewer checks it: a
 missing case is a blocking fault.
 
-**Language.** The interface is in Spanish and English: 3163 keys,
+**Language.** The interface is in Spanish and English: 3166 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
@@ -219,9 +219,9 @@ Every tool says what it does with `--help`.
 
 ## The project
 
-The fourteen pages are done: **Inicio, CPU, Cachés, Placa base, Memoria,
+The fifteen pages are done: **Inicio, CPU, Cachés, Placa base, Memoria,
 Gráficos, Almacenamiento, Red, Dispositivos, Batería, Sistema, Rendimiento,
-Sensores, Ajustes** (their Spanish names).
+Sensores, Ajustes, Acerca de Silux** (their Spanish names).
 
 ```
 silux/            the package: model.py (frozen snapshot), render.py (all
