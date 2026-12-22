@@ -734,6 +734,9 @@ class DiskTestTab(ScrollPage):
         self._gone: Optional[str] = None
         self._chosen: Optional[str] = None
         self._chosen_place: Optional[disktest.Place] = None
+        # The folder the page before this one had in use, until the first
+        # sample says which places there are (`set_choices`).
+        self._wanted: Optional[str] = None
         self._blocked = False
         self._placed = False
         # The size the note of a file that doesn't fit offers instead.
@@ -1036,7 +1039,8 @@ class DiskTestTab(ScrollPage):
         when the window rebuilds it (`set_choices`)."""
         return {"boxes": tuple(box.currentData() for box in self._choice_boxes()),
                 "size": self.size_box.currentData(), "write": self.write_box.isChecked(),
-                "folder": self._folder(), "chosen": (self._chosen, self._chosen_place)}
+                "folder": self._wanted or self._folder(),
+                "chosen": (self._chosen, self._chosen_place)}
 
     def set_choices(self, choices: dict) -> None:
         if choices == self.choices():
@@ -1046,11 +1050,14 @@ class DiskTestTab(ScrollPage):
         self._choose_size(choices["size"])
         self.write_box.setChecked(choices["write"])
         # The folder picked in the dialog, whether it is the one in use now
-        # or not. Without a sample yet, there is no list of places to pick in.
+        # or not. A page out of sight has no sample yet, and so no list of
+        # places to pick in: the folder waits for it. Changed from Settings,
+        # the theme put the test, and what it writes, on another disk.
         self._chosen, self._chosen_place = choices["chosen"]
         if self._disks or self._chosen:
             self._fill_places()
-        self.place_box.choose(choices["folder"])
+        if not self.place_box.choose(choices["folder"]) and not self._disks:
+            self._wanted = choices["folder"]
         self._show_custom()
         self._describe()
         self._show_for_place()
@@ -1202,6 +1209,9 @@ class DiskTestTab(ScrollPage):
         for label, folder in rows:
             self.place_box.addItem(label, folder)
         wanted = self._chosen or before
+        if self._wanted in folders:
+            wanted = self._wanted
+        self._wanted = None
         index = next((i for i, folder in enumerate(folders) if folder == wanted), 0)
         self.place_box.setCurrentIndex(index)
         # It asks for its longest place's width: measured again with them.

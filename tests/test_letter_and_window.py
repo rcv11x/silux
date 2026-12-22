@@ -321,6 +321,64 @@ class TestTheWindow(_WithItsOwnSettings):
         window._on_sample(dataclasses.replace(shared_snapshot(EQUIPOS / "5800x3d")))
         self.assertEqual(window.benchmarks_page.choices(), chosen)
 
+    def test_the_folder_of_the_disk_test_stays_from_another_page_too(self):
+        """Out of sight, the page built anew has no list of places until it
+        is opened: the theme changed from Settings put the test, and what it
+        writes, back on the first disk of the list."""
+        from silux import i18n
+        from silux.ui.pages.disktest import DiskTestTab
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        photo = shared_snapshot(EQUIPOS / "5800x3d")
+        mounted = [(d.name, p.name) for d in photo.disks for p in d.partitions if p.mountpoint]
+        folders = [tempfile.TemporaryDirectory() for _n in range(3)]
+        for folder in folders:
+            self.addCleanup(folder.cleanup)
+        first, second, picked = (folder.name for folder in folders)
+        # This machine can't write in the dump's own mounts.
+        offered = [(first, *mounted[0]), (second, *mounted[1])]
+        patch = mock.patch.object(DiskTestTab, "_offered_places", lambda _tab: list(offered))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        for name, in_dialog, chosen, section, changes in (
+                ("theme", None, second, "nav.settings", ({"theme": "light"},)),
+                ("language", None, second, "nav.settings", ({"language": "en"},)),
+                ("twice before going back", None, second, "nav.settings",
+                 ({"theme": "light"}, {"theme": "dark"})),
+                ("size", None, second, "nav.home", ()),
+                ("from the dialog", picked, picked, "nav.settings", ({"theme": "light"},)),
+                ("the list's after the dialog's", picked, second, "nav.settings",
+                 ({"theme": "light"},))):
+            with self.subTest(change=name):
+                window = self._window(1280, 800)
+                window.select_section("nav.benchmark")
+                tab = window.benchmarks_page.disk_tab
+                if in_dialog:
+                    tab.choose(in_dialog)
+                index = tab.place_box.findData(chosen)
+                tab.place_box.setCurrentIndex(index)
+                tab.place_box.activated.emit(index)
+                self.assertEqual(tab.plan().folder, chosen)
+                window.select_section(section)
+                for change in changes:
+                    window._on_preferences(dataclasses.replace(window.prefs, **change))
+                    geometry.settle(self.app)
+                if not changes:
+                    self._resized(window, 2560, 1440)
+                window._on_sample(dataclasses.replace(photo))
+                window.select_section("nav.benchmark")
+                again = window.benchmarks_page.disk_tab
+                self.assertIsNot(again, tab)
+                self.assertEqual(again.plan().folder, chosen)
+                # Chosen there, another one is the one that stays.
+                index = again.place_box.findData(first)
+                again.place_box.setCurrentIndex(index)
+                again.place_box.activated.emit(index)
+                window._on_sample(dataclasses.replace(photo))
+                self.assertEqual(again.plan().folder, first)
+                qt.close_and_delete(window)
+
     def test_nothing_chosen_nothing_moves(self):
         window = self._window(1280, 800)
         before = window.benchmarks_page.choices()
