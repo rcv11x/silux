@@ -380,7 +380,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
     if snapshot.driver_hints:
         lines.append(style.bold(style.accent(f"├─ {_('cli.dump.drivers')}")))
         for hint in snapshot.driver_hints:
-            lines.append(f"  {style.warn('•')} {style.bold(hint.module)}: {hint.provides}")
+            bullet = style.dim("•") if hint.already_read else style.warn("•")
+            lines.append(f"  {bullet} {style.bold(hint.module)}: {hint.provides}")
             lines.append(f"    {hint.command}")
             if hint.caution:
                 lines.append(f"    {style.dim(hint.caution)}")

@@ -82,16 +82,38 @@ class TestOnTheOpenPage(unittest.TestCase):
         page = StoragePage(theme.palette_for(app, "dark"), Preferences())
         self.addCleanup(page.deleteLater)
 
-        def body():
+        def told():
             [notice] = page.module_notices.notices()
-            return notice.body.text()
+            return notice.body.text(), notice.property("tone")
 
         page.apply(snapshot())
-        before = body()
+        before, warning = told()
         page.apply(snapshot(DIAGNOSIS))
         app.processEvents()
+        after, grey = told()
         self.assertIn(_("prov.hint.drivetemp"), before)
-        self.assertIn(_("prov.hint.drivetemp.without_permissions"), body())
+        self.assertIn(_("prov.hint.drivetemp.without_permissions"), after)
+        # Grey with every temperature in sight: nothing is missing.
+        self.assertEqual((warning, grey), ("warn", "idle"))
+
+    def test_sensors(self):
+        from tests import pantalla
+
+        for diagnosis, tone in ((None, "warn"), (DIAGNOSIS, "idle")):
+            with self.subTest(tone=tone), pantalla.Ventana(snapshot(diagnosis)) as window:
+                window.select_section("Sensores")
+                [notice] = [n for n in window.stack.currentWidget().module_notices.notices()
+                            if n.module == "drivetemp"]
+                self.assertEqual(notice.property("tone"), tone)
+
+    def test_the_terminal(self):
+        from silux import cli
+
+        style = cli.Style(True)
+        for diagnosis, bullet in ((None, style.warn("•")), (DIAGNOSIS, style.dim("•"))):
+            with self.subTest(bullet=bullet):
+                self.assertIn(f"{bullet} {style.bold('drivetemp')}",
+                              cli.dump(snapshot(diagnosis), style, ["sensors"]))
 
 
 if __name__ == "__main__":

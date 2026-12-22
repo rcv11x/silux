@@ -3594,6 +3594,7 @@ class ModuleNotice(Notice):
     def __init__(self, hint, title: str, body: str, loadable: bool,
                  parent: Optional[QWidget] = None, more: str = ""):
         super().__init__(title, body, hint.caution, parent=parent,
+                         tone="idle" if hint.already_read else "warn",
                          action=_("module.load.now") if loadable else None, more=more)
         self.module = hint.module
         self.loadable = loadable

@@ -2892,6 +2892,8 @@ class DriverHint:
     provides: str
     command: str
     caution: str = ""
+    # What it gives is already read another way: its notice is no warning.
+    already_read: bool = field(default=False, metadata=WINDOW_ONLY)
 
 
 # --------------------------------------------------------------------------

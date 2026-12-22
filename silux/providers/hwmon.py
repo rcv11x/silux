@@ -1607,6 +1607,7 @@ class HwmonSensors(Provider):
                            else "prov.hint.drivetemp"),
                 command="sudo modprobe drivetemp",
                 caution="",
+                already_read=from_smart,
             )
 
     @staticmethod
