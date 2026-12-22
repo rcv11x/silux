@@ -32,6 +32,7 @@ import json
 import os
 import pathlib
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -404,7 +405,48 @@ def outcome(returncode: Optional[int], stdout: str, stderr: str) -> tuple[Option
             return None, render.annex_refusal(said["campos"], said.get("archivos") or {})
         except (ValueError, KeyError, TypeError, AttributeError):
             pass
-    return None, reason[-1] if reason else f"exit code {returncode}"
+    return None, covered_reason(reason[-1]) if reason else f"exit code {returncode}"
+
+
+def covered_reason(text: str) -> str:
+    """What a program said of why there is no annex, as a report can carry
+    it: without the person's folder, a mount they chose or the machine's
+    name. With the disk full or read-only, Python lists every folder it
+    tried to write in, and the last is where Silux was opened from; a
+    command that takes too long is quoted whole, with where Python is."""
+    from . import privacidad
+
+    host: Optional[str] = socket.gethostname()
+    if privacidad.is_common_host_name(host, privacidad.machine_words()):
+        host = None
+    return privacidad.program_text(text, host, _mounts_someone_chose())
+
+
+# Where the system mounts its own, under names that are nobody's: some of
+# them on Fedora Atomic and in a container only.
+_SYSTEM_FOLDERS = ("/proc/", "/sys/", "/dev/", "/run/", "/tmp/", "/etc/", "/sysroot/",
+                   "/var/lib/", "/var/home/")
+
+
+def _mounts_someone_chose() -> dict[str, str]:
+    """Each mount point of this machine that may name someone, to what goes
+    in its place: with no snapshot here to number them by, all by the one of
+    a folder no longer mounted. The person's own folder goes as «~»."""
+    from . import privacidad
+
+    try:
+        table = pathlib.Path("/proc/mounts").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {}
+    chosen = {}
+    for line in table.splitlines():
+        fields = line.split()
+        point = sysroot.unescape_mount(fields[1]) if len(fields) > 1 else "/"
+        if point.startswith("/run/media/") or not (
+                privacidad.is_system_mount(point) or point == privacidad.person_home()
+                or (point + "/").startswith(_SYSTEM_FOLDERS)):
+            chosen[point] = "/media/…"
+    return chosen
 
 
 def removed(block: str) -> list[dict]:
@@ -427,7 +469,7 @@ def of_this_machine() -> tuple[Optional[str], Optional[str]]:
     except subprocess.TimeoutExpired:
         return None, f"took more than {TIMEOUT_S} s"
     except OSError as error:
-        return None, str(error)
+        return None, covered_reason(str(error))
     return outcome(done.returncode, done.stdout, done.stderr)
 
 

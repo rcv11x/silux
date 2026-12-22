@@ -322,7 +322,7 @@ class ReportPreviewDialog(QDialog):
         if job is not None:
             job.wait()
             job.deleteLater()
-        self._annex = ((None, result.error) if result.error is not None
+        self._annex = ((None, annex.covered_reason(result.error)) if result.error is not None
                        else annex.outcome(result.returncode, result.stdout, result.stderr))
         self._show()
 
