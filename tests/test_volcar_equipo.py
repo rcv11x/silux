@@ -311,6 +311,24 @@ class TestLasDireccionesDeProc(unittest.TestCase):
         self.assertEqual(self.limpio.clean_recording()["statfs"],
                          {"/": [1, 2, 3, 4], "/media/unidad1": [5, 6, 7, 8]})
 
+    def test_a_swap_file_goes_by_its_disks_number(self):
+        proc = self.limpio.target / "proc"
+        (proc / "self").mkdir(parents=True)
+        (proc / "self/mounts").write_text(
+            "/dev/sda2 / btrfs rw 0 0\n/dev/sdb1 /mnt/Mis\\040fotos ext4 rw 0 0\n")
+        head = "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n"
+        (proc / "swaps").write_text(
+            head + "/mnt/Mis\\040fotos/swapfile                file\t\t4\t0\t-2\n"
+            "/run/media/ana/Fotos/swapfile\\040(deleted) file\t\t4\t0\t-3\n"
+            "/swapfile                               file\t\t4\t0\t-4\n"
+            "/dev/zram0                              partition\t4\t0\t100\n")
+        self.limpio.clean_contents()
+        self.assertEqual((proc / "swaps").read_text(), (
+            head + "/media/unidad1/swapfile                file\t\t4\t0\t-2\n"
+            "/run/media/…/swapfile\\040(deleted) file\t\t4\t0\t-3\n"
+            "/swapfile                               file\t\t4\t0\t-4\n"
+            "/dev/zram0                              partition\t4\t0\t100\n"))
+
 
 class TestLasFuentesAlternativas(unittest.TestCase):
     """El proveedor se queda con la primera fuente de frecuencia que contesta,

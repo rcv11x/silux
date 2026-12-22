@@ -389,6 +389,16 @@ class FreeText:
         folder = folder.rstrip("/")
         return folder + self._within(whole[len(folder):], systemd="/systemd" in folder) or "/"
 
+    def table_path(self, field: str) -> str:
+        """`path`, for one as /proc's tables write it: its spaces escaped,
+        and «(deleted)» after a swap file that is no longer there."""
+        from .sysroot import unescape_mount
+
+        written = unescape_mount(field)
+        real, deleted = written.removesuffix(" (deleted)"), written.endswith(" (deleted)")
+        clean = self.path(real)
+        return field if clean == real else clean + (r"\040(deleted)" if deleted else "")
+
     def _within(self, rest: str, systemd: bool = False) -> str:
         """What is under a folder: in systemd's, units by their own rule; a
         swap file by its name; and the rest covered."""

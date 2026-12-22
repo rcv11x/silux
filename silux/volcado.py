@@ -43,6 +43,7 @@ import time
 from typing import Optional
 
 from . import chip_turn, container, privacidad, spd, sysroot
+from .free_text import FreeText
 from .pci_address import is_pci_name
 from .providers.hwmon import is_board_chip
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
@@ -1108,6 +1109,14 @@ def _udev_record_kept(text: str) -> tuple[str, list[str]]:
     return "".join(f"{line}\n" for line in kept), secrets
 
 
+def swaps_without_names(text: str, rules: FreeText) -> str:
+    """/proc/swaps with each file or device by `rules`: its first line is the
+    columns' names."""
+    head, *lines = text.splitlines(keepends=True) or [""]
+    return head + "".join(re.sub(r"^\S+", lambda m: rules.table_path(m.group()), line)
+                          for line in lines)
+
+
 def _identify_without_serial(text: str) -> tuple[str, str]:
     """`ata_device/*/id` with its serial words at zero, and the serial.
 
@@ -1433,6 +1442,12 @@ class _Anonymizer:
             if relative.startswith("/proc/") and relative.endswith("/mounts"):
                 path.write_text(self._replace_text(self._mounts(data.decode())))
                 continue
+            if relative == "/proc/swaps":
+                # Read after /proc/self/mounts: each swap file by its disk's
+                # number there.
+                path.write_text(self._replace_text(
+                    swaps_without_names(data.decode(errors="replace"), self._rules())))
+                continue
             text = _text_of(path)
             if text is not None:
                 changed = self._replace_text(text)
@@ -1589,15 +1604,18 @@ class _Anonymizer:
         clean.get("plataforma", {}).pop("zona_horaria", None)
         return clean
 
+    def _rules(self) -> FreeText:
+        """`free_text`'s, with the mounts numbered so far."""
+        return privacidad.free_text_rules(self.mounts, self.words)
+
     def _free_text(self, text: str, rule: str) -> str:
         """A kernel error or a unit's name as the anonymous report leaves it
         (`privacidad.covered_text`), with the names this dump gives, and
         settled: `anonymize`, read from the dump, finds nothing to cover, or
         there would be no annex (`_what_anonymize_would_cover`)."""
         MAC.sub(lambda m: self._mac(m.group(0)), text)      # to look for it at the end
-        known = privacidad.free_text_rules(self.mounts, self.words)
-        text = self._replace_text(
-            privacidad.covered_text(text, getattr(known, rule), self.host, self.interfaces))
+        text = self._replace_text(privacidad.covered_text(
+            text, getattr(self._rules(), rule), self.host, self.interfaces))
         settled = privacidad.free_text_rules({}, self.words)
         return privacidad.covered_text(text, getattr(settled, rule), None, {})
 

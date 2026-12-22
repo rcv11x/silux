@@ -655,6 +655,11 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             kernel_errors=(tuple((covered_text(text, free.line, host, names), times)
                                  for text, times in system.kernel_errors)
                            if system.kernel_errors is not None else None),
+            # A swap file on another disk names its mount, or its owner's home.
+            swaps=tuple(dataclasses.replace(
+                swap, device=free.table_path(swap.device),
+                partition=free.array(swap.partition) if swap.partition else swap.partition)
+                for swap in system.swaps),
             # Hidden when read already; again here, as what goes out (a
             # report sent, a screenshot) mustn't depend on that alone.
             boot=dataclasses.replace(
