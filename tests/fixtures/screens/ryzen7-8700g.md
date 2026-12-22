@@ -180,9 +180,9 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 43 grupos
+- IOMMU: activa (43 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 8 dispositivos lo usan
+- Above 4G Decoding: activo (8 dispositivos lo usan)
 - Códec de sonido: Realtek ALC897
 
 ### Dispositivos PCIe
@@ -301,8 +301,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 - Núcleo: 698 MHz
 - Núcleo (máximo): 2.75 GHz
-- Memoria: 1750 MHz · 14.0 Gb/s efectivos
-- Memoria (máximo): 1750 MHz · 14.0 Gb/s efectivos
+- Memoria: 1750 MHz (14.0 Gb/s efectivos)
+- Memoria (máximo): 1750 MHz (14.0 Gb/s efectivos)
 - SoC: 800 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 8
@@ -423,8 +423,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 800 MHz
 - Núcleo (máximo): 2.90 GHz
-- Memoria: 2800 MHz · 5.6 Gb/s efectivos
-- Memoria (máximo): 2800 MHz · 5.6 Gb/s efectivos
+- Memoria: 2800 MHz (5.6 Gb/s efectivos)
+- Memoria (máximo): 2800 MHz (5.6 Gb/s efectivos)
 - Perfil de rendimiento: auto
 
 ##### Para expertos

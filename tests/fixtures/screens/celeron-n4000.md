@@ -67,8 +67,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### Potencia y reposo
 
-- Límite sostenido (PL1): 9.0 W · ventana de 28.0 s
-- Límite de pico (PL2): 15 W · ventana de 976 µs
+- Límite sostenido (PL1): 9.0 W (ventana de 28.0 s)
+- Límite de pico (PL2): 15 W (ventana de 976 µs)
 
 ### Procesador
 
@@ -180,7 +180,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Plataforma
 
-- IOMMU: activa · 16 grupos
+- IOMMU: activa (16 grupos)
 - Virtualización: activa (VT-x), con el módulo KVM cargado
 - Códec de sonido: Conexant CX20751/2
 

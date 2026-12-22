@@ -149,7 +149,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 - IOMMU: sin activar
 - Virtualización: activa (VT-x), con el módulo KVM cargado
-- Above 4G Decoding: activo · 12 dispositivos lo usan
+- Above 4G Decoding: activo (12 dispositivos lo usan)
 
 ### Dispositivos PCIe
 

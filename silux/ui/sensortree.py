@@ -78,8 +78,8 @@ ROLE_GREY_TAIL = int(Qt.ItemDataRole.UserRole) + 3
 
 
 def without_note(text: str) -> str:
-    """A reading without what follows it: «0 MHz · en reposo» -> «0 MHz»."""
-    return text.partition(" · ")[0]
+    """A reading without what follows it: «0 MHz (en reposo)» -> «0 MHz»."""
+    return text.partition(" (")[0]
 
 
 class RowDelegate(QStyledItemDelegate):
@@ -96,7 +96,7 @@ class RowDelegate(QStyledItemDelegate):
 
     def initStyleOption(self, option, index) -> None:  # noqa: N802
         super().initStyleOption(option, index)
-        # A reading's note («· en reposo») goes whole or not at all: cut in
+        # A reading's note («(en reposo)») goes whole or not at all: cut in
         # the middle it would read as part of the figure. The row stays grey,
         # and its tooltip says why.
         if index.column() == 1 and self._text_room(option) < \

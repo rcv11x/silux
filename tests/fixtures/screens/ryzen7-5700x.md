@@ -180,9 +180,9 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 16 grupos
+- IOMMU: activa (16 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 4 dispositivos lo usan
+- Above 4G Decoding: activo (4 dispositivos lo usan)
 
 ### Dispositivos PCIe
 
@@ -198,7 +198,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ## Memoria
 
-32 GiB instalados · 31.3 GiB utilizables
+32 GiB instalados (31.3 GiB utilizables)
 2 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
@@ -334,8 +334,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 - Núcleo: 174 MHz
 - Núcleo (reloj de juego): 2.12 GHz
-- Memoria: 912 MHz · 7.3 Gb/s efectivos
-- Memoria (máximo): 2436 MHz · 19.5 Gb/s efectivos
+- Memoria: 912 MHz (7.3 Gb/s efectivos)
+- Memoria (máximo): 2436 MHz (19.5 Gb/s efectivos)
 - SoC: 600 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16

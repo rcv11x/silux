@@ -177,9 +177,9 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 20 grupos
+- IOMMU: activa (20 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 2 dispositivos lo usan
+- Above 4G Decoding: activo (2 dispositivos lo usan)
 - Códec de sonido: Realtek ALC891
 
 ### Dispositivos PCIe
@@ -196,7 +196,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ## Memoria
 
-16 GiB instalados · 15.6 GiB utilizables
+16 GiB instalados (15.6 GiB utilizables)
 2 módulos leídos de su chip SPD, catalogados a 3000 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
@@ -330,8 +330,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj
 
 - Núcleo: 1.14 GHz
 - Núcleo (máximo): 1.26 GHz
-- Memoria: 300 MHz · 1.2 Gb/s efectivos
-- Memoria (máximo): 1750 MHz · 7.0 Gb/s efectivos
+- Memoria: 300 MHz (1.2 Gb/s efectivos)
+- Memoria (máximo): 1750 MHz (7.0 Gb/s efectivos)
 - SoC: — (En esta tarjeta, amdgpu no publica el reloj del SoC.)
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 4
@@ -353,7 +353,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj
 
 - Temperatura (borde): 51.0 °C
 - Estado: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
-- Límite de potencia: 108 W · de fábrica 120 W
+- Límite de potencia: 108 W (120 W de fábrica)
 - Punto caliente: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
 - Chips de memoria: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
 - Regulador gráfico: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)

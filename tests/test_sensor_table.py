@@ -291,7 +291,7 @@ class TestInANarrowWindow(OnSensores):
         from PySide6.QtWidgets import QStyleOptionViewItem
         window = self.with_figures(self.SMALL)
         tree = self.tree(window)
-        row = next(r for r in tree._rows.values() if r.text(1).startswith("0 MHz · "))
+        row = next(r for r in tree._rows.values() if r.text(1).startswith("0 MHz ("))
         index = tree.indexFromItem(row, 1)
         for width, shown in ((tree.columnWidth(1), "0 MHz"), (400, row.text(1))):
             option = QStyleOptionViewItem()

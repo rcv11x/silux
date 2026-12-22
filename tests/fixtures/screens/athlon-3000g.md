@@ -166,7 +166,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 11 grupos
+- IOMMU: activa (11 grupos)
 - Virtualización: desactivada (AMD-V)
 - Códec de sonido: Realtek ALC892
 
@@ -185,7 +185,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ## Memoria
 
-4 GiB instalados · 3.3 GiB utilizables · 512 MiB para la gráfica integrada
+4 GiB instalados (3.3 GiB utilizables) · 512 MiB para la gráfica integrada
 1 módulo leído de su chip SPD, catalogado a 2400 MT/s · el zócalo y a cuánto va, con permisos
 El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
@@ -297,8 +297,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.10 GHz
-- Memoria: 933 MHz · 1.9 Gb/s efectivos
-- Memoria (máximo): 1200 MHz · 2.4 Gb/s efectivos
+- Memoria: 933 MHz (1.9 Gb/s efectivos)
+- Memoria (máximo): 1200 MHz (2.4 Gb/s efectivos)
 - Perfil de rendimiento: auto
 
 ##### Para expertos

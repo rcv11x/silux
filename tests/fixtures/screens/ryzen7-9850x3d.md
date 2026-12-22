@@ -179,9 +179,9 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 35 grupos
+- IOMMU: activa (35 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 6 dispositivos lo usan
+- Above 4G Decoding: activo (6 dispositivos lo usan)
 - Chip de sensores: NCT6687
 - Códec de sonido: Realtek ALC897
 
@@ -210,7 +210,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ## Memoria
 
-64 GiB instalados · 62.2 GiB utilizables
+64 GiB instalados (62.2 GiB utilizables)
 2 módulos leídos de su chip SPD, catalogados a 4800 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.

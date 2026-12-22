@@ -40,7 +40,7 @@ class TestTheHelp(Case):
         # Every length the list offers is explained.
         for key in ("cputest.length.quick", "cputest.length.standard",
                     "cputest.length.stability"):
-            self.assertIn(_(key).split(" ·")[0], _("cputest.help.length"))
+            self.assertIn(_(key).split(" (")[0], _("cputest.help.length"))
 
 
 class TestTheShareOfTheReference(Case):

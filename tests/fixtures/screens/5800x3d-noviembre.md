@@ -177,9 +177,9 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 34 grupos
+- IOMMU: activa (34 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 4 dispositivos lo usan
+- Above 4G Decoding: activo (4 dispositivos lo usan)
 - Chip de sensores: IT8688
 - Códec de sonido: Realtek ALCS1200A
 
@@ -299,8 +299,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 - Núcleo: 1.61 GHz
 - Núcleo (reloj de juego): 2.52 GHz
-- Memoria: 2516 MHz · 20.1 Gb/s efectivos
-- Memoria (máximo): 2516 MHz · 20.1 Gb/s efectivos
+- Memoria: 2516 MHz (20.1 Gb/s efectivos)
+- Memoria (máximo): 2516 MHz (20.1 Gb/s efectivos)
 - SoC: 1.28 GHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -325,7 +325,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 - Temperatura (borde): 51.0 °C
 - Estado: no está limitada
-- Límite de potencia: 340 W · de fábrica 330 W
+- Límite de potencia: 340 W (330 W de fábrica)
 - Punto caliente: 53.0 °C
 - Chips de memoria: 70.0 °C
 - Regulador gráfico: 54.0 °C

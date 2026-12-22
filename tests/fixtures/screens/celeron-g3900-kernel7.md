@@ -62,8 +62,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### Potencia y reposo
 
-- Límite sostenido (PL1): 54 W · ventana de 8.0 s
-- Límite de pico (PL2): 67.5 W · ventana de 2.4 ms
+- Límite sostenido (PL1): 54 W (ventana de 8.0 s)
+- Límite de pico (PL2): 67.5 W (ventana de 2.4 ms)
 - Frenos por temperatura: ninguno desde el arranque
 
 ### Procesador
@@ -187,7 +187,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ## Memoria
 
-4 GiB instalados · 3.7 GiB utilizables
+4 GiB instalados (3.7 GiB utilizables)
 1 módulo leído de su chip SPD, catalogado a 2133 MT/s · el zócalo y a cuánto va, con permisos
 El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.

@@ -88,11 +88,11 @@ class TestLasRanurasDelFirmware(unittest.TestCase):
 class TestLoQueDiceLaPlataforma(unittest.TestCase):
 
     def test_las_frases(self):
-        self.assertEqual(render.iommu(PLATAFORMA), "activa · 34 grupos")
+        self.assertEqual(render.iommu(PLATAFORMA), "activa (34 grupos)")
         # The module is loaded: no virtual machine need be running.
         self.assertEqual(render.virtualization(PLATAFORMA),
                          "activa (AMD-V), con el módulo KVM cargado")
-        self.assertEqual(render.above_4g(PLATAFORMA), "activo · 4 dispositivos lo usan")
+        self.assertEqual(render.above_4g(PLATAFORMA), "activo (4 dispositivos lo usan)")
 
     def test_lo_que_no_se_puede_afirmar_no_se_afirma(self):
         nada = Platform()
@@ -237,9 +237,9 @@ class TestEnLaPagina(unittest.TestCase):
             valores = {n: e.full_text() for n, e in pagina.platform._values.items()
                        if e.isVisible()}
             self.assertEqual(valores, {
-                _("board.plat.iommu"): "activa · 34 grupos",
+                _("board.plat.iommu"): "activa (34 grupos)",
                 _("board.plat.virt"): "activa (AMD-V), con el módulo KVM cargado",
-                _("board.plat.above4g"): "activo · 4 dispositivos lo usan",
+                _("board.plat.above4g"): "activo (4 dispositivos lo usan)",
                 _("board.plat.sensors"): "IT8688",
                 _("board.plat.codec"): "Realtek ALCS1200A"})
             self.assertIn("Above 4G Decoding", _("board.plat.above4g"))

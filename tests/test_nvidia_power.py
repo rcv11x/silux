@@ -275,8 +275,8 @@ class TestOnScreen(unittest.TestCase):
     def test_the_estimate_only_in_the_graphics_page(self):
         snapshot, texts = self._window_texts(fake_nvml.rtx_4060_desktop())
         estimate = render.gpu_power_estimate(snapshot.gpus[0])
-        self.assertEqual(estimate, "53 W · " + _("gpu.power.estimate.detail").format(
-            window="2.4 s"))
+        self.assertEqual(estimate, "53 W (" + _("gpu.power.estimate.detail").format(
+            window="2.4 s") + ")")
         self.assertIn(estimate, texts["nav.graphics"])
         self.assertIn(_("gpu.sensor.powerestimate"), texts["nav.graphics"])
         self.assertIn(_("prov.nvml.estimate"), " ".join(texts["nav.graphics"]))

@@ -232,9 +232,9 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Plataforma
 
-- IOMMU: activa · 28 grupos
+- IOMMU: activa (28 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 6 dispositivos lo usan
+- Above 4G Decoding: activo (6 dispositivos lo usan)
 - Códec de sonido: Realtek ALC294
 
 ### Dispositivos PCIe

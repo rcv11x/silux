@@ -75,8 +75,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### Potencia y reposo
 
-- Límite sostenido (PL1): 159 W · ventana de 56.0 s
-- Límite de pico (PL2): 159 W · ventana de 2.4 ms
+- Límite sostenido (PL1): 159 W (ventana de 56.0 s)
+- Límite de pico (PL2): 159 W (ventana de 2.4 ms)
 - Frenos por temperatura: ninguno desde el arranque
 
 ### Núcleos P (rendimiento)
@@ -243,7 +243,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 - IOMMU: sin activar
 - Virtualización: activa (VT-x), con el módulo KVM cargado
-- Above 4G Decoding: activo · 26 dispositivos lo usan
+- Above 4G Decoding: activo (26 dispositivos lo usan)
 - Códec de sonido: Realtek ALC897
 
 ### Dispositivos PCIe
@@ -391,8 +391,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 - Núcleo: 48 MHz
 - Núcleo (reloj de juego): 2.01 GHz
-- Memoria: 912 MHz · 7.3 Gb/s efectivos
-- Memoria (máximo): 2248 MHz · 18.0 Gb/s efectivos
+- Memoria: 912 MHz (7.3 Gb/s efectivos)
+- Memoria (máximo): 2248 MHz (18.0 Gb/s efectivos)
 - SoC: 600 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -503,7 +503,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: 0 MHz · en reposo
+- Núcleo: 0 MHz (en reposo)
 - Máxima (silicio): 1.90 GHz
 - Mínima (silicio): 550 MHz
 

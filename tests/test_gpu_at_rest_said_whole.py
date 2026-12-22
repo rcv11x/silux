@@ -2,7 +2,7 @@
 
 What the evening's review found after point a):
 - the terminal read «0 MHz · en reposo  de 2.52 GHz»: «en reposo de 2.52
-  GHz» isn't said; now «0 MHz  de 2.52 GHz · en reposo»;
+  GHz» isn't said; now «0 MHz (en reposo)  de 2.52 GHz»;
 - the English figures' line wrote «fP32 compute»: a row's name opening with
   an acronym keeps it inside a sentence.
 
@@ -19,7 +19,7 @@ from tests.test_equipos import EQUIPOS, shared_snapshot
 
 class TestTheTerminal(unittest.TestCase):
 
-    def test_at_rest_after_the_figures(self):
+    def test_at_rest_beside_the_zero(self):
         # An RX 5500 XT: a card whose last step is its maximum.
         snapshot = shared_snapshot(EQUIPOS / "ryzen5-5600g-rx5500xt")
         gpu = next(g for g in snapshot.gpus if not g.integrated)
@@ -27,9 +27,8 @@ class TestTheTerminal(unittest.TestCase):
         snapshot = dataclasses.replace(snapshot, gpus=(gpu,))
         text = cli.dump(snapshot, cli.Style(enabled=False), only=["graphics"])
         line = next(l for l in text.splitlines() if l.strip().startswith(_("gpu.clock.core")))
-        self.assertTrue(line.rstrip().endswith(f"{render.hz(gpu.clocks.core_max_hz)} · "
-                                               f"{_('gpu.clock.idle')}"), line)
-        self.assertNotIn(f"{_('gpu.clock.idle')} ", line.split(" · ")[0])
+        self.assertIn(f"0 MHz ({_('gpu.clock.idle')})", line)
+        self.assertTrue(line.rstrip().endswith(render.hz(gpu.clocks.core_max_hz)), line)
 
 
 class TestTheFiguresInEnglish(unittest.TestCase):

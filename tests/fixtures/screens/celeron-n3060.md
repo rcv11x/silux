@@ -67,7 +67,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### Potencia y reposo
 
-- Límite sostenido (PL1): 8.0 W · ventana de 28.0 s
+- Límite sostenido (PL1): 8.0 W (ventana de 28.0 s)
 - Frenos por temperatura: ninguno desde el arranque
 
 ### Procesador

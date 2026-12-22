@@ -82,8 +82,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### Potencia y reposo
 
-- Límite sostenido (PL1): 28 W · ventana de 28.0 s · el más bajo de los dos que declara (el otro: 57 W)
-- Límite de pico (PL2): 57 W · ventana de 2.4 ms
+- Límite sostenido (PL1): 28 W (ventana de 28.0 s) · el más bajo de los dos que declara (el otro: 57 W)
+- Límite de pico (PL2): 57 W (ventana de 2.4 ms)
 - Frenos por temperatura: 562 en los núcleos · 624 del procesador entero
 
 ### Núcleos P (rendimiento)
@@ -313,7 +313,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 - IOMMU: sin activar
 - Virtualización: activa (VT-x), con el módulo KVM cargado
-- Above 4G Decoding: activo · 16 dispositivos lo usan
+- Above 4G Decoding: activo (16 dispositivos lo usan)
 - Códec de sonido: Conexant SN6140
 
 ### Dispositivos PCIe
@@ -427,7 +427,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: 0 MHz · en reposo
+- Núcleo: 0 MHz (en reposo)
 - Máxima (silicio): 2.00 GHz
 - Mínima (silicio): 800 MHz
 

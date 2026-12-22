@@ -177,7 +177,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 12 grupos
+- IOMMU: activa (12 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Códec de sonido: Realtek ALC897
 
@@ -296,10 +296,10 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 #### Relojes y enlace
 
-- Núcleo: 0 MHz · en reposo
+- Núcleo: 0 MHz (en reposo)
 - Núcleo (máximo): 1.90 GHz
-- Memoria: 200 MHz · 1.6 Gb/s efectivos
-- Memoria (máximo): 1750 MHz · 14.0 Gb/s efectivos
+- Memoria: 200 MHz (1.6 Gb/s efectivos)
+- Memoria (máximo): 1750 MHz (14.0 Gb/s efectivos)
 - SoC: 506 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 8
@@ -422,8 +422,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.90 GHz
-- Memoria: 1600 MHz · 3.2 Gb/s efectivos
-- Memoria (máximo): 1600 MHz · 3.2 Gb/s efectivos
+- Memoria: 1600 MHz (3.2 Gb/s efectivos)
+- Memoria (máximo): 1600 MHz (3.2 Gb/s efectivos)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
@@ -838,7 +838,7 @@ Sensores: 66 en 6 dispositivos
   - Voltajes
     - Núcleo · 0.006 V
   - Relojes
-    - Núcleo · 0 MHz · en reposo
+    - Núcleo · 0 MHz (en reposo)
     - Memoria · 200 MHz
     - Memoria (media) · 198 MHz
     - SoC · 506 MHz

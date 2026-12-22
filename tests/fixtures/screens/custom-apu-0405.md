@@ -176,7 +176,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 - IOMMU: sin activar
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 2 dispositivos lo usan
+- Above 4G Decoding: activo (2 dispositivos lo usan)
 
 ### Dispositivos PCIe
 
@@ -307,7 +307,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 - Temperatura (borde): 45.0 °C
-- Límite de potencia: de fábrica 15 W
+- Límite de potencia: 15 W de fábrica
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
 - Voltaje: 0.015 V
 

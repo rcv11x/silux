@@ -175,9 +175,9 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 18 grupos
+- IOMMU: activa (18 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 2 dispositivos lo usan
+- Above 4G Decoding: activo (2 dispositivos lo usan)
 - Códec de sonido: Realtek ALC897
 
 ### Dispositivos PCIe

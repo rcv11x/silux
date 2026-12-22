@@ -184,9 +184,9 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Plataforma
 
-- IOMMU: activa · 29 grupos
+- IOMMU: activa (29 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
-- Above 4G Decoding: activo · 5 dispositivos lo usan
+- Above 4G Decoding: activo (5 dispositivos lo usan)
 - Códec de sonido: Realtek ALC897
 
 ### Dispositivos PCIe
@@ -207,7 +207,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ## Memoria
 
-32 GiB instalados · 28.1 GiB utilizables · 3 GiB para la gráfica integrada
+32 GiB instalados (28.1 GiB utilizables) · 3 GiB para la gráfica integrada
 2 módulos leídos de su chip SPD, catalogados a 5600 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
@@ -344,8 +344,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 800 MHz
 - Núcleo (máximo): 2.60 GHz
-- Memoria: 2800 MHz · 5.6 Gb/s efectivos
-- Memoria (máximo): 2800 MHz · 5.6 Gb/s efectivos
+- Memoria: 2800 MHz (5.6 Gb/s efectivos)
+- Memoria (máximo): 2800 MHz (5.6 Gb/s efectivos)
 - Perfil de rendimiento: auto
 
 ##### Para expertos

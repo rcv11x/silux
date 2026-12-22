@@ -527,7 +527,7 @@ class TestTheViewSlides(ViewTest):
         self.assertLessEqual(view.plot._range()[1], 27.5e6)
 
     def test_a_clock_s_scale_starts_at_a_plain_zero(self):
-        """A card at rest reads «0 MHz · en reposo»: said of a reading, not
+        """A card at rest reads «0 MHz (en reposo)»: said of a reading, not
         of the foot of the scale."""
         clock = Series("gpu/clock", "Hz")
         store = self.store()

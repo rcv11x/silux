@@ -87,8 +87,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### Potencia y reposo
 
-- Límite sostenido (PL1): 216 W · ventana de 56.0 s · el más bajo de los dos que declara (el otro: 250 W)
-- Límite de pico (PL2): 250 W · ventana de 2.4 ms
+- Límite sostenido (PL1): 216 W (ventana de 56.0 s) · el más bajo de los dos que declara (el otro: 250 W)
+- Límite de pico (PL2): 250 W (ventana de 2.4 ms)
 - Frenos por temperatura: ninguno desde el arranque
 
 ### Núcleos P (rendimiento)
@@ -260,9 +260,9 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 ### Plataforma
 
-- IOMMU: activa · 22 grupos
+- IOMMU: activa (22 grupos)
 - Virtualización: activa (VT-x), con el módulo KVM cargado
-- Above 4G Decoding: activo · 18 dispositivos lo usan
+- Above 4G Decoding: activo (18 dispositivos lo usan)
 - Códec de sonido: Realtek ALC3204
 
 ### Dispositivos PCIe
@@ -447,7 +447,7 @@ Calculado con el reloj máximo, no leído: rendimiento FP32. Ese reloj es de 2.0
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: 0 MHz · en reposo
+- Núcleo: 0 MHz (en reposo)
 - Máxima (silicio): 2.00 GHz
 - Mínima (silicio): 550 MHz
 

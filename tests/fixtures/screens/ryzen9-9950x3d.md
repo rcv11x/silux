@@ -201,7 +201,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Plataforma
 
-- IOMMU: activa · 39 grupos
+- IOMMU: activa (39 grupos)
 - Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Chip de sensores: NCT6687
 - Códec de sonido: Realtek ALC897
@@ -230,7 +230,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ## Memoria
 
-32 GiB instalados · 30.4 GiB utilizables · 512 MiB para la gráfica integrada
+32 GiB instalados (30.4 GiB utilizables) · 512 MiB para la gráfica integrada
 2 módulos leídos de su chip SPD, catalogados a 4800 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
@@ -368,8 +368,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 - Núcleo: 1.58 GHz
 - Núcleo (reloj de juego): 2.40 GHz
-- Memoria: 2516 MHz · 20.1 Gb/s efectivos
-- Memoria (máximo): 2516 MHz · 20.1 Gb/s efectivos
+- Memoria: 2516 MHz (20.1 Gb/s efectivos)
+- Memoria (máximo): 2516 MHz (20.1 Gb/s efectivos)
 - SoC: 1.28 GHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 5.0 × 16
@@ -492,8 +492,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 600 MHz
 - Núcleo (máximo): 2.20 GHz
-- Memoria: 3000 MHz · 6.0 Gb/s efectivos
-- Memoria (máximo): 3000 MHz · 6.0 Gb/s efectivos
+- Memoria: 3000 MHz (6.0 Gb/s efectivos)
+- Memoria (máximo): 3000 MHz (6.0 Gb/s efectivos)
 - Perfil de rendimiento: auto
 
 ##### Para expertos

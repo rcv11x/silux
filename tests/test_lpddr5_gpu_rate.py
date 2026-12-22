@@ -27,7 +27,7 @@ class TestLpddr5Rate(unittest.TestCase):
         # DDR5-5600 at 2800 MHz: 5.6 Gb/s, as SMBIOS says in the same dump.
         self.assertEqual(amdgpu.TRANSFERS["DDR5"], 2)
         graphics = screens.section(EQUIPOS / "ryzen7-8745hs", "Gráficos")
-        self.assertIn("2800 MHz · 5.6 Gb/s efectivos", graphics)
+        self.assertIn("2800 MHz (5.6 Gb/s efectivos)", graphics)
 
 
 if __name__ == "__main__":

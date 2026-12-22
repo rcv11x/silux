@@ -51,7 +51,7 @@ class TestTheBoard(unittest.TestCase):
         self.assertEqual(chipset(("Intel Corporation", nombre), None), "Intel 500 Series")
         board = Board(chipset="Intel 500 Series", chipset_full=nombre, chipset_on_package=True)
         self.assertEqual(render.board_chipset(board),
-                         "Intel 500 Series · " + _("board.chipset.onpackage"))
+                         f"Intel 500 Series ({_('board.chipset.onpackage')})")
         self.assertEqual(chipset(("Intel Corporation", "H510 Chipset eSPI Controller"), None),
                          "Intel H510")
 

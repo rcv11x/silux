@@ -120,7 +120,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
     def test_a_stopped_engine_reads_zero_megahertz_and_at_rest(self):
         """An integrated Intel in deep idle reads 0 MHz, and «Núcleo 0 MHz»
         alone looked like a broken reading. The driver gives a 0, which is a
-        datum: «0 MHz · en reposo» (the author's review)."""
+        datum: «0 MHz (en reposo)» (the author's review)."""
         import dataclasses
 
         section = self._ficha("i5-10400")
@@ -132,7 +132,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         section.apply(stopped)
         self.app.processEvents()
         self.assertEqual(section.clocks._values[_("gpu.clock.core")].full_text(),
-                         f"0 MHz · {_('gpu.clock.idle')}")
+                         f"0 MHz ({_('gpu.clock.idle')})")
         on_the_tile = [label.text() for label in section.tile_clock.findChildren(QLabel)]
         self.assertIn("0", on_the_tile)
         self.assertIn(_("gpu.clock.idle"), on_the_tile)

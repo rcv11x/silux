@@ -104,7 +104,7 @@ class TestTheClockOverTheInterval(unittest.TestCase):
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Gráficos")
             texts = pantalla.textos_de(window.graphics_page)
-        # The driver read 0, a figure: «0 MHz · en reposo» in Clocks, and «0»
+        # The driver read 0, a figure: «0 MHz (en reposo)» in Clocks, and «0»
         # with «en reposo» under it in the tile (the author's point a).
         self.assertIn(render.gpu_clock(0), texts)
         self.assertIn("0", texts)

@@ -89,7 +89,7 @@ class TestOnThePage(unittest.TestCase):
         textos = self._texts(photo([0, 0, 0, 0, 0], asleep_ms=1000))
         self.assertIn("0", textos)
         self.assertIn(_("gpu.clock.idle"), textos)
-        self.assertIn(f"0 MHz · {_('gpu.clock.idle')}", textos)
+        self.assertIn(f"0 MHz ({_('gpu.clock.idle')})", textos)
 
     def test_awake_it_says_how_long_it_slept(self):
         textos = self._texts(photo([0, 1050, 0, 1100, 0], asleep_ms=820))

@@ -5,9 +5,10 @@ the current cap was read. A cap above the factory one means someone raised
 it, which is worth seeing next to the power draw.
 """
 
+import dataclasses
 import unittest
 
-from silux import render
+from silux import i18n, render
 from silux.i18n import _
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot
@@ -27,8 +28,14 @@ class TestTheReading(unittest.TestCase):
                          (340.0, 330.0, 231.0, 340.0))
         # In force and factory in the row, in whole watts as the maker writes
         # them; the range, which didn't fit, in its tooltip.
-        self.assertEqual(render.gpu_factory_power_limit(gpu), " · ".join((
-            "340 W", _("gpu.power.factory").format(w="330 W"))))
+        self.assertEqual(render.gpu_factory_power_limit(gpu), "340 W (330 W de fábrica)")
+        with i18n.speaking("en"):
+            self.assertEqual(render.gpu_factory_power_limit(gpu), "340 W (factory: 330 W)")
+        # The factory one alone, and neither.
+        self.assertEqual(render.gpu_factory_power_limit(
+            dataclasses.replace(gpu, power_cap_w=None)), "330 W de fábrica")
+        self.assertEqual(render.gpu_factory_power_limit(
+            dataclasses.replace(gpu, power_cap_default_w=None)), "340 W")
         self.assertIn(_("gpu.power.range").format(desde="231", hasta="340 W")[1:],
                       render.gpu_power_limit_tip(gpu))
         # 340 over a factory 330: the tooltip says it was raised.

@@ -192,10 +192,10 @@ class TestCadaMuestreoSoloMiraLoQueCambia(unittest.TestCase):
 class TestLosNombres(unittest.TestCase):
 
     def test_la_velocidad_es_la_negociada_y_no_una_version(self):
-        self.assertEqual(render.usb_speed(12.0), "Velocidad completa · 12 Mb/s")
-        self.assertEqual(render.usb_speed(480.0), "Alta velocidad · 480 Mb/s")
-        self.assertEqual(render.usb_speed(5000.0), "SuperSpeed · 5 Gb/s")
-        self.assertEqual(render.usb_speed(1.5), "Baja velocidad · 1.5 Mb/s")
+        self.assertEqual(render.usb_speed(12.0), "Velocidad completa (12 Mb/s)")
+        self.assertEqual(render.usb_speed(480.0), "Alta velocidad (480 Mb/s)")
+        self.assertEqual(render.usb_speed(5000.0), "SuperSpeed (5 Gb/s)")
+        self.assertEqual(render.usb_speed(1.5), "Baja velocidad (1.5 Mb/s)")
         self.assertNotIn("USB 1.1", render.usb_speed(12.0))
         self.assertEqual(render.usb_speed(None), render.DASH)
 
@@ -269,7 +269,7 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertIsNone(filas["Microfono"][0])
             # The speed's figure in the cell; USB-IF's name, in the tooltip.
             self.assertEqual(filas["Camara"][1], ["Camara", "Acme", "vídeo", "480 Mb/s"])
-            self.assertIn("Alta velocidad · 480 Mb/s", filas["Camara"][2])
+            self.assertIn("Alta velocidad (480 Mb/s)", filas["Camara"][2])
             self.assertEqual(filas["Receptor"][1][2], "teclado y ratón")
             # El puerto y el identificador, al pasar el ratón.
             self.assertIn("5-4.1.4", filas["Camara"][2])

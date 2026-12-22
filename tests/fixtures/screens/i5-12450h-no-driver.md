@@ -74,8 +74,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### Potencia y reposo
 
-- Límite sostenido (PL1): 100 W · ventana de 56.0 s
-- Límite de pico (PL2): 135 W · ventana de 2.4 ms
+- Límite sostenido (PL1): 100 W (ventana de 56.0 s)
+- Límite de pico (PL2): 135 W (ventana de 2.4 ms)
 - Frenos por temperatura: 2456 en los núcleos (12.2 s) · 2436 del procesador entero (10.8 s)
 
 ### Núcleos P (rendimiento)
@@ -247,9 +247,9 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Plataforma
 
-- IOMMU: activa · 16 grupos
+- IOMMU: activa (16 grupos)
 - Virtualización: activa (VT-x), con el módulo KVM cargado
-- Above 4G Decoding: activo · 12 dispositivos lo usan
+- Above 4G Decoding: activo (12 dispositivos lo usan)
 - Códec de sonido: Realtek ALC257
 
 ### Dispositivos PCIe
@@ -371,7 +371,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: 0 MHz · en reposo
+- Núcleo: 0 MHz (en reposo)
 - Máxima (silicio): 1.20 GHz
 - Eficiente: 300 MHz
 - Mínima (silicio): 100 MHz

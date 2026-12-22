@@ -315,9 +315,9 @@ def cpu_clock_why(at_rest: bool) -> str:
 
 def gpu_clock(value: Optional[float]) -> str:
     """A GPU's engine clock. At 0 the driver read 0, a figure, and it is
-    said with what it means: «0 MHz · en reposo»."""
+    said with what it means: «0 MHz (en reposo)»."""
     if value == 0:
-        return f"{hz(0)} · {_('gpu.clock.idle')}"
+        return f"{hz(0)} ({_('gpu.clock.idle')})"
     return hz(value)
 
 
@@ -1997,18 +1997,18 @@ def upload_cause(code: str, reset_at: Optional[float] = None,
 
 
 def cpu_test_length(seconds: float) -> str:
-    """«Estándar · 5 min», as the list offers it."""
+    """«Estándar (5 min)», as the list offers it."""
     return _(CPU_TEST_LENGTHS.get(seconds, "cputest.length.stability")).format(
         length=duration(seconds))
 
 
 def cpu_test_threads(kind: str, count: Optional[int] = None) -> str:
-    """«Todos · 16 hilos», «Uno · 1 hilo», «Todos y uno»: the choice, and
+    """«Todos (16 hilos)», «Uno (1 hilo)», «Todos y uno»: the choice, and
     how many threads it is where that is known."""
     name = _(CPU_TEST_THREADS.get(kind, "cputest.threads.all"))
     if kind == "both" or not count:
         return name
-    return f"{name} · {threads(1 if kind == 'one' else count)}"
+    return f"{name} ({threads(1 if kind == 'one' else count)})"
 
 
 def cpu_test_choices(kind: str, count: Optional[int], seconds: float) -> str:
@@ -2027,8 +2027,8 @@ def cpu_test_choices(kind: str, count: Optional[int], seconds: float) -> str:
 
 
 def cpu_test_focus(cpu, plan) -> str:
-    """The bar of a test under way: «AMD Ryzen 7 5800X3D · Render · Todos ·
-    16 hilos · Estándar · 5 min»."""
+    """The bar of a test under way: «AMD Ryzen 7 5800X3D · Render · Todos
+    (16 hilos) · Estándar (5 min)»."""
     name = cpu_short_name(cpu.types[0].brand) if cpu is not None and cpu.types else ""
     parts = [name, _("cputest.test.render"), cpu_test_threads(plan.threads, len(plan.cpus)),
              cpu_test_length(plan.seconds)]
@@ -2711,12 +2711,12 @@ def usb_figure(mbps: float) -> str:
 
 
 def usb_speed(mbps: Optional[float]) -> str:
-    """«Full speed · 12 Mb/s», «SuperSpeed · 5 Gb/s»."""
+    """«Full speed (12 Mb/s)», «SuperSpeed (5 Gb/s)»."""
     if _none(mbps):
         return DASH
     figure = usb_figure(mbps)
     key = _USB_SPEEDS.get(float(mbps))
-    return f"{_(key)} · {figure}" if key else figure
+    return f"{_(key)} ({figure})" if key else figure
 
 
 def disk_link(disk) -> str:
@@ -3033,7 +3033,7 @@ def smart_rows(health, fahrenheit: bool = False,
 
 
 def iommu(platform) -> str:
-    """«active · 34 groups» or «not enabled»."""
+    """«active (34 groups)» or «not enabled»."""
     if not platform.iommu_groups:
         return _("plat.iommu.off")
     return counted("plat.iommu.on", platform.iommu_groups)
@@ -3082,7 +3082,7 @@ def virtualization_tip(platform) -> str:
 
 
 def above_4g(platform) -> Optional[str]:
-    """«active · 4 devices use it». With none, nothing is claimed."""
+    """«active (4 devices use it)». With none, nothing is claimed."""
     if not platform.above_4g_devices:
         return None
     return _("plat.above4g.one" if platform.above_4g_devices == 1
@@ -3169,7 +3169,7 @@ def thermal_throttle(throttles) -> str:
 
 def power_limit(limit_w: Optional[float], window_s: Optional[float],
                 unlimited: bool = False) -> str:
-    """«65.0 W · ventana de 28.0 s», the watts alone without a window, or
+    """«65.0 W (ventana de 28.0 s)», the watts alone without a window, or
     «sin límite» for one the firmware left open."""
     if unlimited:
         return _("cpu.limit.unlimited")
@@ -3242,12 +3242,13 @@ def limit_watts(value: Optional[float]) -> str:
 
 
 def gpu_power_estimate(gpu) -> str:
-    """«53 W · mean of the driver's samples, last 2.4 s»: the figure an
-    NVIDIA's driver calculates where it measures no power, said to be that."""
+    """«53 W (average of the driver's samples over the last 2.4 s)»: the
+    figure an NVIDIA's driver calculates where it measures no power, said to
+    be that."""
     if _none(gpu.power_estimate_w):
         return DASH
-    return " · ".join((watts(gpu.power_estimate_w), _("gpu.power.estimate.detail").format(
-        window=seconds(gpu.power_estimate_window_s))))
+    detail = _("gpu.power.estimate.detail").format(window=seconds(gpu.power_estimate_window_s))
+    return f"{watts(gpu.power_estimate_w)} ({detail})"
 
 
 def gpu_power_origin(gpu) -> Optional[str]:
@@ -3273,16 +3274,13 @@ def gpu_energy_counter(gpu) -> Optional[str]:
 
 
 def gpu_factory_power_limit(gpu) -> str:
-    """«340 W · de fábrica 330 W»: the cap in force and the factory one.
+    """«340 W (330 W de fábrica)»: the cap in force and the factory one.
     The range the driver accepts goes in the tooltip: in the row it was cut."""
-    parts = []
-    if gpu.power_cap_w is not None:
-        parts.append(limit_watts(gpu.power_cap_w))
+    now = limit_watts(gpu.power_cap_w) if gpu.power_cap_w is not None else ""
     if gpu.power_cap_default_w is not None and gpu.power_cap_default_w != gpu.power_cap_w:
-        parts.append(_("gpu.power.factory").format(w=limit_watts(gpu.power_cap_default_w)))
-    if not parts:
-        parts.append(gpu_power_range(gpu) or DASH)
-    return " · ".join(parts)
+        factory = _("gpu.power.factory").format(w=limit_watts(gpu.power_cap_default_w))
+        return f"{now} ({factory})" if now else factory
+    return now or gpu_power_range(gpu) or DASH
 
 
 def gpu_power_range(gpu) -> str:
@@ -4210,8 +4208,8 @@ def data_rate(per_second: Optional[float]) -> str:
 
 def gpu_memory_clock(gpu, driver_hz: Optional[int], rate: bool = False) -> str:
     """A memory clock the driver gives, as GPU-Z writes it: «2516 MHz»; with
-    `rate`, the rate data moves at beside it, «2516 MHz · 20.1 Gb/s
-    efectivos». Only where the memory type is known: NVML says none, and an
+    `rate`, the rate data moves at beside it, «2516 MHz (20.1 Gb/s
+    efectivos)». Only where the memory type is known: NVML says none, and an
     NVIDIA's stays as nvidia-smi gives it."""
     from .amdgpu import TRANSFERS
 
@@ -4925,11 +4923,11 @@ def firmware_type(board, translate=_) -> Optional[str]:
 
 
 def board_chipset(board) -> str:
-    """«Intel 500 Series · in the processor's package» when it is there."""
+    """«Intel 500 Series (in the processor's package)» when it is there."""
     if not board.chipset:
         return DASH
     if board.chipset_on_package:
-        return f"{board.chipset} · {_('board.chipset.onpackage')}"
+        return f"{board.chipset} ({_('board.chipset.onpackage')})"
     return board.chipset
 
 

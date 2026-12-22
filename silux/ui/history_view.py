@@ -478,7 +478,7 @@ class HistoryPlot(QWidget):
     SHADE = 0.10
 
     def _figure_on_scale(self, value: float) -> str:
-        # A clock's own formatter says «0 MHz · en reposo»: true of a
+        # A clock's own formatter says «0 MHz (en reposo)»: true of a
         # reading, not of the scale.
         return render.hz(value) if self._unit == "Hz" else self._formatter(value)
 

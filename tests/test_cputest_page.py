@@ -461,7 +461,7 @@ class TestTheLines(unittest.TestCase):
         cpu = shared_snapshot(EQUIPOS / "5800x3d").cpu
         self.assertEqual(render.cpu_test_machine(cpu), "AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos")
         self.assertEqual([render.cpu_test_threads(kind, 16) for kind in ("all", "one", "both")],
-                         ["Todos · 16 hilos", "Uno · 1 hilo", "Todos y uno"])
+                         ["Todos (16 hilos)", "Uno (1 hilo)", "Todos y uno"])
         clocks = [4_380_000_000, 4_450_000_000] + [4_400_000_000] * 14
         logical = tuple(dataclasses.replace(cell, freq_hz=hz)
                         for cell, hz in zip(cpu.logical, clocks))
@@ -472,7 +472,7 @@ class TestTheLines(unittest.TestCase):
         cpu = shared_snapshot(EQUIPOS / "5800x3d").cpu
         plan = cputest.make_plan(range(16), seconds=300.0)
         self.assertEqual(render.cpu_test_focus(cpu, plan),
-                         "AMD Ryzen 7 5800X3D · Render · Todos · 16 hilos · Estándar · 5 min")
+                         "AMD Ryzen 7 5800X3D · Render · Todos (16 hilos) · Estándar (5 min)")
 
     def test_the_package_says_a_dash_for_what_it_doesnt_know(self):
         cpu = shared_snapshot(EQUIPOS / "5800x3d").cpu
@@ -558,8 +558,8 @@ class TestTheLines(unittest.TestCase):
 
     def test_the_choices_and_what_they_do(self):
         self.assertEqual([render.cpu_test_length(s) for s in cputest.DURATIONS],
-                         ["Rápida · 1 min", "Estándar · 5 min", "Estabilidad · 10 min",
-                          "Estabilidad · 20 min", "Estabilidad · 30 min"])
+                         ["Rápida (1 min)", "Estándar (5 min)", "Estabilidad (10 min)",
+                          "Estabilidad (20 min)", "Estabilidad (30 min)"])
         # As the author worded them: what it does, and what it is for.
         self.assertEqual(render.cpu_test_about("all", 300.0, 16, None),
                          "5 minutos con los 16 hilos al 100 %. "

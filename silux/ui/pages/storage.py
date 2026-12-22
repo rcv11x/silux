@@ -854,7 +854,8 @@ class StoragePage(ScrollPage):
         link = render.disk_link(disco)
         note = render.disk_link_note(disco)
         if note and disco.sata_max_gbps:
-            link += " · " + _("storage.sata.supports").format(max=f"{disco.sata_max_gbps:g} Gb/s")
+            supported = _("storage.sata.supports").format(max=f"{disco.sata_max_gbps:g} Gb/s")
+            link += f" ({supported})"
         f(_("gpu.clock.link"), link, tooltip=note)
         grid.set_visible(_("gpu.clock.link"), link != d)
         t = card.detail.set
