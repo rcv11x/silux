@@ -40,6 +40,8 @@ LOGOS = {
     "acer": ("logo-acer.svg", None),
     "asrock": ("logo-asrock.svg", None),
     "asus": ("logo-asus.svg", WHITE),
+    # Commons has it as a picture alone, 1262 pixels wide.
+    "chuwi": ("logo-chuwi.png", None),
     "compaq": ("logo-compaq.svg", None),
     "dell": ("logo-dell.svg", None),
     "dynabook": ("logo-dynabook.svg", WHITE),
@@ -121,6 +123,9 @@ BOARD_MAKERS = {
     "acer": "acer",
     "apple": "apple", "apple computer": "apple",
     "framework": "framework",
+    # touchscreen_dmi.c, and systemd 258's hwdb.d/60-sensor.hwdb.
+    "chuwi innovation and technology shenzhen": "chuwi", "chuwi innovation": "chuwi",
+    "chuwi": "chuwi",
     "valve": "valve",
     "microsoft": "microsoft",
     "samsung electronics": "samsung",

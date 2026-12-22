@@ -77,7 +77,10 @@ class TestTheTable(unittest.TestCase):
                 ("LG Electronics Inc.", "lg"),
                 ("Supermicro", "supermicro"), ("Valve", "valve"),
                 ("Framework", "framework"), ("HUAWEI", "huawei"),
-                ("FUJITSU CLIENT COMPUTING LIMITED", "fujitsu")):
+                ("FUJITSU CLIENT COMPUTING LIMITED", "fujitsu"),
+                # touchscreen_dmi.c and systemd's 60-sensor.hwdb.
+                ("CHUWI INNOVATION AND TECHNOLOGY(SHENZHEN)CO.LTD", "chuwi"),
+                ("CHUWI INNOVATION LIMITED", "chuwi"), ("Chuwi", "chuwi")):
             with self.subTest(vendor):
                 self.assertEqual(_by(vendor), logo)
 
@@ -324,9 +327,9 @@ class TestEachFile(unittest.TestCase):
     def test_only_a_drawing(self):
         """From outside: no script, link, picture inside nor anything that
         loads another file."""
-        files = {f for pair in brand.LOGOS.values() for f in pair if f and f.endswith(".svg")}
-        self.assertEqual(files, {p.name for p in icons.ASSETS.glob("logo-*.svg")})
-        for name in sorted(files):
+        files = {f for pair in brand.LOGOS.values() for f in pair if f and "." in f}
+        self.assertEqual(files, {p.name for p in icons.ASSETS.glob("logo-*")})
+        for name in sorted(f for f in files if f.endswith(".svg")):
             text = (icons.ASSETS / name).read_text(encoding="utf-8")
             with self.subTest(name):
                 self.assertNotRegex(text, re.compile(
@@ -339,7 +342,7 @@ class TestEachFile(unittest.TestCase):
     def test_each_one_s_origin_is_written_down(self):
         notices = (icons.ASSETS.parents[1] / "db" / "THIRD_PARTY_NOTICES.md").read_text(
             encoding="utf-8")
-        for path in icons.ASSETS.glob("logo-*.svg"):
+        for path in icons.ASSETS.glob("logo-*"):
             with self.subTest(path.name):
                 self.assertTrue(f"`{path.name}`" in notices, "not in the notices")
 

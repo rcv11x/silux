@@ -300,7 +300,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Logos de los fabricantes
 
-En `silux/ui/assets/logo-*.svg`, los logos de los fabricantes de
+En `silux/ui/assets/logo-*`, los logos de los fabricantes de
 procesadores, gráficas, placas y equipos, para nombrar a cada uno junto al
 nombre de lo que hace, como hacen CPU-Z y CPU-X. Son marcas registradas de sus
 dueños; Silux no está asociado con ninguno de ellos. Los archivos salen de
@@ -323,6 +323,7 @@ de negro en el claro, el de Razer) donde el suyo no se vería:
 | `logo-acer.svg` | File:Acer 2011.svg | Dominio público |
 | `logo-asrock.svg` | File:ASRock logo.svg | Dominio público |
 | `logo-asus.svg` | File:ASUS Logo.svg | Dominio público |
+| `logo-chuwi.png` | File:Chuwi logo 2019.png | Dominio público |
 | `logo-compaq.svg` | File:Compaq logo new.svg | Dominio público |
 | `logo-dell.svg` | File:Dell logo 2016.svg | Dominio público |
 | `logo-dynabook.svg` | File:Dynabook wordmark logo.svg | Dominio público |
