@@ -22,6 +22,15 @@ class TestTheFallbacks(unittest.TestCase):
         self.assertEqual(desktop({"GDMSESSION": "/usr/share/xsessions/plasma"}), "plasma")
         self.assertIsNone(desktop({"XDG_CURRENT_DESKTOP": "", "SHELL": "/bin/bash"}))
 
+    def test_the_default_session_names_no_desktop(self):
+        # antiX on an Atom N470: Home said its desktop was «lightdm-xsession».
+        for name in ("lightdm-xsession", "/usr/share/xsessions/lightdm-xsession",
+                     "Xsession", "default", "custom"):
+            with self.subTest(name=name):
+                self.assertIsNone(desktop({"DESKTOP_SESSION": name, "GDMSESSION": name}))
+        # The next variable may still say it.
+        self.assertEqual(desktop({"DESKTOP_SESSION": "default", "GDMSESSION": "icewm"}), "icewm")
+
     def test_the_desktop_in_xdgs_list(self):
         # From two reports: Debian's Cinnamon and Ubuntu's GNOME, as they set
         # the variable.

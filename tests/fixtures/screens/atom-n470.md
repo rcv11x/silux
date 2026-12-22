@@ -4,7 +4,7 @@ Sony VAIO
 - Procesador: Intel Atom N470 · 1 núcleo · 2 hilos
 - Gráfica: Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics (integrada)
 - Memoria: 1.9 GiB
-- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · lightdm-xsession · encendido 28 min
+- Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · encendido 28 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
@@ -446,7 +446,7 @@ Li-ion · 41.0 Wh
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-Linux 6.12.118 · lightdm-xsession · encendido 28 min
+Linux 6.12.118 · encendido 28 min
 
 ### Sistema operativo
 
@@ -465,7 +465,7 @@ Esta distribución no declara variante.
 - Arquitectura: x86_64
 - Compilación: #1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20) · gcc 14.2.0
 - Init: init
-- Escritorio: lightdm-xsession
+- Escritorio: — (No se sabe el escritorio: el entorno con el que se abrió Silux no lo declara.)
 - Sesión: x11
 - Shell: bash
 - Gráficos: Mesa 25.0.7

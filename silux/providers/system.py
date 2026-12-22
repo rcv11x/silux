@@ -131,6 +131,12 @@ def logo_files(name: Optional[str]) -> tuple[str, ...]:
     return tuple(found)
 
 
+# Sessions that start whatever the system or the user has as default, and name
+# no desktop: Debian's LightDM has one, `lightdm-xsession.desktop`, «Default
+# Xsession», `Exec=default` (lightdm 1.32.0-6).
+_NO_DESKTOP = re.compile(r"(?:.+-)?xsession|default|custom|failsafe", re.IGNORECASE)
+
+
 def desktop(environment: dict) -> Optional[str]:
     """The desktop: XDG's variable, and else what the display manager set.
     Without logind (runit, sysvinit) the first is often missing."""
@@ -139,7 +145,9 @@ def desktop(environment: dict) -> Optional[str]:
             if key == "XDG_CURRENT_DESKTOP":
                 return _xdg_desktop(value)
             # A display manager may give the session file's path.
-            return os.path.basename(value)
+            name = os.path.basename(value)
+            if not _NO_DESKTOP.fullmatch(name):
+                return name
     return None
 
 
