@@ -5226,7 +5226,9 @@ class LevelBar(QWidget):
         self._p = palette
         self._fraccion = Deslizador()
         self.setFixedHeight(self.HEIGHT)
-        self.setMinimumWidth(60)
+        # It takes all the room left; this little only with the largest
+        # letter in the narrowest window, where the figures come first.
+        self.setMinimumWidth(28)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def fraction(self) -> float:
