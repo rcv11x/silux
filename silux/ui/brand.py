@@ -22,6 +22,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QImageReader, QPa
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from .. import sysroot
+from ..model import Board
 from . import icons, theme
 from .theme import Palette
 
@@ -96,11 +97,11 @@ def maker(vendor: Optional[str]) -> Optional[str]:
 
 # A machine's or a board's maker as its firmware writes it in the DMI, by its
 # logo: in lower case, only its words, without the legal form at the end
-# (`_plain`). From the DMI match tables of the kernel's drivers (Linux v7.3,
-# `DMI_SYS_VENDOR` and `DMI_BOARD_VENDOR` in drivers/, sound/ and arch/x86)
-# and, those marked, from a machine Silux has read. Compared whole: a name
-# that only starts like another's is another company («Hewlett Packard
-# Enterprise», «Micro Electronics»).
+# (`_plain`). From what the kernel's drivers compare the DMI's vendors with
+# (Linux v7.3: drivers/, sound/ and arch/x86) and, those marked, from a
+# machine Silux has read. Compared whole: a name that only starts like
+# another's is another company («Hewlett Packard Enterprise», «Micro
+# Electronics»).
 #
 # Left out, as their name doesn't say who made it: «Google», which other
 # makers' Chromebooks declare too, HP's and Samsung's among them (iwlwifi's
@@ -108,8 +109,8 @@ def maker(vendor: Optional[str]) -> Optional[str]:
 BOARD_MAKERS = {
     "gigabyte technology": "gigabyte", "gigabyte": "gigabyte",
     "asustek computer": "asus", "asus": "asus",
-    "asrock": "asrock",                                     # read
-    "micro star international": "msi", "msi": "msi",
+    "asrock": "asrock",
+    "micro star international": "msi", "micro star": "msi", "msi": "msi",
     # Misspelt so on some boards (ahci.c), and shortened, «MICRO-STAR INT'L
     # CO.,LTD.» (msi-laptop.c).
     "micro star interantional": "msi", "micro star int": "msi", "micro star int l": "msi",
@@ -144,16 +145,24 @@ BOARD_MAKERS = {
     "emachines": "emachines",
     "compaq": "compaq",
     "zotac": "zotac",
+    "positivo tecnologia": "positivo",
     "positivo": "positivo", "positivo informatica": "positivo",   # read
 }
-# Makers' names others write too, by what the machine must be called to be
-# theirs. «Intel Corporation» is what a tablet's or a nameless board's
-# firmware is left with («VALLEYVIEW C0 PLATFORM» in hci_bcm.c, a Chinese
-# «INTEL H81»), and «Microsoft Corporation», a Hyper-V machine's.
+# Makers' names others write too, by what the machine or its board must be
+# called to be theirs. «Intel Corporation» is what a tablet's or a nameless
+# board's firmware is left with («VALLEYVIEW C0 PLATFORM» in hci_bcm.c, a
+# Chinese «INTEL H81»), and «Microsoft Corporation», a Hyper-V machine's.
 ONLY_WHEN_NAMED = {
     "intel": re.compile(r"\bNUC", re.IGNORECASE),
     "microsoft": re.compile(r"\bSurface\b", re.IGNORECASE),
 }
+# How a DMI field starts in a virtual machine (`dmi_vendor_table` in systemd
+# 258's src/basic/virt.c). The processor's «hypervisor» bit is x86's alone:
+# an ARM guest has none, and on a Mac its maker says «Apple Inc.».
+HYPERVISORS = ("KVM", "OpenStack", "KubeVirt", "Amazon EC2", "QEMU", "VMware", "VMW",
+               "innotek GmbH", "VirtualBox", "Oracle Corporation", "Xen", "Bochs",
+               "Parallels", "BHYVE", "Hyper-V", "Apple Virtualization",
+               "Google Compute Engine")
 _LEGAL_WORDS = frozenset(("inc", "co", "ltd", "corp", "corporation", "company", "limited",
                           "llc", "gmbh", "ag", "sa"))
 
@@ -166,11 +175,22 @@ def _plain(vendor: str) -> str:
     return " ".join(words)
 
 
-def board_maker(vendor: Optional[str], name: Optional[str]) -> Optional[str]:
-    """The logo of who made a machine or a board, from its DMI vendor and
-    what it is called; None where that isn't sure."""
-    plain = _plain(vendor or "")
-    if plain in ONLY_WHEN_NAMED and not ONLY_WHEN_NAMED[plain].search(name or ""):
+def _is_a_guest(board: Board) -> bool:
+    """Whether the DMI names a hypervisor, in the fields systemd looks at."""
+    return any(value.startswith(HYPERVISORS) for value in (
+        board.system_name, board.system_vendor, board.vendor, board.bios_vendor,
+        board.system_version) if value)
+
+
+def board_maker(board: Board) -> Optional[str]:
+    """The logo of who made the machine or the board that `board` names;
+    None where that isn't sure."""
+    if _is_a_guest(board):
+        return None
+    plain = _plain(board.named_vendor or "")
+    if plain in ONLY_WHEN_NAMED and not any(
+            ONLY_WHEN_NAMED[plain].search(name)
+            for name in (board.system_name, board.system_family, board.name) if name):
         return None
     return BOARD_MAKERS.get(plain)
 
@@ -518,9 +538,13 @@ class BrandLogo(QLabel):
     def set_vendor(self, vendor: Optional[str]) -> None:
         self._show(vendor, maker(vendor))
 
-    def set_board(self, vendor: Optional[str], name: Optional[str]) -> None:
-        """The logo of who made the machine or board called `name`."""
-        self._show(vendor, board_maker(vendor, name))
+    def set_board(self, board: Optional[Board]) -> None:
+        """The logo of who made the machine or board `board` names; None for
+        the section's icon."""
+        if board is None:
+            self._show(None, None)
+        else:
+            self._show(board.named_vendor, board_maker(board))
 
     def _show(self, vendor: Optional[str], key: Optional[str]) -> None:
         if (vendor, key) == self._vendor:

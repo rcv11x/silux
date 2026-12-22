@@ -14,7 +14,11 @@ where that is sure. The cases:
 - «Microsoft Corporation» on a Surface, and on a Hyper-V machine: only the
   Surface is Microsoft's;
 - a virtual machine (QEMU, VMware, VirtualBox, Hyper-V), also one that
-  carries its host's names: the section's icon;
+  carries its host's names, and an ARM one, whose processor doesn't say it
+  is a guest (Apple's on a Mac): the section's icon;
+- a hackintosh, which declares itself a Mac, and a guest that hides its
+  hypervisor and carries its host's DMI: they can't be told, and get the
+  logo of who they say they are;
 - a container sees its host's DMI, and the title names the host: no case of
   its own;
 - a server (Supermicro);
@@ -41,8 +45,9 @@ from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 
-def _logo(board: Board):
-    return brand.board_maker(board.named_vendor, board.display_name)
+def _by(vendor, name="X", **fields):
+    """The logo of a board of `vendor` called `name`."""
+    return brand.board_maker(Board(vendor=vendor, name=name, **fields))
 
 
 class TestTheTable(unittest.TestCase):
@@ -61,7 +66,8 @@ class TestTheTable(unittest.TestCase):
                 ("MICRO-STAR INT'L CO.,LTD.", "msi"),
                 # Misspelt so on MSI's own boards (the kernel's ahci.c).
                 ("MICRO-STAR INTERANTIONAL CO.,LTD", "msi"),
-                ("MSI", "msi"),
+                ("MSI", "msi"), ("Micro-Star", "msi"),
+                ("Positivo Tecnologia SA", "positivo"),
                 ("Dell Inc.", "dell"), ("Dell Computer Corporation", "dell"),
                 ("HP", "hp"), ("Hewlett-Packard", "hp"),
                 ("LENOVO", "lenovo"), ("Acer", "acer"),
@@ -73,7 +79,7 @@ class TestTheTable(unittest.TestCase):
                 ("Framework", "framework"), ("HUAWEI", "huawei"),
                 ("FUJITSU CLIENT COMPUTING LIMITED", "fujitsu")):
             with self.subTest(vendor):
-                self.assertEqual(brand.board_maker(vendor, "X"), logo)
+                self.assertEqual(_by(vendor), logo)
 
     def test_a_filler_or_another_company_is_nobody(self):
         for vendor in (None, "", " ", "To Be Filled By O.E.M.", "System manufacturer",
@@ -89,19 +95,48 @@ class TestTheTable(unittest.TestCase):
                        # Which every maker's Chromebooks declare.
                        "GOOGLE", "Google"):
             with self.subTest(vendor):
-                self.assertIsNone(brand.board_maker(vendor, "X"))
+                self.assertIsNone(_by(vendor))
 
     def test_a_name_others_write_too_needs_the_model_s(self):
         for vendor, name, logo in (
-                ("Microsoft Corporation", "Microsoft Corporation Surface Pro 4", "microsoft"),
-                ("Microsoft Corporation", "Microsoft Corporation Virtual Machine", None),
+                ("Microsoft Corporation", "Surface Pro 4", "microsoft"),
+                ("Microsoft Corporation", "Virtual Machine", None),
                 ("Microsoft Corporation", None, None),
-                ("Intel Corporation", "Intel Corporation NUC8BEB", "intel"),
-                ("Intel(R) Client Systems", "Intel(R) Client Systems LAPBC710", "intel"),
-                ("Intel Corporation", "Intel Corporation VALLEYVIEW C0 PLATFORM", None),
-                ("INTEL", "INTEL H81", None)):
+                ("Intel Corporation", "NUC8BEB", "intel"),
+                ("Intel(R) Client Systems", "LAPBC710", "intel"),
+                ("Intel Corporation", "VALLEYVIEW C0 PLATFORM", None),
+                ("INTEL", "H81", None)):
             with self.subTest(name):
-                self.assertEqual(brand.board_maker(vendor, name), logo)
+                self.assertEqual(_by(vendor, name), logo)
+
+    def test_the_model_wherever_the_firmware_says_it(self):
+        # Their version is a code that takes the title's place: the model is
+        # in the product's name, its family or the board's name.
+        surface = Board(vendor="Microsoft Corporation", name="Surface Pro 4",
+                        system_vendor="Microsoft Corporation", system_name="Surface Pro 4",
+                        system_version="D:0B:08F:1C:03P:38", system_family="Surface")
+        nuc = Board(vendor="Intel Corporation", name="NUC7i5BNB", version="J31144-304",
+                    system_vendor="Intel Corporation", system_name="NUC7i5BNH",
+                    system_version="J31169-311", system_family="Intel NUC")
+        for board, logo in ((surface, "microsoft"), (nuc, "intel")):
+            with self.subTest(logo):
+                self.assertNotRegex(board.display_name, "Surface|NUC")
+                self.assertEqual(brand.board_maker(board), logo)
+
+    def test_a_guest_its_processor_doesn_t_tell(self):
+        # An ARM one: x86's «hypervisor» bit isn't there.
+        apple = "Apple Virtualization Generic Platform"
+        self.assertIsNone(brand.board_maker(Board(
+            vendor="Apple Inc.", name=apple, system_vendor="Apple Inc.", system_name=apple,
+            system_version="1", bios_vendor="Apple Inc.")))
+        self.assertEqual(_by("Apple Inc.", "Mac-F2268DAE"), "apple")
+        # Another maker's names, and the hypervisor in one field or another.
+        for fields in ({"system_name": "KVM Virtual Machine"}, {"system_vendor": "QEMU"},
+                       {"system_name": "VMware20,1"}, {"bios_vendor": "innotek GmbH"},
+                       {"system_name": "Parallels ARM Virtual Machine"},
+                       {"system_version": "Hyper-V UEFI Release v4.1"}):
+            with self.subTest(**fields):
+                self.assertIsNone(_by("Dell Inc.", **fields))
 
     def test_every_entry_has_its_logo(self):
         self.assertLessEqual(set(brand.BOARD_MAKERS.values()), set(brand.LOGOS))
@@ -130,7 +165,7 @@ class TestOnTheDumps(unittest.TestCase):
                 ("i7-4790-void", None), ("n100", None), ("ryzen7-5825u", None),
                 ("qemu-kvm", None)):
             with self.subTest(dump):
-                self.assertEqual(_logo(shared_snapshot(EQUIPOS / dump).board), logo)
+                self.assertEqual(brand.board_maker(shared_snapshot(EQUIPOS / dump).board), logo)
 
     def test_the_maker_goes_with_the_title(self):
         # An HP all-in-one on a Pegatron board: the title is the machine's,

@@ -198,8 +198,7 @@ class BoardPage(ScrollPage):
         self.title.setText(render.board_name(board))
         # Whoever makes what the title names. A virtual machine's firmware
         # may carry its host's names: the section's own icon.
-        guest = snapshot.cpu.in_virtual_machine
-        self.brand.set_board(None if guest else board.named_vendor, board.display_name)
+        self.brand.set_board(None if snapshot.cpu.in_virtual_machine else board)
         self.subtitle.setText(self._subtitle(board))
         self.subtitle.setVisible(bool(self.subtitle.text()))
 
