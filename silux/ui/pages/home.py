@@ -680,26 +680,28 @@ class HomePage(ScrollPage):
         fahrenheit = self._prefs.fahrenheit
         if cpu.usage_percent is not None:
             pieces.append(render.percent(cpu.usage_percent))
-            moulds.append(_percentages())
+            moulds.append(("usage", _percentages()))
         elif snapshot.first_reading:
             pieces.append(render.calculating())
             # Room for the percentage that comes next, not for a word shown
             # once: kept for good, it took two lines in half a row.
-            moulds.append(_percentages())
+            moulds.append(("usage", _percentages()))
         if clocks.current_hz or clocks.at_rest:
             # In a line of figures, a dash between two reads as something
             # missing: at rest, the word alone.
             pieces.append(_("cpu.clock.at_rest") if clocks.at_rest
                           else render.hz(clocks.current_hz))
-            moulds.append(_clocks(max(filter(None, (
-                clocks.max_turbo_hz, clocks.max_hz, clocks.current_hz)), default=None)))
+            said = _clocks(max(filter(None, (
+                clocks.max_turbo_hz, clocks.max_hz, clocks.current_hz)), default=None))
             if clocks.at_rest:
-                moulds[-1].append(pieces[-1])
+                said.append(pieces[-1])
+            moulds.append(("clock", said))
         levels = [thermal.OK] * len(pieces)
         source = ""
         if (temp := cpu.temperature_c) is not None:
             pieces.append(render.temperature(temp, fahrenheit))
-            moulds.append(_degrees(fahrenheit, cpu.temp_critical_c or cpu.temp_high_c))
+            moulds.append(("temperature", _degrees(fahrenheit,
+                                                    cpu.temp_critical_c or cpu.temp_high_c)))
             levels.append(cpu.temp_level)
             # From an ACPI zone, not its own sensor: said.
             source = render.cpu_temperature_source(cpu) or ""
@@ -709,9 +711,10 @@ class HomePage(ScrollPage):
         self.cpu.set_measure(_("home.chart.usage"))
 
     def _figures(self, pieces, moulds, levels) -> list[Figure]:
-        """A card's figures with the place of each, coloured by its level."""
-        return [Figure(piece, tuple(mould), self._p.for_level(level))
-                for piece, mould, level in zip(pieces, moulds, levels)]
+        """A card's figures with the place of each, coloured by its level.
+        `moulds`: which figure it is, and all it can say."""
+        return [Figure(piece, tuple(widest), self._p.for_level(level), kind=kind)
+                for piece, (kind, widest), level in zip(pieces, moulds, levels)]
 
     def _gpu_figures(self, snapshot: Snapshot):
         """The working GPU's figures, their moulds, where its temperature is
@@ -727,24 +730,25 @@ class HomePage(ScrollPage):
             # Only when all rest: the one that works is the one awake.
             pieces.append(render.gpu_rest(gpu))
             # Alone, it needs no place, and mustn't widen the usage's.
-            moulds.append(())
+            moulds.append(("rest", ()))
         elif gpu.busy_percent is not None:
             pieces.append(render.gpu_usage(gpu, gpu.busy_percent))
-            moulds.append(_percentages(whole))
+            moulds.append(("usage", _percentages(whole)))
             chart = (Series(f"{gpu.pci_slot}/usage", "%"), gpu.busy_percent, (0.0, 100.0))
         elif snapshot.first_reading and not snapshot.permission_note(f"gpus.{index}.usage"):
             pieces.append(render.calculating())
             # Room for the percentage that comes next, not for a word shown
             # once: kept for good, it took two lines in half a row.
-            moulds.append(_percentages(whole))
+            moulds.append(("usage", _percentages(whole)))
         temp_at = None
         if gpu.temp_c is not None:
             temp_at = len(pieces)
             pieces.append(render.temperature(gpu.temp_c, fahrenheit))
-            moulds.append(_degrees(fahrenheit, gpu.temp_critical_c or gpu.temp_high_c))
+            moulds.append(("temperature", _degrees(fahrenheit,
+                                                    gpu.temp_critical_c or gpu.temp_high_c)))
         if gpu.power_w is not None:
             pieces.append(render.watts(gpu.power_w))
-            moulds.append(_watts())
+            moulds.append(("power", _watts()))
             if (chart is None and not gpu.resting and gpu.busy_percent is None
                     and (not snapshot.first_reading
                          or snapshot.permission_note(f"gpus.{index}.usage"))):
@@ -757,19 +761,19 @@ class HomePage(ScrollPage):
             # no watts: they come from the kernel's PMU. Its clock is in sysfs
             # and read without asking, so at least it is seen to move.
             pieces.append(render.hz(gpu.clocks.core_hz))
-            moulds.append(_clocks())
+            moulds.append(("clock", _clocks()))
             chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), gpu.clocks.core_hz, FROM_ZERO)
             if gpu.clocks.core_max_hz:
                 # With its ceiling beside it: 350 MHz alone doesn't say if
                 # it is much.
                 pieces.append(_("home.gpu.ofmax").format(
                     max=render.hz(gpu.clocks.core_max_hz)))
-                moulds.append((pieces[-1],))
+                moulds.append(("top clock", (pieces[-1],)))
                 chart = (*chart[:2], (0.0, gpu.clocks.core_max_hz))
         elif not pieces and gpu.clocks.core_hz == 0:
             # In a line of figures, one piece: «0 MHz en reposo».
             pieces.append(f"{render.hz(0)} {_('gpu.clock.idle')}")
-            moulds.append((pieces[-1], *_clocks()))
+            moulds.append(("clock", (pieces[-1], *_clocks())))
             # A reading like any other: with no point, the chart went each
             # time it stopped and came back with the next clock.
             chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), 0,

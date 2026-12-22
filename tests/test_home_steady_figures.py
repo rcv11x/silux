@@ -342,6 +342,41 @@ class TestOnHome(unittest.TestCase):
         geometry.settle(qt.app(), 4)
         self.assertEqual((painted(home.gpu.nombre), home.gpu.geometry()), before)
 
+    def test_the_other_card_works_for_a_while_and_back(self):
+        """The Intel's «0 MHz en reposo», first for a moment, widened the
+        first place for good: the NVIDIA's temperature went 120 px to the
+        right and its video memory no longer fitted. So did a sample without
+        the usage."""
+        from unittest.mock import PropertyMock
+
+        from silux.model import Snapshot
+
+        snapshot = dataclasses.replace(shared_snapshot(EQUIPOS / "i5-12450h"), first_reading=False)
+        nvidia = snapshot.working_gpu
+        [intel] = [n for n in range(len(snapshot.gpus)) if n != nvidia]
+        no_usage = dataclasses.replace(snapshot, gpus=tuple(
+            dataclasses.replace(gpu, busy_percent=None) if n == nvidia else gpu
+            for n, gpu in enumerate(snapshot.gpus)))
+        with pantalla.Ventana(snapshot) as window:
+            window.resize(1366, 768)
+            window.select_section("nav.home")
+            home, seconds = window.home_page, iter(range(1, 20))
+
+            def shown(what, working):
+                with mock.patch.object(Snapshot, "working_gpu", PropertyMock(return_value=working)):
+                    window._on_sample(dataclasses.replace(
+                        what, monotonic_ns=snapshot.monotonic_ns + next(seconds) * 10**9))
+                    geometry.settle(qt.app(), 4)
+                    return painted(home.gpu.nombre), home.video_memory.isVisibleTo(home)
+
+            before = shown(snapshot, nvidia)
+            self.assertTrue(before[1])
+            for name, other, working in (("the Intel", snapshot, intel),
+                                         ("no usage", no_usage, nvidia)):
+                with self.subTest(name):
+                    self.assertNotEqual(shown(other, working)[0], before[0])
+                    self.assertEqual(shown(snapshot, nvidia), before)
+
     def test_a_hot_temperature_in_its_colour(self):
         palette = theme.palette_for(qt.app(), "dark")
         window, snapshot = self._window()

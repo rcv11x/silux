@@ -24,12 +24,14 @@ _PIECES = re.compile(r"\d|\D+")
 
 class Figure(NamedTuple):
     """One figure: what it says now, all it can say (its place's width), its
-    colour if it isn't the ink, and the name over it, if it has one."""
+    colour if it isn't the ink, the name over it, if it has one, and which
+    figure it is («temperature»), where they aren't always the same ones."""
 
     text: str
     widest: tuple[str, ...]
     colour: Optional[str] = None
     caption: str = ""
+    kind: str = ""
 
 
 class Letter:
@@ -77,11 +79,12 @@ class SteadyFigures(ReservedLabel):
         super().__init__(text)
         self._p = palette
         self._figures: tuple[Figure, ...] = ()
-        # Each place's width, by its position. It doesn't shrink: a figure
-        # missing for a moment (a graphics card going to sleep), or one that
-        # says a word now and then («en reposo»), would move the others.
-        self._places: list[int] = []
-        self._widest: list[tuple[str, ...]] = []
+        # Each place's width, by which figure it is: by position, whatever
+        # was first for a moment (another card's clock) widened the first
+        # place for good. It doesn't shrink: a figure that says a word now
+        # and then («en reposo») would move the others.
+        self._places: dict[str, int] = {}
+        self._widest: list[tuple[str, tuple[str, ...]]] = []
         # The figures' letter and their names', kept until the font changes.
         self._letters: Optional[tuple[Letter, Letter]] = None
 
@@ -96,7 +99,8 @@ class SteadyFigures(ReservedLabel):
         self.update()
 
     def _measure(self) -> None:
-        widest = [figure.widest for figure in self._figures]
+        widest = [(self._which(index), figure.widest)
+                  for index, figure in enumerate(self._figures)]
         if widest == self._widest:
             return
         self._widest = widest
@@ -104,13 +108,17 @@ class SteadyFigures(ReservedLabel):
         letter, caption = self._both_letters()
         for index, figure in enumerate(self._figures):
             width = max([caption.width(figure.caption), *map(letter.width, figure.widest)])
-            if index == len(self._places):
-                self._places.append(width)
-            self._places[index] = max(self._places[index], width)
+            which = self._which(index)
+            self._places[which] = max(self._places.get(which, 0), width)
         # What it asks doesn't shrink either: with fewer figures for a while,
         # the row would share its columns out again.
         self.reserved_width = max(self.reserved_width, self._asked())
         self.updateGeometry()
+
+    def _which(self, index: int) -> str:
+        """What its place is kept under: which figure it is, or its position."""
+        figure = self._figures[index]
+        return figure.kind or figure.caption or str(index)
 
     # -- letter and widths ------------------------------------------------------
 
@@ -134,7 +142,7 @@ class SteadyFigures(ReservedLabel):
         return any(figure.caption for figure in self._figures)
 
     def _shown_places(self) -> list[int]:
-        places = self._places[:len(self._figures)]
+        places = [self._places[self._which(index)] for index in range(len(self._figures))]
         return [max(places)] * len(places) if places and self._in_columns() else places
 
     def _asked(self) -> int:
