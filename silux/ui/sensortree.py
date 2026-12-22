@@ -336,7 +336,11 @@ class TrendCurves(QWidget):
         index = tree.indexAt(QPoint(tree.columnViewportPosition(column), area.top()))
         if not index.isValid():
             return
+        # The column's own place: a device's row is one cell from end to end,
+        # and with one at the top every curve was drawn across the names.
         cell = tree.visualRect(index.siblingAtColumn(column))
+        cell.setLeft(tree.columnViewportPosition(column))
+        cell.setWidth(tree.columnWidth(column))
         placing = self._curves.placing(cell, self.devicePixelRatioF())
         # Every row is as tall as the first (`setUniformRowHeights`).
         top, height = cell.top(), cell.height()
