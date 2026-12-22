@@ -719,7 +719,7 @@ Esta distribución no declara variante.
 - Hilos: 3523
 - Archivos abiertos: 28 142
 - Servicios con fallos: ninguno
-- Errores del kernel: 69 desde el arranque, de 10 tipos
+- Errores del kernel: 68 desde el arranque, de 9 tipos · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
@@ -730,11 +730,17 @@ Esta distribución no declara variante.
 | usbhid 8-1:1.1: probe with driver usbhid failed with error -110 | 7 |
 | usb 8-1: failed to send control message: -19 | 4 |
 | usb 6-1: 6:1: cannot get freq at ep 0x4 | 2 |
-| virt/tdx: TDX not supported by the host platform | 1 |
 | sched_ext: Failed to register kfunc sets (-22) | 1 |
 | amdgpu: Overdrive is enabled, please disable it before reporting any bugs unrelated to overdrive. | 1 |
 | usb 8-1: can't set config #1, error -110 | 1 |
 | Bluetooth: hci0: ACL packet for unknown connection handle 3837 | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

@@ -534,14 +534,20 @@ Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
 - Hilos: 1008
 - Archivos abiertos: 4182
 - Servicios con fallos: logrotate.service
-- Errores del kernel: 2 desde el arranque
+- Errores del kernel: 1 desde el arranque · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
-| virt/tdx: TDX not supported by the host platform | 1 |
 | amdgpu: Overdrive is enabled, please disable it before reporting any bugs unrelated to overdrive. | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

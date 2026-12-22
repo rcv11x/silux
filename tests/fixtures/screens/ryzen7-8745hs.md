@@ -597,15 +597,21 @@ Linux 7.3.8 · KDE Plasma · encendido 2 h 53 min
 - Hilos: 1964
 - Archivos abiertos: 26 925
 - Servicios con fallos: NetworkManager-wait-online.service
-- Errores del kernel: 3 desde el arranque
+- Errores del kernel: 2 desde el arranque · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
-| virt/tdx: TDX not supported by the host platform | 1 |
 | ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.GPP5.RTL8._S0W], AE_ALREADY_EXISTS (20260408/dswload2-326) | 1 |
 | ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220) | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

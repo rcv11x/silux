@@ -726,24 +726,31 @@ Esta distribución no declara versión ni variante.
 - Hilos: 944
 - Archivos abiertos: 2857
 - Servicios con fallos: pacman-init.service
-- Errores del kernel: 20 desde el arranque, de 12 tipos
+- Errores del kernel: 18 desde el arranque, de 10 tipos · 2 mensajes sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
 | Invalid ELF header magic: != \x7fELF | 9 |
-| virt/tdx: TDX not supported by the host platform | 1 |
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_PR_.P000 (20260408/dspkginit-438) | 1 |
 | ACPI Error: No handler for Region [VRTC] (00000000210df137) [SystemCMOS] (20260408/evregion-131) | 1 |
 | ACPI Error: Region SystemCMOS (ID=5) has no handler (20260408/exfldio-261) | 1 |
 | ACPI Error: Aborting method \TAAD.RTWT due to previous error (AE_NOT_EXIST) (20260408/psparse-545) | 1 |
 | ACPI Error: Aborting method \TAAD._GRT due to previous error (AE_NOT_EXIST) (20260408/psparse-545) | 1 |
-| Module pcspkr is blacklisted | 1 |
 | ACPI BIOS Error (bug): AE_AML_BUFFER_LIMIT, Index (0x000000032) is beyond end of object (length 0x32) (20260408/exoparg2-393) | 1 |
 | ACPI Error: Aborting method \_SB.WMID.WQBZ due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545) | 1 |
 | ACPI Error: Aborting method \_SB.WMID.WQBE due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545) | 1 |
 | NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 620.73.04 Release Build (notroot@) Sat Nov 21 09:47:38 UTC 2026 | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
+- Module pcspkr is blacklisted
+  - Normal: el sistema arranca con la opción de no usar el altavoz interno del equipo.
 
 ### Vulnerabilidades del procesador
 

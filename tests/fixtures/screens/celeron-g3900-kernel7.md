@@ -529,14 +529,20 @@ Esta distribución no declara variante.
 - Hilos: 521
 - Archivos abiertos: 8146
 - Servicios con fallos: ninguno
-- Errores del kernel: 2 desde el arranque
+- Errores del kernel: 1 desde el arranque · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
 | x86/cpu: VMX (outside TXT) disabled by BIOS | 1 |
-| x86/cpu: SGX disabled or unsupported by BIOS. | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- x86/cpu: SGX disabled or unsupported by BIOS.
+  - Normal: SGX es una función de seguridad de Intel que la BIOS tiene desactivada o no admite. Lo demás funciona igual.
 
 ### Vulnerabilidades del procesador
 

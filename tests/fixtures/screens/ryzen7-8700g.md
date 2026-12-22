@@ -741,14 +741,20 @@ Esta distribución no declara versión ni variante.
 - Hilos: 1712
 - Archivos abiertos: 12 202
 - Servicios con fallos: waydroid-container.service
-- Errores del kernel: 2 desde el arranque
+- Errores del kernel: 1 desde el arranque · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
-| virt/tdx: TDX not supported by the host platform | 1 |
 | kvm_intel: VMX not supported by CPU 1 | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

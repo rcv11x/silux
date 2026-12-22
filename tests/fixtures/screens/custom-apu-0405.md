@@ -568,17 +568,23 @@ Esta distribución no declara versión ni variante.
 - Hilos: 1403
 - Archivos abiertos: 13 323
 - Servicios con fallos: ninguno
-- Errores del kernel: 7 desde el arranque, de 5 tipos
+- Errores del kernel: 6 desde el arranque, de 4 tipos · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
 | spi_master spi0: failed to transfer one message from queue | 3 |
-| virt/tdx: TDX not supported by the host platform | 1 |
 | i2c_designware AMDI0010:00: i2c_dw_handle_tx_abort: lost arbitration | 1 |
 | opt3001 i2c-PRP0001:00: error -EREMOTEIO: failed to read register 7e | 1 |
 | opt3001 i2c-PRP0001:00: probe with driver opt3001 failed with error -121 | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

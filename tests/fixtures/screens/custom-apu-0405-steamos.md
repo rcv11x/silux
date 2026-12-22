@@ -529,17 +529,23 @@ Esta distribución no declara variante.
 - Hilos: 1101
 - Archivos abiertos: 13 417
 - Servicios con fallos: systemd-repart.service
-- Errores del kernel: 5 desde el arranque
+- Errores del kernel: 4 desde el arranque · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
-| virt/tdx: TDX not supported by the host platform | 1 |
 | opt3001 i2c-PRP0001:00: failed to read register 7e | 1 |
 | opt3001 i2c-PRP0001:00: probe with driver opt3001 failed with error -121 | 1 |
 | i2c_designware AMDI0010:00: i2c_dw_handle_tx_abort: lost arbitration | 1 |
 | hid-steam 0003:28DE:1205.0003: steam_register:steam_get_attributes failed with error -19 | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

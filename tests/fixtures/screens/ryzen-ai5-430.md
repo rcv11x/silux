@@ -588,14 +588,13 @@ Esta distribución no declara versión ni variante.
 - Hilos: 992
 - Archivos abiertos: 9748
 - Servicios con fallos: ninguno
-- Errores del kernel: 12 desde el arranque, de 11 tipos
+- Errores del kernel: 11 desde el arranque, de 10 tipos · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_SB_.PLTF.C008 (20260408/dspkginit-438) | 2 |
-| virt/tdx: TDX not supported by the host platform | 1 |
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_SB_.PLTF.C00A (20260408/dspkginit-438) | 1 |
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_SB_.PLTF.C00B (20260408/dspkginit-438) | 1 |
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_SB_.PLTF.C00C (20260408/dspkginit-438) | 1 |
@@ -605,6 +604,13 @@ Esta distribución no declara versión ni variante.
 | platform MSFT0201:00: AMD-Vi: [Firmware Bug]: No ACPI device matched UID, but 1 device matched HID. | 1 |
 | platform acp_asoc_acp70.0: warning: No matching ASoC machine driver found | 1 |
 | hid-multitouch 0018:2808:0224.0001: Returned feature report did not match the request | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

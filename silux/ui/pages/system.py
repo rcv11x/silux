@@ -14,7 +14,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
-from ... import render
+from ... import harmless_errors, render
 from ...i18n import _
 from ...model import Snapshot, System
 from ...settings import Preferences
@@ -50,8 +50,6 @@ KERNEL_FIELDS = ("sys.kernel.name", "sys.kernel.arch", "sys.field.build",
 ACTIVITY_FIELDS = ("sys.field.since", "sys.field.uptime", "sys.act.load", "sys.act.processes",
                    "sys.act.threads", "sys.field.openfiles", "sys.act.failed",
                    "sys.act.kernelerrors")
-# The kernel's errors listed, the most repeated first.
-KERNEL_ERRORS_SHOWN = 12
 SECURITY_FIELDS = ("sys.vuln.known", "sys.vuln.unaffected", "sys.vuln.mitigated",
                    "sys.vuln.open", "sys.vuln.unknown")
 BOOT_FIELDS = ("sys.boot.loader", "sys.boot.entry") + tuple(
@@ -60,6 +58,46 @@ BOOT_FIELDS = ("sys.boot.loader", "sys.boot.entry") + tuple(
 
 # In `render`, where formatting lives: the terminal writes it too.
 format_uptime = render.uptime
+
+
+class HarmlessMessages(QWidget):
+    """The kernel's messages that aren't a fault, in grey: each one and,
+    under it, why it is normal."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._messages: tuple = ()
+        self._rows = QVBoxLayout(self)
+        self._rows.setContentsMargins(0, 0, 0, 0)
+        self._rows.setSpacing(theme.METRICS.card_gap)
+
+    def set_messages(self, messages: tuple[tuple[str, int, str], ...]) -> None:
+        if messages == self._messages:
+            return
+        self._messages = messages
+        clear_layout(self._rows)
+        for text, times, reason in messages:
+            pair = QVBoxLayout()
+            pair.setSpacing(2)
+            pair.addWidget(self._line(render.kernel_message(text, times),
+                                      theme.METRICS.base_pt))
+            pair.addWidget(self._line(render.harmless_reason(reason),
+                                      theme.METRICS.small_pt))
+            self._rows.addLayout(pair)
+
+    @staticmethod
+    def _line(text: str, size: int) -> Label:
+        label = Label(text)
+        label.setObjectName("Muted")
+        label.setWordWrap(True)
+        label.setFont(ui_font(size))
+        return label
+
+    def report_lines(self) -> list[str]:
+        """A list, each why under its message."""
+        return [line for text, times, reason in self._messages
+                for line in (f"- {render.kernel_message(text, times)}",
+                             f"  - {render.harmless_reason(reason)}")]
 
 
 class SystemPage(ScrollPage):
@@ -114,6 +152,15 @@ class SystemPage(ScrollPage):
         self.kernel_errors_card.body.addWidget(self.kernel_errors_pie)
         self.kernel_errors_card.hide()
         layout.addWidget(self.kernel_errors_card)
+
+        # What the kernel wrote as an error and isn't a fault: in sight, in
+        # grey and apart, each with why.
+        self.harmless_card = Card(_("sys.card.kernelharmless"))
+        self.harmless_card.set_title_tooltip(_("sys.kerr.harmless.tip"))
+        self.harmless = HarmlessMessages()
+        self.harmless_card.body.addWidget(self.harmless)
+        self.harmless_card.hide()
+        layout.addWidget(self.harmless_card)
 
         # Las mitigaciones del procesador: el resumen a la vista y la lista,
         # con el texto del kernel tal cual, plegada.
@@ -282,13 +329,17 @@ class SystemPage(ScrollPage):
         self._apply_boot(system)
 
     def _apply_kernel_errors(self, system: System) -> None:
-        groups = sorted(system.kernel_errors or (), key=lambda g: -g[1])
+        errors, harmless = harmless_errors.split(system.kernel_errors or ())
+        self.harmless_card.setVisible(bool(harmless))
+        self.harmless.set_messages(harmless)
+        groups = sorted(errors, key=lambda g: -g[1])
         self.kernel_errors_card.setVisible(bool(groups))
         if not groups:
             return
-        rows = [(text, render.thousands(times)) for text, times in groups[:KERNEL_ERRORS_SHOWN]]
+        rows = [(text, render.thousands(times))
+                for text, times in groups[:render.KERNEL_ERRORS_SHOWN]]
         self.kernel_errors.set_rows(rows, tooltips=[text for text, _times in rows])
-        rest = len(groups) - KERNEL_ERRORS_SHOWN
+        rest = len(groups) - render.KERNEL_ERRORS_SHOWN
         self.kernel_errors_pie.setText(render.counted("sys.kerr.more", rest) if rest > 0 else "")
         self.kernel_errors_pie.setVisible(rest > 0)
 

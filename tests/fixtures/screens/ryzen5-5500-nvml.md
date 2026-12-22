@@ -528,14 +528,20 @@ Esta distribución no declara versión ni variante.
 - Hilos: 1593
 - Archivos abiertos: 17 311
 - Servicios con fallos: ninguno
-- Errores del kernel: 2 desde el arranque
+- Errores del kernel: 1 desde el arranque · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
-| virt/tdx: TDX not supported by the host platform | 1 |
 | NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 620.85.02 Release Build (ptr1337@silux-pc) Do 3. Dez 10:37:40 CET 2026 | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

@@ -716,13 +716,14 @@ Linux 7.3.9 · KDE Plasma · encendido 8 h 22 min
 - Hilos: 1959
 - Archivos abiertos: 23 494
 - Servicios con fallos: ninguno
-- Errores del kernel: 1 desde el arranque
+- Errores del kernel: ninguno desde el arranque · 1 mensaje sin importancia
 
-### Errores del kernel desde el arranque
+### Mensajes del kernel sin importancia
 
-| Mensaje | Veces |
-|---|---|
-| virt/tdx: TDX not supported by the host platform | 1 |
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

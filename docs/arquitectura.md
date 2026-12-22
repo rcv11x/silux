@@ -192,6 +192,8 @@ silux/
 ├─ privacidad.py   qué identifica a alguien: lo usan el informe y las capturas
 ├─ desktop.py      la entrada de menú y sus iconos
 ├─ kernel.py       qué dato es de qué versión del kernel (kernel.md)
+├─ harmless_errors.py  los mensajes de error del kernel que no son un fallo, con
+│                  la línea de Linux que lo demuestra
 ├─ settings.py     preferencias en ~/.config/silux
 ├─ tracking.py     mínimos, máximos y medias por sensor
 ├─ lone_readings.py  las lecturas sueltas de un chip de la placa, fuera de

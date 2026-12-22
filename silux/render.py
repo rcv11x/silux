@@ -15,6 +15,7 @@ import re
 import time
 from typing import NamedTuple, Optional
 
+from . import harmless_errors
 from .charts import GUIDE_STEPS
 from .i18n import _
 from .model import (
@@ -5080,16 +5081,41 @@ def failed_units(units) -> Optional[str]:
                      for name, n in counts.items())
 
 
+# The kernel's errors listed, on the page and in the terminal, the most
+# repeated first.
+KERNEL_ERRORS_SHOWN = 12
+
+
 def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:
     """«20, de 8 tipos», or «ninguno»; that it couldn't be read, when the
-    system's journal isn't this user's to read."""
+    system's journal isn't this user's to read. The messages that aren't a
+    fault are counted apart: «ninguno · 2 mensajes sin importancia»."""
     if readable is False:
         return _("sys.kerr.unreadable")
     if groups is None:
         return None
-    if not groups:
-        return _("sys.kerr.none")
-    total = sum(times for _text, times in groups)
-    if total == len(groups):
-        return counted("sys.kerr.count", total)
-    return counted("sys.kerr.kinds", len(groups), n=thousands(total), kinds=len(groups))
+    errors, harmless = harmless_errors.split(groups)
+    total = sum(times for _text, times in errors)
+    if not errors:
+        said = _("sys.kerr.none")
+    elif total == len(errors):
+        said = counted("sys.kerr.count", total)
+    else:
+        said = counted("sys.kerr.kinds", len(errors), n=thousands(total), kinds=len(errors))
+    if harmless:
+        apart = sum(times for _text, times, _why in harmless)
+        said += " · " + counted("sys.kerr.harmless", apart, n=thousands(apart))
+    return said
+
+
+def kernel_message(text: str, times: int) -> str:
+    """A kernel's message and, repeated, how many times: «… × 3»."""
+    return text if times == 1 else f"{text} × {thousands(times)}"
+
+
+def harmless_reason(reason: str) -> str:
+    """Why a kernel's message isn't a fault, in a sentence, from its key in
+    `harmless_errors`."""
+    return {"tdx": _("sys.kerr.why.tdx"), "sgx": _("sys.kerr.why.sgx"),
+            "pcspkr": _("sys.kerr.why.pcspkr"),
+            "kvm_amd": _("sys.kerr.why.kvm_amd")}[reason]

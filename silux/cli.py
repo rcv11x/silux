@@ -26,7 +26,16 @@ import tty
 from datetime import datetime
 from typing import Optional
 
-from . import __version__, build_id, completions, db, privacidad, render, report
+from . import (
+    __version__,
+    build_id,
+    completions,
+    db,
+    harmless_errors,
+    privacidad,
+    render,
+    report,
+)
 from .collector import Collector
 from .i18n import _
 from .model import Need, SensorKind, Snapshot, to_jsonable
@@ -773,8 +782,33 @@ def _system(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
          if system.processes else None),
         (_("sys.act.threads"), render.thousands(system.threads) if system.threads else None),
         (_("sys.kernel.tainted"), render.tainted(system.tainted, system.tainting_modules)
-         if system.tainted is not None else None)))
+         if system.tainted is not None else None),
+        (_("sys.act.kernelerrors"),
+         render.kernel_errors(system.kernel_errors, system.kernel_journal_readable))))
     lines.append("")
+    _kernel_messages(lines, system, style)
+
+
+def _kernel_messages(lines: "_Marked", system, style: Style) -> None:
+    """The kernel's errors, the most repeated first and as many as the page
+    lists; then what it wrote as an error and isn't a fault, dimmed, each
+    with why."""
+    errors, harmless = harmless_errors.split(system.kernel_errors or ())
+    if errors:
+        _heading(lines, style, _("sys.card.kernelerrors"))
+        for text, times in sorted(errors, key=lambda g: -g[1])[:render.KERNEL_ERRORS_SHOWN]:
+            for line in _indented(render.kernel_message(text, times), "  "):
+                lines.append(line)
+        if (rest := len(errors) - render.KERNEL_ERRORS_SHOWN) > 0:
+            lines.append(f"  {style.dim(render.counted('sys.kerr.more', rest))}")
+        lines.append("")
+    if harmless:
+        _heading(lines, style, _("sys.card.kernelharmless"))
+        for text, times, reason in harmless:
+            for line in (*_indented(render.kernel_message(text, times), "  "),
+                         *_indented(render.harmless_reason(reason))):
+                lines.append(style.dim(line))
+        lines.append("")
 
 
 # As wide as «3.60 GHz»: what a thread's clock takes in «Per core».

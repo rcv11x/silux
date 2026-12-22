@@ -747,14 +747,16 @@ Esta distribución no declara versión ni variante.
 - Hilos: 1137
 - Archivos abiertos: 14 341
 - Servicios con fallos: ira-power-monitor.service, syncthing@….service
-- Errores del kernel: 2 desde el arranque
+- Errores del kernel: ninguno desde el arranque · 2 mensajes sin importancia
 
-### Errores del kernel desde el arranque
+### Mensajes del kernel sin importancia
 
-| Mensaje | Veces |
-|---|---|
-| virt/tdx: TDX not supported by the host platform | 1 |
-| kvm_amd: CPU 9 isn't AMD or Hygon | 1 |
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
+- kvm_amd: CPU 9 isn't AMD or Hygon
+  - Normal: es el módulo de virtualización de AMD, y este procesador es de otra marca.
 
 ### Vulnerabilidades del procesador
 

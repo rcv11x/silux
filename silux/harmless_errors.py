@@ -1,0 +1,83 @@
+"""The kernel's messages at error level that aren't a fault.
+
+The kernel writes some notices at its error level: a server processor's
+feature this machine doesn't have, a module it was told not to load. Read as
+errors, a machine with nothing wrong has «2 errors».
+
+A message gets in this table only if the kernel's own code shows it can't
+mean a fault, wherever it is printed, with the file, the function and the
+version it was read in. When in doubt it stays out, and is shown as an error.
+Each pattern is the whole message, from its subsystem's prefix to its last
+character: with another reason, another ending or the older kernels' wording,
+it is an error.
+
+`providers.system.group_errors` joins the messages that differ only in their
+numbers and keeps the first. So no pattern here may hold an error code: one
+with another code could be hidden behind it.
+
+Left out on purpose, though they often mean nothing:
+- «x86/cpu: VMX (outside TXT) disabled by BIOS»: virtual machines won't work
+  until it is turned on, and that is worth knowing.
+- «kvm_intel: VMX not supported by CPU 1»: normal on an AMD processor, but the
+  message is the same on an Intel one that should have it.
+- «amdgpu: Overdrive is enabled, …»: the commit that added it (b472b8d829c1)
+  says it may compromise stability.
+- «usb 1-5: 1:1: cannot get freq at ep 0x82»: many devices don't answer that
+  (`set_sample_rate_v1`, sound/usb/clock.c), but one that is failing doesn't
+  either, and the message doesn't say which.
+- «logitech-djreceiver …: logi_dj_recv_query_paired_devices error:-32»: the
+  first try may fail with a KVM switch, and the driver retries it later
+  (logi_dj_probe, drivers/hid/hid-logitech-dj.c). Since commit ca389a55d8b2
+  the retry failing writes the very same line, and then a mouse or keyboard
+  the driver doesn't know yet may not answer.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Iterable, Optional
+
+# Pattern → its reason, which `render.harmless_reason` words. All read in
+# Linux 7.3 and the same in 7.4.
+_HARMLESS = (
+    # arch/x86/virt/vmx/tdx/tdx.c, tdx_enable(): the processor or the firmware
+    # doesn't offer TDX (X86_FEATURE_TDX_HOST_PLATFORM), AMD's included, and
+    # it returns before touching anything. A machine that has it and can't
+    # start it says so in other lines («initialization failed: …»).
+    (re.compile(r"virt/tdx: TDX not supported by the host platform"), "tdx"),
+    # arch/x86/kernel/cpu/feat_ctl.c, init_ia32_feat_ctl(): the firmware left
+    # SGX off, and all the kernel does is clear that one feature. Commit
+    # 7678a53a1688 worded it so because it confused those reading the log.
+    (re.compile(r"x86/cpu: SGX disabled or unsupported by BIOS\."), "sgx"),
+    # kernel/module/main.c, early_mod_check(): only for the modules named in
+    # `module_blacklist=`, on the kernel's command line
+    # (Documentation/admin-guide/kernel-parameters.txt). The speaker's only:
+    # without another module something may well not work.
+    (re.compile(r"Module pcspkr is blacklisted"), "pcspkr"),
+    # arch/x86/kvm/svm/svm.c, __kvm_is_svm_supported(): AMD's module, loaded
+    # on another maker's processor, whose own is another module. On an AMD one
+    # without virtualization the message is another («SVM not supported …»).
+    (re.compile(r"kvm_amd: CPU \d+ isn't AMD or Hygon"), "kvm_amd"),
+)
+
+
+def reason(message: str) -> Optional[str]:
+    """Why this message isn't a fault, as a key; None for an error."""
+    for pattern, why in _HARMLESS:
+        if pattern.fullmatch(message):
+            return why
+    return None
+
+
+def split(groups: Iterable[tuple[str, int]]) -> tuple[tuple[tuple[str, int], ...],
+                                                      tuple[tuple[str, int, str], ...]]:
+    """The kernel's messages (`System.kernel_errors`) in two: the errors, as
+    they came, and those that aren't a fault, each with its reason."""
+    errors, harmless = [], []
+    for message, times in groups:
+        why = reason(message)
+        if why is None:
+            errors.append((message, times))
+        else:
+            harmless.append((message, times, why))
+    return tuple(errors), tuple(harmless)

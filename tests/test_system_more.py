@@ -237,9 +237,11 @@ class TestTheTexts(unittest.TestCase):
         covered = "getty@….service"
         self.assertEqual(render.failed_units((covered,) * 33 + ("x.service",)),
                          _("sys.failed.repeated").format(name=covered, n=33) + ", x.service")
+        # The first, TDX's, isn't a fault (tests/test_harmless_errors.py).
         self.assertEqual(render.kernel_errors(system.group_errors(JOURNAL)),
-                         _("sys.kerr.kinds").format(n=7, kinds=4))
-        self.assertEqual(render.kernel_errors(((JOURNAL[0], 1),)),
+                         _("sys.kerr.kinds").format(n=6, kinds=3)
+                         + " · " + _("sys.kerr.harmless.one"))
+        self.assertEqual(render.kernel_errors(((JOURNAL[1], 1),)),
                          render.counted("sys.kerr.count", 1))
 
 

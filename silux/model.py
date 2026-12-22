@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
 from typing import Any, Optional
 
-from . import thermal
+from . import harmless_errors, thermal
 from .edid import Edid, VideoMode  # noqa: F401  (re-exported by the model)
 from .spd import SpdInfo, Timings  # noqa: F401  (re-exported by the model)
 
@@ -824,11 +824,20 @@ class System:
     # Failed systemd units, by name; None when it couldn't be asked.
     failed_units: Optional[tuple[str, ...]] = None
     # The kernel's errors since boot, grouped as (first message, times);
-    # None when the journal couldn't be read.
+    # None when the journal couldn't be read. All it wrote at that level,
+    # what isn't a fault too: `harmless_kernel_errors` says which.
     kernel_errors: Optional[tuple[tuple[str, int], ...]] = None
     # Whether this user can read the system's journal; False is said, as no
     # lines from it mean nothing. None when unknown (no journal on disk).
     kernel_journal_readable: Optional[bool] = None
+
+    @property
+    def harmless_kernel_errors(self) -> Optional[tuple[tuple[str, int, str], ...]]:
+        """Those of `kernel_errors` that aren't a fault, as (message, times,
+        reason); None, as there, when the journal couldn't be read."""
+        if self.kernel_errors is None:
+            return None
+        return harmless_errors.split(self.kernel_errors)[1]
 
     @property
     def fedora_family(self) -> bool:
@@ -3140,6 +3149,7 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
                      "above_jedec", "ranks"),
     "SpdInfo": ("rated_mts",),
     "Timings": ("summary",),
+    "System": ("harmless_kernel_errors",),
     "Memory": ("used_bytes", "used_percent", "cache_bytes", "apps_bytes",
                "swap_used_bytes", "swap_used_percent"),
 }

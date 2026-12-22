@@ -705,7 +705,7 @@ Esta distribución no declara versión ni variante.
 - Hilos: 5847
 - Archivos abiertos: 41 488
 - Servicios con fallos: systemd-tmpfiles-clean.service
-- Errores del kernel: 122 desde el arranque, de 23 tipos
+- Errores del kernel: 121 desde el arranque, de 22 tipos · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
@@ -724,7 +724,14 @@ Esta distribución no declara versión ni variante.
 | amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1123: core_link_write_dpcd (DP_DOWNSPREAD_CTRL) failed | 2 |
 | amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1128: core_link_write_dpcd (DP_LANE_COUNT_SET) failed | 2 |
 
-Y 11 tipos más, en el informe.
+Y 10 tipos más, en el informe.
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 

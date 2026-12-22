@@ -528,7 +528,7 @@ Linux 7.2.15 · KDE Plasma · encendido 5 h 29 min
 - Hilos: 1399
 - Archivos abiertos: 23 291
 - Servicios con fallos: ninguno
-- Errores del kernel: 76 desde el arranque, de 8 tipos
+- Errores del kernel: 75 desde el arranque, de 7 tipos · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque
 
@@ -537,11 +537,17 @@ Linux 7.2.15 · KDE Plasma · encendido 5 h 29 min
 | amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152) | 67 |
 | ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220) | 2 |
 | integrity: Problem loading X.509 certificate -22 | 2 |
-| virt/tdx: TDX not supported by the host platform | 1 |
 | ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.GPP0.VGA], AE_ALREADY_EXISTS (20260408/dswload2-326) | 1 |
 | ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.GPP0.HDAU], AE_ALREADY_EXISTS (20260408/dswload2-326) | 1 |
 | amd_pstate: failed to register with return -19 | 1 |
 | usb 1-6: 3:3: cannot set freq 24000 to ep 0x82 | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- virt/tdx: TDX not supported by the host platform
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
 
 ### Vulnerabilidades del procesador
 
