@@ -343,6 +343,49 @@ class TestASmallPicture(unittest.TestCase):
             self.assertGreater(height, 24)
 
 
+class TestOnHome(unittest.TestCase):
+    """The machine's name shares its line with a button there: with the logo
+    beside them, the narrowest window broke the name into four lines."""
+
+    def test_the_name_comes_before_the_logo(self):
+        app = qt.app()
+        self.addCleanup(qt.reset_theme)
+        for dump, icon in (("5800x3d", "cachyos.png"), ("i5-10400", "fedora-logo-icon.png")):
+            with self.subTest(dump=dump):
+                self._name_first(app, dump, icon)
+
+    def _name_first(self, app, dump: str, icon: str):
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.app import MainWindow
+
+        shown = {}
+        with _with_icons(dump, {icon: "#00aa88"}) as snapshot:
+            for width in (505, 600, 700, 900, 1920):
+                theme.apply(app, "dark", "normal", "normal")
+                window = MainWindow(Preferences(font_scale="normal", window_width=width,
+                                                window_height=700).normalized())
+                window.resize(width, 700)
+                window.show()
+                window._on_sample(snapshot)
+                for _turn in range(5):
+                    app.processEvents()
+                home = window.home_page
+                lines = home.title.height() / home.title.fontMetrics().height()
+                shown[width] = home.brand.isVisible()
+                with self.subTest(width=width):
+                    self.assertFalse(home.brand.isVisible() and lines > 2.5, lines)
+                    if home.brand.isVisible():
+                        # No taller than the lines beside it.
+                        facts = home.facts["nav.system"][1]
+                        bottom = facts.mapTo(window, facts.rect().bottomLeft()).y()
+                        logo = home.brand.mapTo(window, home.brand.rect().bottomLeft()).y()
+                        self.assertLessEqual(logo, bottom)
+                qt.close_and_delete(window)
+        self.assertFalse(shown[505])
+        self.assertTrue(shown[900] and shown[1920])
+
+
 class TestWithoutOne(unittest.TestCase):
 
     def test_nothing_and_the_title_on_the_margin(self):

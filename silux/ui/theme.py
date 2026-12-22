@@ -245,10 +245,10 @@ DENSITIES: dict[str, Metrics] = {
 }
 
 
-# How much bigger the letter is than each density's own sizes, which read
-# small on a desktop monitor. Each step is one point of the text at least.
+# How much bigger the letter is than each density's own sizes. Each step is
+# one point of the text at least.
 FONT_SCALES: dict[str, float] = {
-    "normal": 1.15, "grande": 1.3, "mayor": 1.4, "máximo": 1.5,
+    "normal": 1.0, "grande": 1.15, "mayor": 1.3, "máximo": 1.5,
 }
 
 # «Automático»: the size that suits the window's. How many times a Full HD
@@ -258,7 +258,7 @@ FONT_SCALES: dict[str, float] = {
 # taken off, is 1.25 times; one on a 4K monitor without scaling, 1.9.
 AUTOMATIC = "auto"
 FULL_HD = (1920, 1080)
-AUTOMATIC_FROM = ((1.6, "máximo"), (1.2, "grande"), (0.0, "normal"))
+AUTOMATIC_FROM = ((1.6, "máximo"), (1.2, "mayor"), (0.0, "normal"))
 # The size already used is kept until the window is this much smaller than
 # where it starts: resized around that point, it would change back and forth.
 AUTOMATIC_SLACK = 0.04

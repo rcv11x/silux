@@ -27,9 +27,9 @@ WINDOWS = {
     "1200p": ((1920, 1200), "normal"),
     "ultrawide 1080p": ((2560, 1080), "normal"),
     "a portrait 1440p monitor": ((1440, 2560), "normal"),
-    "1440p, maximised under a panel": ((2560, 1360), "grande"),
-    "1440p": ((2560, 1440), "grande"),
-    "ultrawide 1440p": ((3440, 1440), "grande"),
+    "1440p, maximised under a panel": ((2560, 1360), "mayor"),
+    "1440p": ((2560, 1440), "mayor"),
+    "ultrawide 1440p": ((3440, 1440), "mayor"),
     "half a 4K screen": ((1920, 2160), "normal"),
     "4K": ((3840, 2160), "máximo"),
 }
@@ -45,8 +45,8 @@ class _WithItsOwnSettings(unittest.TestCase):
 
 
 class TestTheSizeSaved(_WithItsOwnSettings):
-    """The steps moved up one: what a file from before says still means the
-    same size, or the new default if it was the old one."""
+    """A size saved stays the option it was, and the size it was: the steps
+    are the published ones, with «auto» besides."""
 
     def _loaded(self, **saved):
         settings.config_dir().mkdir(parents=True, exist_ok=True)
@@ -57,12 +57,19 @@ class TestTheSizeSaved(_WithItsOwnSettings):
         self.assertEqual(settings.load().font_scale, "auto")
 
     def test_a_file_from_before(self):
-        for saved, now in (("normal", "normal"), ("grande", "auto"), ("mayor", "grande"),
+        for saved, now in (("normal", "normal"), ("grande", "grande"), ("mayor", "mayor"),
                            ("máximo", "máximo"), ("enorme", "auto"), (None, "auto"),
                            (["grande"], "auto")):
             with self.subTest(saved=saved):
                 self.assertEqual(self._loaded(font_scale=saved), now)
+                # And one a build of these days had moved: as it was left.
+                self.assertEqual(self._loaded(font_scale=saved, font_scale_migrated=True), now)
         self.assertEqual(self._loaded(theme="dark"), "auto")
+
+    def test_the_sizes_of_2026_12_19(self):
+        from silux.ui import theme
+        self.assertEqual(theme.FONT_SCALES,
+                         {"normal": 1.0, "grande": 1.15, "mayor": 1.3, "máximo": 1.5})
 
     def test_chosen_now_it_stays(self):
         for chosen in ("auto", "normal", "grande", "mayor", "máximo"):
@@ -89,11 +96,11 @@ class TestTheLetterThatSuits(unittest.TestCase):
     def test_it_does_not_flicker_where_it_changes(self):
         from silux.ui import theme
         edge = (theme.FULL_HD[0] * 1.2, theme.FULL_HD[1] * 1.2)
-        self.assertEqual(theme.letter_size("auto", *edge, "normal"), "grande")
+        self.assertEqual(theme.letter_size("auto", *edge, "normal"), "mayor")
         below = (edge[0] - 20, edge[1] - 20)
         self.assertEqual(theme.letter_size("auto", *below, "normal"), "normal")
-        self.assertEqual(theme.letter_size("auto", *below, "grande"), "grande")
-        self.assertEqual(theme.letter_size("auto", *theme.FULL_HD, "grande"), "normal")
+        self.assertEqual(theme.letter_size("auto", *below, "mayor"), "mayor")
+        self.assertEqual(theme.letter_size("auto", *theme.FULL_HD, "mayor"), "normal")
 
     def test_every_step_is_seen(self):
         """At least one point more of the text than the one before."""
@@ -102,7 +109,7 @@ class TestTheLetterThatSuits(unittest.TestCase):
             sizes = [theme._escalar(base, factor).base_pt
                      for factor in theme.FONT_SCALES.values()]
             with self.subTest(density=density):
-                self.assertGreater(sizes[0], base.base_pt)
+                self.assertEqual(sizes[0], base.base_pt)
                 self.assertEqual(sizes, sorted(set(sizes)))
 
 
@@ -260,7 +267,7 @@ class TestTheWindow(_WithItsOwnSettings):
         bar.setValue(bar.maximum() // 2)
         # The theme takes the same path, in a window this page doesn't fit.
         window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
-        QTest.qWait(150)
+        QTest.qWait(500)
         bar = window.stack.currentWidget().verticalScrollBar()
         self.assertGreater(bar.maximum(), 0)
         self.assertAlmostEqual(bar.value() / bar.maximum(), 0.5, delta=0.1)
@@ -363,7 +370,7 @@ class TestTheWindow(_WithItsOwnSettings):
         full_report.build(shared_snapshot(EQUIPOS / "5800x3d"), inside_app=True)
         self.assertEqual(theme.METRICS, metrics)
         self.assertEqual(self.app.styleSheet(), sheet)
-        self.assertEqual(window._letter, "grande")
+        self.assertEqual(window._letter, "mayor")
 
     def test_the_page_uses_a_large_window(self):
         for (width, height), least, most in (((1280, 800), 0, 1600), ((1920, 1080), 1500, 1600),

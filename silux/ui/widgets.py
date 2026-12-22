@@ -77,7 +77,6 @@ from ..charts import ChartHistory, Series, Shown
 from ..i18n import _
 from ..model import Need
 from . import icons, theme
-from .fade import Fade
 from .theme import Palette, mono_font, ui_font, value_font
 
 # --------------------------------------------------------------------------
@@ -163,7 +162,7 @@ ZERO_WIDTH_SPACE = "\u200b"
 PAGE_MAX_WIDTH = 1600
 PAGE_SHARE = 0.94
 PAGE_GROWTH = 1.5
-PAGE_WIDEST = 2400
+PAGE_WIDEST = 2050
 
 
 def page_width(room: int) -> int:
@@ -2622,8 +2621,6 @@ class _Cifra(QLabel):
         self._unidad = ""
         self._fuente_unidad = QFont()
         self._color_unidad = QColor()
-        # From one figure to the next (`StatTile`); None, at once.
-        self.fade: Optional[Fade] = None
 
     def set_unidad(self, unidad: str, fuente: QFont, color: QColor) -> None:
         self._unidad = unidad
@@ -2686,8 +2683,6 @@ class _Cifra(QLabel):
         return base
 
     def paintEvent(self, event) -> None:  # noqa: N802
-        if self.fade is not None and self.fade.paint():
-            return
         if self.palabra:
             self._paint_word()
             return
@@ -2749,8 +2744,6 @@ class StatTile(Card):
         self.value.setObjectName("TileValue")
         self.value.setFont(value_font(theme.METRICS.tile_value_pt, bold=True))
         self.value.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        # A tile has no box: under its figure is the page.
-        self.value.fade = Fade(self.value, palette.bg)
 
         # La unidad la pinta la cifra (`_Cifra`). Esta etiqueta no se enseña:
         # guarda el texto, y su letra y su color salen de la hoja de estilo.
@@ -2887,7 +2880,6 @@ class StatTile(Card):
             self.lock.hide()
             self.value.show()
         if self.value.text() != text or self.value.palabra != word:
-            self.value.fade.before_change()
             self.value.palabra = word
             self.value.setText(text)
             # The "no datum" dash at the figure's size is a thick bar that
@@ -5247,12 +5239,6 @@ class ReservedLabel(QLabel):
 
     reserved_width = 0
     reserved_text = ""
-    # From one text to the next, where its owner wants it (`Fade`).
-    fade: Optional[Fade] = None
-
-    def paintEvent(self, event) -> None:  # noqa: N802
-        if self.fade is None or not self.fade.paint():
-            super().paintEvent(event)
 
     def sizeHint(self) -> QSize:  # noqa: N802
         hint = super().sizeHint()

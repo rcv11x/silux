@@ -15,11 +15,11 @@ QImageReader's SVG plugin): the AppImage doesn't ship QtSvg.
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import Iterator, Optional
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QImageReader, QPainter, QPixmap
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .. import sysroot
 from ..model import Board
@@ -625,15 +625,31 @@ class LogoHeader(QWidget):
         beside = width - self._room
         if beside < self._narrowest():
             return False
-        for index in range(self.column.count()):
-            text = self.column.itemAt(index).widget()
+        for text, room in self._lines(beside):
             if not isinstance(text, QLabel) or not text.wordWrap() or text.isHidden():
                 continue
             # A width nothing breaks at gives one line's height, as the label
             # counts it.
-            if text.heightForWidth(beside) > 2 * text.heightForWidth(1 << 20):
+            if text.heightForWidth(max(1, room)) > 2 * text.heightForWidth(1 << 20):
                 return False
         return True
+
+    def _lines(self, width: int) -> Iterator[tuple[QWidget, int]]:
+        """Each line of a header `width` px wide and the room it gets. Home's
+        name shares its line with a button, and gets what that leaves."""
+        for index in range(self.column.count()):
+            item = self.column.itemAt(index)
+            if (widget := item.widget()) is not None:
+                yield widget, width
+            elif isinstance(row := item.layout(), QHBoxLayout):
+                widgets = [row.itemAt(i).widget() for i in range(row.count())]
+                widgets = [w for w in widgets if w is not None and not w.isHidden()]
+                # As the row lays them: a button takes what it asks for, not
+                # its least, and the name what is left.
+                taken = {w: w.sizeHint().width() for w in widgets}
+                for widget in widgets:
+                    others = sum(taken.values()) - taken[widget]
+                    yield widget, width - others - row.spacing() * (len(widgets) - 1)
 
     def _fit_logo(self, width: int) -> None:
         shown = not self.logo.absent and self._has_room(width)

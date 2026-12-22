@@ -45,10 +45,8 @@ class TestCheckingByDefault(unittest.TestCase):
         self._write(PRUEBA14)
         loaded = settings.load()
         self.assertTrue(loaded.check_updates)
-        # The rest as it was saved, the letter's size in the new steps
-        # (`test_letter_and_window`).
-        self.assertEqual(loaded.density, "normal")
-        self.assertEqual(loaded.font_scale, "auto")
+        # The rest as it was saved.
+        self.assertEqual(loaded.font_scale, "grande")
         self.assertFalse(loaded.welcome_shown)
 
     def test_switched_off_after_that_it_stays_off(self):

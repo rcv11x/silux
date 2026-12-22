@@ -105,7 +105,7 @@ class TestNadaSeCortaPorAbajo(unittest.TestCase):
     def test_a_home_card_whose_foot_grows_to_two_lines(self):
         # Laid out first with a card that has no foot: the cell has to learn
         # that its child grew. From two columns to one, which lays them again.
-        self.ventana.resize(840, 900)
+        self.ventana.resize(700, 900)
         self.addCleanup(self.ventana.resize, 1440, 900)
         self._poner("5800x3d")
         self.ventana.select_section("Inicio")
