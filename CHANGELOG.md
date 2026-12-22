@@ -18,7 +18,7 @@ que hace falta.
 
 ### ✨ Mejoras
 
-- **Inicio, nuevo**: arriba, tu equipo de un vistazo: procesador, gráficas, memoria y sistema, con el logo de tu distribución. Debajo, una línea que dice si algo va mal (un sensor por encima de su límite, un disco que pide atención, un servicio con fallos, un error de hardware) y te lleva a su página con un clic. Después, lo que está haciendo cada pieza, en grande y con su gráfica. Las fichas de Temperaturas y de Placa base ya no están: cada temperatura va en la ficha de su pieza
+- **Inicio, nuevo**: arriba, tu equipo de un vistazo: procesador, gráficas, memoria y sistema, con el logo de tu distribución. Debajo, una línea que dice si algo va mal (un sensor por encima de su límite, un disco que pide atención, un servicio con fallos, un error de hardware) y te lleva a su página con un clic. Después, lo que está haciendo cada pieza, en grande y con su gráfica. Las fichas de Temperaturas y de Placa base ya no están: cada temperatura va en la ficha de su pieza, y el resto, en Sensores y en Placa base
 - El uso de una gráfica AMD o NVIDIA sale sin decimal («83 %»), porque su driver lo cuenta en puntos enteros; el de una Intel lo conserva
 - Sistema: el logo de tu distribución junto a su nombre, con el icono que ya trae el sistema, en la versión que mejor se ve en cada tema. Si no trae ninguno, no sale nada
 - CPU y Gráficos: el logo del fabricante (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sale a la izquierda del nombre del procesador y de cada gráfica. Una máquina virtual y una gráfica emulada llevan el icono de la sección, porque el fabricante que declaran no tiene por qué ser el del equipo
@@ -85,7 +85,7 @@ que hace falta.
 - Sensores: la energía que cuentan zenergy y amd_energy sale bajo el procesador, no como un dispositivo con el nombre de su driver
 - Placa base: un SSD detrás del VMD de Intel sale en la tabla PCIe, y el VMD con su propio nombre, no con el del disco. Un dispositivo PCI que no se puede identificar ya no sale como «—» en «Sin driver»
 - Placa base: en un Core Ultra 200S, el chipset (Z890, B860) sale con su nombre, aunque esté en otra raíz PCI que el puente del procesador
-- Gráficos, en una Intel dedicada (Arc): salen su consumo, su límite de potencia y la tensión del núcleo, y el enlace PCIe de verdad (PCIe 4.0 × 16 en una A770), que antes no salía
+- Gráficos, en una Intel dedicada (Arc): salen su consumo, su límite de potencia y el voltaje del núcleo, y el enlace PCIe de verdad (PCIe 4.0 × 16 en una A770), que antes no salía
 - Placa base: una Arc ya no sale «en la placa», ni su sonido: los dos están en la gráfica. En Dispositivos, su HDMI dice de qué gráfica es
 - Una Steam Deck sale con su nombre, «Steam Deck» o «Steam Deck OLED», y no como «Valve Aerith», el nombre en clave que da su firmware. Los que da siguen en Placa base
 - Gráficos: el driver de OpenGL de una Arc ya no sale como «tm»
