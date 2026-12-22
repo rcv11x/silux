@@ -1363,6 +1363,14 @@ MAKER_BUILT_CHASSIS = frozenset(("chassis.laptop", "chassis.notebook", "chassis.
                                  "chassis.handheld", "chassis.tablet", "chassis.convertible",
                                  "chassis.detachable", "chassis.aio"))
 
+# What a machine whose firmware gives only its codenames is sold as, by its
+# system's maker and name in the DMI. A Steam Deck says «Jupiter» and the
+# family «Aerith», its processor's codename. The kernel names both boards
+# (`drm_panel_orientation_quirks.c`, Linux 7.0), and that Galileo is the OLED
+# model, Valve's own patch to it (26746ed40bb0) and a13f0c3c0e8f: «uniquely
+# identified by vendor and product name (Galileo) DMI fields».
+SOLD_AS = {("Valve", "Jupiter"): "Steam Deck", ("Valve", "Galileo"): "Steam Deck OLED"}
+
 
 @dataclass(frozen=True, slots=True)
 class Board:
@@ -1404,6 +1412,10 @@ class Board:
         return self.chassis in MAKER_BUILT_CHASSIS
 
     @property
+    def _sold_as(self) -> Optional[str]:
+        return SOLD_AS.get((clean_dmi(self.system_vendor), clean_dmi(self.system_name)))
+
+    @property
     def system_display_name(self) -> Optional[str]:
         """The machine's commercial name, if there is one.
 
@@ -1417,6 +1429,8 @@ class Board:
         («MS-7D23»), but some makers put the commercial name there and a
         version and a platform code in the other two.
         """
+        if self._sold_as:
+            return self._sold_as
         versions = {clean_dmi(self.bios_version), clean_dmi(self.version)} - {None}
         system = clean_dmi(self.system_name)
         for attribute in (self.system_version, self.system_family):
@@ -1472,6 +1486,9 @@ class Board:
 
     def _named(self) -> tuple[Optional[str], Optional[str]]:
         """`display_name` and `named_vendor`, one rule for both."""
+        if self._sold_as:
+            # As it is sold, with no maker in front.
+            return self._sold_as, self.system_vendor
         if self.system_display_name:
             machine = _branded(short_vendor(self.system_vendor), self.system_display_name)
             # Only if it adds something: some makers repeat the board code there.

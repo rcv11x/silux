@@ -81,6 +81,42 @@ class TestTheName(unittest.TestCase):
                       system_version="1.0")
         self.assertIsNone(board.system_display_name)
 
+    def test_a_steam_deck_by_the_name_it_is_sold_under(self):
+        """Its firmware gives two codenames, «Jupiter» and «Aerith»: the
+        title was «Valve Aerith». The other one in the DMI is the OLED."""
+        for dump in ("custom-apu-0405", "custom-apu-0405-steamos"):
+            with self.subTest(dump=dump):
+                self.assertEqual(foto_name(dump), "Steam Deck")
+        deck = Board(vendor="Valve", name="Galileo", system_vendor="Valve",
+                     system_name="Galileo", system_version="1", system_family="Sephiroth",
+                     chassis="chassis.laptop")
+        self.assertEqual(deck.display_name, "Steam Deck OLED")
+        self.assertEqual((deck.system_display_name, deck.named_vendor),
+                         ("Steam Deck OLED", "Valve"))
+
+    def test_another_machine_of_valve_s_or_another_jupiter_keeps_its_own(self):
+        for vendor, name, wanted in (("Valve", "Fremont", "Valve Fremont"),
+                                     ("Acer", "Jupiter", "Acer Jupiter")):
+            with self.subTest(vendor=vendor, name=name):
+                board = Board(vendor=vendor, name=name, system_vendor=vendor, system_name=name,
+                              system_version="1")
+                self.assertEqual(board.display_name, wanted)
+
+    def test_the_dmi_s_names_stay_on_motherboard(self):
+        from tests import pantalla
+        from tests.test_equipos import EQUIPOS
+
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "custom-apu-0405")) as window:
+            window.select_section("Placa base")
+            page = window.stack.currentWidget()
+            self.assertEqual(page.title.text(), "Steam Deck")
+            self.assertEqual(page.brand.shown, "valve")
+            self.assertEqual(page.board.value_label("Modelo").full_text(), "Jupiter")
+            self.assertTrue(page.system_card.isVisibleTo(page))
+            self.assertEqual([page.system.value_label(name).full_text()
+                              for name in ("Fabricante", "Modelo", "Familia")],
+                             ["Valve", "Jupiter", "Aerith"])
+
     def test_the_maker_once_when_the_name_already_has_it(self):
         # Lenovo writes «Lenovo B50-45» as the product, and as the board's
         # name too: the board's branch put the maker in front again.
