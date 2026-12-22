@@ -30,7 +30,7 @@ from ...model import Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
-from ..labels import Label
+from ..labels import Label, painted
 from ..theme import Palette
 from ..widgets import (
     Button,
@@ -274,14 +274,14 @@ class _LastPieceWhole(Label):
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         advance = self.fontMetrics().horizontalAdvance
         # A figure and its unit are one word here: `split()` would part them.
-        word = max(map(advance, render.keep_units(self._line).split(" ")), default=0)
+        word = max(map(advance, painted(self._line, self.font()).split(" ")), default=0)
         return QSize(word, super().minimumSizeHint().height())
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802
         # Of what it will say at that width, not of what it says now.
         return self.fontMetrics().boundingRect(
             QRect(0, 0, max(1, width), 1 << 20), int(Qt.TextFlag.TextWordWrap),
-            render.keep_units(self._at(width))).height()
+            painted(self._at(width), self.font())).height()
 
 
 class HomePage(ScrollPage):

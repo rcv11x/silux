@@ -50,7 +50,7 @@ from ... import settings as settings_module
 from ...i18n import _
 from ...settings import Preferences, config_path
 from .. import theme
-from ..labels import Label
+from ..labels import Label, painted
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -329,7 +329,8 @@ class SavedMark(Label):
         """Whether the words of `label`, as wrapped, come into `room`."""
         flags = int(Qt.TextFlag.TextWordWrap) if label.wordWrap() else 0
         drawn = QFontMetrics(label.font()).boundingRect(
-            QRect(0, 0, max(1, label.width()), 10_000), flags, render.keep_units(label.text()))
+            QRect(0, 0, max(1, label.width()), 10_000), flags,
+            painted(label.text(), label.font()))
         drawn.moveTopLeft(label.geometry().topLeft())
         return drawn.intersects(room)
 

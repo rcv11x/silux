@@ -77,7 +77,7 @@ from ..charts import ChartHistory, Series, Shown
 from ..i18n import _
 from ..model import Need
 from . import icons, theme
-from .labels import Label
+from .labels import Label, painted
 from .theme import Palette, mono_font, ui_font, value_font
 
 # --------------------------------------------------------------------------
@@ -397,16 +397,16 @@ class ElidingLabel(Label):
             # recorta lo que cabría en ellas, con algo de margen porque las
             # líneas no se llenan hasta el borde.
             said = self._breakable(self._full, metricas, available)
-            painted = self._breakable(render.keep_units(self._full), metricas, available)
+            shown = self._breakable(painted(self._full, self.font()), metricas, available)
             alto = metricas.boundingRect(0, 0, available, 100000,
-                                         int(Qt.TextFlag.TextWordWrap), painted).height()
+                                         int(Qt.TextFlag.TextWordWrap), shown).height()
             if alto > metricas.lineSpacing() * self._lineas + 1:
                 room = int(available * (self._lineas - 0.25))
-                said, painted = (metricas.elidedText(text, Qt.TextElideMode.ElideRight, room)
-                                 for text in (said, painted))
+                said, shown = (metricas.elidedText(text, Qt.TextElideMode.ElideRight, room)
+                               for text in (said, shown))
             # What it says keeps its plain spaces: compared with the whole
             # text, it tells whether something was cut.
-            self.set_painted(said, painted)
+            self.set_painted(said, shown)
             self._poner_tooltip()
             return
         else:
@@ -3979,9 +3979,9 @@ class ProgressLine(QWidget):
 
 def unbroken(figure: str) -> str:
     """A figure with its unit, «42.7 GB/s» or «64.5 µs», that a wrapping
-    label won't split: at a space, or after the slash, it left «GB/» on one
-    line and «s» on the next."""
-    return figure.replace(" ", "\u00a0").replace("/", "/\u2060")
+    label won't split at any of its spaces. After the unit's slash, the
+    label sees to it (`labels.painted`)."""
+    return figure.replace(" ", "\u00a0")
 
 
 class TipsBeside(QObject):
@@ -5014,7 +5014,7 @@ class Table(QScrollArea):
         inner = max(1, width - margins.left() - margins.right() - 2 * label.margin())
         box = QFontMetricsF(label.font()).boundingRect(
             QRectF(0, 0, inner, 100000), int(Qt.TextFlag.TextWordWrap),
-            render.keep_units(label.text()))
+            painted(label.text(), label.font()))
         return math.ceil(box.height()) + margins.top() + margins.bottom() + 2 * label.margin()
 
     def _title_width(self, column: int, pieces, text: Optional[str] = None) -> int:
@@ -5295,7 +5295,7 @@ class ReservedLabel(Label):
         inner = max(1, width - margins.left() - margins.right() - 2 * self.margin())
         needed = self.fontMetrics().boundingRect(
             QRect(0, 0, inner, 1 << 20), int(Qt.TextFlag.TextWordWrap),
-            render.keep_units(self.reserved_text)).height()
+            painted(self.reserved_text, self.font())).height()
         return max(height, needed + margins.top() + margins.bottom() + 2 * self.margin())
 
 

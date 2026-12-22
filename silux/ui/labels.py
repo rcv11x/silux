@@ -2,20 +2,47 @@
 
 from __future__ import annotations
 
+import functools
 from typing import Optional
 
+from PySide6.QtCore import QEvent
+from PySide6.QtGui import QFont, QRawFont
 from PySide6.QtWidgets import QLabel, QWidget
 
 from .. import render
 
+# Characters of no width that a line isn't broken at: the word joiner, the
+# old no-break space of no width and the joiner of emoji.
+JOINERS = ("\u2060", "\ufeff", "\u200d")
+
+
+@functools.lru_cache(maxsize=32)
+def _joiner(family: str) -> str:
+    """The first of `JOINERS` the letter itself has, or nothing.
+
+    One it lacks comes from another font, whose line is taller: with GNOME's
+    (Adwaita Sans has no U+2060) «2.9 kB/s» sat lower than the «4.1 GB»
+    beside it. Cantarell has none of them, and there a line may still break
+    after the slash.
+    """
+    raw = QRawFont.fromFont(QFont(family))
+    return next((c for c in JOINERS if raw.supportsCharacter(ord(c))), "")
+
+
+def painted(text: str, font: QFont) -> str:
+    """`text` as it is painted in `font`: each figure held to its unit
+    (`render.keep_units`)."""
+    return render.keep_units(text, _joiner(font.family()))
+
 
 class Label(QLabel):
     """A `QLabel` that never leaves a figure on one line and its unit on the
-    next (`render.keep_units`).
+    next.
 
     What it paints isn't quite what it was given, so `text()` gives back the
     latter: the report, copying and whoever compares it see a plain space.
-    Whoever works out its lines on their own needs `painted_text()`.
+    Whoever works out its lines on their own needs `painted_text()`, or
+    `painted` for a text it isn't showing.
     """
 
     def __init__(self, text: str = "", parent: Optional[QWidget] = None):
@@ -25,12 +52,12 @@ class Label(QLabel):
             self.setText(text)
 
     def setText(self, text: str) -> None:  # noqa: N802
-        self.set_painted(text, render.keep_units(text))
+        self.set_painted(text, painted(text, self.font()))
 
-    def set_painted(self, text: str, painted: str) -> None:
-        """`text` is what it says; `painted`, how that is put on screen."""
+    def set_painted(self, text: str, shown: str) -> None:
+        """`text` is what it says; `shown`, how that is put on screen."""
         self._given = text
-        super().setText(painted)
+        super().setText(shown)
 
     def text(self) -> str:
         # A picture or `clear()` takes the text away without passing here.
@@ -38,3 +65,9 @@ class Label(QLabel):
 
     def painted_text(self) -> str:
         return super().text()
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        super().changeEvent(event)
+        # What joins a unit depends on the letter, and only its slash needs it.
+        if event.type() == QEvent.Type.FontChange and "/" in self.text():
+            self.setText(self._given)

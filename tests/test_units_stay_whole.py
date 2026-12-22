@@ -7,15 +7,17 @@ next with «°C». Any label that wraps could do it, on any page.
 import pathlib
 import re
 import unittest
+from unittest import mock
 
 from PySide6.QtCore import QRect
-from PySide6.QtGui import Qt, QTextLayout, QTextOption
+from PySide6.QtGui import QFont, QFontDatabase, QRawFont, Qt, QTextLayout, QTextOption
 from PySide6.QtWidgets import QLabel
 
 from silux import render
 from silux.settings import Preferences
+from silux.ui import labels
 from silux.ui.app import SECTIONS, MainWindow
-from silux.ui.labels import Label
+from silux.ui.labels import Label, painted
 from tests import qt
 from tests.test_equipos import EQUIPOS, foto
 
@@ -43,7 +45,7 @@ def lines_of(text: str, font, width: int) -> list[str]:
 class TestTheRule(unittest.TestCase):
 
     def test_a_figure_holds_its_unit(self):
-        for text in ("33.0 °C", "100 %", "2.10 GHz", "303 W", "1.35 V", "12.5 A", "50.2 Wh",
+        for text in ("33.0 °C", "91.4 °F", "15 mJ", "100 %", "2.10 GHz", "303 W", "1.35 V", "12.5 A", "50.2 Wh",
                      "1439 RPM", "3200 MT/s", "724 KiB", "0 B", "3.5 GB/s", "480 Mb/s",
                      "256 bits", "15.1 TFLOPS", "64.5 µs", "90 s", "13 min", "21 h", "7 nm",
                      "598 mm", "900 IOPS", "336.0 Gtexels/s"):
@@ -65,6 +67,37 @@ class TestTheLabel(unittest.TestCase):
 
     def setUp(self):
         qt.app()
+
+    def test_it_is_no_taller_for_it_in_any_letter(self):
+        """GNOME's has no U+2060: taken from another font, it made the line
+        taller and the text sat lower than the one beside it."""
+        text = "2.9 kB/s"
+        for family in QFontDatabase.families():
+            if not QFontDatabase.isSmoothlyScalable(family) or QFontDatabase.isPrivateFamily(family):
+                continue
+            font = QFont(family, 14)
+            if not all(QRawFont.fromFont(font).supportsCharacter(ord(c)) for c in text + "\u00a0"):
+                continue
+            with self.subTest(family=family):
+                heights = []
+                for said in (text, painted(text, font)):
+                    layout = QTextLayout(said, font)
+                    layout.beginLayout()
+                    line = layout.createLine()
+                    line.setLineWidth(1000)
+                    heights.append(line.height())
+                    layout.endLayout()
+                self.assertGreater(heights[0], 0)
+                self.assertEqual(heights[1], heights[0])
+
+    def test_a_new_letter_joins_with_what_it_has(self):
+        with mock.patch.object(labels, "_joiner", side_effect=lambda family: f"<{family}>"):
+            label = Label("2.9 kB/s")
+            label.setFont(QFont("One"))
+            self.assertEqual(label.painted_text(), "2.9\u00a0kB/<One>s")
+            label.setFont(QFont("Other"))
+            self.assertEqual(label.painted_text(), "2.9\u00a0kB/<Other>s")
+            self.assertEqual(label.text(), "2.9 kB/s")
 
     def test_it_gives_back_what_it_was_given(self):
         label = Label("33.0 °C")
