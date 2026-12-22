@@ -97,21 +97,31 @@ def library_missing(error: str) -> Optional[str]:
     return _("launch.library.package").format(library=library, package=package)
 
 
-# Qt's platforms for a session, and how the file of each one's plugin begins.
-SESSION_PLUGINS = {"wayland": "libqwayland", "xcb": "libqxcb"}
+# Qt's platforms for a session: how the file of each one's plugin begins, the
+# variable that says there is such a session, and what the plugin says when it
+# did load and found nobody there (the texts in Qt 6.12's libQt6XcbQpa and
+# libQt6WaylandClient).
+SESSION_PLUGINS = {"wayland": ("libqwayland", "WAYLAND_DISPLAY", "Failed to create wl_display"),
+                   "xcb": ("libqxcb", "DISPLAY", "could not connect to display")}
 
 
 def screen_out_of_reach(folders: Sequence[str], said: Sequence[str]) -> str:
     """Why Qt couldn't use the screen, asked once it has given up: the
-    library its Wayland or X11 plugin lacks, as the loader names it, or else
-    what Qt said (`said`), like a display it can't connect to."""
+    library the plugin for this session lacks, as the loader names it, or
+    else what Qt said (`said`), like a display it can't connect to.
+
+    Only a plugin Qt tried and couldn't load: Wayland's in an X11 session
+    may lack a library too, and installing it wouldn't open the window; and
+    one that tried to connect had all its libraries."""
     import ctypes
 
-    # Not X11's when only Wayland was asked for.
     asked = [entry.strip() for entry in os.environ.get("QT_QPA_PLATFORM", "").split(";")
              if entry.strip()]
-    files = tuple(file for platform, file in SESSION_PLUGINS.items()
-                  if not asked or any(entry.startswith(platform) for entry in asked))
+    files = tuple(
+        file for platform, (file, session, nobody) in SESSION_PLUGINS.items()
+        if (any(entry.startswith(platform) for entry in asked) if asked
+            else os.environ.get(session))
+        and not any(nobody in message for message in said))
     for folder in folders:
         try:
             plugins = sorted(p for p in os.listdir(folder) if p.startswith(files))

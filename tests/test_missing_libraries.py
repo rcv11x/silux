@@ -76,6 +76,56 @@ class TestTheMessage(unittest.TestCase):
             self.assertIn("libegl1", launch.window_cannot_start())
 
 
+class TestWhichPluginIsToBlame(unittest.TestCase):
+    """A system lacks a library of Wayland's plugin and one of X11's; which
+    one, if any, kept the window from opening depends on the session."""
+
+    NOBODY = "could not connect to display :77"
+
+    def why(self, said, **session):
+        import ctypes
+
+        def load(path):
+            name = os.path.basename(path)
+            library = "libwayland-cursor.so.0" if "wayland" in name else "libxcb-cursor.so.0"
+            raise OSError(f"{library}: cannot open shared object file")
+        environ = {name: value for name, value in os.environ.items()
+                   if name not in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM")}
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.dict(os.environ, {**environ, **session}, clear=True), \
+                mock.patch.object(ctypes, "CDLL", side_effect=load):
+            for plugin in ("libqwayland.so", "libqxcb.so", "libqoffscreen.so"):
+                (pathlib.Path(folder) / plugin).touch()
+            return launch.screen_out_of_reach([folder], said)
+
+    def test_x11_that_answers_nobody_lacks_nothing(self):
+        """`ssh -X` badly set up: Wayland's library was asked for."""
+        for session in ({"DISPLAY": ":77"}, {"DISPLAY": ":77", "QT_QPA_PLATFORM": "xcb"}):
+            with self.subTest(session):
+                said = self.why([self.NOBODY], **session)
+                self.assertIn(self.NOBODY, said)
+                self.assertNotIn(".so", said)
+
+    def test_the_plugin_of_the_session(self):
+        for session, library in (
+                ({"DISPLAY": ":0"}, "libxcb-cursor"),
+                ({"WAYLAND_DISPLAY": "wayland-0"}, "libwayland-cursor"),
+                ({"WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0"}, "libwayland-cursor"),
+                ({"WAYLAND_DISPLAY": "wayland-0", "QT_QPA_PLATFORM": "xcb"}, "libxcb-cursor")):
+            with self.subTest(session):
+                self.assertIn(library, self.why([], **session))
+
+    def test_wayland_without_its_library_and_no_xwayland(self):
+        """X11 was tried too and found nobody: Wayland's library opens it."""
+        said = self.why([self.NOBODY], WAYLAND_DISPLAY="wayland-0", DISPLAY=":77")
+        self.assertIn("libwayland-cursor", said)
+
+    def test_a_compositor_that_is_not_there(self):
+        said = self.why(["Failed to create wl_display (No such file or directory)"],
+                        WAYLAND_DISPLAY="wayland-9")
+        self.assertIn("Failed to create wl_display", said)
+
+
 class TestTheTable(unittest.TestCase):
 
     def test_every_library_has_the_four_families(self):
@@ -104,13 +154,14 @@ def _platforms():
 class TestQtWithoutAScreen(unittest.TestCase):
     """The real Qt, with an X11 it can't use."""
 
-    def run_window(self, **env):
+    def run_window(self, start="", **env):
+        code = f"{start}\nimport sys\nfrom silux import launch\nsys.exit(launch.main([]))"
         with tempfile.TemporaryDirectory() as home:
             environ = {name: value for name, value in os.environ.items()
                        if name not in ("DISPLAY", "WAYLAND_DISPLAY", "PYTHONFAULTHANDLER")}
             environ.update(PYTHONPATH=str(ROOT), LANGUAGE="en", XDG_CONFIG_HOME=home,
                            XDG_DATA_HOME=home, XDG_CACHE_HOME=home, **env)
-            done = subprocess.run([sys.executable, "-m", "silux.launch"], cwd=home, env=environ,
+            done = subprocess.run([sys.executable, "-c", code], cwd=home, env=environ,
                                   capture_output=True, text=True, timeout=90)
             log = pathlib.Path(home) / "silux" / "silux.log"
             left = list(log.parent.glob("crash-*"))
@@ -129,10 +180,15 @@ class TestQtWithoutAScreen(unittest.TestCase):
             shutil.copy(plugin, folder)
             (pathlib.Path(folder) / "libqxcb.so").write_bytes(
                 data.replace(b"libxcb-cursor.so.0\0", b"libxcb-nobody.so.0\0"))
-            done, log, left = self.run_window(DISPLAY=":nowhere", QT_QPA_PLATFORM="xcb",
+            # And no other: Qt goes on to the one in its own folder, which
+            # is whole here.
+            only = ("from PySide6.QtCore import QCoreApplication\n"
+                    f"QCoreApplication.setLibraryPaths([{folder!r}])")
+            done, log, left = self.run_window(only, DISPLAY=":nowhere", QT_QPA_PLATFORM="xcb",
                                               QT_QPA_PLATFORM_PLUGIN_PATH=folder,
                                               LD_LIBRARY_PATH=str(platforms.parents[1] / "lib"))
         self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertNotIn("could not connect", done.stderr)
         self.assertIn("Silux can't open its window: a system library is missing, "
                       "libxcb-nobody.so.0.", done.stderr)
         self.assertIn("It works in the terminal without it", done.stderr)
@@ -143,6 +199,7 @@ class TestQtWithoutAScreen(unittest.TestCase):
         done, log, left = self.run_window(DISPLAY=":nowhere", QT_QPA_PLATFORM="xcb")
         self.assertEqual(done.returncode, 1, done.stderr)
         self.assertIn("Silux can't open its window: ", done.stderr)
+        self.assertIn("could not connect to display :nowhere", done.stderr)
         self.assertNotIn("Fatal Python error", done.stderr)
         self.assertIn("ERROR start: ", log)
         self.assertEqual(left, [])
