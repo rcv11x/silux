@@ -192,7 +192,9 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertEqual(pagina.pci_pie.text(), _("board.pci.slots.locked"))
             # A promise only if the firmware keeps it: an MSI H510M has
             # seven slot entries and none matches a device (December 2026).
-            self.assertTrue(pagina.pci_pie.text().startswith("Si el firmware lo dice"))
+            self.assertIn("si el firmware lo dice", pagina.pci_pie.text())
+            # What such a name looks like, on hover.
+            self.assertIn("PCIEX16", pagina.pci_pie.toolTip())
             # Llegan los permisos con la página abierta: sale la columna.
             con = dataclasses.replace(self.foto, pci_devices=tuple(
                 dataclasses.replace(d, slot_name="PCIEX16") if d.kind == "gpu" else d

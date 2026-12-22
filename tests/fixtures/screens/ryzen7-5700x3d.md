@@ -163,7 +163,7 @@ Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja 
 
 Gigabyte B550 AORUS ELITE V2
 Sobremesa · AMD B550
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
+Con permisos sale el nombre de cada ranura, si el firmware lo dice.
 
 ### Placa base
 

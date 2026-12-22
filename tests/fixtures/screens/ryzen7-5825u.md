@@ -157,7 +157,7 @@ Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja 
 
 Placa base
 Mini PC
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
+Con permisos sale el nombre de cada ranura, si el firmware lo dice.
 
 > **Este equipo no lo expone**
 > La BIOS no publica el modelo de la placa.

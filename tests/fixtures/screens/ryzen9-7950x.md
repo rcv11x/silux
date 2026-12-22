@@ -175,7 +175,7 @@ Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja 
 
 ASUS TUF GAMING X670E-PLUS WIFI
 Sobremesa · AMD X670E
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
+Con permisos sale el nombre de cada ranura, si el firmware lo dice.
 
 ### Placa base
 

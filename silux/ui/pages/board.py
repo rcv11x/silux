@@ -366,6 +366,7 @@ class BoardPage(ScrollPage):
         locked = not con_ranura and bool(snapshot.permission_notes)
         pie = _("board.pci.slots.locked") if locked else ""
         self.pci_pie.setText(pie)
+        self.pci_pie.setToolTip(_("board.pci.slots.locked.tip"))
         self.pci_foot.setVisible(bool(pie))
         self.pci_unread.setVisible(
             not locked and not con_ranura and snapshot.privileged.connected)

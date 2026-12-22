@@ -155,7 +155,7 @@ Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja 
 
 ASUS PRIME A520M-A II
 Sobremesa · AMD A520
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
+Con permisos sale el nombre de cada ranura, si el firmware lo dice.
 
 ### Placa base
 
