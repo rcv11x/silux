@@ -236,8 +236,8 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 1 × Virtual · 7.9 GB ocupados
 Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 1 unidad)
-- Escribiendo: 0 B/s (suma de 1 unidad)
+- Leyendo: 0 B/s (sda)
+- Escribiendo: 0 B/s (sda)
 - Espacio libre: 98.4 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 

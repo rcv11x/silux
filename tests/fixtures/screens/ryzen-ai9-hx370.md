@@ -408,8 +408,8 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 1 unidad)
-- Escribiendo: 0 B/s (suma de 1 unidad)
+- Leyendo: 0 B/s (nvme0n1)
+- Escribiendo: 0 B/s (nvme0n1)
 - Espacio libre: 552 GB (en 2 particiones)
 - Más caliente: 17.9 °C (nvme0n1)
 

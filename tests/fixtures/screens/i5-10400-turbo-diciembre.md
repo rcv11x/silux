@@ -1,7 +1,12 @@
 ## Inicio
 
 MSI H510M PRO-E (MS-7D23)
-silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.3.8 · KDE Plasma · encendido 22 min
+- Procesador: Intel Core i5-10400 · 6 núcleos · 12 hilos
+- Gráfica: UHD Graphics 630 (integrada)
+- Memoria: 15.4 GiB
+- Sistema: silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.3.8 · KDE Plasma · encendido 22 min
+
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -12,14 +17,10 @@ silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.3.8 · KDE P
 
 ### Procesador
 
-Intel Core i5-10400
-6 núcleos · 12 hilos · Core i5 (Comet Lake-S)
 95.3 % 4.00 GHz 54.0 °C
 
 ### Gráfica
 
-UHD Graphics 630
-integrada · 23 unidades de ejecución
 0.6 W
 El uso, con permisos.
 
@@ -28,31 +29,18 @@ El uso, con permisos.
 4.7 GiB de 15.4 GiB
 30 % ocupada
 Aplicaciones 4.3 GiB · Caché 8.7 GiB · Buffers 3.8 MiB · Libre 2.4 GiB
+Intercambio: 0 B de 8.0 GiB
 
 ### Almacenamiento
 
-240 GB en 1 unidad
-1 × SSD
-133 GB libres
-Ocupado 101 GB · Libre 133 GB · Reservado 6.6 GB
-
-### Temperaturas
-
-Procesador 54.0 °C
-a 46 °C de su límite (100 °C, crítico)
+lee 0 B/s escribe 0 B/s
+133 GB libres · 240 GB en 1 unidad
 Disco 19.0 °C
 
 ### Red
 
-enp1s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 2.1 kB/s ↑ 264 B/s
-
-### Placa base
-
-Intel H510
-BIOS 1.80 · 2023-06-08
-UEFI (64 bits) · TPM 2.0
+enp1s0 · 192.168.1.120
 
 ## CPU
 
@@ -390,8 +378,8 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 1 unidad)
-- Escribiendo: 0 B/s (suma de 1 unidad)
+- Leyendo: 0 B/s (sda)
+- Escribiendo: 0 B/s (sda)
 - Espacio libre: 133 GB (en 3 particiones)
 - Más caliente: 19.0 °C (sda)
 

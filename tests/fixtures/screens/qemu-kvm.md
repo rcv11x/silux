@@ -224,8 +224,8 @@ La resolución de Virtual-1 es la preferida del monitor: no se ha podido pregunt
 1 × Virtual · 2.8 GB ocupados
 Ocupado 2.8 GB · Libre 30.9 GB · Reservado 622 MB
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 1 unidad)
-- Escribiendo: 0 B/s (suma de 1 unidad)
+- Leyendo: 0 B/s (sda)
+- Escribiendo: 0 B/s (sda)
 - Espacio libre: 30.9 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 

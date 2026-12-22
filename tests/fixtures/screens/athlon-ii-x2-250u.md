@@ -293,8 +293,8 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 1 unidad)
-- Escribiendo: 0 B/s (suma de 1 unidad)
+- Leyendo: 0 B/s (sda)
+- Escribiendo: 0 B/s (sda)
 - Espacio libre: 198 GB (en 1 partición)
 - Más caliente: — (ningún disco publica su temperatura)
 
