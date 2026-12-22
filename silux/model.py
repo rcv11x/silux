@@ -1411,7 +1411,6 @@ class Board:
         there it is a computer, even when the firmware doesn't name it."""
         return self.chassis in MAKER_BUILT_CHASSIS
 
-    @property
     def _sold_as(self) -> Optional[str]:
         return SOLD_AS.get((clean_dmi(self.system_vendor), clean_dmi(self.system_name)))
 
@@ -1429,8 +1428,8 @@ class Board:
         («MS-7D23»), but some makers put the commercial name there and a
         version and a platform code in the other two.
         """
-        if self._sold_as:
-            return self._sold_as
+        if sold_as := self._sold_as():
+            return sold_as
         versions = {clean_dmi(self.bios_version), clean_dmi(self.version)} - {None}
         system = clean_dmi(self.system_name)
         for attribute in (self.system_version, self.system_family):
@@ -1486,9 +1485,9 @@ class Board:
 
     def _named(self) -> tuple[Optional[str], Optional[str]]:
         """`display_name` and `named_vendor`, one rule for both."""
-        if self._sold_as:
+        if sold_as := self._sold_as():
             # As it is sold, with no maker in front.
-            return self._sold_as, self.system_vendor
+            return sold_as, self.system_vendor
         if self.system_display_name:
             machine = _branded(short_vendor(self.system_vendor), self.system_display_name)
             # Only if it adds something: some makers repeat the board code there.
