@@ -1551,6 +1551,7 @@
   "home.thispc": "Este equipo",
   "home.threads.many": "{n} hilos",
   "home.threads.one": "{n} hilo",
+  "home.vram.integrated.tip": "La parte de la RAM que el equipo reserva para la gráfica integrada. Si necesita más, usa también el resto de la RAM.",
   "kernel.belowminimum": "Tu kernel ({tuyo}) es anterior a Linux {minimo}, el mínimo de Silux.",
   "kernel.belowminimum.why": "Puede faltar algún dato sin que se diga por qué.",
   "kernel.belowminimum.title": "Kernel anterior a {minimo}",

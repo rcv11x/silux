@@ -13,7 +13,7 @@ from __future__ import annotations
 import html
 from typing import Optional, Sequence
 
-from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QGridLayout,
@@ -32,6 +32,7 @@ from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
 from ..labels import Label, painted
+from ..memory_bar import MemoryBar
 from ..steady_figures import Figure, SteadyFigures
 from ..theme import Palette
 from ..widgets import (
@@ -185,6 +186,57 @@ class _TarjetaResumen(Card):
         # takes the height.
         self.body.addStretch(0)
 
+    # At the right of the figures (`set_beside`).
+    _beside: Optional[MemoryBar] = None
+    # How far from them, and at most this share of the card's width.
+    BESIDE_AIR = 24
+    BESIDE_SHARE = 0.42
+
+    def set_beside(self, widget: MemoryBar) -> None:
+        """`widget` in the room at the right of the figures, over the chart.
+        Outside the layout: it comes and goes with its datum, and nothing of
+        the card, nor of the row, moves for it."""
+        self._beside = widget
+        widget.setParent(self)
+        self.place_beside()
+
+    def place_beside(self) -> None:
+        """Where it goes now, or nowhere: no datum, or no room beside the
+        longest figures and the lines under them."""
+        beside = self._beside
+        if beside is None:
+            return
+        inner = self.contentsRect().marginsRemoved(self.layout().contentsMargins())
+        lines = [label for label in (self.nombre, self.detalle, self.cifras, self.chart_label)
+                 if not label.isHidden()]
+        taken = max((label.fontMetrics().horizontalAdvance(label.text())
+                     for label in lines if label is not self.nombre), default=0)
+        taken = max(taken, self.nombre.reserved_width)
+        width = min(inner.width() - taken - self.BESIDE_AIR,
+                    round(inner.width() * self.BESIDE_SHARE))
+        top = self.nombre.y()
+        bottom = max((label.geometry().bottom() for label in lines), default=top)
+        height = bottom - top + 1
+        shown = beside.has_data() and width > 0 and beside.fits(width, height)
+        if shown:
+            beside.setGeometry(inner.right() + 1 - width, top, width, height)
+        beside.setVisible(shown)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if self._beside is not None:
+            # Not here: the row is still sharing itself out, and a widget that
+            # shows or hides halfway left the card before it with no height.
+            QCoreApplication.postEvent(self, QEvent(QEvent.Type.LayoutRequest))
+
+    def event(self, event) -> bool:  # noqa: N802
+        handled = super().event(event)
+        # The layout has already placed the labels: a line more or less moves
+        # where it goes without the card changing size.
+        if event.type() == QEvent.Type.LayoutRequest:
+            self.place_beside()
+        return handled
+
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.LeftButton:
             self.pulsada.emit(self._section)
@@ -333,6 +385,8 @@ class HomePage(ScrollPage):
         # Only on the two big ones: the others are too low for two lines.
         for card in (self.cpu, self.gpu):
             card.grafica.set_guides(render.axis_figure, render.axis_figures)
+        self.video_memory = MemoryBar(palette)
+        self.gpu.set_beside(self.video_memory)
         self._fit_the_charts()
         self.cpu.set_measure(_("home.chart.usage"))
         self.discos.set_measure(_("home.chart.disks"))
@@ -729,6 +783,8 @@ class HomePage(ScrollPage):
             self.gpu.setVisible(bool(why))
             self.gpu.poner(render.DASH)
             self.gpu.nombre.setToolTip(why)
+            self.video_memory.set_gpu(None)
+            self.gpu.place_beside()
             return
         self.gpu.setVisible(True)
         index = snapshot.working_gpu
@@ -773,6 +829,8 @@ class HomePage(ScrollPage):
         self.gpu.set_measure("" if lost else _(
             {"Hz": "home.chart.clock", "W": "home.chart.power"}.get(
                 series.unit if series else "", "home.chart.usage")))
+        self.video_memory.set_gpu(gpu)
+        self.gpu.place_beside()
 
     def _apply_memory(self, snapshot: Snapshot) -> None:
         memory = snapshot.system.memory

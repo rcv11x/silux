@@ -274,8 +274,8 @@ Algunos proveedores, por lo que no es obvio de su nombre:
 
 En `ui/`, `widgets.py` son las primitivas que usan varias páginas; el widget
 que solo monta una vive en su propio módulo (`sensortree`, `corematrix`,
-`cachemap`, `renderview`), porque mezclados no se puede mirar la lista antes de
-escribir uno nuevo. `full_report.py` monta las páginas sin pantalla para
+`cachemap`, `renderview`, `memory_bar`, `steady_figures`), porque mezclados no
+se puede mirar la lista antes de escribir uno nuevo. `full_report.py` monta las páginas sin pantalla para
 sacar de ellas el informe; `guarda.py` corre antes de cargar Qt y, si el
 procesador no da para él, lo dice y no abre; `tarjeta.py` es la imagen del
 equipo para pegar en un chat, ya anonimizada.
