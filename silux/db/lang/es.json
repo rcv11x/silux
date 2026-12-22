@@ -32,7 +32,7 @@
   "about.polkit": "el ayudante que lee la tabla SMBIOS",
   "about.pyo3": "el módulo nativo de las pruebas de memoria y de disco, con io-uring, libc, bitflags, cfg-if y once_cell · MIT o Apache-2.0",
   "about.python": "todo el programa; lo que lee el hardware solo usa su biblioteca estándar",
-  "about.qt": "la interfaz, y nada más: el volcado en terminal funciona sin él",
+  "about.qt": "la interfaz, bajo la GPL-3.0; la terminal funciona sin él",
   "about.smartmontools": "la unidad en que cada disco cuenta lo escrito y lo leído, y qué atributo lleva la vida de un SSD: drivedb.h · GPL-2.0 o posterior",
   "about.tagline": "Perfilador de hardware para Linux. Lo que en Windows hacen CPU-Z, GPU-Z y HWMonitor, en un solo programa nativo: qué equipo tienes y qué está haciendo ahora mismo.",
   "about.thanks": "Gracias a",

@@ -18,15 +18,17 @@ PCs it was measured on, goes in a short note at the end). Only Highlights
 start in bold. English first, with "" quotes, and under it, in the
 <details>, the Spanish of the version's CHANGELOG entry. How to write them:
 «How public text is written» in AGENTS.md. Copy this, fill the sections,
-drop an empty one, leave the tables as they are and put the tag in place of
-VERSION in the two links to the whole CHANGELOG.
+drop an empty one, leave the tables and the line under them as they are (it
+says where the source code of what the AppImages carry is, which the GPL and
+the LGPL ask for) and put the tag in place of VERSION in the four links: two
+to the notices and two to the whole CHANGELOG.
 -->
 | File | |
 |---|---|
 | `silux-x86_64.AppImage` | This one: almost any PC. A processor from 2008 on (Intel) or 2011 on (AMD), and Ubuntu 22.04, Debian 12, RHEL 9 or newer. |
 | `silux-x86_64-compat.AppImage` | For older processors (Core 2, Atom before 2013, Athlon II, Phenom II, Llano, Bobcat) or older systems (Ubuntu 20.04, Debian 11). On an older processor the normal one tells you; on an older system it doesn't, so download this one straight away. |
 
-<sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later.</sub>
+<sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later. The licenses of Qt, Python and the other libraries inside, and where to get their source code: [third-party notices](https://github.com/rcv11x/silux/blob/VERSION/silux/db/THIRD_PARTY_NOTICES.md#dentro-de-cada-appimage) (in Spanish).</sub>
 
 ### 🚀 Highlights
 
@@ -53,7 +55,7 @@ Full list: [CHANGELOG.en.md](https://github.com/rcv11x/silux/blob/VERSION/CHANGE
 | `silux-x86_64.AppImage` | Este: casi cualquier PC. Un procesador desde 2008 en Intel o desde 2011 en AMD, y Ubuntu 22.04, Debian 12, RHEL 9 o más nuevo. |
 | `silux-x86_64-compat.AppImage` | Para procesadores más viejos (Core 2, Atom anteriores a 2013, Athlon II, Phenom II, Llano, Bobcat) o sistemas más viejos (Ubuntu 20.04, Debian 11). Con un procesador viejo, el normal te lo dice; con un sistema viejo no, así que baja este directamente. |
 
-<sub>El normal necesita glibc 2.34 o más nueva, y el compat glibc 2.30 o más nueva.</sub>
+<sub>El normal necesita glibc 2.34 o más nueva, y el compat glibc 2.30 o más nueva. Las licencias de Qt, Python y las demás bibliotecas que llevan dentro, y dónde está su código fuente: [avisos de terceros](https://github.com/rcv11x/silux/blob/VERSION/silux/db/THIRD_PARTY_NOTICES.md#dentro-de-cada-appimage).</sub>
 
 ### 🚀 Destacado
 

@@ -13,7 +13,7 @@ description = "Hardware profiler for Linux: what the PC has and what its sensors
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE", "silux/db/THIRD_PARTY_NOTICES.md"]
+license-files = ["LICENSE", "silux/db/THIRD_PARTY_NOTICES.md", "silux/db/licenses/*.txt"]
 authors = [{ name = "rcv11x" }]
 keywords = ["hardware", "sensors", "cpu", "gpu", "monitoring", "linux"]
 # From the floor above to the newest Python the CI tests

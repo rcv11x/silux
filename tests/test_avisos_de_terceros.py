@@ -25,6 +25,7 @@ except ImportError:                                    # pragma: no cover
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 AVISOS = RAIZ / "silux" / "db" / "THIRD_PARTY_NOTICES.md"
+LICENSES = RAIZ / "silux" / "db" / "licenses"
 
 
 def _avisos() -> str:
@@ -141,6 +142,57 @@ class TestElArchivo(unittest.TestCase):
         self.assertIn("either version 3 of the License, or", texto)
 
 
+class TestInsideEachAppImage(unittest.TestCase):
+    """What the packages carry besides Silux. They shipped Qt, PySide6, glib
+    and OpenSSL without a word on their licences or on where their source
+    is, which the GPL, the LGPL and the Apache-2.0 ask for."""
+
+    def setUp(self):
+        notices = _avisos()
+        start = notices.index("\n# Dentro de cada AppImage\n")
+        self.section = notices[start:notices.index(REPOSITORY_ONLY)]
+
+    def test_each_copyleft_library_says_its_licence_and_where_its_source_is(self):
+        for name, licence, source in (
+                ("Qt", "GPL-3.0", "https://download.qt.io/archive/qt/"),
+                ("PySide6", "GPL-3.0", "https://download.qt.io/official_releases/QtForPython/"),
+                ("glib", "LGPL-2.1", "https://launchpad.net/ubuntu/+source/glib2.0"),
+                ("libsystemd", "LGPL-2.1", "https://launchpad.net/ubuntu/+source/systemd"),
+                ("libgcrypt", "LGPL-2.1", "https://launchpad.net/ubuntu/+source/libgcrypt20"),
+                ("libgpg-error", "LGPL-2.1", "https://launchpad.net/ubuntu/+source/libgpg-error"),
+                ("libfuse", "LGPL-2.1", "https://github.com/libfuse/libfuse/releases/")):
+            with self.subTest(library=name):
+                for said in (name, licence, source):
+                    self.assertIn(said, self.section)
+
+    def test_the_sentences_two_licences_ask_for(self):
+        self.assertIn("This software is based in part on the work of the Independent JPEG Group",
+                      self.section)
+        self.assertIn("The FreeType Project", self.section)
+
+    def test_the_licence_texts_named_are_there_whole(self):
+        named = set(re.findall(r"silux/db/licenses/([\w.-]+\.txt)", _avisos()))
+        self.assertEqual(named, {p.name for p in LICENSES.glob("*")})
+        for name, last in (("LGPL-2.1.txt", "END OF TERMS AND CONDITIONS"),
+                           ("Apache-2.0.txt", "END OF TERMS AND CONDITIONS")):
+            with self.subTest(text=name):
+                self.assertIn(last, (LICENSES / name).read_text(encoding="utf-8"))
+
+    def test_about_says_qts_licence(self):
+        import json
+
+        for language in ("es", "en"):
+            texts = json.loads((RAIZ / "silux" / "db" / "lang" / f"{language}.json")
+                               .read_text(encoding="utf-8"))
+            with self.subTest(language=language):
+                self.assertIn("GPL-3.0", texts["about.qt"])
+
+    def test_a_release_says_where_the_source_is(self):
+        notes = (RAIZ / ".github" / "release-notes.md").read_text(encoding="utf-8")
+        link = "silux/db/THIRD_PARTY_NOTICES.md#dentro-de-cada-appimage"
+        self.assertEqual(notes.count(link), 2)               # once in each language
+
+
 class TestVaConElPrograma(unittest.TestCase):
 
     def test_en_el_paquete_de_pip(self):
@@ -149,6 +201,8 @@ class TestVaConElPrograma(unittest.TestCase):
         self.assertIsNotNone(archivos)
         self.assertIn('"silux/db/THIRD_PARTY_NOTICES.md"', archivos.group(1))
         self.assertIn('"LICENSE"', archivos.group(1))
+        # The NVIDIA logos', which this package carries too.
+        self.assertIn('"silux/db/licenses/*.txt"', archivos.group(1))
 
     def test_dentro_del_appimage(self):
         import tools.build_appimage as build
@@ -162,6 +216,10 @@ class TestVaConElPrograma(unittest.TestCase):
             # Y junto a la tabla, que es lo que lee «Acerca de».
             self.assertTrue((build.APPDIR / "usr" / "lib" / "python" / "silux" / "db"
                              / "THIRD_PARTY_NOTICES.md").is_file())
+            inside = build.APPDIR / "usr" / "lib" / "python" / "silux" / "db" / "licenses"
+            self.assertEqual({p.name: p.read_bytes() for p in inside.glob("*")},
+                             {p.name: p.read_bytes() for p in LICENSES.glob("*")})
+            self.assertIn("usr/lib/python/silux/db/licenses/", _avisos())
 
 
 @unittest.skipIf(QApplication is None, "sin PySide6")
