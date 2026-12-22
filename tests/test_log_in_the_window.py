@@ -93,6 +93,14 @@ class TestTheTerminal(Running):
         self.assertNotIn("an info", written)
         self.assertNotIn("register", written)
 
+    def test_qts_warnings_in_the_terminal_with_verbose(self):
+        done = self.window('qInfo("an info")\nqWarning("a warning")\nwindow.close()',
+                           ["--verbose"])
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        self.assertIn("\nWarning: a warning\n", done.stderr)
+        self.assertIn("\nan info\n", done.stderr)
+        self.assertIn("WARNING qt: a warning", self.file.read_text())
+
     def test_once_closed_qt_calls_no_python(self):
         """A message of Qt's as the interpreter ends would call into it: from
         the moment the window is gone, Qt says its things by itself."""

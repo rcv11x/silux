@@ -1006,6 +1006,9 @@ _SERIAL_FIELD = re.compile(
     r"['\"]?\s*[:=]\s*)(?!None\b)"
     r"(?:(b?(['\"]))(?:\\.|(?!\3)[^\\\n])*\3"
     r"|(?:b?['\"])?[^\s'\",;)}\]]+(?:[ ](?-i:[A-Z0-9][A-Z0-9_-]*|[0-9a-f]{1,8})\b)*)")
+# A UUID, and a 128-bit identifier without its dashes (a machine-id).
+_ID_IN_TEXT = re.compile(r"(?i)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
+                         r"|(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
 # A disk by whatever name says which one it is.
 _DISK_LINK = re.compile(r"(/dev/disk/by-[a-z]+/)[^\s,:'\"]+")
 # Somebody's folder, whoever's: the person's own is already «~».
@@ -1113,7 +1116,7 @@ class Cover:
         text = EMAIL.sub(COVERED_EMAIL, text)
         text = _SERIAL_FIELD.sub(
             lambda m: f"{m.group(1)}{m.group(2) or ''}{COVERED_ID}{m.group(3) or ''}", text)
-        text = _HEX_ID.sub(COVERED_ID, _UUID.sub(COVERED_ID, text))
+        text = _ID_IN_TEXT.sub(COVERED_ID, text)
         text = _MAC_ANYHOW.sub(COVERED_MAC, text)
         text = MAC_IN_NAME.sub(rf"\1{COVERED_MAC}", text)
         text = _IPV4_IN_IPV6.sub(COVERED_IP, text)
