@@ -201,6 +201,9 @@ class NavList(QListWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.pill = QColor()
+        # By rows, Qt counts the hidden ones too (no battery, no «Battery»)
+        # and `scrollToItem` stops one short.
+        self.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
         self._shown_row = -1
         self.glide = Glide(self.viewport())
         self.currentRowChanged.connect(self._slide_to)
@@ -248,6 +251,10 @@ class NavList(QListWidget):
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self.fit_rows()
+        # Lower still than its closest rows, the list scrolls, and Qt keeps
+        # where it was: the open section could be cut or out of sight.
+        if (current := self.currentItem()) is not None:
+            self.scrollToItem(current)
         self.resized.emit()
 
     def paintEvent(self, event) -> None:  # noqa: N802
