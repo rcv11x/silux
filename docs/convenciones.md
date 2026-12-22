@@ -247,14 +247,23 @@ Se publica como release normal, no *prerelease*, con la versión como
 etiqueta (sin «v») y como título, con el nombre en clave si lo tiene: así sale como «Latest» en GitHub y la encuentran las
 copias de las pruebas, en cualquier canal (`docs/arquitectura.md`).
 
-Las AppImage que se suben son las del CI del commit de publicar, y antes de
-`gh release create` pasan `python3 tools/comprobar_appimages.py ETIQUETA
-CARPETA`: la etiqueta tiene que ser una versión que el actualizador lea
-(tres números, o cuatro en una corrección, sin «v»), y las dos tienen que
-coincidir con `SHA256SUMS` y decir con `--version` exactamente esa etiqueta. Una construida antes de ese commit dice
-la versión anterior, y el actualizador, que compara la etiqueta con lo que
-dice la AppImage, ofrecería la release sin parar a quien ya la tiene. Si no
-sale con 0, no se publica.
+Los pasos, por orden:
+
+1. **El número de versión**, en `silux/__init__.py`, y la cabecera de los dos
+   CHANGELOG, en un solo commit. Es lo primero: una AppImage construida antes
+   dice la versión anterior, y el actualizador, que compara la etiqueta con
+   lo que dice la AppImage, ofrecería la release sin parar a quien ya la tiene.
+2. El CI de ese commit en verde, y el commit en `master`.
+3. `gh run download` de ese CI, a una carpeta vacía.
+4. Las notas, desde `.github/release-notes.md`.
+5. `python3 tools/publish_release.py CARPETA NOTAS`, que solo comprueba, y la
+   misma orden con `--publicar`, que publica.
+
+**Nunca con `gh release create` a mano.** La herramienta toma la etiqueta del
+código, no de quien publica, y se niega si la versión ya está publicada o es
+más vieja, si no encabeza los dos CHANGELOG, si una AppImage dice otra, no
+coincide con `SHA256SUMS` o no se construyó desde ese commit, si el commit no
+es el último de `master`, o si las notas están sin acabar.
 
 Las capturas del README se rehacen cuando cambia lo que se ve en ellas, no
 en cada versión. Una versión que no cambia ninguna de esas páginas deja las

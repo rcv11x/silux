@@ -8,8 +8,8 @@ the two AppImages and `SHA256SUMS`. Both must match their sums and say,
 with `--version`, exactly ETIQUETA. An AppImage built before the publishing
 commit calls itself the previous version, and the updater compares the tag
 with what the AppImage says: it would offer the release forever to whoever
-installed it. Exits with 1, saying why, if anything is off; run it right
-before `gh release create`, and don't publish unless it exits with 0.
+installed it. Exits with 1, saying why, if anything is off.
+`tools/publish_release.py`, which publishes, asks it before.
 """
 
 from __future__ import annotations
@@ -39,7 +39,15 @@ def version_of(output: str) -> str | None:
     return match.group(1) if match else None
 
 
-def problems(tag: str, folder: pathlib.Path) -> list[str]:
+def commit_of(output: str) -> str | None:
+    """The commit an AppImage's `--version` says it was built from."""
+    match = re.search(r"\(\d{8}\.([0-9a-f]{7,40})\+?(?:-compat)?\)\s*$", output)
+    return match.group(1) if match else None
+
+
+def problems(tag: str, folder: pathlib.Path, commit: str | None = None) -> list[str]:
+    """What stops publishing them as `tag`; with `commit`, also not having
+    been built from it."""
     # As the updater reads it, without «v»: a date, or a date and a fourth
     # number for a correction of a published version. Any other tag reaches
     # nobody.
@@ -71,6 +79,9 @@ def problems(tag: str, folder: pathlib.Path) -> list[str]:
         said = version_of(run.stdout + run.stderr)
         if said != tag:
             found.append(f"{name}: dice «{said}» y la etiqueta es «{tag}»")
+        built_from = commit_of(run.stdout + run.stderr)
+        if commit is not None and not (built_from and commit.startswith(built_from)):
+            found.append(f"{name}: hecha desde {built_from}, y este commit es {commit[:9]}")
     return found
 
 
