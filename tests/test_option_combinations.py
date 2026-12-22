@@ -120,6 +120,17 @@ class TestTheWindowsCombinations(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.assertIsNone(options.window_clash(self._parsed(argv)))
 
+    def test_anonymous_is_said_to_hide_nothing_there(self):
+        """«No tapa la ventana» read as covering the whole window."""
+        from silux import i18n, options
+
+        for language, said in (
+                ("es", "--anonymous no oculta nada en la ventana: se abriría con todo a la vista."),
+                ("en", "--anonymous hides nothing in the window: it would open with everything "
+                       "in view.")):
+            with self.subTest(language=language), i18n.speaking(language):
+                self.assertTrue(options.window_clash(self._parsed(["--anonymous"])).startswith(said))
+
     def test_anonymous_opens_no_window_and_still_goes_to_the_terminal(self):
         import os
 
