@@ -186,7 +186,8 @@ class NetworkPage(ScrollPage):
         self.virtual_toggle.clicked.connect(self._alternar_virtuales)
         self.virtual_toggle.hide()
         fila = QHBoxLayout()
-        fila.setContentsMargins(0, 0, 0, 0)
+        # Where the cards' content starts, as every page's folded lines.
+        fila.setContentsMargins(m.card_pad_h, 0, m.card_pad_h, 0)
         fila.addWidget(self.virtual_toggle)
         fila.addStretch(1)
         layout.addLayout(fila)

@@ -355,6 +355,7 @@ class MemoryPage(ScrollPage):
         self.test_summary.setFont(value_font())
         self.test_link = Button("")
         self.test_link.setObjectName("TextButton")
+        self.test_link.setProperty("flush", True)
         self.test_link.setCursor(Qt.CursorShape.PointingHandCursor)
         self.test_link.clicked.connect(self.benchmark_requested)
         row = QHBoxLayout()
