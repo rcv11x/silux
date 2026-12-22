@@ -15,6 +15,7 @@ import io
 import os
 import pathlib
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -123,6 +124,49 @@ class TestWhatIsWritten(WithAFolder):
         self.file.chmod(0o644)
         self.breaks()
         self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+
+
+class TestTheFolder(WithAFolder):
+    """Only its owner's, whoever makes it: the log comes before the charts'
+    history, whose file others could read counted on the folder."""
+
+    def mode(self):
+        return stat.S_IMODE(self.folder.stat().st_mode)
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(os.umask, os.umask(0o022))
+
+    def test_whichever_part_comes_first(self):
+        from silux import saved
+        from silux.history_store import HistoryStore
+
+        def the_history():
+            HistoryStore(self.folder).close()
+
+        def a_test():
+            self.assertTrue(saved.save(self.folder / "memtest.json", 1, [], ()))
+
+        def the_log():
+            logfile.start(window=True)
+            logfile.stop()
+        for first in (the_log, the_history, a_test):
+            with self.subTest(first.__name__):
+                first()
+                self.assertEqual(self.mode(), 0o700)
+                # One an earlier version made open.
+                self.folder.chmod(0o755)
+                first()
+                self.assertEqual(self.mode(), 0o700)
+                shutil.rmtree(self.folder)
+
+    def test_a_link_somebody_made_is_left_as_it_is(self):
+        elsewhere = self.folder.parent / "elsewhere"
+        elsewhere.mkdir(mode=0o755)
+        self.folder.symlink_to(elsewhere)
+        logfile.start(window=True)
+        self.assertEqual(self.mode(), 0o755)
+        self.assertTrue(self.file.exists())
 
 
 class TestWhatIsPrivate(WithAFolder):

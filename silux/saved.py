@@ -17,6 +17,8 @@ import os
 import pathlib
 from typing import Callable, Optional, Sequence
 
+from .history import make_private
+
 # A part of a saved test that is a list of rows of its own: the field it is
 # in, the dataclass of its rows, the fields that tell one row from another,
 # and the parts those rows have in turn.
@@ -146,7 +148,7 @@ def save(path: pathlib.Path, version: int, results: Sequence, parts: Sequence[Pa
     saved = _by_identity(_rows(data, version) or (), lambda row: row.get("timestamp"))
     times = collections.Counter(r.timestamp for r in results)
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        make_private(path.parent)
         _set_aside(path, data, version)
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(

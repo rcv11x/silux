@@ -51,6 +51,7 @@ import threading
 import time
 from typing import Optional
 
+from .history import data_dir, make_private
 from .i18n import _
 
 NAME = "silux.log"
@@ -96,8 +97,6 @@ class _Seen:
 
 
 def path() -> pathlib.Path:
-    from .history import data_dir
-
     return data_dir() / NAME
 
 
@@ -275,7 +274,7 @@ class Log:
 
     def _write(self, entry: str) -> None:
         folder = self.file.parent
-        folder.mkdir(parents=True, exist_ok=True)
+        make_private(folder)
         if folder.stat().st_uid != os.geteuid():
             raise _not_ours()
         for _turn in range(5):

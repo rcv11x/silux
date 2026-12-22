@@ -47,6 +47,8 @@ import time
 from array import array
 from typing import Callable, Iterable, Iterator, NamedTuple, Optional
 
+from .history import make_private
+
 log = logging.getLogger(__name__)
 
 FILE_NAME = "silux.db"
@@ -633,7 +635,7 @@ class HistoryStore:
         # "off" (it couldn't be opened at all).
         self.mode = "off"
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            make_private(self.path.parent)
             self._take_over_the_old_file()
             self.mode = self._prepare()
         except (OSError, sqlite3.Error) as exc:
