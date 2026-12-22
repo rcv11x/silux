@@ -660,7 +660,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - Razer DeathAdder Essential · Razer · teclado y ratón · 12 Mb/s
 - ELAN:ARM-M4 · ELAN · propio del fabricante · 12 Mb/s
 - Integrated Camera · Chicony Electronics · vídeo · 480 Mb/s
-- AX211 Bluetooth · Intel · inalámbrico · 12 Mb/s
+- AX211 Bluetooth · Intel · Bluetooth · 12 Mb/s
 
 ### Sonido
 

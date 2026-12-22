@@ -484,7 +484,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Velocidad*
 - Vídeo · 480 Mb/s
-- Inalámbrico · 12 Mb/s
+- Bluetooth · 12 Mb/s
 - Almacenamiento · 5 Gb/s
 
 ### Sonido

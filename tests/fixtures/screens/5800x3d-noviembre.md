@@ -661,7 +661,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - Hub · Genesys Logic · concentrador · 480 Mb/s
     - Dispositivo USB 3564:fefe · vídeo · 480 Mb/s
   - Yubikey 4/5 OTP+U2F+CCID · Yubico.com · llave o lector de tarjetas · 12 Mb/s
-  - Dispositivo USB 2357:0604 · inalámbrico · 12 Mb/s
+  - Dispositivo USB 2357:0604 · Bluetooth · 12 Mb/s
   - Dispositivo USB 046d:c54d · teclado y ratón · 480 Mb/s
 - Hub · Genesys Logic · concentrador · 5 Gb/s
   - Hub · Genesys Logic · concentrador · 5 Gb/s

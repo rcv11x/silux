@@ -407,7 +407,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Integrated Camera · IMC Networks · vídeo · 480 Mb/s
 - HP WebCam · Chicony Electronics · vídeo · 480 Mb/s
-- MERCUSYS Bluetooth Adapter · inalámbrico · 12 Mb/s
+- MERCUSYS Bluetooth Adapter · Bluetooth · 12 Mb/s
 - Wireless Device · YICHIP · teclado y ratón · 12 Mb/s
 
 ### Sonido

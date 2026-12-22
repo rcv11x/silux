@@ -651,7 +651,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - Nollie8 · nollie.cn · mando o dispositivo de entrada · 12 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - Razer Basilisk V3 Pro · Razer · teclado y ratón · 12 Mb/s
-- Dispositivo USB 0489:e10a · Hon Hai · inalámbrico · 12 Mb/s
+- Dispositivo USB 0489:e10a · Hon Hai · Bluetooth · 12 Mb/s
 - E30 II Lite · Topping · audio · 480 Mb/s
 - Elgato Wave:3 · Elgato Systems · audio · 12 Mb/s
 - CP1600EPFCLCD · CPS · mando o dispositivo de entrada · 12 Mb/s

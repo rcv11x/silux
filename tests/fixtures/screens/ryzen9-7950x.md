@@ -661,7 +661,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - LCD Cap for Elite Capellix coolers · Corsair · mando o dispositivo de entrada · 480 Mb/s
 - 1000D · Corsair · mando o dispositivo de entrada · 12 Mb/s
 - 8BitDo Ultimate 2 Controller · 8BitDo · teclado · 12 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
   - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
 - AURA LED Controller · ASUS · iluminación · 12 Mb/s

@@ -117,6 +117,30 @@ class TestElProveedor(unittest.TestCase):
     def test_una_camara_que_no_cuelga_de_nada_es_virtual(self):
         self.assertEqual(_leer().cameras, [Camera(name="Camara virtual", nodes=1, virtual=True)])
 
+    def _radio(self, drivers):
+        """A USB radio whose interfaces have these drivers bound."""
+        files = _usb("1-7", "ef", "480", "2.10", "Radio", "Acme", [("e0", "01")] * len(drivers))
+        with arbol(files) as root:
+            for n, driver in enumerate(drivers):
+                if driver:
+                    folder = root / "sys/bus/usb/drivers" / driver
+                    folder.mkdir(parents=True, exist_ok=True)
+                    (root / USB.strip("/") / "1-7" / f"1-7:1.{n}" / "driver").symlink_to(folder)
+            draft = Draft()
+            ConnectedDevices().collect(draft)
+            return render.usb_kind(draft.usb_devices[0])
+
+    def test_a_radio_is_bluetooth_by_its_drivers(self):
+        """Its class is any radio's: Bluetooth when the kernel's Bluetooth
+        driver has it and no other does. A dongle that is Wi-Fi too isn't
+        only Bluetooth, and one with no driver bound isn't known to be."""
+        for drivers, kind in ((("btusb", "btusb"), "Bluetooth"),
+                              (("btusb", None), "Bluetooth"),
+                              (("btusb", "btusb", "mt7921u"), "inalámbrico"),
+                              ((None, None), "inalámbrico")):
+            with self.subTest(drivers=drivers):
+                self.assertEqual(self._radio(drivers), kind)
+
     def test_sin_nada_enchufado_no_revienta(self):
         draft = _leer({"/proc/uptime": "1 1\n"})
         self.assertEqual((draft.usb_devices, draft.sound_cards, draft.cameras, draft.bluetooth),

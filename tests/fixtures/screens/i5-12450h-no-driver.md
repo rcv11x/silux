@@ -583,7 +583,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Integrated Camera · Chicony Electronics · vídeo · 480 Mb/s
 - ITE Device(8176) · ITE Tech · teclado · 12 Mb/s
-- Dispositivo USB 8087:0026 · inalámbrico · 12 Mb/s
+- Dispositivo USB 8087:0026 · Bluetooth · 12 Mb/s
 
 ### Sonido
 

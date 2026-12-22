@@ -514,7 +514,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 FHD UVC WebCam · Shinetech · vídeo · 480 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 
 ### Sonido
 

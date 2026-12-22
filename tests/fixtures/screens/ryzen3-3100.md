@@ -526,7 +526,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- BT DONGLE10 · Cambridge Silicon Radio · inalámbrico · 12 Mb/s
+- BT DONGLE10 · Cambridge Silicon Radio · Bluetooth · 12 Mb/s
 - Microsoft Basic Optical Mouse v2.0 · Microsoft · ratón · 1.5 Mb/s
 - G733 Gaming Headset · Logitech · audio · 12 Mb/s
 - Gaming KB · SINO WEALTH · teclado · 12 Mb/s

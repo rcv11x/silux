@@ -3168,6 +3168,7 @@
   "updates.reason.readonly": "su carpeta no se puede escribir",
   "updates.reason.source": "se está ejecutando desde el código",
   "usb.kind.audio": "audio",
+  "usb.kind.bluetooth": "Bluetooth",
   "usb.kind.comm": "comunicaciones",
   "usb.kind.hub": "concentrador",
   "usb.kind.input": "mando o dispositivo de entrada",

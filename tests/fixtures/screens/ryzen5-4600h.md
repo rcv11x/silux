@@ -648,7 +648,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - USB Optical Mouse · Logitech · ratón · 1.5 Mb/s
   - USB NetVista Full Width Keyboard. · LITE-ON Technology · teclado · 1.5 Mb/s
   - External · JMicron · almacenamiento · 480 Mb/s
-- Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
+- Bluetooth Radio · Realtek · Bluetooth · 12 Mb/s
 - USB 10/100/1G/2.5G LAN · Realtek · propio del fabricante · 480 Mb/s
 - HP TrueVision HD Camera · Azurewave · vídeo · 480 Mb/s
 

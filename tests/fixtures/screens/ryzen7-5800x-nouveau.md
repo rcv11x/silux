@@ -506,7 +506,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Dispositivo USB 4e53:5407 · teclado y ratón · 1.5 Mb/s
 - Dispositivo USB 0c45:7697 · teclado y ratón · 12 Mb/s
-- Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · 12 Mb/s
+- Wireless-AC 9260 Bluetooth Adapter · Intel · Bluetooth · 12 Mb/s
 - Dispositivo USB 0b05:18f3 · mando o dispositivo de entrada · 12 Mb/s
 - Dispositivo USB 0781:55a5 · almacenamiento · 480 Mb/s
 - Dispositivo USB 0bda:9201 · almacenamiento · 5 Gb/s

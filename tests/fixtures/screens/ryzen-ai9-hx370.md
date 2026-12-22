@@ -538,7 +538,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - FHD WebCam · Kingcome · vídeo · 480 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - YubiKey OTP+FIDO+CCID · Yubico · llave o lector de tarjetas · 12 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
 
 ### Sonido

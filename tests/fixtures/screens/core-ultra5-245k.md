@@ -743,7 +743,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - Creative Live! Cam Sync 4K · Creative Technology · vídeo · 480 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
 - GIGABYTE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB3 Video · MACROSILICON · vídeo · 5 Gb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
 

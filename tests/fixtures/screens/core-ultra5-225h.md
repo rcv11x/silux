@@ -626,7 +626,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - Keychron Link · Keychron · teclado y ratón · 12 Mb/s
 - Pixel 6 · Google · audio · 480 Mb/s
 - Chicony USB2.0 Camera · CHICONY · vídeo · 480 Mb/s
-- BE200 Bluetooth · Intel · inalámbrico · 12 Mb/s
+- BE200 Bluetooth · Intel · Bluetooth · 12 Mb/s
 
 ### Sonido
 

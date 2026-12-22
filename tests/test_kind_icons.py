@@ -263,7 +263,10 @@ class TestWhichKindEachIs(unittest.TestCase):
                 device = self._usb(dump, usb_id)
                 self.assertEqual((device.kind, icons.usb_icon(device)),
                                  ("wireless", "dev.bluetooth"))
-        self.assertIsNone(icons.usb_icon(UsbDevice("1-1", kind="wireless")))
+                self.assertEqual(render.usb_kind(device), "Bluetooth")
+        other = UsbDevice("1-1", kind="wireless")
+        self.assertIsNone(icons.usb_icon(other))
+        self.assertEqual(render.usb_kind(other), "inalámbrico")
 
     def test_a_wireless_receiver_by_its_driver(self):
         """Logitech's, by the kernel's driver for them, which is bound to the

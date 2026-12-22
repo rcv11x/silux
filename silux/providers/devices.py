@@ -120,16 +120,20 @@ def _drivers_known(entries) -> bool:
 
 def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
     """`device` saying whether any of its interfaces has a driver bound, and
-    whether it is the kernel's Bluetooth one or that of wireless receivers."""
+    whether it is that of wireless receivers or they are all the kernel's
+    Bluetooth one: a dongle that is Wi-Fi too has another beside it, and
+    stays a radio."""
     if device.is_hub:
         return device
     node = sysroot.path(f"{USB}/{device.port}")
     interfaces = sorted(glob.glob(f"{node}/{device.port}:*"))
-    if any([_driver(i) == "btusb" for i in interfaces]):
+    drivers = {_driver(i) for i in interfaces} - {None}
+    if "btusb" in drivers:
         # Some Broadcom and Atheros adapters give their maker's class: the
         # driver bound says what they are.
         device = dataclasses.replace(
-            device, bluetooth=True, kind="wireless" if device.kind == "vendor" else device.kind)
+            device, bluetooth=drivers == {"btusb"},
+            kind="wireless" if device.kind == "vendor" else device.kind)
     # The interface's driver is `usbhid` for all of these: what tells a
     # receiver is the one bound to the HID device under it.
     if device.kind in INPUT_KINDS and any([

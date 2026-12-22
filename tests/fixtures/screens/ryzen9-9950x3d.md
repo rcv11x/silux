@@ -720,7 +720,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - UGREEN Camera 4K · Image+ · vídeo · 480 Mb/s
   - Webcam C310 · Logitech · vídeo · 480 Mb/s
 - 8BitDo Retro 18 Numpad · teclado y ratón · 12 Mb/s
-- Dispositivo USB 0489:e10a · inalámbrico · 12 Mb/s
+- Dispositivo USB 0489:e10a · Bluetooth · 12 Mb/s
 - 8BitDo Retro 87 Keyboard X · 8BitDo · teclado y ratón · 12 Mb/s
 - 8BitDo Retro R8 Mouse Adapter · ratón · 480 Mb/s
 - Stream Deck · Elgato · mando o dispositivo de entrada · 480 Mb/s

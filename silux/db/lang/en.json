@@ -3168,6 +3168,7 @@
   "updates.reason.readonly": "its folder is not writable",
   "updates.reason.source": "it is running from source",
   "usb.kind.audio": "audio",
+  "usb.kind.bluetooth": "Bluetooth",
   "usb.kind.comm": "communications",
   "usb.kind.hub": "hub",
   "usb.kind.input": "controller or input device",

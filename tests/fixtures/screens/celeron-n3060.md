@@ -446,7 +446,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
   - USB Gamepad · Personal Communication Systems · mando o dispositivo de entrada · 1.5 Mb/s
   - USB Composite Device · XING WEI 2.4G USB · teclado y ratón · 12 Mb/s
-- Bluetooth wireless interface · Intel · inalámbrico · 12 Mb/s
+- Bluetooth wireless interface · Intel · Bluetooth · 12 Mb/s
 - Ugreen Storage Device · Ugreen · almacenamiento · 5 Gb/s
 
 ### Sonido

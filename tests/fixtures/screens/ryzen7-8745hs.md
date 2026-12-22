@@ -531,7 +531,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- AX200 Bluetooth · Intel · inalámbrico · 12 Mb/s
+- AX200 Bluetooth · Intel · Bluetooth · 12 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
     - USB Receiver · Logitech · teclado y ratón · 12 Mb/s

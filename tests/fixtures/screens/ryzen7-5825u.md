@@ -570,7 +570,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
     - USB Webcam gadget · Linux Foundation · vídeo · 480 Mb/s

@@ -498,7 +498,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Steam Controller · Valve Software · teclado y ratón · 12 Mb/s
-- Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
+- Bluetooth Radio · Realtek · Bluetooth · 12 Mb/s
 
 ### Sonido
 

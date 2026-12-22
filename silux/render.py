@@ -2815,6 +2815,10 @@ def link_bytes_per_second(disk) -> Optional[float]:
 
 
 def usb_kind(device) -> str:
+    """What it is, in a word: «teclado», «almacenamiento»."""
+    # Its class is any radio's; the driver it has, only Bluetooth's.
+    if device.bluetooth:
+        return _("usb.kind.bluetooth")
     return _(USB_KINDS.get(device.kind, "usb.kind.other"))
 
 

@@ -634,7 +634,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
-- TP-Link UB500 Adapter · TP-Link · inalámbrico · 12 Mb/s
+- TP-Link UB500 Adapter · TP-Link · Bluetooth · 12 Mb/s
 - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
 
 ### Sonido
