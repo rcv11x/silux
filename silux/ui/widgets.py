@@ -4519,7 +4519,7 @@ class Table(QScrollArea):
                     if (index, column) in locked:
                         continue
                     cell = self._cells[index][column]
-                    cell.set_full_text(str(value))
+                    self._write(cell, str(value))
                     if tip:
                         cell.set_row_tooltip(tip)
             self._poner_candados(locked)
@@ -4539,8 +4539,9 @@ class Table(QScrollArea):
             fila: list[ElidingLabel] = []
             tip = tooltips[index] if index < len(tooltips) else ""
             for column, value in enumerate(values):
-                label = (IconCell(str(value), self._icon_color)
-                         if column == 0 and self._icon_color else ElidingLabel(str(value)))
+                label = (IconCell("", self._icon_color)
+                         if column == 0 and self._icon_color else ElidingLabel())
+                self._write(label, str(value))
                 label.setObjectName("FieldValue" if column == 0 else "FieldName")
                 label.setFont(value_font() if column else ui_font(theme.METRICS.small_pt))
                 label.setMinimumHeight(label.fontMetrics().height())
@@ -4564,6 +4565,13 @@ class Table(QScrollArea):
         self._place_icons(kinds)
         self._ajustar_anchos(rows)
         self._fit_height()
+
+    @staticmethod
+    def _write(cell: ElidingLabel, text: str) -> None:
+        # The first reading's word doesn't widen its column (`_ajustar_anchos`):
+        # where it doesn't fit, its dots alone and not «Calcul…».
+        cell.set_shorter("…" if text == render.calculating() else "")
+        cell.set_full_text(text)
 
     def _place_icons(self, kinds: Sequence[Optional[str]]) -> None:
         """Each row's icon, and the room they ask for while any row has one."""

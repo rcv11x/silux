@@ -403,8 +403,15 @@ class TestOnThePages(unittest.TestCase):
             page = window.stack.currentWidget()
             usual = list(page.traffic._anchos)
             page.traffic._anchos = [0] * len(usual)
-            for state in (first, snapshot):
-                page.apply(state)
+            page.apply(first)
+            for _round in range(3):
+                QApplication.processEvents()
+            # Whole or its dots, never «Calcul…».
+            said = {cell.text() for row in page.traffic._cells for cell in row
+                    if cell.full_text() == render.calculating()}
+            self.assertTrue(said)
+            self.assertLessEqual(said, {render.calculating(), "…"})
+            page.apply(snapshot)
             self.assertEqual(page.traffic._anchos, usual)
 
     def test_a_gamepad_with_a_keyboards_interface_gets_none(self):
