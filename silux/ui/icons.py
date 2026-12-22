@@ -270,6 +270,9 @@ KINDS.update({
     "topic.engines": ('<path d="M8 3.25H13 M10.5 3.25V5.75 M5.5 5.75H12.5L14.75 8V9.5H17V14.5H14.75V16H8.25'
                       'L5.5 13.5Z M2.75 7V12.25 M2.75 9.75H5.5"/>'),
     # Traffic with nothing solid around it.
+    # A device nobody knows how to speak to: a part and a question.
+    "topic.nodriver": ('<rect x="3" y="3" width="14" height="14" rx="2"/>'
+                       '<path d="M8 8.25A2 2 0 1 1 10.25 10.2V11.25 M10.25 13.75H10.26"/>'),
     "topic.virtual": ('<path d="M2.75 5V4.25A1.5 1.5 0 0 1 4.25 2.75H5 M8.5 2.75H11.5 '
                       'M15 2.75H15.75A1.5 1.5 0 0 1 17.25 4.25V5 M17.25 8.5V11.5 '
                       'M17.25 15V15.75A1.5 1.5 0 0 1 15.75 17.25H15 M11.5 17.25H8.5 '

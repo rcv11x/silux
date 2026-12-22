@@ -52,7 +52,10 @@ def _check(self, folder):
                     self.assertEqual(len(feet), 1, feet)
 
                 # Where the first column of the page's sections starts.
-                titles = [_left(card._title_label, page) for card in page.findChildren(Card)
+                # With its icon, the title begins there.
+                titles = [_left(card.kind_mark if card.kind_mark is not None
+                                and card.kind_mark.isVisible() else card._title_label, page)
+                          for card in page.findChildren(Card)
                           if card._title_label is not None and card.isVisible()
                           and not card.property("keepcard")]
                 if not titles:

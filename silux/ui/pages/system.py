@@ -156,7 +156,8 @@ class SystemPage(ScrollPage):
 
         # What the kernel wrote as an error and isn't a fault: in sight, in
         # grey and apart, each with why.
-        self.harmless_card = Card(_("sys.card.kernelharmless"))
+        self.harmless_card = Card(_("sys.card.kernelharmless"), kind="topic.kernel",
+                                  color=self._p.muted)
         self.harmless_card.set_title_tooltip(_("sys.kerr.harmless.tip"))
         self.harmless = HarmlessMessages()
         self.harmless_card.body.addWidget(self.harmless)

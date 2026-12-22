@@ -247,7 +247,8 @@ class DevicesPage(ScrollPage):
             card.set_kind(kind, self._p.muted)
 
         # What has no driver bound, and what can be done about it.
-        self.nodriver_card = Card(_("dev.card.nodriver"))
+        self.nodriver_card = Card(_("dev.card.nodriver"), kind="topic.nodriver",
+                                  color=self._p.muted)
         self.nodriver = Table([_(h) for h in NODRIVER_HEADERS], cede=(0,),
                               icon_color=self._p.muted)
         self.nodriver_card.body.addWidget(self.nodriver)

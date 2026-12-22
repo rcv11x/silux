@@ -50,7 +50,11 @@ TITLES = {
         "sys.card.os": "nav.system", "sys.card.kernel": "topic.kernel",
         "sys.card.activity": "nav.sensors", "sys.card.kernelerrors": "topic.errors",
         "sys.card.security": "topic.security", "sys.card.swap": "topic.swap",
-        "sys.card.boot": "topic.boot"},
+        "sys.card.kernelharmless": "topic.kernel", "sys.card.boot": "topic.boot"},
+    "nav.devices": {
+        "dev.card.usb": "dev.usb", "dev.card.sound": "dev.sound",
+        "dev.card.cameras": "dev.camera", "dev.card.bluetooth": "dev.bluetooth",
+        "dev.card.nodriver": "topic.nodriver"},
 }
 # What the rows of a page's tables carry, under those titles.
 ROWS = {
