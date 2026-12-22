@@ -803,8 +803,11 @@ class HomePage(ScrollPage):
         # live system from a USB disk), it isn't known, and it isn't zero.
         mounted = any(d.mounted_partitions for d in disks)
         # What isn't mounted, as Storage counts it: beside the free space and
-        # the total alone, it read as taken.
-        unmounted = render.space(disks, snapshot.system.swaps)[-1] if mounted else 0
+        # the total alone, it read as taken. Not where something mounted isn't
+        # in a single partition (a whole disk, a RAID): it would count as not
+        # mounted, and how much it takes isn't read.
+        told = mounted and not any(d.mounted_elsewhere for d in disks)
+        unmounted = render.space(disks, snapshot.system.swaps)[-1] if told else 0
 
         def room(size) -> str:
             of_all = _("home.storage.total.one" if len(disks) == 1

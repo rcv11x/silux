@@ -4,17 +4,23 @@ columns to one, and everything moved: the drives' and the network's rates come
 with the second reading and asked for their width only then.
 
 And its line on the drives: the space that isn't mounted is said, as Storage
-says it. «392 GB libres · 4.5 TB en 3 unidades» read as 4 TB taken, where
-they weren't mounted.
+says it, or it read as taken. Never of a disk something mounted lives on
+outside a single partition.
 
 The cases: every dump; swap partitions and ZFS, in use though not mounted;
-nothing mounted; everything mounted; one drive and several; no rates.
+nothing mounted; everything mounted; one drive and several; no rates; a
+whole disk mounted, a RAID, a volume group and a btrfs on two disks.
 """
 
+import json
+import pathlib
+import shutil
+import tempfile
 import unittest
 
 from silux import render, volcado
 from silux.collector import Collector
+from silux.model import to_jsonable
 from tests import geometry, qt
 from tests.interval import fake_clock, next_snapshot
 from tests.per_dump import per_dump
@@ -22,6 +28,10 @@ from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
 
 # The size of a window nobody has touched, and a laptop's screen.
 WINDOWS = ((900, 680), (1366, 768))
+
+# The dumps with a disk mounted whole, without partitions: a btrfs with 3.6 TB
+# taken and an exFAT drive.
+MOUNTED_WHOLE = ("ryzen9-7950x", "i5-8600k")
 
 
 def _first_and_second(folder):
@@ -82,6 +92,13 @@ class TestTheSecondReadingMovesNothing(unittest.TestCase):
                 if charts == [card.grafica.isVisibleTo(home) for card in cards
                               if card.grafica is not None]:
                     self.assertEqual(before, after)
+                # The processor's goes only here: a dump's /proc/stat stands
+                # still. The graphics card's, only where its usage was on its
+                # way and its driver doesn't give it: not where it was known
+                # from the first to wait for permissions.
+                if first.gpus and charts[1] != home.gpu.grafica.isVisibleTo(home):
+                    self.assertIsNone(
+                        first.permission_note(f"gpus.{first.working_gpu}.usage"))
                 qt.close_and_delete(window)
 
 
@@ -92,13 +109,6 @@ class TestTheSpaceNotMounted(unittest.TestCase):
 
     def _says_what_storage_says(self, folder):
         snapshot = shared_snapshot(folder)
-                # The processor's goes only here: a dump's /proc/stat stands
-                # still. The graphics card's, only where its usage was on its
-                # way and its driver doesn't give it: not where it was known
-                # from the first to wait for permissions.
-                if first.gpus and charts[1] != home.gpu.grafica.isVisibleTo(home):
-                    self.assertIsNone(
-                        first.permission_note(f"gpus.{first.working_gpu}.usage"))
         if not snapshot.disks:
             return
         window = _window(self, 505, 700)
@@ -116,6 +126,10 @@ class TestTheSpaceNotMounted(unittest.TestCase):
         free = sum(p.free_bytes or 0 for d in snapshot.disks for p in d.mounted_partitions)
         mounted = any(d.mounted_partitions for d in snapshot.disks)
         unmounted = storage.get("unmounted", 0)
+        if folder.name in MOUNTED_WHOLE:
+            # Storage's bar counts it, and Home doesn't say what isn't so.
+            self.assertTrue(unmounted)
+            unmounted = 0
         if not mounted:
             self.assertTrue(text.startswith("Ninguna partición montada · "), text)
             self.assertNotIn("sin montar", text)
@@ -129,6 +143,57 @@ class TestTheSpaceNotMounted(unittest.TestCase):
         if line.isVisibleTo(window.home_page):
             self.assertGreaterEqual(line.height(), line.heightForWidth(line.width()))
             self.assertLessEqual(line.width(), window.home_page.discos.width())
+
+    def _changed(self, table, devices=(), btrfs=()):
+        """What Home says of the i5-10400's drive (three partitions) with this
+        /proc/mounts, `devices` (each name and what is under it) and one btrfs
+        on these."""
+        source = EQUIPOS / "i5-10400"
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-mounts-"))
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        shutil.copytree(source, folder / "dump", symlinks=True)
+        dump = folder / "dump"
+        (dump / "proc/mounts").write_text("".join(f"{line} rw 0 0\n" for line in table))
+        for name, below in devices:
+            for part in below:
+                (dump / "sys/devices/virtual/block" / name / "slaves" / part).mkdir(parents=True)
+            (dump / "sys/block" / name).symlink_to(f"../devices/virtual/block/{name}")
+        for name in btrfs:
+            (dump / "sys/fs/btrfs/0000/devices" / name).mkdir(parents=True)
+        with volcado.mounted(dump):
+            collector = Collector()
+            try:
+                snapshot = collector.snapshot()
+            finally:
+                collector.close()
+        window = _window(self, 900, 680)
+        self.addCleanup(qt.close_and_delete, window)
+        window._on_sample(snapshot)
+        line = window.home_page.discos
+        self.assertIn(" libres · ", line.detalle.text() or line.nombre.text())
+        # Neither in the JSON nor in the report: only Home asks for it.
+        self.assertNotIn("mounted_elsewhere", json.dumps(to_jsonable(snapshot)))
+        return "sin montar" in (line.detalle.text() or line.nombre.text())
+
+    def test_not_said_of_what_is_mounted_outside_a_partition(self):
+        boot = "/dev/sda2 /boot ext4"
+        self.assertTrue(self._changed([boot]))
+        for case, arguments in {
+                "raid": ([boot, "/dev/md0 / ext4"], [("md0", ["sda3"])]),
+                "volume group": ([boot, "/dev/dm-0 / ext4"], [("dm-0", ["sda1", "sda3"])]),
+                "volume group on a raid": ([boot, "/dev/dm-0 / ext4"],
+                                           [("dm-0", ["md0"]), ("md0", ["sda3"])]),
+                "btrfs on two": ([boot, "/dev/sda1 / btrfs"], (), ["sda1", "sda3"]),
+                "whole disk": ([boot, "/dev/sda / ext4"],)}.items():
+            with self.subTest(case=case):
+                self.assertFalse(self._changed(*arguments))
+
+    def test_still_said_with_one_partition_under_it(self):
+        for case, arguments in {
+                "encrypted": ([" ".join(("/dev/dm-0", "/", "ext4"))], [("dm-0", ["sda2"])]),
+                "btrfs on one": (["/dev/sda2 / btrfs"], (), ["sda2"])}.items():
+            with self.subTest(case=case):
+                self.assertTrue(self._changed(*arguments))
 
     def test_as_many_as_there_are(self):
         """So that the rule doesn't quietly stop finding any."""

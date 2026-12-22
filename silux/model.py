@@ -2474,6 +2474,10 @@ class Disk:
     discard_mounted: bool = False
     fstrim_timer: bool = False
     partitions: tuple[Partition, ...] = ()
+    # Something mounted lives here and in no single partition: the whole disk,
+    # a RAID, a volume group or a btrfs on several. Its space isn't read, and
+    # isn't unmounted either.
+    mounted_elsewhere: bool = field(default=False, metadata=WINDOW_ONLY)
     io: DiskIo = field(default_factory=DiskIo)
     health: DiskHealth = field(default_factory=DiskHealth)
 

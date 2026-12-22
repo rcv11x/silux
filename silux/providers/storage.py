@@ -294,7 +294,9 @@ class Disks(Provider):
             temp_critical_c=temp_critical_c,
             discard_mounted=any(partition.startswith(name) for partition in mounted.with_discard),
             fstrim_timer=mounted.fstrim_timer,
-            partitions=tuple(_partitions(base, name, mounted.where)),
+            partitions=tuple(partitions := list(_partitions(base, name, mounted.where))),
+            mounted_elsewhere=(name in mounted.where or name in mounted.members
+                               or any(p.name in mounted.members for p in partitions)),
             io=self._traffic(name, base),
         )
 
@@ -889,11 +891,42 @@ class _Mounted(NamedTuple):
     where: dict[str, tuple[str, str]]
     with_discard: set[str]
     fstrim_timer: bool
+    # What holds a part of something mounted, and isn't what `where` names.
+    members: set[str]
 
 
 def _mounted() -> _Mounted:
     table = read_text(PROC_MOUNTS) or ""
-    return _Mounted(_mounts(table), _mounted_with_discard(table), _fstrim_enabled())
+    where = _mounts(table)
+    return _Mounted(where, _mounted_with_discard(table), _fstrim_enabled(), _members(where))
+
+
+# Each mounted btrfs, with its devices by name (Documentation/ABI/testing/
+# sysfs-fs-btrfs, Linux 7.3): /proc/mounts names only one of them.
+SYS_BTRFS = pathlib.Path("/sys/fs/btrfs")
+
+
+def _members(where: dict[str, tuple[str, str]]) -> set[str]:
+    """The partitions and disks under what is mounted from several: a RAID, a
+    volume group, a btrfs."""
+    names = set(where)
+    if any(filesystem == "btrfs" for filesystem, _mountpoint in where.values()):
+        for devices in sysroot.path(SYS_BTRFS).glob("*/devices"):
+            try:
+                names.update(os.listdir(devices))
+            except OSError:
+                pass
+    found, left = set(), list(names)
+    while left:
+        name = left.pop()
+        if name in found:
+            continue
+        found.add(name)
+        try:
+            left.extend(os.listdir(sysroot.path(SYS_BLOCK) / name / "slaves"))
+        except OSError:
+            pass
+    return found - set(where)
 
 
 def _mounted_with_discard(table: str) -> set[str]:
