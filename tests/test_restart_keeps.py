@@ -119,6 +119,9 @@ class TestRestartNow(unittest.TestCase):
                 ("damaged", "\x7fELF", 0o755, errno.ENOEXEC),
                 ("a library missing", "#!/bin/sh\necho 'libfuse.so.2: not found' >&2\nexit 127\n",
                  0o755, "libfuse.so.2: not found"),
+                ("no FUSE", "#!/bin/sh\necho \"fuse: device not found, try 'modprobe fuse' first\" >&2\n"
+                            "echo 'open dir error: No such file or directory' >&2\nexit 127\n",
+                 0o755, "modprobe fuse"),
                 ("dies in silence", "#!/bin/sh\nexit 3\n", 0o755, "3")):
             with self.subTest(case):
                 kept, started, _folder = self._updated("restart", self._kept, new, mode)

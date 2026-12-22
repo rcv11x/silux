@@ -582,7 +582,10 @@ def why_not_starting(appimage: pathlib.Path) -> Optional[str]:
     if run.returncode == 0 and "silux " in run.stdout:
         return None
     said = [line.strip() for line in (run.stderr or run.stdout).splitlines() if line.strip()]
-    return said[-1] if said else f"--version: {run.returncode}"
+    # Without FUSE the first of its lines says what to do, and the last only
+    # that a folder isn't there.
+    return next((line for line in said if "fuse" in line.lower()),
+                said[-1] if said else f"--version: {run.returncode}")
 
 
 # -- in a child -----------------------------------------------------------------
