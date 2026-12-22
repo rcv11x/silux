@@ -85,6 +85,21 @@ class TestTheAnnexIsThere(unittest.TestCase):
         self.assertEqual(now["kernel"]["errores"], list(ERRORS.values()))
         self.assertEqual(now["systemd"]["fallidos"], list(UNITS.values()))
 
+    def test_a_text_made_long_on_purpose_is_cut(self):
+        """Another's annex can hold anything, and what the rules take grows
+        with the square of a text's length."""
+        copy = self.dump.parent / "long"
+        shutil.copytree(self.dump, copy, symlinks=True)
+        recorded = copy / sysroot.RECORDING_FILE
+        answers = json.loads(recorded.read_text())
+        answers["kernel"]["errores"] = ["a:" * 50_000]
+        recorded.write_text(json.dumps(answers))
+        (copy / "proc/cmdline").write_text("quiet " + "x=1 " * 50_000)
+        volcado.bring_up_to_date(copy)
+        (line,) = json.loads(recorded.read_text())["kernel"]["errores"]
+        self.assertLessEqual(len(line), volcado.LONGEST_TEXT)
+        self.assertLessEqual(len((copy / "proc/cmdline").read_text()), volcado.LONGEST_TEXT + 1)
+
 
 if __name__ == "__main__":
     unittest.main()

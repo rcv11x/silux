@@ -979,6 +979,11 @@ OLD_NVML_REASONS = {
 # What the recording holds that somebody wrote, and `free_text.FreeText`'s rule
 # for each of its texts.
 FREE_TEXTS = {("systemd", "fallidos"): "unit", ("kernel", "errores"): "line"}
+# The most of one that is read from somebody else's annex: the kernel's own are
+# under 1000 characters (Linux 6.16, PRINTKRB_RECORD_MAX), its command line
+# under 4096, and with one made up on purpose the rules take a time that grows
+# with its square.
+LONGEST_TEXT = 4096
 # And the field of the snapshot's system each one ends in.
 FREE_TEXT_FIELDS = {("systemd", "fallidos"): "failed_units",
                     ("kernel", "errores"): "kernel_errors"}
@@ -1015,7 +1020,7 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
     cmdline = folder / "proc" / "cmdline"
     if cmdline.is_file() and not cmdline.is_symlink():
         cmdline.write_text(" ".join(privacidad.hide_cmdline_identifiers(
-            cmdline.read_text(errors="replace"))) + "\n")
+            cmdline.read_text(errors="replace")[:LONGEST_TEXT])) + "\n")
     for path in RECORDED_ELSEWHERE:
         (folder / path.lstrip("/")).unlink(missing_ok=True)
     for prefix in NEVER_COPIED:
@@ -1685,7 +1690,8 @@ class _Anonymizer:
         for (space, key), rule in FREE_TEXTS.items():
             if isinstance(texts := (self.recording.get(space) or {}).get(key), list):
                 self.recording[space][key] = [privacidad.covered_text(
-                    text, getattr(self._rules(), rule), None, {}) for text in texts]
+                    str(text)[:LONGEST_TEXT], getattr(self._rules(), rule), None, {})
+                    for text in texts]
         if json.dumps(self.recording, sort_keys=True) != before:
             (self.target / sysroot.RECORDING_FILE).write_text(
                 json.dumps(self.recording, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
