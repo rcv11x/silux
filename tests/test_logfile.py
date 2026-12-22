@@ -501,6 +501,32 @@ class TestACrashOfBefore(WithAFolder):
         logfile.start(window=True)
         self.assertTrue(left.exists())
 
+    def test_its_file_is_never_standard_error(self):
+        """Started with `2>&-`: the next file opened is number 2, and what a
+        driver says there went to it, uncovered, and passed for a crash."""
+        code = ("import os\n"
+                "from silux import logfile\n"
+                "real, opened = logfile._write_all, []\n"
+                "logfile._write_all = lambda fd, data: (opened.append(fd), real(fd, data))\n"
+                "logfile.start(window=True)\n"
+                "try:\n"
+                "    os.write(2, b'/home/ana: a driver')\n"
+                "except OSError:\n"
+                "    pass\n"
+                "print(min(opened), logfile._log._crash_fd)\n"
+                "os._exit(0)\n")
+        env = {name: value for name, value in os.environ.items() if name != "PYTHONFAULTHANDLER"}
+        done = subprocess.run(["sh", "-c", 'exec "$0" -c "$1" 2>&-', sys.executable, code],
+                              cwd=ROOT, env=env, stdout=subprocess.PIPE, text=True, timeout=60)
+        lowest, trap = map(int, done.stdout.split())
+        self.assertGreater(lowest, 2)
+        self.assertGreater(trap, 2)
+        for file in self.folder.iterdir():
+            self.assertNotIn("a driver", file.read_text())
+        # Killed without closing, and still nothing to tell.
+        logfile.start(window=True)
+        self.assertNotIn("ERROR crash", self.text())
+
     def test_nothing_else_in_the_folder_is_touched(self):
         mine = self.left_behind("crash-notes.txt")
         logfile.start(window=True)

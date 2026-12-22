@@ -292,8 +292,7 @@ class Log:
                 if locked and size and size + len(data) > LIMIT_BYTES:
                     os.replace(self.file, self.file.with_name(PREVIOUS))
                     continue
-                while data:
-                    data = data[os.write(fd, data):]
+                _write_all(fd, data)
                 self._heading_due = False
                 return
             finally:
@@ -310,6 +309,7 @@ class Log:
         try:
             for _turn in range(3):
                 fd, name = tempfile.mkstemp(CRASH_SUFFIX, CRASH_PREFIX, self.file.parent)
+                fd = _not_a_standard_one(fd)
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if os.fstat(fd).st_nlink:
                     break
@@ -376,11 +376,24 @@ def _not_ours() -> PermissionError:
     return PermissionError(errno.EPERM, os.strerror(errno.EPERM))
 
 
+def _not_a_standard_one(fd: int) -> int:
+    """`fd` under a number past standard error's. With stderr closed (`2>&-`)
+    a file opened next takes its number, and what a driver or a child writes
+    to standard error would go in it uncovered."""
+    if fd > 2:
+        return fd
+    try:
+        return fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 3)
+    finally:
+        os.close(fd)
+
+
 def _open_own(file: pathlib.Path) -> int:
     """The log open to add to it: a plain file of this user's, only theirs to
     read. A link isn't followed, and a pipe isn't waited for."""
-    fd = os.open(file, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW
-                 | os.O_NONBLOCK | os.O_CLOEXEC, 0o600)
+    fd = _not_a_standard_one(os.open(
+        file, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW
+        | os.O_NONBLOCK | os.O_CLOEXEC, 0o600))
     try:
         what = os.fstat(fd)
         if not stat.S_ISREG(what.st_mode) or what.st_uid != os.geteuid():
@@ -391,6 +404,11 @@ def _open_own(file: pathlib.Path) -> int:
         os.close(fd)
         raise
     return fd
+
+
+def _write_all(fd: int, data: bytes) -> None:
+    while data:
+        data = data[os.write(fd, data):]
 
 
 def _lock(fd: int) -> bool:
