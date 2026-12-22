@@ -1083,6 +1083,10 @@ lo necesita.
 
 ## Menores
 
+* `render.kernel_version` · baja · el kernel de la Ubuntu en desarrollo
+  (`linux-unstable`) es un candidato y su `uname -r` no lo dice
+  («7.4.0-3-generic»): solo está en `/proc/version_signature`, que Silux no
+  lee ni el volcador guarda.
 * **El historial de las gráficas: lo que las revisiones de la rama dejaron
   para después** (16 de diciembre de 2026):
   - `history_store.py` · baja · las claves que cambian de un arranque a otro

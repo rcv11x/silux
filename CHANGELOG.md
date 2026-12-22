@@ -88,6 +88,7 @@ que hace falta.
 - Gráficos, en una NVIDIA con el driver 615 o posterior: si la tarjeta dice que está limitada por la placa o por la política de fiabilidad de NVIDIA, el estado lo dice, en vez de «no está limitada». Al pasar el ratón explica que también sale en tarjetas que están bien
 - Gráficos: lo que el kernel marca en cada motor de una Intel («hevc, sfc») pasa a «Para expertos», con lo que significa. En la tabla parecía la lista de códecs
 - Terminal: los motores de una gráfica Intel salen con su nombre («copia», «vídeo») y no como «engine.copy»
+- Inicio y Sistema: un kernel candidato de Fedora, Debian o Ubuntu se ve como candidato («Linux 7.4.0-rc5») y no como la versión final
 - Historial de las gráficas: si el reloj del equipo se atrasa mientras Silux está abierto (pasa al arrancar con Windows y Linux en el mismo equipo), ya no se pierde lo que se mide después. Tampoco los últimos minutos antes de suspender el equipo muchas horas
 
 ## 2026.12.19 (2026-12-19)
