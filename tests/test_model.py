@@ -59,6 +59,9 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # Whose of the two makers, `vendor` and `system_vendor`, both already
         # in the JSON, `display_name` starts with: the page's logo.
         ("Board", "named_vendor"),
+        # Whether RPM Fusion's packages apply: from `distribution_id` and
+        # `distribution_like`, already in the JSON.
+        ("System", "fedora_family"),
         # Whether a disk has a SMART to ask for: from `kind` and `transport`,
         # already in the JSON.
         ("Disk", "keeps_smart"),
