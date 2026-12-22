@@ -379,14 +379,19 @@ LOST_UP_TO = 0.2
 # belly is no frame round a belly. Linux Mint's ring is 0.29.
 FRAME_SPANS = 0.9
 FRAME_UP_TO = 0.4
+# On the dark theme, at least half of a logo has this contrast, WCAG 2.1's
+# least for a drawing (1.4.11): told apart from the page as they are, Alpine's
+# navy blue (2.4) and EndeavourOS's hardly read on it. On the light theme a
+# bright colour under it reads by its colour: Fedora's blue, 2.5.
+READS_ON_DARK = 3.0
 
-# Each point of a logo's drawing, in steps, with whether it is told apart.
-Ink = dict[tuple[int, int], bool]
+# Each point of a logo's drawing, in steps, with its contrast.
+Ink = dict[tuple[int, int], float]
 
 
 def _ink(image: QImage, background: QColor) -> Ink:
-    """A logo's drawing in steps, each point with whether it is told apart
-    from the background."""
+    """A logo's drawing in steps, each point with its contrast with the
+    background."""
     paper = _luminance(background.redF(), background.greenF(), background.blueF())
     step = max(1, min(image.width(), image.height()) // 48)
     points = {}
@@ -396,8 +401,7 @@ def _ink(image: QImage, background: QColor) -> Ink:
             if pixel.alphaF() < 0.5:
                 continue
             ink = _luminance(pixel.redF(), pixel.greenF(), pixel.blueF())
-            points[column, row] = ((max(ink, paper) + 0.05) / (min(ink, paper) + 0.05)
-                                   >= TOLD_APART)
+            points[column, row] = (max(ink, paper) + 0.05) / (min(ink, paper) + 0.05)
     return points
 
 
@@ -410,7 +414,7 @@ def shown_share(image: QImage, background: QColor) -> float:
 def _shown(ink: Ink) -> float:
     if not ink:
         return 0.0
-    return min(len({point[axis] for point, told in ink.items() if told})
+    return min(len({point[axis] for point, contrast in ink.items() if contrast >= TOLD_APART})
                / len({point[axis] for point in ink}) for axis in (0, 1))
 
 
@@ -426,7 +430,7 @@ def _lost(ink: Ink) -> float:
     if not ink:
         return 0.0
     spans = [max(p[axis] for p in ink) - min(p[axis] for p in ink) + 1 for axis in (0, 1)]
-    left = {point for point, told in ink.items() if not told}
+    left = {point for point, contrast in ink.items() if contrast < TOLD_APART}
     lost = 0
     while left:
         part, reached, outside = [], [left.pop()], False
@@ -448,8 +452,15 @@ def _lost(ink: Ink) -> float:
 
 def shows(image: QImage, background: QColor) -> bool:
     """Whether a logo is recognised on a background."""
-    ink = _ink(image, background)
-    return _shown(ink) >= SHOWS_FROM and _lost(ink) <= LOST_UP_TO
+    return _recognised(_ink(image, background), background)
+
+
+def _recognised(ink: Ink, background: QColor) -> bool:
+    if _shown(ink) < SHOWS_FROM or _lost(ink) > LOST_UP_TO:
+        return False
+    if _luminance(background.redF(), background.greenF(), background.blueF()) > 0.18:
+        return True
+    return 2 * sum(contrast >= READS_ON_DARK for contrast in ink.values()) >= len(ink)
 
 
 def _on_a_plate(path: str, palette: Palette, box: QSize, scale: float) -> QImage:
@@ -497,13 +508,13 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
             _paint(image, palette.ink)
         variant = 2 if symbolic else 1 if stem.endswith(("-dark", "-light")) else 0
         ink = _ink(image, background)
-        found.append((variant, _shown(ink), _lost(ink), image, path))
+        found.append((variant, _shown(ink), _recognised(ink, background), image, path))
     if not found:
         return QPixmap()
     # The plain one first, then the variants, then the symbolic one.
     found.sort(key=lambda f: (f[0], -f[1]))
-    best = next((image for _variant, shown, lost, image, _path in found
-                 if shown >= SHOWS_FROM and lost <= LOST_UP_TO), None)
+    best = next((image for _variant, _share, recognised, image, _path in found
+                 if recognised), None)
     if best is None:
         best = _on_a_plate(sysroot.path(found[0][-1]), palette, box, scale)
     pixmap = QPixmap.fromImage(best)

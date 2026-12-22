@@ -323,12 +323,26 @@ class TestWhatIsLostOfALogo(unittest.TestCase):
                    (10, 45, 380, 10, "#FFFFFF")]
         self.assertGreaterEqual(self._share(penguin, dark=True), 0.6)
         self.assertFalse(self._shows(penguin, dark=True))
-        # A small part of it (the words under EndeavourOS's), neither.
-        words = [(0, 0, 400, 85, "#7F3FBF"), (0, 88, 400, 12, "#1A1A1A")]
+        # A small part of it (some words under it), neither.
+        words = [(0, 0, 400, 85, "#D70A53"), (0, 88, 400, 12, "#1A1A1A")]
         for name, parts, dark in (("ring", ring, False), ("hole", hole, False),
                                   ("words", words, True)):
             with self.subTest(name):
                 self.assertTrue(self._shows(parts, dark))
+
+    def test_a_dim_one_on_the_dark_theme_goes_on_a_plate(self):
+        """Told apart from the page and hardly read on it: Alpine's white
+        mountains on navy blue (#0D597F, 2.4 with it)."""
+        alpine = [(0, 0, 400, 100, "#0D597F"), (150, 40, 100, 30, "#FFFFFF")]
+        self.assertGreaterEqual(self._share(alpine, dark=True), 0.6)
+        self.assertFalse(self._shows(alpine, dark=True))
+        self.assertTrue(self._shows(alpine))
+        # Arch's and Debian's colours read on it, and Fedora's, under 3 on
+        # the light theme, on that one.
+        for name, colour, dark in (("arch", "#1793D1", True), ("debian", "#D70A53", True),
+                                   ("fedora", "#51A2DA", False)):
+            with self.subTest(name):
+                self.assertTrue(self._shows([(0, 0, 400, 100, colour)], dark))
 
 
 class TestASmallPicture(unittest.TestCase):
