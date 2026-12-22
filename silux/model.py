@@ -12,7 +12,7 @@ no doubt what each holds.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass, replace
 from enum import Enum
 from typing import Any, Optional
 
@@ -24,7 +24,8 @@ from .spd import SpdInfo, Timings  # noqa: F401  (re-exported by the model)
 # answered to each call, not data for other programs (`to_jsonable`).
 REPORT_ONLY = {"report_only": True}
 # A field's metadata for what only the window uses: neither the JSON nor the
-# report writes it (a file's path on this machine, to paint it).
+# report writes it (a file's path on this machine, to paint it). An idle
+# clock's last figure is also the terminal's: it is looked at live too.
 WINDOW_ONLY = {"window_only": True}
 
 
@@ -150,6 +151,9 @@ class Clocks:
     # Every thread of this type idle (`LogicalCpu.clock_at_rest`): no
     # current clock, and none is made up.
     at_rest: bool = False
+    # The last mean there was, only while `at_rest`; None before any. Not in
+    # the JSON (`LogicalCpu.last_clock_hz`).
+    last_hz: Optional[int] = field(default=None, metadata=WINDOW_ONLY)
     min_hz: Optional[int] = None
     max_hz: Optional[int] = None          # the effective ceiling the kernel applies
     # When the type's CPUs don't share one ceiling (favoured cores: Turbo
@@ -295,6 +299,10 @@ class LogicalCpu:
     # (`sysfs_cpu.rest_fill_in_khz`: the policy's floor, or a fixed governor's
     # request) instead of a measurement: `freq_hz` is then None.
     clock_at_rest: bool = False
+    # The last clock measured on it since Silux opened, only while it is at
+    # rest; None before any. Shown in grey where the figure was, and kept out
+    # of the JSON, where a program would take it for a reading of now.
+    last_clock_hz: Optional[int] = field(default=None, metadata=WINDOW_ONLY)
     temp_c: Optional[float] = None
     usage_percent: Optional[float] = None
     # How well this core came out of the wafer, on ACPI CPPC's performance
@@ -2778,6 +2786,8 @@ class Sensor:
     # measurement, `value` is 0 and means nothing. Said «at rest», and kept
     # out of the extremes and the chart.
     at_rest: bool = False
+    # The last one measured, only then (`LogicalCpu.last_clock_hz`), in MHz.
+    last_value: Optional[float] = field(default=None, metadata=WINDOW_ONLY)
 
     @property
     def unit(self) -> str:
@@ -3120,6 +3130,20 @@ class Snapshot:
                 or gpu.vendor != "Intel"):
             return None
         return self.permission_note("cpu.power")
+
+
+def without_last_clocks(snapshot: Snapshot) -> Snapshot:
+    """`snapshot` without what its idle threads ran at before: a report is a
+    photo, and a figure of another moment would read as one of that."""
+    cpu = snapshot.cpu
+    return replace(
+        snapshot,
+        cpu=replace(cpu,
+                    types=tuple(replace(t, clocks=replace(t.clocks, last_hz=None))
+                                for t in cpu.types),
+                    logical=tuple(replace(c, last_clock_hz=None) for c in cpu.logical)),
+        sensors=tuple(replace(s, last_value=None) if s.at_rest else s
+                      for s in snapshot.sensors))
 
 
 def to_jsonable(obj: Any) -> Any:

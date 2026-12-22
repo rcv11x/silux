@@ -52,28 +52,34 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
 
     cells = []
     for logical in snapshot.cpu.logical:
-        freq = render.cpu_clock(logical.freq_hz, logical.clock_at_rest)
-        detail = freq
+        resting = logical.clock_at_rest
+        # At rest, the last clock measured on it, or a dash before any.
+        freq = render.hz(logical.last_clock_hz if resting else logical.freq_hz)
+        temperature = ""
         if logical.temp_c is not None:
             shown = render.in_temperature_unit(logical.temp_c, fahrenheit)
-            detail = f"{freq}  {shown:.0f}°"
+            temperature = f"  {shown:.0f}°"
         cell = {
             "name": thread_name(logical.index),
-            "detail": detail,
+            "detail": freq + temperature,
             "detail_short": freq,
             "usage": logical.usage_percent,
             "history": tuple(history[logical.index]),
             "starred": logical.core_id in cabeza,
-            # «— en reposo» goes in grey: no figure, said quietly.
-            "resting": logical.clock_at_rest,
+            # That clock goes in grey: it isn't of now.
+            "resting": resting,
         }
-        # «At rest» is this instant's and the usage the last interval's: true
-        # both, and side by side a contradiction. The thread says it rests;
-        # what it did over the interval goes in its tooltip.
-        if logical.clock_at_rest and logical.usage_percent is not None:
+        if resting:
+            # The report has no grey: it says it rests, as it is in a photo.
+            cell["said"] = render.cpu_clock(None, at_rest=True) + temperature
+            # «At rest» is this instant's and the usage the last interval's:
+            # true both, and side by side a contradiction. What it did over
+            # the interval goes in its tooltip.
             cell["usage"] = None
-            cell["tooltip"] = " ".join((_("cpu.thread.at_rest.tip").format(
-                usage=render.percent(logical.usage_percent)), render.cpu_clock_why(True)))
+            cell["tooltip"] = render.last_clock_why(logical.last_clock_hz)
+            if logical.usage_percent is not None:
+                cell["tooltip"] += " " + _("cpu.thread.at_rest.tip").format(
+                    usage=render.percent(logical.usage_percent))
         elif logical.usage_percent is not None:
             # What the cell's fill says: how busy, not how hot.
             cell["tooltip"] = _("cpu.thread.busy.tip").format(
@@ -214,9 +220,11 @@ class CpuLiveSection(QWidget):
 
         # The why of an idle «—», only while it is one.
         self.tile_freq.setProperty("dash_why", "")
-        self.tile_freq.set_tooltip("")
-        if clocks.current_hz:
-            self.tile_freq.update_value(render.figure(clocks.current_hz / 1e9, 2))
+        # At rest, the last one there was, in grey: it isn't of now.
+        old_hz = clocks.last_hz if clocks.at_rest else None
+        self.tile_freq.set_tooltip(render.last_clock_why(old_hz) if old_hz else "")
+        if hz := clocks.current_hz or old_hz:
+            self.tile_freq.update_value(render.figure(hz / 1e9, 2), old=bool(old_hz))
             suelo, techo = self._clock_range(clocks)
             # El mismo rango que dibuja la gráfica de debajo, para que la cifra
             # y el trazo digan lo mismo. Con base y máximo se leía «2.60 – 2.60
@@ -230,8 +238,8 @@ class CpuLiveSection(QWidget):
                 else:
                     self.tile_freq.set_detail(f"{render.hz(suelo)} – {render.hz(techo)}")
         elif clocks.at_rest:
-            # No figure: a dash, «en reposo» under it, and why on hover and
-            # in the report.
+            # None measured yet: a dash, «en reposo» under it, and why on
+            # hover and in the report.
             self.tile_freq.update_value(render.DASH)
             self.tile_freq.set_detail(_("cpu.clock.at_rest"))
             why = render.cpu_clock_why(True)

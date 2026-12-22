@@ -339,13 +339,14 @@ class DerivedSensors(Provider):
             at_rest = bool(cpu.get("clock_at_rest"))
             if frequency is None and not at_rest:
                 continue
+            last = cpu.get("last_clock_hz")
             sensors.append(Sensor(
                 key=f"clock/cpu{index}", chip="cpufreq", device=device,
                 device_key="cpu",
                 device_kind=DeviceKind.CPU,
                 label=thread_name(index), kind=SensorKind.CLOCK,
                 value=round(frequency / 1e6, 1) if frequency else 0.0, order=index,
-                at_rest=at_rest,
+                at_rest=at_rest, last_value=round(last / 1e6, 1) if last else None,
             ))
         return sensors
 

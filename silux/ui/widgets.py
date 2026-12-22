@@ -1461,6 +1461,15 @@ class InfoGrid(QWidget):
         if tooltip:
             label.setToolTip(f"{value}\n\n{tooltip}" if value else tooltip)
 
+    def set_old(self, name: str, old: bool) -> None:
+        """Grey a row's value that isn't of now: a clock at rest, which keeps
+        the last one measured. Only when it changes, as polishing costs."""
+        label = self._values.get(name)
+        if label is not None and bool(label.property("resting")) != old:
+            label.setProperty("resting", old)
+            label.style().unpolish(label)
+            label.style().polish(label)
+
     def set_name_text(self, name: str, text: str) -> None:
         """What the row added as `name` is called on screen, for a datum
         whose name depends on what it holds; it's still found by `name`."""
@@ -2916,6 +2925,8 @@ class StatTile(Card):
 
     # Alguien ha pulsado el candado de una cifra que falta por permisos.
     locked_clicked = Signal()
+    # The figure isn't of now (`update_value`).
+    _old = False
 
     def __init__(self, label: str, unit: str, palette: Palette, parent: Optional[QWidget] = None):
         super().__init__(parent=parent)
@@ -3057,15 +3068,15 @@ class StatTile(Card):
         cifra = self.value.text()
         return f"{cifra} {self.unit.text()}" if cifra and self.value._con_unidad() else cifra
 
-    def update_value(self, text: str, word: bool = False) -> None:
+    def update_value(self, text: str, word: bool = False, old: bool = False) -> None:
         """The figure; its chart's points come from the charts' history.
         `word` is a state instead of a figure («en reposo»): grey and without
-        its unit."""
+        its unit. `old`, a figure that isn't of now: grey, with its unit."""
         if not self.lock.isHidden():
             self.lock.hide()
             self.value.show()
-        if self.value.text() != text or self.value.palabra != word:
-            self.value.palabra = word
+        if self.value.text() != text or self.value.palabra != word or self._old != old:
+            self.value.palabra, self._old = word, old
             self.value.setText(text)
             # The "no datum" dash at the figure's size is a thick bar that
             # doesn't read as a dash, and a row of empty tiles looks crossed
@@ -3076,7 +3087,7 @@ class StatTile(Card):
                 ui_font(theme.METRICS.small_pt) if empty
                 else value_font(theme.METRICS.tile_value_pt, bold=True))
             # A state keeps the figure's size, in the grey of what is off.
-            self.value.setObjectName("Muted" if empty or word else "TileValue")
+            self.value.setObjectName("Muted" if empty or word or old else "TileValue")
             self.value.style().unpolish(self.value)
             self.value.style().polish(self.value)
 

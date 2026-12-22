@@ -343,9 +343,17 @@ class TypeSection(QWidget):
 
         c = self.clocks.set
         clocks = cpu_type.clocks
-        c(_("cpu.clock.current"), render.cpu_clock(clocks.current_hz, clocks.at_rest),
-          tooltip=render.cpu_clock_why(clocks.at_rest) or None)
-        c(_("cpu.clock.multiplier"), render.multiplier(clocks.multiplier))
+        # At rest, the last clock there was and its multiplier, in grey.
+        old_hz = clocks.last_hz if clocks.at_rest else None
+        old_multiplier = render.last_multiplier(clocks)
+        if old_hz:
+            c(_("cpu.clock.current"), render.hz(old_hz), tooltip=render.last_clock_why(old_hz))
+        else:
+            c(_("cpu.clock.current"), render.cpu_clock(clocks.current_hz, clocks.at_rest),
+              tooltip=render.cpu_clock_why(clocks.at_rest) or None)
+        c(_("cpu.clock.multiplier"), old_multiplier or render.multiplier(clocks.multiplier))
+        self.clocks.set_old(_("cpu.clock.current"), old_hz is not None)
+        self.clocks.set_old(_("cpu.clock.multiplier"), old_multiplier is not None)
         self._base_hz = clocks.base_hz
         self._base_texto = render.base_clock(clocks)
         if self._base_hz is not None or not self.clocks.is_locked(_("cpu.clock.base")):
@@ -410,9 +418,10 @@ class TypeSection(QWidget):
                 hidden.add(key)
         if render.without_energy_preference(clocks):
             hidden.add("cpu.clock.epp")
-        # Every core of the type at rest: the frequency row says so, and a
-        # multiplier of no clock isn't a dash (a 225H's two LP E-cores).
-        if clocks.at_rest:
+        # Every core of the type at rest and no clock before: the frequency
+        # row says so, and a multiplier of no clock isn't a dash (a 225H's
+        # two LP E-cores).
+        if clocks.at_rest and old_multiplier is None:
             hidden.add("cpu.clock.multiplier")
         # Once per row and sample: shown and hidden again, the page moved.
         for key in ("cpu.clock.base", "cpu.clock.min", "cpu.clock.maxkernel",

@@ -14,7 +14,7 @@ cabeceras.
 from __future__ import annotations
 
 import math
-from typing import NamedTuple, Optional
+from typing import Iterable, NamedTuple, Optional
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
@@ -75,6 +75,9 @@ ROLE_PLACEHOLDER = int(Qt.ItemDataRole.UserRole) + 2
 # " · device", so the sensor is read first. The text keeps it whole, for the
 # search and the copy.
 ROLE_GREY_TAIL = int(Qt.ItemDataRole.UserRole) + 3
+# A thread's clock at rest (`Sensor.at_rest`): the figure is the last one
+# measured, greyed here, and the report says it rests instead.
+ROLE_RESTING = int(Qt.ItemDataRole.UserRole) + 4
 
 
 def without_note(text: str) -> str:
@@ -244,7 +247,10 @@ class SparklineDelegate(QStyledItemDelegate):
     def paint_row(self, painter: QPainter, top: int, series: tuple,
                   placing: CurvePlacing) -> None:
         """The curve of the row that starts at `top`, and the dot where it
-        ends on the right edge."""
+        ends on the right edge. Nothing if it rested all along."""
+        if all(value is None for value in series):
+            return
+
         def draw(image_painter: QPainter) -> None:
             image_painter.translate(-placing.origin + placing.fraction, 0)
             self._draw_curve(image_painter, series, placing.box)
@@ -260,9 +266,12 @@ class SparklineDelegate(QStyledItemDelegate):
         """The dot where the line ends: with a hundred rows alike, it is what
         lets the eye follow a row without slipping to the next. On the
         newest reading at rest; while that one comes in from beyond the edge,
-        where the line crosses it."""
+        where the line crosses it. None where nothing was measured now."""
+        if series[-1] is None:
+            return
         coming = placing.offset / placing.step
-        value = series[-1] - (series[-1] - series[-2]) * coming
+        before = series[-1] if series[-2] is None else series[-2]
+        value = series[-1] - (series[-1] - before) * coming
         low, high = self._heights(series)
         box = placing.box
         if high - low < self.PLANO:
@@ -278,28 +287,38 @@ class SparklineDelegate(QStyledItemDelegate):
         """The two ends of a curve's scale: its own minimum and maximum, on
         round values. Fitted to the last decimal, the whole curve moved each
         time one of them came or went."""
-        low, high = min(series), max(series)
+        measured = [value for value in series if value is not None]
+        low, high = min(measured), max(measured)
         return (low, high) if high - low < cls.PLANO else _rango_redondo(low, high)
 
     def _draw_curve(self, painter: QPainter, series: tuple, box: QRectF) -> None:
+        """The line, broken where the sensor was at rest: nothing was
+        measured there, and joined across it would say it was."""
         low, high = self._heights(series)
         span = high - low
         start, step = from_the_right(box.left(), box.width(), HISTORY_LENGTH, len(series))
-        if span < self.PLANO:
+
+        def height(value: float) -> float:
             # A sensor standing still is a line through the middle, not an
             # empty series: "it hasn't moved for a minute" is news too.
-            points = [QPointF(start + n * step, box.center().y())
-                      for n in range(len(series))]
-        else:
-            points = [
-                QPointF(start + n * step,
-                        box.bottom() - (value - low) / span * box.height())
-                for n, value in enumerate(series)
-            ]
+            if span < self.PLANO:
+                return box.center().y()
+            return box.bottom() - (value - low) / span * box.height()
 
-        path = QPainterPath(points[0])
-        for point in points[1:]:
-            path.lineTo(point)
+        path, drawing = QPainterPath(), False
+        for n, value in enumerate(series):
+            if value is None:
+                drawing = False
+                continue
+            point = QPointF(start + n * step, height(value))
+            if drawing:
+                path.lineTo(point)
+            else:
+                path.moveTo(point)
+                if n + 1 == len(series) or series[n + 1] is None:
+                    # A reading between two rests: a dash as short as a dot.
+                    path.lineTo(point + QPointF(1.0, 0.0))
+            drawing = True
 
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -443,6 +462,8 @@ class SensorTree(QTreeWidget):
     COLUMNS = ("sensors.col.name", "sensors.col.current", "sensors.col.min",
                "sensors.col.max", "sensors.col.avg", "sensors.col.trend", "")
     VALUE_COLUMNS = 4
+    # What a screen reader says besides the figure.
+    ACCESSIBLE_DESCRIPTION = Qt.ItemDataRole.AccessibleDescriptionRole
     # Dónde va la curva. Las cuatro de cifras son las que hay entre el nombre
     # y esta.
     TREND_COLUMN = 5
@@ -539,6 +560,10 @@ class SensorTree(QTreeWidget):
         # with the widths it left.
         self._wished: list[int] = []
         self._figure_widths = [0] * self.VALUE_COLUMNS
+        # The longest the rows usually say, and the longest they rarely do,
+        # each by column: readings, and minimums, maximums and means
+        # (`rebuild`).
+        self._usual = self._rare = (frozenset(), frozenset())
         self._dragged: Optional[tuple[int, list[int]]] = None
         self._curves_on = True
         self.curves_fit = True
@@ -860,6 +885,17 @@ class SensorTree(QTreeWidget):
                             figures[column - 1],
                             value_metrics.horizontalAdvance(without_note(text)))
             stack.extend(item.child(i) for i in range(item.childCount()))
+        # And what they usually come to say: a column measured on what it says
+        # now moved with the first longer figure.
+        for column in range(1, 1 + self.VALUE_COLUMNS):
+            for text in self._usual[column > 1]:
+                widest[column] = max(widest[column], value_metrics.horizontalAdvance(text))
+                figures[column - 1] = max(figures[column - 1], value_metrics.horizontalAdvance(
+                    without_note(text)))
+            # What they rarely do (a fast download) only has to fit, without
+            # the usual air between two figures.
+            rare = max(map(value_metrics.horizontalAdvance, self._rare[column > 1]), default=0)
+            widest[column] = max(widest[column], rare + self.TIGHT_GAP - self.RESPIRO_CIFRAS)
         self._figure_widths = figures
         return widest
 
@@ -939,8 +975,11 @@ class SensorTree(QTreeWidget):
             else _Qt.SortOrder.DescendingOrder)
 
         for aparato, categoria, hojas in self._recorrer():
-            ordenadas = sorted(hojas, key=lambda h: _cifra(h.text(columna)),
-                               reverse=not ascendente)
+            # A clock at rest has no reading now: with those that have none.
+            ordenadas = sorted(
+                hojas, key=lambda h: (-math.inf if columna == 1 and h.data(1, ROLE_RESTING)
+                                      else _cifra(h.text(columna))),
+                reverse=not ascendente)
             for hoja in hojas:
                 categoria.removeChild(hoja)
             for hoja in ordenadas:
@@ -967,9 +1006,15 @@ class SensorTree(QTreeWidget):
     # The categories that, with all of them set apart, take that name.
     RENAMED_WHOLE = frozenset({"cat.temperature"})
 
-    def rebuild(self, tree: dict, inactivos=frozenset()) -> None:
+    def rebuild(self, tree: dict, inactivos=frozenset(),
+                usual: Iterable[tuple[str, str]] = (),
+                rare: Iterable[tuple[str, str]] = ()) -> None:
         """Rehace la estructura. Solo se llama cuando cambia qué hay, no
         cuánto vale.
+
+        `usual` and `rare`: the longest each sensor can say, its reading and
+        its other figures (`render.sensor_widest`), whose room is kept from
+        the start; `rare`, of those that seldom get there.
 
         `inactivos` son las claves de los sensores que ahora mismo no miden
         nada que mirar: un ventilador a 0 RPM, una interfaz de red por la que
@@ -980,6 +1025,10 @@ class SensorTree(QTreeWidget):
         iban delante de las tensiones; con seis puentes de Docker, la página
         acababa en veinticuatro renglones de ceros.
         """
+        self._usual, self._rare = (
+            (frozenset(reading for reading, _figure in said),
+             frozenset(figure for _reading, figure in said))
+            for said in (list(usual), list(rare)))
         self._por_programa = True
         self._abierta_por_regla.clear()
         self.clear()
@@ -1338,14 +1387,17 @@ class SensorTree(QTreeWidget):
 
     def update_row(self, key: str, values: list[str], tooltip: str = "",
                    alarm: str = "ok", history=None, alarm_max: str = "ok",
-                   apagada: bool = False) -> None:
+                   apagada: bool = False, resting: str = "") -> None:
+        """`resting`: what the reading of a thread at rest is, for its
+        tooltip and a screen reader; "" for any other sensor."""
         for rows in (self._rows, self._pinned_rows):
             item = rows.get(key)
             if item is not None:
-                self._paint_row(item, values, tooltip, alarm, history, alarm_max, apagada)
+                self._paint_row(item, values, tooltip, alarm, history, alarm_max, apagada,
+                                resting)
 
     def _paint_row(self, item, values: list[str], tooltip: str, alarm: str, history,
-                   alarm_max: str, apagada: bool) -> None:
+                   alarm_max: str, apagada: bool, resting: str) -> None:
         for column, text in enumerate(values, start=1):
             if item.text(column) != text:
                 item.setText(column, text)
@@ -1363,11 +1415,15 @@ class SensorTree(QTreeWidget):
         colour = self._p.for_level(alarm)
         colour = QColor(colour) if colour else self._p.q("ink")
         # Una lectura que no es una medida (`Sensor.placeholder`) no puede
-        # pesar en la lista lo mismo que las que sí.
-        if apagada:
+        # pesar en la lista lo mismo que las que sí. Nor one of before.
+        if apagada or resting:
             colour = self._p.q("muted")
         item.setForeground(1, colour)
         item.setData(1, ROLE_PLACEHOLDER, apagada)
+        if bool(item.data(1, ROLE_RESTING)) != bool(resting):
+            item.setData(1, ROLE_RESTING, bool(resting))
+        if (item.data(1, self.ACCESSIBLE_DESCRIPTION) or "") != resting:
+            item.setData(1, self.ACCESSIBLE_DESCRIPTION, resting)
 
         # El máximo se pinta con su propio nivel y no con el de ahora. Es el
         # dato que sobrevive al pico: quien lanza una prueba de dos minutos y
@@ -1382,7 +1438,11 @@ class SensorTree(QTreeWidget):
             item.setFont(3, font)
         if tooltip:
             for column in range(len(self.COLUMNS)):
-                item.setToolTip(column, tooltip)
+                # On the grey figure, first what the grey means. Only there:
+                # a thread rests and wakes every second, and each cell changed
+                # costs.
+                item.setToolTip(column, f"{resting}\n\n{tooltip}" if resting and column == 1
+                                else tooltip)
             # A name cut by a narrow window, whole on hover.
             if (QFontMetrics(self._label_font).horizontalAdvance(item.text(0))
                     + 2 * self.indentation() + self.NAME_EXTRAS > self.columnWidth(0)):
@@ -1406,11 +1466,10 @@ class SensorTree(QTreeWidget):
         """
         if not text:
             return
-        # El relleno de la celda va a los dos lados y no se contaba: la cifra
-        # cabía en la cuenta y no en la columna.
+        # Only what doesn't fit: a longer figure takes first the air before it,
+        # and no column moves for it.
         metrics = QFontMetrics(self._value_font)
-        necesario = min(metrics.horizontalAdvance(text) + theme.RELLENO_DE_CELDA * 2
-                        + theme.METRICS.grid_hspace, 220)
+        necesario = min(metrics.horizontalAdvance(text) + self.TIGHT_GAP, 220)
         figure = metrics.horizontalAdvance(without_note(text))
         grown = figure > self._figure_widths[column - 1]
         if grown:

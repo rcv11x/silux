@@ -1541,10 +1541,13 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 * `ui` · media · «nada de palabras donde va una cifra» en los núcleos de CPU
   y en la frecuencia de Gráficos, ya decidido. En la CPU, un hilo en reposo no
   tiene cifra (`freq_hz` es None; lo que da el kernel es su relleno,
-  `sysfs_cpu.rest_fill_in_khz`): «—» en gris con «en reposo» y el porqué en
-  el tooltip, el caso 2 de la regla. En Gráficos, los 0 MHz que da el driver
-  son un dato: «0 MHz», con «en reposo» en la línea pequeña de su ficha. Lo
-  mismo en Sensores, la terminal y el informe.
+  `sysfs_cpu.rest_fill_in_khz`): conserva en gris la última medida
+  (`LogicalCpu.last_clock_hz`), con «En reposo: última frecuencia medida» en
+  el tooltip, y «—» con el porqué si aún no hay ninguna; en la terminal, con
+  un asterisco, y en el informe, que es una foto, «— en reposo». En
+  Gráficos, los 0 MHz que da el driver son un dato: «0 MHz», con «en reposo»
+  en la línea pequeña de su ficha. Lo mismo en Sensores, la terminal y el
+  informe.
 * `providers/gpu_apis.py` · baja · la línea «Sin OpenCL: no hay ningún
   driver instalado» no dice qué instalar (el paquete solo sale cuando falta
   la biblioteca que carga los drivers). Para decirlo hace falta una tabla

@@ -685,13 +685,15 @@ class HomePage(ScrollPage):
             # once: kept for good, it took two lines in half a row.
             moulds.append(("usage", _percentages()))
         if clocks.current_hz or clocks.at_rest:
-            # In a line of figures, a dash between two reads as something
-            # missing: at rest, the word alone.
-            pieces.append(_("cpu.clock.at_rest") if clocks.at_rest
-                          else render.hz(clocks.current_hz))
+            # At rest, the last one there was, in grey. Before any, the word
+            # alone: in a line of figures, a dash between two reads as
+            # something missing.
+            old_hz = clocks.last_hz if clocks.at_rest else None
+            pieces.append(_("cpu.clock.at_rest") if clocks.at_rest and not old_hz
+                          else render.hz(old_hz or clocks.current_hz))
             said = _clocks(max(filter(None, (
-                clocks.max_turbo_hz, clocks.max_hz, clocks.current_hz)), default=None))
-            if clocks.at_rest:
+                clocks.max_turbo_hz, clocks.max_hz, clocks.current_hz, old_hz)), default=None))
+            if clocks.at_rest and not old_hz:
                 said.append(pieces[-1])
             moulds.append(("clock", said))
         levels = [thermal.OK] * len(pieces)
@@ -703,9 +705,15 @@ class HomePage(ScrollPage):
             levels.append(cpu.temp_level)
             # From an ACPI zone, not its own sensor: said.
             source = render.cpu_temperature_source(cpu) or ""
+        figures = self._figures(pieces, moulds, levels)
+        resting = ""
+        if clocks.at_rest and clocks.last_hz:
+            resting = render.last_clock_why(clocks.last_hz)
+            figures = [figure._replace(colour=self._p.muted) if figure.kind == "clock"
+                       else figure for figure in figures]
         self.cpu.poner(self._coloured(list(zip(pieces, levels)), "   ") or render.DASH,
-                       figures=self._figures(pieces, moulds, levels))
-        self.cpu.nombre.setToolTip(source)
+                       figures=figures)
+        self.cpu.nombre.setToolTip("\n".join(filter(None, (resting, source))))
         self.cpu.set_measure(_("home.chart.usage"))
 
     def _figures(self, pieces, moulds, levels) -> list[Figure]:

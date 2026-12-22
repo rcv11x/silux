@@ -21,6 +21,7 @@ from .i18n import _
 from .model import (
     LOGICAL_NON_VOLATILE,
     ROUNDING_MARGIN,
+    UNITS,
     Cache,
     Clocks,
     CpuType,
@@ -311,6 +312,66 @@ def cpu_clock(value_hz: Optional[float], at_rest: bool) -> str:
 def cpu_clock_why(at_rest: bool) -> str:
     """Why an idle thread's clock is a dash; "" for one that has a figure."""
     return _("cpu.clock.at_rest.why") if at_rest else ""
+
+
+def last_clock_why(last_hz: Optional[float]) -> str:
+    """What the figure of a thread at rest is, on hover: the last clock
+    measured on it, or why there is only a dash."""
+    if last_hz:
+        return _("cpu.clock.at_rest.last")
+    return f"{_('cpu.clock.at_rest.never')} {_('cpu.clock.at_rest.why')}"
+
+
+def last_multiplier(clocks) -> Optional[str]:
+    """The multiplier of the last clock of a processor at rest; None without
+    one, or without the bus clock it comes from."""
+    if not (clocks.at_rest and clocks.last_hz and clocks.bus_hz):
+        return None
+    return multiplier(clocks.last_hz / clocks.bus_hz)
+
+
+# As high as each kind of sensor gets on the machines Silux runs on, to give
+# its column that room from the start. The kinds left out only grow.
+SENSOR_TOPS = {
+    SensorKind.TEMPERATURE: 100.0,
+    SensorKind.VOLTAGE: 99.0,
+    SensorKind.FAN: 9999.0,
+    SensorKind.POWER: 999.0,
+    SensorKind.CURRENT: 99.0,
+    SensorKind.CLOCK: 9999.0,
+    SensorKind.USAGE: 100.0,
+    SensorKind.MEMORY: 99999.0,
+    SensorKind.NETWORK: 999999.0,
+    SensorKind.BANDWIDTH: 99999.0,
+}
+# What is nearly always far from its top: six figures only in a download of
+# over 100 MB/s.
+TRAFFIC = frozenset({SensorKind.NETWORK, SensorKind.BANDWIDTH, SensorKind.DATA,
+                     SensorKind.MEMORY})
+
+
+def sensor_widest(sensor, fahrenheit: bool = False) -> tuple[str, str]:
+    """The widest its reading can be written, and its minimum, maximum and
+    mean, which go without the unit: what its row reserves, so that no column
+    moves when it goes from one figure to a longer one, or to rest."""
+    digits = sensor_decimals(sensor)
+    unit = sensor.unit
+    # What only grows (what crossed the network), with a digit to spare.
+    top = max(abs(sensor.value), SENSOR_TOPS.get(sensor.kind, 10 * abs(sensor.value)))
+    if sensor.kind is SensorKind.TEMPERATURE:
+        top, unit = in_temperature_unit(top, fahrenheit), temperature_unit(fahrenheit)
+    figure = f"{top:.{digits}f}"
+    reading = f"{figure} {unit}".strip()
+    if sensor.gpu_core_clock:
+        reading = max(reading, gpu_clock(0), key=len)
+    return reading, figure
+
+
+def network_widest() -> tuple[str, str]:
+    """`sensor_widest` of a network rate: its rows come with the second
+    reading, and the columns they need were there from the first."""
+    figure = sensor_value(SENSOR_TOPS[SensorKind.NETWORK], SensorKind.NETWORK)
+    return f"{figure} {UNITS[SensorKind.NETWORK]}", figure
 
 
 def gpu_clock(value: Optional[float]) -> str:

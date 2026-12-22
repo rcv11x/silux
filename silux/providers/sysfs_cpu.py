@@ -501,6 +501,12 @@ class SysfsClocks(Provider):
     name = "sysfs-clocks"
     provides = "cpu.clocks.current_hz"
 
+    def __init__(self) -> None:
+        # The last clock measured on each thread, and the last mean of each
+        # type: what an idle one keeps showing.
+        self._last_clocks: dict[int, int] = {}
+        self._last_means: dict[str, int] = {}
+
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_CPU))
 
@@ -512,11 +518,17 @@ class SysfsClocks(Provider):
                 if (khz := read_int(f"{SYS_CPU}/cpu{index}/cpufreq/{source_file}")) is not None:
                     break
             if khz is None:
+                # Switched off: back on, it starts with none.
+                self._last_clocks.pop(index, None)
                 continue
             any_read = True
             at_rest = source_file != "cpuinfo_cur_freq" and khz == rest_fill_in_khz(index)
             cpu["clock_at_rest"] = at_rest
             cpu["freq_hz"] = None if at_rest else khz * 1000
+            if at_rest:
+                cpu["last_clock_hz"] = self._last_clocks.get(index)
+            else:
+                self._last_clocks[index] = khz * 1000
         source = "cpufreq" if any_read else None
         # Without a frequency driver /proc/cpuinfo still has it, except in a
         # virtual machine, where it's the host's clock, not the guest's.
@@ -527,9 +539,11 @@ class SysfsClocks(Provider):
                     draft.logical[index]["freq_hz"] = int(mhz * 1_000_000)
                     source = "cpuinfo"
 
-        for entry in draft.types.values():
+        for key, entry in draft.types.items():
             freqs = [draft.logical[i].get("freq_hz") for i in entry.get("cpus", ())]
             average = mean(freqs)
+            if average is not None:
+                self._last_means[key] = int(average)
             at_rest = bool(entry.get("cpus")) and all(
                 draft.logical[i].get("clock_at_rest") for i in entry["cpus"])
             if average is None and not at_rest:
@@ -563,6 +577,7 @@ class SysfsClocks(Provider):
                 clocks,
                 current_hz=int(average) if average is not None else None,
                 at_rest=at_rest,
+                last_hz=self._last_means.get(key) if at_rest else None,
                 current_from=source,
                 max_hz=ceiling * 1000 if ceiling else clocks.max_hz,
                 favoured_cpus=(tuple(sorted(i for i, khz in ceilings.items() if khz == ceiling))

@@ -23,6 +23,7 @@ from typing import Iterable, Optional
 
 from .. import render
 from ..i18n import _
+from ..model import without_last_clocks
 
 # Un título de Markdown: almohadillas y un espacio. «#1 SMP PREEMPT…», la
 # compilación del kernel, no lo es.
@@ -93,7 +94,7 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
         theme.apply(aplicacion, "dark", preferencias.density, "normal")
     # «Calculando…» is the screen waiting a second for a figure: a report
     # made then says it is missing.
-    snapshot = dataclasses.replace(snapshot, first_reading=False)
+    snapshot = without_last_clocks(dataclasses.replace(snapshot, first_reading=False))
     foto = privacidad.anonymize(snapshot) if anonymous else snapshot
     mounts = privacidad.mount_substitutes(snapshot) if anonymous else None
     host = privacidad.real_host(snapshot) if anonymous else None
@@ -488,7 +489,7 @@ def _notice(notice, root) -> list[str]:
 def _arbol(arbol) -> list[str]:
     from PySide6.QtWidgets import QTreeWidgetItemIterator
 
-    from .sensortree import ROLE_PLACEHOLDER
+    from .sensortree import ROLE_PLACEHOLDER, ROLE_RESTING
 
     # What the window hides doesn't go in, and columns with nothing in them
     # (the trend line, the stretch) don't either.
@@ -504,6 +505,8 @@ def _arbol(arbol) -> list[str]:
         if fila.data(1, ROLE_PLACEHOLDER) and cells.get(1):
             # Greyed in the window; the report has no colour, so it says it.
             cells[1] += f" ({_('report.placeholder')})"
+        if fila.data(1, ROLE_RESTING):
+            cells[1] = render.cpu_clock(None, at_rest=True)
         rows.append((nivel, cells))
         iterador += 1
     used = [c for c in columns if any(cells[c] for _level, cells in rows)]

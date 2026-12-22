@@ -44,10 +44,11 @@ def _ryzen_files(scaling_min_freq: int = RYZEN_FLOOR) -> dict:
     return files
 
 
-def _collect() -> Draft:
+def _collect(clocks=None) -> Draft:
+    """A sample; `clocks`, the provider that took the ones before."""
     draft = Draft()
     sysfs_cpu.SysfsTopology().collect(draft)
-    sysfs_cpu.SysfsClocks().collect(draft)
+    (clocks or sysfs_cpu.SysfsClocks()).collect(draft)
     return draft
 
 
@@ -128,8 +129,9 @@ class TestAnActiveIntelPstateThread(unittest.TestCase):
 
 class TestOnTheSensorsPage(unittest.TestCase):
     """Over a series: the fourth thread rests, works at 4.4 GHz, rests,
-    works at 4.3 GHz and rests again. Its row says «at rest», and its
-    minimum and maximum are of what it measured."""
+    works at 4.3 GHz and rests again. Its row keeps the last clock measured
+    (`test_last_measured_clock`), and its minimum and maximum are of what it
+    measured."""
 
     def test_the_rests_stay_out_of_the_extremes(self):
         from silux.settings import Preferences
@@ -142,17 +144,17 @@ class TestOnTheSensorsPage(unittest.TestCase):
         page = MonitorPage(theme.palette_for(app, "dark"), Preferences().normalized(),
                            Tracker())
         self.addCleanup(page.deleteLater)
+        clocks = sysfs_cpu.SysfsClocks()
         for khz in (RYZEN_FLOOR, 4400000, RYZEN_FLOOR, 4300000, RYZEN_FLOOR):
             files = _ryzen_files()
             for name in ("cpuinfo_avg_freq", "scaling_cur_freq"):
                 files[f"{CPU}/cpu3/cpufreq/{name}"] = f"{khz}\n"
             with arbol(files):
-                draft = _collect()
+                draft = _collect(clocks)
             draft.sensors.extend(derived.DerivedSensors._clocks(draft, "CPU"))
             page.apply(draft.freeze())
         row = page.tree._rows["clock/cpu3"]
-        # A dash where the figure goes, and the word (the author's point a).
-        self.assertEqual(row.text(1).strip(), "— en reposo")
+        self.assertEqual(row.text(1), "4300 MHz")
         self.assertEqual((row.text(2), row.text(3)), ("4300", "4400"))
 
 
@@ -179,10 +181,11 @@ class TestInTheCoreGrid(unittest.TestCase):
         self.assertTrue(self.first.clock_at_rest)
         self.assertIsNotNone(self.first.usage_percent)
         self.assertIsNone(self.cells[0]["usage"])
-        self.assertTrue(self.cells[0]["detail"].startswith("— en reposo"))
-        # In grey, and why on hover.
+        # It worked in the dump's first reading and rests in the second: that
+        # clock stays, in grey, with what it is on hover.
+        self.assertEqual(self.cells[0]["detail_short"], "1.40 GHz")
         self.assertTrue(self.cells[0]["resting"])
-        self.assertIn(_("cpu.clock.at_rest.why"), self.cells[0]["tooltip"])
+        self.assertIn(_("cpu.clock.at_rest.last"), self.cells[0]["tooltip"])
 
     def test_its_usage_is_in_the_tooltip(self):
         from silux import render

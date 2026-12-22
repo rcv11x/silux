@@ -32,7 +32,8 @@ class Extremes:
     last: float = 0.0
     # The recent series: the extremes say where the sensor has been, this
     # says where it is heading. One point more than the minute it shows: the
-    # one going out by the left while a curve glides.
+    # one going out by the left while a curve glides. None where the sensor
+    # was at rest and there was nothing to measure: a gap.
     history: deque = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH + 1))
 
     @property
@@ -61,12 +62,17 @@ class Tracker:
 
     def update_sensors(self, sensors: Iterable[Sensor]) -> None:
         """A sample's sensors, a board chip's lone readings left out
-        (`lone_readings`)."""
+        (`lone_readings`). An idle thread's clock counts for nothing: its
+        curve has a gap there."""
         if self.frozen:
             return
         sensors = list(sensors)
         matched = siblings_matched(sensors)
         for sensor in sensors:
+            if sensor.at_rest:
+                if (kept := self._values.get(sensor.key)) is not None:
+                    kept.history.append(None)
+                continue
             if not applies(sensor):
                 self.update(sensor.key, sensor.value)
                 continue

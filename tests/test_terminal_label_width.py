@@ -50,6 +50,11 @@ def _rows(snapshot) -> list[tuple[str, int, bool]]:
     return seen
 
 
+def _without_mark(line: str) -> str:
+    """A row without what follows its reading: past its limit, or at rest."""
+    return line.rstrip().rstrip(f"⚠{cli.REST_MARK}").rstrip()
+
+
 def _sensor_lines(text: str, indent: int, right: int) -> tuple[list[str], list[str]]:
     """The lines of a sensor list whose reading doesn't end at `right`, and
     the names that went on a line of their own."""
@@ -58,10 +63,10 @@ def _sensor_lines(text: str, indent: int, right: int) -> tuple[list[str], list[s
     for at, line in enumerate(lines):
         if not line.startswith(" " * indent) or not line.strip():
             continue
-        shown = line.rstrip().removesuffix("⚠").rstrip()
+        shown = _without_mark(line)
         if len(shown) == right:
             continue
-        following = lines[at + 1].rstrip().removesuffix("⚠").rstrip() if at + 1 < len(lines) else ""
+        following = _without_mark(lines[at + 1]) if at + 1 < len(lines) else ""
         # A name alone: its reading is the next line, deeper, at the column.
         if (line[indent] != " " and following.startswith(" " * (indent + 1))
                 and len(following) == right):

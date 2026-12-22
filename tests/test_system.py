@@ -786,9 +786,10 @@ class TestQueLasCifrasQuepan(unittest.TestCase):
         texto = "4374.4 MHz"
         arbol.update_row(clave, [texto, "", "", ""])
 
-        necesario = (QFontMetrics(arbol._value_font).horizontalAdvance(texto)
-                     + theme.RELLENO_DE_CELDA * 2)
-        self.assertGreaterEqual(arbol.columnWidth(1), necesario)
+        # The room it is painted in: over the cell's left padding too
+        # (`RowDelegate.paint`), and the right one kept.
+        sitio = arbol.columnWidth(1) - theme.RELLENO_DE_CELDA
+        self.assertGreaterEqual(sitio, QFontMetrics(arbol._value_font).horizontalAdvance(texto))
 
     def test_el_relleno_de_la_hoja_de_estilos_es_el_que_se_mide(self):
         """Escrito en dos sitios, subirlo en uno dejó las cifras cortadas."""

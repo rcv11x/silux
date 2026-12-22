@@ -145,7 +145,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
 
         clocks = cpu_type.clocks
         lines.append(style.bold(style.accent(f"├─ {_('cpu.card.clocks')}")))
-        lines.append(_row(style, _("cpu.clock.current"), f"{render.cpu_clock(clocks.current_hz, clocks.at_rest)}  {render.multiplier(clocks.multiplier)}"))
+        lines.append(_row(style, _("cpu.clock.current"), _clock_now(clocks, style)))
         lines.append(_row(style, _("cpu.clock.base"), render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)))
         if configured := render.configured_base(clocks):
             lines.append(_row(style, _("cpu.clock.base.tdp"), configured))
@@ -206,19 +206,20 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append("")
 
     if cpu.logical:
-        lines.append(style.bold(style.accent(f"├─ {_('cli.dump.percore')}")))
+        lines.append(style.bold(style.accent(f"├─ {_('cli.dump.percore')}"))
+                     + _rest_legend(any(c.clock_at_rest for c in cpu.logical), style))
         # A column none of them has (each thread's temperature, on most
         # processors) is left out, not a row of dashes.
         temperatures = any(logical.temp_c is not None for logical in cpu.logical)
         cells = []
         for logical in cpu.logical:
             cells.append(
-                f"  CPU{logical.index:<3}  {_per_core_clock(logical)}"
+                f"  CPU{logical.index:<3}  {_per_core_clock(logical, style)}"
                 f" {render.percent(logical.usage_percent):>7}"
                 + (f" {render.temperature(logical.temp_c):>8}" if temperatures else "")
             )
         # As many cells a line as fit, by the widest one.
-        widest = max(len(cell) for cell in cells)
+        widest = max(_visible(cell) for cell in cells)
         columns = max(1, (shutil.get_terminal_size((100, 24)).columns - 4) // widest)
         for i in range(0, len(cells), columns):
             lines.append("".join(cells[i : i + columns]))
@@ -368,11 +369,11 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             lines.append(f"  {style.bold(Snapshot.device_name(categories))}")
             for category, sensors in shown.items():
                 # A key («cat.temperature»), translated as in the window.
-                lines.append(f"    {style.dim(_(category))}")
+                lines.append(f"    {style.dim(_(category))}"
+                             + _rest_legend(any(s.at_rest for s in sensors), style))
                 for sensor in sensors:
-                    mark = style.warn(" ⚠") if sensor.alarm else ""
                     lines.append(f"      {_label_cell(sensor.label, 22, '      ')} "
-                                 f"{_reading(sensor):>13}{mark}")
+                                 + _reading_cell(sensor, 13, style))
         lines.append("")
 
     if snapshot.driver_hints:
@@ -415,6 +416,7 @@ def _indented(text: str, indent: str = "    ") -> list[str]:
 
 # A thread's own sensor, by its key: its use or its clock.
 PER_THREAD = re.compile(r"(?:usage|clock)/cpu\d+")
+PER_THREAD_CLOCK = re.compile(r"clock/cpu\d+")
 
 
 def _heading(lines: "_Marked", style: Style, title: str) -> None:
@@ -828,17 +830,32 @@ def _kernel_messages(lines: "_Marked", system, style: Style) -> None:
 
 # As wide as «3.60 GHz»: what a thread's clock takes in «Per core».
 CLOCK_WIDTH = 8
+# After the last clock of a thread at rest, dimmed: a mark too, for where
+# there is no colour, in a place of its own so that nothing moves with it.
+REST_MARK = "*"
 
 
-def _per_core_clock(logical) -> str:
-    """A thread's clock for «Per core», right-aligned in its first eight
-    places: at rest, «— en reposo» starts where the figures do, and the
-    column is as wide as it, in whatever language."""
-    at_rest = render.cpu_clock(None, at_rest=True)
-    width = max(CLOCK_WIDTH, len(at_rest))
+def _per_core_clock(logical, style: Style) -> str:
+    """A thread's clock for «Per core», right-aligned in eight places and one
+    more for the mark of one at rest."""
     if logical.clock_at_rest:
-        return at_rest.ljust(width)
-    return render.cpu_clock(logical.freq_hz, False).rjust(CLOCK_WIDTH).ljust(width)
+        return style.dim(f"{render.hz(logical.last_clock_hz):>{CLOCK_WIDTH}}{REST_MARK}")
+    return f"{render.hz(logical.freq_hz):>{CLOCK_WIDTH}} "
+
+
+def _rest_legend(any_at_rest: bool, style: Style) -> str:
+    """What the mark means, on the line of what has it: it comes and goes
+    without a line more or less."""
+    return style.dim(f"   {REST_MARK} {_('cli.at_rest.legend')}") if any_at_rest else ""
+
+
+def _clock_now(clocks, style: Style) -> str:
+    """A processor's clock and its multiplier; at rest, the last one there
+    was, said so."""
+    if clocks.at_rest and clocks.last_hz:
+        return f"{render.hz(clocks.last_hz)}  {style.dim('(' + _('cli.at_rest.last') + ')')}"
+    return (f"{render.cpu_clock(clocks.current_hz, clocks.at_rest)}  "
+            f"{render.multiplier(clocks.multiplier)}")
 
 
 def sensors_text(snapshot: Snapshot, style: Style) -> str:
@@ -854,26 +871,40 @@ def sensors_text(snapshot: Snapshot, style: Style) -> str:
         for category, sensors in measured.items():
             # The category is a key («cat.temperature»): translated, as in the
             # window and the report.
-            lines.append(f"  {style.dim(_(category))}")
+            lines.append(f"  {style.dim(_(category))}"
+                         + _rest_legend(any(s.at_rest for s in sensors), style))
             for sensor in sensors:
-                mark = style.warn(" ⚠") if sensor.alarm else ""
                 lines.append(f"    {_label_cell(sensor.label, 24, '    ')} "
-                                 f"{_reading(sensor):>14}{mark}")
+                             + _reading_cell(sensor, 14, style))
     return "\n".join(lines)
+
+
+def _reading_cell(sensor, width: int, style: Style) -> str:
+    """A sensor's reading, right-aligned in `width`, and its mark: past its
+    limit, or a clock at rest. A thread's clock always has the mark's place,
+    so the columns of `--watch` stay as wide whoever rests."""
+    text = f"{_reading(sensor):>{width}}"
+    if sensor.at_rest:
+        return style.dim(text + REST_MARK)
+    if sensor.alarm:
+        return text + style.warn(" ⚠")
+    return text + " " if PER_THREAD_CLOCK.fullmatch(sensor.key) else text
 
 
 def _reading(sensor) -> str:
     """A sensor's reading, as the dump and `--sensors` both write it: a
-    temperature through its format, a thread at rest said so, fans and
-    energy whole, voltages to the millivolt, the rest to one decimal.
-    `--sensors` had its own, and its fans came out «882.0 RPM»."""
+    temperature through its format, a thread at rest with its last clock (a
+    dash before any), fans and energy whole, voltages to the millivolt, the
+    rest to one decimal. `--sensors` had its own, and its fans came out
+    «882.0 RPM»."""
     if sensor.kind is SensorKind.TEMPERATURE:
         return render.temperature(sensor.value)
-    if sensor.at_rest:
-        return render.cpu_clock(None, at_rest=True)
+    value = sensor.last_value if sensor.at_rest else sensor.value
+    if value is None:
+        return render.DASH
     digits = 0 if sensor.kind.value in ("fan", "energy") else (
         3 if sensor.kind.value == "voltage" else 1)
-    return f"{sensor.value:.{digits}f} {sensor.unit}".strip()
+    return f"{value:.{digits}f} {sensor.unit}".strip()
 
 
 # A screen of its own, with the cursor hidden, and the terminal's given back:

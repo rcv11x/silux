@@ -319,7 +319,7 @@ class MonitorPage(ScrollPage):
         # its history nor in its minimum, maximum or mean; nor does a board
         # chip's lone reading (`lone_readings`), nor an idle thread's clock.
         self._tracker.update_sensors(s for s in snapshot.sensors
-                                     if s.plausible and not s.at_rest)
+                                     if s.at_rest or s.plausible)
         self._registrar(snapshot)
 
     def _apply_absent(self, snapshot: Snapshot) -> None:
@@ -417,7 +417,12 @@ class MonitorPage(ScrollPage):
         structure += (tuple(sorted(k for k in inactivos if not k.startswith("net/"))),)
         structure += (self.tree.pinned,)
         if structure != self._structure:
-            self.tree.rebuild(tree, inactivos)
+            usual, rare = ([render.sensor_widest(s, self._prefs.fahrenheit)
+                            for s in snapshot.sensors if (s.kind in render.TRAFFIC) is traffic]
+                           for traffic in (False, True))
+            if snapshot.network:
+                rare.append(render.network_widest())
+            self.tree.rebuild(tree, inactivos, usual, rare)
             self._structure = structure
             self._cuenta_completa = (
                 _("sensors.count.one" if len(tree) == 1
@@ -437,6 +442,7 @@ class MonitorPage(ScrollPage):
                 seguimiento.history if seguimiento else None,
                 self._peak_level(sensor, seguimiento),
                 apagada=sensor.placeholder,
+                resting=render.last_clock_why(sensor.last_value) if sensor.at_rest else "",
             )
             if sensor.alarm_level != thermal.OK:
                 avisos.setdefault(sensor.group, []).append(sensor.alarm_level)
@@ -496,7 +502,10 @@ class MonitorPage(ScrollPage):
             # Nor a clock.
             current = render.gpu_clock(0)
         elif sensor.at_rest:
-            current = render.cpu_clock(None, at_rest=True)
+            # The last one measured, which the row greys: the same width as
+            # when it works, so the column stays where it is.
+            current = (f"{sensor.last_value:.{digits}f} {unit}" if sensor.last_value
+                       else render.DASH)
 
         extremes = self._tracker.get(sensor.key)
         # With one reading there is no minimum, maximum or mean: it would be

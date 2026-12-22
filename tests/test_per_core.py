@@ -10,7 +10,7 @@ import dataclasses
 import re
 import unittest
 
-from silux import cli, i18n, render
+from silux import cli, i18n
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 PLAIN = cli.Style(enabled=False)
@@ -18,7 +18,9 @@ PLAIN = cli.Style(enabled=False)
 
 def _per_core(snapshot) -> list[str]:
     lines = cli.dump(snapshot, PLAIN).splitlines()
-    start = next(n for n, line in enumerate(lines) if line.endswith(i18n._("cli.dump.percore")))
+    # What a mark there means goes on its line, after it.
+    start = next(n for n, line in enumerate(lines)
+                 if line.startswith(f"├─ {i18n._('cli.dump.percore')}"))
     block = []
     for line in lines[start + 1:]:
         if not line.strip():
@@ -52,14 +54,13 @@ class TestPerCore(unittest.TestCase):
         self.assertIn("—", "".join(block))
 
     def test_at_rest_starts_where_the_clocks_start(self):
-        block = _per_core(self._with(clock_at_rest=True, freq_hz=None))
-        # «— en reposo»: the dash where a clock's figures start.
-        at_rest = render.cpu_clock(None, at_rest=True)
+        block = _per_core(self._with(clock_at_rest=True, freq_hz=None,
+                                     last_clock_hz=4_310_000_000))
         first = block[0]
-        rest_at = first.index(at_rest)
+        rest_at = first.index("4.31 GHz*")
         # The next cell of the same line, a clock, starts at the same place
         # within its cell.
-        clocks = [m.start() for m in re.finditer(r"\d\.\d\d GHz", first)]
+        clocks = [m.start() for m in re.finditer(r"\d\.\d\d GHz ", first)]
         self.assertTrue(clocks)
         cell = len(first) // len(re.findall(r"CPU\d+", first))
         self.assertEqual(rest_at % cell, clocks[0] % cell)

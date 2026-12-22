@@ -136,7 +136,7 @@ class CoreMatrix(QWidget):
         """What each thread says, for the report: painted by hand, it comes
         from its data, with the same `render` the painting uses."""
         return [f"- {c['name']}: " + " · ".join(
-            x for x in (c.get("detail", ""), render.percent(c.get("usage")))
+            x for x in (c.get("said") or c.get("detail", ""), render.percent(c.get("usage")))
             if x and x != render.DASH)
             for c in self._cores]
 
@@ -268,6 +268,7 @@ class CoreMatrix(QWidget):
         pad_v = max(4.0, linea * 0.35)
         grosor = max(3.0, round(linea * 0.28))
         pistas: list[tuple[int, QRectF]] = []
+        clock_width = metrics.horizontalAdvance(render.hz(9.99e9))
 
         for i, core in enumerate(self._cores):
             col, row = i % columns, i // columns
@@ -310,11 +311,15 @@ class CoreMatrix(QWidget):
 
             name = core["name"]
             detail = core["detail"]
+            clock = core.get("detail_short", detail)
             # Si no cabe todo, se sacrifica primero la temperatura y luego el
-            # detalle entero, pero nunca se recorta a mitad de una cifra.
+            # detalle entero, pero nunca se recorta a mitad de una cifra. With
+            # room for a whole clock, also behind a thread's «—» at rest: its
+            # temperature came and went with it.
             name_width = metrics.horizontalAdvance(name) + 6 + sangria
-            if name_width + metrics.horizontalAdvance(detail) > inner.width():
-                detail = core.get("detail_short", detail)
+            missing = max(0, clock_width - metrics.horizontalAdvance(clock))
+            if name_width + metrics.horizontalAdvance(detail) + missing > inner.width():
+                detail = clock
             if name_width + metrics.horizontalAdvance(detail) > inner.width():
                 detail = ""
 
@@ -327,15 +332,19 @@ class CoreMatrix(QWidget):
                 int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), name,
             )
             if detail:
-                # An idle thread's «— en reposo» in the labels' grey: no
-                # figure to read there, and no fill under it.
-                painter.setPen(self._resting_ink() if core.get("resting")
-                               else self._p.q("ink"))
-                painter.drawText(
-                    QRectF(inner.left() + name_width, inner.top(),
-                           inner.width() - name_width, text_height),
-                    int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), detail,
-                )
+                room = QRectF(inner.left() + name_width, inner.top(),
+                              inner.width() - name_width, text_height)
+                flags = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                painter.setPen(self._p.q("ink"))
+                if core.get("resting"):
+                    # An idle thread's last clock in the labels' grey, with no
+                    # fill under it; its temperature is of now.
+                    temperature = detail[len(clock):]
+                    painter.drawText(room, flags, temperature)
+                    room.setRight(room.right() - metrics.horizontalAdvance(temperature))
+                    painter.setPen(self._resting_ink())
+                    detail = clock
+                painter.drawText(room, flags, detail)
 
             history = (core.get("history") or ()) if self._history else ()
             if len(history) >= 2:
@@ -349,7 +358,7 @@ class CoreMatrix(QWidget):
         return pistas
 
     # How far the labels' grey goes towards the dimmer ink for an idle
-    # thread's «— en reposo»: on the cell's ground the grey alone gives
+    # thread's last clock: on the cell's ground the grey alone gives
     # 4.46:1 in the light theme, under the 4.5 small text needs (WCAG 2.1
     # AA); at 15 % it is 4.9 light and 5.5 dark, and still reads as grey.
     RESTING_TOWARDS_INK = 0.15
