@@ -463,7 +463,6 @@ class MainWindow(QMainWindow):
         self._blocked = Button("")
         self._blocked.setObjectName("StatusAction")
         self._blocked.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._blocked.setToolTip(_("status.blocked.tip"))
         self._blocked.setFlat(True)
         self._blocked.clicked.connect(self._on_elevation_requested)
         self._blocked.hide()
@@ -471,10 +470,10 @@ class MainWindow(QMainWindow):
 
         # The page in sight as text, to paste in a forum or a chat: what a
         # help thread asks for first. Always as the report is, anonymous.
-        self._copy_page_button = Button(_("app.copy_page"))
+        self._copy_page_button = Button("")
         self._copy_page_button.setObjectName("StatusAction")
         self._copy_page_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._copy_page_button.setToolTip(_("app.copy_page.tip"))
+        self._name_status_buttons()
         self._copy_page_button.setFlat(True)
         self._copy_page_button.clicked.connect(self.copy_page_as_text)
         self.statusBar().addPermanentWidget(self._copy_page_button)
@@ -1495,6 +1494,13 @@ class MainWindow(QMainWindow):
         """
         return [self.nav.item(row).text() for row in range(self.nav.count())]
 
+    def _name_status_buttons(self) -> None:
+        """What the status bar's buttons say, but for the count: the bar is
+        built once, and a new language doesn't build it again."""
+        self._blocked.setToolTip(_("status.blocked.tip"))
+        self._copy_page_button.setText(_("app.copy_page"))
+        self._copy_page_button.setToolTip(_("app.copy_page.tip"))
+
     def _paint_blocked(self) -> None:
         """The link to the missing data's permissions. In a narrow window,
         how many are missing alone: whole, it pushed the text beside it
@@ -2021,6 +2027,7 @@ class MainWindow(QMainWindow):
             # títulos y las etiquetas se ponen al montar cada página, así que
             # no hay forma de retraducirlos sin volver a montarlas.
             i18n.set_language(prefs.language)
+            self._name_status_buttons()
 
         appearance_changed = ((prefs.theme, prefs.accent, prefs.density, prefs.font_scale)
                               != (previous.theme, previous.accent, previous.density,
