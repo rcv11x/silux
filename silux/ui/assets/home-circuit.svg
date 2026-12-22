@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Silux's own drawing, made for Home's header (silux/ui/circuit.py), under
+     Silux's licence. It follows the mark's strokes: straight runs, turns at
+     45 degrees, a ring where a trace ends. The trace in the accent is the
+     mark's S, its tail drawn out. These two colours are the dark theme's:
+     the program puts its theme's in their place. The traces fade to the left
+     through their own stroke, with nothing painted behind them. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100" width="400" height="100">
+  <defs>
+    <linearGradient id="line" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0">
+      <stop offset="0" stop-color="#8792A2" stop-opacity="0"/>
+      <stop offset="0.7" stop-color="#8792A2" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0">
+      <stop offset="0" stop-color="#F2994A" stop-opacity="0"/>
+      <stop offset="0.7" stop-color="#F2994A" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#line)" stroke-width="2" stroke-linejoin="round">
+    <path d="M291.5 10 H218.4 L182.4 46 H0"/>
+    <circle cx="296" cy="10" r="4.5"/>
+    <path d="M291.5 25 H224.6 L188.6 61 H0"/>
+    <circle cx="296" cy="25" r="4.5"/>
+    <path d="M291.5 40 H230.8 L194.8 76 H0"/>
+    <circle cx="296" cy="40" r="4.5"/>
+  </g>
+  <g fill="none" stroke="url(#accent)" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M386.5 10 H350 L332 28 V32 L350 50 H375 L393 68 V73 L375 91 H0"/>
+    <circle cx="392" cy="10" r="5.5"/>
+  </g>
+</svg>
