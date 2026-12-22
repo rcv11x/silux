@@ -92,8 +92,10 @@ class TestEveryPage(unittest.TestCase):
             home = window.stack.currentWidget()
             free = sum(p.free_bytes or 0 for d in snapshot.disks for p in d.mounted_partitions)
             total = sum(d.size_bytes or 0 for d in snapshot.disks)
+            unmounted = render.space(snapshot.disks, snapshot.system.swaps)[-1]
             self.assertEqual(home.discos.detalle.toolTip(),
-                             f"{render.size(free)} libres · {render.size(total)} en 6 unidades")
+                             f"{render.size(free)} libres · {render.size(unmounted)} sin montar · "
+                             f"{render.size(total)} en 6 unidades")
 
 
 if __name__ == "__main__":

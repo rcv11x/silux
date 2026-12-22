@@ -30,7 +30,7 @@ Intercambio: 0 B de 8.0 GiB
 ### Almacenamiento
 
 lee 0 B/s escribe 0 B/s
-3.2 TB libres · 11.1 TB en 6 unidades
+3.2 TB libres · 5.5 TB sin montar · 11.1 TB en 6 unidades
 Discos hasta 36.9 °C
 
 ### Red

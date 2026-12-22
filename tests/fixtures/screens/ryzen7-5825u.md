@@ -32,7 +32,7 @@ Sin intercambio
 ### Almacenamiento
 
 lee 0 B/s escribe 0 B/s
-77.9 GB libres · 1.3 TB en 3 unidades
+77.9 GB libres · 752 GB sin montar · 1.3 TB en 3 unidades
 Disco 40.9 °C
 
 ### Red

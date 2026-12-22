@@ -34,7 +34,7 @@ Intercambio: 0 B de 8.3 GiB
 ### Almacenamiento
 
 lee 0 B/s escribe 0 B/s
-67.4 GB libres · 380 GB en 2 unidades
+67.4 GB libres · 141 GB sin montar · 380 GB en 2 unidades
 
 ### Red
 

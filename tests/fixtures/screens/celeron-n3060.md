@@ -34,7 +34,7 @@ Intercambio: 188.8 MiB de 10.2 GiB
 ### Almacenamiento
 
 lee 4.1 kB/s escribe 24.6 kB/s
-453 GB libres · 543 GB en 2 unidades
+453 GB libres · 31.3 GB sin montar · 543 GB en 2 unidades
 
 ### Red
 
