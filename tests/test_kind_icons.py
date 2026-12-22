@@ -388,6 +388,25 @@ class TestOnThePages(unittest.TestCase):
             self.assertEqual(table.horizontalScrollBar().maximum(), 0)
             self.assertGreater(table._cells[0][0].lead, 0)
 
+    def test_calculating_leaves_no_wider_column(self):
+        """Opened on this page, its rates say «Calculando…» for a second:
+        wider than any rate, it kept the columns wide for good, and the
+        table scrolled without its icons."""
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        first = dataclasses.replace(snapshot, first_reading=True, network=tuple(
+            dataclasses.replace(i, traffic=dataclasses.replace(
+                i.traffic, rx_rate_bps=None, tx_rate_bps=None)) for i in snapshot.network))
+        with _page("5800x3d", "nav.network") as page:
+            window = page.window()
+            window.resize(900, 680)
+            QApplication.processEvents()
+            page = window.stack.currentWidget()
+            usual = list(page.traffic._anchos)
+            page.traffic._anchos = [0] * len(usual)
+            for state in (first, snapshot):
+                page.apply(state)
+            self.assertEqual(page.traffic._anchos, usual)
+
     def test_a_gamepad_with_a_keyboards_interface_gets_none(self):
         """An 8BitDo pad has a boot keyboard's interface beside XInput's
         (class ff): its word is «keyboard», and its icon would insist. A

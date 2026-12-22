@@ -4595,6 +4595,9 @@ class Table(QScrollArea):
         if not self._cells:
             return
         tope = theme.METRICS.small_pt * 26      # freno para un valor absurdo
+        # A second's «Calculando…» is wider than the rate that takes its
+        # place, and a column never narrows: it takes the room there is.
+        passing = render.calculating()
         for columna in range(len(self._headers)):
             celda = self._cells[0][columna] if columna < len(self._cells[0]) else None
             if celda is None:
@@ -4607,7 +4610,7 @@ class Table(QScrollArea):
             metricas = QFontMetricsF(celda.font())
             ancho = max(
                 (math.ceil(metricas.horizontalAdvance(str(fila[columna]))) + 1
-                 for fila in rows if columna < len(fila)),
+                 for fila in rows if columna < len(fila) and fila[columna] != passing),
                 default=0,
             )
             ancho = min(ancho, tope)
