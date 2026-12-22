@@ -11,7 +11,7 @@ dispositivos: nadie tiene «diecisiete dispositivos USB» por tener dos.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QBrush, QFontMetrics
 from PySide6.QtWidgets import (
     QHeaderView,
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
+    QToolTip,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -53,7 +54,7 @@ class _KindDelegate(QStyledItemDelegate):
         super().__init__(tree)
         self._color = color
         self._tree = tree
-        # Whether room is kept for the icons (`_DeviceTree.fit_icons`).
+        # Whether room is kept for the icons (`_DeviceTree.fit`).
         self.room = False
 
     def initStyleOption(self, option, index) -> None:  # noqa: N802
@@ -78,36 +79,80 @@ class _KindDelegate(QStyledItemDelegate):
 
 
 class _DeviceTree(QTreeWidget):
-    """The USB tree, with its devices' icons while they fit: as in a table
-    (`widgets.Table`), they go before it has to scroll sideways."""
+    """The USB tree. In a narrow window its icons go first, as in a table
+    (`widgets.Table`); then the maker's column is cut, and then the longest
+    of the name and what it is. A cut text is whole on hover, and the speed
+    is never cut. Only where nothing more can give does it scroll."""
+
+    NAME, MAKER, KIND = 0, 1, 2
 
     def __init__(self, color: str):
         super().__init__()
         self.icons = _KindDelegate(color, self)
-        self.setItemDelegateForColumn(0, self.icons)
+        self.setItemDelegateForColumn(self.NAME, self.icons)
         self._any_icon = False
+        header = self.header()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        header.setStretchLastSection(True)
+        header.setMinimumSectionSize(1)
 
     def set_any_icon(self, any_icon: bool) -> None:
         """Whether any row has an icon; with none, the names keep the edge."""
         self._any_icon = any_icon
-        self.fit_icons()
+        self.fit()
 
-    def fit_icons(self) -> None:
+    def _asked(self) -> dict[int, int]:
+        """What each column shown asks for, whole."""
+        header = self.header()
+        return {c: max(self.sizeHintForColumn(c), header.sectionSizeHint(c))
+                for c in range(self.columnCount()) if not self.isColumnHidden(c)}
+
+    def fit(self) -> None:
+        room = self.viewport().width()
+        if room <= 0:
+            return
         before = self.icons.room
         self.icons.room = self._any_icon
-        if self._any_icon:
-            header = self.header()
-            widths = [max(self.sizeHintForColumn(c), header.sectionSizeHint(c))
-                      for c in range(self.columnCount()) if not self.isColumnHidden(c)]
-            # The last one stretches, and Qt never leaves it under this.
-            widths[-1] = max(widths[-1], header.defaultSectionSize())
-            self.icons.room = sum(widths) <= self.viewport().width()
+        widths = self._asked()
+        if self._any_icon and sum(widths.values()) > room:
+            self.icons.room = False
+            widths = self._asked()
+        least = self.fontMetrics().averageCharWidth() * 14
+        floors = {c: min(widths[c], max(least, self.header().sectionSizeHint(c)))
+                  for c in (self.NAME, self.MAKER, self.KIND) if c in widths}
+        over = sum(widths.values()) - room
+        for group in ((self.MAKER,), (self.NAME, self.KIND)):
+            while over > 0:
+                longer = [c for c in group if c in floors and widths[c] > floors[c]]
+                if not longer:
+                    break
+                widest = max(longer, key=lambda c: widths[c])
+                taken = min(over, widths[widest] - floors[widest], 8)
+                widths[widest] -= taken
+                over -= taken
+        for column, width in widths.items():
+            if self.columnWidth(column) != width:
+                self.setColumnWidth(column, width)
         if self.icons.room != before:
             self.scheduleDelayedItemsLayout()
 
+    def is_cut(self, index) -> bool:
+        """Whether a cell's text doesn't fit whole in its column."""
+        return self.sizeHintForIndex(index).width() > self.visualRect(index).width()
+
+    def viewportEvent(self, event) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.ToolTip:
+            index = self.indexAt(event.pos())
+            if index.isValid() and self.is_cut(index):
+                tip = "\n\n".join(t for t in (index.data(), index.data(
+                    Qt.ItemDataRole.ToolTipRole)) if t)
+                QToolTip.showText(event.globalPos(), tip, self.viewport())
+                return True
+        return super().viewportEvent(event)
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        self.fit_icons()
+        self.fit()
 
 
 class DevicesPage(ScrollPage):
@@ -157,8 +202,6 @@ class DevicesPage(ScrollPage):
         self.usb.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         # With long names the side bar appears, and its height is a row's.
         self.usb.horizontalScrollBar().rangeChanged.connect(self._ajustar_alto)
-        self.usb.header().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.usb.header().setStretchLastSection(True)
         # El árbol crece con lo que lleva, sin barra propia: dos zonas de
         # desplazamiento anidadas hacen cosas distintas con la misma rueda.
         self.usb.itemExpanded.connect(lambda _item: self._ajustar_alto())

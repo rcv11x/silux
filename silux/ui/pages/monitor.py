@@ -22,6 +22,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -184,6 +185,10 @@ class MonitorPage(ScrollPage):
         self.curves_button.setCheckable(True)
         self.curves_button.setChecked(self._prefs.sensor_curves)
         self.curves_button.toggled.connect(self._on_curves)
+
+        # Whole while they are in a row: the search gives way first.
+        for button in (self.curves_button, self.record_button, self.reset_button):
+            button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
 
         # The count takes the room to the left of the search: after a stretch
         # it got none, and its text never showed.

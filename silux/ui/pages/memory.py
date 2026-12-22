@@ -168,7 +168,11 @@ class MemoryPage(ScrollPage):
 
         self.timings_card = Card(_("memory.card.timings"))
         self.timings = Table([_(h) for h in TIMING_HEADERS],
-                             numeric=(False, True, True, True, True, True, True, True, True))
+                             numeric=(False, True, True, True, True, True, True, True, True),
+                             # Where it doesn't fit, without tRC and then tRAS:
+                             # the ones compared least.
+                             cede=(0,), spare=(TIMING_HEADERS.index("memory.timing.tras"),
+                                               TIMING_HEADERS.index("memory.timing.trc")))
         self.timings.set_header_tooltip(TIMING_HEADERS.index("memory.timing.taa"),
                                         _("memory.tip.taa"))
         self.spd_note = QLabel(_("memory.spd.note"))

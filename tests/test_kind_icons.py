@@ -487,7 +487,8 @@ class TestOnThePages(unittest.TestCase):
         self.assertIsNone(kinds.pop(pad.port))
         self.assertEqual(set(kinds.values()), {"dev.keyboard"})
 
-    def test_the_usb_icons_go_before_the_tree_scrolls(self):
+    def test_the_usb_icons_go_before_a_name_is_cut_and_it_never_scrolls(self):
+        """At 900 px, «Qué es» was cut and «Velocidad» out of sight."""
         with _page("5800x3d", "nav.devices") as page:
             window, seen = page.window(), set()
             for width in (*range(1600, window.minimumWidth(), -20), 1600):
@@ -496,10 +497,15 @@ class TestOnThePages(unittest.TestCase):
                     QApplication.processEvents()
                 # The letter suits the window's size: its pages are new then.
                 usb = window.stack.currentWidget().usb
-                seen.add((usb.icons.room, usb.horizontalScrollBar().maximum() == 0))
+                self.assertEqual(usb.horizontalScrollBar().maximum(), 0, width)
+                rows = [usb.indexFromItem(item, column) for item in
+                        window.stack.currentWidget()._usb_items.values() for column in range(4)]
+                # A speed is a figure: never cut.
+                self.assertFalse([i.data() for i in rows if i.column() == 3 and usb.is_cut(i)])
+                seen.add((usb.icons.room, any(usb.is_cut(index) for index in rows)))
             self.assertTrue(usb.icons.room)
-            # With icons it never scrolls; there are widths it fits without.
-            self.assertEqual(seen, {(True, True), (False, True), (False, False)})
+            # With icons nothing is cut; there are widths it fits without.
+            self.assertEqual(seen, {(True, False), (False, False), (False, True)})
 
     def test_each_section_of_devices_has_its_own(self):
         """And none of their rows, which would all carry the same."""

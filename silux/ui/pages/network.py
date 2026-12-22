@@ -51,6 +51,9 @@ INTERFACE_FIELDS = (
 
 TRAFFIC_HEADERS = ("net.col.iface", "net.col.down", "net.col.up", "net.col.received",
                    "net.col.sent", "net.col.packets", "net.col.lost")
+# Left out where the table doesn't fit: the packets first, which the tiles
+# say, and then the ones lost.
+SPARE_COLUMNS = (6, 5)
 
 # En qué orden se enseñan: primero la que da servicio, al final lo virtual.
 PRIORIDAD = {"ethernet": 0, "wifi": 1, "mobile": 2, "puente": 3, "virtual": 4,
@@ -165,7 +168,7 @@ class NetworkPage(ScrollPage):
         rates = [render.rate(999.9e6), render.rate(999.9e6 / 8, bits=True)]
         self.traffic = Table([_(h) for h in TRAFFIC_HEADERS],
                              numeric=(False, True, True, True, True, True, True),
-                             icon_color=palette.muted, widest={1: rates, 2: rates})
+                             spare=SPARE_COLUMNS, icon_color=palette.muted, widest={1: rates, 2: rates})
         traffic_card.body.addWidget(self.traffic)
         layout.addWidget(traffic_card)
 
@@ -193,7 +196,8 @@ class NetworkPage(ScrollPage):
         caja.setSpacing(m.section_gap)
         virtual_card = Card(_("net.card.virtual"))
         self.virtual_traffic = Table([_(h) for h in TRAFFIC_HEADERS],
-                                     numeric=(False, True, True, True, True, True, True))
+                                     numeric=(False, True, True, True, True, True, True),
+                                     spare=SPARE_COLUMNS)
         virtual_card.body.addWidget(self.virtual_traffic)
         caja.addWidget(virtual_card)
         self._virtual_cards_host = QVBoxLayout()

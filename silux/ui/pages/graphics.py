@@ -669,7 +669,7 @@ class GpuSection(QWidget):
         # lo escriben.
         self.codec_card = Card(_("gpu.card.codecs"))
         self.codecs = Table([_(h) for h in CODEC_HEADERS],
-                            numeric=(False, False, False, True, False))
+                            numeric=(False, False, False, True, False), cede=(4,))
         self.codec_card.body.addWidget(self.codecs)
         self.codecs_note = QLabel("")
         self.codecs_note.setObjectName("Muted")
@@ -679,7 +679,8 @@ class GpuSection(QWidget):
         layout.addWidget(self.codec_card)
 
         self.api_card = api_card = Card(_("gpu.card.apis"))
-        self.apis = Table([_(h) for h in API_HEADERS], numeric=(False, True, False, False))
+        self.apis = Table([_(h) for h in API_HEADERS], numeric=(False, True, False, False),
+                          cede=(2, 3))
         api_card.body.addWidget(self.apis)
         # Nothing to list is a sentence, not a row of dashes.
         self.apis_none = self._empty_note()
