@@ -689,11 +689,13 @@ class GpuSection(QWidget):
 
         self.display_card = display_card = Card(_("gpu.card.displays"))
         # Where it doesn't fit, when it was made is left out, and its size;
-        # then the longest text is cut, whole on hover: a name, a colour or
-        # the note after a figure («48–240 Hz (admite)»).
+        # then the name or the colour is cut, whole on hover, and last the
+        # note after a resolution or a refresh («48–240 Hz (admite)»), never
+        # the figure.
         self.displays = Table([_(h) for h in DISPLAY_HEADERS],
-                              numeric=(False, False, True, True, True, False), cede=(1, 2, 3, 5),
-                              spare=(4, 6), icon_color=self._p.muted)
+                              numeric=(False, False, True, True, True, False), cede=(1, 5),
+                              cut_last=(2, 3), legible=18, spare=(4, 6),
+                              icon_color=self._p.muted)
         display_card.body.addWidget(self.displays)
         self.displays_none = self._empty_note()
         display_card.body.addWidget(self.displays_none)

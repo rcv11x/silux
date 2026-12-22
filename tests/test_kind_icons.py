@@ -141,7 +141,8 @@ class TestWhichKindEachIs(unittest.TestCase):
     def test_a_network_interface(self):
         for what, wanted, fields in (
                 ("a wired card", "net.ethernet",
-                 dict(kind="ethernet", driver="r8169", pci_slot="0000:06:00.0")),
+                 dict(kind="ethernet", driver="r8169", pci_slot="0000:06:00.0",
+                      model="RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller")),
                 ("an I350 with sockets", "net.ethernet",
                  dict(kind="ethernet", driver="igb", pci_slot="0000:01:00.0",
                       model="I350 Gigabit Network Connection")),
@@ -184,9 +185,33 @@ class TestWhichKindEachIs(unittest.TestCase):
 
     def test_a_virtual_machines_card_has_no_port(self):
         """Even one emulated as a real card, with the real card's driver."""
-        card = NetworkInterface("ens4", kind="ethernet", driver="e1000", pci_slot="0000:00:04.0")
+        card = NetworkInterface("ens4", kind="ethernet", driver="e1000", pci_slot="0000:00:04.0",
+                                model="82540EM Gigabit Ethernet Controller")
         self.assertEqual(icons.network_icon(card), "net.ethernet")
         self.assertIsNone(icons.network_icon(card, virtual_machine=True))
+
+    def test_a_chip_also_sold_for_fibre_has_no_rj45(self):
+        """pci.ids calls an 82576 for fibre (8086:10e6) and one for copper
+        (8086:10c9) the same."""
+        for driver, model, wanted in (
+                ("igb", "82576 Gigabit Network Connection", "net.wired"),
+                ("e1000e", "82571EB Gigabit Ethernet Controller", "net.wired"),
+                ("e1000", "82545GM Gigabit Ethernet Controller", "net.wired"),
+                ("igb", "I210 Gigabit Network Connection", "net.wired"),
+                ("igb", "I350 Gigabit Fiber Network Connection", "net.wired"),
+                ("r8169", "RTL8127 10GbE Controller", "net.wired"),
+                # Newer than pci.ids, or a system without it.
+                ("r8169", None, "net.wired"), ("igb", None, "net.wired"),
+                ("e1000e", "Ethernet Connection (14) I219-V", "net.ethernet"),
+                ("e1000e", "82574L Gigabit Network Connection", "net.ethernet"),
+                ("igb", "I211 Gigabit Network Connection", "net.ethernet"),
+                ("r8169", "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller",
+                 "net.ethernet"),
+                ("igc", None, "net.ethernet")):
+            with self.subTest(driver=driver, model=model):
+                card = NetworkInterface("enp1s0", kind="ethernet", driver=driver, model=model,
+                                        pci_slot="0000:01:00.0")
+                self.assertEqual(icons.network_icon(card), wanted)
 
     def test_a_pci_class_doesnt_say_which_network(self):
         """Some Wi-Fi cards (an AR242x) declare Ethernet's class, and 0280 is

@@ -14,11 +14,12 @@ Ninguna de estas clases sabe leer hardware.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import math
 import statistics
 import time
-from typing import Iterable, Optional, Sequence
+from typing import Iterable, Optional, Sequence, Union
 
 from PySide6.QtCore import (
     QEasingCurve,
@@ -4312,12 +4313,23 @@ class Table(QScrollArea):
     # With `pick_rows`: the row pressed.
     row_picked = Signal(int)
 
+    # What a column that may be cut keeps at least.
+    LEAST_CHARACTERS = 10
+
     def __init__(self, headers: Sequence[str], numeric: Sequence[bool] = (),
                  parent: Optional[QWidget] = None, cede: Sequence[int] = (),
-                 spare: Sequence[int] = (), short: Optional[dict[int, str]] = None,
+                 spare: Sequence[Union[int, Sequence[int]]] = (),
+                 short: Optional[dict[int, str]] = None,
                  pick_rows: bool = False, roomy: Optional[int] = None, icon_color: str = "",
-                 widest: Optional[dict[int, Sequence[str]]] = None):
-        """`icon_color`: the colour of the icons its rows may carry in their
+                 widest: Optional[dict[int, Sequence[str]]] = None,
+                 cut_last: Sequence[int] = (), legible: int = LEAST_CHARACTERS):
+        """`cut_last`: columns of a figure with a note after it, cut only once
+        the `spare` ones are out and those of `cede` at their least.
+
+        `legible`: how many characters of a column that may be cut are worth
+        more than a spare column: it goes before cutting further.
+
+        `icon_color`: the colour of the icons its rows may carry in their
         first cell (`set_rows`); without it, the table takes none.
 
         `widest`: the widest texts of the columns whose figures come and
@@ -4331,7 +4343,8 @@ class Table(QScrollArea):
         last column.
 
         `spare`: columns the table can do without, left out, the last first,
-        where nothing else makes it fit.
+        where nothing else makes it fit; several in one go together. It is
+        decided with room for their widest figures (`widest`).
 
         `short`: a shorter title for a column, shown where the full ones
         don't fit on two lines; the full one goes into its tooltip.
@@ -4354,7 +4367,10 @@ class Table(QScrollArea):
         # (fila, columna) → su candado, para las celdas que lo han tenido.
         self._candados: dict[tuple[int, int], "LockMark"] = {}
         self._cede = tuple(cede)
-        self._spare = tuple(spare)
+        self._cut_last = tuple(cut_last)
+        self._legible = legible
+        self._spare = tuple(frozenset((columns,) if isinstance(columns, int) else columns)
+                            for columns in spare)
         self.left_out: frozenset[int] = frozenset()
         # How tall the titles are, broken as the widths leave them.
         self._titles_height = 0
@@ -4769,18 +4785,20 @@ class Table(QScrollArea):
                     heads[widest] -= taken
                     sobra -= taken
         if sobra > 0 and self.viewport().width() > 0:
-            suelo = QFontMetrics(value_font()).averageCharWidth() * 10
+            suelo = QFontMetrics(value_font()).averageCharWidth() * self.LEAST_CHARACTERS
             # Its title may take two lines too, as the ones over figures did.
-            suelos = {c: max(suelo, self._title_width(c, self._two_lines))
-                      for c in self._cede if c < columnas and c not in out}
-            while sobra > 0:
-                cedibles = [c for c, minimo in suelos.items() if anchos[c] > minimo]
-                if not cedibles:
-                    break
-                ancha = max(cedibles, key=lambda c: anchos[c])
-                quita = min(sobra, anchos[ancha] - suelos[ancha], 8)
-                anchos[ancha] -= quita
-                sobra -= quita
+            suelos = {c: max(self._figure_width(c) if c in self._cut_last else suelo,
+                             self._title_width(c, self._two_lines))
+                      for c in self._cede + self._cut_last if c < columnas and c not in out}
+            for turn in (self._cede, self._cut_last):
+                while sobra > 0:
+                    cedibles = [c for c in turn if c in suelos and anchos[c] > suelos[c]]
+                    if not cedibles:
+                        break
+                    ancha = max(cedibles, key=lambda c: anchos[c])
+                    quita = min(sobra, anchos[ancha] - suelos[ancha], 8)
+                    anchos[ancha] -= quita
+                    sobra -= quita
             for c in suelos:
                 heads[c] = min(heads[c], max(anchos[c], suelos[c]))
         if self._grid.horizontalSpacing() != gap:
@@ -4794,7 +4812,8 @@ class Table(QScrollArea):
             if columna in out:
                 continue
             titles = max(titles, self._title_height(columna, width))
-            recortada = ancho < max(self._anchos[columna], 1) and columna in self._cede
+            recortada = (ancho < max(self._anchos[columna], 1)
+                         and columna in self._cede + self._cut_last)
             for fila in self._cells:
                 if columna < len(fila):
                     # Cedida, la celda no puede pedir más que su columna.
@@ -4809,18 +4828,29 @@ class Table(QScrollArea):
             self._titles_height = titles
             self._fit_height()
 
+    def _figure_width(self, column: int) -> int:
+        """A `cut_last` column's widest figure without its note: «3840 × 2160»
+        of «3840 × 2160 (la preferida)», with room for the ellipsis."""
+        metrics = QFontMetrics(value_font())
+        texts = [row[column].full_text() for row in self._cells if column < len(row)]
+        return max((metrics.horizontalAdvance(figure + (" …" if note else "")) + 1
+                    for figure, note, _rest in (text.partition(" (") for text in texts)),
+                   default=0)
+
     def _narrowest(self, out: frozenset[int]) -> int:
         """The least width the table fits in without the columns in `out`:
         each title on two lines at most, the gaps at their least and the
-        columns that may cede cut to their floor. A spare column goes before
-        a title takes a third line."""
-        suelo = QFontMetrics(value_font()).averageCharWidth() * 10
+        columns that may cede cut to what is still `legible`. A spare column
+        goes before a title takes a third line."""
+        suelo = QFontMetrics(value_font()).averageCharWidth() * self._legible
         widths = []
         for column, ancho in enumerate(self._anchos):
             if column in out:
                 continue
             word = self._title_width(column, self._two_lines)
-            floor = max(ancho, word)
+            # A rate that grew took its column away, and the column didn't
+            # come back.
+            floor = max(ancho, word, self._widest.get(column, 0))
             if column in self._cede:
                 floor = min(floor, max(suelo, word))
             widths.append(floor)
@@ -4832,16 +4862,27 @@ class Table(QScrollArea):
         out: frozenset[int] = frozenset()
         if width <= 0:
             return self.left_out
-        for column in reversed(self._spare):
+        for columns in reversed(self._spare):
             if self._narrowest(out) <= width:
                 break
-            out |= {column}
+            out |= columns
         return out
+
+    @contextlib.contextmanager
+    def every_column(self):
+        """With the columns left out for want of room shown, for whoever reads
+        the table and not its picture: the report."""
+        out = self.left_out
+        self._leave_out(frozenset())
+        try:
+            yield
+        finally:
+            self._leave_out(out)
 
     def _leave_out(self, out: frozenset[int]) -> None:
         """Hide the columns in `out`, their titles and cells, and show the rest."""
         self.left_out = out
-        for column in self._spare:
+        for column in frozenset().union(*self._spare):
             hidden = column in out
             item = self._grid.itemAtPosition(0, column)
             if item and item.widget() and item.widget().isHidden() != hidden:

@@ -251,7 +251,7 @@ class StoragePage(ScrollPage):
                            # tiles above say of the drive picked; then without
                            # what is used, which the partitions say; and the
                            # model cut, before any other figure.
-                           cede=(1,), spare=(COLUMNA_OCUPADO, *RATE_COLUMNS),
+                           cede=(1,), spare=(COLUMNA_OCUPADO, RATE_COLUMNS),
                            pick_rows=True, icon_color=self._p.muted,
                            # A rate at its widest: past it, it changes to GB/s.
                            widest={column: [render.rate(999.9e6)] for column in RATE_COLUMNS})
