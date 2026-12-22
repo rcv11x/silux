@@ -160,6 +160,60 @@ class TestTheMountsInNotesAndFailures(unittest.TestCase):
         self.assertIn(privacidad.MOUNT.format(1), texto)
 
 
+class TestTheKeyOfASensorsDevice(unittest.TestCase):
+    """The JSON gives the device twice, as `device_key` and as `group`, and
+    both kept the interface's real name with --anonymous."""
+
+    HOST = "torre-de-ana"
+
+    def _covered(self, *names, host=HOST, hwmon=()):
+        """The sensors the network provider makes of `names`, and `hwmon`'s,
+        covered with the snapshot they come in."""
+        from silux.model import NetworkTraffic
+        from silux.providers.base import Draft
+        from silux.providers.derived import DerivedSensors
+
+        cards = tuple(NetworkInterface(name=name, up=True, traffic=NetworkTraffic(
+            rx_rate_bps=1.0, tx_rate_bps=1.0)) for name in names)
+        draft = Draft()
+        draft.network = cards
+        made = DerivedSensors._network(draft)
+        self.assertEqual({s.device_key for s in made}, {f"net:{name}" for name in names})
+        photo = Snapshot(monotonic_ns=0, cpu=CpuInfo(), system=System(hostname=host),
+                         network=cards, sensors=(*made, *hwmon))
+        return photo, privacidad.anonymize(photo)
+
+    def test_no_interface_keeps_its_name_in_the_json(self):
+        import json
+
+        from silux.model import to_jsonable
+
+        named = ("ana_wg0", "enx00005e00530b", "ztabcdefgh", f"{self.HOST}-vpn")
+        photo, covered = self._covered("enp6s0", *named)
+        whole, out = (json.dumps(to_jsonable(p), ensure_ascii=False) for p in (photo, covered))
+        for name in named:
+            with self.subTest(name=name):
+                self.assertIn(f"net:{name}", whole)
+                self.assertNotIn(name, out)
+        # The one the system names stays, and each key is its interface's.
+        self.assertEqual({s.device_key for s in covered.sensors},
+                         {f"net:{i.name}" for i in covered.network})
+        self.assertIn("net:enp6s0", out)
+
+    def test_what_isnt_a_network_card_keeps_its_key(self):
+        """Even on a machine called like one: the page finds a card's
+        temperature by its key."""
+        keys = ("cpu", "memory", "board", "gpu:0000:03:00.0", "disk:Samsung SSD 990 PRO",
+                "chip:acpitz", "net-chip:wifi", "power:sensor.dev.battery:0")
+        hwmon = tuple(Sensor(key=f"x/{n}", chip="x", device="x", label="x",
+                             kind=SensorKind.TEMPERATURE, value=40.0, device_key=key)
+                      for n, key in enumerate(keys))
+        for host in (self.HOST, "samsung", "memory", "acpitz"):
+            with self.subTest(host=host):
+                _photo, covered = self._covered("ana_wg0", host=host, hwmon=hwmon)
+                self.assertEqual(tuple(s.device_key for s in covered.sensors[-len(keys):]), keys)
+
+
 class TestLoQueNoSeToca(unittest.TestCase):
     def setUp(self):
         self.limpia = privacidad.anonymize(_foto())

@@ -434,6 +434,23 @@ def _clean(text: Optional[str], host: Optional[str],
     return without_host(_rename(text, names), host)
 
 
+def _clean_interface(name: str, host: Optional[str], names: dict[str, str]) -> str:
+    """A network interface's name as it goes out. The system's stay as they
+    are, even if the machine is called «lo» or «docker», unless they carry
+    an address; the rest go by their substitute."""
+    if is_system_name(name):
+        return names.get(name, name)
+    return _clean(name, host, names) or name
+
+
+def _clean_device_key(key: str, host: Optional[str], names: dict[str, str]) -> str:
+    """`Sensor.device_key` as it goes out: only a network one carries a name
+    someone chose, and it stays the one its interface goes by. The others
+    («cpu», «gpu:0000:03:00.0») are matched against as they are."""
+    kind, _sep, name = key.partition(":")
+    return f"net:{_clean_interface(name, host, names)}" if kind == "net" and name else key
+
+
 def without_home(text: str) -> str:
     """A traceback names where Silux runs from, and from a checkout that is
     inside the user's home folder."""
@@ -717,11 +734,8 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             dataclasses.replace(
                 i,
                 # The name too: virtual interfaces are named after the machine
-                # more often than it seems. The system's stay as they are,
-                # even if the machine is called «lo» or «docker»; the rest go
-                # by their substitute.
-                name=(names.get(i.name, i.name) if is_system_name(i.name)
-                      else _clean(i.name, host, names) or i.name),
+                # more often than it seems.
+                name=_clean_interface(i.name, host, names),
                 mac=_mac_index(i.mac),
                 ipv4=_mask_address(i.ipv4, IPV4),
                 ipv6=tuple(_mask_address(d, IPV6) for d in i.ipv6),
@@ -746,6 +760,7 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             # whatever is exported from it. The change is the same every
             # sample, so the minimums and maximums hanging from it aren't lost.
             dataclasses.replace(s, key=_clean(s.key, host, names),
+                                device_key=_clean_device_key(s.device_key, host, names),
                                 device=_clean(s.device, host, names),
                                 label=_clean(s.label, host, names))
             for s in snapshot.sensors)
