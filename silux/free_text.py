@@ -77,12 +77,10 @@ _SYSTEM_FOLDERS = _SYSTEM_MOUNTS | {
 # Waydroid logs its errors in the kernel's.
 _PACKAGED = re.compile(r"/(?:usr(?!/local(?:/|$))|lib|lib32|lib64|libx32|bin|sbin|sys|proc|vendor"
                        r"|system|system_ext|product|odm|apex)(?=/|$)")
-# Swap files where the installers and the guides put them: Ubuntu's
-# /swap.img, Debian's and Arch's /swapfile, btrfs' /swap/swapfile, CachyOS'
-# and Raspberry Pi OS' /var/swap. The file's name stays on any disk.
-_SWAP_NAME = r"swap(?:file)?\d*|swap\.img|swapfile\.img"
-_SWAP_FILE = re.compile(rf"(?:/|/swap/|/home/|/var/|/var/swap/|/@swap/)(?:{_SWAP_NAME})")
-_SWAP_LAST = re.compile(rf"/(?:{_SWAP_NAME})$")
+# A swap file by the names the installers and the guides give it, on any disk:
+# Ubuntu's /swap.img, Debian's and Arch's /swapfile, btrfs' /swap/swapfile,
+# Raspberry Pi OS' /var/swap.
+_SWAP_LAST = re.compile(r"/(?:swap(?:file)?\d*|swap\.img|swapfile\.img)$")
 
 # What the kernel and its drivers name in /dev (Linux 6.16,
 # Documentation/admin-guide/devices.txt), with the links udev adds to them.
@@ -413,7 +411,7 @@ class FreeText:
             return found.group(1) + self._within(found.group(2) or "")
         path = re.sub(r"/{2,}", "/", path)
         whole = path.rstrip("/") or "/"
-        if is_system_mount(whole) or _SWAP_FILE.fullmatch(whole):
+        if is_system_mount(whole):
             return path
         if whole.startswith("/dev/") and whole not in _SYSTEM_FOLDERS:
             return self._device(whole)
