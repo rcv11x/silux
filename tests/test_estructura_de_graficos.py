@@ -373,14 +373,9 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
 
     def test_en_la_integrada_no_queda_nada_de_una_memoria_que_no_tiene(self):
         ficha = self._ficha("i5-10400")
-        # Sin VRAM propia no hay nada de la memoria «ahora mismo»: ni VRAM,
-        # ni consumo de la tarjeta, ni bus. Lo que queda son los motores, una
-        # barra cada uno, con candado sin permisos (test_barras_de_motores).
-        for clave in ("gpu.now.vram", "gpu.now.power", "gpu.now.bus"):
-            self.assertNotIn(_(clave), ficha.now.visible_rows())
-        self.assertEqual(ficha.now.visible_rows(),
-                         ["Render / 3D", "Vídeo (codificar y decodificar)",
-                          "Mejora de vídeo", "Copia"])
+        # No VRAM of its own: neither its bar, nor the card's power, nor its
+        # bus. Its engines' bars need permissions (test_barras_de_motores).
+        self.assertEqual(ficha.now.visible_rows(), [])
         # Its temperature is the package's, named as that.
         self.assertEqual(ficha.tile_temp.caption.text(), _("gpu.tile.temp.package"))
         self.assertTrue(ficha.tile_usage.isVisible())

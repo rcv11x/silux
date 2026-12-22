@@ -3,7 +3,9 @@
 Lo que enseña «Ahora mismo» en Gráficos, debajo de la memoria, el consumo y
 el bus: una barra por motor que **esa** gráfica deja medir. Lo decide
 `render.engine_levels`; lo que el driver no publica lo nombra al pie
-`render.engine_gaps`; lo que está y guarda un permiso lleva candado. Tests:
+`render.engine_gaps`; lo que está y guarda un permiso no tiene barra: lo dice
+la línea de la cabecera, con su botón, y lleva candado en «Motores gráficos».
+Sin ninguna barra, «Ahora mismo» no sale. Tests:
 `tests/test_barras_de_motores.py`.
 
 Las barras, con sus nombres:

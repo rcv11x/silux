@@ -239,13 +239,6 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 - Frecuencia: 200 MHz (100.0 % en reposo)
 - Consumo: (necesita permisos)
 
-#### Ahora mismo
-
-- Render / 3D: (necesita permisos)
-- Vídeo (codificar y decodificar): (necesita permisos)
-- Mejora de vídeo: (necesita permisos)
-- Copia: (necesita permisos)
-
 #### Tarjeta
 
 i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
