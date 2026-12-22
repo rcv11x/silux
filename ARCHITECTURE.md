@@ -96,6 +96,8 @@ silux/
 ├─ privacidad.py    what identifies someone: the report and screenshots
 ├─ free_text.py     the names somebody gave (disks, volumes, folders) in a free text:
 │                   one rule for the report and the dump
+├─ kernel_log.py    what of a kernel error may leave the machine, and the messages
+│                   whose words are known (kernel_messages.py)
 ├─ volcado.py       dumping this machine, anonymized (tests and the annex)
 ├─ providers/       one source each
 ├─ privileged/      the root helper (with its allow-listed module loading), its client and installer

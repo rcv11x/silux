@@ -192,6 +192,8 @@ silux/
 ├─ privacidad.py   qué identifica a alguien: lo usan el informe y las capturas
 ├─ free_text.py    los nombres que alguien puso (discos, volúmenes, carpetas) en
 │                  un texto libre: una sola regla para el informe y el volcado
+├─ kernel_log.py   qué puede salir de un error del kernel en lo anónimo, y los
+│                  mensajes cuyas palabras se conocen (kernel_messages.py)
 ├─ desktop.py      la entrada de menú y sus iconos
 ├─ kernel.py       qué dato es de qué versión del kernel (kernel.md)
 ├─ harmless_errors.py  los mensajes de error del kernel que no son un fallo, con

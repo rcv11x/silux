@@ -1035,12 +1035,12 @@ lo necesita.
 * `privacidad.py`, `tools/volcar_equipo.py` · media-baja · `--anonymous` da
   la misma IP a todas las interfaces, y los volcados la misma dirección
   física: dos tarjetas iguales delatan que la captura está tocada.
-* `free_text.py` · baja · en los errores del kernel, los nombres que escriben
-  iSCSI, NVMe por red, DRBD, OCFS2 y GFS2 (equipos, volúmenes y clústeres) no
-  tienen regla propia: solo se tapan si van en una ruta, detrás de «server»,
-  como IQN o NQN o como dirección. Son de servidores. Tampoco se reconoce un
-  nombre que nada anuncia, ni lo que sigue a «: » dentro de un nombre
-  («Fotos: 2024» deja «2024»), ni un usuario de una o dos letras.
+* `kernel_messages.py`, `kernel_log.py` · baja · en lo anónimo, un error del
+  kernel sale entero solo si es uno de los mensajes de esa tabla, y su driver
+  solo si está en la lista: los demás son «usb 1-2: …» o «kernel: …». Con
+  cada informe que traiga uno nuevo, añadirlo con su archivo de Linux.
+* `free_text.py` · baja · en el nombre de un servicio que falla no se tapa un
+  usuario de una o dos letras.
 
 ## Empaquetado y CI
 
