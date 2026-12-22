@@ -45,6 +45,11 @@ BY_INTERFACE = (
     ("e0", "wireless"), ("07", "printer"), ("03", "input"),
     ("02", "comm"), ("0a", "comm"), ("ff", "vendor"),
 )
+# Those of the input class, whatever its boot protocol says.
+INPUT_KINDS = frozenset({"keyboard_mouse", "keyboard", "mouse", "input"})
+# The kernel's driver for Logitech's wireless receivers: every device in its
+# table is one (`logi_dj_receivers`, drivers/hid/hid-logitech-dj.c, Linux 7.0).
+RECEIVER_DRIVER = "logitech-djreceiver"
 _PORT = re.compile(r"\d+-\d+(\.\d+)*")
 
 # A light controller, by the name it writes or the one usb.ids gives its ids.
@@ -115,7 +120,7 @@ def _drivers_known(entries) -> bool:
 
 def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
     """`device` saying whether any of its interfaces has a driver bound, and
-    whether it is the kernel's Bluetooth one."""
+    whether it is the kernel's Bluetooth one or that of wireless receivers."""
     if device.is_hub:
         return device
     node = sysroot.path(f"{USB}/{device.port}")
@@ -125,6 +130,11 @@ def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
         # driver bound says what they are.
         device = dataclasses.replace(
             device, bluetooth=True, kind="wireless" if device.kind == "vendor" else device.kind)
+    # The interface's driver is `usbhid` for all of these: what tells a
+    # receiver is the one bound to the HID device under it.
+    if device.kind in INPUT_KINDS and any([
+            _driver(under) == RECEIVER_DRIVER for i in interfaces for under in _folders(i)]):
+        device = dataclasses.replace(device, receiver=True)
     if not known or not interfaces:
         return device
     # Each one looked at, not up to the first bound: a dump copies what's read.
@@ -134,6 +144,17 @@ def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
     if (device.without_driver, device.vendor_class_only) == (not bound, vendor_only):
         return device
     return dataclasses.replace(device, without_driver=not bound, vendor_class_only=vendor_only)
+
+
+def _folders(interface: str) -> list[str]:
+    """The folders right under an interface, its devices among them. Listed
+    and not looked for by pattern, which asks of every file: this is done
+    every sample."""
+    try:
+        with os.scandir(interface) as entries:
+            return sorted(e.path for e in entries if e.is_dir(follow_symlinks=False))
+    except OSError:
+        return []
 
 
 def _driver(interface: str) -> Optional[str]:

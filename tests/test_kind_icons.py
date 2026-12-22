@@ -265,6 +265,27 @@ class TestWhichKindEachIs(unittest.TestCase):
                                  ("wireless", "dev.bluetooth"))
         self.assertIsNone(icons.usb_icon(UsbDevice("1-1", kind="wireless")))
 
+    def test_a_wireless_receiver_by_its_driver(self):
+        """Logitech's, by the kernel's driver for them, which is bound to the
+        HID device under one of its interfaces. The rest that say they are a
+        keyboard and a mouse have none: a DeathAdder, with its cable, says so
+        too, and so does another maker's receiver, by its name alone."""
+        for dump, usb_id in (("5800x3d", "046d:c54d"), ("ryzen7-8745hs", "046d:c52b"),
+                             ("ryzen9-7950x", "046d:c547")):
+            with self.subTest(dump=dump):
+                device = self._usb(dump, usb_id)
+                self.assertEqual((device.kind, icons.usb_icon(device)),
+                                 ("keyboard_mouse", "dev.receiver"))
+        for dump, usb_id in (("core-ultra5-225u", "1532:006e"), ("core-ultra5-245k", "1b1c:2b00")):
+            with self.subTest(dump=dump):
+                device = self._usb(dump, usb_id)
+                self.assertEqual((device.kind, icons.usb_icon(device)), ("keyboard_mouse", None))
+
+    def test_an_input_device_that_says_no_more_has_none(self):
+        """A pad's dongle whose only interface is a HID one of no kind."""
+        device = self._usb("5800x3d", "2dc8:6013")
+        self.assertEqual((device.kind, icons.usb_icon(device)), ("input", None))
+
     def test_a_row_of_the_pci_table(self):
         """A network card's is its interface's: the class doesn't tell."""
         snapshot = shared_snapshot(EQUIPOS / "5800x3d")

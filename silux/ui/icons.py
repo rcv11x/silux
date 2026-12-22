@@ -169,6 +169,10 @@ KINDS = {
                      'M7 12.5H13"/>'),
     "dev.mouse": '<rect x="6" y="3" width="8" height="14" rx="4"/><path d="M10 3V8"/>',
     "dev.bluetooth": '<path d="M6.5 6.5 L13.5 13 L10 16.5V3.5 L13.5 7 L6.5 13.5"/>',
+    # A wireless receiver: what is plugged in, and the waves over it.
+    "dev.receiver": ('<path d="M6 6A5.5 5.5 0 0 1 14 6 M3.75 3.75A8.5 8.5 0 0 1 16.25 3.75"/>'
+                     '<rect x="6" y="9" width="8" height="8.25" rx="1.25"/>'
+                     '<path d="M8.6 12.75H8.7 M11.3 12.75H11.4"/>'),
     # A graphics card on its bracket, with its fan: also an integrated one,
     # which the table says is in the processor.
     "dev.gpu": ('<path d="M2.75 4V16.5"/><rect x="2.75" y="5.75" width="14.5" height="8" rx="1"/>'
@@ -277,8 +281,9 @@ KINDS.update({
 # A USB device's kind (`providers/devices.py`) and a PCI one's
 # (`providers/pci.py`), as `KINDS` draws them. The ones left out have no icon:
 # modems, a maker's own class; «input», which may be a gamepad or anything
-# else with buttons; «keyboard_mouse», which is both; and «wireless», a class
-# Bluetooth shares with other radios (`usb_icon` goes by its driver).
+# else with buttons; «keyboard_mouse», which a receiver says it is and so does
+# a mouse with keys of its own; and «wireless», a class Bluetooth shares with
+# other radios (`usb_icon` goes by the driver of these two).
 USB_ICONS = {"audio": "dev.sound", "video": "dev.video", "keyboard": "dev.keyboard",
              "mouse": "dev.mouse", "storage": "dev.storage", "hub": "dev.hub",
              "smartcard": "dev.key", "printer": "dev.printer", "lights": "dev.lights"}
@@ -322,6 +327,8 @@ def usb_icon(device) -> Optional[str]:
     another class too, which a gamepad also is."""
     if device.bluetooth:
         return "dev.bluetooth"
+    if device.receiver:
+        return "dev.receiver"
     return None if device.not_only_input else USB_ICONS.get(device.kind)
 
 

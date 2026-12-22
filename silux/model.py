@@ -641,6 +641,9 @@ class UsbDevice:
     not_only_input: bool = field(default=False, metadata=WINDOW_ONLY)
     # The kernel's Bluetooth driver has it (`btusb`): its class is any radio's.
     bluetooth: bool = field(default=False, metadata=WINDOW_ONLY)
+    # The kernel's driver for wireless receivers has it: it says it is a
+    # keyboard and a mouse, whatever is paired with it.
+    receiver: bool = field(default=False, metadata=WINDOW_ONLY)
 
     @property
     def parent(self) -> Optional[str]:
