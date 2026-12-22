@@ -176,7 +176,12 @@ _SUBVOLUME_WORD = (r"root(?:fs)?|home|var|lib|log|cache|tmp|spool|crash|srv|opt|
                    r"|libvirt|docker|containers?|machines|portables|flatpak|waydroid|mysql|mariadb"
                    r"|pgsql|named|mailman|opensuse|ssh|sddm|gdm|plm|lightdm|snapshots?|\d+")
 _SUBVOLUME = re.compile(rf"@|@?[._-]?(?:{_SUBVOLUME_WORD})(?:[_-](?:{_SUBVOLUME_WORD}))*")
+# Where its name ends: in a message, at a sign; in a mount's field, where it is
+# the last (Linux 6.16, fs/btrfs/super.c, btrfs_show_options), at its end,
+# whatever signs it has; in `rootflags=`, at the comma of the next option.
 _SUBVOLUME_OPTION = re.compile(r"\b(subvol=)([^\s,'\";)]+)")
+_SUBVOLUME_LAST = re.compile(r"((?:^|,)subvol=)(.+)$", re.S)
+_SUBVOLUME_FLAG = re.compile(r"\b(subvol=)([^,\"]+)")
 
 # Names by themselves, whatever is around: UUIDs, also as systemd escapes
 # them in a unit; a RAID's, an ID of 128 bits without dashes; a WWN.
@@ -397,14 +402,18 @@ class FreeText:
             name, partition = split.groups()
         return f"md_{self.part(name)}{partition}"
 
-    def subvolumes(self, options: str) -> str:
-        """A mount's options, with the subvolume btrfs mounts there."""
-        def covered(found: re.Match) -> str:
-            pieces = [piece if not piece or _SUBVOLUME.fullmatch(piece) else self.part(piece)
-                      for piece in found.group(2).split("/")]
-            return found.group(1) + "/".join(pieces)
+    def mount_options(self, field: str) -> str:
+        """A mount's options, as /proc/mounts writes them, with the subvolume
+        btrfs mounts there."""
+        return self._subvolumes(_SUBVOLUME_LAST, field)
 
-        return _SUBVOLUME_OPTION.sub(covered, options)
+    def subvolume(self, path: str) -> str:
+        """A btrfs' subvolume, by its path in it."""
+        return "/".join(piece if not piece or _SUBVOLUME.fullmatch(piece) else self.part(piece)
+                        for piece in path.split("/"))
+
+    def _subvolumes(self, option: re.Pattern, text: str) -> str:
+        return option.sub(lambda found: found.group(1) + self.subvolume(found.group(2)), text)
 
     # -- a path ----------------------------------------------------------------
 
@@ -556,7 +565,7 @@ class FreeText:
         """What names something whatever is around it, and the person."""
         from . import privacidad
 
-        text = self.subvolumes(_IDENTIFIERS.sub(HIDDEN, text))
+        text = self._subvolumes(_SUBVOLUME_OPTION, _IDENTIFIERS.sub(HIDDEN, text))
 
         def address(found: re.Match) -> str:
             try:
@@ -695,5 +704,5 @@ class FreeText:
         if name in _BOOT_FILES and not _PERSONS_FOLDER.search(value):
             return self._identifiers(parameter)
         if name in ("rootflags", "real_rootflags"):
-            return self._identifiers(parameter)
+            return self._identifiers(self._subvolumes(_SUBVOLUME_FLAG, parameter))
         return self._scan(self.array(self._identifiers(parameter)), whole=True)

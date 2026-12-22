@@ -1542,7 +1542,7 @@ class _Anonymizer:
                 if new != mount_point:
                     fields[1] = new
             if len(fields) > 3:
-                fields[3] = self._rules().subvolumes(fields[3])
+                fields[3] = self._rules().mount_options(fields[3])
             out.append(" ".join(fields))
         return "\n".join(out) + "\n"
 
@@ -1665,8 +1665,9 @@ class _Anonymizer:
                 continue
             text = path.read_text(errors="replace")
             clean = (swaps_without_names(text, self._rules()) if path.name == "swaps" else
-                     self._rules().subvolumes(re.sub(
-                         r"^/dev/\S+", lambda m: self._disk_link(m.group()), text, flags=re.M)))
+                     re.sub(r"^(/dev/\S+)( \S+ \S+ )(\S+)", lambda m: self._disk_link(m.group(1))
+                            + m.group(2) + self._rules().mount_options(m.group(3)),
+                            text, flags=re.M))
             if clean != text:
                 path.write_text(clean)
         layers = [*self.target.glob("sys/devices/virtual/block/*/dm/*"),

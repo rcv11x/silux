@@ -198,6 +198,9 @@ PRIVATE_PARAMETERS = {
     "x=/dev/disk/by-label/Fotos,Zorro,ro": "x=/dev/disk/by-label/…,…,ro",
     'x="LABEL=Mi disco zorro"': 'x="LABEL=…"', '"root=LABEL=Mi disco"': "root=…",
     "rootflags=subvol=@fotos,noatime": "rootflags=subvol=…,noatime",
+    "rootflags=noatime,subvol=L'zorro(2),compress=zstd":
+        "rootflags=noatime,subvol=…,compress=zstd",
+    'rootflags="subvol=Mi disco,ro" quiet': 'rootflags="subvol=…,ro" quiet',
     "init=/home/ana/init": "init=/home/…", "username=ana": "username=…",
     "url=http://nas.casa/x": "url=http://…", "iscsi=198.51.100.7": "iscsi=…"}
 
@@ -308,7 +311,7 @@ def _check_names(self, folder):
     mounts = folder / "proc/self/mounts"
     for mount in mounts.read_text().splitlines() if mounts.is_file() else ():
         source, point, _kind, options = mount.split()[:4]
-        self.assertEqual((rules.path(source), rules.path(point), rules.subvolumes(options)),
+        self.assertEqual((rules.path(source), rules.path(point), rules.mount_options(options)),
                          (source, point, options))
     for name in folder.glob("sys/devices/virtual/block/*/dm/name"):
         self.assertEqual(rules.volume(name.read_text().strip()), name.read_text().strip())

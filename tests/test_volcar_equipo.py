@@ -338,6 +338,18 @@ class TestLasDireccionesDeProc(unittest.TestCase):
             "/dev/volumen1/volumen2 /opt ext4 rw 0 0\n"
             "/dev/md_volumen4 /var ext4 rw 0 0\n/dev/ubuntu-vg/ubuntu-lv /home ext4 rw 0 0\n"))
 
+    def test_a_subvolume_with_any_sign_in_its_name(self):
+        # btrfs writes it last, to the end of the field, with only the spaces
+        # escaped: cut at a sign, the rest of the name stayed.
+        for name in ("L'Zorro", "Fotos\\040(Zorro)\\040Dos", "a,Zorro", "a;Zorro", '"Zorro"',
+                     "@home,Zorro", "a/L'Zorro"):
+            with self.subTest(name=name):
+                line = f"/dev/sda2 /srv btrfs rw,subvolid=257,subvol=/{name} 0 0\n"
+                clean = self.limpio._mounts(line)
+                self.assertRegex(clean, r"^/dev/sda2 /srv btrfs rw,subvolid=257,"
+                                        r"subvol=/volumen\d+(?:/volumen\d+)? 0 0\n$")
+                self.assertEqual(self.limpio._mounts(clean), clean)
+
     def test_a_swap_file_goes_by_its_disks_number(self):
         proc = self.limpio.target / "proc"
         (proc / "self").mkdir(parents=True)

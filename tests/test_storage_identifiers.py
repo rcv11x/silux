@@ -82,6 +82,10 @@ def _mounts(s: Secrets) -> str:
         f"/dev/zvol/{s.name('zvol pool')}/{s.name('zvol')}", f"/dev/{s.name('own udev link')}"]
     for number, volume in enumerate(volumes):
         lines.append(f"{volume} /mnt/volume{number} ext4 rw 0 0")
+    for number, name in enumerate((f"L'{s.name('subvolume, quote')}",
+                                   f"A\\040({s.name('subvolume, bracket')})\\040B",
+                                   f"A,{s.name('subvolume, comma')}")):
+        lines.append(f"/dev/sda3 /mnt/subvolume{number} btrfs rw,subvolid=257,subvol=/{name} 0 0")
     lines.append(f"{s.name('ZFS pool')}/datos /{s.name('ZFS mount')}/datos zfs rw 0 0")
     return "".join(f"{line}\n" for line in lines)
 
