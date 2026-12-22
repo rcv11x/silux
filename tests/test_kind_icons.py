@@ -142,6 +142,20 @@ class TestWhichKindEachIs(unittest.TestCase):
         for what, wanted, fields in (
                 ("a wired card", "net.ethernet",
                  dict(kind="ethernet", driver="r8169", pci_slot="0000:06:00.0")),
+                ("an I350 with sockets", "net.ethernet",
+                 dict(kind="ethernet", driver="igb", pci_slot="0000:01:00.0",
+                      model="I350 Gigabit Network Connection")),
+                ("an I350 for fibre", "net.wired",
+                 dict(kind="ethernet", driver="igb", pci_slot="0000:01:00.0",
+                      model="I350 Gigabit Fiber Network Connection")),
+                ("a card whose driver serves both", "net.wired",
+                 dict(kind="ethernet", driver="ixgbe", pci_slot="0000:01:00.0",
+                      model="82599ES 10-Gigabit SFI/SFP+ Network Connection")),
+                ("a Realtek sold with either", "net.wired",
+                 dict(kind="ethernet", driver="r8169", pci_slot="0000:01:00.0",
+                      model="RTL8127 10GbE Controller")),
+                ("a card with no driver", "net.wired",
+                 dict(kind="ethernet", pci_slot="0000:01:00.0")),
                 ("a USB adapter", "net.ethernet",
                  dict(kind="ethernet", driver="r8152", usb_port="3-1")),
                 ("a virtual machine's card, on its bus", None,
@@ -191,12 +205,58 @@ class TestWhichKindEachIs(unittest.TestCase):
         purpose without one."""
         for given, drawn, without in (
                 (render.USB_KINDS, icons.USB_ICONS,
-                 {"hub", "keyboard_mouse", "input", "wireless", "smartcard", "comm", "printer",
-                  "vendor", "other"}),
+                 {"keyboard_mouse", "input", "wireless", "comm", "vendor", "other"}),
                 (PCI_KINDS, icons.PCI_ICONS, {"gpu", "sata", "ethernet", "wifi"})):
             self.assertEqual(set(drawn) | without, set(given))
             self.assertFalse(set(drawn) & without)
             self.assertLessEqual(set(drawn.values()), set(icons.KINDS))
+
+    def _usb(self, dump, usb_id):
+        return next(u for u in shared_snapshot(EQUIPOS / dump).usb_devices if u.usb_id == usb_id)
+
+    def test_a_board_s_light_controller_is_no_keyboard(self):
+        """By the name usb.ids gives it (048d:8297, «IT8297 RGB LED
+        Controller») or the one it writes, whatever its boot protocol says.
+        A real keyboard beside it stays one, and so does a console of keys."""
+        for dump, usb_id in (("5800x3d", "048d:8297"), ("ryzen9-3900x", "048d:8297"),
+                             ("ryzen7-5800x-arc-a770", "2516:01b5"),
+                             ("ryzen7-5800x", "0b05:18f3")):
+            with self.subTest(dump=dump):
+                device = self._usb(dump, usb_id)
+                self.assertEqual(render.usb_kind(device), "iluminación")
+                self.assertEqual(icons.usb_icon(device), "dev.lights")
+        for dump, usb_id in (("5800x3d", "8968:4e4b"), ("ryzen7-9850x3d", "0e6a:0305")):
+            with self.subTest(dump=dump, keyboard=True):
+                self.assertEqual(self._usb(dump, usb_id).kind, "keyboard")
+
+    def test_bluetooth_by_its_driver(self):
+        """Whether it gives a radio's class or its maker's; another radio
+        gives the same class and has no icon."""
+        for dump, usb_id in (("5800x3d", "2357:0604"), ("i7-4710hq", "04ca:2006"),
+                             ("i7-3517u", "0a5c:21d7")):
+            with self.subTest(dump=dump):
+                device = self._usb(dump, usb_id)
+                self.assertEqual((device.kind, icons.usb_icon(device)),
+                                 ("wireless", "dev.bluetooth"))
+        self.assertIsNone(icons.usb_icon(UsbDevice("1-1", kind="wireless")))
+
+    def test_a_row_of_the_pci_table(self):
+        """A network card's is its interface's: the class doesn't tell."""
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        interfaces = {i.pci_slot: i for i in snapshot.network}
+        seen = {d.kind: icons.pci_icon(d, interfaces.get(d.slot)) for d in snapshot.pci_devices}
+        self.assertEqual(seen["gpu"], "dev.gpu")
+        self.assertEqual(seen["ethernet"], "net.ethernet")
+        card = next(d for d in snapshot.pci_devices if d.kind == "ethernet")
+        self.assertIsNone(icons.pci_icon(card))
+        self.assertLessEqual({icon for icon in seen.values() if icon}, set(icons.KINDS))
+
+    def test_a_laptop_s_own_screen_and_another(self):
+        for connector, wanted in (("eDP-1", "dev.panel"), ("LVDS-1", "dev.panel"),
+                                  ("DSI-1", "dev.panel"), ("DP-2", "dev.monitor"),
+                                  ("HDMI-A-1", "dev.monitor"), ("Virtual-1", "dev.monitor")):
+            with self.subTest(connector):
+                self.assertEqual(icons.display_icon(connector), wanted)
 
 
 @contextlib.contextmanager
@@ -471,7 +531,7 @@ class TestOnThePages(unittest.TestCase):
     def test_a_device_changed_in_its_port_changes_its_icon(self):
         snapshot = shared_snapshot(EQUIPOS / "5800x3d")
         with _page("5800x3d", "nav.devices") as page:
-            for kind, wanted in (("mouse", "dev.mouse"), ("printer", None)):
+            for kind, wanted in (("mouse", "dev.mouse"), ("vendor", None)):
                 page.apply(dataclasses.replace(
                     snapshot, usb_devices=(UsbDevice("1-1", kind=kind),)))
                 self.assertEqual(page._usb_items["1-1"].data(0, ROLE_KIND), wanted)

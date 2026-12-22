@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import functools
 import pathlib
+import re
 from typing import Optional
 
 from PySide6.QtCore import QBuffer, QByteArray, QPointF, QRectF, QSize
@@ -144,6 +145,11 @@ KINDS = {
     # An RJ45 socket.
     "net.ethernet": ('<path d="M4 5.5H16V13.5H13V16H7V13.5H4Z"/>'
                      '<path d="M7.5 8.5V10.5 M10 8.5V10.5 M12.5 8.5V10.5"/>'),
+    # A wired card whose socket isn't known: one machine and the ones it reaches.
+    "net.wired": ('<rect x="7.25" y="3" width="5.5" height="4.5" rx="1"/>'
+                  '<rect x="2.75" y="12.5" width="5.5" height="4.5" rx="1"/>'
+                  '<rect x="11.75" y="12.5" width="5.5" height="4.5" rx="1"/>'
+                  '<path d="M10 7.5V10 M5.5 12.5V10H14.5V12.5"/>'),
     "net.wifi": ('<path d="M2.5 8 A11 11 0 0 1 17.5 8 M5 11 A7.5 7.5 0 0 1 15 11 '
                  'M7.5 14 A3.5 3.5 0 0 1 12.5 14"/><path d="M10 16.5H10.01"/>'),
     "dev.usb": ('<circle cx="10" cy="16" r="1.5"/>'
@@ -163,6 +169,23 @@ KINDS = {
                      'M7 12.5H13"/>'),
     "dev.mouse": '<rect x="6" y="3" width="8" height="14" rx="4"/><path d="M10 3V8"/>',
     "dev.bluetooth": '<path d="M6.5 6.5 L13.5 13 L10 16.5V3.5 L13.5 7 L6.5 13.5"/>',
+    # A graphics card on its bracket, with its fan: also an integrated one,
+    # which the table says is in the processor.
+    "dev.gpu": ('<path d="M2.75 4V16.5"/><rect x="2.75" y="5.75" width="14.5" height="8" rx="1"/>'
+                '<circle cx="11" cy="9.75" r="2.25"/><path d="M6 13.75V16H11V13.75"/>'),
+    # A screen on its stand, and a laptop's own.
+    "dev.monitor": NAV["nav.graphics"],
+    "dev.panel": ('<rect x="4.25" y="4.25" width="11.5" height="8" rx="1"/>'
+                  '<path d="M2.5 15.75H17.5"/>'),
+    # One line in, three out.
+    "dev.hub": ('<rect x="2.75" y="7.75" width="4.5" height="4.5" rx="1"/>'
+                '<path d="M7.5 10H16 M11 4.5V15.5 M11 4.5H16 M11 15.5H16"/>'),
+    "dev.key": ('<circle cx="6.5" cy="10" r="3.5"/>'
+                '<path d="M10 10H17.5V13 M14 10V12.5"/>'),
+    "dev.lights": ('<path d="M7.5 13.5 C7.5 12 5 11 5 7.8 A5 5 0 0 1 15 7.8 '
+                   'C15 11 12.5 12 12.5 13.5 Z M8 16.5H12"/>'),
+    "dev.printer": ('<path d="M6 7V3H14V7 M6 14H3.5V7H16.5V14H14"/>'
+                    '<rect x="6" y="11.5" width="8" height="5.5"/>'),
     "dev.gamepad": ('<path d="M6 7H14 A3.5 3.5 0 0 1 17 12.5 L16 15 A1.5 1.5 0 0 1 13.5 15.5 '
                     'L12 13H8 L6.5 15.5 A1.5 1.5 0 0 1 4 15 L3 12.5 A3.5 3.5 0 0 1 6 7Z"/>'
                     '<path d="M7 9.5V11.5 M6 10.5H8 M12.5 10.5H12.51 M14 9.5H14.01"/>'),
@@ -176,11 +199,12 @@ KINDS["dev.storage"] = NAV["nav.storage"]
 
 # A USB device's kind (`providers/devices.py`) and a PCI one's
 # (`providers/pci.py`), as `KINDS` draws them. The ones left out have no icon:
-# hubs, printers, card readers, modems, a maker's own class; «input», which
-# may be a gamepad or anything else with buttons; «keyboard_mouse», which is
-# both; and «wireless», a class Bluetooth shares with other radios.
+# modems, a maker's own class; «input», which may be a gamepad or anything
+# else with buttons; «keyboard_mouse», which is both; and «wireless», a class
+# Bluetooth shares with other radios (`usb_icon` goes by its driver).
 USB_ICONS = {"audio": "dev.sound", "video": "dev.video", "keyboard": "dev.keyboard",
-             "mouse": "dev.mouse", "storage": "dev.storage"}
+             "mouse": "dev.mouse", "storage": "dev.storage", "hub": "dev.hub",
+             "smartcard": "dev.key", "printer": "dev.printer", "lights": "dev.lights"}
 # Nor do the PCI classes tell one network from another: some Wi-Fi cards say
 # they are Ethernet, and 0280 is any that isn't.
 PCI_ICONS = {"audio": "dev.sound", "usb": "dev.usb", "nvme": "drive.nvme"}
@@ -194,11 +218,45 @@ USB_ETHERNET_DRIVERS = frozenset({
     "mcs7830", "pegasus", "r8152", "r8153_ecm", "rtl8150", "smsc75xx", "smsc95xx",
     "sr9700", "sr9800"})
 
+# The PCI drivers of cards with an RJ45 socket: those that name no fibre in
+# what they tell `ethtool` (drivers/net/ethernet, Linux 7.0), Realtek's own
+# r8125, and Intel's e1000, e1000e and igb and Realtek's r8169, whose few
+# cards for fibre their pci.ids name gives away (`_FIBRE`). The other drivers
+# (ixgbe, i40e, mlx5_core, atlantic…) serve cards with either socket, and
+# nothing in sysfs says which.
+PCI_SOCKET_DRIVERS = frozenset({
+    "8139cp", "8139too", "alx", "atl1", "atl1c", "atl1e", "atl2", "b44", "e100", "e1000",
+    "e1000e", "igb", "igc", "jme", "r8125", "r8169", "sis190", "via-rhine"})
+# RTL8127 is one id for a card with RJ45 and another with SFP+ (r8169's
+# `sfp_mode`).
+_FIBRE = re.compile(r"fib(?:er|re)|serdes|sfp|backplane|rtl8127", re.IGNORECASE)
+
 
 def usb_icon(device) -> Optional[str]:
     """A USB device's icon, or None: not a «keyboard» with an interface of
     another class too, which a gamepad also is."""
+    if device.bluetooth:
+        return "dev.bluetooth"
     return None if device.not_only_input else USB_ICONS.get(device.kind)
+
+
+def pci_icon(device, interface=None, virtual_machine: bool = False) -> Optional[str]:
+    """The icon of a row of Motherboard's PCI table, or None. A network card's
+    is its interface's (`network_icon`), as the class doesn't tell one from
+    another; without its interface it has none."""
+    if device.kind in ("ethernet", "wifi"):
+        return network_icon(interface, virtual_machine) if interface is not None else None
+    return {"gpu": "dev.gpu", "sata": "dev.storage"}.get(device.kind) or PCI_ICONS.get(device.kind)
+
+
+# The connectors of a screen built into the machine
+# (`drm_connector_enum_list`, drivers/gpu/drm/drm_connector.c).
+BUILT_IN_SCREENS = ("eDP-", "LVDS-", "DSI-")
+
+
+def display_icon(connector: str) -> str:
+    """A screen's icon by the connector it is on: a machine's own or another."""
+    return "dev.panel" if connector.startswith(BUILT_IN_SCREENS) else "dev.monitor"
 
 
 def drive_icon(disk, virtual_machine: bool = False) -> Optional[str]:
@@ -218,16 +276,21 @@ def drive_icon(disk, virtual_machine: bool = False) -> Optional[str]:
 
 def network_icon(interface, virtual_machine: bool = False) -> Optional[str]:
     """An interface's icon, or None: only Wi-Fi's and that of a card with a
-    socket for a cable, on PCI or a USB adapter. Many more call themselves
-    Ethernet and have none: a phone's or a modem's connection, one shared
-    over Bluetooth or Thunderbolt, a virtual machine's card."""
+    socket for a cable, on PCI or a USB adapter: the RJ45 where it is known
+    to be one, and a plain wired network's where it may be an SFP. Many more
+    call themselves Ethernet and have none: a phone's or a modem's
+    connection, one shared over Bluetooth or Thunderbolt, a virtual
+    machine's card."""
     if interface.kind == "wifi":
         return "net.wifi"
     if interface.kind != "ethernet" or virtual_machine or interface.driver == "virtio_net":
         return None
-    if interface.pci_slot or interface.driver in USB_ETHERNET_DRIVERS:
+    if interface.driver in USB_ETHERNET_DRIVERS:
         return "net.ethernet"
-    return None
+    if not interface.pci_slot:
+        return None
+    known = interface.driver in PCI_SOCKET_DRIVERS and not _FIBRE.search(interface.model or "")
+    return "net.ethernet" if known else "net.wired"
 
 
 def kind_side(line_height: int) -> int:

@@ -526,9 +526,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - CHERRY Corded Device · Cherry · teclado · 1.5 Mb/s
-- Intel ARC RGB Controller · Intel · teclado · 12 Mb/s
+- Intel ARC RGB Controller · Intel · iluminación · 12 Mb/s
 - Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · 12 Mb/s
-- AURA LED Controller · ASUS · mando o dispositivo de entrada · 12 Mb/s
+- AURA LED Controller · ASUS · iluminación · 12 Mb/s
 - 2.4G Receiver · Compx · teclado y ratón · 12 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - HL-L2400DWE · Brother · impresora · 480 Mb/s

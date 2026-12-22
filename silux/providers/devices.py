@@ -47,6 +47,11 @@ BY_INTERFACE = (
 )
 _PORT = re.compile(r"\d+-\d+(\.\d+)*")
 
+# A light controller, by the name it writes or the one usb.ids gives its ids.
+# A board's may say it is a keyboard by its boot protocol, and has no key:
+# «ITE Device(8595)», which usb.ids calls «IT8297 RGB LED Controller».
+_LIGHTS = re.compile(r"\b(?:LED|RGB) Controller\b", re.IGNORECASE)
+
 
 def _kind(node: str) -> str:
     """What it is. Never «per interface», which is how a device defers to
@@ -83,6 +88,19 @@ def _not_only_input(node: str) -> bool:
                for i in interfaces)
 
 
+def _is_lights(node: str, product: Optional[str]) -> bool:
+    """Whether what says it is a keyboard or an input device is named as a
+    light controller."""
+    if product and _LIGHTS.search(product):
+        return True
+    ids = f"{read_text(f'{node}/idVendor')}:{read_text(f'{node}/idProduct')}"
+    # A dump made before this was asked says nothing of it: this machine's
+    # usb.ids isn't its own.
+    if sysroot.active() and not sysroot.did_record("usbids", ids):
+        return False
+    return bool(_LIGHTS.search(_listed_product(node) or ""))
+
+
 # A root hub's interface («1-0:1.0»): the kernel always binds `hub` to it.
 _ROOT_INTERFACE = re.compile(r"\d+-0:1\.0")
 
@@ -96,12 +114,18 @@ def _drivers_known(entries) -> bool:
 
 
 def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
-    """`device` saying whether any of its interfaces has a driver bound."""
-    if not known or device.is_hub:
+    """`device` saying whether any of its interfaces has a driver bound, and
+    whether it is the kernel's Bluetooth one."""
+    if device.is_hub:
         return device
     node = sysroot.path(f"{USB}/{device.port}")
     interfaces = sorted(glob.glob(f"{node}/{device.port}:*"))
-    if not interfaces:
+    if any([_driver(i) == "btusb" for i in interfaces]):
+        # Some Broadcom and Atheros adapters give their maker's class: the
+        # driver bound says what they are.
+        device = dataclasses.replace(
+            device, bluetooth=True, kind="wireless" if device.kind == "vendor" else device.kind)
+    if not known or not interfaces:
         return device
     # Each one looked at, not up to the first bound: a dump copies what's read.
     bound = any([os.path.lexists(os.path.join(i, "driver")) for i in interfaces])
@@ -110,6 +134,14 @@ def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
     if (device.without_driver, device.vendor_class_only) == (not bound, vendor_only):
         return device
     return dataclasses.replace(device, without_driver=not bound, vendor_class_only=vendor_only)
+
+
+def _driver(interface: str) -> Optional[str]:
+    """The driver bound to an interface, by where its link points."""
+    try:
+        return os.path.basename(os.readlink(os.path.join(interface, "driver")))
+    except OSError:
+        return None
 
 
 class ConnectedDevices(Provider):
@@ -166,6 +198,8 @@ class ConnectedDevices(Provider):
                 except ValueError:
                     listed = None
             kind = _kind(node)
+            if kind in ("keyboard", "input") and _is_lights(node, product):
+                kind = "lights"
             device = UsbDevice(
                 port=port,
                 vendor=vendor,

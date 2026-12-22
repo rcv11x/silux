@@ -3098,6 +3098,7 @@
   "usb.kind.input": "controller or input device",
   "usb.kind.keyboard": "keyboard",
   "usb.kind.keyboardmouse": "keyboard and mouse",
+  "usb.kind.lights": "lighting",
   "usb.kind.mouse": "mouse",
   "usb.kind.other": "device",
   "usb.kind.printer": "printer",

@@ -23,7 +23,7 @@ from ...i18n import _
 from ...model import Gpu, Need, Snapshot
 from ...settings import Preferences
 from ...throttling import ThrottleTracker
-from .. import theme
+from .. import icons, theme
 from ..brand import BrandLogo, LogoHeader
 from ..theme import Palette, ui_font
 from ..widgets import (
@@ -687,9 +687,12 @@ class GpuSection(QWidget):
         layout.addWidget(api_card)
 
         self.display_card = display_card = Card(_("gpu.card.displays"))
-        # Si no cabe, cede el nombre del monitor y no sus cifras.
+        # Where it doesn't fit, when it was made is left out, and its size;
+        # then the longest text is cut, whole on hover: a name, a colour or
+        # the note after a figure («48–240 Hz (admite)»).
         self.displays = Table([_(h) for h in DISPLAY_HEADERS],
-                              numeric=(False, False, True, True, True, False), cede=(1,))
+                              numeric=(False, False, True, True, True, False), cede=(1, 2, 3, 5),
+                              spare=(4, 6), icon_color=self._p.muted)
         display_card.body.addWidget(self.displays)
         self.displays_none = self._empty_note()
         display_card.body.addWidget(self.displays_none)
@@ -1089,7 +1092,8 @@ class GpuSection(QWidget):
             tips.update({(row, monitor_column): _("gpu.tip.noedid")
                          for row, s in enumerate(connected) if s.monitor is None})
             self.displays.set_rows([_fila_de_salida(s, gpu.virtual, preferred)
-                                    for s in connected], cell_tips=tips)
+                                    for s in connected], cell_tips=tips,
+                                   kinds=[icons.display_icon(s.connector) for s in connected])
         self.displays.setVisible(bool(connected))
         self.displays_none.setText("" if connected else none_text)
         self.displays_none.setVisible(not connected)

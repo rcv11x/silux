@@ -631,7 +631,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
   - mini keyboard · Shenzhen Riitek Technology · teclado y ratón · 12 Mb/s
-- ITE Device(8595) · ITE Tech · teclado · 12 Mb/s
+- ITE Device(8595) · ITE Tech · iluminación · 12 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s

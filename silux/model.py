@@ -639,6 +639,8 @@ class UsbDevice:
     # another class beside it: a gamepad's own, a serial port. It may be
     # neither, and gets no icon.
     not_only_input: bool = field(default=False, metadata=WINDOW_ONLY)
+    # The kernel's Bluetooth driver has it (`btusb`): its class is any radio's.
+    bluetooth: bool = field(default=False, metadata=WINDOW_ONLY)
 
     @property
     def parent(self) -> Optional[str]:

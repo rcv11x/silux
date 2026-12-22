@@ -19,7 +19,7 @@ from ... import render
 from ...i18n import _
 from ...model import Board, Snapshot
 from ...settings import Preferences
-from .. import theme
+from .. import icons, theme
 from ..brand import BrandLogo, LogoHeader
 from ..theme import Palette, ui_font
 from ..widgets import (
@@ -120,7 +120,7 @@ class BoardPage(ScrollPage):
         # Lo que cuelga del bus PCI: una sola tabla, con lo que va en una
         # ranura primero y los controladores de la placa después.
         self.pci_card = Card(_("board.card.pci"))
-        self.pci = Table([_(h) for h in PCI_HEADERS], cede=(1,))
+        self.pci = Table([_(h) for h in PCI_HEADERS], cede=(1, 4), icon_color=self._p.muted)
         self.pci_card.body.addWidget(self.pci)
         self._pci_con_ranura = False
         self.pci_pie = WrappingLine("")
@@ -300,7 +300,7 @@ class BoardPage(ScrollPage):
         if con_ranura != self._pci_con_ranura:
             self._pci_con_ranura = con_ranura
             cabeceras = PCI_HEADERS + (("board.pci.slot",) if con_ranura else ())
-            nueva = Table([_(h) for h in cabeceras], cede=(1,))
+            nueva = Table([_(h) for h in cabeceras], cede=(1, 4), icon_color=self._p.muted)
             self.pci_card.body.replaceWidget(self.pci, nueva)
             let_go(self.pci)
             self.pci = nueva
@@ -362,7 +362,9 @@ class BoardPage(ScrollPage):
                 fila.append(render.pci_slot_name(d.slot_name))
             filas.append(fila)
             pistas.append(_("board.pci.address").format(direccion=d.slot))
-        self.pci.set_rows(filas, tooltips=pistas)
+        interfaces = {i.pci_slot: i for i in snapshot.network if i.pci_slot}
+        self.pci.set_rows(filas, tooltips=pistas, kinds=[
+            icons.pci_icon(d, interfaces.get(d.slot), virtual) for d in dispositivos])
         locked = not con_ranura and bool(snapshot.permission_notes)
         pie = _("board.pci.slots.locked") if locked else ""
         self.pci_pie.setText(pie)
