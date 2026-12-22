@@ -37,6 +37,7 @@ from .. import theme
 from ..sensortree import SensorTree
 from ..theme import Palette, ui_font
 from ..widgets import (
+    ZERO_WIDTH_SPACE,
     Button,
     Card,
     ElidingLabel,
@@ -152,6 +153,8 @@ class MonitorPage(ScrollPage):
         self.count = ElidingLabel("")
         self.count.setObjectName("Muted")
         self.count.setFont(ui_font(theme.METRICS.small_pt))
+        # Whole or not at all: «Sensores: …» told nothing. On hover, whole.
+        self.count.set_shorter(ZERO_WIDTH_SPACE)
 
         self.search = QLineEdit()
         self.search.setPlaceholderText(_("sensors.search.placeholder"))

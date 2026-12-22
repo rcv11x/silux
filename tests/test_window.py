@@ -578,6 +578,22 @@ class TestLaCabeceraDeSensoresNoEnsanchaLaPagina(unittest.TestCase):
         self.assertLessEqual(pagina.search.minimumSizeHint().width(), 80)
         self.assertLessEqual(pagina.search.maximumWidth(), 190)
 
+    def test_the_count_is_whole_or_not_there(self):
+        """At 900 px it was «Sensores: …», which told nothing."""
+        text = "Sensores: 99 en 11 dispositivos"
+        page = self._pagina(text)
+        seen = set()
+        for width in range(660, 1401, 20):
+            page.resize(width, 680)
+            qt.app().processEvents()
+            shown = page.count.text().replace("\u200b", "")
+            with self.subTest(width=width):
+                self.assertIn(shown, ("", text))
+                if not shown:
+                    self.assertIn(text, page.count.toolTip())
+            seen.add(shown)
+        self.assertEqual(seen, {"", text})
+
     def test_el_contador_se_ve(self):
         # After a stretch it got no room at all: «SENSORES» showed alone, and
         # without the title the row's left was empty.
