@@ -87,25 +87,5 @@ class TestPotencia(unittest.TestCase):
         self.assertIn("115 W", texto)
 
 
-class TestVirtualizacion(unittest.TestCase):
-    def setUp(self):
-        try:
-            from silux.ui.pages.cpu import TypeSection
-        except ImportError:                                # pragma: no cover
-            self.skipTest("PySide6 no está instalado")
-        self.describe = TypeSection._virtualization
-
-    def test_soportada(self):
-        tipo = CpuType(key="g", label="g", virtualization="VT-x")
-        self.assertEqual(self.describe(tipo), "VT-x (soportada)")
-
-    def test_no_soportada(self):
-        self.assertEqual(self.describe(CpuType(key="g", label="g")), "no soportada")
-
-    def test_dentro_de_una_maquina_virtual(self):
-        tipo = CpuType(key="g", label="g", virtualization="VT-x", in_virtual_machine=True)
-        self.assertIn("máquina virtual", self.describe(tipo))
-
-
 if __name__ == "__main__":
     unittest.main()

@@ -70,7 +70,7 @@ AMD Athlon II X2 250u
 - Nivel de x86-64: x86-64-v1
 - Núcleos: 2
 - Hilos: 2
-- Virtualización: AMD-V · desactivada
+- Virtualización: desactivada (AMD-V)
 - Voltaje: — (Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.)
 
 #### Identificación (CPUID)
@@ -168,7 +168,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 ### Plataforma
 
 - IOMMU: sin activar
-- Virtualización: AMD-V · desactivada
+- Virtualización: desactivada (AMD-V)
 - Códec de sonido: Realtek ALC269VB
 
 ### Dispositivos PCIe

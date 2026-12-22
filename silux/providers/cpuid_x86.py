@@ -19,7 +19,6 @@ from ..i18n import _
 from ..model import Clocks, Need
 from ..rawcpuid import CpuidError, CpuidReader, is_supported, pinned
 from .base import Draft, Provider
-from .sysfs_cpu import common_flags
 
 VENDOR_NAMES = {
     "GenuineIntel": "Intel",
@@ -49,18 +48,6 @@ HYPERVISOR_NAMES = {
     "bhyve bhyve": "bhyve",
     "ACRNACRNACRN": "ACRN",
 }
-
-
-def kernel_sees(flag: Optional[str]) -> Optional[bool]:
-    """Whether the kernel lists `flag`, a virtualization CPUID declares; None
-    without one, or without a list to look in.
-
-    The kernel takes it off its list when it can't be used: on AMD, turned
-    off by the BIOS (`init_amd`, since Linux 6.7); on Intel, that or left off
-    by a kernel built without KVM (`init_ia32_feat_ctl`, since 5.6). An older
-    kernel lists it either way."""
-    flags = common_flags()
-    return flag in flags if flag and flags else None
 
 
 class CpuidIdentity(Provider):
@@ -147,7 +134,6 @@ class CpuidIdentity(Provider):
         disp_model = model + (ext_model_bits << 4) if family in (6, 0xF) else model
 
         feats = features.decode(reader)
-        virtualization = "vmx" if "vmx" in feats else "svm" if "svm" in feats else None
         entry.update(
             vendor_id=vendor_id,
             vendor=VENDOR_NAMES.get(vendor_id, vendor_id),
@@ -160,8 +146,7 @@ class CpuidIdentity(Provider):
             disp_model=disp_model,
             signature=eax,
             features=feats,
-            virtualization={"vmx": "VT-x", "svm": "AMD-V"}.get(virtualization),
-            virtualization_active=kernel_sees(virtualization),
+            virtualization=("VT-x" if "vmx" in feats else "AMD-V" if "svm" in feats else None),
             # No real processor sets the hypervisor bit, so it is the most
             # direct sign of running in a virtual machine.
             in_virtual_machine="hypervisor" in feats,

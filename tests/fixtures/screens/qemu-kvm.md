@@ -151,6 +151,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 ### Plataforma
 
 - IOMMU: sin activar
+- Virtualización: dentro de una máquina virtual
 
 ### Dispositivos PCIe
 

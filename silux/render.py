@@ -3039,30 +3039,30 @@ def microcode(cpu_type: CpuType, translate_key=None) -> str:
     return (translate_key or _)("cpu.microcode.old").format(revision=cpu_type.microcode)
 
 
-def virtualization_off(cpu_type: Optional[CpuType], translate_key=None) -> Optional[str]:
-    """«VT-x · turned off»: the processor has it and the kernel doesn't see
-    it active. None otherwise, and in a virtual machine, where it is up to
-    the hypervisor."""
-    if (cpu_type is None or not cpu_type.virtualization or cpu_type.in_virtual_machine
-            or cpu_type.virtualization_active is not False):
-        return None
-    return (translate_key or _)("cpu.virt.off").format(kind=cpu_type.virtualization)
+# What is said of `Platform.virtualization`, and what its tooltip adds.
+VIRTUALIZATION = {"active": "plat.virt.active", "present": "plat.virt.present",
+                  "off": "plat.virt.off", "guest": "plat.virt.guest",
+                  "unsupported": "plat.virt.none"}
+VIRTUALIZATION_TIPS = {"present": "plat.virt.present.tip", "off": "plat.virt.off.tip"}
 
 
-def virtualization(platform, cpu_type: Optional[CpuType] = None) -> Optional[str]:
-    """«active (AMD-V), with the KVM module loaded», that the processor
-    has it, or that it is turned off.
+def virtualization(platform, translate_key=None) -> Optional[str]:
+    """«active (AMD-V), with the KVM module loaded», «turned off (VT-x)»: the
+    same on CPU and on Motherboard. None where it isn't known.
 
-    The flag being there doesn't say the BIOS left it on; `/dev/kvm`
-    existing does, as KVM's module only loads with it on. It says the module
-    is loaded, not that a virtual machine is running: «in use» read as one in
-    every machine. Without it there's no telling whether it's the BIOS or a
-    missing module, and that's exactly what's said.
+    «Active» says the module is loaded, not that a virtual machine is
+    running: «in use» read as one in every machine.
     """
-    if not platform.virtualization:
-        return virtualization_off(cpu_type)
-    key = "plat.virt.active" if platform.virtualization == "active" else "plat.virt.present"
-    return _(key).format(tipo=platform.virtualization_kind or "")
+    key = VIRTUALIZATION.get(platform.virtualization or "")
+    if key == "plat.virt.guest" and not platform.virtualization_kind:
+        key = "plat.virt.guest.none"
+    return (translate_key or _)(key).format(tipo=platform.virtualization_kind) if key else None
+
+
+def virtualization_tip(platform) -> str:
+    """Why it is as `virtualization` says, where there is more to say."""
+    key = VIRTUALIZATION_TIPS.get(platform.virtualization or "")
+    return _(key) if key else ""
 
 
 def above_4g(platform) -> Optional[str]:

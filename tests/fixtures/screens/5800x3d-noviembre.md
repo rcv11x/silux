@@ -84,7 +84,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Núcleos: 8
 - Hilos: 16 (SMT activo)
 - 3D V-Cache: sí, 96 MiB de L3
-- Virtualización: AMD-V (soportada)
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Voltaje: (necesita permisos)
 
 #### Identificación (CPUID)

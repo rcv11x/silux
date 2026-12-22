@@ -166,8 +166,8 @@ def _processor(snapshot: Snapshot) -> str:
             *([f"- Nivel de x86-64: {level}"]
               if (level := render.x86_64_level(cpu_type)) else []),
             f"- Núcleos / hilos: {cpu_type.cores} / {cpu_type.threads}",
-            *([f"- Virtualización: {off}"]
-              if (off := render.virtualization_off(cpu_type, in_spanish)) else []),
+            *([f"- Virtualización: {virtualization}"]
+              if (virtualization := render.virtualization(snapshot.platform, in_spanish)) else []),
             f"- Familia {render.dec(cpu_type.disp_family)} · "
             f"modelo {render.dec(cpu_type.disp_model)} · "
             f"stepping {render.dec(cpu_type.stepping)} · "

@@ -66,7 +66,7 @@ Máquina virtual · KVM · 2 núcleos · 2 hilos
 - Nivel de x86-64: x86-64-v2
 - Núcleos: 2
 - Hilos: 2
-- Virtualización: VT-x · dentro de una máquina virtual
+- Virtualización: activa (VT-x), con el módulo KVM cargado
 
 Es un procesador virtual: lo que declara lo decide el hipervisor, así que no se busca en la tabla de procesadores, que es de donde salen el nombre en clave, la tecnología y el encapsulado.
 

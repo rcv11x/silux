@@ -93,7 +93,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Nivel de x86-64: x86-64-v3
 - Núcleos: 6
 - Hilos: 6
-- Virtualización: VT-x (soportada)
+- Virtualización: activa (VT-x), con el módulo KVM cargado
 - Voltaje: (necesita permisos)
 
 ##### Identificación (CPUID)
@@ -145,7 +145,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Nivel de x86-64: x86-64-v3
 - Núcleos: 8
 - Hilos: 8
-- Virtualización: VT-x (soportada)
+- Virtualización: activa (VT-x), con el módulo KVM cargado
 - Voltaje: (necesita permisos)
 
 ##### Identificación (CPUID)

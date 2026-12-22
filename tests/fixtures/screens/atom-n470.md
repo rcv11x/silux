@@ -165,6 +165,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 ### Plataforma
 
 - IOMMU: sin activar
+- Virtualización: no soportada
 - Códec de sonido: Realtek ALC269VB
 
 ### Dispositivos PCIe

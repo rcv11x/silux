@@ -78,7 +78,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Nivel de x86-64: x86-64-v4
 - Núcleos: 1
 - Hilos: 2 (SMT activo)
-- Virtualización: AMD-V (soportada)
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Voltaje: (necesita permisos)
 
 ##### Identificación (CPUID)
@@ -130,7 +130,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 - Nivel de x86-64: x86-64-v4
 - Núcleos: 3
 - Hilos: 6 (SMT activo)
-- Virtualización: AMD-V (soportada)
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Voltaje: (necesita permisos)
 
 ##### Identificación (CPUID)

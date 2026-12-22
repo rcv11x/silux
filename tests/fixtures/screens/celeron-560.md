@@ -169,6 +169,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 ### Plataforma
 
 - IOMMU: sin activar
+- Virtualización: no soportada
 - Códec de sonido: Conexant CX20561 (Hermosa)
 
 ### Dispositivos PCIe

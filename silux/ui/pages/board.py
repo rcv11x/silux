@@ -380,20 +380,17 @@ class BoardPage(ScrollPage):
     def _apply_platform(self, snapshot: Snapshot) -> None:
         plataforma = snapshot.platform
         chip = render.chip_name(plataforma.sensor_chip).upper() if plataforma.sensor_chip else None
-        cpu_type = next(iter(snapshot.cpu.types), None)
         filas = (
             ("board.plat.iommu", render.iommu(plataforma)),
-            ("board.plat.virt", render.virtualization(plataforma, cpu_type)),
+            ("board.plat.virt", render.virtualization(plataforma)),
             ("board.plat.above4g", render.above_4g(plataforma)),
             ("board.plat.sensors", chip),
             ("board.plat.codec", plataforma.audio_codec),
         )
+        tips = {"board.plat.virt": render.virtualization_tip(plataforma)}
         for clave, valor in filas:
-            self.platform.set(_(clave), valor or render.DASH)
+            self.platform.set(_(clave), valor or render.DASH, tooltip=tips.get(clave))
             self.platform.set_visible(_(clave), bool(valor))
-        if not plataforma.virtualization and render.virtualization_off(cpu_type):
-            self.platform.set(_("board.plat.virt"), render.virtualization_off(cpu_type),
-                              tooltip=_("cpu.virt.off.tip"))
 
     @staticmethod
     def _subtitle(board: Board) -> str:

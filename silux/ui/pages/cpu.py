@@ -23,7 +23,7 @@ from ... import render
 from ...charts import ChartHistory
 from ...features import for_architecture
 from ...i18n import _
-from ...model import CpuType, Need, Snapshot
+from ...model import CpuType, Need, Platform, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
@@ -244,14 +244,15 @@ class TypeSection(QWidget):
 
     def apply(self, cpu_type: CpuType, explained: frozenset = frozenset(),
               absent: frozenset = frozenset(), fastest: bool = True,
-              why: Optional[dict] = None) -> None:
+              why: Optional[dict] = None, platform: Platform = Platform()) -> None:
         """`explained`: the paths of the notes on the page about the CPU table;
         `absent`, of those saying this machine doesn't publish a value;
         `fastest`, whether this type has the processor's highest ceiling,
         which AMD's sheet gives (`render.silicon_ceiling`); `why`, the
         informative notes by path (`render.is_informative`): a row whose datum
         one of them explains isn't hidden but shows «—», the why in its
-        tooltip."""
+        tooltip; `platform`, for how its virtualization is, which Motherboard
+        says too."""
         why = why or {}
         # The rows this call left at «—» with a note's why, by row key, for
         # the folded line that sums them up (`CpuPage._apply_unread`).
@@ -293,9 +294,10 @@ class TypeSection(QWidget):
         self.processor.set_visible(_("cpu.field.vcache"), vcache is not None)
         if vcache is not None:
             p(_("cpu.field.vcache"), vcache)
-        off = render.virtualization_off(cpu_type)
-        p(_("cpu.field.virt"), off or self._virtualization(cpu_type),
-          tooltip=_("cpu.virt.off.tip") if off else "")
+        virtualization = render.virtualization(platform)
+        self.processor.set_visible(_("cpu.field.virt"), virtualization is not None)
+        if virtualization is not None:
+            p(_("cpu.field.virt"), virtualization, tooltip=render.virtualization_tip(platform))
         i = self.identity.set
         i(_("cpu.field.family"), render.hex_id(cpu_type.disp_family))
         i(_("cpu.field.model"), render.hex_id(cpu_type.disp_model))
@@ -426,15 +428,6 @@ class TypeSection(QWidget):
 
         self._apply_caches(cpu_type)
         self._apply_features(cpu_type)
-
-    @staticmethod
-    def _virtualization(cpu_type: CpuType) -> str:
-        if cpu_type.in_virtual_machine:
-            base = _("cpu.virt.inside")
-            return f"{cpu_type.virtualization} · {base}" if cpu_type.virtualization else base
-        if cpu_type.virtualization:
-            return f"{cpu_type.virtualization} {_('cpu.virt.supported')}"
-        return _("cpu.virt.none")
 
     def _apply_caches(self, cpu_type: CpuType) -> None:
         # One row per level and kind. A 7950X3D has two L3 of different sizes,
@@ -679,7 +672,8 @@ class CpuPage(ScrollPage):
         for cpu_type in cpu.types:
             if section := self._sections.get(cpu_type.key):
                 section.apply(cpu_type, explained, absent,
-                              fastest=render.has_top_ceiling(cpu.types, cpu_type), why=why)
+                              fastest=render.has_top_ceiling(cpu.types, cpu_type), why=why,
+                              platform=snapshot.platform)
                 section.lock_voltage(snapshot.permission_note("cpu.voltage_v"), self._p.info)
                 section.lock_base(snapshot.permission_note("cpu.clocks.base_hz"), self._p.info)
                 section.lock_package(snapshot.permission_note("cpu.socket"), self._p.info)
