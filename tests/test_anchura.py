@@ -401,8 +401,13 @@ class _EveryPageAt:
             for row in range(window.nav.count()):
                 window.nav.setCurrentRow(row)
                 # A button that breaks into three lines in a notice takes
-                # five rounds to get their height.
+                # five rounds to get their height, and some more beside a
+                # logo that takes part of the width.
                 _asentar(self.app, 6)
+                for _round in range(6):
+                    if not _short_controls(window.stack.currentWidget()):
+                        break
+                    _asentar(self.app, 1)
                 with self.subTest(dump=folder.name, density=density, scale=scale,
                                   section=window.nav.item(row).text()):
                     self.assertEqual(probe._desbordados()[:12], [])
