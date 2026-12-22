@@ -240,6 +240,7 @@ _IN_A_NAME = re.compile(rf"(?P<path>/[^\s'\",;()\[\]<>:]*)|(?P<unit>{_UNIT})"
                         r"|(?P<word>[^\s'\",;()\[\]<>=:]+)")
 _TOKEN = re.compile(r"(?:[^\s'\"`,;()\[\]<>:]|:(?=[^\s'\"`,;()\[\]<>/]))+")
 _PATH_ENDS = re.compile(r"(?=/|[.!?=]*(?:[\s'\"`,;()\[\]<>:]|$))")
+_LINE_NUMBER = re.compile(r"(?::\d{1,5}){1,2}$")
 # A sentence's own, after a name.
 _AFTER_A_NAME = ".!?="
 _QUOTES = "'\"`"
@@ -629,7 +630,10 @@ class FreeText:
         end = _TOKEN.match(text, start).end()
         while end > start + 1 and text[end - 1] in _AFTER_A_NAME:
             end -= 1
-        return self.path(text[start:end]), end
+        # A file with the number of its line: «/etc/fstab:9».
+        line = _LINE_NUMBER.search(text, start, end)
+        return (self.path(text[start:line.start()]) + line.group() if line
+                else self.path(text[start:end])), end
 
     @staticmethod
     def _where_it_goes_on(text: str, start: int, quote: str, whole: bool) -> int:

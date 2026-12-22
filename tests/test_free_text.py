@@ -101,9 +101,16 @@ SYSTEM_LINES = (
     "md: md_import_device returned -22", "md/raid1:md127: Disk failure on sda1",
     "Hardware name: Gigabyte Technology Co., Ltd. B550M AORUS ELITE/B550M AORUS ELITE",
     "usb 5-2.2.4.4: can't set config #1, error -32", "nvme0n1: 127.0.0.1:4420 failed",
-    "See https://docs.kernel.org/admin-guide/bug-hunting.html")
+    "See https://docs.kernel.org/admin-guide/bug-hunting.html",
+    # A file with the number of its line.
+    "/etc/fstab:9: Failed to parse mount option.",
+    "Failed to parse /etc/crypttab:3, ignoring.",
+    "/etc/systemd/system/docker.service:12: Unknown key 'Limit' in section [Service]")
 
 PRIVATE_LINES = {
+    "/etc/systemd/system/mnt-Zorro.mount:7: Unknown key": "/etc/systemd/system/mnt-….mount:7: "
+                                                          "Unknown key",
+    "/mnt/zorro/fstab:9: bad line": "/mnt/…:9: bad line",
     # Where a path ends there is no telling: the words after it stay only
     # if they are the message's.
     "/mnt/Mis fotos is not a mount point": "/mnt/… is not a mount point",
