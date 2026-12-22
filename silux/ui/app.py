@@ -1218,19 +1218,21 @@ class MainWindow(QMainWindow):
         the history off, what its file still holds, and «Borrar» for it."""
         if self.stack.widget(index) is not self.settings_page:
             return
-        from ..history_store import CAP_BYTES, used_in
+        from ..history_store import CAP_BYTES, copies_bytes, used_in
 
         store = self._history_store
         if store is None and self._history_folder is not None:
             used = used_in(self._history_folder)
-            self.settings_page.set_history_size(used, CAP_BYTES, can_clear=used is not None)
+            self.settings_page.set_history_size(used, CAP_BYTES, can_clear=used is not None,
+                                                copies=copies_bytes(self._history_folder))
             return
         if store is None or store.mode == "off":
             self.settings_page.set_history_size(None, CAP_BYTES)
             return
         self.settings_page.set_history_size(store.used_bytes(), store.cap_bytes(),
                                             can_clear=store.mode == "write",
-                                            cut=tuple(store.cut_by_cap))
+                                            cut=tuple(store.cut_by_cap),
+                                            copies=copies_bytes(store.path.parent))
 
     def _clear_history(self) -> None:
         """«Borrar» in Settings, already confirmed there; with the history

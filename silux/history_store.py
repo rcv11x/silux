@@ -39,6 +39,7 @@ import logging
 import math
 import os
 import pathlib
+import re
 import sqlite3
 import struct
 import threading
@@ -464,12 +465,49 @@ def on_spinning_disks(folder: pathlib.Path) -> bool:
     return False
 
 
+# The copies `_migrate` and `_set_aside` leave beside the file, by the exact
+# names they give them: nothing else in the folder is the history's.
+_COPIES = re.compile(re.escape(FILE_NAME) + r"\.(?:v[1-9]\d*\.copia"
+                     r"|roto(?:\.(?:[2-9]|[1-9]\d+))?(?:-wal|-shm)?)")
+
+
+def copies_in(folder: pathlib.Path) -> list[pathlib.Path]:
+    """The history's older copies in `folder`: from before a migration, and
+    the damaged files set aside. Files of its own, never a link's target."""
+    try:
+        with os.scandir(folder) as entries:
+            return sorted(pathlib.Path(entry.path) for entry in entries
+                          if _COPIES.fullmatch(entry.name)
+                          and entry.is_file(follow_symlinks=False))
+    except OSError:
+        return []
+
+
+def copies_bytes(folder: pathlib.Path) -> int:
+    total = 0
+    for copy in copies_in(folder):
+        try:
+            total += copy.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def _delete_copies(folder: pathlib.Path) -> None:
+    for copy in copies_in(folder):
+        try:
+            copy.unlink()
+        except OSError as exc:
+            log.warning("history: %s stays (%s)", copy.name, exc)
+
+
 def used_in(folder: pathlib.Path) -> Optional[int]:
     """What the history in `folder` takes, read only: what Settings says
-    with the history off. None without a file, or one that can't be read."""
+    with the history off. None without a file, or one that can't be read;
+    0 when only its copies are left."""
     path = pathlib.Path(folder) / FILE_NAME
     if not path.exists():
-        return None
+        return 0 if copies_in(folder) else None
     try:
         connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=1.0)
         try:
@@ -484,7 +522,9 @@ def clear_in(folder: pathlib.Path) -> bool:
     """«Borrar» with the history off: the file opened for that alone and let
     go again. False when another Silux writes it, or it couldn't be done."""
     if not (pathlib.Path(folder) / FILE_NAME).exists():
-        return False
+        had = bool(copies_in(folder))
+        _delete_copies(folder)
+        return had and not copies_in(folder)
     store = HistoryStore(folder)
     try:
         return store.clear()
@@ -927,13 +967,9 @@ class HistoryStore:
                 # what was kept.
                 connection.execute("DELETE FROM series")
             self._ids.clear()
-        # The copies made before a migration hold the same history (up to
-        # the cap each): «Borrar» is all of it.
-        for copy in self.path.parent.glob(f"{FILE_NAME}.v*.copia"):
-            try:
-                copy.unlink()
-            except OSError as exc:
-                log.warning("history: %s stays (%s)", copy.name, exc)
+        # Its copies hold the same history (up to the cap each): «Borrar» is
+        # all of it.
+        _delete_copies(self.path.parent)
 
     def _checkpoint(self, connection: sqlite3.Connection, compact: bool = False) -> None:
         """Moves the WAL into the file once it holds `CHECKPOINT_BYTES`, as

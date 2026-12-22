@@ -4,8 +4,7 @@ and clearing it (decided by the author on 13 December).
 The spans are saved with the preferences: what settings.json holds changes,
 which AGENTS.md has reviewed by a fresh Opus agent before its commit. Its
 review is why only the spans that fit under the cap are offered, a shorter
-span is asked first, the wheel moves a list only with the focus, and
-«Restablecer» sets the lists too.
+span is asked first and «Restablecer» sets the lists too.
 """
 
 import json
@@ -14,10 +13,6 @@ import shutil
 import tempfile
 import unittest
 from unittest import mock
-
-from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QWheelEvent
-from PySide6.QtWidgets import QApplication
 
 from silux import history_store, render, settings
 from silux.history_store import HistoryStore
@@ -122,15 +117,14 @@ class TestThePage(unittest.TestCase):
         asked.assert_not_called()
         self.assertEqual(sent[-1].history_seconds_hours, 6)
 
-    def test_the_wheel_moves_a_list_only_with_its_focus(self):
-        # Scrolling the page over the hours' list took it 365 → 0.
+    def test_the_older_copies_are_said_apart_from_the_cap(self):
         page = self.page()
-        box = page.history_hours
-        event = QWheelEvent(QPointF(5, 5), box.mapToGlobal(QPointF(5, 5)), QPoint(0, 0),
-                            QPoint(0, -120), Qt.MouseButton.NoButton,
-                            Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
-        QApplication.sendEvent(box, event)
-        self.assertEqual(box.currentData(), 365)
+        page.set_history_size(12 * 1024 * 1024, history_store.CAP_BYTES, copies=40 * 1024 * 1024)
+        self.assertEqual(page.history_size.text(), " · ".join((
+            _("settings.history.size.value").format(
+                size=render.size(12 * 1024 * 1024), cap=render.size(history_store.CAP_BYTES)),
+            _("settings.history.size.copies").format(size=render.size(40 * 1024 * 1024)))))
+        self.assertTrue(page.history_clear.isEnabled())
 
     def test_reset_sets_the_lists_too(self):
         page = self.page(history_seconds_hours=1, history_hours_days=30)

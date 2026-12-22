@@ -768,6 +768,53 @@ class TestClearingIt(StoreTest):
         self.assertFalse(copy.exists())
         self.assertTrue(unrelated.exists())
 
+    def test_the_damaged_files_set_aside_go_too_and_nothing_else(self):
+        """«Borrar» left `silux.db.roto`, the history a damaged file held.
+        Only what Silux names, in its folder: never a file like it."""
+        store = self.store()
+        own = [f"{FILE_NAME}.roto", f"{FILE_NAME}.roto-wal", f"{FILE_NAME}.roto-shm",
+               f"{FILE_NAME}.roto.2", f"{FILE_NAME}.roto.12-wal", f"{FILE_NAME}.v3.copia"]
+        others = [f"{FILE_NAME}.roto.bak", f"{FILE_NAME}.roto.1", f"{FILE_NAME}.rotos",
+                  f"mi-{FILE_NAME}.roto", f"{FILE_NAME}.vieja.copia", f"{FILE_NAME}.v3.copia.gz",
+                  f"{FILE_NAME}.roto\n", "settings.json"]
+        for name in own + others:
+            (self.folder / name).write_bytes(b"x" * 1000)
+        # A folder or a link by one of those names isn't Silux's either.
+        (self.folder / f"{FILE_NAME}.roto.3").mkdir()
+        (self.folder / f"{FILE_NAME}.roto.4").symlink_to(self.folder / "settings.json")
+        below = self.folder / "aparte"
+        below.mkdir()
+        (below / f"{FILE_NAME}.roto").write_bytes(b"x")
+        self.assertEqual(history_store.copies_bytes(self.folder), 1000 * len(own))
+        self.assertTrue(store.clear())
+        left = {path.name for path in self.folder.iterdir()}
+        self.assertEqual(left & set(own), set())
+        self.assertLessEqual({*others, f"{FILE_NAME}.roto.3", f"{FILE_NAME}.roto.4"}, left)
+        self.assertTrue((below / f"{FILE_NAME}.roto").exists())
+        self.assertEqual(history_store.copies_bytes(self.folder), 0)
+
+    def test_the_names_are_those_it_gives(self):
+        """What `_set_aside` writes is what `copies_in` finds, up to the
+        second one."""
+        for _time in range(2):
+            store = self.store()
+            store.close()
+            for suffix in ("", "-wal", "-shm"):
+                (self.folder / (FILE_NAME + suffix)).write_bytes(b"x")
+            store._set_aside("test")
+        self.assertEqual([path.name for path in history_store.copies_in(self.folder)],
+                         sorted(FILE_NAME + end + suffix for end in (".roto", ".roto.2")
+                                for suffix in ("", "-wal", "-shm")))
+
+    def test_with_the_history_off_its_copies_alone_can_go(self):
+        copy = self.folder / f"{FILE_NAME}.roto"
+        copy.write_bytes(b"x" * 1000)
+        self.assertEqual(history_store.used_in(self.folder), 0)
+        self.assertTrue(history_store.clear_in(self.folder))
+        self.assertFalse(copy.exists())
+        self.assertIsNone(history_store.used_in(self.folder))
+        self.assertFalse(history_store.clear_in(self.folder))
+
     def test_it_is_done_before_the_space_is_given_back(self):
         """VACUUM ran before answering, with the window waiting: past ten
         seconds «Borrar» said it failed although it hadn't."""

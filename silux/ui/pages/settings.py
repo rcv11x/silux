@@ -751,13 +751,17 @@ class SettingsPage(ScrollPage):
         self._emit()
 
     def set_history_size(self, used: Optional[int], cap: int, can_clear: bool = True,
-                         cut: Sequence[str] = ()) -> None:
+                         cut: Sequence[str] = (), copies: int = 0) -> None:
         """What the history takes, against its cap; None without a history
         here (it couldn't be opened). `can_clear`: this Silux writes it.
-        `cut`: the tiers the cap has made shorter than their span."""
+        `cut`: the tiers the cap has made shorter than their span. `copies`:
+        what its older copies take, which the cap doesn't count."""
         text = (_("settings.history.size.none") if used is None
                 else _("settings.history.size.value").format(size=render.size(used),
                                                              cap=render.size(cap)))
+        if used is not None and copies:
+            text += (" · " + _("settings.history.size.copies").format(size=render.size(copies))
+                     + ("." if cut else ""))
         names = {"seconds": "settings.history.cut.seconds",
                  "minutes": "settings.history.cut.minutes",
                  "hours": "settings.history.cut.hours"}
