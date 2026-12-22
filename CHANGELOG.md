@@ -66,6 +66,9 @@ que hace falta.
 
 - Con la ventana a su tamaño de fábrica, las tablas caben: en Dispositivos, «Qué es» salía cortado y la velocidad quedaba fuera de la vista, y pasaba también en monitores, discos, tráfico y otras. Primero se recorta el texto más largo, que sale entero al pasar el ratón, o se quita la columna menos útil. Además, «Leer con permisos» ya no se parte en dos líneas, y las fichas de una misma fila colocan sus datos igual
 - Sensores: a ese tamaño, el máximo y la media se ven sin desplazar la tabla. Si no caben, primero se acorta el nombre, que sale entero al pasar el ratón, y después se quita la curva, que vuelve al ensanchar la ventana. El nombre de cada aparato usa toda su fila y ya no se corta
+- La rueda del ratón ya no cambia una lista ni un número al pasar por encima: solo mueve la página. En Ajustes era fácil cambiar el tema o el intervalo sin querer. Una lista abierta sí se mueve con la rueda
+- Ajustes: «Borrar» el historial borra también las copias de historiales anteriores, el estropeado incluido, y «Lo que ocupa» dice cuánto suman
+- Sistema: una aplicación que se cierra por un fallo ya no cuenta como un servicio con fallos
 - Dispositivos: el controlador de luces de una placa ya no sale como «teclado», sino como «iluminación»
 - CPU: el uso lleva un decimal, como en Inicio («9.0 %» y no «9 %»). El de una gráfica Intel, también en Gráficos
 - Almacenamiento: si la temperatura de un disco SATA falta por permisos, la tabla lo dice con un candado, igual que su ficha, y no con «—»
