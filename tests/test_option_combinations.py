@@ -6,7 +6,9 @@ rest. `--watch` ate `--json` and `--report`, `--sensors` ate `--report`, and
 `--short` without `--report` did nothing.
 """
 
+import io
 import unittest
+from contextlib import redirect_stderr
 from unittest import mock
 
 from silux import cli, options
@@ -102,17 +104,45 @@ class TestTheWindowsCombinations(unittest.TestCase):
     def test_what_doesnt_go_together(self):
         for argv, named in ((["--dark", "--light"], "--light"),
                             (["--samples", "20"], "--screenshot"),
-                            (["--welcome", "2"], "--screenshot")):
+                            (["--welcome", "2"], "--screenshot"),
+                            # The window opened with nothing covered.
+                            (["--anonymous"], "--screenshot"),
+                            (["--anonymous", "--page", "system"], "--screenshot")):
             with self.subTest(argv=argv):
                 said = options.window_clash(self._parsed(argv))
                 self.assertTrue(said)
                 self.assertIn(named, said)
 
     def test_what_goes_together(self):
-        for argv in (["--dark", "--compact"], ["--screenshot", "a.png", "--samples", "20"],
-                     ["--screenshot", "a.png", "--welcome", "2"]):
+        for argv in ([], ["--dark", "--compact"], ["--screenshot", "a.png", "--samples", "20"],
+                     ["--screenshot", "a.png", "--welcome", "2"],
+                     ["--anonymous", "--screenshot", "a.png"]):
             with self.subTest(argv=argv):
                 self.assertIsNone(options.window_clash(self._parsed(argv)))
+
+    def test_anonymous_opens_no_window_and_still_goes_to_the_terminal(self):
+        import os
+
+        from silux import launch
+        from silux.ui import app
+
+        err = io.StringIO()
+        with redirect_stderr(err), self.assertRaises(SystemExit) as stopped, \
+                mock.patch.object(app, "MainWindow", side_effect=AssertionError("opened")):
+            app.build_app(["--anonymous"])
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertIn("--screenshot", err.getvalue())
+        display, none = {"DISPLAY": ":0"}, {"DISPLAY": "", "WAYLAND_DISPLAY": "",
+                                            "QT_QPA_PLATFORM": ""}
+        for argv, env in ((["--anonymous"], none), (["--anonymous", "--json"], display),
+                          (["--cli", "--anonymous"], display),
+                          (["--anonymous", "--report"], display)):
+            with self.subTest(argv=argv), mock.patch.dict(os.environ, env), \
+                    redirect_stderr(io.StringIO()), \
+                    mock.patch.object(app, "main", side_effect=AssertionError("window")), \
+                    mock.patch.object(cli, "main", return_value=0) as terminal:
+                self.assertEqual(launch.main(argv), 0)
+                terminal.assert_called_once_with(argv)
 
 
 if __name__ == "__main__":

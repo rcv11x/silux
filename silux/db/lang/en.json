@@ -1430,6 +1430,7 @@
   "guard.cpu.missing": "This processor is missing instructions the installed Qt needs: {banderas}",
   "guard.cpu.override": "If you think this is wrong (some distributions build their Qt for plain\nx86-64) {variable}=1 skips this check.",
   "guard.cpu.why": "Qt {mayor}.{menor} and later require them. Almost any PC from 2010 on has them, but not\nCore 2, Atom before 2013, Athlon II and Phenom II, nor AMD's Llano and Bobcat.\nNothing is wrong with your machine.",
+  "gui.clash.anonymous": "--anonymous doesn't cover the window: it would open with everything in view. Use it with --screenshot, or with what the terminal prints (--cli, --json, --sensors, --report…).",
   "gui.clash.theme": "--dark and --light don't go together: choose one.",
   "gui.metavar.page": "PAGE",
   "gui.metavar.size": "SIZE",

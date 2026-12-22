@@ -222,6 +222,11 @@ def window_clash(args) -> Optional[str]:
     for dest, name in (("samples", "--samples"), ("welcome", "--welcome")):
         if getattr(args, dest) is not None and not args.screenshot:
             return _("cli.clash.needs").format(option=name, needed="--screenshot")
+    # Only a screenshot is covered: the window itself reads the disks to test
+    # and keeps its history by their real names. It opened with everything in
+    # view and said nothing.
+    if args.anonymous and not args.screenshot:
+        return _("gui.clash.anonymous")
     return None
 
 

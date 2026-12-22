@@ -1430,6 +1430,7 @@
   "guard.cpu.missing": "A este procesador le faltan instrucciones que necesita el Qt instalado: {banderas}",
   "guard.cpu.override": "Si crees que es un error (hay distribuciones que compilan su Qt para\nx86-64 a secas), {variable}=1 se salta esta comprobación.",
   "guard.cpu.why": "Es lo que pide Qt {mayor}.{menor} en adelante. Lo tienen casi todos los PC desde 2010,\npero no los Core 2, los Atom anteriores a 2013, los Athlon II y Phenom II, ni los AMD\nLlano y Bobcat. No es un fallo del equipo.",
+  "gui.clash.anonymous": "--anonymous no tapa la ventana: se abriría con todo a la vista. Úsala con --screenshot, o con lo que sale en la terminal (--cli, --json, --sensors, --report…).",
   "gui.clash.theme": "--dark y --light no van juntas: elige una.",
   "gui.metavar.page": "PÁGINA",
   "gui.metavar.size": "TAMAÑO",

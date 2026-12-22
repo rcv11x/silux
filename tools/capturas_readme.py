@@ -135,7 +135,9 @@ def take(destination: pathlib.Path, what: str, seconds: int) -> None:
     from silux.privacidad import anonymize
     from silux.ui import app as appmod
 
-    application, window, _options = appmod.build_app(["--dark", "--size", SIZE, "--anonymous"])
+    # Without --anonymous, which the window alone refuses: `sample` covers
+    # every reading.
+    application, window, _options = appmod.build_app(["--dark", "--size", SIZE])
     window.show()
     collector = Collector()
 
