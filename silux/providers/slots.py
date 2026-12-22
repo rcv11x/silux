@@ -54,6 +54,7 @@ REASONS = (
     "is_the_chipset",      # a «slot» with the chipset's own controllers behind it
     "soldered",            # a slot whose card is a chip of the board, its network's
     "too_wide",            # a card on more lanes than its slot's length: another's name
+    "split",               # a slot dealt out among several drives, of which it gives one
     "not_an_m2",           # an M.2 with a PCI network card in it, or the like
     "wifi_elsewhere",      # the Wi-Fi card in another slot, and its own said to be free
     "no_usage",            # «other» or «unknown» as its usage, or no name
@@ -64,8 +65,10 @@ REASONS = (
 )
 
 # What boards carry soldered on a lane of their own: network, USB, SATA, IDE,
-# FireWire and card readers, some of these with no class (ff00).
-_BOARD_CHIPS = ("0200", "0c03", "0106", "0101", "0c00", "0805", "ff00")
+# FireWire and card readers, some of these with no class (ff00). USB and
+# Thunderbolt chips (0880, the part of one that isn't USB) take up to four.
+_BOARD_CHIPS = ("0200", "0c03", "0106", "0101", "0c00", "0805", "0880", "ff00")
+_WIDE_BOARD_CHIPS = ("0c03", "0880")
 # ASPEED and Matrox: the display chips a server has soldered.
 _SERVER_DISPLAYS = (0x1A03, 0x102B)
 # A connector of a schematic, not a name printed on a board anyone can buy.
@@ -121,6 +124,9 @@ class PciTree:
         self.board_vendors = {n.subsystem_vendor for n in nodes.values()
                               if n.parent is None and n.subsystem_vendor != n.vendor
                               } - {None, 0}
+        # The machine's only wired network, if it has just one.
+        wired = [a for a, n in sorted(nodes.items()) if n.pci_class == "0200"]
+        self._only_network = wired[0] if len({_device(a) for a in wired}) == 1 else None
 
     def depth(self, address: str) -> int:
         depth, parent = 1, self.nodes[address].parent
@@ -173,12 +179,28 @@ class PciTree:
         maker's.
 
         The mark alone doesn't tell: whoever makes the machine or the board
-        makes cards for it too, on more lanes or of other kinds.
+        makes cards for it too, on more lanes or of other kinds. Without the
+        mark, one still at the chip's maker's may be either; but a board has a
+        network of its own, and the only one there is is that.
         """
-        devices = [self.nodes[a] for a in held if not self.nodes[a].is_bridge]
+        devices = [(a, self.nodes[a]) for a in held if not self.nodes[a].is_bridge]
         return bool(devices) and all(
-            d.pci_class in _BOARD_CHIPS and (one_lane or (d.max_width or 1) == 1)
-            and d.subsystem_vendor in self.board_vendors for d in devices)
+            d.pci_class in _BOARD_CHIPS and (
+                one_lane or (d.max_width or 1) == 1 or d.pci_class in _WIDE_BOARD_CHIPS)
+            and (d.subsystem_vendor in self.board_vendors
+                 or a == self._only_network and d.subsystem_vendor in (None, 0, d.vendor))
+            for a, d in devices)
+
+    def split(self, port: str, lanes: int) -> bool:
+        """Whether a slot of the processor's with that many lanes has them
+        dealt out among several drives, told by its port being left with four
+        or fewer and another of the same device having a drive too. What is
+        on each part, and whose slot the other is, the bus doesn't say."""
+        node = self.nodes[port]
+        return (lanes >= 8 and node.parent is None and 0 < (node.max_width or 0) <= 4
+                and any(self.nodes[a].pci_class == "0108"
+                        for other in self.nodes if other != port and _device(other) == _device(port)
+                        for a in self.behind(other)))
 
     def on_long_slots_lanes(self, node: PciNode) -> bool:
         """Whether a device hangs from one of the ports an Intel processor
@@ -264,6 +286,8 @@ def judge(table: Iterable[dict], tree: PciTree) -> tuple[list[_Place], set[str]]
             longest = max(_widths_in_name(raw) | {raw["size"] or 0})
             if 0 < longest < (tree.nodes[port].current_width or 0):
                 reasons.add("too_wide")
+            if tree.split(port, max(longest, raw["lanes"] or 0)):
+                reasons.add("split")
         # Drives (01), and a Wi-Fi card or an accelerator (12) in some.
         if name and _form(raw) == "m2" and holds and not any(
                 node.pci_class[:2] in ("01", "12") or node.pci_class == "0280"

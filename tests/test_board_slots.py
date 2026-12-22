@@ -502,6 +502,34 @@ class TestChipsAndCards(unittest.TestCase):
         self.assertEqual(self._with(PciNode("0000:00:1c.2", "0c03", 0x1B21, 2,
                                             subsystem_vendor=ASUS)), {"soldered"})
 
+    def test_a_thunderbolt_chip_of_the_board(self):
+        """On four lanes, behind the ports it brings: marked by the board's
+        maker, soldered; marked by another, a card."""
+        def doubts(mark):
+            return _judged({"WIDE_X16_2": (PCIE_X16, X4, USED, "0000:00:1c.4")}, {
+                **self.BOARD, "0000:00:1c.4": _bridge(width=4),
+                "0000:04:00.0": _bridge("0000:00:1c.4", 4),
+                "0000:05:00.0": _bridge("0000:04:00.0", 4),
+                "0000:05:02.0": _bridge("0000:04:00.0", 4),
+                "0000:06:00.0": PciNode("0000:05:00.0", "0880", INTEL, 4, subsystem_vendor=mark),
+                "0000:07:00.0": PciNode("0000:05:02.0", "0c03", INTEL, 4, subsystem_vendor=mark),
+            })[1]
+
+        self.assertEqual(doubts(ASUS), {"soldered"})
+        self.assertEqual(doubts(0x7470), frozenset())
+
+    def test_the_only_network_there_is(self):
+        """With the chip's maker's mark, or none, it may be a card; but every
+        board has a network, and this one has no other."""
+        nic = dataclasses.replace(self.BOARD["0000:03:00.0"], subsystem_vendor=REALTEK)
+        self.assertEqual(self._with(nic), {"soldered"})
+        self.assertEqual(self._with(dataclasses.replace(nic, subsystem_vendor=None)), {"soldered"})
+        # A maker of cards' is one, and so is a second network.
+        self.assertEqual(self._with(dataclasses.replace(nic, subsystem_vendor=0x7470)), frozenset())
+        nodes = {**self.BOARD, "0000:03:00.0": nic,
+                 "0000:00:1f.6": PciNode(None, "0200", INTEL, subsystem_vendor=ASUS)}
+        self.assertEqual(_judged(self.ITS_CHIP_IN_A_SLOT, nodes)[1], frozenset())
+
     def test_the_makers_own_card_in_its_own_machine(self):
         """With the board's mark too: a sound card, and a network card on
         eight lanes."""
@@ -618,6 +646,25 @@ class TestDrives(unittest.TestCase):
         del nodes["0000:01:00.0"]
         self.assertEqual(len(of(USED, nodes)[0][0].devices), 3)
         self.assertIn("free_but_taken", of(FREE, nodes)[1])
+
+    def test_a_slot_split_in_four_that_the_table_doesn_t_tell(self):
+        """The same, with only the first of the four given: «×4, one drive»
+        for the slot, and another of the four in the next one along."""
+        nodes = {f"0000:00:01.{n}": _bridge(width=4) for n in (1, 3, 4)}
+        nodes.update({f"0000:0{n}:00.0": PciNode(f"0000:00:01.{n}", "0108", SAMSUNG, 4)
+                      for n in (1, 3, 4)})
+        first = {"WIDE_X16_1": (GEN5_X16, X16, USED, "0000:00:01.1")}
+        self.assertEqual(_judged(first, nodes)[1], {"split"})
+        self.assertEqual(_judged({**first, "WIDE_X16_2": (GEN5_X16, X8, USED, "0000:00:01.3")},
+                                 nodes)[1], {"split"})
+        # A long slot of the chipset's, wired at ×4, isn't; nor one left at
+        # ×8 with a graphics card.
+        self.assertEqual(_judged({"WIDE_X16_3": (BARE, X16, USED, "0000:00:1b.4")}, {
+            "0000:00:1b.4": _bridge(width=4),
+            "0000:05:00.0": PciNode("0000:00:1b.4", "0108", SAMSUNG, 4)})[1], frozenset())
+        nodes["0000:00:01.1"] = _bridge(width=8)
+        nodes["0000:01:00.0"] = PciNode("0000:00:01.1", "0300", NVIDIA, 16)
+        self.assertEqual(_judged(first, nodes)[1], frozenset())
 
     def test_a_card_with_a_switch_and_drives_of_its_own(self):
         nodes = {"0000:00:01.0": _bridge(width=16), "0000:01:00.0": _bridge("0000:00:01.0", 16)}
