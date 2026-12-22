@@ -176,6 +176,21 @@ class TestACrash(Running):
         self.window()
         self.assertIn("Fatal Python error: Aborted", self.file.read_text())
 
+    def test_the_x11_server_gone_is_no_crash(self):
+        """Qt says so and calls `exit`, with the readings' thread at work:
+        that aborts. Here both by hand, as there is no X11 to take away."""
+        done = self.window(
+            "import ctypes\n"
+            "from PySide6.QtCore import qWarning\n"
+            "from tests.crashing_child import no_core_dump\n"
+            "no_core_dump()\n"
+            'qWarning("The X11 connection broke (error 1). Did the X11 server die?")\n'
+            "ctypes.CDLL(None).exit(1)")
+        self.assertEqual(done.returncode, 1, done.stderr[-2000:])
+        self.assertIn("WARNING qt: The X11 connection broke", self.file.read_text())
+        self.assertEqual(list(self.data.glob("crash-*")), [])
+        self.assertEqual(self.window().stderr, f"Silux {__version__}\n")
+
     def test_two_windows_at_once(self):
         """The second one leaves the first one's file alone, and a crash of
         the first is still told by a third."""

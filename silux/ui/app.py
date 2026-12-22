@@ -3001,6 +3001,9 @@ def seccion_que_falta(window: MainWindow, nombre: str) -> Optional[str]:
 QT_NOISE = ("Could not register app ID",)
 # How Qt gives up when no plugin can use the screen, right before aborting.
 QT_NO_PLATFORM = "no Qt platform plugin could be initialized"
+# What it says when the X11 server goes with the window open (the session is
+# closed, an `ssh -X` cut), right before it calls `exit`.
+QT_X11_GONE = "The X11 connection broke"
 
 
 def _listen_to_qt() -> None:
@@ -3024,6 +3027,11 @@ def _listen_to_qt() -> None:
         if level == logfile.FATAL and QT_NO_PLATFORM in message:
             _leave_without_a_screen(of_the_screen)
         logfile.qt_message(level, message, category)
+        if QT_X11_GONE in message:
+            # What Qt does next, but without taking down the threads still at
+            # work: that aborted, and the next start told it as a crash.
+            logfile.stop()
+            os._exit(1)
 
     qInstallMessageHandler(heard)
 
