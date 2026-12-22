@@ -32,6 +32,7 @@ from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
 from ..labels import Label, painted
+from ..steady_figures import Figure, SteadyFigures
 from ..theme import Palette
 from ..widgets import (
     Button,
@@ -39,7 +40,6 @@ from ..widgets import (
     ChipRow,
     NoticeBlock,
     PermissionNotice,
-    ReservedLabel,
     ResponsiveRow,
     ScrollPage,
     Sparkline,
@@ -86,9 +86,9 @@ def _has_a_limit(sensor: Sensor) -> bool:
 
 
 # The widest each figure can be written, from `render.possible_texts`, as the
-# big tiles do. The card reserves that width: without it, it asked for what
-# each sample's text took, and a card getting wider shared the whole row out
-# again.
+# big tiles do. It is the width of its place (`SteadyFigures`): without it,
+# the card asked for what each sample's text took, and one getting wider
+# shared the whole row out again.
 def _percentages(whole: bool = False) -> list[str]:
     return render.possible_texts(render.whole_percent if whole else render.percent, 100.0)
 
@@ -131,10 +131,9 @@ class _TarjetaResumen(Card):
         self.click_tip = _("home.goto").format(seccion=section)
         self.setToolTip(self.click_tip)
 
-        self.nombre = ReservedLabel("—")
+        self.nombre = SteadyFigures(palette, "—")
         self.nombre.setObjectName("Headline")
         self.nombre.setWordWrap(True)
-        # Where the longest figures would take two lines, on the first one.
         self.nombre.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.detalle = Label("")
         self.detalle.setObjectName("Subhead")
@@ -188,31 +187,11 @@ class _TarjetaResumen(Card):
             self.pulsada.emit(self._section)
         super().mouseReleaseEvent(event)
 
-    def reservar(self, pieces: Sequence[Sequence[str]], separator: str = "   ") -> None:
-        """Keep for the figures the width of the longest they can say.
-
-        `pieces`, the ones about to be shown, in the same order; of each, all
-        it can come to say. Measured with the letter the label really has,
-        after the style sheet.
-        """
-        self.nombre.ensurePolished()
-        metrics = QFontMetrics(self.nombre.font())
-        widest = separator.join(max(options, key=metrics.horizontalAdvance)
-                                for options in pieces if options)
-        # The whole line, measured as the label measures it: the sum of the
-        # pieces' advances came out a pixel short, and the line wrapped.
-        width = metrics.size(0, widest).width() if widest else 0
-        # It doesn't shrink: a piece missing for a moment (the graphics card
-        # going to sleep) would move the row too when it came back. Preferred,
-        # not minimum: in a narrow window the figures wrap instead of pushing
-        # the page out.
-        if width > self.nombre.reserved_width:
-            self.nombre.reserved_width = width
-            # Its height too, where it would wrap (`ReservedLabel`).
-            self.nombre.reserved_text = widest
-            self.nombre.updateGeometry()
-
-    def poner(self, headline: str, detail: str = "", more: str = "", foot: str = "") -> None:
+    def poner(self, headline: str, detail: str = "", more: str = "", foot: str = "",
+              figures: Sequence[Figure] = ()) -> None:
+        """What each line says. `figures`: the headline's, each to be painted
+        in its own place (`SteadyFigures`)."""
+        self.nombre.set_figures(figures)
         for label, text in ((self.nombre, headline), (self.detalle, detail),
                             (self.cifras, more), (self.pie, foot)):
             if label.text() != text:
@@ -653,6 +632,8 @@ class HomePage(ScrollPage):
                           else render.hz(clocks.current_hz))
             moulds.append(_clocks(max(filter(None, (
                 clocks.max_turbo_hz, clocks.max_hz, clocks.current_hz)), default=None)))
+            if clocks.at_rest:
+                moulds[-1].append(pieces[-1])
         levels = [thermal.OK] * len(pieces)
         source = ""
         if (temp := cpu.temperature_c) is not None:
@@ -661,10 +642,15 @@ class HomePage(ScrollPage):
             levels.append(cpu.temp_level)
             # From an ACPI zone, not its own sensor: said.
             source = render.cpu_temperature_source(cpu) or ""
-        self.cpu.reservar(moulds)
-        self.cpu.poner(self._coloured(list(zip(pieces, levels)), "   ") or render.DASH)
+        self.cpu.poner(self._coloured(list(zip(pieces, levels)), "   ") or render.DASH,
+                       figures=self._figures(pieces, moulds, levels))
         self.cpu.nombre.setToolTip(source)
         self.cpu.set_measure(_("home.chart.usage"))
+
+    def _figures(self, pieces, moulds, levels) -> list[Figure]:
+        """A card's figures with the place of each, coloured by its level."""
+        return [Figure(piece, tuple(mould), self._p.for_level(level))
+                for piece, mould, level in zip(pieces, moulds, levels)]
 
     def _gpu_figures(self, snapshot: Snapshot):
         """The working GPU's figures, their moulds, where its temperature is
@@ -679,7 +665,8 @@ class HomePage(ScrollPage):
         if gpu.resting:
             # Only when all rest: the one that works is the one awake.
             pieces.append(render.gpu_rest(gpu))
-            moulds.append((pieces[-1],))
+            # Alone, it needs no place, and mustn't widen the usage's.
+            moulds.append(())
         elif gpu.busy_percent is not None:
             pieces.append(render.gpu_usage(gpu, gpu.busy_percent))
             moulds.append(_percentages(whole))
@@ -743,7 +730,6 @@ class HomePage(ScrollPage):
         index = snapshot.working_gpu
         gpu = snapshot.gpus[index]
         pieces, moulds, temp_at, chart = self._gpu_figures(snapshot)
-        self.gpu.reservar(moulds)
         # What permissions would add is said, and only that: without it an
         # integrated GPU's card seemed to have nothing but a clock, and with
         # the power already shown it still said «usage and power».
@@ -767,7 +753,8 @@ class HomePage(ScrollPage):
         self.gpu.poner(self._coloured(list(zip(pieces, levels)), "   ") or render.DASH,
                        # Of which one, with several: the one that works.
                        render.gpu_name(gpu) if len(snapshot.gpus) > 1 else "",
-                       "", " ".join(p for p in (unread, locked) if p))
+                       "", " ".join(p for p in (unread, locked) if p),
+                       figures=self._figures(pieces, moulds, levels))
         # An APU whose driver reads the whole chip's temperature: said.
         whose = _("sensors.chip.apu") if gpu.temp_is_the_chips else ""
         self.gpu.nombre.setToolTip(whose if pieces else unread)
@@ -831,19 +818,16 @@ class HomePage(ScrollPage):
             return " · ".join((*parts, of_all))
 
         # What they all read and write now.
-        ways = (("home.disk.read", "read_rate_bps"), ("home.disk.write", "write_rate_bps"))
-        moving = [(_(key), sum(getattr(d.io, field) or 0.0 for d in disks))
-                  for key, field in ways
-                  if any(getattr(d.io, field) is not None for d in disks)]
-        # The room of the figures that come with the second reading, kept from
-        # the first: without it the row chose its columns twice.
-        if coming := [said for said, _value in moving] or (
-                [_(key) for key, _field in ways] if snapshot.first_reading else []):
-            self.discos.reservar([tuple(said.format(rate=rate) for rate in _rates(False))
-                                  for said in coming])
+        rates = {field: sum(getattr(d.io, field) or 0.0 for d in disks)
+                 if any(getattr(d.io, field) is not None for d in disks) else None
+                 for field in ("read_rate_bps", "write_rate_bps")}
+        read, written = rates.values()
+        moving = [said.format(rate=render.rate(value)) for said, value in (
+            (_("home.disk.read"), read), (_("home.disk.write"), written)) if value is not None]
+        figures = self._both_ways((_("home.disk.reads"), read), (_("home.disk.writes"), written),
+                                  first_reading=snapshot.first_reading)
         if moving:
-            headline, detail = ("   ".join(said.format(rate=render.rate(value))
-                                           for said, value in moving), room(render.decimal_size))
+            headline, detail = "   ".join(moving), room(render.decimal_size)
         elif snapshot.first_reading:
             headline, detail = render.calculating(), room(render.decimal_size)
         else:
@@ -860,10 +844,22 @@ class HomePage(ScrollPage):
                 _("home.temp.disks").format(grados=degrees) if len(warm) > 1
                 else f"{_('home.temp.disk')} {degrees}", disk.temp_level)])
             tip = _("home.temp.disks.tip").format(n=len(warm)) if len(warm) > 1 else ""
-        self.discos.poner(headline, detail, temperature)
+        self.discos.poner(headline, detail, temperature, figures=figures)
         self.discos.detalle.setToolTip(room(render.size))
         self.discos.cifras.setToolTip(tip)
         self.discos.set_measure(_("home.chart.disks"))
+
+    @staticmethod
+    def _both_ways(*ways: tuple[str, Optional[float]], first_reading: bool,
+                   bits: bool = False) -> list[Figure]:
+        """The two directions of what a part moves, a column each with its
+        name over it. One that isn't read says «—» in its place; with neither,
+        there are no columns, but on the first reading: they come with the
+        second, and their place is kept."""
+        if not first_reading and all(value is None for _name, value in ways):
+            return []
+        widest = tuple(_rates(bits))
+        return [Figure(render.rate(value, bits), widest, caption=name) for name, value in ways]
 
     def _coloured(self, pieces: list[tuple[str, str]], separator: str = " · ") -> str:
         """«7.1 %   3.67 GHz   56.8 °C», each temperature in its level's
@@ -895,16 +891,14 @@ class HomePage(ScrollPage):
                   in (("↓", traffic.rx_rate_bps), ("↑", traffic.tx_rate_bps))
                   if rate is not None]
         connection = " · ".join(p for p in (main.name, main.ipv4) if p)
-        # As the drives', from the first reading.
-        if coming := [arrow for arrow, _rate in moving] or (
-                ["↓", "↑"] if snapshot.first_reading else []):
-            self.red.reservar([tuple(f"{arrow} {text}" for text in _rates(bits))
-                               for arrow in coming])
+        figures = self._both_ways((_("home.net.down"), traffic.rx_rate_bps),
+                                  (_("home.net.up"), traffic.tx_rate_bps),
+                                  first_reading=snapshot.first_reading, bits=bits)
         if moving:
             self.red.poner("   ".join(f"{arrow} {render.rate(rate, bits)}"
-                                      for arrow, rate in moving), connection)
+                                      for arrow, rate in moving), connection, figures=figures)
         elif snapshot.first_reading:
-            self.red.poner(render.calculating(), connection)
+            self.red.poner(render.calculating(), connection, figures=figures)
         else:
             self.red.poner(connection)
 

@@ -349,9 +349,15 @@ def value_font(size: int | None = None, bold: bool = False) -> QFont:
     font.setPointSize(size if size is not None else METRICS.mono_pt)
     # Values a step heavier than their grey labels: the figure is what's read.
     font.setWeight(QFont.Weight.Bold if bold else QFont.Weight.DemiBold)
-    # `setFeature` existe desde Qt 6.7. Sin ella las cifras son las
-    # proporcionales de la tipografía, que en las del sistema ya suelen medir
-    # todas lo mismo.
+    return tabular(font)
+
+
+def tabular(font: QFont) -> QFont:
+    """The same letter with every digit as wide as the others (`tnum`)."""
+    font = QFont(font)
+    # `setFeature` is there since Qt 6.7. Without it, the digits are the
+    # typeface's proportional ones, which in the systems' own are usually of
+    # one width already.
     if hasattr(font, "setFeature"):
         font.setFeature(QFont.Tag("tnum"), 1)
     return font
