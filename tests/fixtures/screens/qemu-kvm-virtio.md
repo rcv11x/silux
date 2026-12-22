@@ -76,6 +76,7 @@ Es un procesador virtual: lo que declara lo decide el hipervisor, así que no se
 - Modelo: 58 (0x3A)
 - Stepping: 9
 - Firma CPUID: 0x000306A9
+- Direcciones físicas: 36 bits (64 GiB)
 
 ### Jerarquía de caché
 

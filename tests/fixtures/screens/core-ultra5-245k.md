@@ -103,6 +103,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Stepping: 2
 - Firma CPUID: 0x000C0662
 - Microcódigo: 0x122
+- Direcciones físicas: 46 bits (64 TiB)
 
 #### Relojes
 
@@ -154,6 +155,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Stepping: 2
 - Firma CPUID: 0x000C0662
 - Microcódigo: 0x122
+- Direcciones físicas: 46 bits (64 TiB)
 
 #### Relojes
 

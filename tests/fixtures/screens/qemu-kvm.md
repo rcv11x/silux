@@ -77,6 +77,7 @@ Es un procesador virtual: lo que declara lo decide el hipervisor, así que no se
 - Modelo: 107 (0x6B)
 - Stepping: 1
 - Firma CPUID: 0x00060FB1
+- Direcciones físicas: 40 bits (1 TiB)
 
 ### Jerarquía de caché
 

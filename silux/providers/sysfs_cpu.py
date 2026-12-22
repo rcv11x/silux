@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import pathlib
+import re
 from typing import Optional
 
 from .. import features, sysroot
@@ -157,6 +158,7 @@ class SysfsTopology(Provider):
                        "", detail=disagreement, key="prov.cpu.lowpower.disagree")
         draft.hybrid = len(by_type) > 1
 
+        address_bits = physical_address_bits()
         level = features.x86_64_level(common_flags())
         # «Vulnerable» when what is loaded is older than the kernel's list of
         # Intel's releases (Documentation/admin-guide/hw-vuln/
@@ -167,6 +169,7 @@ class SysfsTopology(Provider):
         for key, members in by_type.items():
             entry = draft.type_for(key)
             entry["x86_64_level"] = level
+            entry["physical_address_bits"] = address_bits
             entry["cpus"] = list(members)
             entry["threads"] = len(members)
 
@@ -391,6 +394,17 @@ def common_flags() -> frozenset[str]:
             flags = set(value.split())
             common = flags if common is None else common & flags
     return frozenset(common or ())
+
+
+_ADDRESS_SIZES = re.compile(r"^address sizes\s*:\s*(\d+) bits physical", re.M)
+
+
+def physical_address_bits() -> Optional[int]:
+    """From «address sizes : 48 bits physical, 48 bits virtual», x86's: CPUID
+    0x80000008, less the bits the kernel gives up where the BIOS turned the
+    memory's encryption on."""
+    found = _ADDRESS_SIZES.search(read_text(CPUINFO) or "")
+    return int(found.group(1)) if found else None
 
 
 def cpuinfo_mhz() -> dict[int, float]:

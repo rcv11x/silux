@@ -89,6 +89,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Stepping: 1
 - Firma CPUID: 0x00810F81
 - Microcódigo: 0x8108109
+- Direcciones físicas: 43 bits (8 TiB)
 
 ### Relojes
 

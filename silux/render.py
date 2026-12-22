@@ -3023,6 +3023,13 @@ def iommu(platform) -> str:
     return counted("plat.iommu.on", platform.iommu_groups)
 
 
+def physical_addresses(cpu_type: CpuType) -> Optional[str]:
+    """«39 bits (512 GiB)»: how wide the processor's physical addresses are,
+    and what they reach; None where it isn't said."""
+    bits = cpu_type.physical_address_bits
+    return f"{bits} bits ({size(2 ** bits)})" if bits else None
+
+
 def microcode(cpu_type: CpuType, translate_key=None) -> str:
     """«0xf4», and that there is a newer one where the kernel says so."""
     if not cpu_type.microcode:

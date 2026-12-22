@@ -61,7 +61,7 @@ PROCESSOR_FIELDS = (
 # para buscar una errata, y casi nunca para otra cosa: van plegados.
 IDENTITY_FIELDS = (
     "cpu.field.family", "cpu.field.model", "cpu.field.stepping", "cpu.field.signature",
-    "cpu.field.microcode",
+    "cpu.field.microcode", "cpu.field.address",
 )
 
 CLOCK_FIELDS = (
@@ -304,6 +304,10 @@ class TypeSection(QWidget):
           tooltip=render.signature_tooltip(cpu_type))
         i(_("cpu.field.microcode"), render.microcode(cpu_type),
           tooltip=_("cpu.microcode.old.tip") if cpu_type.microcode_old else "")
+        address = render.physical_addresses(cpu_type)
+        self.identity.set_visible(_("cpu.field.address"), address is not None)
+        if address is not None:
+            i(_("cpu.field.address"), address, tooltip=_("cpu.address.tip"))
         # A virtual CPU has no microcode or voltage of its own, and when the
         # hypervisor gives no clock at all the card would be all dashes: the
         # notice below the cards says why.

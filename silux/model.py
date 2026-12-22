@@ -353,6 +353,9 @@ class CpuType:
     disp_family: Optional[int] = None
     disp_model: Optional[int] = None
     signature: Optional[int] = None
+    # How many bits a physical address has: the memory it could address by
+    # design, far more than what fits in its machine.
+    physical_address_bits: Optional[int] = None
 
     virtualization: Optional[str] = None       # "VT-x", "AMD-V" or nothing
     # Whether the kernel sees it active too. None without it, or with nothing
