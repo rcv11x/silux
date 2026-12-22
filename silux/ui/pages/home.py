@@ -30,7 +30,6 @@ from ...model import Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
-from ..fade import Fade
 from ..theme import Palette
 from ..widgets import (
     Button,
@@ -56,9 +55,9 @@ FACTS = ("home.card.cpu", "home.card.gpu", "nav.memory", "nav.system")
 HARDWARE_ERROR = "[Hardware Error]"
 # Their letter, over the page's own; their names go a point smaller, so the
 # title and what each says come first.
-FACTS_LETTER = 1.2
+FACTS_LETTER = 1.1
 # The distribution's logo beside them, in points of the page's letter.
-LOGO_SIDE = 10
+LOGO_SIDE = 8
 # How tall the charts are. The processor's and the graphics card's, which
 # move most, a share of the page, so it is filled and not half empty, between
 # these many of a tile's chart; the others', this share of theirs.
@@ -129,7 +128,6 @@ class _TarjetaResumen(Card):
         self.nombre.setWordWrap(True)
         # Where the longest figures would take two lines, on the first one.
         self.nombre.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.nombre.fade = Fade(self.nombre, palette.surface)
         self.detalle = QLabel("")
         self.detalle.setObjectName("Subhead")
         self.detalle.setWordWrap(True)
@@ -210,8 +208,6 @@ class _TarjetaResumen(Card):
         for label, text in ((self.nombre, headline), (self.detalle, detail),
                             (self.cifras, more), (self.pie, foot)):
             if label.text() != text:
-                if label is self.nombre:
-                    label.fade.before_change()
                 label.setText(text)
         # An empty line takes room too: those that say nothing aren't there.
         for label in (self.detalle, self.cifras, self.pie):
@@ -428,7 +424,7 @@ class HomePage(ScrollPage):
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(m.card_pad_h)
-        grid.setVerticalSpacing(max(4, m.card_gap // 2))
+        grid.setVerticalSpacing(max(2, m.card_gap // 4))
         grid.setColumnStretch(1, 1)
         letter = round(m.base_pt * FACTS_LETTER)
         # {key: (its name, what it says)}.
