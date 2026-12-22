@@ -834,6 +834,8 @@ lo necesita.
   movimiento fluido, en pantalla y a 1920 maximizado, era un 32,6 % de un
   hilo frente al 3,6 % sin deslizar (i5-10400, 60 Hz). Vuelve cuando, medido
   en pantalla, con fluido no pase del doble que sin él.
+* `ui/pages/home.py` · media · para después de la próxima versión: elegir qué
+  fichas salen en Inicio y moverlas de sitio, y que se guarde en los ajustes.
 * `ui/pages/storage.py` · media · para la próxima versión: con una unidad elegida,
   sus fichas en vivo sin permisos, de `/proc/diskstats`: tiempo activo,
   respuesta media de lectura y escritura e IOPS, con su historia; los

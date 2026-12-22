@@ -298,7 +298,9 @@ pantalla salían las dos palabras para lo mismo. Lo vigila
 **Un porcentaje lleva un decimal** (`render.percent`): «99.0 % en reposo»,
 igual en cada página y en la terminal. Sin decimales (`render.whole_percent`)
 solo donde un decimal diría más de lo que la cifra sabe: una estimación, un
-cambio entre dos medidas.
+cambio entre dos medidas, y el uso de una gráfica cuyo driver lo cuenta en
+puntos enteros (amdgpu, NVML): «83 %». En una Intel (i915, xe) lo calcula
+Silux y lleva el suyo: «83.4 %». Lo decide `render.gpu_usage`.
 
 **El separador decimal es el punto y no se toca**: «31.3 GB», «4.55 GHz».
 No es un descuido que quede por arreglar. Si algún día se cambia, no será por
