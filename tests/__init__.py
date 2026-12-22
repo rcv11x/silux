@@ -23,6 +23,11 @@ import urllib.error
 
 CAJA = tempfile.mkdtemp(prefix="silux-tests-")
 atexit.register(shutil.rmtree, CAJA, ignore_errors=True)
+# And in it every folder a test makes with `mkdtemp` and leaves behind. /tmp
+# is often in memory: a night of runs left 30,000 there, and with it full the
+# reports' server refused every report of its tests.
+tempfile.tempdir = os.path.join(CAJA, "tmp")
+os.makedirs(tempfile.tempdir)
 
 # The interface language now follows the system's, and the suite reads
 # Spanish: this is what a Spanish system says, here and in the CI.
