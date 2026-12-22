@@ -66,6 +66,7 @@ from ..widgets import (
     Divider,
     ElidingComboBox,
     FoldingRow,
+    LeavesTheWheel,
     Plegable,
     ResponsiveRow,
     ScrollPage,
@@ -336,7 +337,7 @@ class _Renglon(FoldingRow):
             self.add_widget(control, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
 
-class NumberBox(QDoubleSpinBox):
+class NumberBox(LeavesTheWheel, QDoubleSpinBox):
     """A number box whose text starts where a list's does. Some Qt builds
     leave the style sheet's padding out of the field inside, and «1.0 s»
     sat against the edge; others keep it. The field takes as a text margin
@@ -711,25 +712,15 @@ class SettingsPage(ScrollPage):
             box.setEnabled(on)
 
     def _history_combo(self, choices, current: int) -> QComboBox:
-        """A span's list. The wheel only moves it with the focus: scrolling
-        the page over it shortened a span, and the sweep deleted the rest.
-        A shorter span is confirmed (`_on_history_span`)."""
+        """A span's list. A shorter span is confirmed (`_on_history_span`):
+        the sweep deletes what it no longer keeps."""
         box = ElidingComboBox()
         for label, value in choices:
             box.addItem(_(label), value)
         values = [value for _label, value in choices]
         box.setCurrentIndex(values.index(current) if current in values else len(values) - 1)
-        box.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        box.installEventFilter(self)
         box.currentIndexChanged.connect(self._on_history_span)
         return box
-
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802
-        if (event.type() == QEvent.Type.Wheel and isinstance(watched, QComboBox)
-                and watched in self._history_boxes() and not watched.hasFocus()):
-            event.ignore()
-            return True
-        return super().eventFilter(watched, event)
 
     def _history_boxes(self) -> tuple:
         return tuple(box for box in (getattr(self, "history_seconds", None),

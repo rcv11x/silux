@@ -4011,7 +4011,18 @@ def match_widths(boxes) -> None:
         box.updateGeometry()
 
 
-class ElidingComboBox(QComboBox):
+class LeavesTheWheel:
+    """A control the wheel never changes: it moves the page under it, with
+    the focus or without. Scrolling Settings over its lists changed them,
+    and the page stopped there. Every list, number box or slider of the
+    interface takes this before its Qt class (`test_wheel`); an open list
+    is a window of its own, and scrolls."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        event.ignore()
+
+
+class ElidingComboBox(LeavesTheWheel, QComboBox):
     """The interface's list: as wide as its longest choice, from `shortest`
     characters up to `widest`, never stretched to its row's width, and
     narrower when the row is, its choice ending in «…» instead of being cut
