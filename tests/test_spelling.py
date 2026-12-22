@@ -14,6 +14,8 @@ import pathlib
 import re
 import unittest
 
+from silux import changelog
+
 LANG = pathlib.Path(__file__).resolve().parent.parent / "silux" / "db" / "lang"
 # For each language, the word as it must not be written, and as it is.
 SPELLING = {"es": {"video": "vídeo", "videos": "vídeos"},
@@ -36,6 +38,19 @@ class TestTheSpelling(unittest.TestCase):
                     with self.subTest(key=key, word=wrong):
                         self.assertIsNone(pattern.search(text),
                                           f"«{right}», not «{wrong}»: {text}")
+
+    def test_nor_in_the_changelogs_newest_entry(self):
+        """The app shows it as its news. The entries before stay as they
+        were published."""
+        for language, words in SPELLING.items():
+            text = (LANG.parents[2] / changelog.FILES[language]).read_text(encoding="utf-8")
+            newest = re.split(r"(?m)^## ", text)[1]
+            for wrong, right in words.items():
+                pattern = re.compile(rf"(?<![\w-]){wrong}(?![\w-])", re.IGNORECASE)
+                for line in newest.splitlines():
+                    with self.subTest(language=language, word=wrong):
+                        self.assertIsNone(pattern.search(line),
+                                          f"«{right}», not «{wrong}»: {line}")
 
 
 if __name__ == "__main__":
