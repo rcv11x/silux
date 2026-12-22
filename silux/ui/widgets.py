@@ -73,7 +73,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import render
-from ..charts import ChartHistory, Series, Shown
+from ..charts import ChartHistory, Series, Shown, guide_top
 from ..i18n import _
 from ..model import Need
 from . import icons, theme
@@ -1776,6 +1776,13 @@ class Sparkline(QWidget):
         self._formatter = None
         self._peak_figure = True
         self._marked = False
+        # The guides (`set_guides`): what writes their figures, the column
+        # these take on the left, and the ones drawn now with their axis.
+        self._guide_figure = None
+        self._guide_widest = None
+        self._guide_room = 0.0
+        self._guides: Optional[tuple[tuple, list]] = None
+        self._guide_image: Optional[QPixmap] = None
         self._interval_s = 1.0
         # How far it has gone toward the next sample, from 0 to 1: the line
         # glides instead of jumping once a second.
@@ -1891,10 +1898,12 @@ class Sparkline(QWidget):
     def _told(self, new_point: bool) -> None:
         """What it shows changed: a new point, or another series or range."""
         shown = self._history.shown(self._chart)
-        if shown is None or self._shown is None or \
-                (shown.series, shown.since) != (self._shown.series, self._shown.since):
-            self._escala = None
+        another = (shown is None or self._shown is None or (shown.series, shown.since)
+                   != (self._shown.series, self._shown.since))
         self._shown = shown
+        if another:
+            self._escala = None
+            self._fit_the_guides()
         if self._span:
             # Back in time with the wheel: still, each point a stretch.
             self._values = self._read_span()
@@ -1939,6 +1948,135 @@ class Sparkline(QWidget):
         self.setMinimumHeight(round(theme.METRICS.chart_height * self.MARKED_HEIGHT))
         self._version += 1
         self.update()
+
+    # -- guides ----------------------------------------------------------------
+
+    # How strong a guide is: under the axis (`_dibujar_eje`), so it reads as
+    # the paper the curve is drawn on.
+    GUIDE_ALPHA = 0.17
+    # Between a guide's figure and where the curve starts.
+    GUIDE_AIR = 6
+    # The figures' column takes at most this share of the chart; where they
+    # need more (a narrow card, a huge letter), there are no guides.
+    GUIDE_MOST_ROOM = 0.2
+    # The least the axis reaches, by unit: a tenth of a watt of noise filled
+    # the height, with guides at hundredths no reading of ours has.
+    LEAST_TOP = {"W": 1.0, "Hz": 100e6}
+    # An axis of its own points shrinks once they ask for less than this
+    # share of it, and at once: its guides are always at the same heights, and
+    # a scale on its way from 200 to 50 W has no round figures to put there.
+    GUIDED_SHRINK = 0.4
+
+    def set_guides(self, figure, widest) -> None:
+        """The axis from zero to a round figure, with that one, its half and
+        the zero in a column on the left where the curve never goes, and two
+        quiet lines. `figure(value, unit)` writes one; `widest(unit)`, all it
+        can write in a unit: the column keeps the widest, or a new axis would
+        move the curve sideways."""
+        self._guide_figure, self._guide_widest = figure, widest
+        self._fit_the_guides()
+        self._version += 1
+        self.update()
+
+    def _fit_the_guides(self) -> None:
+        """The figures' column, for this unit and width. Worked out when one
+        of them changes: every frame asks for it (`_geometria`)."""
+        self._guides = self._guide_image = None
+        self._guide_room = 0.0
+        if self._guide_figure is None or self.series is None:
+            return
+        metrics = QFontMetrics(self._guide_font())
+        room = self.GUIDE_AIR + max((metrics.horizontalAdvance(text) for text
+                                     in self._guide_widest(self.series.unit)), default=0)
+        if room <= self.width() * self.GUIDE_MOST_ROOM:
+            self._guide_room = float(room)
+
+    @staticmethod
+    def _guide_font() -> QFont:
+        return ui_font(max(7, theme.METRICS.small_pt - 2))
+
+    def _guided_top(self, values: list[float]) -> float:
+        """Where the axis of a chart with guides ends, always a round figure:
+        the range's own end when the page gave one, or what its points ask."""
+        if self._ceiling is not None:
+            return guide_top(self._ceiling)
+        need = max(self.LEAST_TOP.get(self.series.unit, 0.0), *values)
+        before = self._escala[1] if self._escala is not None else 0.0
+        if need <= before and guide_top(need) > before * self.GUIDED_SHRINK:
+            return before
+        return guide_top(need)
+
+    def _guides_of(self, base: Optional[dict]) -> list[tuple[float, str, QPointF]]:
+        """Each guide's height, its figure and where that goes: the top, half
+        and the zero, which is the axis' own line. Kept until the axis or the
+        size changes: at rest a frame only draws them."""
+        if not self._guide_room or not self._values:
+            return []
+        top = (base["escala"] if base is not None else self._escala_visible(self._values))[1]
+        key = (top, self.width(), self.height())
+        if self._guides is not None and self._guides[0] == key:
+            return self._guides[1]
+        rect, found = self._recuadro(), []
+        metrics = QFontMetrics(self._guide_font())
+        shares = (1.0, 0.5, 0.0)
+        if rect.height() / 2 < metrics.height():
+            # Too low for three figures: the middle one goes.
+            shares = (1.0, 0.0)
+        for share in shares:
+            y = rect.bottom() - share * rect.height()
+            text = self._guide_figure(top * share, self.series.unit)
+            # In the middle of its line by its digits, not by the letter's
+            # box; the ends', inside the chart.
+            above = y + metrics.capHeight() / 2 - metrics.ascent()
+            lowest = self.height() - metrics.ascent() - 1
+            found.append((y, text, QPointF(0.0, max(0.0, min(lowest, above)))))
+        self._guides, self._guide_image = (key, found), None
+        return found
+
+    def _guide_figures(self, guides: list[tuple[float, str, QPointF]]) -> QPixmap:
+        """The figures' column, already drawn: placing an image is a fraction
+        of what laying out three texts costs, and it changes with the axis."""
+        scale = self.devicePixelRatioF()
+        image = self._guide_image
+        if image is not None and image.devicePixelRatio() == scale:
+            return image
+        image = QPixmap(math.ceil(self._guide_room * scale), math.ceil(self.height() * scale))
+        image.setDevicePixelRatio(scale)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        try:
+            painter.setPen(self._p.q("muted"))
+            painter.setFont(self._guide_font())
+            ascent = painter.fontMetrics().ascent()
+            for _y, text, place in guides:
+                painter.drawText(place + QPointF(0, ascent), text)
+        finally:
+            painter.end()
+        self._guide_image = image
+        return image
+
+    def _draw_guides(self, painter: QPainter, base: Optional[dict]) -> None:
+        guides = self._guides_of(base)
+        if not guides:
+            return
+        painter.drawPixmap(0, 0, self._guide_figures(guides))
+        # One whole device pixel and no antialiasing: at 125 or 150 % the two
+        # would come out one crisp and the other blurred. Filled, not stroked:
+        # a line costs twenty times as much, and this is in every frame.
+        to_screen = painter.deviceTransform()
+        scale, shift = to_screen.m22(), to_screen.dy()
+        left, colour = self._guide_room, self._p.q("muted", self.GUIDE_ALPHA)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        # The last one is the zero, on the axis.
+        for y, _text, _place in guides[:-1]:
+            # A hair past the pixel's edge: on it, rounding goes either way.
+            top = (math.floor(y * scale + shift) + 0.01 - shift) / scale
+            painter.fillRect(QRectF(left, top, self.width() - left, 1.0 / scale), colour)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._fit_the_guides()
 
     # -- lectura con el ratón ----------------------------------------------
 
@@ -2095,10 +2233,11 @@ class Sparkline(QWidget):
         # (`_dibujar_eje`). A marked chart ends its halo's width before the
         # edge, so that the point of now shows whole.
         halo = self.END_HALO if self._marked else 0.0
-        room = max(1.0, self.width() - 1.0 - halo)
+        left = 0.5 + self._guide_room
+        room = max(1.0, self.width() - 0.5 - left - halo)
         if self._span:
-            return from_the_right(0.5, room, self._span_slots, self._span_slots)
-        return from_the_right(0.5, room, max(1, self._capacity), len(self._values))
+            return from_the_right(left, room, self._span_slots, self._span_slots)
+        return from_the_right(left, room, max(1, self._capacity), len(self._values))
 
     def _place_of(self, index: int) -> int:
         """How many steps from the first place a point goes: in the wheel's
@@ -2191,6 +2330,9 @@ class Sparkline(QWidget):
         donde no está— o cuando sobra tanto hueco que la curva se ha quedado
         aplastada abajo, y eso se corrige poco a poco.
         """
+        if self._guide_room:
+            self._escala = (0.0, self._guided_top(values))
+            return self._escala
         suelo = self._floor if self._floor is not None else min(values)
         techo = self._ceiling if self._ceiling is not None else max(values)
         if self._floor is not None and self._ceiling is not None:
@@ -2292,12 +2434,15 @@ class Sparkline(QWidget):
         """
         painter.setPen(QPen(self._p.q("muted", 0.35), 1.0))
         y = rect.bottom() - 0.5
-        painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y))
+        painter.drawLine(QPointF(rect.left() + self._guide_room, y), QPointF(rect.right(), y))
 
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._dibujar_eje(painter, self._recuadro())
+        base = self._base()
+        # Under the curve, which slides over them: they stay where they are.
+        self._draw_guides(painter, base)
         if self._span:
             # The wheel's stretch, small in the corner: it isn't live.
             painter.setFont(ui_font(max(7, theme.METRICS.small_pt - 2)))
@@ -2306,7 +2451,6 @@ class Sparkline(QWidget):
                              int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop),
                              _(self.SPAN_KEYS[self.span_s]))
 
-        base = self._base()
         if base is None:
             painter.end()
             return
@@ -2335,7 +2479,9 @@ class Sparkline(QWidget):
         point, is drawn whole."""
         edge = base["points"][-1].x()
         painter.save()
-        painter.setClipRect(QRectF(0, 0, edge, self.height()))
+        # Nor over the guides' figures, where the oldest point goes out.
+        left = self._guide_room
+        painter.setClipRect(QRectF(left, 0, edge - left, self.height()))
         painter.drawPixmap(QPointF(whole - self._layer_margin(), 0), layer)
         painter.restore()
         pico = base["pico"]

@@ -15,6 +15,7 @@ import re
 import time
 from typing import NamedTuple, Optional
 
+from .charts import GUIDE_STEPS
 from .i18n import _
 from .model import (
     LOGICAL_NON_VOLATILE,
@@ -575,6 +576,25 @@ def between(low: str, high: str) -> str:
 def whole_percent(value: Optional[float]) -> str:
     """«32 %»: where a decimal would claim more than the figure knows."""
     return DASH if _none(value) else f"{float(value):.0f} %"
+
+
+def axis_figure(value: float, unit: str) -> str:
+    """A chart's guide: «50 %», «7.5 W», «1.2 GHz». Always a round figure
+    (`charts.guide_top`), so with no decimal it doesn't need."""
+    if unit == "Hz" and value:
+        value, unit = (value / 1e9, "GHz") if value >= 1e9 else (value / 1e6, "MHz")
+    elif unit == "Hz":
+        unit = "MHz"
+    return f"{value:g} {unit}"
+
+
+def axis_figures(unit: str) -> list[str]:
+    """What `axis_figure` writes along the axes a unit has, for the room the
+    guides keep: a percentage ends at 100; watts and clocks, wherever the
+    part's do."""
+    tops = {"%": (100.0,), "W": (1.0, 10.0, 100.0), "Hz": (100e6, 1e9)}.get(unit, ())
+    return [axis_figure(top * step * share, unit) for top in tops
+            for step in (GUIDE_STEPS if unit != "%" else (1.0,)) for share in (1.0, 0.5)]
 
 
 # The drivers whose usage Silux works out, from how long the kernel counts

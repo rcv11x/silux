@@ -65,6 +65,10 @@ LOGO_SIDE = 8
 # these many of a tile's chart; the others', this share of theirs.
 TALL_SHARE, TALL_LEAST, TALL_MOST = 0.18, 3, 9
 LOW_SHARE = 0.3
+# The axis of a power or of a clock with no maximum known: from zero up to
+# what its points ask. A card's power cap isn't its top: a mean goes over it,
+# and the curve would be cut there.
+FROM_ZERO = (0.0, None)
 NBSP = "\u00a0"
 
 
@@ -344,6 +348,9 @@ class HomePage(ScrollPage):
         for card in (self.cpu, self.gpu, self.discos, self.red):
             card.grafica.setSizePolicy(QSizePolicy.Policy.Expanding,
                                        QSizePolicy.Policy.MinimumExpanding)
+        # Only on the two big ones: the others are too low for two lines.
+        for card in (self.cpu, self.gpu):
+            card.grafica.set_guides(render.axis_figure, render.axis_figures)
         self._fit_the_charts()
         self.cpu.set_measure(_("home.chart.usage"))
         self.discos.set_measure(_("home.chart.disks"))
@@ -696,14 +703,14 @@ class HomePage(ScrollPage):
                 # An Intel without permissions, whose power RAPL gives: with
                 # no usage to draw, its card was tall and empty. The same
                 # points as Graphics' own chart of it.
-                chart = (Series(f"{gpu.pci_slot}/power", "W"), gpu.power_w, None)
+                chart = (Series(f"{gpu.pci_slot}/power", "W"), gpu.power_w, FROM_ZERO)
         if not pieces and gpu.clocks.core_hz:
             # An Intel without permissions gives no usage, no temperature and
             # no watts: they come from the kernel's PMU. Its clock is in sysfs
             # and read without asking, so at least it is seen to move.
             pieces.append(render.hz(gpu.clocks.core_hz))
             moulds.append(_clocks())
-            chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), gpu.clocks.core_hz, None)
+            chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), gpu.clocks.core_hz, FROM_ZERO)
             if gpu.clocks.core_max_hz:
                 # With its ceiling beside it: 350 MHz alone doesn't say if
                 # it is much.
@@ -718,7 +725,7 @@ class HomePage(ScrollPage):
             # A reading like any other: with no point, the chart went each
             # time it stopped and came back with the next clock.
             chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), 0,
-                     (0.0, gpu.clocks.core_max_hz) if gpu.clocks.core_max_hz else None)
+                     (0.0, gpu.clocks.core_max_hz) if gpu.clocks.core_max_hz else FROM_ZERO)
         return pieces, moulds, temp_at, chart
 
     def _apply_gpu(self, snapshot: Snapshot) -> None:

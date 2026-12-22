@@ -9,6 +9,7 @@ could take them to a file in batches.
 from __future__ import annotations
 
 import functools
+import math
 import time
 import weakref
 from collections import deque
@@ -22,6 +23,22 @@ POINTS_KEPT = 91
 # How far the clock moves against the monotonic one before a point's time is
 # worked out anew: less is the clock being kept in step.
 CLOCK_MOVED_S = 0.5
+
+
+# Where the axis of a chart with guides can end, times a power of ten: figures
+# read at a glance whose half is another one.
+GUIDE_STEPS = (1.0, 1.2, 1.5, 2.0, 2.4, 3.0, 4.0, 5.0, 6.0, 8.0)
+
+
+def guide_top(high: float) -> float:
+    """The lowest round figure an axis from zero can end at with `high` in
+    it: 100 % is itself, and 44.5 W goes in one of 50 W."""
+    if not (high > 0 and math.isfinite(high)):
+        return 1.0
+    decade = 10.0 ** math.floor(math.log10(high))
+    # Written in six figures: 0.3 and not 0.30000000000000004.
+    return next(top for step in (*GUIDE_STEPS, 10.0)
+                if (top := float(f"{step * decade:.6g}")) >= high * (1 - 1e-9))
 
 
 class Series(NamedTuple):
