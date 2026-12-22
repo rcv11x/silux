@@ -865,8 +865,10 @@ class HomePage(ScrollPage):
             colour = self._p.for_level(level)
             parts.append(f'<span style="color:{colour}">{html.escape(text)}</span>'
                          if colour else html.escape(text))
-        # Rich text folds runs of spaces into one.
-        return html.escape(separator).replace(" ", "&nbsp;").join(parts)
+        # Rich text folds runs of spaces into one. The last stays a plain one:
+        # it is where the line may break, between two figures.
+        room, last = html.escape(separator[:-1]), separator[-1]
+        return (room.replace(" ", "&nbsp;") + last).join(parts)
 
     def _apply_network(self, snapshot: Snapshot) -> None:
         from .network import main_interface

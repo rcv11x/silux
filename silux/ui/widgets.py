@@ -396,14 +396,19 @@ class ElidingLabel(Label):
             # Entero si cabe en sus líneas partiendo por palabras; si no, se
             # recorta lo que cabría en ellas, con algo de margen porque las
             # líneas no se llenan hasta el borde.
-            shown = self._breakable(render.keep_units(self._full), metricas, available)
+            said = self._breakable(self._full, metricas, available)
+            painted = self._breakable(render.keep_units(self._full), metricas, available)
             alto = metricas.boundingRect(0, 0, available, 100000,
-                                         int(Qt.TextFlag.TextWordWrap), shown).height()
-            if alto <= metricas.lineSpacing() * self._lineas + 1:
-                elided = shown
-            else:
-                elided = metricas.elidedText(shown, Qt.TextElideMode.ElideRight,
-                                             int(available * (self._lineas - 0.25)))
+                                         int(Qt.TextFlag.TextWordWrap), painted).height()
+            if alto > metricas.lineSpacing() * self._lineas + 1:
+                room = int(available * (self._lineas - 0.25))
+                said, painted = (metricas.elidedText(text, Qt.TextElideMode.ElideRight, room)
+                                 for text in (said, painted))
+            # What it says keeps its plain spaces: compared with the whole
+            # text, it tells whether something was cut.
+            self.set_painted(said, painted)
+            self._poner_tooltip()
+            return
         else:
             elided = metricas.elidedText(self._full, Qt.TextElideMode.ElideRight, available)
         super().setText(elided)

@@ -49,17 +49,18 @@ class TestLasFrases(unittest.TestCase):
 @unittest.skipIf(QApplication is None, "sin PySide6")
 class TestEnPantalla(unittest.TestCase):
 
-    def test_ajustes_y_cpu_no_dan_dos_cuentas(self):
+    def test_acerca_de_y_cpu_no_dan_dos_cuentas(self):
         app = qt.app()
         f = shared_snapshot(EQUIPOS / "5800x3d")
         cuantas = len(f.cpu.types[0].features)
         with pantalla.Ventana(f) as ventana:
-            ventana.select_section("Ajustes")
+            ventana.select_section("nav.about")
+            ventana.about_page.third_party.set_abierto(True)
             for _vez in range(3):
                 app.processEvents()
-            ajustes = pantalla.textos_de(ventana.settings_page)
-            self.assertIn(_("about.python"), ajustes)
-            con_cifra = [t for t in ajustes if "CPUID" in t and re.search(r"\d", t)]
+            acerca = pantalla.textos_de(ventana.about_page)
+            self.assertIn(_("about.python"), acerca)
+            con_cifra = [t for t in acerca if "CPUID" in t and re.search(r"\d", t)]
             self.assertEqual(con_cifra, [])
             ventana.select_section("CPU")
             for _vez in range(3):

@@ -25,8 +25,12 @@ class Label(QLabel):
             self.setText(text)
 
     def setText(self, text: str) -> None:  # noqa: N802
+        self.set_painted(text, render.keep_units(text))
+
+    def set_painted(self, text: str, painted: str) -> None:
+        """`text` is what it says; `painted`, how that is put on screen."""
         self._given = text
-        super().setText(render.keep_units(text))
+        super().setText(painted)
 
     def text(self) -> str:
         # A picture or `clear()` takes the text away without passing here.

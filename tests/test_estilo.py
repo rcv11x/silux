@@ -112,7 +112,8 @@ class TestElEstilo(unittest.TestCase):
     def test_la_version_va_al_pie_de_la_barra_no_encima_de_la_navegacion(self):
         ventana = self._ventana()
         panel = ventana.nav.parentWidget()
-        version = next(e for e in panel.findChildren(QLabel) if e.text().startswith("versión"))
+        version = ventana.version_button
+        self.assertTrue(version.text().startswith("versión"))
         self.assertGreater(version.mapTo(panel, version.rect().topLeft()).y(),
                            ventana.nav.mapTo(panel, ventana.nav.rect().bottomLeft()).y() - 2)
 

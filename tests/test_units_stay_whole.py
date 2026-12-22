@@ -84,6 +84,24 @@ class TestTheLabel(unittest.TestCase):
                 for line in lines_of(label.painted_text(), label.font(), width):
                     self.assertNotRegex(line.rstrip(" \u2060"), r"[\d/]$", f"{width} px")
 
+    def test_one_of_several_lines_doesnt_pass_for_cut(self):
+        """Its text on screen compared with the whole one tells whether it
+        was cut, and then its tooltip gives the whole."""
+        from silux.ui.widgets import ElidingLabel
+        for lines in (1, 2, 3):
+            with self.subTest(lines=lines):
+                label = ElidingLabel("según el sistema · 9.8 °C a 5.2 s")
+                self.addCleanup(label.deleteLater)
+                label.permitir_lineas(lines)
+                label.resize(600, 60)
+                label.show()
+                self.assertEqual(label.text(), label.full_text())
+                self.assertEqual(label.toolTip(), "")
+                self.assertIn("9.8\u00a0°C", label.painted_text())
+                label.resize(60, 20)
+                self.assertNotEqual(label.text(), label.full_text())
+                self.assertEqual(label.toolTip(), label.full_text())
+
     def test_every_label_of_the_window_is_one(self):
         """A bare `QLabel(…)` would bring it back wherever it is used. A
         maker's logo is a picture, with no text."""
