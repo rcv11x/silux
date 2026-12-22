@@ -200,7 +200,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 16 GiB instalados · 15.5 GiB utilizables
 2 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 DDR4 · 3200 MT/s
 Aplicaciones 8.0 GiB · Caché 6.7 GiB · Buffers 429.9 MiB · Libre 473.3 MiB
 Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
@@ -383,7 +383,7 @@ i915 no da más sensores.
 Ocupado 613 GB · Libre 1.6 TB · Reservado 158 GB · Intercambio 35.1 GB · Sin montar 136 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 4.1 kB/s (suma de 2 unidades)
 - Escribiendo: 159.7 kB/s (suma de 2 unidades)

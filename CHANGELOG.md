@@ -102,6 +102,7 @@ que hace falta.
 - Inicio y Sistema: un kernel candidato de Fedora, Debian o Ubuntu se ve como candidato («Linux 7.4.0-rc5») y no como la versión final
 - Sensores: mientras se prepara un informe, Silux ya no lee dos veces a la vez los chips de la placa. En algunas placas Gigabyte, dos lecturas a la vez pueden dar un valor falso
 - Informe: al guardarlo, Silux te manda a la plantilla de GitHub «Enviar tu informe», y no a una que ya no existe
+- Memoria y Almacenamiento: los permisos dicen todo lo que hace el ayudante. Además de leer, puede cargar un módulo del kernel si pulsas «Cargar ahora»; antes ponía que no ejecutaba órdenes
 - Historial de las gráficas: si el reloj del equipo se atrasa mientras Silux está abierto (pasa al arrancar con Windows y Linux en el mismo equipo), ya no se pierde lo que se mide después. Tampoco los últimos minutos antes de suspender el equipo muchas horas
 
 ## 2026.12.19 (2026-12-19)

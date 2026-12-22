@@ -185,7 +185,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 1.9 GiB utilizables
 El detalle por módulo necesita permisos de administrador
 El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Aplicaciones 539.3 MiB · Caché 528.2 MiB · Buffers 20.2 MiB · Libre 875.4 MiB
 Disponible 1.3 GiB · intercambio 1.0 MiB de 2.0 GiB
 
@@ -292,7 +292,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA.

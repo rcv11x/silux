@@ -318,7 +318,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 62.5 GiB utilizables
 1 módulo leído de su chip SPD, catalogado a 4800 MT/s · el resto no se ha podido leer; se sabe con permisos
 El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 DDR5 · 4800 MT/s
 Aplicaciones 12.4 GiB · Caché 41.2 GiB · Buffers 1.1 MiB · Libre 8.9 GiB
 Disponible 50.1 GiB · intercambio 163.0 MiB de 127.2 GiB
@@ -474,7 +474,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 Ocupado 2.3 TB · Libre 3.7 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)

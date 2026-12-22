@@ -198,7 +198,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 19.4 GiB utilizables
 El detalle por módulo necesita permisos de administrador
 El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Aplicaciones 6.4 GiB · Caché 5.8 GiB · Buffers 107.9 MiB · Libre 7.1 GiB
 Disponible 12.9 GiB · intercambio 2.9 GiB de 19.4 GiB
 
@@ -345,7 +345,7 @@ El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que S
 Ocupado 270 GB · Libre 787 GB · Reservado 66.6 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)

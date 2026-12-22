@@ -229,7 +229,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 122.8 GiB utilizables · 512 MiB para la gráfica integrada
 El detalle por módulo necesita permisos de administrador
 El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Aplicaciones 18.1 GiB · Caché 55.0 GiB · Buffers 10.1 GiB · Libre 39.7 GiB
 Disponible 103.8 GiB · intercambio 212 KiB de 8.0 GiB
 
@@ -379,7 +379,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 Ocupado 8.6 TB · Libre 2.7 TB · Reservado 725 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)

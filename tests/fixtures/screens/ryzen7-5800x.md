@@ -207,7 +207,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 32 GiB instalados · 31.2 GiB utilizables
 4 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
 Los 4 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 DDR4 · 3200 MT/s
 Aplicaciones 8.0 GiB · Caché 13.6 GiB · Buffers 9.3 MiB · Libre 9.7 GiB
 Disponible 24.6 GiB · intercambio 96 KiB de 82.9 GiB
@@ -417,7 +417,7 @@ La resolución de DP-3 es la preferida del monitor: no se ha podido preguntar cu
 Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (nvme0n1)
 - Escribiendo: 0 B/s (nvme0n1)

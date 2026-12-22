@@ -201,9 +201,10 @@ gravedad.
   (0600 y `CAP_SYS_RAWIO`), y de ahí el ayudante lee su lista cerrada de
   registros sin escribir ninguno. `modprobe -b` por su ruta absoluta, sin
   shell y con un entorno fijo, respetando la lista negra del sistema. Solo
-  hasta el siguiente arranque: el ayudante no escribe nada, y la línea de
-  `/etc/modules-load.d/` la copia el usuario si la quiere. Es el único
-  programa que lanza (`tests/test_privileged.py` lo comprueba en el código).
+  hasta el siguiente arranque: el ayudante no escribe ningún archivo, y la
+  línea de `/etc/modules-load.d/` la copia el usuario si la quiere. Es el
+  único programa que lanza (`tests/test_privileged.py` lo comprueba en el
+  código).
 - **El actualizador**: solo HTTPS, con verificación del certificado y
   redirecciones solo a HTTPS; topes de tamaño; el SHA-256 del
   `SHA256SUMS` de la release se comprueba antes de tocar nada; el temporal
