@@ -2291,8 +2291,9 @@ class MainWindow(QMainWindow):
     def alternar_congelado(self) -> None:
         """Para lo que se pinta, para poder leer un pico antes de que se vaya.
 
-        La recolección sigue: los mínimos y máximos no se pierden por mirar.
-        Al soltar, la ventana se pone al día con la muestra que haya.
+        La recolección sigue: los mínimos y máximos de Sensores y la grabación
+        a CSV no se pierden por mirar; las curvas y su historial, sí. Al
+        soltar, la ventana se pone al día con la muestra que haya.
         """
         self._congelado = not self._congelado
         self._aplicar_fluidez()
@@ -2319,8 +2320,14 @@ class MainWindow(QMainWindow):
             # pero si el equipo se pone en serio la animación lo sigue.
             self._intervalo_real = (self._intervalo_real * 3 + transcurrido) / 4
         if self._congelado:
-            # Los datos siguen entrando: los mínimos y máximos no se pierden
-            # por mirar. Lo que se para es lo que se pinta.
+            # Sensors' minimums, maximums and means, and the file being
+            # recorded, take every sample: none of it moves what is looked
+            # at. The charts' curves and their history do stop, since a
+            # curve can't take a point without moving.
+            try:
+                self.monitor_page.record(snapshot)
+            except Exception as exc:  # noqa: BLE001
+                self.failures.caught(exc)
             return
         for boton in (self.memory_page.elevation_button,
                       self.board_page.elevation_button,

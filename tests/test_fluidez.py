@@ -207,8 +207,68 @@ class TestCongelado(unittest.TestCase):
         ventana._distribute = lambda s: repartidas.append(s)
         ventana._on_sample(muestra)
         self.assertEqual(repartidas, [])
-        self.assertIs(ventana._last_snapshot, muestra,
-                      "el dato tiene que llegar igual: los máximos no se pierden")
+        self.assertIs(ventana._last_snapshot, muestra)
+
+    def test_frozen_the_maximums_and_the_recording_go_on(self):
+        """A peak while someone reads the frozen window was never seen, and
+        the CSV being recorded had a hole that nothing told of."""
+        import dataclasses
+        import os
+        import tempfile
+
+        from silux.model import SensorKind
+        from silux.registro import SensorLog
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for section in ("Sensores", "Inicio"):
+            with self.subTest(section=section):
+                window = self._ventana()
+                self.addCleanup(qt.close_and_delete, window)
+                window.resize(1280, 800)
+                window.show()
+                window.select_section(section)
+                page = window.monitor_page
+                log = SensorLog(os.path.join(folder.name, f"{section}.csv"))
+                self.addCleanup(log.close)
+                page._registro, page._pendiente_abrir = log, True
+                photo = shared_snapshot(EQUIPOS / "5800x3d")
+                window._on_sample(photo)
+                # The processor's: a board chip's lone peak is left out.
+                sensor = next(s for s in photo.sensors
+                              if s.kind is SensorKind.TEMPERATURE and s.device_key == "cpu")
+                peak = dataclasses.replace(photo, sensors=tuple(
+                    dataclasses.replace(s, value=s.value + 30) if s.key == sensor.key else s
+                    for s in photo.sensors))
+                _app().processEvents()
+
+                window.alternar_congelado()
+                tree = page.tree.grab().toImage()
+                after = dataclasses.replace(photo)
+                for sample in (peak, after):
+                    window._on_sample(sample)
+                _app().processEvents()
+                self.assertEqual(log.rows, 3)
+                extremes = page._tracker.get(sensor.key)
+                self.assertEqual((extremes.maximum, extremes.samples), (sensor.value + 30, 3))
+                # What is being looked at hasn't moved.
+                self.assertEqual(page.tree.grab().toImage(), tree)
+
+                # Let go, the last sample isn't counted again.
+                window.alternar_congelado()
+                self.assertEqual((log.rows, page._tracker.get(sensor.key).samples), (3, 3))
+
+    def test_frozen_a_failure_to_record_doesnt_stop_the_samples(self):
+        from unittest import mock
+
+        window = self._ventana()
+        self.addCleanup(qt.close_and_delete, window)
+        window.alternar_congelado()
+        with mock.patch.object(window.monitor_page, "record", side_effect=ValueError("x")), \
+                mock.patch.object(window.failures, "caught") as caught:
+            window._on_sample(muestras.foto_real())
+        caught.assert_called_once()
 
     def test_al_soltar_se_pone_al_dia(self):
         ventana = self._ventana()
