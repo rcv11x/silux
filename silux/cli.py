@@ -125,7 +125,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.field.signature"), render.signature(cpu_type.signature)))
         lines.append(_row(style, _("cpu.field.microcode"), cpu_type.microcode or render.DASH))
         lines.append(_row(style, _("cpu.field.virt"),
-                          cpu_type.virtualization or _("cli.dump.virt.none")))
+                          render.virtualization_off(cpu_type)
+                          or cpu_type.virtualization or _("cli.dump.virt.none")))
         lines.append(_row(style, _("cli.dump.instructions"), render.instructions(cpu_type)))
         lines.append("")
 
@@ -484,7 +485,8 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
 
     platform = snapshot.platform
     rows = ((_("board.plat.iommu"), render.iommu(platform)),
-            (_("board.plat.virt"), render.virtualization(platform)),
+            (_("board.plat.virt"), render.virtualization(
+                platform, next(iter(snapshot.cpu.types), None))),
             (_("board.plat.above4g"), render.above_4g(platform)),
             (_("board.plat.sensors"),
              render.chip_name(platform.sensor_chip).upper() if platform.sensor_chip else None),

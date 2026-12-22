@@ -355,6 +355,9 @@ class CpuType:
     signature: Optional[int] = None
 
     virtualization: Optional[str] = None       # "VT-x", "AMD-V" or nothing
+    # Whether the kernel sees it active too. None without it, or with nothing
+    # to compare it with.
+    virtualization_active: Optional[bool] = None
     in_virtual_machine: bool = False
     hypervisor: Optional[str] = None           # "VMware", "KVM"…: who's underneath
 

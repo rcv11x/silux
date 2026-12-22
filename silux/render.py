@@ -3007,9 +3007,19 @@ def iommu(platform) -> str:
     return counted("plat.iommu.on", platform.iommu_groups)
 
 
-def virtualization(platform) -> Optional[str]:
-    """«active (AMD-V), with the KVM module loaded», or that the processor
-    has it.
+def virtualization_off(cpu_type: Optional[CpuType], translate_key=None) -> Optional[str]:
+    """«VT-x · turned off»: the processor has it and the kernel doesn't see
+    it active. None otherwise, and in a virtual machine, where it is up to
+    the hypervisor."""
+    if (cpu_type is None or not cpu_type.virtualization or cpu_type.in_virtual_machine
+            or cpu_type.virtualization_active is not False):
+        return None
+    return (translate_key or _)("cpu.virt.off").format(kind=cpu_type.virtualization)
+
+
+def virtualization(platform, cpu_type: Optional[CpuType] = None) -> Optional[str]:
+    """«active (AMD-V), with the KVM module loaded», that the processor
+    has it, or that it is turned off.
 
     The flag being there doesn't say the BIOS left it on; `/dev/kvm`
     existing does, as KVM's module only loads with it on. It says the module
@@ -3018,7 +3028,7 @@ def virtualization(platform) -> Optional[str]:
     missing module, and that's exactly what's said.
     """
     if not platform.virtualization:
-        return None
+        return virtualization_off(cpu_type)
     key = "plat.virt.active" if platform.virtualization == "active" else "plat.virt.present"
     return _(key).format(tipo=platform.virtualization_kind or "")
 

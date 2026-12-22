@@ -78,7 +78,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Nivel de x86-64: x86-64-v2
 - Núcleos: 2
 - Hilos: 2
-- Virtualización: VT-x (soportada)
+- Virtualización: VT-x · desactivada
 - Voltaje: (necesita permisos)
 
 #### Identificación (CPUID)
@@ -171,6 +171,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 ### Plataforma
 
 - IOMMU: sin activar
+- Virtualización: VT-x · desactivada
 - Códec de sonido: Realtek ALC887-VD
 
 ### Dispositivos PCIe

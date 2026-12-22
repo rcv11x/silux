@@ -293,7 +293,9 @@ class TypeSection(QWidget):
         self.processor.set_visible(_("cpu.field.vcache"), vcache is not None)
         if vcache is not None:
             p(_("cpu.field.vcache"), vcache)
-        p(_("cpu.field.virt"), self._virtualization(cpu_type))
+        off = render.virtualization_off(cpu_type)
+        p(_("cpu.field.virt"), off or self._virtualization(cpu_type),
+          tooltip=_("cpu.virt.off.tip") if off else "")
         i = self.identity.set
         i(_("cpu.field.family"), render.hex_id(cpu_type.disp_family))
         i(_("cpu.field.model"), render.hex_id(cpu_type.disp_model))

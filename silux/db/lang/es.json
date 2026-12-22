@@ -579,6 +579,8 @@
   "cpu.vcache.yes": "sí, {tam} de L3",
   "cpu.virt.inside": "dentro de una máquina virtual",
   "cpu.virt.none": "no soportada",
+  "cpu.virt.off": "{kind} · desactivada",
+  "cpu.virt.off.tip": "El procesador la tiene, pero el sistema no la ve activa. Lo normal es que esté apagada en la BIOS, donde suele llamarse «Intel Virtualization Technology» o «SVM Mode». Sin ella, VirtualBox, GNOME Boxes o el emulador de Android no arrancan o van muy lentos.",
   "cpu.virt.supported": "(soportada)",
   "cpu.virtual.foot": "Es un procesador virtual: lo que declara lo decide el hipervisor, así que no se busca en la tabla de procesadores, que es de donde salen el nombre en clave, la tecnología y el encapsulado.",
   "cpu.vm": "Máquina virtual",

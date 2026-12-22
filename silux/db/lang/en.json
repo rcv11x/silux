@@ -579,6 +579,8 @@
   "cpu.vcache.yes": "yes, {tam} of L3",
   "cpu.virt.inside": "inside a virtual machine",
   "cpu.virt.none": "not supported",
+  "cpu.virt.off": "{kind} · turned off",
+  "cpu.virt.off.tip": "The processor has it, but the system doesn't see it as active. It's usually turned off in the BIOS, where it tends to be called \"Intel Virtualization Technology\" or \"SVM Mode\". Without it, VirtualBox, GNOME Boxes and the Android emulator won't start, or run very slowly.",
   "cpu.virt.supported": "(supported)",
   "cpu.virtual.foot": "This is a virtual processor: what it declares is up to the hypervisor, so it is not looked up in the processor table, which is where the codename, the process and the package come from.",
   "cpu.vm": "Virtual machine",

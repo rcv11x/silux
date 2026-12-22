@@ -76,7 +76,7 @@ Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 - Nivel de x86-64: x86-64-v1
 - Núcleos: 2
 - Hilos: 2
-- Virtualización: VT-x (soportada)
+- Virtualización: VT-x · desactivada
 - Voltaje: — (Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.)
 
 #### Identificación (CPUID)
@@ -170,6 +170,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 ### Plataforma
 
 - IOMMU: sin activar
+- Virtualización: VT-x · desactivada
 - Códec de sonido: IDT 92HD71B7X
 
 ### Dispositivos PCIe
