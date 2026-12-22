@@ -975,6 +975,159 @@ def of_this_machine() -> dict[str, str]:
     return {d: q for d, q in data.items() if d and len(d) >= 4 and not is_substitute(d)}
 
 
+# -- the failure log --------------------------------------------------------------
+
+# What goes in the failure log (`logfile`) in place of what was there. Said
+# as covered, not a value that looks real: whoever reads the log looks for
+# what broke, and a made-up address would be one more thing to check.
+COVERED_MAC, COVERED_IP, COVERED_ID = "[mac]", "[ip]", "[id]"
+COVERED_HOST, COVERED_USER = "[host]", "[user]"
+COVERED_MOUNT, COVERED_OWN, COVERED_EMAIL = "[mount]", "[private]", "[email]"
+
+# Six pairs or more, however they are written: «AA:BB:…», «aa-bb-…» and
+# BlueZ's «dev_AA_BB_…».
+_MAC_ANYHOW = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{2}([:_-])(?:[0-9A-Fa-f]{2}\1){4,}"
+                         r"[0-9A-Fa-f]{2}(?![0-9A-Fa-f])")
+_BYTE = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
+_IPV4_IN_TEXT = re.compile(rf"(?<![\w.])(?:{_BYTE}\.){{3}}{_BYTE}(?!\w|\.\d)")
+# What may be an IPv6 address; `ipaddress` says whether it is.
+_IPV6_IN_TEXT = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,8}"
+                           r"(?:%[\w.-]+)?")
+# A field called «serial» with its value: a dataclass in an error message
+# («serial='S5GX…'»), udev's «ID_SERIAL_SHORT=…», «Serial Number: …», «S/N: …»
+# and the makers' tags, which are one too.
+_SERIAL_FIELD = re.compile(
+    r"(?i)((?:\b|_)(?:serial(?:[ _-]?(?:number|num|no|short))?|s/n|(?:service|asset)[ _-]tag)\b"
+    r"['\"]?\s*[:=]\s*['\"]?)(?!None\b)([^\s'\",;)}\]]+)")
+# A disk by whatever name says which one it is.
+_DISK_LINK = re.compile(r"(/dev/disk/by-[a-z]+/)[^\s,:'\"]+")
+# Somebody's folder, whoever's: the person's own is already «~».
+_SOMEBODYS_HOME = re.compile(r"(?<![\w.-])((?:/var)?/home/)[^/\s'\":,;)]+")
+_SOMEBODYS_MEDIA = re.compile(r"(?<![\w.-])((?:/run)?/media/)[^'\"\n]*")
+# Where what is mounted is the system's, or gone with the session.
+_NOT_A_DISKS_MOUNT = ("/proc", "/sys", "/dev", "/run", "/tmp", "/etc", "/var/lib")
+# Names that are Silux's own or everyone's: covered, they would only make a
+# traceback unreadable.
+_NOBODYS_LOGIN = _COMMON_HOST_NAMES | {"silux", "root", "python", "admin"}
+
+
+def _mounts_somebody_chose() -> list[str]:
+    paths = []
+    for line in _read(pathlib.Path("/proc/self/mounts")).splitlines():
+        fields = line.split(" ")
+        if len(fields) < 2:
+            continue
+        # A space, a tab or a backslash in the path comes in octal.
+        path = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[1])
+        inside = any(path == top or path.startswith(top + "/") for top in _NOT_A_DISKS_MOUNT)
+        if path.startswith("/run/media/") or not (inside or is_system_mount(path)):
+            paths.append(path)
+    return paths
+
+
+def _more_serials() -> dict[str, str]:
+    """The serial numbers `_own_serials` doesn't look for: a SATA disk's, as
+    udev noted it, and a battery's."""
+    data: dict[str, str] = {}
+    for path in pathlib.Path("/run/udev/data").glob("b*"):
+        for key, value in re.findall(r"^E:(ID_SERIAL(?:_SHORT)?|ID_WWN)=(.+)$", _read(path), re.M):
+            data.update(dict.fromkeys(serial_parts(value), COVERED_ID))
+    for path in pathlib.Path("/sys/class/power_supply").glob("*/serial_number"):
+        data.update(dict.fromkeys(serial_parts(_read(path)), COVERED_ID))
+    return data
+
+
+def _by_length(texts) -> str:
+    return "|".join(re.escape(t) for t in sorted(texts, key=len, reverse=True))
+
+
+class Cover:
+    """Takes out of free text (an error, a traceback) what identifies this
+    machine or a person, with no snapshot at hand: the serial numbers, the
+    addresses, the names of the machine and of the user, the home folder,
+    the mount points someone chose and whatever is written like one of them,
+    also when it isn't this machine's.
+
+    Reads the machine when made (some milliseconds), so it is made when there
+    is something to write, not before.
+    """
+
+    def __init__(self) -> None:
+        # Silux's own folder first: from a checkout or a pip install it is
+        # inside the home folder, and «silux/ui/app.py» says all there is
+        # to say.
+        code = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self._code = code.rstrip("/") + "/"
+        self._mounts = dict.fromkeys(_mounts_somebody_chose(), COVERED_MOUNT)
+        # A home folder that is a link (Fedora Atomic's /home is /var/home).
+        home = person_home()
+        real = os.path.realpath(home) if home else None
+        if home and real and real != home and len(real) > 1:
+            self._mounts[real] = "~"
+        own = {text: COVERED_OWN for text in of_this_machine() if text != home}
+        own.update(_more_serials())
+        self._own = {text.lower(): covered for text, covered in own.items()
+                     if text.lower() not in _NOBODYS_LOGIN}
+        self._own_pattern = re.compile(_by_length(self._own), re.I) if self._own else None
+        self._names = self._people()
+
+    @staticmethod
+    def _people() -> dict[str, str]:
+        """The machine's name, also without its domain, and the user's: as
+        short as they are, but not when they are everyone's."""
+        names: dict[str, str] = {}
+        host = socket.gethostname()
+        everyones = machine_words(str(sysroot.root() or "/")) | _NOBODYS_LOGIN
+        for name in (host, host.partition(".")[0]):
+            if len(name) >= 2 and name.lower() not in everyones:
+                names[name.lower()] = COVERED_HOST
+        login = person_login()
+        if login and login.lower() not in _NOBODYS_LOGIN:
+            names[login.lower()] = COVERED_USER
+        return names
+
+    def text(self, text: str) -> str:
+        text = readable(text).replace(self._code, "")
+        text = _without_paths(text, self._mounts)
+        text = _DISK_LINK.sub(rf"\1{COVERED_ID}", text)
+        text = _SOMEBODYS_HOME.sub(rf"\1{COVERED_USER}", text)
+        text = _SOMEBODYS_MEDIA.sub(rf"\1{COVERED_MOUNT}", text)
+        if self._own_pattern is not None:
+            text = self._own_pattern.sub(
+                lambda m: self._own.get(m.group().lower(), COVERED_OWN), text)
+        text = EMAIL.sub(COVERED_EMAIL, text)
+        text = _SERIAL_FIELD.sub(rf"\1{COVERED_ID}", text)
+        text = _HEX_ID.sub(COVERED_ID, _UUID.sub(COVERED_ID, text))
+        text = _MAC_ANYHOW.sub(COVERED_MAC, text)
+        text = MAC_IN_NAME.sub(rf"\1{COVERED_MAC}", text)
+        text = _IPV6_IN_TEXT.sub(_covered_ipv6, text)
+        text = _IPV4_IN_TEXT.sub(
+            lambda m: m.group() if m.group().startswith(("127.", "0.")) else COVERED_IP, text)
+        for name, covered in self._names.items():
+            text = re.sub(rf"(?<![0-9A-Za-z]){re.escape(name)}(?![0-9A-Za-z])", covered, text,
+                          flags=re.I)
+        return text
+
+
+def _covered_ipv6(found: re.Match) -> str:
+    """An address that names a machine, covered; the loopback, a time
+    («18:04:11») and a C++ name («Fade::add») as they were."""
+    whole = found.group()
+    for start, end in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        # A colon of the sentence's, before it («ip:2001:…») or after it.
+        if (start and whole[0] != ":") or (end and whole[-1] != ":"):
+            continue
+        token = whole[start:len(whole) - end]
+        try:
+            address = ipaddress.IPv6Address(token.partition("%")[0])
+        except ValueError:
+            continue
+        if address.is_loopback or address.is_unspecified or not re.search(r"\d", token):
+            return whole
+        return whole[:start] + COVERED_IP + whole[len(whole) - end:]
+    return whole
+
+
 # An email address, and those that are nobody's.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ALLOWED_EMAILS = re.compile(
