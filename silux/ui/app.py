@@ -2999,22 +2999,30 @@ def seccion_que_falta(window: MainWindow, nombre: str) -> Optional[str]:
 # portal the application's name, and the portal looks for its menu entry: an
 # AppImage that isn't in the menu has none, and works just the same.
 QT_NOISE = ("Could not register app ID",)
+# How Qt gives up when no plugin can use the screen, right before aborting.
+QT_NO_PLATFORM = "no Qt platform plugin could be initialized"
 
 
 def _listen_to_qt() -> None:
     """What Qt says goes to the log (`logfile.qt_message`), but for its
-    noise."""
+    noise. When it can't use the screen, Silux says why and leaves: Qt would
+    abort, with a core dump and a list of plugins."""
     from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 
     levels = {QtMsgType.QtDebugMsg: logfile.DEBUG, QtMsgType.QtInfoMsg: logfile.INFO,
               QtMsgType.QtWarningMsg: logfile.WARNING, QtMsgType.QtCriticalMsg: logfile.ERROR,
               QtMsgType.QtFatalMsg: logfile.FATAL}
+    of_the_screen: list[str] = []
 
     def heard(kind, context, message) -> None:
         if any(noise in message for noise in QT_NOISE):
             return
         level = levels.get(kind, logfile.WARNING)
         category = context.category or ""
+        if category.startswith("qt.qpa") and len(of_the_screen) < 5:
+            of_the_screen.append(message)
+        if level == logfile.FATAL and QT_NO_PLATFORM in message:
+            _leave_without_a_screen(of_the_screen)
         logfile.qt_message(level, message, category)
 
     qInstallMessageHandler(heard)
@@ -3024,6 +3032,19 @@ def _stop_listening_to_qt() -> None:
     from PySide6.QtCore import qInstallMessageHandler
 
     qInstallMessageHandler(None)
+
+
+def _leave_without_a_screen(said: list[str]) -> None:
+    from PySide6.QtCore import QLibraryInfo
+
+    from .. import launch
+
+    folders = [os.environ.get("QT_QPA_PLATFORM_PLUGIN_PATH", ""),
+               os.path.join(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath), "platforms")]
+    launch.tell_why_not(launch.screen_out_of_reach([f for f in folders if f], said))
+    logfile.stop()
+    # From inside Qt's constructor there is no returning: it aborts next.
+    os._exit(1)
 
 
 def read_options(argv: Optional[list[str]] = None) -> argparse.Namespace:

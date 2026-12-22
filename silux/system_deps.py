@@ -167,6 +167,61 @@ BY_KEY = {dep.key: dep for dep in DEPENDENCIES}
 GRAPHICS_LIBRARIES = ("vulkan", "egl", "opengl", "opencl", "vaapi")
 
 
+# What Qt and its X11 and Wayland plugins load from the system, by soname,
+# and the package with it in each family: (Debian, Ubuntu, Fedora, Arch).
+# From each distribution's own list of what every package holds, on 22
+# December 2026: `Contents-amd64` of Debian 13 and Ubuntu 24.04, `dnf
+# repoquery --whatprovides` on Fedora 45, and Arch's `.files` databases.
+# Gentoo's weren't looked up, but for the two already in the table above.
+# Only for saying why the window can't open: with a window, they are there.
+QT_LIBRARIES = {
+    "libX11.so.6": ("libx11-6", "libx11-6", "libX11", "libx11"),
+    "libX11-xcb.so.1": ("libx11-xcb1", "libx11-xcb1", "libX11-xcb", "libx11"),
+    "libdbus-1.so.3": ("libdbus-1-3", "libdbus-1-3", "dbus-libs", "dbus"),
+    "libfontconfig.so.1": ("libfontconfig1", "libfontconfig1", "fontconfig", "fontconfig"),
+    "libfreetype.so.6": ("libfreetype6", "libfreetype6", "freetype", "freetype2"),
+    "libglib-2.0.so.0": ("libglib2.0-0t64", "libglib2.0-0t64", "glib2", "glib2"),
+    "libgthread-2.0.so.0": ("libglib2.0-0t64", "libglib2.0-0t64", "glib2", "glib2"),
+    "libwayland-client.so.0": ("libwayland-client0", "libwayland-client0",
+                               "libwayland-client", "wayland"),
+    "libwayland-cursor.so.0": ("libwayland-cursor0", "libwayland-cursor0",
+                               "libwayland-cursor", "wayland"),
+    "libxcb.so.1": ("libxcb1", "libxcb1", "libxcb", "libxcb"),
+    "libxcb-cursor.so.0": ("libxcb-cursor0", "libxcb-cursor0", "xcb-util-cursor",
+                           "xcb-util-cursor"),
+    "libxcb-icccm.so.4": ("libxcb-icccm4", "libxcb-icccm4", "xcb-util-wm", "xcb-util-wm"),
+    "libxcb-image.so.0": ("libxcb-image0", "libxcb-image0", "xcb-util-image", "xcb-util-image"),
+    "libxcb-keysyms.so.1": ("libxcb-keysyms1", "libxcb-keysyms1", "xcb-util-keysyms",
+                            "xcb-util-keysyms"),
+    "libxcb-randr.so.0": ("libxcb-randr0", "libxcb-randr0", "libxcb", "libxcb"),
+    "libxcb-render.so.0": ("libxcb-render0", "libxcb-render0", "libxcb", "libxcb"),
+    "libxcb-render-util.so.0": ("libxcb-render-util0", "libxcb-render-util0",
+                                "xcb-util-renderutil", "xcb-util-renderutil"),
+    "libxcb-shape.so.0": ("libxcb-shape0", "libxcb-shape0", "libxcb", "libxcb"),
+    "libxcb-shm.so.0": ("libxcb-shm0", "libxcb-shm0", "libxcb", "libxcb"),
+    "libxcb-sync.so.1": ("libxcb-sync1", "libxcb-sync1", "libxcb", "libxcb"),
+    "libxcb-util.so.1": ("libxcb-util1", "libxcb-util1", "xcb-util", "xcb-util"),
+    "libxcb-xfixes.so.0": ("libxcb-xfixes0", "libxcb-xfixes0", "libxcb", "libxcb"),
+    "libxcb-xkb.so.1": ("libxcb-xkb1", "libxcb-xkb1", "libxcb", "libxcb"),
+    "libxkbcommon.so.0": ("libxkbcommon0", "libxkbcommon0", "libxkbcommon", "libxkbcommon"),
+    "libxkbcommon-x11.so.0": ("libxkbcommon-x11-0", "libxkbcommon-x11-0", "libxkbcommon-x11",
+                              "libxkbcommon-x11"),
+}
+
+
+def library_package(soname: str, distro_family: Optional[str]) -> Optional[str]:
+    """The package with a library Qt needs, as `package_text` writes it, or
+    None when it isn't known: then only the library is named."""
+    dep = next((d for d in DEPENDENCIES if d.kind == "library" and soname in d.names), None)
+    if dep is None:
+        if soname not in QT_LIBRARIES:
+            return None
+        dep = Dependency(soname, "library", (soname,), dict(zip(FAMILIES, QT_LIBRARIES[soname])))
+    if distro_family is not None and not dep.packages.get(distro_family):
+        return None
+    return package_text(dep, distro_family)
+
+
 # The polkit agent that asks for the password, by desktop and family, as each
 # distribution packages it. A full desktop (GNOME, Cinnamon) brings its own;
 # a bare window manager doesn't, and then the one in every family is

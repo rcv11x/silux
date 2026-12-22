@@ -49,6 +49,50 @@ la biblioteca está y no tiene a quién preguntar.
 | OpenCL (`libOpenCL.so.1`) | Las plataformas de cálculo de cada tarjeta | `ocl-icd-libopencl1` | `ocl-icd-libopencl1` | `ocl-icd` | `ocl-icd` | `dev-libs/opencl-icd-loader` | No sale OpenCL | Si es la única que falta, solo en la línea gris de Gráficos |
 | VA-API (`libva.so.2`, `libva-drm.so.2`) | Qué codecs decodifica y codifica cada tarjeta | `libva2 libva-drm2` | `libva2 libva-drm2` | `libva` | `libva` | `media-libs/libva` | No salen los codecs | Sí, igual; con el driver de NVIDIA o una gráfica emulada, solo en la línea gris |
 
+## Para abrir la ventana
+
+Lo que Qt y sus plugins de X11 y Wayland cargan del sistema, además de EGL y
+OpenGL. La AppImage lleva dentro casi todas las de `xcb-util`; instalado con
+pip, las pone el sistema. Si falta una, la ventana no se abre y Silux dice
+cuál es y en qué paquete está (`silux/launch.py`); en Gentoo, solo cuál es.
+
+Los paquetes salen de la lista de archivos de cada distribución, mirada el 22
+de diciembre de 2026: los `Contents-amd64` de Debian 13 y Ubuntu 24.04, `dnf
+repoquery --whatprovides` en Fedora 45 y las bases `.files` de Arch. La tabla
+del código es `system_deps.QT_LIBRARIES`.
+
+| Biblioteca | Debian | Ubuntu | Fedora | Arch |
+|---|---|---|---|---|
+| `libX11.so.6` | `libx11-6` | `libx11-6` | `libX11` | `libx11` |
+| `libX11-xcb.so.1` | `libx11-xcb1` | `libx11-xcb1` | `libX11-xcb` | `libx11` |
+| `libdbus-1.so.3` | `libdbus-1-3` | `libdbus-1-3` | `dbus-libs` | `dbus` |
+| `libfontconfig.so.1` | `libfontconfig1` | `libfontconfig1` | `fontconfig` | `fontconfig` |
+| `libfreetype.so.6` | `libfreetype6` | `libfreetype6` | `freetype` | `freetype2` |
+| `libglib-2.0.so.0` | `libglib2.0-0t64` | `libglib2.0-0t64` | `glib2` | `glib2` |
+| `libgthread-2.0.so.0` | `libglib2.0-0t64` | `libglib2.0-0t64` | `glib2` | `glib2` |
+| `libwayland-client.so.0` | `libwayland-client0` | `libwayland-client0` | `libwayland-client` | `wayland` |
+| `libwayland-cursor.so.0` | `libwayland-cursor0` | `libwayland-cursor0` | `libwayland-cursor` | `wayland` |
+| `libxcb.so.1` | `libxcb1` | `libxcb1` | `libxcb` | `libxcb` |
+| `libxcb-cursor.so.0` | `libxcb-cursor0` | `libxcb-cursor0` | `xcb-util-cursor` | `xcb-util-cursor` |
+| `libxcb-icccm.so.4` | `libxcb-icccm4` | `libxcb-icccm4` | `xcb-util-wm` | `xcb-util-wm` |
+| `libxcb-image.so.0` | `libxcb-image0` | `libxcb-image0` | `xcb-util-image` | `xcb-util-image` |
+| `libxcb-keysyms.so.1` | `libxcb-keysyms1` | `libxcb-keysyms1` | `xcb-util-keysyms` | `xcb-util-keysyms` |
+| `libxcb-randr.so.0` | `libxcb-randr0` | `libxcb-randr0` | `libxcb` | `libxcb` |
+| `libxcb-render.so.0` | `libxcb-render0` | `libxcb-render0` | `libxcb` | `libxcb` |
+| `libxcb-render-util.so.0` | `libxcb-render-util0` | `libxcb-render-util0` | `xcb-util-renderutil` | `xcb-util-renderutil` |
+| `libxcb-shape.so.0` | `libxcb-shape0` | `libxcb-shape0` | `libxcb` | `libxcb` |
+| `libxcb-shm.so.0` | `libxcb-shm0` | `libxcb-shm0` | `libxcb` | `libxcb` |
+| `libxcb-sync.so.1` | `libxcb-sync1` | `libxcb-sync1` | `libxcb` | `libxcb` |
+| `libxcb-util.so.1` | `libxcb-util1` | `libxcb-util1` | `xcb-util` | `xcb-util` |
+| `libxcb-xfixes.so.0` | `libxcb-xfixes0` | `libxcb-xfixes0` | `libxcb` | `libxcb` |
+| `libxcb-xkb.so.1` | `libxcb-xkb1` | `libxcb-xkb1` | `libxcb` | `libxcb` |
+| `libxkbcommon.so.0` | `libxkbcommon0` | `libxkbcommon0` | `libxkbcommon` | `libxkbcommon` |
+| `libxkbcommon-x11.so.0` | `libxkbcommon-x11-0` | `libxkbcommon-x11-0` | `libxkbcommon-x11` | `libxkbcommon-x11` |
+
+FUSE es aparte: lo necesita la AppImage para montarse, antes de que arranque
+nada de Silux, así que lo dice su propio lanzador («No suitable fusermount
+binary found»). Qué hacer, en [uso.md](uso.md#en-un-servidor).
+
 ## Permisos
 
 | Qué | Para qué | Debian | Ubuntu | Fedora | Arch | Gentoo | Si falta | ¿Se avisa? |
