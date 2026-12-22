@@ -849,7 +849,7 @@ class MainWindow(QMainWindow):
         # Which version this is, on every page: somebody else's capture says
         # it whatever it shows. The exact build is on «About Silux».
         self.version_button = self._foot_button("", lado_pie)
-        self.version_button.setFont(ui_font(max(7, m.small_pt - 1)))
+        self.version_button.setProperty("version", True)
         self.version_button.setText(_("app.version").format(version=render.version(__version__)))
         if self.version_button.sizeHint().width() > self._open_nav_width - 2 * self.MARGEN_DE_LA_BARRA:
             # A fourth number, on a day with two versions: the number alone

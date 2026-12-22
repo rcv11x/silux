@@ -715,6 +715,11 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         padding: 3px 6px; color: {p.muted};
     }}
     QToolButton#NavFoot:hover {{ background: {p.surface_alt}; color: {p.ink_dim}; }}
+    /* Small, and said here: Qt gives a tool button the application's letter
+       over the one set on it. Its text starts where the coffee's icon does. */
+    QToolButton#NavFoot[version="true"] {{
+        font-size: {max(7, m.small_pt - 2)}pt; padding: 2px 6px 2px 4px;
+    }}
     QFrame#NavNotice {{ border: 1px solid {p.line}; border-radius: {NAV_RADIUS}px; }}
     QFrame#NavNotice:hover {{ border-color: {p.accent}; }}
     QLabel#NavNoticeText {{ color: {p.ink_dim}; }}
@@ -848,8 +853,11 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         border-radius: 6px;
     }}
     QPushButton#TextButton[small="true"] {{ padding: 1px 6px; }}
-    /* A fold's title starts where the text above and below it does. */
-    QPushButton#TextButton[fold="true"] {{ padding: 5px 8px 5px 0; text-align: left; }}
+    /* A fold's title starts where the text above and below it does, and so
+       does a link on a line of its own. */
+    QPushButton#TextButton[fold="true"], QPushButton#TextButton[flush="true"] {{
+        padding: 5px 8px 5px 0; text-align: left;
+    }}
     /* A tab of a page (Performance's tests): its name. The accent's line
        under the open one is painted by its row (`benchmarks.TabStrip`), so
        that it can slide. Not Qt's tab bar, whose frame doesn't match the

@@ -45,6 +45,16 @@ class TestTheVersionAtTheFoot(unittest.TestCase):
         self.assertGreaterEqual(window.version_button.geometry().top(),
                                 window.coffee_button.geometry().bottom())
 
+    def test_it_is_small(self):
+        """Set on the button, its letter was lost to the application's, and it
+        read as large as the sections."""
+        for density in ("compact", "normal", "spacious"):
+            with self.subTest(density=density):
+                window = self.window(density=density)
+                small = window.version_button.fontMetrics().height()
+                self.assertLess(small, window.nav.fontMetrics().height())
+                self.assertLess(small, window.coffee_button.fontMetrics().height())
+
     def test_in_both_languages_and_whole(self):
         self.addCleanup(i18n.set_language, i18n.current())
         for language in ("es", "en"):
