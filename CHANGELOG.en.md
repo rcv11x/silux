@@ -10,6 +10,9 @@ versions in Spanish.
 
 ### ✨ Improved
 
+- **A failure log**: what goes wrong in Silux, crashes included, is kept on your computer. Open it from "About Silux"; it's never sent
+- Opened from a terminal, the window prints only its version and any errors. `--verbose` shows the rest
+- If a system library is missing and the window can't open, Silux says which one and what package to install
 - **A new Home**: at the top, your machine at a glance: processor, graphics, memory and system, with your distribution's logo. Under it, a line that says whether something is wrong (a sensor past its limit, a drive that needs attention, a failed service, a hardware error) and takes you to its page with a click. Then, what each part is doing, in large type with its chart. The Temperatures and Motherboard tiles are gone: each temperature is on its part's tile, and the rest is in Sensors and Motherboard
 - An AMD or NVIDIA card's usage shows without a decimal ("83 %"), since its driver counts it in whole points; an Intel GPU's keeps it
 - System: your distribution's logo beside its name, using the icon your system already has, in whichever version shows best on each theme. If it has none, nothing is shown
@@ -53,6 +56,7 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
+- The computer's other users can no longer read the folder where Silux keeps its data
 - At the window's default size, tables now fit: on Devices, the type was cut off and the speed was out of sight, and the same went for monitors, drives and traffic. When room runs short, the longest text gets cut, and shows whole on hover
 - Sensors: at that size, the maximum and the average are in view without scrolling the table. When they don't fit, the name gets shorter and then the curve goes, and comes back once the window is wider. Each device's name is no longer cut off
 - The mouse wheel no longer changes a list or a number as you scroll past it: it only moves the page. In Settings it was easy to change the theme or the interval by accident. An open list still scrolls

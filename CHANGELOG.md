@@ -18,6 +18,9 @@ que hace falta.
 
 ### ✨ Mejoras
 
+- **Registro de fallos**: lo que falla en Silux, caídas incluidas, queda apuntado en tu equipo. Se abre en «Acerca de Silux» y no se envía
+- Desde una terminal, la ventana dice solo su versión y los errores. Con `--verbose`, todo lo demás
+- Si falta una biblioteca del sistema para abrir la ventana, Silux dice cuál y qué paquete instalar
 - **Inicio, nuevo**: arriba, tu equipo de un vistazo: procesador, gráficas, memoria y sistema, con el logo de tu distribución. Debajo, una línea que dice si algo va mal (un sensor por encima de su límite, un disco que pide atención, un servicio con fallos, un error de hardware) y te lleva a su página con un clic. Después, lo que está haciendo cada pieza, en grande y con su gráfica. Las fichas de Temperaturas y de Placa base ya no están: cada temperatura va en la ficha de su pieza, y el resto, en Sensores y en Placa base
 - El uso de una gráfica AMD o NVIDIA sale sin decimal («83 %»), porque su driver lo cuenta en puntos enteros; el de una Intel lo conserva
 - Sistema: el logo de tu distribución junto a su nombre, con el icono que ya trae el sistema, en la versión que mejor se ve en cada tema. Si no trae ninguno, no sale nada
@@ -61,6 +64,7 @@ que hace falta.
 
 ### 🐛 Arreglos
 
+- Los demás usuarios del equipo ya no pueden leer la carpeta donde Silux guarda sus datos
 - Con la ventana a su tamaño de fábrica, las tablas caben: en Dispositivos, «Qué es» salía cortado y la velocidad quedaba fuera de la vista, y pasaba también en monitores, discos y tráfico. Si falta sitio, se recorta el texto más largo, que sale entero al pasar el ratón
 - Sensores: a ese tamaño, el máximo y la media se ven sin desplazar la tabla. Si no caben, se acorta el nombre y después se quita la curva, que vuelve al ensanchar la ventana. El nombre de cada dispositivo ya no se corta
 - La rueda del ratón ya no cambia una lista ni un número al pasar por encima: solo mueve la página. En Ajustes era fácil cambiar el tema o el intervalo sin querer. Una lista abierta sí se mueve con la rueda
