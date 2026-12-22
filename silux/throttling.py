@@ -22,6 +22,13 @@ MEMORY_S = 30.0
 # turn the warning into noise.
 MIN_S = 1.5
 
+# Reasons that only say what sets the clock's ceiling now: NVIDIA gives them
+# on healthy cards that are almost idle (an RTX 5080 at 1 % and 42 °C).
+HEALTHY_REASONS = frozenset({"gpu.throttle.nv.board", "gpu.throttle.nv.reliability"})
+# These and a reason nobody knows, which can't be said to be more, show in
+# the card's state, and no episode counts them.
+CEILING_REASONS = HEALTHY_REASONS | {"gpu.throttle.nv.unknown"}
+
 
 @dataclass
 class Episode:
@@ -57,13 +64,17 @@ class ThrottleTracker:
         """One sample. `active=None` means unknown and opens or closes nothing."""
         if active is None:
             return
+        given = {reason for reason in reasons if reason}
+        reasons = given - CEILING_REASONS
+        if given and not reasons:
+            active = False
 
         episode = self._open.get(key)
         if active:
             if episode is None:
                 episode = Episode(since_ns=now_ns)
                 self._open[key] = episode
-            episode.reasons.update(m for m in reasons if m)
+            episode.reasons.update(reasons)
         elif episode is not None:
             episode.until_ns = now_ns
             self._last[key] = episode
