@@ -28,35 +28,47 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 
 | Procesadores | Probado en | | Notas |
 |---|---|---|---|
-| Intel Core de 10.ª a 12.ª generación | i5-10400, i7-10700F, i5-1135G7, i3-1115G4, i5-12450H, i7-12700, i7-12700KF | ✅ | Los híbridos, con sus núcleos P y E por separado. |
-| Intel Core de 3.ª a 8.ª generación, y sus Xeon E3 | i5-3330, i7-3517U, i7-4710HQ, i5-5200U, i5-8350U, Celeron G3900, Xeon E3-1270 V2 | ✅ | |
-| Intel Celeron y Pentium de bajo consumo | Celeron N4000 | ✅ | |
-| Intel Core 2 y Celeron de la misma época | Core 2 Duo P8400, Celeron 560 | ✅ | Con el AppImage compatible. Sin consumo ni voltaje: no los publican. |
-| AMD Ryzen, de Zen a Zen 3 | Ryzen 7 5800X3D, Ryzen 7 5700X3D, Ryzen 5 5600G, Ryzen 3 4100, Athlon 3000G | ✅ | |
-| AMD Ryzen con Zen 4 | Ryzen 9 7900, Ryzen 7 7800X3D | ✅ | |
-| AMD Ryzen con Zen 5 | — | ❔ | El nombre y el Tjmax salen de la ficha de AMD. |
-| AMD anteriores a Zen | FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
+| Intel Core Ultra 200, de sobremesa | Core Ultra 5 245K, Core Ultra 9 285K | ✅ | |
+| Intel Core Ultra 200, de portátil | Core Ultra 5 225U, Core Ultra 5 225H | ⚠️ | Algún dato no cuadra con la ficha de Intel: la tecnología en el 225U, y los relojes base y máximo en el 225H. |
+| Intel Core de 9.ª a 13.ª generación | i7-9700T, i5-10400, i5-10500T, i7-10700F, i5-1135G7, i3-1115G4, i5-12450H, i7-12700, i7-12700KF, i9-12900K, i5-1340P, i5-13400 | ✅ | Los híbridos, con sus núcleos P y E por separado. |
+| Intel Core de 2.ª a 8.ª generación, y los Celeron y Xeon E3 de entonces | i3-2350M, i5-2450M, i5-3330, i7-3517U, Xeon E3-1270 V2, i5-4570, i5-4590, i7-4710HQ, i7-4790, i5-5200U, i7-6700K, Celeron G3900, i5-8350U, i5-8600K, m3-8100Y | ✅ | |
+| Intel de bajo consumo | Celeron N3060, Celeron N4000, N100 | ✅ | |
+| Intel Core 2, y Celeron y Atom de la misma época | Core 2 Duo T5550, Core 2 Duo P8400, Core 2 Duo E7400, Celeron 560, Atom N470 | ✅ | Con el AppImage compatible. Sin consumo ni voltaje: no los publican. |
+| Otros Intel: Core de 1.ª y 14.ª generación, Core Ultra 100, 200V y 300 | — | ❔ | |
+| AMD Ryzen, de Zen a Zen 3 | Athlon 3000G, Ryzen 3 3100, Ryzen 9 3900X, Ryzen 3 4100, Ryzen 5 4600H, Ryzen 5 5500, Ryzen 5 5600G, Ryzen 7 5700X, Ryzen 7 5700X3D, Ryzen 7 5800X, Ryzen 7 5800X3D, Ryzen 7 5825U, Steam Deck LCD | ✅ | |
+| AMD Ryzen con Zen 3+, los 6000 de portátil | — | ❔ | |
+| AMD Ryzen con Zen 4 | Ryzen 7 155, Ryzen 7 7800X3D, Ryzen 9 7900, Ryzen 9 7950X, Ryzen 7 8700G, Ryzen 7 8745HS | ✅ | |
+| AMD Ryzen con Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
+| AMD anteriores a Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
+| Threadripper, EPYC y Xeon de servidor, con uno o varios zócalos | — | ❔ | |
 | ARM | — | ❔ | Reconoce el núcleo, probado con `/proc/cpuinfo` de máquinas reales; nunca se ha ejecutado en una. |
 
 ## Gráficas
 
 | Gráficas | Probado en | | Notas |
 |---|---|---|---|
-| AMD con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | La telemetría del firmware, en las versiones 1.3, 2.1 y 3.0. Las demás se reconocen y no se leen. |
-| AMD con `radeon` | Radeon R4/R5, Radeon HD 7570M | ⚠️ | Menos datos que con `amdgpu`. |
-| Intel con `i915` | UHD 630, 770, 620, 600 y G4, Iris Xe, HD 2500, 4000, 4600, 5500 y 510, la de Arrow Lake, GM965 | ⚠️ | Sin permisos, el nombre, los relojes y el reposo. El uso de cada motor y el consumo piden permisos, y todavía no se han comparado con `intel_gpu_top`. Sin temperatura propia, que no publica ningún camino. En las del chipset (GM965), tampoco reloj ni consumo. |
-| Intel Arc, e Intel con `xe` | — | ❔ | |
-| NVIDIA con el driver propietario | RTX 4060, RTX 4050 Laptop, RTX 3060, RTX 3050 Mobile, GTX 1660 Ti | ✅ | Sin tipo de memoria ni ROPs: NVML no los publica. Que Silux deje dormir la de un portátil, probado en un modelo. |
-| NVIDIA con `nouveau` | GeForce 210, Quadro NVS 160M, GTX 850M | ⚠️ | Menos datos; el ventilador sale en «Uso» de Sensores. |
+| AMD dedicadas, con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 7900 GRE, RX 7800 XT, RX 7600, RX 6900 XT, RX 6600, RX 5500 XT, RX 580, RX 570, RX 550 | ✅ | |
+| AMD integradas, con `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M y 610M, Vega 3, las Vega de los Ryzen 4000 y 5000, Steam Deck LCD | ✅ | La telemetría del firmware, en las versiones 2.1 y 3.0. Las demás se reconocen y no se leen, así que en unas cuantas faltan datos. |
+| AMD con `radeon` | Radeon R4/R5, Radeon HD 4250 | ⚠️ | Menos datos que con `amdgpu`. |
+| Intel integradas, con `i915` | UHD 770, 630, 620, 615, 600 y G4, Iris Xe, HD 5500, 4600, 4000, 3000, 2500, 510 y 400, las de Arrow Lake y del N100, GM965, GMA 3150 | ⚠️ | Sin permisos, el nombre, los relojes y el reposo. El uso de cada motor y el consumo piden permisos, y todavía no se han comparado con `intel_gpu_top`. No tienen temperatura propia. En las del chipset (GM965), tampoco reloj ni consumo. |
+| Intel Arc dedicadas, con `i915` | Arc A770 | ⚠️ | Con temperatura, consumo y memoria. El uso no se lee todavía. |
+| Intel con `xe` | — | ❔ | |
+| NVIDIA con el driver propietario | RTX 5080, RTX 4080 SUPER, RTX 4070 Ti SUPER, RTX 4060, RTX 4050 Laptop, RTX 3080, RTX 3070, RTX 3060 Ti, RTX 3060, RTX 3050 Mobile, GTX 1650 de portátil | ✅ | Sin tipo de memoria ni ROPs: NVML no los publica. Que Silux deje dormir la de un portátil, probado en un modelo. |
+| NVIDIA RTX 20, GTX 10 y anteriores con el driver propietario | — | ❔ | |
+| NVIDIA con `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Menos datos; el ventilador sale en «Uso» de Sensores. |
+| De un portátil, dormidas | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux las reconoce sin despertarlas. Sus datos, despiertas, no se han probado. |
+| Gráficas de ARM | — | ❔ | |
 
 ## Memoria
 
 | Memoria | | Notas |
 |---|---|---|
-| DDR4, con su SPD y XMP | ✅ | |
-| DDR3, DDR3L y DDR2 | ✅ | |
-| Memoria soldada | ✅ | |
-| DDR5 | ⚠️ | En un portátil con `spd5118`, su SPD no se pudo leer. |
+| DDR4, con su SPD y XMP | ✅ | De XMP, solo el primer perfil. |
+| DDR3 y DDR3L | ✅ | |
+| DDR2 | ✅ | Vista solo en portátiles. |
+| DDR5 | ⚠️ | En unos equipos se lee su SPD entero; en otros, solo una parte o nada. Un módulo con XMP o EXPO sale catalogado a su velocidad JEDEC. |
+| Memoria soldada | ⚠️ | No lleva SPD. Sin permisos solo sale su tipo, y solo si el procesador lleva gráfica de AMD. |
+| ECC, registrada, CAMM2 y CUDIMM | ❔ | |
 
 ## Discos
 
@@ -65,6 +77,8 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | NVMe, SSD SATA y discos de platos | ✅ | Con su SMART, que pide al administrador. |
 | Por USB: cajas y pendrives | ✅ | |
 | Lectores de tarjetas | ✅ | Una ranura vacía no sale como un disco. |
+| eMMC y tarjetas microSD | ✅ | No guardan un diagnóstico SMART. |
+| RAID y discos SAS | ❔ | |
 | La prueba de disco | ⚠️ | Experimental. Comparada con fio en NVMe, y probada en SATA, en un disco de platos y por USB, con ext4, btrfs, exFAT y FAT32. La escritura aleatoria 4K con 32 peticiones, en btrfs, sale un 12-15 % baja. |
 | La prueba de disco en NTFS | ❔ | |
 
@@ -72,10 +86,10 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 
 | Sistema | | Notas |
 |---|---|---|
-| Fedora 43 a 45, Debian 13, Ubuntu 24.04 y 26.04, Linux Mint 22.3, Arch, CachyOS, Manjaro, Bazzite | ✅ | |
-| Gentoo con OpenRC, antiX con runit | ✅ | |
+| Fedora 43 a 45, Debian 13 y sid, Ubuntu 24.04, 25.10 y 26.04, Linux Mint 22.3, Arch, CachyOS, Manjaro, Bazzite, openSUSE Tumbleweed, NixOS, SteamOS, KDE neon, TUXEDO OS | ✅ | |
+| Gentoo con OpenRC, antiX y Void con runit | ✅ | |
 | Ubuntu 20.04 | ✅ | Con el AppImage compatible. |
-| KDE Plasma, GNOME, XFCE, Cinnamon, bspwm | ✅ | |
+| KDE Plasma, GNOME, XFCE, Cinnamon, MATE, LXQt, IceWM, bspwm, Hyprland, sway, niri | ✅ | |
 | Linux 5.15 o posterior | ✅ | |
 | Linux 5.10 | ⚠️ | Abre, y Sistema avisa de lo que falta. |
 | Máquinas virtuales QEMU/KVM | ⚠️ | Sin sensores ni frecuencia: la máquina no los tiene. |

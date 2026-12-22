@@ -1,0 +1,78 @@
+"""The compatibility page keeps up with the dumps.
+
+It said «❔ not tested» of Zen 5 with six machines of it in the suite: each
+new dump went into the list of tested machines and nobody looked at the
+page people read.
+"""
+
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCREENS = ROOT / "tests" / "fixtures" / "screens"
+PAGES = {"es": "docs/compatibilidad.md", "en": "docs/compatibility.md"}
+MARKS = ("✅", "⚠️", "❌", "❔")
+# What a console's processor calls itself, and what its owner knows it by.
+KNOWN_AS = {"custom apu 0405": "steam deck lcd"}
+UNTESTED = "❔"
+
+
+def tested_rows(language: str) -> list[tuple[str, tuple[str, ...], str]]:
+    """The rows of the tables with a «tested on» column: what, on which, mark."""
+    found = []
+    for line in (ROOT / PAGES[language]).read_text(encoding="utf-8").splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split(" | ")]
+        if line.startswith("|") and len(cells) == 4 and cells[2] in MARKS:
+            names = () if cells[1] == "—" else tuple(n.casefold() for n in cells[1].split(", "))
+            found.append((cells[0], names, cells[2]))
+    return found
+
+
+def processors() -> dict[tuple[str, str], set[str]]:
+    """The dumped processors by family and model, named as the page names
+    them. A virtual machine's isn't one somebody has."""
+    found: dict[tuple[str, str], set[str]] = {}
+    for path in SCREENS.glob("*.md"):
+        if path.stem.startswith("qemu-"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        name = re.search(r"\n## CPU\n\n(.+)\n", text).group(1).casefold()
+        name = re.sub(r"^(amd|intel) ", "", name).replace("core2", "core 2")
+        name = re.sub(r"^core (?=[im]\d)", "", name)
+        family = re.search(r"- Familia: (\d+)", text).group(1)
+        model = re.search(r"- Modelo: (\d+) \(0x", text).group(1)
+        found.setdefault((family, model), set()).add(KNOWN_AS.get(name, name))
+    return found
+
+
+class TestCompatibilityTable(unittest.TestCase):
+
+    def test_every_kind_of_processor_dumped_is_in_a_tested_row(self):
+        kinds = processors()
+        self.assertGreater(len(kinds), 20)
+        for language in PAGES:
+            named = {n for _what, names, mark in tested_rows(language)
+                     if mark != UNTESTED for n in names}
+            for kind, names in sorted(kinds.items()):
+                with self.subTest(language=language, family_model=kind):
+                    self.assertTrue(names & named, f"none of {sorted(names)} is in the page")
+
+    def test_untested_is_what_names_no_machine(self):
+        for language in PAGES:
+            for what, names, mark in tested_rows(language):
+                with self.subTest(language=language, row=what):
+                    self.assertEqual(mark == UNTESTED, not names)
+
+    def test_both_languages_say_the_same_of_each_row(self):
+        spanish, english = tested_rows("es"), tested_rows("en")
+        self.assertGreater(len(spanish), 20)
+        self.assertEqual([mark for _w, _n, mark in spanish], [mark for _w, _n, mark in english])
+        # The names of the processors are the same words in both.
+        first_graphics = next(i for i, row in enumerate(english) if "amdgpu" in row[0])
+        self.assertEqual([names for _w, names, _m in spanish[:first_graphics]],
+                         [names for _w, names, _m in english[:first_graphics]])
+
+
+if __name__ == "__main__":
+    unittest.main()

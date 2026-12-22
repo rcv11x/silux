@@ -28,35 +28,47 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 
 | Processors | Tested on | | Notes |
 |---|---|---|---|
-| Intel Core, 10th to 12th generation | i5-10400, i7-10700F, i5-1135G7, i3-1115G4, i5-12450H, i7-12700, i7-12700KF | ✅ | Hybrids, with their P and E cores apart. |
-| Intel Core, 3rd to 8th generation, and their Xeon E3 | i5-3330, i7-3517U, i7-4710HQ, i5-5200U, i5-8350U, Celeron G3900, Xeon E3-1270 V2 | ✅ | |
-| Low-power Intel Celeron and Pentium | Celeron N4000 | ✅ | |
-| Intel Core 2 and Celerons of that time | Core 2 Duo P8400, Celeron 560 | ✅ | With the compat AppImage. No power or voltage: they don't publish them. |
-| AMD Ryzen, Zen to Zen 3 | Ryzen 7 5800X3D, Ryzen 7 5700X3D, Ryzen 5 5600G, Ryzen 3 4100, Athlon 3000G | ✅ | |
-| AMD Ryzen with Zen 4 | Ryzen 9 7900, Ryzen 7 7800X3D | ✅ | |
-| AMD Ryzen with Zen 5 | — | ❔ | Its name and Tjmax come from AMD's sheet. |
-| AMD before Zen | FX-8150, A8-6410 | ⚠️ | They don't publish their base clock. On an A8-6410, the TDP counts as the critical power limit. |
-| ARM | — | ❔ | Recognises the core, tested with `/proc/cpuinfo` from real machines; never run on one. |
+| Intel Core Ultra 200, desktop | Core Ultra 5 245K, Core Ultra 9 285K | ✅ | |
+| Intel Core Ultra 200, laptop | Core Ultra 5 225U, Core Ultra 5 225H | ⚠️ | Some values don't match Intel's sheet: the process node on the 225U, and the base and maximum clocks on the 225H. |
+| Intel Core, 9th to 13th generation | i7-9700T, i5-10400, i5-10500T, i7-10700F, i5-1135G7, i3-1115G4, i5-12450H, i7-12700, i7-12700KF, i9-12900K, i5-1340P, i5-13400 | ✅ | Hybrids, with their P and E cores apart. |
+| Intel Core, 2nd to 8th generation, and the Celerons and Xeon E3 of that time | i3-2350M, i5-2450M, i5-3330, i7-3517U, Xeon E3-1270 V2, i5-4570, i5-4590, i7-4710HQ, i7-4790, i5-5200U, i7-6700K, Celeron G3900, i5-8350U, i5-8600K, m3-8100Y | ✅ | |
+| Low-power Intel | Celeron N3060, Celeron N4000, N100 | ✅ | |
+| Intel Core 2, and Celerons and Atoms of that time | Core 2 Duo T5550, Core 2 Duo P8400, Core 2 Duo E7400, Celeron 560, Atom N470 | ✅ | With the compat AppImage. No power or voltage: they don't publish them. |
+| Other Intel: 1st and 14th generation Core, Core Ultra 100, 200V and 300 | — | ❔ | |
+| AMD Ryzen, Zen to Zen 3 | Athlon 3000G, Ryzen 3 3100, Ryzen 9 3900X, Ryzen 3 4100, Ryzen 5 4600H, Ryzen 5 5500, Ryzen 5 5600G, Ryzen 7 5700X, Ryzen 7 5700X3D, Ryzen 7 5800X, Ryzen 7 5800X3D, Ryzen 7 5825U, Steam Deck LCD | ✅ | |
+| AMD Ryzen with Zen 3+, the 6000 laptop series | — | ❔ | |
+| AMD Ryzen with Zen 4 | Ryzen 7 155, Ryzen 7 7800X3D, Ryzen 9 7900, Ryzen 9 7950X, Ryzen 7 8700G, Ryzen 7 8745HS | ✅ | |
+| AMD Ryzen with Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
+| AMD before Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | They don't publish their base clock. On an A8-6410, the TDP counts as the critical power limit. |
+| Threadripper, EPYC and server Xeons, with one or more sockets | — | ❔ | |
+| ARM | — | ❔ | Recognizes the core, tested with `/proc/cpuinfo` from real machines; never run on one. |
 
 ## Graphics
 
 | Graphics | Tested on | | Notes |
 |---|---|---|---|
-| AMD with `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | Firmware telemetry in versions 1.3, 2.1 and 3.0. The others are recognised and not read. |
-| AMD with `radeon` | Radeon R4/R5, Radeon HD 7570M | ⚠️ | Less data than with `amdgpu`. |
-| Intel with `i915` | UHD 630, 770, 620, 600 and G4, Iris Xe, HD 2500, 4000, 4600, 5500 and 510, Arrow Lake's, GM965 | ⚠️ | Without permissions, the name, the clocks and the idle time. Each engine's usage and the power need permissions, and haven't been checked against `intel_gpu_top` yet. No temperature of its own, which no path publishes. Chipset ones (GM965) have no clock or power either. |
-| Intel Arc, and Intel with `xe` | — | ❔ | |
-| NVIDIA with the proprietary driver | RTX 4060, RTX 4050 Laptop, RTX 3060, RTX 3050 Mobile, GTX 1660 Ti | ✅ | No memory type or ROPs: NVML doesn't publish them. Letting a laptop's GPU sleep, tested on one model. |
-| NVIDIA with `nouveau` | GeForce 210, Quadro NVS 160M, GTX 850M | ⚠️ | Less data; the fan shows under «Usage» in Sensors. |
+| Dedicated AMD, with `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 7900 GRE, RX 7800 XT, RX 7600, RX 6900 XT, RX 6600, RX 5500 XT, RX 580, RX 570, RX 550 | ✅ | |
+| Integrated AMD, with `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M and 610M, Vega 3, the Vega in the Ryzen 4000 and 5000, Steam Deck LCD | ✅ | Firmware telemetry in versions 2.1 and 3.0. The others are recognized but not read, so quite a few of these miss some data. |
+| AMD with `radeon` | Radeon R4/R5, Radeon HD 4250 | ⚠️ | Less data than with `amdgpu`. |
+| Integrated Intel, with `i915` | UHD 770, 630, 620, 615, 600 and G4, Iris Xe, HD 5500, 4600, 4000, 3000, 2500, 510 and 400, Arrow Lake's and the N100's, GM965, GMA 3150 | ⚠️ | Without permissions, the name, the clocks and the idle time. Each engine's usage and the power need permissions, and haven't been checked against `intel_gpu_top` yet. They have no temperature of their own. Chipset ones (GM965) have no clock or power either. |
+| Dedicated Intel Arc, with `i915` | Arc A770 | ⚠️ | With temperature, power and memory. Usage isn't read yet. |
+| Intel with `xe` | — | ❔ | |
+| NVIDIA with the proprietary driver | RTX 5080, RTX 4080 SUPER, RTX 4070 Ti SUPER, RTX 4060, RTX 4050 Laptop, RTX 3080, RTX 3070, RTX 3060 Ti, RTX 3060, RTX 3050 Mobile, laptop GTX 1650 | ✅ | No memory type or ROPs: NVML doesn't publish them. Letting a laptop's GPU sleep, tested on one model. |
+| NVIDIA RTX 20, GTX 10 and older with the proprietary driver | — | ❔ | |
+| NVIDIA with `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Less data; the fan shows under «Usage» in Sensors. |
+| Laptop cards, asleep | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux recognizes them without waking them. Their data when awake hasn't been tested. |
+| ARM graphics | — | ❔ | |
 
 ## Memory
 
 | Memory | | Notes |
 |---|---|---|
-| DDR4, with its SPD and XMP | ✅ | |
-| DDR3, DDR3L and DDR2 | ✅ | |
-| Soldered memory | ✅ | |
-| DDR5 | ⚠️ | On a laptop with `spd5118`, its SPD couldn't be read. |
+| DDR4, with its SPD and XMP | ✅ | Of XMP, only the first profile. |
+| DDR3 and DDR3L | ✅ | |
+| DDR2 | ✅ | Seen on laptops only. |
+| DDR5 | ⚠️ | On some machines its whole SPD is read; on others, only part of it or none. A module with XMP or EXPO shows as rated at its JEDEC speed. |
+| Soldered memory | ⚠️ | It has no SPD. Without permissions only its type shows, and only if the processor has AMD graphics. |
+| ECC, registered, CAMM2 and CUDIMM | ❔ | |
 
 ## Disks
 
@@ -65,6 +77,8 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | NVMe, SATA SSDs and hard disks | ✅ | With their SMART, which needs the administrator. |
 | Over USB: enclosures and pen drives | ✅ | |
 | Card readers | ✅ | An empty slot isn't listed as a disk. |
+| eMMC and microSD cards | ✅ | They keep no SMART data. |
+| RAID and SAS disks | ❔ | |
 | The disk test | ⚠️ | Experimental. Checked against fio on NVMe, and tested on SATA, a hard disk and USB, with ext4, btrfs, exFAT and FAT32. Random 4K writes with 32 requests come out 12-15 % low on btrfs. |
 | The disk test on NTFS | ❔ | |
 
@@ -72,10 +86,10 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 
 | System | | Notes |
 |---|---|---|
-| Fedora 43 to 45, Debian 13, Ubuntu 24.04 and 26.04, Linux Mint 22.3, Arch, CachyOS, Manjaro, Bazzite | ✅ | |
-| Gentoo with OpenRC, antiX with runit | ✅ | |
+| Fedora 43 to 45, Debian 13 and sid, Ubuntu 24.04, 25.10 and 26.04, Linux Mint 22.3, Arch, CachyOS, Manjaro, Bazzite, openSUSE Tumbleweed, NixOS, SteamOS, KDE neon, TUXEDO OS | ✅ | |
+| Gentoo with OpenRC, antiX and Void with runit | ✅ | |
 | Ubuntu 20.04 | ✅ | With the compat AppImage. |
-| KDE Plasma, GNOME, XFCE, Cinnamon, bspwm | ✅ | |
+| KDE Plasma, GNOME, XFCE, Cinnamon, MATE, LXQt, IceWM, bspwm, Hyprland, sway, niri | ✅ | |
 | Linux 5.15 or later | ✅ | |
 | Linux 5.10 | ⚠️ | Opens, and System says what is missing. |
 | QEMU/KVM virtual machines | ⚠️ | No sensors or frequency: the machine has none. |
