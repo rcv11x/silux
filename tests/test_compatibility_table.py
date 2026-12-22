@@ -18,7 +18,7 @@ KNOWN_AS = {"custom apu 0405": "steam deck lcd"}
 UNTESTED = "❔"
 
 
-def tested_rows(language: str) -> list[tuple[str, tuple[str, ...], str]]:
+def rows_with_machines(language: str) -> list[tuple[str, tuple[str, ...], str]]:
     """The rows of the tables with a «tested on» column: what, on which, mark."""
     found = []
     for line in (ROOT / PAGES[language]).read_text(encoding="utf-8").splitlines():
@@ -52,7 +52,7 @@ class TestCompatibilityTable(unittest.TestCase):
         kinds = processors()
         self.assertGreater(len(kinds), 20)
         for language in PAGES:
-            named = {n for _what, names, mark in tested_rows(language)
+            named = {n for _what, names, mark in rows_with_machines(language)
                      if mark != UNTESTED for n in names}
             for kind, names in sorted(kinds.items()):
                 with self.subTest(language=language, family_model=kind):
@@ -60,12 +60,12 @@ class TestCompatibilityTable(unittest.TestCase):
 
     def test_untested_is_what_names_no_machine(self):
         for language in PAGES:
-            for what, names, mark in tested_rows(language):
+            for what, names, mark in rows_with_machines(language):
                 with self.subTest(language=language, row=what):
                     self.assertEqual(mark == UNTESTED, not names)
 
     def test_both_languages_say_the_same_of_each_row(self):
-        spanish, english = tested_rows("es"), tested_rows("en")
+        spanish, english = rows_with_machines("es"), rows_with_machines("en")
         self.assertGreater(len(spanish), 20)
         self.assertEqual([mark for _w, _n, mark in spanish], [mark for _w, _n, mark in english])
         # The names of the processors are the same words in both.
