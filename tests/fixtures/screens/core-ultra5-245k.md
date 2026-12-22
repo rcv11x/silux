@@ -360,7 +360,7 @@ PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 - Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 - Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Se calculan, no se leen: unidades de sombreado y unidades de texturas.
+Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -480,7 +480,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 1.9 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 1.90 GHz.
+Calculado con el reloj máximo, no leído: rendimiento FP32. Ese reloj es de 1.90 GHz.
 
 ##### Identificadores
 

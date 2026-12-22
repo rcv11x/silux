@@ -338,7 +338,7 @@ XFX · 15.9 GiB GDDR6 · PCIe 5.0 × 16 · principal
 - Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 - Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Se calculan, no se leen: unidades de sombreado y unidades de texturas.
+Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -461,7 +461,7 @@ Integrada en el Ryzen 9 9950X3D · 2 unidades de cómputo · usa la RAM del sist
 - Relleno de píxeles: 17.6 Gpíxeles/s
 - Relleno de texturas: 17.6 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.20 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 2.20 GHz.
 
 ##### Identificadores
 

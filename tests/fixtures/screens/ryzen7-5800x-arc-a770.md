@@ -303,7 +303,7 @@ i915 no da más datos de esta tarjeta.
 - Unidades de proceso: 512 unidades de ejecución
 - Cálculo FP32: 19.7 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
+Calculado con el reloj máximo, no leído: rendimiento FP32. Ese reloj es de 2.40 GHz.
 
 ##### Identificadores
 

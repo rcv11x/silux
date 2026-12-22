@@ -347,7 +347,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 922 GFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 1.20 GHz.
+Calculado con el reloj máximo, no leído: rendimiento FP32. Ese reloj es de 1.20 GHz.
 
 ##### Identificadores
 

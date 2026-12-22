@@ -122,9 +122,11 @@ class TestOnThePage(unittest.TestCase):
         line = section.card_pie.text()
         self.assertNotIn(clock, line)
         self.assertIn(clock, section.card_pie.toolTip())
-        for field in ("gpu.field.fp32", "gpu.field.texels", "gpu.field.pixels"):
+        for field, name in (("gpu.field.fp32", "gpu.calculated.fp32"),
+                            ("gpu.field.texels", "gpu.field.texels"),
+                            ("gpu.field.pixels", "gpu.field.pixels")):
             with self.subTest(field=field):
-                self.assertIn(_(field)[1:], line)
+                self.assertIn(_(name)[1:], line)
                 self.assertIn(clock, section.card.value_label(_(field)).toolTip())
 
     def test_an_integrated_rdna_keeps_them(self):
