@@ -162,7 +162,7 @@ def take(destination: pathlib.Path, what: str, seconds: int) -> None:
         time.sleep(1.0)
     if what == "pages":
         # «Ahora no»: put aside for this session, nothing saved.
-        window.storage_page.snooze_button.click()
+        window.home_page.permission_notice.snooze_button.click()
         for name, section, tab in PAGES:
             if tab:
                 window.benchmarks_page.select_tab(tab)
