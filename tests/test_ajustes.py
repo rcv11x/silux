@@ -166,13 +166,13 @@ class TestLaMaqueta(unittest.TestCase):
         self.assertIn(f"Python {platform.python_version()}", textos)
         self.assertTrue([t for t in textos if t.startswith("PySide6") and qVersion() in t])
 
-    def test_sin_marcas_de_propuesta_y_claude_con_su_descripcion(self):
+    def test_sin_marcas_de_propuesta_y_la_ia_con_su_descripcion(self):
         pagina, about = _pagina(self.app), _about(self.app)
         self.addCleanup(pagina.deleteLater)
         self.addCleanup(about.deleteLater)
         self.assertFalse([t for t in _textos(pagina) + _textos(about)
                           if "PROPUESTA" in t.upper()])
-        self.assertIn(_("about.claude"), _textos(about))
+        self.assertIn(_("about.ai"), _textos(about))
 
     def test_quitar_el_ayudante_solo_si_esta_instalado(self):
         """Antes solo se quitaba copiando una orden `sudo rm` del diálogo de

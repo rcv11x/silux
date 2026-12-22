@@ -31,16 +31,22 @@ COMMUNITY_URL = "https://discord.gg/YEctcwHZCQ"
 # The author's Ko-fi: only opened in the browser, nothing loaded from it.
 COFFEE_URL = "https://ko-fi.com/rcv11x"
 
+# Silux itself: its code, where to say that something is wrong and its licence.
+CODE_URL = f"https://github.com/{updates.REPO}"
+BUG_URL = f"{CODE_URL}/issues/new/choose"
+LICENCE_URL = f"{CODE_URL}/blob/master/LICENSE"
+
 # The names in these tables that are said in the interface's language.
-TRANSLATED_NAMES = ("about.claude.name", "about.ctypes.name", "about.logos.name")
+TRANSLATED_NAMES = ("about.ai.name", "about.ctypes.name", "about.logos.name")
 CREDITS = (
     ("rcv11x", "about.author"),
-    ("about.claude.name", "about.claude"),
+    ("about.ai.name", "about.ai"),
 )
 
 # The versions this copy runs on: an AppImage carries its own Python and Qt.
 BUILT_WITH = (
     (f"Python {platform.python_version()}", "about.python"),
+    ("Rust", "about.rust"),
     (f"PySide6 {PySide6.__version__} / Qt {qVersion()}", "about.qt"),
     ("about.ctypes.name", "about.ctypes"),
     ("polkit", "about.polkit"),
@@ -219,6 +225,11 @@ class AboutPage(ScrollPage):
         row.addWidget(self.whats_new_button)
         row.addStretch(1)
         card.body.addLayout(row)
+        self.project_links = self._opens_links(self._label(" · ".join((
+            self._link(LICENCE_URL, _("about.licence")),
+            self._link(CODE_URL, _("about.code")),
+            self._link(BUG_URL, _("about.bug")))), "", small))
+        card.body.addWidget(self.project_links)
         # The two things that go on the network, both asked for or switched off.
         self.network_note = self._label(_("about.network"), "Muted", small)
         card.body.addWidget(self.network_note)

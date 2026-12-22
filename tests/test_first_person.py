@@ -49,10 +49,12 @@ class TestTheAppsWords(unittest.TestCase):
         "es": {
             "about.donors.why": "Por invitarme a un café y ayudar a que Silux siga adelante. "
                                 "Si quieres sumarte:",
-            "about.network": "Silux solo sale a la red para buscar versiones nuevas (se apaga "
-                             "en Ajustes), para bajar una cuando pulsas «Actualizar» y para mandar "
-                             "el informe cuando pulsas «Enviar»: me llega a mí y queda en mi "
-                             "servidor y en un canal privado de Discord. No se guarda tu IP.",
+            # The whole report reaches Discord (`notify` attaches it), not a
+            # notice alone.
+            "about.network": "Silux solo se conecta para buscar y bajar versiones nuevas (puedes "
+                             "apagarlo en Ajustes) y para mandar tu informe si pulsas «Enviar». El "
+                             "informe se guarda en mi servidor y me llega por un canal privado de "
+                             "Discord. Tu IP no se guarda.",
             "report.upload.privacy": "Este informe anónimo me llega a mí, el autor de Silux. Mi "
                                      "servidor lo borra a los 90 días; guardo una copia anónima "
                                      "en mis notas privadas y en mi canal privado de Discord, "
@@ -61,25 +63,28 @@ class TestTheAppsWords(unittest.TestCase):
             "settings.tip.send": "Abre el informe para que lo revises. Con «Enviar» me llega a "
                                  "mí, el autor de Silux; también puedes guardarlo o mandarlo por "
                                  "Discord.",
-            "about.claude": "de Anthropic: escribe buena parte del código. Yo decido qué se hace "
-                            "y reviso cada cambio antes de que entre.",
+            "about.ai": "La uso para programar más rápido. Yo decido qué se hace y reviso cada "
+                        "cambio.",
+            "about.thanks.why": "Por mandar informes de sus equipos y ayudarme a probar Silux en "
+                                "más máquinas.",
         },
         "en": {
             "about.donors.why": "For buying me a coffee and helping Silux keep going. If you'd "
                                 "like to join them:",
-            "about.network": "Silux only goes on the network to look for new versions (you can "
-                             "turn that off in Settings), to download one when you press "
-                             "\"Update\", and to send the report when you press \"Send\": it "
-                             "comes to me and is kept on my server and in a private Discord "
-                             "channel. Your IP isn't stored.",
+            "about.network": "Silux only goes online to check for and download new versions (you "
+                             "can turn this off in Settings), and to send your report if you press "
+                             "\"Send\". Your report is kept on my server and reaches me through a "
+                             "private Discord channel. Your IP isn't stored.",
             "report.upload.privacy": "This anonymous report comes to me, Silux's author. My "
                                      "server deletes it after 90 days; I keep an anonymous copy "
                                      "in my private notes and my private Discord channel, to "
                                      "test Silux against real machines. Your IP isn't stored.",
             "settings.tip.send": "Opens the report for you to check. \"Send\" sends it to me, "
                                  "Silux's author; you can also save it or send it on Discord.",
-            "about.claude": "by Anthropic: writes a good part of the code. I decide what gets "
-                            "built and review every change before it goes in.",
+            "about.ai": "I use it to code faster. I decide what gets done and I review every "
+                        "change.",
+            "about.thanks.why": "For sending reports from their computers and helping me test "
+                                "Silux on more machines.",
         },
     }
 

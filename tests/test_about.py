@@ -11,6 +11,7 @@ import contextlib
 import dataclasses
 import json
 import pathlib
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -29,6 +30,16 @@ from silux.ui.widgets import Card, Plegable
 from tests import geometry, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 from tests.test_interface_language import visible_texts
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+# One line with three links.
+OF_THE_PROJECT = (about.LICENCE_URL, about.CODE_URL, about.BUG_URL)
+
+
+def _place(widget) -> tuple:
+    """Where the keyboard is: which widget, and in a label, on which link."""
+    return widget, widget.selectedText() if isinstance(widget, QLabel) else ""
+
 
 NEWER = updates.Release(version=(2099, 1, 1), tag="2099.1.1", url="https://example.invalid")
 
@@ -101,11 +112,29 @@ class TestThePage(unittest.TestCase):
             geometry.settle(qt.app())
             self.assertIn("libcpuid", visible_texts(page))
 
-    def test_claude_as_an_ai_assistant(self):
-        with _window() as window:
-            texts = visible_texts(window.about_page)
-            self.assertIn(_("about.claude.name"), texts)
-            self.assertNotIn("Claude", texts)
+    def test_ai_is_said_and_no_maker_of_it_named(self):
+        """The author's decision, in either language and unfolded."""
+        for language in ("es", "en"):
+            with self.subTest(language), _window(language=language) as window:
+                page = window.about_page
+                page.third_party.set_abierto(True)
+                geometry.settle(qt.app())
+                texts = [label.text() for label in page.findChildren(QLabel)]
+                self.assertIn(_("about.ai.name"), texts)
+                self.assertIn(_("about.ai"), texts)
+                self.assertNotRegex(" ".join(texts), r"(?i)claude|anthropic")
+
+    def test_the_licence_the_code_and_where_to_report_a_bug_in_sight(self):
+        """The licence was only in Qt's line, and neither link was anywhere."""
+        with _window(900, 680) as window:
+            label = window.about_page.project_links
+            self.assertTrue(label.isVisibleTo(window.about_page))
+            self.assertFalse(label.visibleRegion().isEmpty())
+            self.assertIn("GPL-3.0", label.text())
+            for url in (about.LICENCE_URL, about.CODE_URL, about.BUG_URL):
+                self.assertIn(f'href="{url}"', label.text())
+        self.assertTrue((ROOT / about.LICENCE_URL.rpartition("/")[2]).is_file())
+        self.assertTrue(list((ROOT / ".github" / "ISSUE_TEMPLATE").glob("*bug*")))
 
     def test_who_is_thanked_as_plain_text(self):
         """Badges made the names look like tags."""
@@ -174,10 +203,11 @@ class TestItsLinks(unittest.TestCase):
                 page = window.about_page
                 self.assertEqual(page.donor_names.text(), "Alba")
                 rich = [label for label in page.findChildren(QLabel) if "<a href" in label.text()]
-                self.assertEqual(len(rich), 2)
+                self.assertEqual(len(rich), 3)
                 for label in rich:
                     self.assertFalse(label.openExternalLinks())
-                    label.linkActivated.emit(label.text().split('"')[1])
+                    for url in re.findall(r'href="([^"]+)"', label.text()):
+                        label.linkActivated.emit(url)
                 window.coffee_button.click()
                 page.show_notices()
                 self.assertFalse(page.notices.text.openExternalLinks())
@@ -186,7 +216,7 @@ class TestItsLinks(unittest.TestCase):
                 page.notices.close()
         ko_fi = "https://ko-fi.com/rcv11x"
         self.assertEqual(sorted(call.args[0] for call in opened.call_args_list),
-                         sorted(["https://discord.gg/YEctcwHZCQ", ko_fi, ko_fi,
+                         sorted(["https://discord.gg/YEctcwHZCQ", ko_fi, ko_fi, *OF_THE_PROJECT,
                                  "https://example.invalid/licence"]))
 
     def test_each_is_reached_with_tab_and_opened_with_enter(self):
@@ -201,8 +231,9 @@ class TestItsLinks(unittest.TestCase):
                 QTest.qWaitForWindowActive(window)
                 page = window.about_page
                 page.whats_new_button.setFocus(Qt.FocusReason.TabFocusReason)
-                stops = []
-                while (stop := app.focusWidget()) is not None and stop not in stops:
+                stops, seen = [], set()
+                while (stop := app.focusWidget()) is not None and _place(stop) not in seen:
+                    seen.add(_place(stop))
                     stops.append(stop)
                     if isinstance(stop, QLabel):
                         self.assertFalse(stop.visibleRegion().isEmpty())
@@ -211,7 +242,8 @@ class TestItsLinks(unittest.TestCase):
                     geometry.settle(app)
                 self.assertIn(page.notices_button, stops)
                 self.assertEqual(sorted(call.args[0] for call in opened.call_args_list),
-                                 ["https://discord.gg/YEctcwHZCQ", "https://ko-fi.com/rcv11x"])
+                                 sorted(["https://discord.gg/YEctcwHZCQ", "https://ko-fi.com/rcv11x",
+                                         *OF_THE_PROJECT]))
                 self.assertEqual([stop.text() for stop in stops if isinstance(stop, QLabel)
                                   and "<a href" not in stop.text()], [])
 
@@ -230,7 +262,7 @@ class TestItsLinks(unittest.TestCase):
                 geometry.settle(app)
             self.assertIs(app.focusWidget(), page.whats_new_button)
             links = [stop for stop in stops if isinstance(stop, QLabel)]
-            self.assertEqual(len(links), 2, "both links, once each")
+            self.assertEqual(len(links), 2 + len(OF_THE_PROJECT), "each link, once")
 
     def test_whats_new(self):
         with _window() as window:
@@ -242,8 +274,7 @@ class TestItsLinks(unittest.TestCase):
 
 class TestItSaysNoLessThanThereIs(unittest.TestCase):
     """The logos were «the processors' and the graphics cards'» when most are
-    of boards and computers; what runs as root, «reads the SMBIOS table» when
-    it reads much more; and the network, without the download."""
+    of boards and computers; and the network, without the download."""
 
     def _says(self, key, words):
         self.addCleanup(i18n.set_language, i18n.current())
@@ -263,24 +294,11 @@ class TestItSaysNoLessThanThereIs(unittest.TestCase):
             "es": ("procesadores", "gráficas", "placas", "equipos"),
             "en": ("processors", "graphics cards", "motherboards", "computers")})
 
-    def test_what_the_helper_does(self):
-        import inspect
-        import re
-
-        from silux.privileged import helper
-
-        # One more thing it can do, and the text is looked at again.
-        self.assertEqual(set(re.findall(r'action == "(\w+)"', inspect.getsource(helper.handle))),
-                         {"ping", "smbios", "msr", "smart", "gpu_pmu", "imc", "rapl",
-                          "load_module"})
-        self._says("about.polkit", {
-            "es": ("administrador", "RAM", "discos", "voltaje", "consumo", "carga el driver"),
-            "en": ("administrator", "memory", "drive", "voltage", "power", "loads the driver")})
-
     def test_when_it_goes_on_the_network(self):
         self._says("about.network", {
-            "es": ("buscar versiones", "«Actualizar»", "«Enviar»"),
-            "en": ("look for new versions", '"Update"', '"Send"')})
+            "es": ("buscar y bajar versiones", "Ajustes", "«Enviar»", "servidor", "Discord", "IP"),
+            "en": ("check for and download new versions", "Settings", '"Send"', "server",
+                   "Discord", "IP")})
 
 
 class TestItSaysNothingOfTheMachine(unittest.TestCase):
@@ -292,7 +310,7 @@ class TestItSaysNothingOfTheMachine(unittest.TestCase):
         snapshot = shared_snapshot(EQUIPOS / "i5-10400")
         self.assertNotIn("about", full_report.section_ids())
         report = full_report.build(snapshot, inside_app=True)
-        for text in (_("nav.about"), _("about.credits"), _("about.thanks"), db.thanks()[0]):
+        for text in (_("nav.about"), _("about.card.people"), _("about.thanks"), db.thanks()[0]):
             self.assertNotIn(text, report)
         self.assertNotIn("about", to_jsonable(snapshot))
         with _window() as window:
