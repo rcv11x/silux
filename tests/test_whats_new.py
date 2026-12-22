@@ -98,6 +98,13 @@ class TestTheChangelog(unittest.TestCase):
         self.assertEqual([e.version for e in changelog.recent(entries, "2026.12.6", 2)],
                          ["2026.12.6", "2026.12.5"])
 
+    def test_the_newest_entry_calls_this_window_by_its_name(self):
+        """It said «Qué hay de nuevo» of a window called «Novedades»: whoever
+        reads the entry looks for a name the program doesn't have."""
+        text = (ROOT / changelog.FILES["es"]).read_text(encoding="utf-8")
+        newest = re.split(r"(?m)^## ", text)[1]
+        self.assertNotIn("Qué hay de nuevo", newest)
+
     def test_missing_or_unreadable_is_nothing(self):
         self.assertEqual(changelog.load("es", ROOT / "no-such-folder"), [])
 
