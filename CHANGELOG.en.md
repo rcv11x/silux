@@ -64,6 +64,21 @@ versions in Spanish.
 - If you closed Silux right after opening it for the first time, the welcome could stay open on its own and the program never quit
 - If you closed Silux while a reading was taking its time (right after opening it on a busy computer, or with the password window open), it could crash and lose the window's size, the last few minutes of the history and the end of a recording. Now it closes cleanly and saves everything
 - While a new version was downloading, folding the sidebar or changing the theme, the language or the text size made "Update" available again, and it could be downloaded twice. Now it stays on "Downloading…" until it's done
+- After an update, "Restart now" saves what closing Silux saves: the window's size, the folded sidebar and the last few minutes of the history, which used to be lost
+- The links on "About Silux" can be reached with the keyboard too: Tab goes straight to each one and Enter opens it
+- "About Silux" is clearer about what the helper that runs as administrator reads, whose logos Silux carries and when it goes on the network, including to download a new version when you ask for one
+- In a very low window, the open section is no longer cut off or out of sight in the sidebar
+- Changing the language changes the notices too. Some stayed in the previous one until you closed Silux
+- Home: hovering a tile whose click opens the history no longer says "Go to CPU", but what the click does
+- Performance: when the window gets bigger, or you change the theme or the language, what you chose for the tests (threads, length, folder, profile, size, whether it writes…) stays as it was. It used to go back to the defaults, so a different test was run
+- CPU test: with the render open in its own large window, closing Silux closes that one too. The program used to keep running without measuring anything
+- Sensors: with the window frozen (the space bar), minimums, maximums and the CSV recording keep going. Whatever happened in the meantime used to be lost. The charts do stop
+- Storage: on some healthy SSDs (OCZ's Vertex and Vector, among others), Silux took the gigabytes read and written for errors and told you to make a backup. It no longer does
+- Terminal and short report: each monitor shows the refresh rate it runs at ("300 Hz"), as the window does, not the one it prefers or the range it supports. When that isn't known, it says so
+- The picture of your machine for sharing and the short report give the speed your memory runs at (6000 MT/s with an XMP or EXPO profile), not the listed one (4800)
+- Terminal: `--json --anonymous` no longer leaves, in the list of sensors, the name someone gave a network interface (a VPN's, for one) or the physical address in a USB adapter's name
+- `silux --anonymous` opened the window with nothing hidden. Now it says the option only works for a screenshot (`--screenshot`) or for what the terminal prints, and doesn't open it
+- Report: with the disk full or read-only, the reason why the raw data is missing no longer includes your home folder's name
 - The text under the big figures is no longer cut short ("no drive reports its tem…") on a small or scaled screen: it goes on two lines. On Graphics, the bars' names stay on one line when there's room
 - Graphics: if a connected display is asleep or turned off, the note now says so. It used to say the system "sends it no picture", which looked like a fault
 - A figure no longer ends a line with its unit on the next one ("33.0" and, below, "°C")

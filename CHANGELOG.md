@@ -72,6 +72,21 @@ que hace falta.
 - Si cerrabas Silux nada más abrirlo por primera vez, la bienvenida podía quedarse abierta sola y el programa no terminaba
 - Al cerrar Silux mientras una lectura tardaba (nada más abrirlo con el equipo cargado, o con la ventana de la contraseña abierta), el programa podía fallar y perder el tamaño de la ventana, los últimos minutos del historial y el final de una grabación. Ahora cierra bien y lo guarda todo
 - Mientras se bajaba una versión nueva, plegar la barra lateral o cambiar el tema, el idioma o la letra volvía a activar «Actualizar», y se podía bajar dos veces. Ahora sigue en «Bajando…» hasta que termina
+- Al actualizar, «Reiniciar ahora» guarda lo mismo que al cerrar Silux: el tamaño de la ventana, la barra plegada y los últimos minutos del historial, que se perdían
+- Con el teclado se llega también a los enlaces de «Acerca de Silux»: el tabulador va directo a cada uno e Intro lo abre
+- «Acerca de Silux» cuenta mejor qué lee el ayudante que corre como administrador, de quién son los logos que lleva Silux y cuándo sale a la red, también para bajar una versión nueva cuando se lo pides
+- Con la ventana muy baja, la sección abierta ya no queda cortada ni fuera de la vista en la barra lateral
+- Al cambiar de idioma cambian también los avisos. Algunos seguían en el idioma anterior hasta cerrar Silux
+- Inicio: al pasar el ratón por una ficha cuyo clic abre el historial, ya no dice «Ir a CPU», sino lo que hace
+- Rendimiento: al agrandar la ventana, o al cambiar el tema o el idioma, lo que elegiste para las pruebas (hilos, duración, carpeta, perfil, tamaño, si escribe o no…) se queda como estaba. Antes volvía a los valores de fábrica, y se lanzaba otra prueba distinta
+- Prueba de CPU: con el render abierto en grande, cerrar la ventana de Silux lo cierra también. Antes el programa seguía en marcha sin medir nada
+- Sensores: con la ventana congelada (tecla Espacio), los mínimos, los máximos y la grabación a CSV siguen contando. Antes se perdía lo que pasara mientras tanto. Las gráficas sí se paran
+- Almacenamiento: en algunos SSD sanos (los OCZ Vertex y Vector, entre otros), Silux tomaba por errores los gigabytes leídos y escritos y pedía hacer una copia de seguridad. Ya no
+- Terminal e informe corto: de cada monitor sale el refresco al que va («300 Hz»), como en la ventana, y no el que el monitor prefiere o el rango que admite. Si no se sabe, lo dice
+- La imagen de tu equipo para compartir y el informe corto dicen a qué velocidad va la memoria (6000 MT/s con un perfil XMP o EXPO), y no la de catálogo (4800)
+- Terminal: `--json --anonymous` ya no deja, en la lista de sensores, el nombre de una interfaz de red con nombre propio (el de una VPN, por ejemplo) ni la dirección física que lleva el de un adaptador USB
+- `silux --anonymous` abría la ventana sin tapar nada. Ahora dice que solo vale para una captura (`--screenshot`) o para lo que sale en la terminal, y no la abre
+- Informe: si el disco está lleno o en solo lectura, el motivo de que falten los datos en crudo ya no lleva el nombre de tu carpeta personal
 - Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
 - Gráficos: si una pantalla conectada está en reposo o desactivada, la nota lo dice así. Antes decía que el sistema «no le manda imagen», y parecía un fallo
 - Una cifra ya no se queda al final de una línea con su unidad en la siguiente («33.0» y, debajo, «°C»)
