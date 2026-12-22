@@ -65,7 +65,7 @@ versions in Spanish.
 - Graphics: an Arc's OpenGL driver no longer shows as "tm"
 - Graphics: what the kernel flags on each engine of an Intel card ("hevc, sfc") moves to "For experts", with what it means. In the table it looked like the list of codecs
 - Terminal: an Intel card's engines show by their name ("copy", "video"), not as "engine.copy"
-- Chart history: if your computer's clock is set back while Silux is open (it happens when Windows and Linux share a machine), what's measured afterwards is no longer lost
+- Chart history: if your computer's clock is set back while Silux is open (it happens when Windows and Linux share a machine), what's measured afterwards is no longer lost. Nor are the last few minutes before putting the computer to sleep for many hours
 
 ## 2026.12.19 (2026-12-19)
 
