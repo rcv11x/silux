@@ -3,7 +3,8 @@
 
     python3 tools/comprobar_appimages.py ETIQUETA CARPETA
 
-CARPETA is what `gh run download` left from the CI of the publishing commit:
+CARPETA is what `gh run download -n appimages` left from the publishing
+commit's CI:
 the two AppImages and `SHA256SUMS`. Both must match their sums and say,
 with `--version`, exactly ETIQUETA. An AppImage built before the publishing
 commit calls itself the previous version, and the updater compares the tag
@@ -62,7 +63,8 @@ def problems(tag: str, folder: pathlib.Path, commit: str | None = None) -> list[
                 sums_file.read_text().splitlines() if line.strip())
     sums = {name.strip().lstrip("*"): digest for name, digest in sums.items()}
     for name in APPIMAGES:
-        path = folder / name
+        # Whole: a bare name, from its own folder, would be looked for on the PATH.
+        path = (folder / name).resolve()
         if not path.is_file():
             found.append(f"falta {name}")
             continue
@@ -80,7 +82,9 @@ def problems(tag: str, folder: pathlib.Path, commit: str | None = None) -> list[
         if said != tag:
             found.append(f"{name}: dice «{said}» y la etiqueta es «{tag}»")
         built_from = commit_of(run.stdout + run.stderr)
-        if commit is not None and not (built_from and commit.startswith(built_from)):
+        if re.search(r"\+(?:-compat)?\)\s*$", run.stdout + run.stderr):
+            found.append(f"{name}: hecha con cambios sin commitear")
+        elif commit is not None and not (built_from and commit.startswith(built_from)):
             found.append(f"{name}: hecha desde {built_from}, y este commit es {commit[:9]}")
     return found
 

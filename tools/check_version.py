@@ -49,7 +49,7 @@ def verdict(version: str, tag: str, head: str, published_from: str) -> tuple[boo
         return False, False, (f"la etiqueta es «{tag}» y el código dice {version}: no se construye "
                               "nada. Cambia `__version__` en silux/__init__.py antes de etiquetar")
     if published_from and published_from != head:
-        return True, False, (f"la {version} ya está publicada desde otro commit: estas AppImage son "
+        return True, False, (f"la {version} ya tiene su etiqueta en otro commit: estas AppImage son "
                              "solo para probar. Para publicar, cambia antes `__version__`")
     return True, True, f"se puede publicar como {version}"
 

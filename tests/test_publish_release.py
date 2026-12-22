@@ -2,6 +2,7 @@
 version. Every AppImage of the CI before the publishing commit says it, and
 one published so would offer itself the update forever."""
 
+import datetime
 import importlib.util
 import pathlib
 import tempfile
@@ -18,7 +19,8 @@ _spec.loader.exec_module(tool)
 
 HEAD = "1a2b3c4d" + "0" * 32
 NOTES = ("| File | |\n\n- Something better\n\n"
-         "[CHANGELOG.md](https://github.com/rcv11x/silux/blob/{}/CHANGELOG.md)\n")
+         "[CHANGELOG.en.md](https://github.com/rcv11x/silux/blob/{0}/CHANGELOG.en.md)\n\n"
+         "[CHANGELOG.md](https://github.com/rcv11x/silux/blob/{0}/CHANGELOG.md)\n")
 APPIMAGES = tool.comprobar_appimages.APPIMAGES
 
 
@@ -28,8 +30,9 @@ class TestTheOnlyWay(unittest.TestCase):
 
     def publish(self, *words, version="2026.12.23", built=None, published="2026.12.19 2026.12.17",
                 head=HEAD, master=HEAD, changes="", notes=None, changelog=None,
-                answer="publicar 2026.12.23", terminal=True):
-        where = folder(self, {name: built or version for name in APPIMAGES})
+                answer="publicar 2026.12.23", terminal=True, mark="", drafts="",
+                runs="success", tagged="", today=datetime.date(2026, 12, 23)):
+        where = folder(self, {name: built or version for name in APPIMAGES}, mark=mark)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         written = pathlib.Path(tmp.name) / "notes.md"
@@ -37,9 +40,14 @@ class TestTheOnlyWay(unittest.TestCase):
 
         def ask(*asked):
             if asked[0] == "gh":
-                return published
+                # Never whatever repository `GH_REPO` says.
+                self.assertIn("rcv11x/silux", asked)
+                if asked[1] == "run":
+                    self.assertIn(head, asked)
+                    return runs
+                return drafts if "== true" in asked[-1] else published
             return {"status": changes, "rev-parse": head,
-                    "ls-remote": f"{master}\trefs/heads/master"}[
+                    "ls-remote": master and f"{master}\trefs/heads/master"}[
                         next(w for w in asked if w in ("status", "rev-parse", "ls-remote"))]
 
         said, done = [], []
@@ -49,6 +57,8 @@ class TestTheOnlyWay(unittest.TestCase):
         heads = [] if changelog is None else [changelog]
         with mock.patch.object(tool, "__version__", version), \
                 mock.patch.object(tool, "ask", side_effect=ask), \
+                mock.patch.object(tool, "today", return_value=today), \
+                mock.patch.object(tool.check_version, "tagged_commit", return_value=tagged), \
                 mock.patch.object(tool, "problems_with_the_changelogs", return_value=heads), \
                 mock.patch("builtins.print", side_effect=lambda *a, **_k: said.append(a[0])), \
                 mock.patch.object(tool.sys, "stdin", mock.Mock(isatty=lambda: terminal)), \
@@ -68,7 +78,7 @@ class TestTheOnlyWay(unittest.TestCase):
         for answer in ("", "s", "sí", "publicar", "publicar 2026.12.19", "PUBLICAR 2026.12.23"):
             with self.subTest(answer=answer):
                 self.refused(answer=answer)
-        # Piped in, by a script or an assistant.
+        # Piped in.
         self.assertIn("a mano", self.refused(terminal=False))
 
     def test_the_trial_shows_what_it_would_do_and_does_nothing(self):
@@ -84,6 +94,7 @@ class TestTheOnlyWay(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(command[:4], ["gh", "release", "create", "2026.12.23"])
         self.assertIn(HEAD, command)
+        self.assertIn("rcv11x/silux", command)
         self.assertEqual(sum(word.endswith(".AppImage") for word in command), 2)
 
     def test_an_appimage_with_the_old_version_is_refused(self):
@@ -100,19 +111,56 @@ class TestTheOnlyWay(unittest.TestCase):
     def test_out_of_master_or_with_changes_is_refused(self):
         self.assertIn("master", self.refused(master="9" * 40))
         self.assertIn("sin commitear", self.refused(changes=" M silux/x.py"))
+        self.assertIn("sin commitear", self.refused(mark="+"))
+
+    def test_without_a_ci_that_passed_it_is_refused(self):
+        """The packages of a red run are there to be downloaded too."""
+        for runs in ("", "failure", "cancelled failure"):
+            with self.subTest(runs=runs):
+                self.assertIn("CI en verde", self.refused(runs=runs))
+        self.assertEqual(self.publish(runs="failure success")[0], 0, "run again, it passed")
+
+    def test_a_tag_left_on_another_commit_is_refused(self):
+        self.assertIn("ya existe", self.refused(tagged="9" * 40))
+        self.assertEqual(self.publish(tagged=HEAD)[0], 0)
+        self.assertIn("borrador", self.refused(drafts="2026.12.23"))
+
+    def test_a_day_that_isnt_one_or_hasnt_come_is_refused(self):
+        for version in ("2026.21.23", "2026.12.32", "2026.12.023", "2026.12.25", "2027.1.1"):
+            with self.subTest(version=version):
+                self.refused(version=version, answer=f"publicar {version}")
+        # Past midnight, or a while before it: said, and that's all.
+        for day in (22, 24):
+            code, said, _done = self.publish(today=datetime.date(2026, 12, day))
+            self.assertEqual(code, 0, said)
+            self.assertIn(f"hoy es {day}-12-2026", said)
 
     def test_unfinished_notes_are_refused(self):
-        for left in ("- …", "- **…**", "## 2026.12.2X", "<!-- a", "blob/VERSION/CHANGELOG.md"):
+        for left in ("- …", "- **…**", "  - …", "- ...", "- ", "## 2026.12.2X", "2026.12.XX",
+                     "a <!-- a", "TODO", "## Sin publicar", "blob/VERSION/CHANGELOG.md",
+                     "https://github.com/rcv11x/silux/blob/2026.12.19/CHANGELOG.md"):
             with self.subTest(left=left):
                 self.refused(notes=NOTES.format("2026.12.23") + left + "\n")
         self.refused(notes=NOTES.format("2026.12.19"))
+        # One language's link alone, the other's forgotten.
+        self.refused(notes=NOTES.format("2026.12.23").replace("CHANGELOG.en.md)", "x)"))
 
-    def test_without_github_or_with_an_old_changelog_it_is_refused(self):
+    def test_what_cant_be_asked_is_refused(self):
         self.assertIn("GitHub", self.refused(published=""))
+        self.assertIn("GitHub", self.refused(published=None))
+        self.assertIn("no se ha podido mirar", self.refused(changes=None))
+        self.assertIn("no se ha podido preguntar a GitHub por `master`", self.refused(master=None))
+        self.assertIn("por el CI", self.refused(runs=None))
+        self.assertIsNone(tool.ask("silux-no-such-program"))
+        self.assertIsNone(tool.ask("false"))
+
+    def test_an_old_changelog_is_refused(self):
         self.refused(changelog="CHANGELOG.md empieza por «Sin publicar»")
 
     def test_a_title_of_another_version_is_refused(self):
-        self.refused("--titulo", "2026.12.19 «Hopper»")
+        for title in ("2026.12.19 «Hopper»", "2026.12.239", "«Hopper»"):
+            with self.subTest(title=title):
+                self.refused("--titulo", title)
 
 
 class TestTheChangelogs(unittest.TestCase):
@@ -123,6 +171,7 @@ class TestTheChangelogs(unittest.TestCase):
             for spanish, english, wrong in (
                     ("2026.12.23 «Hopper» (2026-12-23)", '2026.12.23 "Hopper" (2026-12-23)', 0),
                     ("Sin publicar", "Unreleased", 2),
+                    ("", "2026.12.23", 2),
                     ("2026.12.23 (2026-12-23)", "2026.12.19 (2026-12-19)", 1)):
                 for name, heading in zip(tool.CHANGELOGS, (spanish, english)):
                     (root / name).write_text(f"# C\n\n## {heading}\n\n- a\n", encoding="utf-8")

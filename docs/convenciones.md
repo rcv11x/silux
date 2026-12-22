@@ -254,7 +254,9 @@ Los pasos, por orden:
    dice la versión anterior, y el actualizador, que compara la etiqueta con
    lo que dice la AppImage, ofrecería la release sin parar a quien ya la tiene.
 2. El CI de ese commit en verde, y el commit en `master`.
-3. `gh run download` de ese CI, a una carpeta vacía.
+3. `gh run download ID -n appimages -D CARPETA`, con el ID de ese CI y una
+   carpeta vacía. Solo ese artefacto: `built` lleva los mismos archivos y
+   existe también si los tests fallan.
 4. Las notas, desde `.github/release-notes.md`.
 5. `python3 tools/publish_release.py CARPETA NOTAS`, que lo comprueba todo y
    enseña lo que haría, sin publicar nada. Con `--publicar`, publica, y solo
@@ -264,13 +266,15 @@ Los pasos, por orden:
 código, no de quien publica, y se niega si la versión ya está publicada o es
 más vieja, si no encabeza los dos CHANGELOG, si una AppImage dice otra, no
 coincide con `SHA256SUMS` o no se construyó desde ese commit, si el commit no
-es el último de `master`, o si las notas están sin acabar.
+es el último de `master` o no tiene un CI en verde, si la etiqueta ya existe
+en otro commit, o si las notas están sin acabar.
 
 El CI hace su parte (`tools/check_version.py`), también para quien publique a
 mano: con una etiqueta que no sea la versión del código no construye ninguna
 AppImage, y mientras el código diga una versión ya publicada, lo que construye
 es solo para probar y no deja el artefacto `appimages`, del que sale una
-release.
+release. Hasta ahí llega: a mano, la etiqueta nace con la release, así que el
+CI avisa cuando ya es pública, y no mira qué archivos se adjuntaron.
 
 Las capturas del README se rehacen cuando cambia lo que se ve en ellas, no
 en cada versión. Una versión que no cambia ninguna de esas páginas deja las

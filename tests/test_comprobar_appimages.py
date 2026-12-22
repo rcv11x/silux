@@ -15,16 +15,17 @@ tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tool)
 
 
-def folder(test, versions: dict[str, str], sums_for=None) -> pathlib.Path:
+def folder(test, versions: dict[str, str], sums_for=None, mark="") -> pathlib.Path:
     """The two AppImages as scripts printing what `--version` prints, and
-    SHA256SUMS (of `sums_for`'s contents, when it is given)."""
+    SHA256SUMS (of `sums_for`'s contents, when it is given). `mark`: the «+»
+    of one built with changes not committed."""
     tmp = tempfile.TemporaryDirectory()
     test.addCleanup(tmp.cleanup)
     where = pathlib.Path(tmp.name)
     lines = []
     for name, version in versions.items():
         suffix = "-compat" if "compat" in name else ""
-        script = f"#!/bin/sh\necho 'silux {version} (20261207.1a2b3c4d{suffix})'\n"
+        script = f"#!/bin/sh\necho 'silux {version} (20261207.1a2b3c4d{mark}{suffix})'\n"
         (where / name).write_text(script)
         digest = hashlib.sha256(((sums_for or {}).get(name) or script).encode()).hexdigest()
         lines.append(f"{digest}  {name}")
@@ -68,6 +69,11 @@ class TestTheCheck(unittest.TestCase):
                 where = folder(self, {name: tag for name in tool.APPIMAGES})
                 [problem] = tool.problems(tag, where)
                 self.assertIn("no es una versión", problem)
+
+    def test_built_with_changes_not_committed_stops_it(self):
+        where = folder(self, {name: "2026.12.7" for name in tool.APPIMAGES}, mark="+")
+        found = tool.problems("2026.12.7", where, "1a2b3c4d" + "0" * 32)
+        self.assertEqual(len([p for p in found if "sin commitear" in p]), 2, found)
 
     def test_a_missing_one_stops_it(self):
         where = folder(self, {tool.APPIMAGES[0]: "2026.12.7"})
