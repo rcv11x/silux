@@ -6,7 +6,7 @@ MSI X870E GAMING PLUS WIFI (MS-7E70)
 - Memoria: 30.4 GiB
 - Sistema: silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 9 h 47 min
 
-⚠ la gráfica se está frenando
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria

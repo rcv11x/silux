@@ -6,7 +6,7 @@ Gigabyte Z890 GAMING X WIFI7
 - Memoria: 15.1 GiB
 - Sistema: silux-pc · openSUSE Tumbleweed · Linux 7.3.5 · KDE Plasma · encendido 3 h 26 min
 
-⚠ la gráfica se está frenando
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria

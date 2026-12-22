@@ -5,8 +5,8 @@ The cases: every kind of machine there is a dump of; hybrid laptops, no
 graphics at all, a driver without figures (nouveau), an Intel without
 permissions; a virtual machine; a machine whose firmware gives no name; no
 swap; no disks, one, several, with and without temperature, with their rates
-not read yet or never; something wrong (a sensor, a disk, a service, a
-throttled card), nothing wrong, and nothing that could be asked.
+not read yet or never; something wrong (a sensor, a disk, a service),
+nothing wrong, and nothing that could be asked.
 """
 
 import dataclasses
@@ -517,9 +517,7 @@ class TestTheStatusLine(unittest.TestCase):
             (_failing_disks(shared_snapshot(EQUIPOS / "5800x3d"), 1), "1 disco pide atención",
              "nav.storage", "storage_page"),
             (shared_snapshot(EQUIPOS / "ryzen9-3900x"), "34 servicios con fallos", "nav.system",
-             "system_page"),
-            (shared_snapshot(EQUIPOS / "ryzen9-9950x3d"), "la gráfica se está frenando",
-             "nav.graphics", "graphics_page"))
+             "system_page"))
         for snapshot, said, href, page in cases:
             with self.subTest(said=said):
                 window = _window(self, snapshot)
@@ -532,6 +530,14 @@ class TestTheStatusLine(unittest.TestCase):
                                  pos=QPoint(home.status.fontMetrics().horizontalAdvance("⚠ xx"),
                                             home.status.height() // 2))
                 self.assertIs(window.stack.currentWidget(), getattr(window, page))
+
+    def test_a_card_that_says_it_throttles_is_no_fault(self):
+        # A Radeon at 1 % and 40 °C says so too.
+        snapshot = shared_snapshot(EQUIPOS / "ryzen9-9950x3d")
+        self.assertTrue(any(g.throttled for g in snapshot.gpus))
+        home = _home(self, snapshot)
+        self.assertNotIn("nav.graphics", _links(home))
+        self.assertNotIn("⚠", _plain(home.status))
 
     def test_several_at_once_and_none_said_to_be_fine(self):
         snapshot = _failing_disks(_failed(shared_snapshot(EQUIPOS / "i7-12700kf"), "a.service"), 2)
@@ -555,8 +561,7 @@ class TestTheStatusLine(unittest.TestCase):
                 (_failing_disks(base, 1), "⚠ 1 drive needs attention"),
                 (_failing_disks(base, 2), "⚠ 2 drives need attention"),
                 (sensor, "⚠ 1 sensor high"),
-                (shared_snapshot(EQUIPOS / "i7-12700kf"), "⚠ 2 sensors high"),
-                (_gpu(base, throttled=True), "⚠ the GPU is throttling")):
+                (shared_snapshot(EQUIPOS / "i7-12700kf"), "⚠ 2 sensors high")):
             with self.subTest(said=said):
                 self.assertEqual(_plain(_home(self, snapshot).status), said)
 

@@ -567,8 +567,9 @@ class HomePage(ScrollPage):
                            "nav.system"))
         elif failed is not None:
             checked.append(_("home.status.units.ok"))
-        if any(g.throttled for g in snapshot.gpus):
-            issues.append((_("home.status.gpu.throttled"), "nav.graphics"))
+        # Not a throttled card: amdgpu says so of cards nearly idle and cool
+        # (its hot spot's flag at 40 °C), and NVIDIA of one at its usual power
+        # limit. Here it would read as a fault; Graphics says it with its why.
         if issues:
             text = f'<span style="color:{self._p.warn}">⚠ </span>' + " · ".join(
                 f'<a href="{section}" style="color:{self._p.warn}">{html.escape(said)}</a>'

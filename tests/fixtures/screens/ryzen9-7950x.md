@@ -6,7 +6,7 @@ ASUS TUF GAMING X670E-PLUS WIFI
 - Memoria: 62.4 GiB
 - Sistema: silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE · encendido 4 d 23 h 21 min
 
-⚠ la gráfica se está frenando
+✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria

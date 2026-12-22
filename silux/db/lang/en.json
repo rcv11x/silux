@@ -1507,7 +1507,6 @@
   "home.mem.used": "{pct}% used",
   "home.status.disks": "{n} drives need attention",
   "home.status.disks.one": "{n} drive needs attention",
-  "home.status.gpu.throttled": "the GPU is throttling",
   "home.status.ok": "All good",
   "home.status.temps.ok": "no temperature past its limit",
   "home.status.units.failed": "{n} failed services",

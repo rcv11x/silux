@@ -1507,7 +1507,6 @@
   "home.mem.used": "{pct} % ocupada",
   "home.status.disks": "{n} discos piden atención",
   "home.status.disks.one": "{n} disco pide atención",
-  "home.status.gpu.throttled": "la gráfica se está frenando",
   "home.status.ok": "Todo en orden",
   "home.status.temps.ok": "ninguna temperatura pasa de su límite",
   "home.status.units.failed": "{n} servicios con fallos",
