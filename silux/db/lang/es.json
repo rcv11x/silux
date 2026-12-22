@@ -33,7 +33,7 @@
   "about.notices.missing": "Esta copia de Silux no trae el archivo de avisos (THIRD_PARTY_NOTICES.md).",
   "about.openocd": "los fabricantes de memoria por su código JEDEC (JEP106) · GPL-2.0 o posterior",
   "about.polkit": "Para pedir permiso cuando hace falta ser administrador.",
-  "about.pyo3": "el módulo nativo de las pruebas de memoria y de disco, con io-uring, libc, bitflags, cfg-if y once_cell · MIT o Apache-2.0",
+  "about.pyo3": "el módulo nativo de las pruebas de rendimiento, con io-uring, libc, bitflags, cfg-if y once_cell · MIT o Apache-2.0",
   "about.python": "Casi todo el programa.",
   "about.qt": "La ventana. Licencia GPL-3.0.",
   "about.rust": "Las pruebas de rendimiento.",
