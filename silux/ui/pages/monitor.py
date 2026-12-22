@@ -112,6 +112,7 @@ class MonitorPage(ScrollPage):
         self.tree.branchesChanged.connect(self.branches_changed)
         self.tree.columnsResized.connect(self.columns_resized)
         self.tree.set_curves_shown(prefs.sensor_curves)
+        self.tree.curvesFit.connect(self._on_curves_fit)
         sensors_card.body.addWidget(self.tree)
         # What this machine doesn't publish, so has no branch in the tree,
         # and what the tree's names don't say. Without it, whoever looks for
@@ -202,6 +203,12 @@ class MonitorPage(ScrollPage):
     def _on_curves(self, shown: bool) -> None:
         self.tree.set_curves_shown(shown)
         self.curves_changed.emit(shown)
+
+    def _on_curves_fit(self, fit: bool) -> None:
+        """With no room for them the button would do nothing: it says so."""
+        self.curves_button.setEnabled(fit)
+        self.curves_button.setToolTip(
+            _("sensors.tip.curves" if fit else "sensors.tip.curves.no_room"))
 
     # -- registro a CSV -----------------------------------------------------
 
