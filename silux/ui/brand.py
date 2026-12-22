@@ -618,13 +618,11 @@ class LogoHeader(QWidget):
     def _has_room(self, width: int) -> bool:
         """Whether the logo fits in a header this wide: nothing pushed out
         beside it, and neither the name nor the line under it broken into
-        three lines or more that would be fewer without it.
+        three lines or more: two are as tall as the logo. So it shows from
+        one width up, and never goes and comes back as the window grows.
 
-        Two lines are as tall as the logo. Asked for one, the logo came and
-        went as the window grew: shown while the name took two either way,
-        gone where it just fitted without it, and back. The permissions' line
-        may break too: asked whole, it took the logo away at the usual
-        windows, 900 to 1280 px wide."""
+        The permissions' line may break too: asked whole, it took the logo
+        away at the usual windows, 900 to 1280 px wide."""
         beside = width - self._room
         if beside < self._narrowest():
             return False
@@ -634,8 +632,7 @@ class LogoHeader(QWidget):
                 continue
             # A width nothing breaks at gives one line's height, as the label
             # counts it.
-            height, line = text.heightForWidth(beside), text.heightForWidth(1 << 20)
-            if height > 2 * line and height > text.heightForWidth(width):
+            if text.heightForWidth(beside) > 2 * text.heightForWidth(1 << 20):
                 return False
         return True
 

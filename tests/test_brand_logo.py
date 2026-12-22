@@ -258,8 +258,7 @@ class TestTheLogoBesideTheName(unittest.TestCase):
         """The permissions' line, asked whole, took the logo away from 900 px
         (the window's first size) to 1280. The i5-10400's headers have one
         each, atom-n470's card and the i9-12900k's machine the longest names:
-        two lines beside the logo, and never gone at one width and back at a
-        narrower one."""
+        two lines beside the logo."""
         self.addCleanup(qt.reset_theme)
         theme.apply(qt.app(), "light", "normal", "normal")
         for dump in ("i5-10400", "atom-n470", "i9-12900k"):
@@ -294,7 +293,7 @@ class TestTheLogoBesideTheName(unittest.TestCase):
                 self.assertGreaterEqual(widget.width(), widget.minimumSizeHint().width())
 
     def test_gone_before_the_name_takes_three_lines(self):
-        # A name of three lines beside it and two without it.
+        # And back at no wider window: from one width up, always there.
         from PySide6.QtWidgets import QLabel
 
         qt.app()
@@ -309,13 +308,14 @@ class TestTheLogoBesideTheName(unittest.TestCase):
         def lines(width):
             return round(name.heightForWidth(width) / line)
 
-        seen = set()
+        seen, order = set(), []
         for width in range(name.minimumSizeHint().width() + room, 900, 5):
-            shown = header._has_room(width)
-            beside, alone = lines(width - room), lines(width)
-            self.assertEqual(shown, beside <= 2 or beside == alone, (width, beside, alone))
+            shown, beside = header._has_room(width), lines(width - room)
+            self.assertEqual(shown, beside <= 2, (width, beside))
             seen.add((shown, min(beside, 3)))
+            order.append(shown)
         self.assertLessEqual({(True, 1), (True, 2), (False, 3)}, seen)
+        self.assertEqual(order, sorted(order))
 
     def test_it_never_covers_the_name_at_the_smallest_window(self):
         snapshot = shared_snapshot(EQUIPOS / "atom-n470")
