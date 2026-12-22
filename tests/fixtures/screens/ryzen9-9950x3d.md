@@ -431,7 +431,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 | DP-3 | DELL G3223D | 2560 × 1440 | 165.08 Hz | 31.5" | — | semana 3 de 2022 |
 | HDMI-A-1 | SAMSUNG | 1920 × 1080 (la preferida) | 24–75 Hz (admite) | ≈ 40" | — | semana 41 de 2011 |
 
-HDMI-A-1: conectada, pero el sistema no le manda imagen. Su resolución es la preferida del monitor.
+Sin imagen ahora mismo: HDMI-A-1. Hay pantalla conectada, pero en reposo o desactivada en el sistema. La resolución que sale es su preferida.
 
 ### Radeon 610M
 

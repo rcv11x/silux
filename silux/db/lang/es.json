@@ -1092,7 +1092,7 @@
   "gpu.display.size": "Tamaño",
   "gpu.display.size.ratio": "no lo dice (solo {ratio})",
   "gpu.display.unknown": "sin datos del monitor (EDID)",
-  "gpu.displays.dark": "{outputs}: conectada, pero el sistema no le manda imagen. Su resolución es la preferida del monitor.",
+  "gpu.displays.dark": "Sin imagen ahora mismo: {outputs}. Hay pantalla conectada, pero en reposo o desactivada en el sistema. La resolución que sale es su preferida.",
   "gpu.displays.free": "{n} salidas libres: {salidas}",
   "gpu.displays.free.one": "1 salida libre: {salidas}",
   "gpu.displays.nodriver": "Sin driver, el kernel no lista sus salidas.",

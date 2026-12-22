@@ -78,6 +78,7 @@ que hace falta.
 - Al cerrar Silux mientras una lectura tardaba (nada más abrirlo con el equipo cargado, o con la ventana de la contraseña abierta), el programa podía fallar y perder el tamaño de la ventana, los últimos minutos del historial y el final de una grabación. Ahora cierra bien y lo guarda todo
 - Inicio dice cuánto espacio hay sin montar («4.8 TB libres · 2.5 TB sin montar · 9.5 TB en 5 unidades»), para que no parezca ocupado
 - Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
+- Gráficos: si una pantalla conectada está en reposo o desactivada, la nota lo dice así. Antes decía que el sistema «no le manda imagen», y parecía un fallo
 - Una cifra ya no se queda al final de una línea con su unidad en la siguiente («33.0» y, debajo, «°C»), en ninguna página
 - Sensores: grabando a CSV, cambiar el tema, la densidad o el tamaño de la letra cortaba la grabación sin avisar. Ahora sigue en el mismo archivo, y la página conserva lo que buscabas y por dónde ibas
 - Batería: si el firmware da un voltaje que ninguna batería de un equipo puede tener (más de 60 V, como 114,54 V), ya no se enseña: sale «—», y al pasar el ratón se ve el valor que dio

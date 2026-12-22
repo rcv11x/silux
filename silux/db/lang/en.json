@@ -1092,7 +1092,7 @@
   "gpu.display.size": "Size",
   "gpu.display.size.ratio": "not given (only {ratio})",
   "gpu.display.unknown": "no monitor data (EDID)",
-  "gpu.displays.dark": "{outputs}: connected, but the system sends it no picture. Its resolution is the monitor's preferred one.",
+  "gpu.displays.dark": "No picture right now: {outputs}. There's a display connected, but it's asleep or turned off in the system's settings. The resolution shown is its preferred one.",
   "gpu.displays.free": "{n} free outputs: {salidas}",
   "gpu.displays.free.one": "1 free output: {salidas}",
   "gpu.displays.nodriver": "With no driver, the kernel lists none of its outputs.",

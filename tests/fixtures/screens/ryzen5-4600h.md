@@ -481,7 +481,7 @@ Ni Vulkan ni OpenGL la usan en este equipo.
 |---|---|---|---|---|---|---|
 | eDP-1 | Chimei Innolux | 1920 × 1080 | 60 Hz (la preferida) | 15.5" | — | semana 46 de 2017 |
 
-eDP-1: conectada, pero el sistema no le manda imagen. Su resolución es la preferida del monitor.
+Sin imagen ahora mismo: eDP-1. Hay pantalla conectada, pero en reposo o desactivada en el sistema. La resolución que sale es su preferida.
 
 ## Almacenamiento
 
