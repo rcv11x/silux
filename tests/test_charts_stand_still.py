@@ -814,6 +814,25 @@ class TestTheReading(ViewTest):
                     render.stretch(start, start + 12 * HOUR, True),
                     render.stretch(start, start + 1, True)))
 
+    def test_the_hour_the_clocks_go_back_doesnt_read_backwards(self):
+        def restore():
+            if before is None:
+                os.environ.pop("TZ", None)
+            else:
+                os.environ["TZ"] = before
+            time.tzset()
+
+        before = os.environ.get("TZ")
+        self.addCleanup(restore)
+        os.environ["TZ"] = "Europe/Madrid"
+        time.tzset()
+        change = 1_792_890_000      # 25 October 2026, 3:00 is 2:00 again.
+        self.assertEqual(render.stretch(change - 900, change), "02:45")
+        self.assertEqual(render.stretch(change - 1800, change + 1800), "02:30")
+        self.assertTrue(render.stretch(change - 900, change, True).endswith(" · 02:45"))
+        self.assertEqual(render.stretch(change, change + 900),
+                         _("history.stretch").format(start="02:00", end="02:15"))
+
     def test_zoomed_into_an_hour_its_line_is_in_sight(self):
         """A minute of what only the hours keep: the middle of the stretch
         was eight thousand pixels to the left."""
