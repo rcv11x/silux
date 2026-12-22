@@ -1056,10 +1056,19 @@ class HistoryStore:
     @staticmethod
     def _used(connection: sqlite3.Connection) -> int:
         """The bytes the file's pages hold, without the free ones a delete
-        left (the file itself only shrinks with VACUUM)."""
-        pages = connection.execute("PRAGMA page_count").fetchone()[0]
-        free = connection.execute("PRAGMA freelist_count").fetchone()[0]
-        return (pages - free) * connection.execute("PRAGMA page_size").fetchone()[0]
+        left (the file itself only shrinks with VACUUM). Both counts of the
+        same moment: with the writer's VACUUM between them, a file just
+        cleared read as full."""
+        own = not connection.in_transaction
+        if own:
+            connection.execute("BEGIN")
+        try:
+            pages = connection.execute("PRAGMA page_count").fetchone()[0]
+            free = connection.execute("PRAGMA freelist_count").fetchone()[0]
+            return (pages - free) * connection.execute("PRAGMA page_size").fetchone()[0]
+        finally:
+            if own:
+                connection.rollback()
 
     def _within_the_cap(self, connection: sqlite3.Connection, now: float) -> None:
         """Past the cap (`cap_bytes`), the oldest points go, a quarter of

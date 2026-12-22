@@ -800,6 +800,41 @@ class TestClearingIt(StoreTest):
         store.clear()
         self.assertLessEqual(store.used_bytes(), empty)
 
+    def test_what_it_takes_is_of_one_moment(self):
+        """After «Borrar» the writer gives the space back while Settings
+        reads how much is used: with that between the pages and the free
+        ones, a cleared file read as full, one time in many."""
+        store = self.store()
+        for series in range(30):
+            store.record(f"cpu{series}/usage", "%", 5.0, NOW - 600)
+            for minute in range(1, 200):
+                store.record(f"cpu{series}/usage", "%", 5.0, NOW - 600 - minute * 60 + 0.5)
+        empty = store.used_bytes()
+        store.close()
+        writer = sqlite3.connect(self.folder / FILE_NAME)
+        self.addCleanup(writer.close)
+        writer.execute("DELETE FROM minutes")
+        writer.execute("DELETE FROM hours")
+        writer.commit()
+        reader = sqlite3.connect(f"file:{self.folder / FILE_NAME}?mode=ro", uri=True)
+        self.addCleanup(reader.close)
+
+        class Between:
+            """The reader, with the writer's VACUUM just after the pages are
+            counted."""
+            in_transaction = False
+
+            def execute(self, sql):
+                found = reader.execute(sql).fetchall()
+                if sql == "PRAGMA page_count":
+                    writer.execute("VACUUM")
+                return mock.Mock(fetchone=lambda: found[0])
+
+            def rollback(self):
+                reader.rollback()
+
+        self.assertLessEqual(HistoryStore._used(Between()), empty)
+
 
 class TestItNeverBreaksSilux(StoreTest):
 
