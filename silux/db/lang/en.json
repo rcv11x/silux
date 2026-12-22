@@ -81,6 +81,7 @@
   "app.report.title": "Save machine report",
   "app.sample.failed": "Sampling failed: {msg}",
   "app.sampling": "Starting the sampler…",
+  "app.version": "version {version}",
   "bat.atrate": "at the current {w} W",
   "bat.calculating": "Calculating…",
   "bat.capacity": "Capacity",

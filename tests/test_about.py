@@ -236,17 +236,18 @@ class TestTheNewVersionsButton(unittest.TestCase):
             self.assertEqual(window.update_button.text(), "↑")
             self.assertIn("2099.1.1", window.update_button.toolTip())
 
-    def test_over_the_reports_ask_and_the_coffee_last(self):
+    def test_over_the_reports_ask_the_coffee_and_the_version_last(self):
         with _window(900, 680, report_pending=__version__) as window:
             self._found(window, NEWER)
-            foot = (window.update_button, window.report_notice, window.coffee_button)
+            foot = (window.update_button, window.report_notice, window.coffee_button,
+                    window.version_button)
             for widget in foot:
                 self.assertTrue(widget.isVisibleTo(window.nav_panel))
             for upper, lower in zip(foot, foot[1:]):
                 self.assertLess(upper.geometry().bottom(), lower.geometry().top())
             self.assertEqual([w for w in window.nav_panel.children()
                               if w.isWidgetType() and w.isVisibleTo(window.nav_panel)
-                              and w.geometry().top() > window.coffee_button.geometry().top()], [])
+                              and w.geometry().top() > window.version_button.geometry().top()], [])
 
     def test_with_no_network(self):
         with _window() as window:

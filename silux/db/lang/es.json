@@ -81,6 +81,7 @@
   "app.report.title": "Guardar informe del equipo",
   "app.sample.failed": "Fallo en el muestreo: {msg}",
   "app.sampling": "Iniciando el muestreo…",
+  "app.version": "versión {version}",
   "bat.atrate": "a {w} W de ahora",
   "bat.calculating": "Calculando…",
   "bat.capacity": "Capacidad",

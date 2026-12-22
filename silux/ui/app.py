@@ -801,7 +801,8 @@ class MainWindow(QMainWindow):
         cabecera.addWidget(self.nav_toggle, 0, Qt.AlignmentFlag.AlignVCenter)
 
         # At the foot, from the top: the new version's button and the ask for
-        # this version's report, each when it applies, and the coffee last.
+        # this version's report, each when it applies, the coffee and the
+        # version.
         column.addLayout(cabecera)
         column.addWidget(self.nav, 1)
         # The new version's notice leads to Settings, where it is installed.
@@ -846,6 +847,14 @@ class MainWindow(QMainWindow):
         notice_row.addWidget(self.coffee_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         column.addWidget(self.report_notice)
         column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
+        # Which version this is, on every page: somebody else's capture says
+        # it whatever it shows. The exact build is on «About Silux».
+        self.version_button = self._foot_button("", lado_pie)
+        self.version_button.setFont(ui_font(max(7, m.small_pt - 1)))
+        self.version_button.setText(_("app.version").format(version=render.version(__version__)))
+        self.version_button.setToolTip(_("sidebar.version.tip"))
+        self.version_button.clicked.connect(self._on_whats_new)
+        column.addWidget(self.version_button, 0, Qt.AlignmentFlag.AlignLeft)
         self._nav_column = column
         self.nav_panel = panel
         self.set_nav_folded(self.prefs.nav_folded)
@@ -993,6 +1002,7 @@ class MainWindow(QMainWindow):
             if item.flags() & Qt.ItemFlag.ItemIsEnabled:
                 item.setToolTip(item.text() if folded else "")
         self.wordmark.setVisible(not folded)
+        self.version_button.setVisible(not folded)
         # Folded, the button goes under the mark: beside it, it wouldn't fit.
         self._nav_header.setDirection(QHBoxLayout.Direction.TopToBottom if folded
                                       else QHBoxLayout.Direction.LeftToRight)
