@@ -4094,6 +4094,15 @@ class ElidingComboBox(LeavesTheWheel, QComboBox):
                                               QSize(text, hint.height()), self)
         return QSize(max(whole.width(), self.minimumSizeHint().width()), hint.height())
 
+    def choose(self, data) -> bool:
+        """Set the choice that means `data`, if the list has it: by what it
+        means, never by its place, which moves when a choice is added."""
+        for index in range(self.count()):
+            if self.itemData(index) == data:
+                self.setCurrentIndex(index)
+                return True
+        return False
+
     def shown_text(self) -> str:
         """The choice as it is drawn: whole, or cut to the room it has."""
         option = QStyleOptionComboBox()

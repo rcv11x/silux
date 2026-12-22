@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import __version__, settings
+from silux import __version__, render, settings
 from tests import geometry, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -274,6 +274,60 @@ class TestTheWindow(_WithItsOwnSettings):
         self._resized(window, 2560, 1440)
         self.assertEqual(window.monitor_page.search.text(), "cpu")
         self.assertEqual(window.benchmarks_page.tab, "disk")
+
+    def test_what_was_chosen_in_performance_stays_chosen(self):
+        """Its lists went back to their defaults with the page, and the test
+        started was another one than the one chosen."""
+        from silux import disktest, i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        window = self._window(1500, 900)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        render_test, disk = window.benchmarks_page.render_test, window.benchmarks_page.disk_tab
+        # Any choice but the one each list comes with.
+        for box in (render_test.threads_box, render_test.length_box, disk.laps_box,
+                    disk.pattern_box, disk.block_box, disk.depth_box):
+            box.setCurrentIndex((box.currentIndex() + 1) % box.count())
+        disk.profile_box.setCurrentIndex(disk.profile_box.findData(disktest.CUSTOM))
+        # What «Usar 200 MiB» leaves: a size that isn't on the list.
+        disk._offer = 200 * disktest.MIB
+        disk._largest_that_fits()
+        disk.write_box.setChecked(False)
+        disk.choose(folder.name)
+        chosen, before = window.benchmarks_page.choices(), disk.plan()
+        self.assertEqual((before.folder, before.bytes_, before.write),
+                         (folder.name, 200 * disktest.MIB, False))
+
+        def kept(page):
+            self.assertIsNot(window.benchmarks_page, page)
+            again = window.benchmarks_page
+            self.assertEqual(again.choices(), chosen)
+            self.assertEqual(again.disk_tab.plan(), before)
+            self.assertFalse(again.disk_tab.custom_row.isHidden())
+            # And what it says it will do is that.
+            self.assertIn(render.file_size(200 * disktest.MIB), again.disk_tab.about.text())
+            return again
+
+        page = window.benchmarks_page
+        self._resized(window, 2560, 1440)
+        page = kept(page)
+        for change in ({"theme": "light"}, {"density": "compact"}, {"language": "en"}):
+            with self.subTest(change=change):
+                window._on_preferences(dataclasses.replace(window.prefs, **change))
+                geometry.settle(self.app)
+                page = kept(page)
+        # The next sample doesn't take them back either.
+        window._on_sample(dataclasses.replace(shared_snapshot(EQUIPOS / "5800x3d")))
+        self.assertEqual(window.benchmarks_page.choices(), chosen)
+
+    def test_nothing_chosen_nothing_moves(self):
+        window = self._window(1280, 800)
+        before = window.benchmarks_page.choices()
+        window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
+        geometry.settle(self.app)
+        self.assertEqual(window.benchmarks_page.choices(), before)
+        self.assertTrue(window.benchmarks_page.disk_tab.custom_row.isHidden())
 
     def _scrolled_half_way(self, window, section):
         window.select_section(section)

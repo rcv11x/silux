@@ -1027,6 +1027,34 @@ class DiskTestTab(ScrollPage):
             bytes_=self.size_box.currentData(), laps=self.laps_box.currentData(),
             write=self.write_box.isChecked(), **custom)
 
+    def _choice_boxes(self) -> tuple[ElidingComboBox, ...]:
+        """The lists of what to run; where, apart (`place_box`)."""
+        return (self.profile_box, self.laps_box, self.pattern_box, self.block_box, self.depth_box)
+
+    def choices(self) -> dict:
+        """What is chosen in the header, for the page that replaces this one
+        when the window rebuilds it (`set_choices`)."""
+        return {"boxes": tuple(box.currentData() for box in self._choice_boxes()),
+                "size": self.size_box.currentData(), "write": self.write_box.isChecked(),
+                "folder": self._folder(), "chosen": (self._chosen, self._chosen_place)}
+
+    def set_choices(self, choices: dict) -> None:
+        if choices == self.choices():
+            return
+        for box, value in zip(self._choice_boxes(), choices["boxes"]):
+            box.choose(value)
+        self._choose_size(choices["size"])
+        self.write_box.setChecked(choices["write"])
+        # The folder picked in the dialog, whether it is the one in use now
+        # or not. Without a sample yet, there is no list of places to pick in.
+        self._chosen, self._chosen_place = choices["chosen"]
+        if self._disks or self._chosen:
+            self._fill_places()
+        self.place_box.choose(choices["folder"])
+        self._show_custom()
+        self._describe()
+        self._show_for_place()
+
     def _show_custom(self) -> None:
         custom = self.profile_box.currentData() == disktest.CUSTOM
         self.custom_row.setVisible(custom)
@@ -1324,19 +1352,21 @@ class DiskTestTab(ScrollPage):
         return note
 
     def _largest_that_fits(self) -> None:
-        """The size the note offered, the largest that fits, among the
-        sizes if it isn't one of them."""
-        largest = self._offer
-        if largest is None:
+        """The size the note offered, the largest that fits."""
+        if self._offer is None:
             return
-        index = self.size_box.findData(largest)
-        if index < 0:
-            index = next((i for i in range(self.size_box.count())
-                          if self.size_box.itemData(i) > largest), self.size_box.count())
-            self.size_box.insertItem(index, render.file_size(largest), largest)
-        self.size_box.setCurrentIndex(index)
+        self._choose_size(self._offer)
         self._drop_failure()
         self._describe()
+
+    def _choose_size(self, size: int) -> None:
+        """That size of file, added to the list if it isn't one of its."""
+        if self.size_box.choose(size):
+            return
+        index = next((i for i in range(self.size_box.count())
+                      if self.size_box.itemData(i) > size), self.size_box.count())
+        self.size_box.insertItem(index, render.file_size(size), size)
+        self.size_box.setCurrentIndex(index)
 
     def _smaller_file(self) -> None:
         if self.size_box.currentIndex() > 0:

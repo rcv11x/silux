@@ -146,6 +146,15 @@ class BenchmarksPage(QWidget):
             self.stack.setCurrentWidget(self._tabs[key])
         return True
 
+    def choices(self) -> dict:
+        """What each test's lists have chosen, for the page that replaces
+        this one when the window rebuilds it. The memory test has none."""
+        return {"render": self.render_test.choices(), "disk": self.disk_tab.choices()}
+
+    def set_choices(self, choices: dict) -> None:
+        self.render_test.set_choices(choices["render"])
+        self.disk_tab.set_choices(choices["disk"])
+
     def running(self) -> Optional[str]:
         """The key of the test under way, if any (`TESTS`)."""
         return next((key for key, test in self._tests.items() if test.running), None)

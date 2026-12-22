@@ -1415,6 +1415,7 @@ class MainWindow(QMainWindow):
             "recording": self.monitor_page.hand_over_recording(),
             "search": self.monitor_page.search.text(),
             "tab": self.benchmarks_page.tab,
+            "choices": self.benchmarks_page.choices(),
             "scrolled": scrolled,
         }
 
@@ -1425,6 +1426,7 @@ class MainWindow(QMainWindow):
         self.monitor_page.take_over_recording(place["recording"])
         self.monitor_page.search.setText(place["search"])
         self.benchmarks_page.select_tab(place["tab"])
+        self.benchmarks_page.set_choices(place["choices"])
         self._scrolled = place["scrolled"]
         self._scroll_tries = SCROLL_BACK_TRIES if self._scrolled[0] else 0
         self._scroll_range = 0

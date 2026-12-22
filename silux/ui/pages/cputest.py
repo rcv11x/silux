@@ -1926,6 +1926,16 @@ class CpuTestSection(QWidget):
         return cputest.make_plans(allowed, self.threads_box.currentData(),
                                   self.length_box.currentData(), types=self._types)
 
+    def choices(self) -> tuple:
+        """What is chosen in the lists, for the page that replaces this one
+        when the window rebuilds it (`set_choices`)."""
+        return tuple(box.currentData() for box in (self.threads_box, self.length_box))
+
+    def set_choices(self, choices: tuple) -> None:
+        for box, value in zip((self.threads_box, self.length_box), choices):
+            box.choose(value)
+        self._describe()
+
     def _describe(self, *_index) -> None:
         """What the choices will do, in a line, and what would spoil it. Of
         the CPUs the snapshot has: the machine it describes."""
