@@ -426,6 +426,10 @@ def _in_color() -> bool:
 
 def say_line(text: str) -> None:
     """To the terminal, if there is one: closed or gone, nothing breaks."""
+    if sys.stderr is None:
+        # Started with it closed (`2>&-`): `print` would take None for
+        # standard output, in front of the JSON.
+        return
     try:
         print(text, file=sys.stderr, flush=True)
     except (OSError, ValueError, AttributeError):

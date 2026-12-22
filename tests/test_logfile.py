@@ -22,7 +22,7 @@ import sys
 import tempfile
 import threading
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
 from silux import failures, i18n, logfile
@@ -434,10 +434,14 @@ class TestTheTerminal(WithAFolder):
         closed = io.StringIO()
         closed.close()
         for stream in (closed, None):
-            with self.subTest(stream=stream), mock.patch.object(sys, "stderr", stream):
-                logfile.start(window=True)
+            out = io.StringIO()
+            with self.subTest(stream=stream), mock.patch.object(sys, "stderr", stream), \
+                    redirect_stdout(out):
+                logfile.start(window=True, verbose=True)
                 self.breaks()
                 logfile.stop()
+            # Nor on the other one, where the JSON goes.
+            self.assertEqual(out.getvalue(), "")
 
 
 CRASH = ("Silux 2026.12.23 · Arch Linux\n"
