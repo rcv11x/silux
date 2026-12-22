@@ -321,6 +321,31 @@ class TestItSaysNoLessThanThereIs(unittest.TestCase):
                    "Discord", "IP")})
 
 
+class TestTheLog(unittest.TestCase):
+
+    def test_its_button_opens_it_or_says_why_not(self):
+        with _window() as window:
+            page = window.about_page
+            self.assertTrue(page.log_button.isVisibleTo(window))
+            self.assertFalse(page.log_note.isVisibleTo(window))
+            with mock.patch.object(about.logfile, "open_it", return_value="No hay registro"):
+                QTest.mouseClick(page.log_button, Qt.MouseButton.LeftButton)
+            self.assertTrue(page.log_note.isVisibleTo(window))
+            self.assertEqual(page.log_note.text(), "No hay registro")
+            with mock.patch.object(about.logfile, "open_it", return_value=None):
+                QTest.mouseClick(page.log_button, Qt.MouseButton.LeftButton)
+            self.assertFalse(page.log_note.isVisibleTo(window))
+
+    def test_without_one_yet_nothing_breaks(self):
+        """A window of the tests keeps no log, as one that couldn't."""
+        with tempfile.TemporaryDirectory() as folder, _window() as window, \
+                mock.patch.dict("os.environ", {"XDG_DATA_HOME": folder}), \
+                mock.patch.object(system_env, "open_path") as opened:
+            window.about_page.log_button.click()
+            self.assertEqual(window.about_page.log_note.text(), _("log.open.none"))
+        opened.assert_not_called()
+
+
 class TestItSaysNothingOfTheMachine(unittest.TestCase):
 
     def test_neither_in_the_report_nor_to_copy_nor_in_the_json(self):

@@ -19,7 +19,7 @@ from PySide6.QtCore import Qt, Signal, qVersion
 from PySide6.QtGui import QColor, QTextCursor, QTextDocument
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QTextBrowser, QVBoxLayout, QWidget
 
-from ... import __version__, build_id, db, render, system_env, updates
+from ... import __version__, build_id, db, logfile, render, system_env, updates
 from ...i18n import _
 from .. import theme
 from ..labels import Label
@@ -221,10 +221,18 @@ class AboutPage(ScrollPage):
         card.body.addWidget(self.build_label)
         self.whats_new_button = Button(_("sidebar.version.tip"))
         self.whats_new_button.clicked.connect(self.whats_new_requested)
+        self.log_button = Button(_("about.log.button"))
+        self.log_button.setToolTip(_("about.log.tip"))
+        self.log_button.clicked.connect(self.open_log)
         row = QHBoxLayout()
         row.addWidget(self.whats_new_button)
+        row.addWidget(self.log_button)
         row.addStretch(1)
         card.body.addLayout(row)
+        # Why it didn't open, once asked.
+        self.log_note = self._label("", "Muted", small, selectable=True)
+        self.log_note.hide()
+        card.body.addWidget(self.log_note)
         self.project_links = self._opens_links(self._label(" · ".join((
             self._link(LICENCE_URL, _("about.licence")),
             self._link(CODE_URL, _("about.code")),
@@ -263,6 +271,11 @@ class AboutPage(ScrollPage):
         foot.addStretch(1)
         card.body.addLayout(foot)
         return card
+
+    def open_log(self) -> None:
+        why_not = logfile.open_it()
+        self.log_note.setText(why_not or "")
+        self.log_note.setVisible(bool(why_not))
 
     def show_notices(self) -> None:
         if self._notices is None:
