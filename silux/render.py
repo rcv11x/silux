@@ -2655,7 +2655,7 @@ USB_KINDS = {
     "audio": "usb.kind.audio", "video": "usb.kind.video", "storage": "usb.kind.storage",
     "wireless": "usb.kind.wireless", "smartcard": "usb.kind.smartcard",
     "comm": "usb.kind.comm", "printer": "usb.kind.printer", "vendor": "usb.kind.vendor",
-    "other": "usb.kind.other",
+    "lights": "usb.kind.lights", "other": "usb.kind.other",
 }
 
 

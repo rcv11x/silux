@@ -3098,6 +3098,7 @@
   "usb.kind.input": "mando o dispositivo de entrada",
   "usb.kind.keyboard": "teclado",
   "usb.kind.keyboardmouse": "teclado y ratón",
+  "usb.kind.lights": "iluminación",
   "usb.kind.mouse": "ratón",
   "usb.kind.other": "dispositivo",
   "usb.kind.printer": "impresora",
