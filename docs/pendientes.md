@@ -916,6 +916,34 @@ lo necesita.
 * `ui/app.py` · baja · cambiar el tema reconstruye las páginas y las gráficas
   vuelven a empezar.
 * `ui/app.py` · baja · no se puede cambiar de sección con el teclado.
+* **La barra espaciadora no pulsa los botones** · `ui/app.py` · media ·
+  Espacio congela la ventana con un atajo de toda la aplicación
+  (`ApplicationShortcut`), y Qt se lo da antes que al botón, la casilla o el
+  desplegable que tenga el foco: se llega con el tabulador, pero la ventana
+  se congela en vez de pulsarlo. Intro tampoco pulsa un botón de la ventana
+  (visto sin pantalla; falta mirarlo en KDE y en GNOME). El arreglo obvio,
+  que el atajo ceda si el foco está en un control, tiene un riesgo: un botón
+  se queda con el foco después de pulsarlo con el ratón, así que quien pulse
+  «Leer con permisos» y luego Espacio para congelar volvería a abrir la
+  ventana de la contraseña. Lo mismo con cualquier otro botón que haga algo
+  (instalar, borrar el historial). Hay que decidir antes cómo se distingue
+  un foco llegado con el teclado de uno que dejó el ratón (`focusReason`, o
+  botones que no se queden con el foco al pulsarlos), y probarlo en toda la
+  aplicación, también en sus diálogos. Tests: con el foco llegado por
+  tabulador, Espacio pulsa y no congela; con el foco en la página o dejado
+  por el ratón, congela y no pulsa nada.
+* **Lo que se dice del ayudante en Memoria** · `db/lang/` · media ·
+  `memory.tip.elevate` y `memory.elev.helper` dicen que «solo sabe leer la
+  tabla SMBIOS y unos registros del procesador» y que «no ejecuta órdenes».
+  Ya lee más (el SMART de los discos, el consumo, los contadores de la
+  gráfica y de la memoria) y, si se le pide, carga un módulo con `modprobe`.
+  «Acerca de» ya lo dice bien. La segunda sale en los volcados: cambian sus
+  referencias.
+* `updates.py` · baja · cerrar Silux mientras se baja una versión nueva deja
+  el archivo a medias (`.silux-….part`, oculto) en la carpeta de la AppImage:
+  el proceso que la baja muere con la ventana, sin tiempo de borrarlo. La
+  AppImage no se toca. Se podrían borrar los que queden al empezar la
+  siguiente descarga.
 * `ui/` · baja · `disk.pci_slot` está en el modelo y no se pinta.
 * `db/lang/` · baja · claves que ya no usa nadie; `gen_lang.py` las detecta y
   `--podar` las borra.
