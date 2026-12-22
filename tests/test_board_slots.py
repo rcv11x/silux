@@ -235,10 +235,12 @@ class TestWhenItIsBelieved(unittest.TestCase):
         self.assertEqual({n: (s.form, s.state) for n, s in found.items() if n.startswith("M2")}, {
             "M2_1": ("m2", "used"), "M2_2": ("m2", "free"), "M2_3": ("m2", "used"),
             "M2_4": ("m2", "used"), "M2_WIFI": ("m2_wifi", "used")})
-        # Of an «x4» type and called «X16»: its size isn't said, its lanes are.
-        self.assertEqual((found["PEX16_2"].size, found["PEX16_2"].lanes), (None, 4))
-        self.assertEqual(render.slots_summary(tuple(found.values())),
-                         "Te quedan 3 libres: una de 4 carriles, una x4 y una M.2.")
+        # Of an «x4» type and called «X16»: as long as its name says, with
+        # the lanes of its type.
+        self.assertEqual((found["PEX16_2"].size, found["PEX16_2"].lanes), (16, 4))
+        self.assertEqual(
+            render.slots_summary(tuple(found.values())),
+            "Te quedan 3 libres: una de tamaño x16 que funciona a x4, una x4 y una M.2.")
 
     def test_only_one_thing_in_a_slot_however_many_functions_it_has(self):
         """The Radeon's sound shares its slot, and isn't something else in it."""
@@ -364,7 +366,8 @@ class TestTheWifi(unittest.TestCase):
         self.assertEqual(_said(found.board_slots[:3]),
                          {"PEX16_2": "free", "PEX4": "free", "M2_2": "wifi"})
         self.assertEqual(render.slots_summary(found.board_slots),
-                         "Te quedan 2 libres: una de 4 carriles y una x4. De 1 más no se sabe.")
+                         "Te quedan 2 libres: una de tamaño x16 que funciona a x4 y una x4. "
+                         "De 1 más no se sabe.")
 
     def test_nor_any_slot_when_the_wifis_is_listed(self):
         """Then the table leaves no other place for it."""
@@ -513,8 +516,9 @@ class TestWhereItIsNotAsked(unittest.TestCase):
 
         self.assertEqual(doubts("0-0", "17-0", "19-0"), {"no_list"})
         self.assertEqual(doubts("0-0", "9-0"), frozenset())
-        # Without the module there is no saying.
+        # Without the module, or with its folder empty, there is no saying.
         self.assertEqual(doubts(), frozenset())
+        self.assertEqual(doubts(""), frozenset())
 
 
 class TestChipsAndCards(unittest.TestCase):
@@ -565,8 +569,8 @@ class TestChipsAndCards(unittest.TestCase):
         self.assertEqual(self._with(dataclasses.replace(nic, subsystem_vendor=None)), {"soldered"})
         # A maker of cards' is one, and so is a second network.
         self.assertEqual(self._with(dataclasses.replace(nic, subsystem_vendor=0x7470)), frozenset())
-        nodes = {**self.BOARD, "0000:03:00.0": nic,
-                 "0000:00:1f.6": PciNode(None, "0200", INTEL, subsystem_vendor=ASUS)}
+        nodes = {**self.BOARD, "0000:03:00.0": nic, "0000:00:1c.3": _bridge(width=1),
+                 "0000:04:00.0": PciNode("0000:00:1c.3", "0200", INTEL, 1, subsystem_vendor=ASUS)}
         self.assertEqual(_judged(self.ITS_CHIP_IN_A_SLOT, nodes)[1], frozenset())
 
     def test_the_makers_own_card_in_its_own_machine(self):
@@ -718,7 +722,12 @@ class TestDrives(unittest.TestCase):
         # ×8 with a graphics card.
         self.assertEqual(_judged({"PEX16_3": (BARE, X16, USED, "0000:00:1b.4")}, {
             "0000:00:1b.4": _bridge(width=4),
-            "0000:05:00.0": PciNode("0000:00:1b.4", "0108", SAMSUNG, 4)})[1], frozenset())
+            "0000:05:00.0": PciNode("0000:00:1b.4", "0108", SAMSUNG, 4),
+            "0000:00:1d.0": _bridge(width=4),
+            "0000:06:00.0": PciNode("0000:00:1d.0", "0108", SAMSUNG, 4)})[1], frozenset())
+        # Nor a slot with four lanes to begin with.
+        self.assertEqual(_judged({"PEX4": (GEN4_X4, X4, USED, "0000:00:01.1")}, nodes)[1],
+                         frozenset())
         nodes["0000:00:01.1"] = _bridge(width=8)
         nodes["0000:01:00.0"] = PciNode("0000:00:01.1", "0300", NVIDIA, 16)
         self.assertEqual(_judged(first, nodes)[1], frozenset())
@@ -806,6 +815,15 @@ class TestSizesAndLanes(unittest.TestCase):
         self.assertEqual((found[0].form, found[0].size, found[0].lanes), ("pcie", None, None))
         self.assertEqual(render.slots_summary(found),
                          "Te queda 1 libre: una de tamaño desconocido.")
+
+    def test_the_size_its_name_gives(self):
+        """Longer than its type's, which is of its lanes, or the longest of
+        two. A shorter one contradicts it, and then it isn't said."""
+        for name, kind, size in (("PEX16_3", GEN4_X4, 16), ("SLOT4 X4 (IN X8)", GEN4_X4, 8),
+                                 ("PEX4_1", PCIE_X16, None), ("SLOT4", GEN4_X4, 4)):
+            found, _doubts = _judged({**ITS_SLOT, name: (kind, X4, FREE)}, CARD)
+            self.assertEqual((found[0].size, found[0].lanes), (size, 4), name)
+        self.assertEqual(render.slot_size(BoardSlot("PEX4_1", "pcie", None, 4)), render.DASH)
 
     def test_a_length_isn_t_told_as_lanes(self):
         """Of the bare type, a long slot's 16 may be its connector's."""
@@ -938,8 +956,7 @@ class TestWhereItIsSaid(unittest.TestCase):
             rows = [[c.full_text() for c in row] for row in page.slots._cells]
             card = next(g for g in found.gpus if not g.built_in)
             free = "Libre, según la BIOS"
-            self.assertEqual(rows[0], [free, "PEX16_2", render.DASH, "PCIe 4.0 × 4"])
-            self.assertEqual(page.slots._cells[0][2].toolTip(), _("board.slot.size.unknown"))
+            self.assertEqual(rows[0], [free, "PEX16_2", "x16", "PCIe 4.0 × 4"])
             self.assertEqual(rows[2], [free, "M2_2", "M.2", "× 4"])
             self.assertEqual(rows[3], [card.name, "PEX16_1", "x16", "PCIe 5.0 × 16"])
             self.assertIn(_("board.slots.shared"), page.slots_notes.text())

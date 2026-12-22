@@ -379,9 +379,9 @@ def _widths_in_name(raw: dict) -> set[int]:
 
 
 def _size(raw: dict) -> Optional[int]:
-    """The slot's physical size in lanes, or None when the table contradicts
-    itself: an x16 connector wired at x4, given as an «x4» slot and called
-    «SLOT_X16_2»."""
+    """The slot's physical size in lanes, or None when it isn't clear. The
+    name printed on the board is the connector's: an x16 one wired at x4 is
+    often given as an «x4» slot and called «SLOT_X16_2»."""
     if _form(raw) != "pcie":
         return None
     in_name = _widths_in_name(raw)
@@ -390,6 +390,8 @@ def _size(raw: dict) -> Optional[int]:
         # A type with no size of its own means «as wide as its lanes», but
         # firmware uses it for any slot: only where that can't be otherwise.
         size = raw["lanes"] if raw["lanes"] == 16 or raw["lanes"] in in_name else None
+    elif in_name and size < max(in_name):
+        return max(in_name)
     return size if not in_name or size in in_name else None
 
 
