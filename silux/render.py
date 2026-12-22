@@ -4992,10 +4992,25 @@ def access_control(value) -> Optional[str]:
     return shown
 
 
+# What takes note of a program that crashed, an instance for each: systemd's
+# (systemd-coredump(8), systemd 259) and KDE's, started by it
+# (`WantedBy=systemd-coredump@.service` in drkonqi's own unit, Plasma 6). KDE's
+# fails when it finds nothing to tell in five minutes: no service of the
+# machine is wrong, an application closed badly.
+_CRASH_HANDLERS = ("systemd-coredump@", "drkonqi-coredump-processor@")
+
+
+def failed_services(units) -> Optional[tuple[str, ...]]:
+    """The failed units that are a service of the machine's; None when it
+    couldn't be asked. The snapshot, and so the JSON, has them all."""
+    return None if units is None else tuple(
+        unit for unit in units if not unit.startswith(_CRASH_HANDLERS))
+
+
 def failed_units(units) -> Optional[str]:
-    """The failed units, each name once and how many share it: covered, a
-    template's instances are all «drkonqi-coredump-processor@….service», and
-    33 of them filled a line with one name."""
+    """The failed services, each name once and how many share it: covered, a
+    template's instances have all the same («getty@….service»)."""
+    units = failed_services(units)
     if units is None:
         return None
     if not units:

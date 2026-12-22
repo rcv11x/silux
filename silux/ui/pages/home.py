@@ -586,7 +586,7 @@ class HomePage(ScrollPage):
         flagged = sum(level in (disk_health.BACKUP, disk_health.WATCH) for level in verdicts)
         if flagged:
             issues.append((render.counted("home.status.disks", flagged), "nav.storage"))
-        failed = snapshot.system.failed_units
+        failed = render.failed_services(snapshot.system.failed_units)
         if failed:
             issues.append((render.counted("home.status.units.failed", len(failed)),
                            "nav.system"))

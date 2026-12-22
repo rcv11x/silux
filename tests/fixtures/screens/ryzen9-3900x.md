@@ -6,7 +6,7 @@ Gigabyte X570 AORUS ELITE
 - Memoria: 62.7 GiB
 - Sistema: silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 4 d 23 h 12 min
 
-⚠ 34 servicios con fallos
+⚠ 1 servicio con fallos
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -704,7 +704,7 @@ Esta distribución no declara versión ni variante.
 - Procesos: 1139
 - Hilos: 5847
 - Archivos abiertos: 41 488
-- Servicios con fallos: drkonqi-coredump-processor@….service (33 veces), systemd-tmpfiles-clean.service
+- Servicios con fallos: systemd-tmpfiles-clean.service
 - Errores del kernel: 122 desde el arranque, de 23 tipos
 
 ### Errores del kernel desde el arranque

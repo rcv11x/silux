@@ -233,15 +233,40 @@ class TestTheTexts(unittest.TestCase):
                          _("sys.access.enforcing").format(name="SELinux"))
         self.assertIsNone(render.failed_units(None))
         self.assertEqual(render.failed_units(()), _("sys.failed.none"))
-        # A template's instances, covered, are one name: a Ryzen 9 3900X's
-        # report listed it 33 times in one line (December 2026).
-        covered = "drkonqi-coredump-processor@….service"
+        # A template's instances, covered, are one name, said once.
+        covered = "getty@….service"
         self.assertEqual(render.failed_units((covered,) * 33 + ("x.service",)),
                          _("sys.failed.repeated").format(name=covered, n=33) + ", x.service")
         self.assertEqual(render.kernel_errors(system.group_errors(JOURNAL)),
                          _("sys.kerr.kinds").format(n=7, kinds=4))
         self.assertEqual(render.kernel_errors(((JOURNAL[0], 1),)),
                          render.counted("sys.kerr.count", 1))
+
+
+class TestAnApplicationThatCrashedIsNoService(unittest.TestCase):
+    """What takes note of each crash (systemd's, KDE's) is an instance of a
+    unit, and KDE's fails often: a Ryzen 9 3900X said 34 failed services,
+    33 of them applications closed badly."""
+
+    def test_the_dump_says_its_one(self):
+        system_ = shared_snapshot(EQUIPOS / "ryzen9-3900x").system
+        self.assertEqual(len(system_.failed_units), 34)
+        self.assertEqual(render.failed_services(system_.failed_units),
+                         ("systemd-tmpfiles-clean.service",))
+        self.assertEqual(render.failed_units(system_.failed_units),
+                         "systemd-tmpfiles-clean.service")
+
+    def test_with_nothing_else_none_failed(self):
+        # In two pieces: whole, the source would read as an email address.
+        units = ("drkonqi-coredump-processor@" + "3-1-2.service", "systemd-coredump@….service")
+        self.assertEqual(render.failed_services(units), ())
+        self.assertEqual(render.failed_units(units), _("sys.failed.none"))
+
+    def test_the_rest_stay_and_not_knowing_stays_not_knowing(self):
+        # Their own sockets and any other template are the machine's.
+        units = ("systemd-coredump.socket", "getty@….service", "cups.service")
+        self.assertEqual(render.failed_services(units), units)
+        self.assertIsNone(render.failed_services(None))
 
 
 def with_health(snapshot, **values):

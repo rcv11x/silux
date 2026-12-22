@@ -540,7 +540,7 @@ class TestTheStatusLine(unittest.TestCase):
              "monitor_page"),
             (_failing_disks(shared_snapshot(EQUIPOS / "5800x3d"), 1), "1 disco pide atención",
              "nav.storage", "storage_page"),
-            (shared_snapshot(EQUIPOS / "ryzen9-3900x"), "34 servicios con fallos", "nav.system",
+            (shared_snapshot(EQUIPOS / "ryzen9-3900x"), "1 servicio con fallos", "nav.system",
              "system_page"))
         for snapshot, said, href, page in cases:
             with self.subTest(said=said):
