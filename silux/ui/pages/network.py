@@ -46,7 +46,8 @@ from ..widgets import (
 INTERFACE_FIELDS = (
     "gpu.sensor.state", "memory.field.type", "net.field.ipv4",
     "net.field.mask", "net.field.gateway", "net.field.ipv6",
-    "net.field.mac", "net.field.speed", "MTU", "gpu.field.driver",
+    "net.field.mac", "net.field.speed", "net.field.cardmax", "net.field.partnermax",
+    "MTU", "gpu.field.driver",
     "storage.col.model", "net.field.slot", "net.field.usbport",
 )
 
@@ -126,6 +127,13 @@ class _InterfaceCard(Card):
         for campo in INTERFACE_FIELDS:
             self.grid.add(_(campo))
         self.body.addWidget(self.grid)
+        # Why a cable's link is below its card's speed.
+        self.slow = Label("")
+        self.slow.setObjectName("Muted")
+        self.slow.setWordWrap(True)
+        self.slow.setFont(theme.ui_font(theme.METRICS.small_pt))
+        self.slow.hide()
+        self.body.addWidget(self.slow)
 
 
 class NetworkPage(ScrollPage):
@@ -496,6 +504,14 @@ class NetworkPage(ScrollPage):
                                  ("net.field.ipv6", interfaz.ipv6),
                                  ("net.field.speed", render.link_summary(interfaz))):
                 grid.set_visible(_(clave), bool(valor))
+            for key, mbps, tip in (
+                    ("net.field.cardmax", interfaz.card_max_mbps, ""),
+                    ("net.field.partnermax", interfaz.partner_max_mbps, _("net.tip.partnermax"))):
+                f(_(key), render.network_speed(mbps) or d, tooltip=tip)
+                grid.set_visible(_(key), bool(mbps))
+            slow = render.link_slowed(interfaz)
+            card.slow.setText(slow or "")
+            card.slow.setVisible(slow is not None)
             f("MTU", str(interfaz.mtu) if interfaz.mtu else d)
             f(_("gpu.field.driver"), interfaz.driver or d)
             f(_("storage.col.model"), render.with_maker(interfaz.vendor, interfaz.model) or d)

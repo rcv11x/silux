@@ -643,6 +643,8 @@ def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         _rows(lines, style, (
             (_("gpu.sensor.state"), render.interface_state(interface)),
             (_("net.field.speed"), render.link_summary(interface)),
+            (_("net.field.cardmax"), render.network_speed(interface.card_max_mbps)),
+            (_("net.field.partnermax"), render.network_speed(interface.partner_max_mbps)),
             (_("storage.col.model"), render.with_maker(interface.vendor, interface.model)),
             (_("gpu.field.driver"), interface.driver),
             (_("net.field.ipv4"), interface.ipv4),
@@ -652,6 +654,8 @@ def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("net.field.mac"), interface.mac),
             (_("net.field.slot"), interface.pci_slot),
             (_("net.field.usbport"), render.usb_port(interface.usb_port))))
+        if slow := render.link_slowed(interface):
+            lines.append(_row(style, "", style.dim(slow)))
         lines.append("")
     if virtual:
         _heading(lines, style, _("net.card.virtual"))

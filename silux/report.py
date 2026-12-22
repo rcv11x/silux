@@ -551,6 +551,14 @@ def _network(snapshot: Snapshot, anonymous: bool) -> str:
             f"{render.interface_state(interface)} · {render.link_summary(interface) or '—'} · "
             f"{render.with_maker(interface.vendor, interface.model) or interface.driver or '—'} · IP {address} · MAC {mac}"
         )
+        ends = [f"{in_spanish(key)}: {speed}" for key, mbps in (
+            ("net.field.cardmax", interface.card_max_mbps),
+            ("net.field.partnermax", interface.partner_max_mbps))
+            if (speed := render.network_speed(mbps))]
+        if ends:
+            lines.append(f"  - {' · '.join(ends)}")
+        if slow := render.link_slowed(interface, in_spanish):
+            lines.append(f"  - {slow}")
     return "\n".join(lines)
 
 

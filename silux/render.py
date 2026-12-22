@@ -1269,11 +1269,27 @@ DUPLEX = {"full": "net.duplex.full", "half": "net.duplex.half"}
 
 def link_speed(interface) -> Optional[str]:
     """«2.5 Gb/s»: the speed the link was negotiated at."""
-    if not interface.speed_mbps:
+    return network_speed(interface.speed_mbps)
+
+
+def network_speed(mbps: Optional[int]) -> Optional[str]:
+    """«2.5 Gb/s» or «100 Mb/s», or None without one."""
+    if not mbps:
         return None
-    if interface.speed_mbps >= 1000:
-        return f"{interface.speed_mbps / 1000:g} Gb/s"
-    return f"{interface.speed_mbps} Mb/s"
+    return f"{mbps / 1000:g} Gb/s" if mbps >= 1000 else f"{mbps} Mb/s"
+
+
+def link_slowed(interface, translate_key=None) -> Optional[str]:
+    """Why a cable's link is below its card's speed, in one sentence, where
+    it can be told (`NetworkInterface.slowed_by`)."""
+    translate = translate_key or _
+    key = {"partner": "net.slow.partner", "local": "net.slow.local",
+           "cable": "net.slow.cable"}.get(interface.slowed_by or "")
+    if key is None:
+        return None
+    both = min(filter(None, (interface.offered_max_mbps, interface.partner_max_mbps)), default=None)
+    return translate(key).format(speed=link_speed(interface), both=network_speed(both),
+                                 card=network_speed(interface.card_max_mbps))
 
 
 def link_summary(interface) -> Optional[str]:
