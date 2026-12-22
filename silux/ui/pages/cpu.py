@@ -302,7 +302,8 @@ class TypeSection(QWidget):
         i(_("cpu.field.stepping"), render.dec(cpu_type.stepping))
         i(_("cpu.field.signature"), render.signature(cpu_type.signature),
           tooltip=render.signature_tooltip(cpu_type))
-        i(_("cpu.field.microcode"), cpu_type.microcode or render.DASH)
+        i(_("cpu.field.microcode"), render.microcode(cpu_type),
+          tooltip=_("cpu.microcode.old.tip") if cpu_type.microcode_old else "")
         # A virtual CPU has no microcode or voltage of its own, and when the
         # hypervisor gives no clock at all the card would be all dashes: the
         # notice below the cards says why.

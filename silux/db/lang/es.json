@@ -544,6 +544,8 @@
   "cpu.load.threads": "{carga}  (de {n} hilos)",
   "cpu.load.threads.one": "{carga}  (de {n} hilo)",
   "cpu.loading": "Leyendo el procesador…",
+  "cpu.microcode.old": "{revision} · hay uno más nuevo",
+  "cpu.microcode.old.tip": "Al arrancar, el kernel comparó este microcódigo con su lista de los que ha publicado Intel, y el tuyo es más antiguo. Los nuevos corrigen fallos del procesador, algunos de seguridad. Se pone al día con el paquete de microcódigo de tu distribución (intel-ucode, intel-microcode…) o con una BIOS más nueva, y se aplica al reiniciar.",
   "cpu.notintable": "no está en la tabla de esta versión",
   "cpu.power.headline": "{pct} % de {w} W",
   "cpu.sig.tooltip": "EAX de la hoja 1 de CPUID = {eax}\n\nfamilia base {fb}  +  familia extendida {fe}  →  familia {familia}\nmodelo base {mb}  +  modelo extendido {me} << 4  →  modelo {modelo}\nstepping {stepping}",

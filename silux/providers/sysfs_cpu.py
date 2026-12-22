@@ -20,6 +20,7 @@ from .turbo import policies_boost
 
 SYS_CPU = "/sys/devices/system/cpu"
 PLATFORM_PROFILE = "/sys/firmware/acpi/platform_profile"
+OLD_MICROCODE = f"{SYS_CPU}/vulnerabilities/old_microcode"
 
 # Intel's hybrid CPUs get one PMU per core type from the kernel: the cleanest
 # way to tell which logical CPU is a P core and which an E core. An Arrow
@@ -157,6 +158,11 @@ class SysfsTopology(Provider):
         draft.hybrid = len(by_type) > 1
 
         level = features.x86_64_level(common_flags())
+        # «Vulnerable» when what is loaded is older than the kernel's list of
+        # Intel's releases (Documentation/admin-guide/hw-vuln/
+        # old_microcode.rst, since Linux 6.16). «Not affected» is also every
+        # processor not on it, and a virtual machine gets «Unknown».
+        old_microcode = (read_text(OLD_MICROCODE) or "").startswith("Vulnerable")
         packages: set[int] = set()
         for key, members in by_type.items():
             entry = draft.type_for(key)
@@ -184,6 +190,7 @@ class SysfsTopology(Provider):
             entry["smt"] = entry["threads"] > entry["cores"]
             entry["caches"] = self._caches_for(members)
             entry["microcode"] = self._microcode(members[0])
+            entry["microcode_old"] = old_microcode
             entry["clocks"] = self._static_clocks(members[0])
 
         draft.sockets = len(packages) or 1

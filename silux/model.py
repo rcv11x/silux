@@ -373,6 +373,9 @@ class CpuType:
     temp_c: Optional[float] = None
     voltage_v: Optional[float] = None
     microcode: Optional[str] = None
+    # The kernel knows a newer microcode for this processor than the one
+    # loaded. False says nothing: its list has only Intel's.
+    microcode_old: bool = False
 
     @property
     def zen_generation(self) -> Optional[int]:

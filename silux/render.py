@@ -3007,6 +3007,15 @@ def iommu(platform) -> str:
     return counted("plat.iommu.on", platform.iommu_groups)
 
 
+def microcode(cpu_type: CpuType, translate_key=None) -> str:
+    """«0xf4», and that there is a newer one where the kernel says so."""
+    if not cpu_type.microcode:
+        return DASH
+    if not cpu_type.microcode_old:
+        return cpu_type.microcode
+    return (translate_key or _)("cpu.microcode.old").format(revision=cpu_type.microcode)
+
+
 def virtualization_off(cpu_type: Optional[CpuType], translate_key=None) -> Optional[str]:
     """«VT-x · turned off»: the processor has it and the kernel doesn't see
     it active. None otherwise, and in a virtual machine, where it is up to

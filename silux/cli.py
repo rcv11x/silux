@@ -123,7 +123,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.field.model"), render.hex_id(cpu_type.disp_model)))
         lines.append(_row(style, _("cpu.field.stepping"), render.dec(cpu_type.stepping)))
         lines.append(_row(style, _("cpu.field.signature"), render.signature(cpu_type.signature)))
-        lines.append(_row(style, _("cpu.field.microcode"), cpu_type.microcode or render.DASH))
+        lines.append(_row(style, _("cpu.field.microcode"), render.microcode(cpu_type)))
         lines.append(_row(style, _("cpu.field.virt"),
                           render.virtualization_off(cpu_type)
                           or cpu_type.virtualization or _("cli.dump.virt.none")))

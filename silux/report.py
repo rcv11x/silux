@@ -172,7 +172,7 @@ def _processor(snapshot: Snapshot) -> str:
             f"modelo {render.dec(cpu_type.disp_model)} · "
             f"stepping {render.dec(cpu_type.stepping)} · "
             f"firma {render.signature(cpu_type.signature)}",
-            f"- Microcódigo: {cpu_type.microcode or '—'}",
+            f"- Microcódigo: {render.microcode(cpu_type, in_spanish)}",
             f"- Relojes: base {render.hz(clocks.base_hz)} · "
             f"máx kernel {render.kernel_ceiling(clocks, in_spanish)} · "
             f"máx silicio {render.hz(clocks.max_turbo_hz)} · "
