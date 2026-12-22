@@ -49,7 +49,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.43 GHz (600 MHz – 5.48 GHz)
-- Uso: 2 % (carga 0.31)
+- Uso: 1.7 % (carga 0.31)
 - Temperatura: 52.1 °C
 - Consumo: (necesita permisos)
 
@@ -417,7 +417,7 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 443 GB | 34.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 426 GB | 32.9 °C | 0 B/s | 0 B/s |
-| sda | SanDisk SSD PLUS 1000GB | SSD | 1.0 TB | 955 GB | — | 0 B/s | 0 B/s |
+| sda | SanDisk SSD PLUS 1000GB | SSD | 1.0 TB | 955 GB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

@@ -419,7 +419,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV2S1000G | NVMe | 1.0 TB | 214 GB | 33.9 °C | 0 B/s | 0 B/s |
-| sda | WDC WD10JPCX-24U | HDD | 1.0 TB | 13.6 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | WDC WD10JPCX-24U | HDD | 1.0 TB | 13.6 GB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

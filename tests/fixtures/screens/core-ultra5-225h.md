@@ -57,7 +57,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 * Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 1.82 GHz (400 MHz – 6.30 GHz)
-- Uso: 2 % (carga 1.50)
+- Uso: 1.9 % (carga 1.50)
 - Temperatura: 51.0 °C (núcleos 48.4 °C)
 - Consumo: (necesita permisos)
 

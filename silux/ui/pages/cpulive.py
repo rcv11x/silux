@@ -127,12 +127,12 @@ class CpuLiveSection(QWidget):
         self.tile_usage = StatTile(_("gpu.tile.usage"), "%", self._p)
         self.tile_temp = StatTile(_("gpu.tile.temp"), render.temperature_unit(), self._p)
         self.tile_power = StatTile(_("gpu.tile.power"), "W", self._p)
-        # Lo más ancho que puede escribir cada una: «0.00» gigahercios, tres
-        # cifras para el uso y los vatios, y los grados con su decimal
-        # (también en Fahrenheit).
+        # The widest each one can write: «0.00» gigahertz, the usage up to
+        # «100.0», three figures for the watts, and the degrees with their
+        # decimal (in Fahrenheit too).
         self.tile_freq.reserve([render.figure(9.99, 2)])
-        for tile in (self.tile_usage, self.tile_power):
-            tile.reserve([render.figure(999)])
+        self.tile_usage.reserve([render.percent_figure(100.0)])
+        self.tile_power.reserve([render.figure(999)])
         self.tile_temp.reserve([render.temperature_figure(999.9)])
 
         # Cada gráfica sabe escribir su propia cifra cuando se la señala.
@@ -238,7 +238,7 @@ class CpuLiveSection(QWidget):
             self.tile_freq.set_tooltip(why)
 
         if cpu.usage_percent is not None:
-            self.tile_usage.update_value(render.figure(cpu.usage_percent))
+            self.tile_usage.update_value(render.percent_figure(cpu.usage_percent))
             if cpu.load_average:
                 self.tile_usage.set_detail(_("cpu.tile.load").format(v=f"{cpu.load_average[0]:.2f}"))
         elif snapshot.first_reading:

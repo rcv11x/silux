@@ -549,7 +549,12 @@ def temperature_figure(shown: Optional[float]) -> str:
 
 
 def percent(value: Optional[float]) -> str:
-    return DASH if _none(value) else f"{float(value):.1f} %"
+    return DASH if _none(value) else f"{percent_figure(value)} %"
+
+
+def percent_figure(value: Optional[float]) -> str:
+    """A big tile's percentage, its «%» apart: «9.0», as `percent` says it."""
+    return figure(value, 1)
 
 
 # A formatted figure and its unit: «44.3» and « %», «4.57» and « GHz».
@@ -585,6 +590,11 @@ def gpu_usage(gpu, value: Optional[float]) -> str:
     """A graphics card's usage, or one of its engines': «83 %» where its
     driver counts in whole points, «83.4 %» where it is worked out."""
     return whole_percent(value) if gpu_usage_is_whole(gpu) else percent(value)
+
+
+def gpu_usage_figure(gpu, value: Optional[float]) -> str:
+    """The same for a big tile, its «%» apart: «83» or «83.4»."""
+    return figure(value) if gpu_usage_is_whole(gpu) else percent_figure(value)
 
 
 def chart_line(measure: str, seconds: float) -> str:

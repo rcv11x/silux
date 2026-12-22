@@ -361,8 +361,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | CT250MX500SSD1 | SSD | 250 GB | 46.3 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdb | TOSHIBA DT01ACA0 | HDD | 500 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | CT250MX500SSD1 | SSD | 250 GB | 46.3 GB | (necesita permisos) | 0 B/s | 0 B/s |
+| sdb | TOSHIBA DT01ACA0 | HDD | 500 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

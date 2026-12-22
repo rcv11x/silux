@@ -57,7 +57,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
 - Frecuencia: 2.91 GHz
-- Uso: 6 % (carga 1.39)
+- Uso: 5.9 % (carga 1.39)
 - Temperatura: 27.8 °C
 - Consumo: (necesita permisos)
 
@@ -359,7 +359,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | WDC WD5000LPVX-0 | HDD | 500 GB | 8.3 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 8.4 MB/s |
+| sda | WDC WD5000LPVX-0 | HDD | 500 GB | 8.3 GB | (necesita permisos) | 0 B/s | 8.4 MB/s |
 | sdb | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas

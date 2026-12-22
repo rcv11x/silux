@@ -51,7 +51,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 2.80 GHz (800 MHz – 2.80 GHz)
-- Uso: 14 % (carga 1.19)
+- Uso: 14.3 % (carga 1.19)
 - Temperatura: 31.0 °C (núcleos 30.0 °C)
 - Consumo: (necesita permisos)
 
@@ -366,8 +366,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | CT250MX500SSD1 | SSD | 250 GB | 49.4 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdb | TOSHIBA DT01ACA050 | HDD | 500 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | CT250MX500SSD1 | SSD | 250 GB | 49.4 GB | (necesita permisos) | 0 B/s | 0 B/s |
+| sdb | TOSHIBA DT01ACA050 | HDD | 500 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

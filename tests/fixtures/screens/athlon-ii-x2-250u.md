@@ -51,7 +51,7 @@ AMD Athlon II X2 250u
 * Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Frecuencia: 1.10 GHz (800 MHz – 1.60 GHz)
-- Uso: 36 % (carga 2.45)
+- Uso: 36.5 % (carga 2.45)
 - Temperatura: 54.0 °C
 
 ### Núcleos lógicos
@@ -303,7 +303,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | HS-SSD-WAVE(S) 240G | SSD | 240 GB | 17.3 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | HS-SSD-WAVE(S) 240G | SSD | 240 GB | 17.3 GB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

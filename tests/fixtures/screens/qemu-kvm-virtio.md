@@ -51,7 +51,7 @@ Máquina virtual · KVM · 2 núcleos · 2 hilos
 
 * Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
-- Uso: 19 % (carga 0.77)
+- Uso: 18.7 % (carga 0.77)
 
 ### Núcleos lógicos
 

@@ -51,7 +51,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
 - Frecuencia: 4.44 GHz (404 MHz – 4.47 GHz)
-- Uso: 4 % (carga 0.78)
+- Uso: 3.8 % (carga 0.78)
 - Temperatura: 42.2 °C
 - Consumo: 3.9 W
 
@@ -490,9 +490,9 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | TOSHIBA-TR200 | SSD | 480 GB | 295 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 225.3 kB/s | 5.3 MB/s |
-| sdb | CT500MX500SSD1 | SSD | 500 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdc | WDC WDS240G2G0A-00JH30 | SSD | 240 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | TOSHIBA-TR200 | SSD | 480 GB | 295 GB | (necesita permisos) | 225.3 kB/s | 5.3 MB/s |
+| sdb | CT500MX500SSD1 | SSD | 500 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
+| sdc | WDC WDS240G2G0A-00JH30 | SSD | 240 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

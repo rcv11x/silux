@@ -49,7 +49,7 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 2.49 GHz (412 MHz – 3.50 GHz)
-- Uso: 4 % (carga 1.37)
+- Uso: 4.3 % (carga 1.37)
 - Temperatura: 60.0 °C
 - Consumo: (necesita permisos)
 

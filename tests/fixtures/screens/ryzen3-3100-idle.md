@@ -54,7 +54,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 * Máxima (kernel) y Mínima: Base ajustada a mano: 4.08 GHz; la de fábrica, según AMD, es 3.60 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 4.57 GHz) y no son las del procesador: AMD le da 3.90 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
 - Frecuencia: 4.06 GHz
-- Uso: 13 % (carga 1.68)
+- Uso: 13.2 % (carga 1.68)
 - Temperatura: 50.0 °C
 - Consumo: (necesita permisos)
 

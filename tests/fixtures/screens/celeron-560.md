@@ -59,7 +59,7 @@ Intel Celeron 560
 * Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Frecuencia: 1.63 GHz
-- Uso: 98 % (carga 0.95)
+- Uso: 97.8 % (carga 0.95)
 - Temperatura: 63.0 °C
 
 ### Núcleos lógicos
@@ -330,8 +330,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
-| sda | ST9160827AS | HDD | 160 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | (necesita permisos) | 0 B/s | 0 B/s |
+| sda | ST9160827AS | HDD | 160 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
 | sdb | Cruzer U | Memoria flash | 8.0 GB | — | — | 32.8 kB/s | 0 B/s |
 
 ### Particiones montadas

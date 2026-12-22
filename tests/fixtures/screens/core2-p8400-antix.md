@@ -317,8 +317,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | WDC WD5000LPVX-2 | HDD | 500 GB | 44.2 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdb | SSD PLUS 240 GB | SSD | 240 GB | 92.0 GB | — | 0 B/s | 0 B/s |
+| sda | WDC WD5000LPVX-2 | HDD | 500 GB | 44.2 GB | (necesita permisos) | 0 B/s | 0 B/s |
+| sdb | SSD PLUS 240 GB | SSD | 240 GB | 92.0 GB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

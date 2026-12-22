@@ -51,7 +51,7 @@ Intel Atom N470
 * Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Frecuencia: 1.41 GHz (1.00 GHz – 1.83 GHz)
-- Uso: 56 % (carga 1.90)
+- Uso: 56.0 % (carga 1.90)
 - Temperatura: 72.0 °C
 
 ### Núcleos lógicos
@@ -314,7 +314,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | WDC WD3200BEVT-22A23T0 | HDD | 320 GB | 16.9 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 12.3 kB/s | 0 B/s |
+| sda | WDC WD3200BEVT-22A23T0 | HDD | 320 GB | 16.9 GB | (necesita permisos) | 12.3 kB/s | 0 B/s |
 
 ### Particiones montadas
 

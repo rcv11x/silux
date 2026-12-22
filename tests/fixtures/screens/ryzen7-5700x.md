@@ -50,7 +50,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
 - Frecuencia: 3.35 GHz (562 MHz – 4.67 GHz)
-- Uso: 3 % (carga 0.98)
+- Uso: 3.2 % (carga 0.98)
 - Temperatura: 49.1 °C
 - Consumo: 33 W
 
@@ -423,8 +423,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 263 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 483.3 kB/s |
-| sda | CT480BX500SSD1 | SSD | 480 GB | 410 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 263 GB | (necesita permisos) | 0 B/s | 483.3 kB/s |
+| sda | CT480BX500SSD1 | SSD | 480 GB | 410 GB | (necesita permisos) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

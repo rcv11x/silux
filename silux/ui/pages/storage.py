@@ -256,6 +256,7 @@ class StoragePage(ScrollPage):
         layout.addWidget(disk_card)
 
         part_card = Card(_("storage.card.parts"))
+        self.disks.locked_clicked.connect(self.elevation_requested)
         self.parts = Table([_(h) for h in PART_HEADERS], numeric=(False, False, False, True, True, True))
         part_card.body.addWidget(self.parts)
         layout.addWidget(part_card)
@@ -692,6 +693,10 @@ class StoragePage(ScrollPage):
             self.disks.set_cell_level(fila, COLUMNA_TEMPERATURA, x.temp_level)
             # The binary figures on hover, as the capacity in a disk's card.
             self.disks.set_cell_tooltip(fila, COLUMNA_CAPACIDAD, render.size(x.size_bytes))
+            # The padlock its card has: with permissions, its SMART may say it.
+            locked={(row, COLUMNA_TEMPERATURA): (self._p.info,
+                                                 self._lock_tip("gpu.sensor.temp", x))
+                    for row, x in enumerate(discos) if "gpu.sensor.temp" in self._candados_de(x)},
             self.disks.set_cell_tooltip(fila, COLUMNA_OCUPADO,
                                         render.size(x.used_bytes) if x.used_bytes else "")
 
@@ -857,7 +862,7 @@ class StoragePage(ScrollPage):
 
         def g(key: str, value: str, tooltip: Optional[str] = None) -> None:
             if key in locked:
-                grid.set_locked(_(key), self._p.info, render.lock_tooltip(self._candado))
+                grid.set_locked(_(key), self._p.info, self._lock_tip(key, disco))
             else:
                 grid.set(_(key), value, tooltip=tooltip)
 
@@ -988,8 +993,17 @@ class StoragePage(ScrollPage):
 
         Mientras no se haya leído el de este disco: después, lo que siga
         faltando es que el disco no lo cuenta, y se esconde y se dice al pie.
+        # Its diagnosis already read: as its card says it.
+        if disco.health.power_on_hours is not None:
+            return _("storage.na.temp.sata")
         """
         if (self._candado is None or disco.health.power_on_hours is not None
+    def _lock_tip(self, key: str, disk: Disk) -> str:
+        """A padlock's tooltip. A SATA disk's temperature also says its other
+        road, which needs no permissions: drivetemp."""
+        other = self._por_que_sin_temperatura(disk) if key == "gpu.sensor.temp" else ""
+        return "\n\n".join(t for t in (render.lock_tooltip(self._candado), other) if t)
+
                 or not disco.asks_for_smart):
             return set()
         salud = disco.health
