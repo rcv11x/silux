@@ -200,7 +200,9 @@ class DevicesPage(ScrollPage):
         self.usb.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.usb.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.usb.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        # With long names the side bar appears, and its height is a row's.
+        # The page's width the tree's side bar was last needed at: with long
+        # names it appears, and takes room under the rows (`_ajustar_alto`).
+        self._side_bar_at = -1
         self.usb.horizontalScrollBar().rangeChanged.connect(self._ajustar_alto)
         # El árbol crece con lo que lleva, sin barra propia: dos zonas de
         # desplazamiento anidadas hacen cosas distintas con la misma rueda.
@@ -447,6 +449,11 @@ class DevicesPage(ScrollPage):
         extra = self.usb.header().sizeHint().height() + 6
         bar = self.usb.horizontalScrollBar()
         if bar.maximum() > 0:
+            self._side_bar_at = self.width()
+        # Its room stays while the page is as wide: it can bring out the
+        # page's own bar, which narrows the tree and brings out this one, and
+        # taken back at once the two went round without end.
+        if self._side_bar_at == self.width():
             extra += bar.sizeHint().height()
         self.usb.setFixedHeight(visibles * alto_fila + extra)
 

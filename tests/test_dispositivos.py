@@ -17,7 +17,7 @@ from silux.providers.base import Draft
 from silux.providers.devices import ConnectedDevices
 from tests import pantalla, qt
 from tests.arbol import arbol
-from tests.test_equipos import EQUIPOS, foto
+from tests.test_equipos import EQUIPOS, foto, shared_snapshot
 
 try:
     from PySide6.QtCore import Qt
@@ -402,6 +402,29 @@ class TestEnLaPagina(unittest.TestCase):
             page.apply(dataclasses.replace(self.foto, usb_devices=tuple(
                 u for u in devices if not (u.port == gone or u.port.startswith(gone + ".")))))
         self.assertLessEqual(alive() - before, len(devices))
+
+    def test_its_two_side_bars_dont_go_round(self):
+        """The tree's bar under its rows brought out the page's own, which
+        narrowed the tree and took its bar back: 20 000 times, until the
+        stack was full."""
+        from silux.settings import Preferences
+        from silux.ui.app import MainWindow
+
+        for dump in ("i5-4570", "ryzen7-5700x"):
+            window = MainWindow(Preferences(window_width=640, window_height=480).normalized())
+            self.addCleanup(qt.close_and_delete, window)
+            window._on_sample(shared_snapshot(EQUIPOS / dump))
+            window.show()
+            window.select_section("nav.devices")
+            tree = window.devices_page.usb
+            for width in range(600, 721, 5):
+                with self.subTest(dump=dump, width=width), \
+                        mock.patch.object(type(tree), "fit", autospec=True,
+                                          side_effect=type(tree).fit) as fit:
+                    window.resize(width, 480)
+                    for _turn in range(4):
+                        self.app.processEvents()
+                    self.assertLess(fit.call_count, 40)
 
     def test_el_icono_de_la_barra_es_el_suyo(self):
         from silux.ui import icons
