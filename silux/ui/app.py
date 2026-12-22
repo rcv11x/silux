@@ -851,6 +851,10 @@ class MainWindow(QMainWindow):
         self.version_button = self._foot_button("", lado_pie)
         self.version_button.setFont(ui_font(max(7, m.small_pt - 1)))
         self.version_button.setText(_("app.version").format(version=render.version(__version__)))
+        if self.version_button.sizeHint().width() > self._open_nav_width - 2 * self.MARGEN_DE_LA_BARRA:
+            # A fourth number, on a day with two versions: the number alone
+            # rather than cut in its middle.
+            self.version_button.setText(render.version(__version__))
         self.version_button.setToolTip(_("sidebar.version.tip"))
         self.version_button.clicked.connect(self._on_whats_new)
         column.addWidget(self.version_button, 0, Qt.AlignmentFlag.AlignLeft)

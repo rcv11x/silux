@@ -55,6 +55,18 @@ class TestTheVersionAtTheFoot(unittest.TestCase):
                                  _("app.version").format(version=render.version(__version__)))
                 self.assertGreaterEqual(button.width(), button.sizeHint().width())
 
+    def test_a_fourth_number_is_never_cut(self):
+        """A second version on the same day, «2026.12.8.1»."""
+        self.addCleanup(i18n.set_language, i18n.current())
+        for language in ("es", "en"):
+            i18n.set_language(language)
+            for scale in ("normal", "máximo"):
+                with self.subTest(language=language, scale=scale), \
+                        mock.patch("silux.ui.app.__version__", "2026.12.23.1"):
+                    button = self.window(language=language, font_scale=scale).version_button
+                    self.assertIn("2026.12.23.1", button.text())
+                    self.assertGreaterEqual(button.width(), button.sizeHint().width())
+
     def test_a_click_shows_what_is_new(self):
         window = self.window()
         with mock.patch.object(window, "show_whats_new") as shown:
