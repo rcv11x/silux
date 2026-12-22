@@ -979,6 +979,9 @@ OLD_NVML_REASONS = {
 # What the recording holds that somebody wrote, and `free_text.FreeText`'s rule
 # for each of its texts.
 FREE_TEXTS = {("systemd", "fallidos"): "unit", ("kernel", "errores"): "line"}
+# And the field of the snapshot's system each one ends in.
+FREE_TEXT_FIELDS = {("systemd", "fallidos"): "failed_units",
+                    ("kernel", "errores"): "kernel_errors"}
 
 
 def _nvml_reasons_as_keys(folder: pathlib.Path) -> None:
@@ -1972,6 +1975,24 @@ def _without_found(work: pathlib.Path, findings) -> list[dict]:
     return removed
 
 
+def _without_free_texts(work: pathlib.Path, fields: list[str]) -> list[dict]:
+    """Takes out of the recording the kernel's errors or the failed units
+    when `anonymize` would still cover something in them (`fields`, as
+    `_what_anonymize_would_cover` names them), and says so. Anybody can have
+    written them, so one nobody foresaw will come: without them an annex is
+    still an annex, and refused there is none."""
+    path = work / sysroot.RECORDING_FILE
+    recording = json.loads(path.read_text())
+    removed = []
+    for (space, key), name in FREE_TEXT_FIELDS.items():
+        if (any(re.match(rf"system\.{name}\b", field) for field in fields)
+                and (recording.get(space) or {}).pop(key, None) is not None):
+            removed.append({"ruta": f"{sysroot.RECORDING_FILE}: {space}.{key}", "dato": "text"})
+    if removed:
+        path.write_text(json.dumps(recording, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+    return removed
+
+
 def _second_reading_of_what_is_left(work: pathlib.Path) -> None:
     """The second reading of the files the dump still has, and no other."""
     path = work / sysroot.RECORDING_FILE
@@ -2161,12 +2182,17 @@ def dump(name: str, base: pathlib.Path,
             sysroot.RECORDING_FILE, MANIFEST)])
         _second_reading_of_what_is_left(work)
         removed += _without_found(work, findings())
+        snapshot = snapshot_of(work)
+        left = _what_anonymize_would_cover(snapshot)
+        if dropped := _without_free_texts(work, left):
+            removed += dropped
+            snapshot = snapshot_of(work)
+            left = _what_anonymize_would_cover(snapshot)
         if removed:
             manifest = json.loads((work / MANIFEST).read_text())
             manifest["quitados"] = removed
             (work / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n")
-        snapshot = snapshot_of(work)
-        if left := _what_anonymize_would_cover(snapshot):
+        if left:
             raise Refusal(left, _where_in_dump(work, snapshot, left))
         if findings := check(work, clean.secrets, clean.raw_secrets, own):
             raise SystemExit("El volcado delata a esta máquina; no se escribe nada:\n  "
