@@ -20,7 +20,7 @@ import functools
 import re
 from typing import Iterable, Optional
 
-from . import kernel_messages
+from . import harmless_errors, kernel_messages
 
 HIDDEN = "…"
 # The kernel's own: a message of its main part, or one whose driver isn't here.
@@ -140,7 +140,11 @@ def writer(name: str) -> Optional[str]:
 
 def covered(message: str) -> str:
     """A kernel error with only what is known for certain: its words, if the
-    whole of it is one of `kernel_messages`, or who wrote it."""
+    whole of it is one of `kernel_messages`, or who wrote it. One that isn't
+    a fault stays as it is: its pattern is the whole message, with no place
+    for a name, and what tells it from an error is that it is that one."""
+    if harmless_errors.reason(message):
+        return message
     if len(message) <= LONGEST:
         message = written(message)
         for begins, pattern, pieces in _known():
@@ -212,7 +216,6 @@ def _summary(message: str) -> str:
     if (on := _ON_A_DEVICE.match(rest)) and is_device(on["device"]):
         return f"{who}{on['between']}{on['device']}: {HIDDEN}"
     return f"{who}: {HIDDEN}"
-
 
 
 def covered_groups(groups: Iterable[tuple[str, int]]) -> tuple[tuple[str, int], ...]:

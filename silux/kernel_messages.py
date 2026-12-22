@@ -19,24 +19,21 @@ be in it, and what it is worth if it isn't that:
     {…}       anything: always «…»
 
 They are the messages the machines of the suite and the reports received have
-had, and no more: another one goes by who wrote it.
+had, and no more: another one goes by who wrote it. The ones that aren't a
+fault are in `harmless_errors`, and stay as they are.
 """
 
 KNOWN = r"""
-# arch/x86/virt/vmx/tdx/tdx.c; arch/x86/kernel/cpu/feat_ctl.c, apic/apic.c
-virt/tdx: TDX not supported by the host platform
-x86/cpu: SGX disabled or unsupported by BIOS.
+# arch/x86/kernel/cpu/feat_ctl.c, apic/apic.c
 x86/cpu: VMX (outside TXT) disabled by BIOS
 [Firmware Bug]: TSC_DEADLINE disabled due to Errata; please update microcode to version: {n} (or later)
 # arch/x86/kvm: svm/svm.c, vmx/vmx.c, x86.h
-kvm_amd: CPU {n} isn't AMD or Hygon
 kvm_amd: SVM not supported by CPU {n}
 kvm_intel: VMX not supported by CPU {n}
 kvm [{n}]: vcpu{n}, guest rIP: {…} Unhandled WRMSR({n}) = {n}
 # kernel/module/main.c, kernel/sched/ext.c
-Module pcspkr is blacklisted
 Module {…} is blacklisted
-Invalid ELF header magic: != {…}
+Invalid ELF header magic: != \x7fELF
 sched_ext: Failed to register kfunc sets ({n})
 # drivers/base/dd.c
 {driver} {device}: probe with driver {driver} failed with error {n}

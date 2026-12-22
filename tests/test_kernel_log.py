@@ -10,7 +10,7 @@ import random
 import re
 import unittest
 
-from silux import cli, kernel_log, kernel_messages, model, privacidad, volcado
+from silux import cli, harmless_errors, kernel_log, kernel_messages, model, privacidad, volcado
 from silux.providers.system import group_errors
 from silux.ui import full_report
 from tests import qt
@@ -196,6 +196,45 @@ class TestTheKnownMessages(unittest.TestCase):
                         "nouveau 0000:01:00.0: " + "gr: 00 [] ch 5 [" * 120, "ACPI " * 400):
             self.assertIn("…", kernel_log.covered(message))
         self.assertLess(time.perf_counter() - start, 2)
+
+
+class TestTheOnesThatArentAFault(unittest.TestCase):
+    """What `harmless_errors` knows goes whole: covered, the window said
+    «none» and the report «1 since the start»."""
+
+    MESSAGES = {"tdx": "virt/tdx: TDX not supported by the host platform",
+                "sgx": "x86/cpu: SGX disabled or unsupported by BIOS.",
+                "pcspkr": "Module pcspkr is blacklisted",
+                "kvm_amd": "kvm_amd: CPU 9 isn't AMD or Hygon"}
+
+    def test_each_goes_whole_with_its_reason(self):
+        self.assertEqual({why for _pattern, why in harmless_errors._HARMLESS}, set(self.MESSAGES))
+        for why, message in self.MESSAGES.items():
+            with self.subTest(message=message):
+                self.assertEqual(kernel_log.covered(message), message)
+                self.assertEqual(harmless_errors.reason(kernel_log.covered(message)), why)
+                self.assertNotIn(NAME, kernel_log.covered(f"{message} {NAME}"))
+
+    def test_the_table_has_no_place_for_a_name(self):
+        """They aren't covered, so a pattern may only take its own words and
+        numbers."""
+        for pattern, _why in harmless_errors._HARMLESS:
+            with self.subTest(pattern=pattern.pattern):
+                left = pattern.pattern.replace(r"\d+", "").replace(r"\.", "")
+                self.assertEqual(re.escape(left).replace("\\", ""), left)
+                self.assertNotRegex(left, r"[.*+?\[\]{}|\\^$]")
+
+    def test_both_groups_are_the_same_covered(self):
+        failed = "virt/tdx: initialization failed: made up"
+        for messages in (tuple(self.MESSAGES.values()),
+                         (*self.MESSAGES.values(), failed), (f"fotos: {NAME}", "Module x is blacklisted",
+                                                             self.MESSAGES["pcspkr"])):
+            groups = tuple((message, 1) for message in messages)
+            errors, harmless = harmless_errors.split(groups)
+            with self.subTest(messages=messages):
+                again = harmless_errors.split(kernel_log.covered_groups(groups))
+                self.assertEqual(again[1], harmless)
+                self.assertEqual(len(again[0]), len(errors))
 
 
 class TestHowManyTimes(unittest.TestCase):
