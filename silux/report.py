@@ -219,7 +219,7 @@ def _memory(snapshot: Snapshot) -> str:
             lines.append(
                 f"- {module.locator or '?'}: {render.size(module.size_bytes)} "
                 f"{render.memory_type(module.type, in_spanish) or ''} "
-                f"{render.memory_speed(module.speed_mts) or ''} MT/s "
+                f"{render.memory_speed(module.running_mts) or ''} MT/s "
                 f"{module.manufacturer or ''} {module.part_number or ''}".rstrip()
             )
     else:
