@@ -13,6 +13,7 @@ from unittest import mock
 from silux import memtest, render
 from silux.i18n import _
 from silux.memtest import KIB, MIB
+from silux.ui.labels import Label
 from silux.ui.widgets import unbroken
 from tests import pantalla
 from tests.qt import app
@@ -393,7 +394,8 @@ class TestFiguresKeepTheirUnits(TabCase):
         for figure in ("42.7 GB/s", "64.5 µs"):
             with self.subTest(figure=figure):
                 self.assertGreater(lines(figure), 1)
-                self.assertEqual(lines(unbroken(figure)), 1)
+                # As its label paints it.
+                self.assertEqual(lines(Label(unbroken(figure)).painted_text()), 1)
 
 
 class TestShareOfTheMaximum(TabCase):
