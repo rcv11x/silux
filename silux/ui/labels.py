@@ -5,7 +5,7 @@ from __future__ import annotations
 import functools
 from typing import Optional
 
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFont, QRawFont
 from PySide6.QtWidgets import QLabel, QWidget
 
@@ -71,3 +71,14 @@ class Label(QLabel):
         # What joins a unit depends on the letter, and only its slash needs it.
         if event.type() == QEvent.Type.FontChange and "/" in self.text():
             self.setText(self._given)
+
+    def focusInEvent(self, event) -> None:  # noqa: N802
+        """With links the keyboard reaches, Tab goes straight to the first
+        one: Qt first stops at the label with none marked, and Enter there
+        does nothing."""
+        super().focusInEvent(event)
+        forward = event.reason() == Qt.FocusReason.TabFocusReason
+        if (self.textInteractionFlags() & Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+                and (forward or event.reason() == Qt.FocusReason.BacktabFocusReason)
+                and "<a " in self._given):
+            self.focusNextPrevChild(forward)

@@ -191,9 +191,13 @@ class AboutPage(ScrollPage):
     @staticmethod
     def _opens_links(label: QLabel) -> QLabel:
         """Through xdg-open with the system's environment, not the
-        AppImage's."""
+        AppImage's; with Tab and Enter as well as with the mouse."""
         label.setTextFormat(Qt.TextFormat.RichText)
         label.setOpenExternalLinks(False)
+        # Only with a link in it: Tab would stop at a text with nothing to open.
+        if "<a " in label.text():
+            label.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
+                                          | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
         label.linkActivated.connect(system_env.open_path)
         return label
 

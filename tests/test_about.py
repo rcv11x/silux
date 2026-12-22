@@ -173,6 +173,32 @@ class TestItsLinks(unittest.TestCase):
                          sorted(["https://discord.gg/YEctcwHZCQ", ko_fi, ko_fi,
                                  "https://example.invalid/licence"]))
 
+    def test_each_is_reached_with_tab_and_opened_with_enter(self):
+        """Tab went past them, from button to button. In a normal window and
+        in the narrowest, where the page scrolls to them; and nowhere without
+        a link does it stop."""
+        app = qt.app()
+        for size in ((900, 680), (505, 480)):
+            with self.subTest(size=size), mock.patch.object(db, "donors", lambda: ("Alba",)), \
+                    mock.patch.object(system_env, "open_path") as opened, _window(*size) as window:
+                window.activateWindow()
+                QTest.qWaitForWindowActive(window)
+                page = window.about_page
+                page.whats_new_button.setFocus(Qt.FocusReason.TabFocusReason)
+                stops = []
+                while (stop := app.focusWidget()) is not None and stop not in stops:
+                    stops.append(stop)
+                    if isinstance(stop, QLabel):
+                        self.assertFalse(stop.visibleRegion().isEmpty())
+                        QTest.keyClick(stop, Qt.Key.Key_Return)
+                    QTest.keyClick(stop, Qt.Key.Key_Tab)
+                    geometry.settle(app)
+                self.assertIn(page.notices_button, stops)
+                self.assertEqual(sorted(call.args[0] for call in opened.call_args_list),
+                                 ["https://discord.gg/YEctcwHZCQ", "https://ko-fi.com/rcv11x"])
+                self.assertEqual([stop.text() for stop in stops if isinstance(stop, QLabel)
+                                  and "<a href" not in stop.text()], [])
+
     def test_whats_new(self):
         with _window() as window:
             QTest.mouseClick(window.about_page.whats_new_button, Qt.MouseButton.LeftButton)

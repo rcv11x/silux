@@ -625,8 +625,8 @@ class TestTheStatusLine(unittest.TestCase):
         status = window.home_page.status
         # Not where the window starts: opening Silux, nothing is picked.
         self.assertFalse(status.hasFocus())
+        # As Tab arrives, already on its first link.
         status.setFocus(Qt.FocusReason.TabFocusReason)
-        QTest.keyClick(status, Qt.Key.Key_Tab)
         QTest.keyClick(status, Qt.Key.Key_Return)
         self.assertIs(window.stack.currentWidget(), window.monitor_page)
 
