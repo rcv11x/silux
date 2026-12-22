@@ -290,13 +290,11 @@ class Collector:
 
     def abort(self) -> None:
         """Cut, from another thread, a sample blocked on the helper or on
-        the password window."""
-        aborted: set[int] = set()
-        for provider in self.providers:
-            client = getattr(provider, "client", None)
-            if client is not None and id(client) not in aborted:
-                aborted.add(id(client))
-                client.abort()
+        the password window. Only the helper's client: NVIDIA's is a library
+        of this process, with nothing to cut."""
+        client = self._helper_client()
+        if client is not None:
+            client.abort()
 
     def close(self) -> None:
         self.changes.close()
