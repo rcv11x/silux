@@ -371,9 +371,12 @@ class TestWhereItCantBe(WithAFolder):
         self.folder.mkdir()
         other = self.folder / "other"
         other.write_text("mine")
+        other.chmod(0o644)
         self.file.symlink_to(other)
         self.check_it_goes_on()
         self.assertEqual(other.read_text(), "mine")
+        # Not even its permissions, which are Silux's log's own.
+        self.assertEqual(stat.S_IMODE(other.stat().st_mode), 0o644)
 
     def test_a_pipe_is_not_waited_for(self):
         self.folder.mkdir()
@@ -555,6 +558,22 @@ class TestAChildThatCrashes(WithAFolder):
         self.assertIn("WARNING tests.crashing_child: the child process died: SIGSEGV", self.text())
         self.assertIn("in falls", self.text())
         self.assertEqual(self.stderr.getvalue(), "")
+
+    def test_the_ones_that_do_not_go_through_childrun(self):
+        """The one that asks the drivers, where a driver that falls is the
+        usual thing, and the simple memory measure."""
+        from silux import gpuapi, membench, pychild
+
+        crashing = pychild.command("tests.crashing_child", "segv")
+        env = {name: value for name, value in os.environ.items() if name != "PYTHONFAULTHANDLER"}
+        for name, ask in (("gpuapi", gpuapi.query), ("membench", lambda: membench.query(None))):
+            logfile.start(window=True)
+            with self.subTest(name), mock.patch.object(pychild, "command", return_value=crashing), \
+                    mock.patch.dict(os.environ, env, clear=True):
+                ask()
+                said, _sep, trace = self.text().partition(f"WARNING silux.{name}: the child ")
+                self.assertTrue(trace.startswith("process died: SIGSEGV"), said[-300:])
+                self.assertIn("in falls", trace)
 
     def test_one_stopped_by_silux_is_no_crash(self):
         from silux import childrun

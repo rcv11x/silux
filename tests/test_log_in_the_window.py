@@ -93,6 +93,25 @@ class TestTheTerminal(Running):
         self.assertNotIn("an info", written)
         self.assertNotIn("register", written)
 
+    def test_once_closed_qt_calls_no_python(self):
+        """A message of Qt's as the interpreter ends would call into it: from
+        the moment the window is gone, Qt says its things by itself."""
+        code = ("from PySide6.QtCore import QTimer, qWarning\n"
+                "from silux.ui import app\n"
+                "build = app.build_app\n"
+                "def built(*args, **kwargs):\n"
+                "    made = build(*args, **kwargs)\n"
+                "    QTimer.singleShot(300, made[1].close)\n"
+                "    return made\n"
+                "app.build_app = built\n"
+                "app.main([])\n"
+                "qWarning('said after closing')\n")
+        done = subprocess.run([sys.executable, "-c", code], env=self.env(), capture_output=True,
+                              text=True, timeout=90)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        self.assertIn("said after closing", done.stderr)
+        self.assertNotIn("said after closing", self.file.read_text())
+
     def test_a_slot_that_breaks_is_one_line_and_verbose_all_of_it(self):
         done = self.window("window.close()\nraise KeyError('a slot')")
         self.assertEqual(done.returncode, 0)
