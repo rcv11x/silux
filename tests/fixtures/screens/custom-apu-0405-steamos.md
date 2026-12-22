@@ -1,6 +1,6 @@
 ## Inicio
 
-Valve Aerith
+Steam Deck
 - Procesador: AMD Custom APU 0405 · 4 núcleos · 8 hilos
 - Gráfica: AMD Custom GPU 0405 (integrada)
 - Memoria: 14.5 GiB
@@ -134,7 +134,7 @@ Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja 
 
 ## Placa base
 
-Valve Aerith
+Steam Deck
 Portátil
 Con permisos sale el nombre de cada ranura, si el firmware lo dice.
 
@@ -628,7 +628,7 @@ Sensores: 44 en 8 dispositivos
     - Voltaje acordado · 15.000 V
   - Corrientes
     - Corriente acordada · 3.00 A
-- Valve Aerith
+- Steam Deck
   - Temperaturas
     - Temperatura 1 · 61.0 °C
 - Memoria
