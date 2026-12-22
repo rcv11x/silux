@@ -29,7 +29,7 @@ class Case(unittest.TestCase):
 
         self.snapshot = shared_snapshot(EQUIPOS / "5800x3d")
         self.window = _window(**self.prefs)
-        self.addCleanup(self.window.close)
+        self.addCleanup(qt.close_and_delete, self.window)
         self.window._on_sample(self.snapshot)
         self.window.select_section("Ajustes")
         qt.app().processEvents()
