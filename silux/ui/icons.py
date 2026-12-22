@@ -207,6 +207,11 @@ KINDS.update({
                     '<rect x="11.25" y="3" width="5.75" height="5.75" rx="1"/>'
                     '<rect x="3" y="11.25" width="5.75" height="5.75" rx="1"/>'
                     '<rect x="11.25" y="11.25" width="5.75" height="5.75" rx="1"/>'),
+    # Two cores over the cache they share.
+    "topic.shared": ('<rect x="3" y="3" width="5.5" height="5" rx="1"/>'
+                     '<rect x="11.5" y="3" width="5.5" height="5" rx="1"/>'
+                     '<path d="M5.75 8V12.5 M14.25 8V12.5"/>'
+                     '<rect x="3" y="12.5" width="14" height="4.5" rx="1"/>'),
     "topic.power": '<path d="M11.25 2.5 L4.5 11.5 H9.5 L8.75 17.5 L15.5 8.5 H10.5 Z"/>',
     # A clock signal, not a clock's face: that would be the time.
     "topic.clocks": '<path d="M2.5 14.5H5.5V5.5H10V14.5H14.5V5.5H17.5"/>',

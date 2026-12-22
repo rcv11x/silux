@@ -1,7 +1,7 @@
 """The icon before the title of a section inside a page.
 
 It says what the section is about: one subject has the same icon on every
-page, and none of these seven pages has a title without one. On a page, no
+page, and none of these pages has a title without one. On a page, no
 two are taken for each other at the size they are drawn. An icon only takes
 room from its title's line: what is under it stays where it was, and it is
 drawn in the theme's grey.
@@ -28,6 +28,8 @@ TITLES = {
         "cpu.card.cores": "topic.cores", "cpu.card.energy": "topic.power",
         "cpu.card.processor": "nav.cpu", "cpu.card.clocks": "topic.clocks",
         "cpu.card.cache": "nav.caches", "cpu.card.features": "topic.instructions"},
+    "nav.caches": {
+        "caches.card.map": "topic.shared", "caches.card.detail": "nav.caches"},
     "nav.board": {
         "nav.board": "nav.board", "board.card.pci": "topic.pcie",
         "storage.field.firmware": "topic.firmware", "board.field.chipset": "topic.chipset",

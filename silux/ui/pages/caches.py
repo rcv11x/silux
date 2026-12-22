@@ -88,7 +88,7 @@ class CachesPage(ScrollPage):
         layout.addWidget(summary)
 
         # -- mapa -----------------------------------------------------------
-        map_card = Card(_("caches.card.map"))
+        map_card = Card(_("caches.card.map"), kind="topic.shared", color=palette.muted)
         self.map = CacheMap(palette)
         legend = Label(
             _("caches.map.note")
@@ -101,7 +101,7 @@ class CachesPage(ScrollPage):
         layout.addWidget(map_card)
 
         # -- detalle --------------------------------------------------------
-        detail = Card(_("caches.card.detail"))
+        detail = Card(_("caches.card.detail"), kind="nav.caches", color=palette.muted)
         self._detail = detail
         self.table = self._tabla(con_latencia=False)
         detail.body.addWidget(self.table)
