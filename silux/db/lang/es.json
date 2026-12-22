@@ -3107,6 +3107,7 @@
   "updates.err.write": "no se pudo escribir en la carpeta del AppImage",
   "updates.error": "No se pudo: {motivo}",
   "updates.error.install": "No se pudo: {motivo}",
+  "updates.error.restart": "Silux {version} se ha instalado, pero no arranca en este equipo. Sigues en la {current}, y puedes usarla con normalidad mientras no cierres esta ventana.\n\nLa próxima vez que abras Silux se intentará abrir la {version}. Si tampoco arranca, descarga la {current} de aquí:\n{url}\n\nEl sistema dice: {reason}",
   "updates.latest": "Tienes la última versión ({version}).",
   "updates.manual": "Esta copia no se puede sustituir sola ({motivo}). Bájala desde {url}",
   "updates.none": "No hay ninguna versión más nueva.",

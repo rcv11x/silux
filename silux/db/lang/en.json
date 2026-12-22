@@ -3107,6 +3107,7 @@
   "updates.err.write": "the AppImage's folder can't be written to",
   "updates.error": "Couldn't check: {motivo}",
   "updates.error.install": "Couldn't update: {motivo}",
+  "updates.error.restart": "Silux {version} is installed, but it doesn't start on this computer. You're still on {current}, and you can keep using it as long as you don't close this window.\n\nThe next time you open Silux, it will be {version}. If it still doesn't start, download {current} from here:\n{url}\n\nThe system says: {reason}",
   "updates.latest": "You have the latest version ({version}).",
   "updates.manual": "This copy cannot replace itself ({motivo}). Download it from {url}",
   "updates.none": "There is no newer version.",

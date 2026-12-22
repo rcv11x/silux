@@ -73,6 +73,7 @@ que hace falta.
 - Al cerrar Silux mientras una lectura tardaba (nada más abrirlo con el equipo cargado, o con la ventana de la contraseña abierta), el programa podía fallar y perder el tamaño de la ventana, los últimos minutos del historial y el final de una grabación. Ahora cierra bien y lo guarda todo
 - Mientras se bajaba una versión nueva, plegar la barra lateral o cambiar el tema, el idioma o la letra volvía a activar «Actualizar», y se podía bajar dos veces. Ahora sigue en «Bajando…» hasta que termina
 - Al actualizar, «Reiniciar ahora» guarda lo mismo que al cerrar Silux: el tamaño de la ventana, la barra plegada y los últimos minutos del historial, que se perdían
+- Al actualizar, si la versión nueva no arranca en tu equipo, Silux sigue abierto y te dice qué ha fallado y de dónde bajar la anterior. Antes se podía cerrar sin decir nada
 - Con el teclado se llega también a los enlaces de «Acerca de Silux»: el tabulador va directo a cada uno e Intro lo abre
 - «Acerca de Silux» cuenta mejor qué lee el ayudante que corre como administrador, de quién son los logos que lleva Silux y cuándo sale a la red, también para bajar una versión nueva cuando se lo pides
 - Con la ventana muy baja, la sección abierta ya no queda cortada ni fuera de la vista en la barra lateral

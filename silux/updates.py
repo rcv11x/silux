@@ -556,6 +556,35 @@ def install(release: Release, target: pathlib.Path, name: Optional[str] = None,
     return target
 
 
+# A cold disk and an old processor take a few seconds; past this it isn't slow.
+START_CHECK_S = 30
+
+
+def why_not_starting(appimage: pathlib.Path) -> Optional[str]:
+    """What stops the AppImage just put in place from starting here, in the
+    system's words, or None when it starts.
+
+    Asked for its version before this copy gives way to it: from then on
+    nobody is left to say that it didn't. It doesn't open a window, so what
+    only that needs isn't seen.
+    """
+    import subprocess
+
+    from .system_env import system_environment
+    try:
+        run = subprocess.run([str(appimage), "--version"], env=system_environment(),
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             errors="replace", timeout=START_CHECK_S)
+    except subprocess.TimeoutExpired:
+        return f"--version: > {START_CHECK_S} s"
+    except OSError as error:
+        return error.strerror or str(error)
+    if run.returncode == 0 and "silux " in run.stdout:
+        return None
+    said = [line.strip() for line in (run.stderr or run.stdout).splitlines() if line.strip()]
+    return said[-1] if said else f"--version: {run.returncode}"
+
+
 # -- in a child -----------------------------------------------------------------
 
 # How long the child may take. A download times out per read, not in total.

@@ -65,6 +65,7 @@ versions in Spanish.
 - If you closed Silux while a reading was taking its time (right after opening it on a busy computer, or with the password window open), it could crash and lose the window's size, the last few minutes of the history and the end of a recording. Now it closes cleanly and saves everything
 - While a new version was downloading, folding the sidebar or changing the theme, the language or the text size made "Update" available again, and it could be downloaded twice. Now it stays on "Downloading…" until it's done
 - After an update, "Restart now" saves what closing Silux saves: the window's size, the folded sidebar and the last few minutes of the history, which used to be lost
+- After an update, if the new version doesn't start on your computer, Silux stays open and tells you what went wrong and where to get the previous one. It could close without a word before
 - The links on "About Silux" can be reached with the keyboard too: Tab goes straight to each one and Enter opens it
 - "About Silux" is clearer about what the helper that runs as administrator reads, whose logos Silux carries and when it goes on the network, including to download a new version when you ask for one
 - In a very low window, the open section is no longer cut off or out of sight in the sidebar

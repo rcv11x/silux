@@ -75,12 +75,15 @@ class TestAfterInstalling(unittest.TestCase):
                 mock.patch.object(UpdatedDialog, "exec", answered), \
                 mock.patch.object(updates, "replaceable_path",
                                   return_value="/tmp/silux.AppImage"), \
+                mock.patch.object(updates, "why_not_starting", return_value=None), \
                 mock.patch.object(app_module.os, "execve") as execve:
             window._version_nueva = release
             window._instalar_version = lambda _release, path: path
             window._actualizar()
-            window._tarea_de_red.wait(5000)
-            qt.app().processEvents()
+            # The download, and then whether the new copy starts.
+            for _task in range(2):
+                window._tarea_de_red.wait(5000)
+                qt.app().processEvents()
         return execve
 
     def test_restart_now(self):

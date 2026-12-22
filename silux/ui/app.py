@@ -508,6 +508,8 @@ class MainWindow(QMainWindow):
         self._version_nueva: Optional[updates.Release] = None
         # The one being downloaded and put in place, until `_instalada`.
         self._installing: Optional[updates.Release] = None
+        # The one asked whether it starts, and where it is, until `_restart`.
+        self._restarting: Optional[tuple[updates.Release, pathlib.Path]] = None
         self._tarea_de_red: Optional[_TareaDeRed] = None
         # Sending the report, replaceable as the above, and the dialog it
         # was for: closed meanwhile, the answer goes nowhere.
@@ -1142,8 +1144,10 @@ class MainWindow(QMainWindow):
             self._instalacion.cancel()
             self._instalacion = None
         # How the download ended isn't said over a closed window: Qt gives up
-        # quitting when another one shows (`_welcome_at_start`).
+        # quitting when another one shows (`_welcome_at_start`). Nor does the
+        # new copy open: whoever closes Silux meanwhile wants it closed.
         self._installing = None
+        self._restarting = None
         self.settings_page.wait_for_tasks()
         if self._report_preview is not None:
             self._report_preview.cancel_annex()
@@ -2017,15 +2021,46 @@ class MainWindow(QMainWindow):
         dialog = UpdatedDialog(installed.version_text, application_icon(), self)
         dialog.exec()
         if dialog.wants_restart():
-            # El mismo camino: el acceso directo apunta a él y sigue valiendo.
+            self._restarting = (installed, ruta)
+            self._lanzar(lambda: updates.why_not_starting(ruta), self._restart)
+
+    def _restart(self, wrong: Optional[str], error) -> None:
+        """The new copy in this one's place, if it starts; if not, this one
+        goes on and says so."""
+        from PySide6.QtWidgets import QMessageBox
+
+        from ..system_env import system_environment
+        restarting, self._restarting = self._restarting, None
+        if restarting is None:
+            # The window closed meanwhile (`closeEvent`).
+            return
+        installed, path = restarting
+        if error is not None or wrong is not None:
+            box = QMessageBox(QMessageBox.Icon.Warning, _("settings.group.updates"),
+                              _("updates.error.restart").format(
+                                  version=render.version(installed.version_text),
+                                  current=render.version(__version__),
+                                  url=f"{updates.RELEASES_URL}/tag/{__version__}",
+                                  reason=wrong or str(error)),
+                              QMessageBox.StandardButton.Ok, self)
+            # The address, to be copied.
+            box.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            box.exec()
+            return
+        # The new copy takes this process's place, and nothing of this one
+        # runs after it: closed first, it keeps what closing keeps (its size,
+        # the folded bar, the history's last minutes).
+        self.close()
+        try:
+            # The same path: the menu entry points to it and is still good.
             # Fresh, as if launched from the menu: the new copy mounts at
             # another path and its AppRun adds its own.
-            from ..system_env import system_environment
-            # The new copy takes this process's place, and nothing of this
-            # one runs after it: closed first, it keeps what closing keeps
-            # (its size, the folded bar, the history's last minutes).
-            self.close()
-            os.execve(str(ruta), [str(ruta), *sys.argv[1:]], system_environment())
+            os.execve(str(path), [str(path), *sys.argv[1:]], system_environment())
+        except OSError as failed:
+            # It started a moment ago; this window is gone, but not in silence.
+            QMessageBox.warning(None, _("settings.group.updates"),
+                                _("updates.error.install").format(
+                                    motivo=failed.strerror or str(failed)))
 
     def _on_preferences(self, prefs: Preferences, from_settings: bool = False) -> None:
         from dataclasses import replace
