@@ -77,6 +77,12 @@ _SYSTEM_FOLDERS = _SYSTEM_MOUNTS | {
 # Waydroid logs its errors in the kernel's.
 _PACKAGED = re.compile(r"/(?:usr(?!/local(?:/|$))|lib|lib32|lib64|libx32|bin|sbin|sys|proc|vendor"
                        r"|system|system_ext|product|odm|apex)(?=/|$)")
+# The tree of devices a board's firmware gives, whose nodes the kernel writes as
+# paths: the root nodes of the Devicetree Specification v0.4 (chapter 3), the
+# ones its boards put the buses under, and any with an address.
+_DEVICE_TREE = re.compile(r"/(?:soc|cpus|chosen|aliases|memory|reserved-memory|firmware|clocks"
+                          r"|thermal-zones|axi|scb|[a-z][a-z-]*(?=@[0-9a-f]{6}))"
+                          r"(?:@[0-9a-f]+)?(?=/|$)")
 # A swap file by the names the installers and the guides give it, on any disk:
 # Ubuntu's /swap.img, Debian's and Arch's /swapfile, btrfs' /swap/swapfile,
 # Raspberry Pi OS' /var/swap.
@@ -412,7 +418,7 @@ class FreeText:
             return found.group(1) + self._within(found.group(2) or "")
         path = re.sub(r"/{2,}", "/", path)
         whole = path.rstrip("/") or "/"
-        if is_system_mount(whole):
+        if is_system_mount(whole) or _DEVICE_TREE.match(whole):
             return path
         if whole.startswith("/dev/") and whole not in _SYSTEM_FOLDERS:
             return self._device(whole)

@@ -102,6 +102,10 @@ SYSTEM_LINES = (
     "Hardware name: Gigabyte Technology Co., Ltd. B550M AORUS ELITE/B550M AORUS ELITE",
     "usb 5-2.2.4.4: can't set config #1, error -32", "nvme0n1: 127.0.0.1:4420 failed",
     "See https://docs.kernel.org/admin-guide/bug-hunting.html",
+    # A device of the tree a board's firmware gives, as the kernel names it.
+    "/soc/mmc@7e300000: could not find phandle",
+    "OF: /axi/pcie@1000110000/pcie@0,0: Missing device_node",
+    "/cpus/cpu@0: missing enable-method property", "/reserved-memory/linux,cma: no size",
     # A file with the number of its line.
     "/etc/fstab:9: Failed to parse mount option.",
     "Failed to parse /etc/crypttab:3, ignoring.",
