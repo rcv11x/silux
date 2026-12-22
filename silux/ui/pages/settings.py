@@ -17,13 +17,8 @@ alguien instala la entrada desde la terminal con la página abierta, se ve.
 
 from __future__ import annotations
 
-import html
-import math
-import pathlib
-import platform
 from typing import Callable, Optional, Sequence
 
-import PySide6
 from PySide6.QtCore import (
     QEvent,
     QLocale,
@@ -36,24 +31,21 @@ from PySide6.QtCore import (
     QThread,
     QTimer,
     Signal,
-    qVersion,
 )
-from PySide6.QtGui import QColor, QFontMetrics, QPainter, QTextCursor, QTextDocument
+from PySide6.QtGui import QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QAbstractButton,
     QComboBox,
-    QDialog,
     QDoubleSpinBox,
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QSizePolicy,
-    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
-from ... import __version__, db, desktop, i18n, render, system_env, updates
+from ... import desktop, i18n, render, system_env
 from ... import settings as settings_module
 from ...i18n import _
 from ...settings import Preferences, config_path
@@ -62,110 +54,13 @@ from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
     Card,
-    ChipRow,
     Divider,
     ElidingComboBox,
     FoldingRow,
     LeavesTheWheel,
-    Plegable,
-    ResponsiveRow,
     ScrollPage,
     match_widths,
 )
-
-# The UniversoLinux Discord server, where Silux has its channel.
-COMMUNITY_URL = "https://discord.gg/YEctcwHZCQ"
-# The author's Ko-fi: only opened in the browser, nothing loaded from it.
-COFFEE_URL = "https://ko-fi.com/rcv11x"
-
-# The names in these tables that are said in the interface's language.
-TRANSLATED_NAMES = ("about.claude.name", "about.ctypes.name", "about.logos.name")
-AUTORIA = (
-    ("rcv11x", "about.author"),
-    ("about.claude.name", "about.claude"),
-)
-
-# The versions this copy runs on: an AppImage carries its own Python and Qt.
-CONSTRUIDO_CON = (
-    (f"Python {platform.python_version()}", "about.python"),
-    (f"PySide6 {PySide6.__version__} / Qt {qVersion()}", "about.qt"),
-    ("about.ctypes.name", "about.ctypes"),
-    ("polkit", "about.polkit"),
-)
-
-DATOS_DE_TERCEROS = (
-    ("libcpuid", "about.libcpuid"),
-    ("CPU-X", "about.cpux"),
-    ("Linux", "about.linux"),
-    ("AMD", "about.amdcom"),
-    ("Intel ARK", "about.ark"),
-    ("cpuid", "about.cpuid"),
-    ("hwdata", "about.hwdata"),
-    ("smartmontools", "about.smartmontools"),
-    ("OpenOCD", "about.openocd"),
-    ("Mesa", "about.mesa"),
-    ("libdrm", "about.libdrm"),
-    ("it87", "about.it87"),
-    ("PyO3", "about.pyo3"),
-    ("about.logos.name", "about.logos"),
-)
-
-AVISOS = pathlib.Path(db.__file__).parent / "THIRD_PARTY_NOTICES.md"
-
-
-def _colorear_enlaces(documento: QTextDocument, color: str) -> None:
-    """Los enlaces, del color del acento.
-
-    El azul de serie no se lee sobre el fondo oscuro. Con Markdown, Qt fija
-    el color de cada enlace al importar el texto, y ni la paleta del widget
-    ni una hoja de estilo del documento lo cambian después: hay que tocar
-    cada fragmento.
-    """
-    bloque = documento.begin()
-    while bloque.isValid():
-        trozo = bloque.begin()
-        while not trozo.atEnd():
-            fragmento = trozo.fragment()
-            formato = fragmento.charFormat()
-            if formato.isAnchor():
-                cursor = QTextCursor(documento)
-                cursor.setPosition(fragmento.position())
-                cursor.setPosition(fragmento.position() + fragmento.length(),
-                                   QTextCursor.MoveMode.KeepAnchor)
-                formato.setForeground(QColor(color))
-                cursor.setCharFormat(formato)
-            trozo += 1
-        bloque = bloque.next()
-
-
-class _DialogoDeAvisos(QDialog):
-    """Los avisos de licencia de lo que Silux lleva de otros, enteros."""
-
-    def __init__(self, palette: Palette, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self.setWindowTitle(_("about.notices.button"))
-        m = theme.METRICS
-        capa = QVBoxLayout(self)
-        capa.setContentsMargins(m.page_margin, m.page_margin, m.page_margin, m.page_margin)
-        capa.setSpacing(m.card_gap)
-        self.texto = QTextBrowser()
-        self.texto.setOpenExternalLinks(True)
-        try:
-            self.texto.setMarkdown(AVISOS.read_text(encoding="utf-8"))
-            _colorear_enlaces(self.texto.document(), palette.accent)
-        except OSError:
-            self.texto.setPlainText(_("about.notices.missing"))
-        capa.addWidget(self.texto)
-        cerrar = Button(_("perm.explain.close"))
-        cerrar.clicked.connect(self.close)
-        abajo = QHBoxLayout()
-        abajo.addStretch(1)
-        abajo.addWidget(cerrar)
-        capa.addLayout(abajo)
-        self.resize(760, 640)
-        from ..dialogs import keep_readable
-        keep_readable(self)
-
 
 THEMES = (("opt.theme.system", "system"), ("opt.theme.light", "light"), ("opt.theme.dark", "dark"))
 # In the order of `settings.ACCENTS`, the default first.
@@ -533,7 +428,7 @@ class SettingsPage(ScrollPage):
         layout.addWidget(self._build_desktop())
         layout.addWidget(self._build_share())
         layout.addWidget(self._build_updates())
-        layout.addWidget(self._build_about())
+        layout.addWidget(self._build_reset())
         layout.addStretch(1)
         self._igualar_controles()
 
@@ -967,82 +862,18 @@ class SettingsPage(ScrollPage):
         self.update_install_row.setVisible(text is not None)
 
     def show_updates(self) -> None:
-        """Scroll down to the updates group, its top at the page's top."""
+        """Scroll down to the updates group, its top at the page's top, or as
+        far as the page goes: little follows it."""
         top = self.updates_card.mapTo(self.widget(), QPoint(0, 0)).y()
         self.verticalScrollBar().setValue(top - theme.METRICS.page_margin)
 
-    def _build_about(self) -> Card:
-        """Quién lo hace, sobre qué está construido, y dónde guarda las cosas."""
-        card = Card(_("about.card"))
-        m = theme.METRICS
-
-        titulo = QLabel(f"Silux {render.version(__version__)}")
-        titulo.setObjectName("Headline")
-        titulo.setWordWrap(True)
-        card.body.addWidget(titulo)
-        lema = QLabel(_("about.tagline"))
-        lema.setObjectName("Subhead")
-        lema.setWordWrap(True)
-        card.body.addWidget(lema)
-        # The two things that go on the network, both asked for or switched off.
-        self.network_note = QLabel(_("about.network"))
-        self.network_note.setObjectName("Muted")
-        self.network_note.setFont(ui_font(theme.METRICS.small_pt))
-        self.network_note.setWordWrap(True)
-        card.body.addWidget(self.network_note)
-        self.compat_note: Optional[QLabel] = None
-        if updates.normal_would_run():
-            self.compat_note = QLabel(_("about.compat.normal").format(archivo=updates.NORMAL))
-            self.compat_note.setObjectName("Muted")
-            self.compat_note.setFont(ui_font(theme.METRICS.small_pt))
-            self.compat_note.setWordWrap(True)
-            card.body.addWidget(self.compat_note)
-
-        fila = ResponsiveRow(min_item_width=220)
-        fila.add(self._bloque(_("about.credits"), AUTORIA))
-        fila.add(self._bloque(_("about.builtwith"), CONSTRUIDO_CON))
-        card.body.addWidget(fila)
-        gente = ResponsiveRow(min_item_width=220)
-        if nombres := db.thanks():
-            gente.add(self._gracias(nombres))
-        if donors := db.donors():
-            gente.add(self._donors(donors))
-        gente.add(self._community())
-        card.body.addWidget(gente)
-        # Folded: a list as long as the rest of the card, which few open.
-        self.third_party = Plegable(_("about.thirdparty.fold"))
-        third = ResponsiveRow(min_item_width=220)
-        size = math.ceil(len(DATOS_DE_TERCEROS) / 3)
-        for start in range(0, len(DATOS_DE_TERCEROS), size):
-            third.add(self._bloque(None, DATOS_DE_TERCEROS[start:start + size]))
-        self.third_party.body.addWidget(third)
-        # What the processor table holds and where from: with the sources it
-        # counts, folded, not a paragraph of figures in view.
-        self.db_info = QLabel(self._texto_de_la_base())
-        self.db_info.setObjectName("Muted")
-        self.db_info.setWordWrap(True)
-        self.db_info.setFont(ui_font(m.small_pt))
-        self.db_info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.third_party.body.addWidget(self.db_info)
-        card.body.addWidget(self.third_party)
-        card.body.addWidget(Divider())
-
-        # Los avisos enteros, como piden las licencias de lo que va dentro: en
-        # un AppImage el archivo está en un montaje temporal, así que una ruta
-        # no le sirve a nadie.
-        self.notices_button = Button(_("about.notices.button"))
-        self.notices_button.setObjectName("GhostButton")
-        self.notices_button.clicked.connect(self._ver_avisos)
-        self._dialogo_avisos: Optional[_DialogoDeAvisos] = None
-        avisos = QHBoxLayout()
-        avisos.addWidget(self.notices_button)
-        avisos.addStretch(1)
-        card.body.addLayout(avisos)
-
+    def _build_reset(self) -> Card:
+        """Where the settings are saved, and the button that undoes them."""
+        card = Card(_("settings.reset.do"))
         path = QLabel(_("settings.savedat").format(ruta=render.home_path(config_path())))
         path.setObjectName("Muted")
         path.setWordWrap(True)
-        path.setFont(ui_font(m.small_pt))
+        path.setFont(ui_font(theme.METRICS.small_pt))
         path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         card.body.addWidget(path)
 
@@ -1054,134 +885,6 @@ class SettingsPage(ScrollPage):
         abajo.addWidget(reset)
         card.body.addLayout(abajo)
         return card
-
-    def _ver_avisos(self) -> None:
-        if self._dialogo_avisos is None:
-            self._dialogo_avisos = _DialogoDeAvisos(self._p, self)
-        self._dialogo_avisos.show()
-        self._dialogo_avisos.raise_()
-
-    @staticmethod
-    def _texto_de_la_base() -> str:
-        if not db.available():
-            return _("settings.db.none")
-        data = db.load()
-        counts = data.get("counts", {})
-        sources = data.get("sources", {})
-        # Each number with the source it comes from: they count different
-        # things (rules, families, models, nodes) and do not add up.
-        return _("settings.db.counts").format(
-            intel=counts.get("x86_intel", 0),
-            amd=counts.get("x86_amd", 0),
-            arm=counts.get("arm_parts", 0),
-            commit=sources.get("libcpuid", {}).get("commit", "?"),
-            fecha=sources.get("libcpuid", {}).get("date", "?"),
-            familias=counts.get("intel_family", 0),
-            kernel=sources.get("linux", {}).get("tag", "?"),
-            modelos=counts.get("amd_models", 0),
-            nodos=counts.get("cpuid_nodes", 0),
-            cpuid=sources.get("cpuid", {}).get("version", "?"),
-            sockets=counts.get("sockets", 0),
-            cpux=sources.get("cpu-x", {}).get("commit", "?"))
-
-    def _gracias(self, nombres: tuple[str, ...]) -> QWidget:
-        """Who sends reports, by name, with their permission (db.thanks)."""
-        caja, self.thanks_names = self._names(_("about.thanks"), nombres,
-                                              _("about.thanks.why"))
-        return caja
-
-    def _donors(self, names: tuple[str, ...]) -> QWidget:
-        """Who supports Silux, as each asked to be named (db.donors), and
-        where to join them."""
-        why =(f'{html.escape(_("about.donors.why"))} '
-               f'<a href="{COFFEE_URL}" style="color: {self._p.info};">Ko-fi</a>')
-        box, self.donor_names = self._names(_("about.donors"), names, why, rich=True)
-        return box
-
-    def _names(self, title: str, names: tuple[str, ...], why: str,
-               rich: bool = False) -> tuple[QWidget, ChipRow]:
-        m = theme.METRICS
-        caja = QWidget()
-        columna = QVBoxLayout(caja)
-        columna.setContentsMargins(0, m.card_gap, 0, 0)
-        columna.setSpacing(3)
-        encabezado = QLabel(title)
-        encabezado.setObjectName("ColumnTitle")
-        columna.addWidget(encabezado)
-        columna.addSpacing(2)
-        # Each name in its badge, in the accent, as the chips of a part.
-        chips = ChipRow()
-        chips.set_chips(names, loud=True)
-        columna.addWidget(chips)
-        porque = QLabel(why)
-        porque.setObjectName("Muted")
-        porque.setWordWrap(True)
-        porque.setFont(ui_font(max(7, m.small_pt - 1)))
-        if rich:
-            porque.setTextFormat(Qt.TextFormat.RichText)
-            porque.setOpenExternalLinks(False)
-            porque.linkActivated.connect(system_env.open_path)
-        columna.addWidget(porque)
-        return caja, chips
-
-    def _community(self) -> QWidget:
-        """Where people who use Silux talk about it, as a link."""
-        m = theme.METRICS
-        caja = QWidget()
-        columna = QVBoxLayout(caja)
-        columna.setContentsMargins(0, m.card_gap, 0, 0)
-        columna.setSpacing(3)
-        encabezado = QLabel(_("about.community"))
-        encabezado.setObjectName("ColumnTitle")
-        columna.addWidget(encabezado)
-        columna.addSpacing(2)
-        self.community_link = QLabel(
-            f'<a href="{COMMUNITY_URL}" style="color: {self._p.info};">'
-            f'{html.escape(_("about.community.discord"))}</a>')
-        self.community_link.setTextFormat(Qt.TextFormat.RichText)
-        self.community_link.setWordWrap(True)
-        self.community_link.setFont(ui_font(m.small_pt))
-        self.community_link.setToolTip(COMMUNITY_URL)
-        # Through xdg-open with the system's environment, not the AppImage's.
-        self.community_link.linkActivated.connect(system_env.open_path)
-        columna.addWidget(self.community_link)
-        columna.addStretch(1)
-        return caja
-
-    def _bloque(self, titulo: Optional[str], lineas: tuple[tuple[str, str], ...]) -> QWidget:
-        """A column of «thing, what for», under its heading if it has one.
-        A name that is a language key is said in the interface's language."""
-        m = theme.METRICS
-        caja = QWidget()
-        columna = QVBoxLayout(caja)
-        columna.setContentsMargins(0, 0, 0, 0)
-        columna.setSpacing(3)
-
-        if titulo is not None:
-            encabezado = QLabel(titulo)
-            encabezado.setObjectName("ColumnTitle")
-            columna.addWidget(encabezado)
-            columna.addSpacing(2)
-
-        for nombre, clave in lineas:
-            if nombre in TRANSLATED_NAMES:
-                nombre = _(nombre)
-            # El nombre y su para-qué en dos renglones alineados por la
-            # izquierda: así las tres columnas se leen a la misma altura.
-            titulo_linea = QLabel(nombre)
-            titulo_linea.setObjectName("FieldValue")
-            titulo_linea.setFont(ui_font(m.small_pt))
-            titulo_linea.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            columna.addWidget(titulo_linea)
-            pie = QLabel(_(clave))
-            pie.setObjectName("Muted")
-            pie.setWordWrap(True)
-            pie.setFont(ui_font(max(7, m.small_pt - 1)))
-            pie.setContentsMargins(0, 0, 0, m.card_gap - 2)
-            pie.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            columna.addWidget(pie)
-        columna.addStretch(1)
-        return caja
 
     # -- permisos -------------------------------------------------------------
 

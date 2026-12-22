@@ -90,7 +90,7 @@ complete -c silux -n _shtab_silux_using -l accent -xka "amber blue green raspber
 complete -c silux -n _shtab_silux_using -l font-scale -xka "auto normal large larger largest" -d 'font size: auto, normal, large, larger or largest'
 complete -c silux -n _shtab_silux_using -l size -x -d 'window size, for example 1000x700'
 complete -c silux -n _shtab_silux_using -l screenshot -xka "(__fish_complete_path (commandline -ct))" -d 'save a screenshot of the window as PNG and exit; works without a display'
-complete -c silux -n _shtab_silux_using -l page -xka "home cpu caches board memory graphics storage network devices battery system benchmark sensors settings" -d 'the page to open: home, cpu, caches, board, memory, graphics, storage, network, devices, battery, system, benchmark, sensors, settings'
+complete -c silux -n _shtab_silux_using -l page -xka "home cpu caches board memory graphics storage network devices battery system benchmark sensors settings about" -d 'the page to open: home, cpu, caches, board, memory, graphics, storage, network, devices, battery, system, benchmark, sensors, settings, about'
 complete -c silux -n _shtab_silux_using -l tab -xka "cpu memory disk" -d 'the Performance tab to open: cpu, memory or disk'
 complete -c silux -n _shtab_silux_using -l samples -x -d 'how many samples before the screenshot (with --interval 1, 65 are one minute of charts)'
 complete -c silux -n _shtab_silux_using -l welcome -xka "1 2 3" -d 'with --screenshot: the welcome over the window, on its screen N (1 or 2)'

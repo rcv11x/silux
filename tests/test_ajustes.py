@@ -42,6 +42,13 @@ def _pagina(app, **prefs):
     return pagina
 
 
+def _about(app):
+    from silux.ui import theme
+    from silux.ui.pages.about import AboutPage
+
+    return AboutPage(theme.palette_for(app, "dark"))
+
+
 def _textos(pagina):
     return [w.text() for w in pagina.findChildren(QLabel) + pagina.findChildren(QPushButton)
             if w.isVisibleTo(pagina)]
@@ -106,13 +113,13 @@ class TestLaMaqueta(unittest.TestCase):
         """En la maqueta salía «0 piezas ARM»; la base tiene 198."""
         cuantas = db.load()["counts"]["arm_parts"]
         self.assertGreater(cuantas, 0)
-        pagina = _pagina(self.app)
+        pagina = _about(self.app)
         self.addCleanup(pagina.deleteLater)
         self.assertIn(f"{cuantas} piezas ARM", pagina.db_info.text())
 
     def test_the_table_goes_folded_with_the_third_parties(self):
         # A paragraph of figures in view: now inside «Licencias de terceros».
-        page = _pagina(self.app)
+        page = _about(self.app)
         self.addCleanup(page.deleteLater)
         widget = page.db_info.parentWidget()
         while widget is not None and widget is not page.third_party:
@@ -121,7 +128,7 @@ class TestLaMaqueta(unittest.TestCase):
         self.assertFalse(page.third_party.abierto())
 
     def test_each_number_of_the_table_says_where_it_comes_from(self):
-        pagina = _pagina(self.app)
+        pagina = _about(self.app)
         self.addCleanup(pagina.deleteLater)
         texto = pagina.db_info.text()
         datos = db.load()
@@ -153,18 +160,19 @@ class TestLaMaqueta(unittest.TestCase):
         import platform
 
         from PySide6.QtCore import qVersion
-        pagina = _pagina(self.app)
+        pagina = _about(self.app)
         self.addCleanup(pagina.deleteLater)
         textos = _textos(pagina)
         self.assertIn(f"Python {platform.python_version()}", textos)
         self.assertTrue([t for t in textos if t.startswith("PySide6") and qVersion() in t])
 
     def test_sin_marcas_de_propuesta_y_claude_con_su_descripcion(self):
-        pagina = _pagina(self.app)
+        pagina, about = _pagina(self.app), _about(self.app)
         self.addCleanup(pagina.deleteLater)
-        textos = _textos(pagina)
-        self.assertFalse([t for t in textos if "PROPUESTA" in t.upper()])
-        self.assertIn(_("about.claude"), textos)
+        self.addCleanup(about.deleteLater)
+        self.assertFalse([t for t in _textos(pagina) + _textos(about)
+                          if "PROPUESTA" in t.upper()])
+        self.assertIn(_("about.claude"), _textos(about))
 
     def test_quitar_el_ayudante_solo_si_esta_instalado(self):
         """Antes solo se quitaba copiando una orden `sudo rm` del diálogo de

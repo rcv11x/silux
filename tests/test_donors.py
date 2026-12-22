@@ -87,8 +87,8 @@ class TestInAbout(unittest.TestCase):
 
     def _texts(self, names):
         with _with(names), pantalla.Ventana(self.photo) as window:
-            window.select_section("Ajustes")
-            return pantalla.textos_de(window.settings_page)
+            window.select_section("nav.about")
+            return pantalla.textos_de(window.about_page)
 
     def test_nobody_no_section(self):
         self.assertNotIn(_("about.donors"), self._texts([]))
@@ -96,8 +96,7 @@ class TestInAbout(unittest.TestCase):
     def test_each_name(self):
         texts = self._texts(["Alba", "Bruno"])
         self.assertIn(_("about.donors"), texts)
-        for name in ("Alba", "Bruno"):
-            self.assertIn(name, texts)
+        self.assertIn("Alba, Bruno", texts)
 
 
 if __name__ == "__main__":

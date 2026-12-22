@@ -1,53 +1,275 @@
-"""The end of Settings, About: the third-party list folded, Claude named as
-what it is, and each name thanked in its own badge, as «DDR4»."""
+"""«About Silux», the sidebar's last entry: what it says, its links, and that
+it says nothing of the machine. Also the bar's foot, which it made room in:
+«New version», this version's report and the coffee.
 
+The cases: both themes and languages, the narrowest window and a laptop's; an
+AppImage and the code; with and without a new version, and with no network; a
+build with no commit; somebody who donated.
+"""
+
+import contextlib
+import json
+import pathlib
+import tempfile
 import unittest
+from unittest import mock
 
-from PySide6.QtWidgets import QLabel
+from PySide6.QtCore import QPoint, Qt, QUrl
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QLabel, QMessageBox
 
-from silux import db
+from silux import __version__, db, i18n, system_env, updates
 from silux.i18n import _
-from silux.ui.widgets import Plegable
-from tests import geometry, pantalla, qt
+from silux.model import to_jsonable
+from silux.settings import Preferences
+from silux.ui import full_report, theme
+from silux.ui.pages import about
+from silux.ui.widgets import Card, Plegable
+from tests import geometry, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 from tests.test_interface_language import visible_texts
 
+NEWER = updates.Release(version=(2099, 1, 1), tag="2099.1.1", url="https://example.invalid")
 
-class TestAbout(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.app = qt.app()
 
-    def _page(self, window):
-        window.select_section("Ajustes")
-        geometry.settle(self.app)
-        return window.settings_page
+@contextlib.contextmanager
+def _window(width=1400, height=900, tone="dark", language="es", **prefs):
+    from silux.ui.app import MainWindow
+
+    app = qt.app()
+    before = i18n.current()
+    i18n.set_language(language)
+    preferences = Preferences(theme=tone, window_width=width, window_height=height,
+                              **prefs).normalized()
+    theme.apply(app, tone, preferences.density, preferences.font_scale)
+    window = MainWindow(preferences)
+    try:
+        window.resize(width, height)
+        window.show()
+        window._on_sample(shared_snapshot(EQUIPOS / "i5-10400"))
+        window.select_section("nav.about")
+        geometry.settle(app)
+        yield window
+    finally:
+        qt.close_and_delete(window)
+        i18n.set_language(before)
+        qt.reset_theme()
+
+
+class TestThePage(unittest.TestCase):
+
+    def test_the_last_entry_of_the_bar(self):
+        with _window() as window:
+            last = window.nav.item(window.nav.count() - 1)
+            self.assertEqual(last.text(), _("nav.about"))
+            self.assertFalse(last.icon().isNull())
+            self.assertIs(window.stack.currentWidget(), window.about_page)
+            texts = visible_texts(window.about_page)
+            self.assertIn(f"Silux {__version__}", texts)
+            # And Settings keeps only what is a setting.
+            window.select_section("nav.settings")
+            geometry.settle(qt.app())
+            titles = [c._title_label.text() for c in window.settings_page.findChildren(Card)
+                      if c._title_label is not None]
+            self.assertEqual(titles[-1], _("settings.reset.do"))
+            self.assertNotIn(_("about.credits"), visible_texts(window.settings_page))
 
     def test_the_third_party_list_comes_folded(self):
-        with pantalla.Ventana(shared_snapshot(EQUIPOS / "i5-10400")) as window:
-            page = self._page(window)
+        with _window() as window:
+            page = window.about_page
             fold = page.third_party
             self.assertIsInstance(fold, Plegable)
             self.assertFalse(fold.abierto())
             self.assertNotIn("libcpuid", visible_texts(page))
             fold.boton.click()
-            geometry.settle(self.app)
+            geometry.settle(qt.app())
             self.assertIn("libcpuid", visible_texts(page))
 
     def test_claude_as_an_ai_assistant(self):
-        with pantalla.Ventana(shared_snapshot(EQUIPOS / "i5-10400")) as window:
-            texts = visible_texts(self._page(window))
+        with _window() as window:
+            texts = visible_texts(window.about_page)
             self.assertIn(_("about.claude.name"), texts)
-            self.assertNotIn("Claude", [t for t in texts if t == "Claude"])
+            self.assertNotIn("Claude", texts)
 
-    def test_each_name_thanked_in_its_badge(self):
-        names = db.thanks()
-        self.assertTrue(names)
-        with pantalla.Ventana(shared_snapshot(EQUIPOS / "i5-10400")) as window:
-            page = self._page(window)
-            badges = [label.text() for label in page.thanks_names.findChildren(QLabel)
-                      if label.objectName() == "Badge" and label.isVisibleTo(page)]
-            self.assertEqual(badges, list(names))
+    def test_who_is_thanked_as_plain_text(self):
+        """Badges made the names look like tags."""
+        self.assertTrue(db.thanks())
+        with _window() as window:
+            page = window.about_page
+            self.assertEqual(page.thanks_names.text(), ", ".join(db.thanks()))
+            self.assertEqual([label for label in page.findChildren(QLabel)
+                              if label.objectName() == "Badge"], [])
+
+    def test_which_copy_it_is_can_be_copied(self):
+        for build in ("20261222.abc1234", ""):
+            with self.subTest(build=build), mock.patch.object(about, "build_id",
+                                                              return_value=build):
+                page = about.AboutPage(theme.palette_for(qt.app(), "dark"))
+                self.addCleanup(page.deleteLater)
+                self.assertEqual(page.build_label.text(), build)
+                self.assertEqual(page.build_label.isVisibleTo(page), bool(build))
+                self.assertTrue(page.build_label.textInteractionFlags()
+                                & Qt.TextInteractionFlag.TextSelectableByMouse)
+
+    def test_it_is_built_anew_with_the_theme(self):
+        with _window() as window:
+            before = window.about_page
+            window._on_preferences(Preferences(theme="light").normalized())
+            geometry.settle(qt.app())
+            self.assertIsNot(window.about_page, before)
+            self.assertIs(window.stack.currentWidget(), window.about_page)
+
+    def _nothing_cut(self, language: str, tone: str):
+        for width, height in ((505, 480), (640, 480), (900, 680), (1366, 768)):
+            with self.subTest(width=width), _window(width, height, tone, language) as window:
+                page = window.about_page
+                page.third_party.set_abierto(True)
+                geometry.settle(qt.app(), 12)
+                self.assertEqual(page.horizontalScrollBar().maximum(), 0)
+                room = page.viewport().width()
+                for label in page.findChildren(QLabel):
+                    if not label.isVisibleTo(page) or not label.text():
+                        continue
+                    left = label.mapTo(page.widget(), QPoint(0, 0)).x()
+                    self.assertGreaterEqual(left, 0)
+                    self.assertLessEqual(left + label.width(), room, label.text())
+                    self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()),
+                                            label.text())
+
+    def test_nothing_cut_in_spanish_on_the_dark_theme(self):
+        self._nothing_cut("es", "dark")
+
+    def test_nothing_cut_in_english_on_the_light_theme(self):
+        self._nothing_cut("en", "light")
+
+
+class TestItsLinks(unittest.TestCase):
+
+    def test_each_opens_with_the_systems_environment(self):
+        """Not through Qt, which in an AppImage hands its own libraries to
+        the browser."""
+        with tempfile.TemporaryDirectory() as folder:
+            donors = pathlib.Path(folder) / "donors.json"
+            donors.write_text(json.dumps(["Alba"]), encoding="utf-8")
+            db.donors.cache_clear()
+            self.addCleanup(db.donors.cache_clear)
+            with mock.patch.object(db, "DONORS", donors), \
+                    mock.patch.object(system_env, "open_path") as opened, _window() as window:
+                page = window.about_page
+                self.assertEqual(page.donor_names.text(), "Alba")
+                rich = [label for label in page.findChildren(QLabel) if "<a href" in label.text()]
+                self.assertEqual(len(rich), 2)
+                for label in rich:
+                    self.assertFalse(label.openExternalLinks())
+                    label.linkActivated.emit(label.text().split('"')[1])
+                window.coffee_button.click()
+                page.show_notices()
+                self.assertFalse(page.notices.text.openExternalLinks())
+                page.notices.text.anchorClicked.emit(QUrl("https://example.invalid/licence"))
+                page.notices.text.anchorClicked.emit(QUrl("file:///etc/passwd"))
+                page.notices.close()
+        ko_fi = "https://ko-fi.com/rcv11x"
+        self.assertEqual(sorted(call.args[0] for call in opened.call_args_list),
+                         sorted(["https://discord.gg/YEctcwHZCQ", ko_fi, ko_fi,
+                                 "https://example.invalid/licence"]))
+
+    def test_whats_new(self):
+        with _window() as window:
+            QTest.mouseClick(window.about_page.whats_new_button, Qt.MouseButton.LeftButton)
+            card = window._whats_new
+            self.assertIsNotNone(card)
+            self.assertTrue(card.entries)
+
+
+class TestItSaysNothingOfTheMachine(unittest.TestCase):
+
+    def test_neither_in_the_report_nor_to_copy_nor_in_the_json(self):
+        """The prototype went into every dump's report: a section is in it
+        unless it is left out by name."""
+        qt.app()
+        snapshot = shared_snapshot(EQUIPOS / "i5-10400")
+        self.assertNotIn("about", full_report.section_ids())
+        report = full_report.build(snapshot, inside_app=True)
+        for text in (_("nav.about"), _("about.credits"), _("about.thanks"), db.thanks()[0]):
+            self.assertNotIn(text, report)
+        self.assertNotIn("about", to_jsonable(snapshot))
+        with _window() as window:
+            self.assertIsNone(window.page_as_text())
+            self.assertFalse(window._copy_page_button.isVisibleTo(window))
+            window.select_section("nav.cpu")
+            self.assertTrue(window._copy_page_button.isVisibleTo(window))
+
+
+class TestTheNewVersionsButton(unittest.TestCase):
+
+    def _found(self, window, release, error=None):
+        window._version_nueva = None
+        window._buscada(release, error)
+        geometry.settle(qt.app())
+
+    def test_with_one_and_without(self):
+        for language in ("es", "en"):
+            for width, height in ((640, 480), (900, 680)):
+                with self.subTest(language=language, width=width), \
+                        _window(width, height, language=language) as window:
+                    button = window.update_button
+                    self.assertFalse(button.isVisibleTo(window.nav_panel))
+                    self._found(window, NEWER)
+                    self.assertTrue(button.isVisibleTo(window.nav_panel))
+                    self.assertEqual(button.text(), _("updates.button.short"))
+                    # Whole, on one line; which one, on hover.
+                    self.assertGreaterEqual(button.width(), button.sizeHint().width())
+                    self.assertIn("2099.1.1", button.toolTip())
+                    button.click()
+                    geometry.settle(qt.app())
+                    self.assertIs(window.stack.currentWidget(), window.settings_page)
+                    install = window.settings_page.update_install
+                    self.assertFalse(install.visibleRegion().isEmpty())
+                    self.assertIn("2099.1.1", install.text())
+                    self._found(window, None)
+                    self.assertFalse(button.isVisibleTo(window.nav_panel))
+                    self.assertFalse(install.isVisibleTo(window.settings_page))
+
+    def test_folded_an_arrow(self):
+        with _window(nav_folded=True) as window:
+            self._found(window, NEWER)
+            self.assertEqual(window.update_button.text(), "↑")
+            self.assertIn("2099.1.1", window.update_button.toolTip())
+
+    def test_over_the_reports_ask_and_the_coffee_last(self):
+        with _window(900, 680, report_pending=__version__) as window:
+            self._found(window, NEWER)
+            foot = (window.update_button, window.report_notice, window.coffee_button)
+            for widget in foot:
+                self.assertTrue(widget.isVisibleTo(window.nav_panel))
+            for upper, lower in zip(foot, foot[1:]):
+                self.assertLess(upper.geometry().bottom(), lower.geometry().top())
+            self.assertEqual([w for w in window.nav_panel.children()
+                              if w.isWidgetType() and w.isVisibleTo(window.nav_panel)
+                              and w.geometry().top() > window.coffee_button.geometry().top()], [])
+
+    def test_with_no_network(self):
+        with _window() as window:
+            self._found(window, None, updates.UpdateError("connection"))
+            self.assertFalse(window.update_button.isVisibleTo(window.nav_panel))
+            self.assertTrue(window.settings_page.update_status.text())
+            self.assertIn(f"Silux {__version__}", visible_texts(window.about_page))
+
+    def test_an_appimage_installs_it_and_the_code_says_how(self):
+        with _window() as window, mock.patch.object(window, "_lanzar") as run, \
+                mock.patch.object(QMessageBox, "information") as said:
+            self._found(window, NEWER)
+            with mock.patch.object(updates, "replaceable_path", return_value=None), \
+                    mock.patch.object(updates, "own_appimage", return_value=None):
+                window._actualizar()
+            run.assert_not_called()
+            self.assertIn(NEWER.url, said.call_args.args[2])
+            with mock.patch.object(updates, "replaceable_path",
+                                   return_value=pathlib.Path("/x/Silux.AppImage")):
+                window._actualizar()
+            run.assert_called_once()
+            self.assertIn("2099.1.1", window.update_button.text())
+            self.assertFalse(window.update_button.isEnabled())
 
 
 if __name__ == "__main__":

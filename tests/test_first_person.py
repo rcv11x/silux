@@ -50,7 +50,7 @@ class TestTheAppsWords(unittest.TestCase):
             "about.donors.why": "Por invitarme a un café y ayudar a que Silux siga adelante. "
                                 "Si quieres sumarte:",
             "about.network": "Silux solo sale a la red para buscar versiones nuevas (se apaga "
-                             "aquí, en Ajustes) y cuando pulsas «Enviar» en el informe: me llega "
+                             "en Ajustes) y cuando pulsas «Enviar» en el informe: me llega "
                              "a mí y queda en mi servidor y en un canal privado de Discord. No se "
                              "guarda tu IP.",
             "report.upload.privacy": "Este informe anónimo me llega a mí, el autor de Silux. Mi "
@@ -68,7 +68,7 @@ class TestTheAppsWords(unittest.TestCase):
             "about.donors.why": "For buying me a coffee and helping Silux keep going. If you'd "
                                 "like to join them:",
             "about.network": "Silux only goes on the network to look for new versions (you can "
-                             "turn that off here, in Settings) and when you press \"Send\" on "
+                             "turn that off in Settings) and when you press \"Send\" on "
                              "the report: it comes to me and is kept on my server and in a "
                              "private Discord channel. Your IP isn't stored.",
             "report.upload.privacy": "This anonymous report comes to me, Silux's author. My "

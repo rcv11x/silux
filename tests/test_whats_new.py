@@ -1,5 +1,5 @@
 """«What's new»: the CHANGELOG inside Silux, in both languages, and the card
-over the window after an update and from the sidebar's version."""
+over the window after an update and from «About Silux»."""
 
 import dataclasses
 import pathlib
@@ -370,14 +370,12 @@ class TestOnGitHub(Window):
         opened.assert_called_once_with(f"{updates.RELEASES_URL}/tag/2026.12.6.1")
 
 
-class TestFromTheSidebar(Window):
-    def test_the_version_opens_this_one_and_the_five_before(self):
-        from PySide6.QtCore import Qt
-        from PySide6.QtTest import QTest
-
+class TestFromAbout(Window):
+    def test_its_button_opens_this_version_and_the_five_before(self):
         window = self.window()
-        self.assertEqual(window.version_label.toolTip(), _t("sidebar.version.tip"))
-        QTest.mouseClick(window.version_label, Qt.MouseButton.LeftButton)
+        button = window.about_page.whats_new_button
+        self.assertEqual(button.text(), _t("sidebar.version.tip"))
+        button.click()
         card = self.card(window)
         self.assertIsNotNone(card)
         expected = changelog.recent(changelog.load("es"), __version__)

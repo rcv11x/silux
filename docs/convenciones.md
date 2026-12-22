@@ -271,7 +271,7 @@ Debajo del título de cada versión, una línea «Con informes de Ana, Luis y
 Marta.» con quien mandó los informes que la arreglaron, si ha dado permiso
 para salir. Los nombres salen de `silux/db/thanks.json`, que relleno yo con
 los que cada uno me autoriza, y en ningún sitio se nombra a nadie que no
-esté ahí: la misma lista sale en Ajustes → Acerca de y en el apartado
+esté ahí: la misma lista sale en «Acerca de Silux» y en el apartado
 «Gracias» de los dos README (`tests/test_thanks.py`). Sin nadie que nombrar,
 la línea no se pone.
 

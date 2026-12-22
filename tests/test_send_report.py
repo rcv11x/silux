@@ -1,7 +1,7 @@
 """«Enviar mi informe»: saved in the data folder, copied and Discord opened,
 for the person to paste it there. Nothing is sent by itself. After an update
 the sidebar asks once for that version's report, under a new version's
-notice and above «Comunidad»; the welcome explains it with the same button."""
+button and over the coffee; the welcome explains it with the same button."""
 
 import os
 import pathlib
@@ -70,7 +70,7 @@ class TestSendReport(unittest.TestCase):
 
     def test_saved_copied_and_discord_opened(self):
         from silux import history
-        from silux.ui.pages.settings import COMMUNITY_URL
+        from silux.ui.pages.about import COMMUNITY_URL
         window = self.window(welcome_shown=True, last_run_version="2026.11.20")
         window._note_this_version()
         window.settings_page.send_report_requested.emit()
@@ -148,7 +148,7 @@ class TestSendReport(unittest.TestCase):
         window._note_this_version()
         self.assertFalse(self.asks(window))
 
-    def test_a_new_version_comes_first(self):
+    def test_a_new_version_goes_over_it(self):
         from silux import updates
         window = self.window(welcome_shown=True)
         window._note_this_version()
@@ -156,17 +156,10 @@ class TestSendReport(unittest.TestCase):
             version=(2099, 1, 1), tag="2099.1.1", url="https://example.invalid")
         window._pintar_version_nueva()
         self.assertTrue(window.update_button.isVisibleTo(window.nav_panel))
-        self.assertFalse(self.asks(window))
-
-    def test_community_opens_discord(self):
-        from silux.ui.pages.settings import COMMUNITY_URL
-        window = self.window()
-        self.assertEqual(window.community_button.text(), _("sidebar.community"))
-        window.community_button.click()
-        self.open_path.assert_called_once_with(COMMUNITY_URL)
+        self.assertTrue(self.asks(window))
 
     def test_the_coffee_opens_ko_fi_and_nothing_else(self):
-        from silux.ui.pages.settings import COFFEE_URL
+        from silux.ui.pages.about import COFFEE_URL
         window = self.window()
         self.assertEqual(window.coffee_button.text(), _("sidebar.coffee"))
         self.assertTrue(window.coffee_button.isVisibleTo(window.nav_panel))
@@ -181,11 +174,9 @@ class TestSendReport(unittest.TestCase):
                 window.set_nav_folded(folded)
                 self.app.processEvents()
                 window.nav_panel.layout().activate()
-                foot = [window.coffee_button, window.report_notice, window.community_button,
-                        window.version_label]
-                shown = [w for w in foot if w.isVisibleTo(window.nav_panel)]
-                self.assertEqual(shown[:3], [window.coffee_button, window.report_notice,
-                                             window.community_button])
+                shown = [w for w in (window.report_notice, window.coffee_button)
+                         if w.isVisibleTo(window.nav_panel)]
+                self.assertEqual(shown, [window.report_notice, window.coffee_button])
                 tops = [w.geometry().top() for w in shown]
                 self.assertEqual(tops, sorted(tops))
                 for upper, lower in zip(shown, shown[1:]):
@@ -195,11 +186,10 @@ class TestSendReport(unittest.TestCase):
                     self.assertGreaterEqual(widget.geometry().left(), 0)
                 self.assertEqual(window.report_icon.isVisibleTo(window.nav_panel), folded)
                 self.assertEqual(window.report_ask.isVisibleTo(window.nav_panel), not folded)
-                for button in (window.community_button, window.coffee_button):
-                    self.assertEqual(button.toolButtonStyle(),
-                                     Qt.ToolButtonStyle.ToolButtonIconOnly if folded
-                                     else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-                    self.assertTrue(button.toolTip())
+                self.assertEqual(window.coffee_button.toolButtonStyle(),
+                                 Qt.ToolButtonStyle.ToolButtonIconOnly if folded
+                                 else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+                self.assertTrue(window.coffee_button.toolTip())
 
     # -- the welcome ----------------------------------------------------------
 

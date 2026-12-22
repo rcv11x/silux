@@ -52,8 +52,8 @@ KEPT = frozenset({"perm.polkit.message"})
 # inglés.
 TABLAS = {
     "silux/ui/pages/settings.py": ("THEMES", "UNITS", "DENSITIES",
-                                   "FONT_SCALES", "ACCENTS", "NETWORK_UNITS",
-                                   "AUTORIA", "CONSTRUIDO_CON", "DATOS_DE_TERCEROS"),
+                                   "FONT_SCALES", "ACCENTS", "NETWORK_UNITS"),
+    "silux/ui/pages/about.py": ("CREDITS", "BUILT_WITH", "THIRD_PARTY"),
     "silux/ui/app.py": ("SECTIONS",),
     "silux/model.py": ("CATEGORIES", "CATEGORY_ORDER"),
     "silux/ui/pages/memory.py": ("MODULE_FIELDS", "TIMING_HEADERS"),

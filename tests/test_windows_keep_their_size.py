@@ -35,11 +35,11 @@ def _welcome(page: int):
 
 
 def _text_windows():
-    from silux.ui.pages.settings import _DialogoDeAvisos
+    from silux.ui.pages.about import NoticesDialog
     from silux.ui.report_preview import ReportPreviewDialog
 
     app = qt.app()
-    return {"avisos": _DialogoDeAvisos(theme.palette_for(app, "dark")),
+    return {"avisos": NoticesDialog(theme.palette_for(app, "dark")),
             "report": ReportPreviewDialog(None)}
 
 

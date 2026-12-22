@@ -177,11 +177,9 @@ class TestEnAcercaDe(unittest.TestCase):
         parche = mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp.name})
         parche.start()
         self.addCleanup(parche.stop)
-        from silux.settings import Preferences
         from silux.ui import theme
-        from silux.ui.pages.settings import SettingsPage
-        self.pagina = SettingsPage(Preferences().normalized(),
-                                   theme.palette_for(self.app, "dark"))
+        from silux.ui.pages.about import AboutPage
+        self.pagina = AboutPage(theme.palette_for(self.app, "dark"))
         self.addCleanup(self.pagina.deleteLater)
         self.pagina.resize(1200, 900)
         self.pagina.show()
@@ -226,19 +224,19 @@ class TestEnAcercaDe(unittest.TestCase):
     def test_el_boton_enseña_los_avisos_enteros(self):
         self.pagina.notices_button.click()
         self.app.processEvents()
-        dialogo = self.pagina._dialogo_avisos
+        dialogo = self.pagina.notices
         self.addCleanup(dialogo.close)
         self.assertTrue(dialogo.isVisible())
         self.assertIn("Redistribution and use in source and binary forms",
-                      dialogo.texto.toPlainText())
+                      dialogo.text.toPlainText())
 
     def test_los_enlaces_se_leen_sobre_el_fondo(self):
         """El azul de serie no se leía sobre el fondo oscuro; se vio en la
         captura. Van del color del acento."""
         self.pagina.notices_button.click()
         self.app.processEvents()
-        documento = self.pagina._dialogo_avisos.texto.document()
-        self.addCleanup(self.pagina._dialogo_avisos.close)
+        documento = self.pagina.notices.text.document()
+        self.addCleanup(self.pagina.notices.close)
         colores = set()
         bloque = documento.begin()
         while bloque.isValid():

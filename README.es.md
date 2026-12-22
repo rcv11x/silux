@@ -65,7 +65,7 @@ Cada cambio pasa miles de tests automáticos, contra el hardware grabado de dece
 
 ## Gracias
 
-A quienes mandan informes: con ellos Silux se prueba en equipos que no son los nuestros. Aquí sale quien ha dado permiso, y lo mismo en Ajustes → Acerca de.
+A quienes mandan informes: con ellos Silux se prueba en equipos que no son los nuestros. Aquí sale quien ha dado permiso, y lo mismo en «Acerca de Silux», dentro de la aplicación.
 
 <!-- thanks:start -->
 - Anianin27
@@ -77,7 +77,7 @@ A quienes mandan informes: con ellos Silux se prueba en equipos que no son los n
 
 ## Donadores
 
-Si Silux te sirve, puedes [invitarme a un café en Ko-fi](https://ko-fi.com/rcv11x). Quien quiere salir con su nombre sale aquí, y en Ajustes → Acerca de.
+Si Silux te sirve, puedes [invitarme a un café en Ko-fi](https://ko-fi.com/rcv11x). Quien quiere salir con su nombre sale aquí, y en «Acerca de Silux», dentro de la aplicación.
 
 <!-- donors:start -->
 <!-- donors:end -->

@@ -28,8 +28,9 @@ from ..i18n import _
 # compilación del kernel, no lo es.
 _TITULO = re.compile(r"#{1,6} ")
 
-# Lo que no se cuenta: Ajustes son preferencias, no hardware.
-FUERA = ("nav.settings",)
+# What the report leaves out: Settings are preferences and About is Silux's
+# own, and neither says anything of the machine.
+FUERA = ("nav.settings", "nav.about")
 
 
 def section_ids() -> list[str]:

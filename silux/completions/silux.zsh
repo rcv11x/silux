@@ -42,7 +42,7 @@ _shtab_silux_options=(
   "--font-scale[font size\: auto, normal, large, larger or largest]:SIZE:(auto normal large larger largest)"
   "--size[window size, for example 1000x700]:WIDTHxHEIGHT:"
   "--screenshot[save a screenshot of the window as PNG and exit\; works without a display]:FILE:_files"
-  "--page[the page to open\: home, cpu, caches, board, memory, graphics, storage, network, devices, battery, system, benchmark, sensors, settings]:PAGE:(home cpu caches board memory graphics storage network devices battery system benchmark sensors settings)"
+  "--page[the page to open\: home, cpu, caches, board, memory, graphics, storage, network, devices, battery, system, benchmark, sensors, settings, about]:PAGE:(home cpu caches board memory graphics storage network devices battery system benchmark sensors settings about)"
   "--tab[the Performance tab to open\: cpu, memory or disk]:tab:(cpu memory disk)"
   "--samples[how many samples before the screenshot (with --interval 1, 65 are one minute of charts)]:N:"
   "--welcome[with --screenshot\: the welcome over the window, on its screen N (1 or 2)]:N:(1 2 3)"

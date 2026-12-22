@@ -94,7 +94,8 @@ class TestLaVentana(unittest.TestCase):
         self.assertIn("9999.12.31", v.update_button.toolTip())
         v.set_nav_folded(False)
         v._pintar_version_nueva()
-        self.assertIn("9999.12.31", v.update_button.text())
+        self.assertEqual(v.update_button.text(), _("updates.button.short"))
+        self.assertIn("9999.12.31", v.update_button.toolTip())
 
     def test_the_sidebar_notice_leads_to_the_updates_in_settings(self):
         v = self.ventana()
@@ -111,10 +112,15 @@ class TestLaVentana(unittest.TestCase):
         self.assertIs(v.stack.currentWidget(), page)
         self.assertTrue(page.update_install_row.isVisibleTo(page))
         self.assertIn("9999.12.31", page.update_install.text())
-        # Scrolled down to the group, its top in view.
-        top = page.updates_card.mapTo(page.viewport(), page.updates_card.rect().topLeft()).y()
-        self.assertGreater(page.verticalScrollBar().value(), 0)
-        self.assertTrue(0 <= top < page.viewport().height() // 3, top)
+        # Scrolled down to the group, its top at the page's or as far as the
+        # page goes, and all of it in view with its button.
+        bar, card = page.verticalScrollBar(), page.updates_card
+        top = card.mapTo(page.viewport(), card.rect().topLeft()).y()
+        self.assertGreater(bar.value(), 0)
+        self.assertTrue(0 <= top < page.viewport().height() // 3
+                        or bar.value() == bar.maximum(), top)
+        self.assertLessEqual(top + card.height(), page.viewport().height())
+        self.assertFalse(page.update_install.visibleRegion().isEmpty())
         v._instalar_version.assert_not_called()
 
     def test_the_button_in_settings_installs(self):
@@ -133,7 +139,7 @@ class TestLaVentana(unittest.TestCase):
         self.esperar(v)
         self.assertFalse(v.update_button.isHidden())
         # As the window writes every version: «9999.12.31», «0.4-prueba3».
-        self.assertIn("9999.12.31", v.update_button.text())
+        self.assertIn("9999.12.31", v.update_button.toolTip())
         self.assertIn("9999.12.31", v.settings_page.update_status.text())
 
     def test_sin_version_nueva_lo_dice_y_no_hay_aviso(self):
@@ -246,7 +252,7 @@ class TestTheCompatibleOneOnAModernProcessor(unittest.TestCase):
                 mock.patch.object(guarda.os, "uname", return_value=mock.Mock(machine="x86_64")):
             window = MainWindow(Preferences().normalized())
         self.addCleanup(window.close)
-        note = window.settings_page.compat_note
+        note = window.about_page.compat_note
         return note.text() if note is not None else None
 
     def test_it_says_the_normal_one_would_run(self):

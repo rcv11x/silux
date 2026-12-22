@@ -68,7 +68,6 @@ from PySide6.QtWidgets import (
 
 from .. import (
     __version__,
-    build_id,
     desktop,
     failures,
     heap,
@@ -86,6 +85,7 @@ from ..settings import Preferences
 from ..tracking import Tracker
 from . import icons, qt_translations, theme
 from .collecting import CollectingHere
+from .pages.about import COFFEE_URL, COMMUNITY_URL, AboutPage
 from .pages.battery import BatteryPage
 from .pages.benchmarks import BenchmarksPage
 from .pages.board import BoardPage
@@ -129,6 +129,7 @@ SECTIONS = (
     ("nav.benchmark", True),
     ("nav.sensors", True),
     ("nav.settings", True),
+    ("nav.about", True),
 )
 
 # Below this width, with the letter at the density's own size, the sidebar is
@@ -671,11 +672,13 @@ class MainWindow(QMainWindow):
         self.settings_page.share_copy_requested.connect(self._on_share_copy)
         self.home_page.share_copy_requested.connect(self._on_share_copy)
         self.settings_page.share_save_requested.connect(self._on_share_save)
+        self.about_page = AboutPage(self._palette)
+        self.about_page.whats_new_requested.connect(self._on_whats_new)
         for page in (self.home_page, self.cpu_page, self.caches_page, self.board_page,
                      self.memory_page, self.graphics_page, self.storage_page,
                      self.network_page, self.devices_page, self.battery_page,
                      self.system_page, self.benchmarks_page,
-                     self.monitor_page, self.settings_page):
+                     self.monitor_page, self.settings_page, self.about_page):
             self.stack.addWidget(page)
         self._atrasadas: set = set()
         self.stack.currentChanged.connect(self._poner_al_dia)
@@ -753,26 +756,6 @@ class MainWindow(QMainWindow):
         cabecera.addStretch(1)
         self._nav_header = cabecera
 
-        version = QLabel(_("app.version").format(v=render.version(__version__)))
-        self.version_label = version
-        version.setObjectName("Muted")
-        version.setFont(ui_font(max(7, m.small_pt - 1)))
-        version.setContentsMargins(10, 0, 0, 0 if build_id() else 4)
-        # A click shows what this version and those before it brought.
-        version.setCursor(Qt.CursorShape.PointingHandCursor)
-        version.setToolTip(_("sidebar.version.tip"))
-        version.installEventFilter(self)
-
-        # De qué copia exacta es esto. Sale en la barra lateral porque el sitio
-        # donde hace falta es una captura de pantalla ajena: sin esto, una foto
-        # de un fallo ya arreglado se investiga otra vez desde el principio.
-        self.build_label = QLabel(build_id())
-        self.build_label.setObjectName("Muted")
-        self.build_label.setFont(ui_font(max(7, m.small_pt - 1)))
-        self.build_label.setContentsMargins(10, 0, 0, 4)
-        self.build_label.setToolTip(_("app.build.tip"))
-        self.build_label.setVisible(bool(build_id()))
-
         self.nav = NavList()
         self.nav.resized.connect(self._fit_report_ask)
         self.nav.setObjectName("Nav")
@@ -817,8 +800,8 @@ class MainWindow(QMainWindow):
         self.nav_toggle.clicked.connect(self._toggle_nav)
         cabecera.addWidget(self.nav_toggle, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        # At the foot, from the top: one notice (a new version, else asking
-        # for this version's report), «Comunidad», and the version.
+        # At the foot, from the top: the new version's button and the ask for
+        # this version's report, each when it applies, and the coffee last.
         column.addLayout(cabecera)
         column.addWidget(self.nav, 1)
         # The new version's notice leads to Settings, where it is installed.
@@ -827,12 +810,11 @@ class MainWindow(QMainWindow):
         self.update_button.clicked.connect(self.show_updates)
         column.addWidget(self.update_button)
         lado_pie = max(12, m.small_pt + 5)
-        # Above the report's notice, a line that is always there: it opens
+        # Under the report's notice, a line that is always there: it opens
         # the author's Ko-fi in the browser, and nothing else.
         self.coffee_button = self._foot_button("coffee", lado_pie)
         self.coffee_button.setText(_("sidebar.coffee"))
         self.coffee_button.clicked.connect(self._open_coffee)
-        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.report_notice = QWidget()
         notice_row = QHBoxLayout(self.report_notice)
         notice_row.setContentsMargins(0, 0, 0, 0)
@@ -863,13 +845,8 @@ class MainWindow(QMainWindow):
         notice_row.addWidget(self.report_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         notice_row.addWidget(self.coffee_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         column.addWidget(self.report_notice)
-        self.community_button = self._foot_button("community", lado_pie)
-        self.community_button.setText(_("sidebar.community"))
-        self.community_button.clicked.connect(self._open_community)
-        column.addWidget(self.community_button, 0, Qt.AlignmentFlag.AlignLeft)
+        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self._nav_column = column
-        column.addWidget(version)
-        column.addWidget(self.build_label)
         self.nav_panel = panel
         self.set_nav_folded(self.prefs.nav_folded)
         self._pintar_version_nueva()
@@ -887,12 +864,7 @@ class MainWindow(QMainWindow):
             button.setIcon(icons.foot_icon(icon, self._palette.muted, side))
         return button
 
-    def _open_community(self) -> None:
-        from .pages.settings import COMMUNITY_URL
-        system_env.open_path(COMMUNITY_URL)
-
     def _open_coffee(self) -> None:
-        from .pages.settings import COFFEE_URL
         system_env.open_path(COFFEE_URL)
 
     def report_answered(self) -> None:
@@ -943,24 +915,22 @@ class MainWindow(QMainWindow):
             self._whats_new.destroyed.connect(self._whats_new_gone)
         return self._whats_new
 
+    def _on_whats_new(self) -> None:
+        self.show_whats_new()
+
     def _whats_new_gone(self, *_args) -> None:
         self._whats_new = None
 
     def _paint_foot(self) -> None:
-        """One notice at a time, the new version's first; folded, icons."""
+        """The new version's button and the report's ask, both when both
+        apply; folded, icons. In a low window the ask gives way first
+        (`_fit_report_ask`), down to its icon."""
         folded = self._nav_delegate.folded
-        asking = (self.prefs.report_pending == __version__
-                  and not self.update_button.isVisibleTo(self.nav_panel))
+        asking = self.prefs.report_pending == __version__
         self.report_notice.setVisible(asking)
         self.report_ask.setVisible(not folded)
         self.report_dismiss.setVisible(not folded)
         self.report_icon.setVisible(folded)
-        self.community_button.setToolButtonStyle(
-            Qt.ToolButtonStyle.ToolButtonIconOnly if folded
-            else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.community_button.setToolTip(_("sidebar.community.tip"))
-        self._nav_column.setAlignment(self.community_button, Qt.AlignmentFlag.AlignHCenter
-                                      if folded else Qt.AlignmentFlag.AlignLeft)
         self.coffee_button.setToolButtonStyle(
             Qt.ToolButtonStyle.ToolButtonIconOnly if folded
             else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -1026,8 +996,6 @@ class MainWindow(QMainWindow):
         # Folded, the button goes under the mark: beside it, it wouldn't fit.
         self._nav_header.setDirection(QHBoxLayout.Direction.TopToBottom if folded
                                       else QHBoxLayout.Direction.LeftToRight)
-        self.version_label.setVisible(not folded)
-        self.build_label.setVisible(not folded and bool(build_id()))
         self.nav_toggle.setIcon(icons.sidebar_icon(folded, self._palette.muted,
                                                    self.nav_toggle.iconSize().width()))
         self.nav_toggle.setToolTip(_("sidebar.unfold") if folded else _("sidebar.fold"))
@@ -1750,7 +1718,6 @@ class MainWindow(QMainWindow):
         from PySide6.QtWidgets import QMessageBox
 
         from .. import history
-        from .pages.settings import COMMUNITY_URL
 
         dialog = self._report_preview
         text = self._report_as_it_is_now()
@@ -1942,10 +1909,11 @@ class MainWindow(QMainWindow):
         text = None
         if nueva is not None:
             text = _("updates.button").format(version=render.version(nueva.version_text))
-            # Folded, an arrow that says the rest when the pointer is on it.
+            # In the bar, two words that fit on one line («Actualizar a
+            # 2026.12.24» took two); folded, an arrow. The version, on hover.
             folded = self._nav_delegate.folded
-            self.update_button.setText("↑" if folded else text)
-            self.update_button.setToolTip(text if folded else "")
+            self.update_button.setText("↑" if folded else _("updates.button.short"))
+            self.update_button.setToolTip(text)
         self.update_button.setVisible(nueva is not None)
         if hasattr(self, "report_notice"):
             self._paint_foot()
@@ -2167,11 +2135,6 @@ class MainWindow(QMainWindow):
         if evento.type() == QEvent.Type.Expose and objeto is self.windowHandle():
             # Después de que Qt la marque expuesta, no durante.
             self._al_exponer.start()
-        if (objeto is getattr(self, "version_label", None)
-                and evento.type() == QEvent.Type.MouseButtonRelease
-                and evento.button() == Qt.MouseButton.LeftButton):
-            self.show_whats_new()
-            return True
         return super().eventFilter(objeto, evento)
 
     def _al_volver_a_verse(self) -> None:

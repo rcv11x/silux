@@ -48,9 +48,9 @@ FONT_SCALES = {"auto": "auto", "normal": "normal", "large": "grande", "larger": 
 # written here because that module loads Qt. A test keeps them equal.
 BENCHMARK_TABS = ("cpu", "memory", "disk")
 # The pages `--page` opens, by their key in the window's menu without its
-# «nav.»: the sections `--only` takes, and Settings. Tests keep them equal.
+# «nav.»: the sections `--only` takes, Settings and About. Tests keep them equal.
 PAGES = ("home", "cpu", "caches", "board", "memory", "graphics", "storage", "network",
-         "devices", "battery", "system", "benchmark", "sensors", "settings")
+         "devices", "battery", "system", "benchmark", "sensors", "settings", "about")
 
 
 class _Format(argparse.RawDescriptionHelpFormatter):

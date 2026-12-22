@@ -65,7 +65,7 @@ Every change passes thousands of automated tests, run against the recorded hardw
 
 ## Thanks
 
-To everyone who sends reports: with them Silux is tested on machines that are not ours. Whoever has said so is named here, and in Settings → About.
+To everyone who sends reports: with them Silux is tested on machines that are not ours. Whoever has said so is named here, and in About Silux, inside the app.
 
 <!-- thanks:start -->
 - Anianin27
@@ -77,7 +77,7 @@ To everyone who sends reports: with them Silux is tested on machines that are no
 
 ## Supporters
 
-If Silux is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/rcv11x). Whoever wants to be named is named here, and in Settings → About.
+If Silux is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/rcv11x). Whoever wants to be named is named here, and in About Silux, inside the app.
 
 <!-- donors:start -->
 <!-- donors:end -->

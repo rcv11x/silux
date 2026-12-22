@@ -99,16 +99,14 @@ class TestTheAboutPage(_AList):
 
     def _textos(self):
         with pantalla.Ventana(self.photo) as ventana:
-            ventana.select_section("Ajustes")
-            return pantalla.textos_de(ventana.settings_page)
+            ventana.select_section("nav.about")
+            return pantalla.textos_de(ventana.about_page)
 
     def test_with_names_it_thanks_them(self):
         self._with(json.dumps(["Ana", "Luis", "Marta"]))
         textos = self._textos()
         self.assertIn(_("about.thanks"), textos)
-        # Each in its own badge (tests/test_about.py).
-        for name in ("Ana", "Luis", "Marta"):
-            self.assertIn(name, textos)
+        self.assertIn("Ana, Luis, Marta", textos)
 
     def test_without_names_there_is_no_section(self):
         self._with("[]")

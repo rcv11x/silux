@@ -58,6 +58,8 @@ NAV = {
     "nav.sensors": '<path d="M2.5 10H6 L8 5 L11.5 15 L13.5 10 H17.5"/>',
     "nav.settings": ('<path d="M3 6H10.5 M15.5 6H17 M3 14H4.5 M9.5 14H17"/>'
                      '<circle cx="13" cy="6" r="2.2"/><circle cx="7" cy="14" r="2.2"/>'),
+    "nav.about": ('<circle cx="10" cy="10" r="7"/><path d="M10 9V14"/>'
+                  '<circle cx="10" cy="6.3" r="0.9"/>'),
 }
 
 
@@ -112,8 +114,6 @@ def nav_icon(section: str, color: str, open_color: str, side: int) -> QIcon:
 # The sidebar's foot: where people who use Silux talk, and the report to send;
 # and closing what goes over the window, in the same strokes.
 FOOT = {
-    "community": ('<path d="M3.5 4.5 H16.5 V12.5 H9.5 L6 15.5 V12.5 H3.5 Z"/>'
-                  '<path d="M7 8.5 H7.01 M10 8.5 H10.01 M13 8.5 H13.01"/>'),
     "close": '<path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5"/>',
     # A cup with its handle, and steam over it.
     "coffee": ('<path d="M4 8.5 H13.5 V12.5 A3.5 3.5 0 0 1 10 16 H7.5 A3.5 3.5 0 0 1 4 12.5 Z"/>'

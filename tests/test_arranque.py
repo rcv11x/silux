@@ -247,7 +247,7 @@ class TestUnaSeccionQueNoExiste(unittest.TestCase):
         from silux.options import PAGES
         from silux.ui.app import SECTIONS
         self.assertEqual(PAGES, tuple(key.removeprefix("nav.") for key, _shown in SECTIONS))
-        self.assertEqual(PAGES, (*cli.SECTIONS, "settings"))
+        self.assertEqual(PAGES, (*cli.SECTIONS, "settings", "about"))
 
     def test_se_pueden_ofrecer_los_nombres_que_hay(self):
         """Decir que no existe sin decir cuáles existen es media respuesta."""
