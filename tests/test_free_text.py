@@ -72,6 +72,8 @@ PRIVATE_UNITS = {
     f"openvpn-client{AT}casa.service": "openvpn-client@….service",
     "lvm-activate-Zorro.service": "lvm-activate-….service",
     "zfs-import-zorro.service": "zfs-import-….service",
+    "zfs-load-key-zorro.service": "zfs-load-key-….service",
+    "backup-mnt-Zorro.service": "backup-mnt-….service",
     "btrfs-scrub-mnt-Zorro.service": "btrfs-scrub-mnt-….service",
     "mnt-Zorro.path": "mnt-….path", "mnt-Zorro.service": "mnt-….service",
     "ana-backup.service": "usuario-backup.service"}
@@ -87,6 +89,8 @@ SYSTEM_LINES = (
     "/dev/mapper/ubuntu--vg-ubuntu--lv: Can't lookup blockdev",
     "Failed to mount dev-binderfs.mount - /dev/binderfs.",
     "Failed to mount boot-efi.mount - /boot/efi.",
+    "Failed to mount Kernel Configuration File System.",
+    "FAT-fs (sdb1): Volume was not properly unmounted. Some data may be corrupt.",
     "Failed to open /sys/fs/cgroup/system/uid_0/pid_195/cgroup.procs: No such file or directory",
     "write 1 to /proc/sys/net/core/bpf_jit_enable FAILED",
     "Could not start service 'x' as part of class 'hal': Cannot find "
@@ -131,6 +135,9 @@ PRIVATE_LINES = {
     "md/raid1:md_zorro: Disk failure on sda1": "md/raid1:md_…: Disk failure on sda1",
     "mpt3sas_cm0: sas_address(0x5" + "000c500a1b2c3d4), phy(0)": "mpt3sas_cm0: sas_address(…), phy(0)",
     "Timed out waiting for device SAMSUNG_SSD Zorro.": "Timed out waiting for device ….",
+    "Failed to mount Disco Zorro.": "Failed to mount ….",
+    "Volume group zorro not found": "Volume group … not found",
+    "bad PARTUUID 9c7e41d2-03 in table": "bad PARTUUID … in …",
     "cannot import 'zorro': no such pool": "cannot import '…': no such pool",
     "NFS: nas.casa:/export/fotos: permission denied": "NFS: …:/…: permission denied",
     "virtio-fs: tag <zorro> not found": "virtio-fs: tag <…> not found",

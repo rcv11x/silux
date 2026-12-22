@@ -13,7 +13,9 @@ which kernel device and with what file system is always the system's, so an
 error still says it. Cleaning twice gives the same as once.
 
 Limits: a service somebody wrote goes by its name, which nothing tells from a
-package's, less the user's name, a UUID or a path in it.
+package's, less the user's name, a UUID or a path in it; and in a message, a
+name nothing announces (no path, no «label», no quotes after «pool») is a word
+like any other, as is what follows a «: » inside a name.
 """
 
 from __future__ import annotations
@@ -199,8 +201,9 @@ _UNIT_FOLDER = re.compile(rf"({_UNIT})(\.(?:wants|requires|upholds|d))?")
 # name: lvm2 (udev/69-dm-lvm.rules.in), nixpkgs 25.05 (tasks/filesystems/
 # zfs.nix and btrfs.nix, config/swap.nix).
 _PATH_KINDS = frozenset(("mount", "automount", "swap", "device"))
-_AFTER_A_VOLUME = re.compile(r"(lvm-activate-|zfs-import-|zfs-sync-)(?!(?:cache|scan)$)(.+)", re.S)
-_AFTER_A_PATH = re.compile(r"(btrfs-scrub-|mkswap-)(.+)", re.S)
+_AFTER_A_VOLUME = re.compile(
+    r"(lvm-activate-|zfs-(?:import|sync|load-key)-)(?!(?:cache|scan)$)(.+)", re.S)
+_AFTER_A_PATH = re.compile(r"(btrfs-scrub-|mkswap-|.*?-(?=(?:mnt|run-media)-))(.+)", re.S)
 _IS_A_PATH = re.compile(r"(?:mnt|run-media|var-home|dev-disk|dev-mapper)-")
 
 # After a name somebody gave, there is no telling where it ends: a label can
@@ -249,14 +252,20 @@ _NUMBERED = re.compile(rf"{HIDDEN}|(?<!\w)media[/-]unidad\d+|volumen\d+")
 _START = re.compile(rf"""
     (?P<url>\b[a-z][a-z0-9+.-]*://[^\s'",;()<>]*[^\s'",;()<>:.!?=])
   | (?P<server>(?<![\w:/\\])(?:\\\\|//)(?=[\w…\[]))
-  | (?P<path>(?<![\w.…~</])/(?=[^\s/'"])
+  | (?P<path>(?<![\w.…</])/(?=[^\s/'"])
         |/(?=(?:mnt|run/media|home|dev/(?:disk|mapper|md|zvol))/[^\s/'"]))
   | (?P<tag>(?i:\b\w*(?:uuid|label)=["']?
         |\blabel(?:\ is|:)?\s+["']? |\bserial\ ?(?:number|no\.?)\s*[:=]\s*|\bS/N\s*[:=]\s*
         |\(path:\s* |\bunable\ to\ resolve:?\s+
         |\bserver\s+(?=\S+\s+(?:not|has|is|does|OK|error:)(?!\w))
         |\b(?:pool|volume|volume\ group|dataset|subvolume)(?:\ name)?\s*[:=]?\s*["'](?=\S)
-        |\bcannot\ \w+\ ["'](?=[^\s/]) |\bvolume\s+(?=\S+\s+already\b)
+        |\b(?:part)?uuid(?::\s*|\s+)["']?
+        |\bcannot\ \w+\ ["'](?=[^\s/]) |\bvolume\s+(?=\S+\s+(?:already|is|has)\b)
+        |\bvolume\ group\s+(?=[^\s"'])
+        # A mount's description, where systemd says it instead of its name;
+        # its own units', and snapd's, say what they mount.
+        |\bfailed\ to\ mount\s+(?!/|\S+\.mount\b|kernel\ |huge\ pages|posix\ |fuse\ control
+            |arbitrary\ executable|rpc\ pipe|nfsd\ |temporary\ directory|mount\ unit\ for\ )
         |\bmapped\ device\s+ |\bwaiting\ for\ device\s+(?!/|dev-) |\bvirtio-?fs:\ tag\s+<))
   | (?P<crypt>(?<=Cryptography\ Setup\ for\ )\S[^:]*?(?=\.?$|:\s))
     # «nas:/export», as NFS writes it.
