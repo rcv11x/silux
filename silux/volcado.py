@@ -50,6 +50,8 @@ from .providers.sysfs_cpu import FREQUENCY_SOURCES
 
 # What is copied is what the mounted dump answers: one list for both.
 WATCHED_TREES = sysroot.PREFIXES
+# The drivers of keyboards, mice and the like, one folder each.
+HID_DRIVERS = "/sys/bus/hid/drivers/"
 # A sysfs or procfs file larger than this isn't what's read to describe a
 # machine; copying it would only bloat the repository.
 MAX_BYTES = 512 * 1024
@@ -855,6 +857,12 @@ class _Copy:
             return
         inside = self._inside(real_path)
         inside.mkdir(parents=True, exist_ok=True)
+        # A device's `driver` link leads here, and its name is all that is
+        # wanted. Its folder lists every device it has: a paired Bluetooth
+        # keyboard's or mouse's maker and model among them, which the dump
+        # says it doesn't keep.
+        if real_path.startswith(HID_DRIVERS):
+            return
         try:
             entries = os.listdir(sysroot.path(real_path))
         except OSError:
