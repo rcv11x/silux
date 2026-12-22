@@ -23,6 +23,13 @@ class TestLaSuiteVaEnSuCaja(unittest.TestCase):
         self.assertIsNotNone(caja, "tests/__init__.py no prepara ninguna caja")
         return pathlib.Path(caja)
 
+    def test_a_folder_a_test_leaves_goes_with_it(self):
+        import tempfile
+
+        folder = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(folder.rmdir)
+        self.assertTrue(folder.is_relative_to(self._caja()), folder)
+
     def test_preferencias_historial_y_cache_caen_dentro(self):
         from silux import cputest, registro, settings
 
