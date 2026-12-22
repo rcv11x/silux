@@ -137,6 +137,8 @@ crudo que ha leído, que sirven para reproducir tu equipo en las pruebas de
 Silux. No lleva el nombre del equipo, ni direcciones, ni números de serie.
 
 Silux apunta lo que le falla en `~/.local/share/silux/silux.log`, también si se
-cierra de golpe. Se abre en «Acerca de Silux» → «Abrir el registro». Tampoco
-lleva datos tuyos, y no se envía ni va dentro del informe: si hace falta,
-cópialo tú. Con `--verbose`, la terminal enseña todo eso según pasa.
+cierra de golpe. Se abre en «Acerca de Silux» → «Abrir el registro». No se
+envía ni va dentro del informe: si hace falta, cópialo tú. Silux tapa tu
+nombre, el del equipo, las direcciones y los números de serie, pero no los
+nombres de tus carpetas y archivos: échale un vistazo antes de compartirlo.
+Con `--verbose`, la terminal enseña todo eso según pasa.

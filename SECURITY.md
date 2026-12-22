@@ -72,6 +72,9 @@ and neither the report nor its annex carries it.
   IP addresses, UUIDs, email addresses and serial numbers are covered before
   a line is written (`Cover` in `silux/privacidad.py`,
   `tests/test_log_privacy.py`). If that can't be done, the text isn't written.
+  The names of folders and files inside the home folder stay
+  (`~/Downloads/…`), and a real name is only known whole, as the system has
+  it: the user is told to look at the log before sharing it.
 - When native code crashes, Python writes the traceback on the spot, to a
   file of its own next to the log (`crash-….txt`, also readable only by the
   user), and there it can't be cleaned: it can name the home folder. The next

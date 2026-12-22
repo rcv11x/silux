@@ -26,7 +26,7 @@
   "about.licence": "Software libre, licencia GPL-3.0",
   "about.linux": "la microarquitectura de los Intel que libcpuid no tiene: intel-family.h · GPL-2.0",
   "about.log.button": "Abrir el registro",
-  "about.log.tip": "Lo que ha fallado en Silux en este equipo, por si quieres saber qué pasó o contarlo. No lleva tu nombre, direcciones ni números de serie, y no se envía a ningún sitio.",
+  "about.log.tip": "Lo que ha fallado en Silux en este equipo, por si quieres saber qué pasó o contarlo. No se envía a ningún sitio. Silux tapa tu nombre, el del equipo, las direcciones y los números de serie, pero puede quedar el nombre de alguna carpeta tuya: échale un vistazo antes de compartirlo.",
   "about.logos": "los de procesadores, gráficas, placas y equipos, de Wikimedia Commons · dominio público y Apache-2.0 · marcas de sus dueños",
   "about.logos.name": "Logos de los fabricantes",
   "about.mesa": "el nombre comercial de cada gráfica de Intel · MIT",

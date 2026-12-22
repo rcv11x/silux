@@ -139,7 +139,8 @@ machine. It leaves out the machine's name, its addresses and every serial
 number.
 
 Silux writes down what goes wrong in `~/.local/share/silux/silux.log`, crashes
-included. Open it from "About Silux" → "Open the log". It has none of your
-personal data either, and it's never sent or put in the report: if someone
-needs it, you copy it yourself. With `--verbose`, the terminal shows it all as
-it happens.
+included. Open it from "About Silux" → "Open the log". It's never sent or put
+in the report: if someone needs it, you copy it yourself. Silux hides your
+name, the computer's, addresses and serial numbers, but not the names of your
+folders and files: take a look before you share it. With `--verbose`, the
+terminal shows it all as it happens.

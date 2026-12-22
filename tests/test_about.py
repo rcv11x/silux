@@ -336,6 +336,13 @@ class TestTheLog(unittest.TestCase):
                 QTest.mouseClick(page.log_button, Qt.MouseButton.LeftButton)
             self.assertFalse(page.log_note.isVisibleTo(window))
 
+    def test_its_tip_does_not_promise_too_much(self):
+        """A folder's name of the person's may be in it."""
+        for language, look in (("es", "échale un vistazo antes de compartirlo"),
+                               ("en", "take a look before you share it")):
+            with self.subTest(language), _window(language=language) as window:
+                self.assertIn(look, window.about_page.log_button.toolTip())
+
     def test_without_one_yet_nothing_breaks(self):
         """A window of the tests keeps no log, as one that couldn't."""
         with tempfile.TemporaryDirectory() as folder, _window() as window, \

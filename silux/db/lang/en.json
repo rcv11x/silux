@@ -26,7 +26,7 @@
   "about.licence": "Free software, GPL-3.0 license",
   "about.linux": "the microarchitecture of the Intel chips libcpuid lacks: intel-family.h · GPL-2.0",
   "about.log.button": "Open the log",
-  "about.log.tip": "What has gone wrong in Silux on this computer, in case you want to find out what happened or tell someone. It has no names, addresses or serial numbers of yours, and it isn't sent anywhere.",
+  "about.log.tip": "What has gone wrong in Silux on this computer, in case you want to find out what happened or tell someone. It isn't sent anywhere. Silux hides your name, the computer's, addresses and serial numbers, but the name of one of your folders may still be there: take a look before you share it.",
   "about.logos": "those of processors, graphics cards, motherboards and computers, from Wikimedia Commons · public domain and Apache-2.0 · their owners' trademarks",
   "about.logos.name": "Makers' logos",
   "about.mesa": "the retail name of each Intel graphics card · MIT",
