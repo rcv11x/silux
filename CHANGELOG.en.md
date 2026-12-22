@@ -56,6 +56,7 @@ versions in Spanish.
 ### 🐛 Fixed
 
 - At the window's default size, tables now fit: on Devices, the type was cut off and the speed was out of sight, and the same went for monitors, drives, traffic and others. The longest text gets cut first, and shows whole on hover, or the least useful column goes. Also, "Read with permissions" no longer breaks into two lines, and cards in the same row lay out their details the same way
+- Sensors: at that size, the maximum and the average are in view without scrolling the table. When they don't fit, the name gets shorter first, and shows whole on hover; then the curve goes, and comes back once the window is wider. Each device's name takes its whole row and is no longer cut off
 - Devices: a motherboard's light controller no longer shows as "keyboard", but as "lighting"
 - CPU: usage has one decimal, as on Home ("9.0 %", not "9 %"). So does an Intel GPU's on Graphics
 - Storage: when a SATA drive's temperature is missing because it needs permissions, the table shows a padlock, like the drive's card, not "—"

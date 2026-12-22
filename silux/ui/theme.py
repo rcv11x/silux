@@ -921,6 +921,10 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         color: {p.accent};
         font-weight: 600;
     }}
+    /* «Curvas» in a window with no room for them: chosen, and not to press. */
+    QPushButton:checked:disabled {{
+        background: {p.surface_alt}; color: {p.disabled}; border-color: {p.line};
+    }}
 
     /* --- árbol de sensores --- */
 
@@ -964,6 +968,7 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     /* Sensores: its header in the text's size, and the rows paint their own
        hover across the whole row (`SensorTree.drawRow`). */
     QTreeWidget#SensorTree::item:hover {{ background: transparent; }}
+    QTreeWidget#SensorTree QHeaderView {{ background: {p.surface}; border: none; }}
     QTreeWidget#SensorTree QHeaderView::section {{
         background: {p.surface};
         color: {p.ink_dim};

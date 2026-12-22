@@ -77,6 +77,11 @@ ROLE_PLACEHOLDER = int(Qt.ItemDataRole.UserRole) + 2
 ROLE_GREY_TAIL = int(Qt.ItemDataRole.UserRole) + 3
 
 
+def without_note(text: str) -> str:
+    """A reading without what follows it: «0 MHz · en reposo» -> «0 MHz»."""
+    return text.partition(" · ")[0]
+
+
 class RowDelegate(QStyledItemDelegate):
     """Every cell but the curve's: each row `SensorTree.row_height` tall, and
     a name's grey end (`ROLE_GREY_TAIL`)."""
@@ -89,9 +94,25 @@ class RowDelegate(QStyledItemDelegate):
     def sizeHint(self, option, index) -> QSize:  # noqa: N802
         return QSize(super().sizeHint(option, index).width(), self._tree.row_height())
 
+    def initStyleOption(self, option, index) -> None:  # noqa: N802
+        super().initStyleOption(option, index)
+        # A reading's note («· en reposo») goes whole or not at all: cut in
+        # the middle it would read as part of the figure. The row stays grey,
+        # and its tooltip says why.
+        if index.column() == 1 and self._text_room(option) < \
+                QFontMetrics(option.font).horizontalAdvance(option.text):
+            option.text = without_note(option.text)
+
+    def _text_room(self, option) -> int:
+        return option.rect.width() - 2 * (theme.RELLENO_DE_CELDA + theme.ITEM_TEXT_MARGIN)
+
     def paint(self, painter: QPainter, option, index) -> None:
         tail = index.data(ROLE_GREY_TAIL) if index.column() == 0 else None
         if not tail:
+            if index.column():
+                # Over its own left padding: the figures end at the right,
+                # and in a narrow window that room is the name's.
+                option.rect.adjust(-theme.RELLENO_DE_CELDA - 2 * theme.ITEM_TEXT_MARGIN, 0, 0, 0)
             super().paint(painter, option, index)
             return
         cell = QStyleOptionViewItem(option)
@@ -426,6 +447,8 @@ class SensorTree(QTreeWidget):
     branchesChanged = Signal(tuple, tuple)
     # The sensors pinned on top changed: their keys, in their order.
     pinnedChanged = Signal(tuple)
+    # Whether the window has room for the curves changed.
+    curvesFit = Signal(bool)
 
     def __init__(self, palette: Palette, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -507,6 +530,14 @@ class SensorTree(QTreeWidget):
         header.sectionResized.connect(self._on_section_resized)
         self._preferred_widths: tuple[int, ...] = ()
         self._applying_widths = False
+        # What the name and each figure ask for, the widest figure of each
+        # column, and how wide the tree was when a column was last dragged,
+        # with the widths it left.
+        self._wished: list[int] = []
+        self._figure_widths = [0] * self.VALUE_COLUMNS
+        self._dragged: Optional[tuple[int, list[int]]] = None
+        self._curves_on = True
+        self.curves_fit = True
         self._filtro = ""
         # `None` = no hay nada guardado todavía, que no es lo mismo que «no
         # había ninguna plegada»: en el primer caso se abren todas.
@@ -579,7 +610,9 @@ class SensorTree(QTreeWidget):
 
     def set_curves_shown(self, shown: bool) -> None:
         """Show or hide every row's curve. Hidden, none is drawn, and their
-        points are still kept for when they come back."""
+        points are still kept for when they come back. Shown, they are drawn
+        where they fit (`curves_fit`)."""
+        self._curves_on = shown
         self.setColumnHidden(self.TREND_COLUMN, not shown)
         self._trend_curves.setVisible(shown)
         if not shown:
@@ -599,10 +632,19 @@ class SensorTree(QTreeWidget):
 
     def reset_column_widths(self) -> None:
         self._preferred_widths = ()
+        self._dragged = None
         self._autosize_columns()
         self.columnsResized.emit(())
 
     NAME_FLOOR = 150
+    # In a window too narrow for every column (`_repartir_sobrante`): the
+    # least the name keeps, and the room between two figures. Each figure is
+    # painted over its cell's left padding (`RowDelegate`), so that room is
+    # between the figures and not also inside each cell.
+    NAME_CHARACTERS = 6
+    TIGHT_GAP = 12
+    # The icon and the padding around a name, its indentation aside.
+    NAME_EXTRAS = 46
 
     # Lo que se deja entre una columna de cifras y la siguiente. Va aparte del
     # respiro general porque estas columnas no tienen nada que las separe: el
@@ -659,7 +701,7 @@ class SensorTree(QTreeWidget):
                 if column >= len(self.COLUMNS) - 1:
                     break
                 if column == 0:
-                    natural = medidos[0] + 46 if medidos else 0
+                    natural = medidos[0] + self.NAME_EXTRAS if medidos else 0
                     floor = min(max(self.NAME_FLOOR, natural), 460)
                 elif column == self.TREND_COLUMN:
                     floor = 60
@@ -670,6 +712,7 @@ class SensorTree(QTreeWidget):
                 self.setColumnWidth(column, max(floor, int(width)))
         finally:
             self._applying_widths = False
+        self._wished = [self.columnWidth(c) for c in range(self.TREND_COLUMN)]
         # The curve's saved width is of the window it was saved in: it takes
         # what the others leave in this one.
         self._repartir_sobrante()
@@ -692,7 +735,7 @@ class SensorTree(QTreeWidget):
         try:
             # La primera lleva icono y sangrado, así que necesita más margen.
             self.setColumnWidth(
-                0, max(self.NAME_FLOOR, min(widest[0] + breathing + 46, 460))
+                0, max(self.NAME_FLOOR, min(widest[0] + breathing + self.NAME_EXTRAS, 460))
             )
             for column in range(1, 1 + self.VALUE_COLUMNS):
                 self.setColumnWidth(
@@ -702,28 +745,74 @@ class SensorTree(QTreeWidget):
             self.setColumnWidth(self.TREND_COLUMN, self.TREND_WIDTH)
         finally:
             self._applying_widths = False
+        self._wished = [self.columnWidth(c) for c in range(self.TREND_COLUMN)]
+        self._repartir_sobrante()
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self._repartir_sobrante()
 
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._repartir_sobrante()
+
+    def _name_least(self) -> int:
+        """The least a name can be told by: its icon, its indentation and
+        `NAME_CHARACTERS` of the letter it has."""
+        return (2 * self.indentation() + self.NAME_EXTRAS + self.NAME_CHARACTERS
+                * QFontMetrics(self._label_font).averageCharWidth())
+
     def _repartir_sobrante(self) -> None:
-        """Give the curve the room the empty column would keep, up to the
-        edge, also with dragged widths: those are the other columns'."""
-        if self._applying_widths or not self.isVisible() \
-                or self.isColumnHidden(self.TREND_COLUMN):
+        """Fit the columns in the room there is, each as wide as it asks
+        (`_wished`) while they all fit, the curve up to the edge.
+
+        In a window too narrow for that, so that no figure is left out of
+        sight: the name gives way first, down to `NAME_FLOOR`; then the
+        curve goes; then the figures stand closer, `TIGHT_GAP` apart. A name
+        is never cut to where it can't be told (`_name_least`): with a large
+        letter in a small window the side bar comes back instead. Widths
+        dragged stay as they were left while the window keeps its size.
+        """
+        if self._applying_widths or not self.isVisible() or not self._wished:
             return
-        ocupado = sum(self.columnWidth(c) for c in range(len(self.COLUMNS) - 1))
-        sobra = self.viewport().width() - ocupado
-        actual = self.columnWidth(self.TREND_COLUMN)
-        objetivo = max(self.TREND_WIDTH, actual + sobra - self.TREND_MARGIN)
-        if objetivo == actual:
-            return
+        room = self.viewport().width()
+        tight = [width + self.TIGHT_GAP for width in self._figure_widths]
+        dragged = self._dragged is not None and self._dragged[0] == room
+        name, *figures = self._dragged[1] if dragged else self._wished
+        if dragged:
+            figures = [max(width, least) for width, least in zip(figures, tight)]
+        left = room - sum(figures) - self.TREND_WIDTH - self.TREND_MARGIN
+        least_name = min(name, self._name_least())
+        curves = left >= (name if dragged else min(name, max(self.NAME_FLOOR, least_name)))
+        if curves and self._curves_on:
+            name = min(name, left)
+        elif not dragged and name + sum(figures) > room:
+            spare = max(0, room - name - sum(tight)) // len(tight)
+            figures = [min(width, least + spare) for width, least in zip(figures, tight)]
+            name = max(least_name, min(name, room - sum(figures)))
+        shown = curves and self._curves_on
         self._applying_widths = True
         try:
-            self.setColumnWidth(self.TREND_COLUMN, objetivo)
+            for column, width in enumerate((name, *figures)):
+                self.setColumnWidth(column, width)
+            if shown == self.isColumnHidden(self.TREND_COLUMN):
+                self.setColumnHidden(self.TREND_COLUMN, not shown)
+                self._trend_curves.setVisible(shown)
+                if not shown:
+                    self._sparkline.forget()
+            over = room - name - sum(figures)
+            if shown:
+                self.setColumnWidth(self.TREND_COLUMN, over - self.TREND_MARGIN)
+                over = self.TREND_MARGIN
+            # Narrower than a column can be, the empty one at the end would
+            # bring the side bar out.
+            self.setColumnHidden(len(self.COLUMNS) - 1,
+                                 over < self.header().minimumSectionSize())
         finally:
             self._applying_widths = False
+        if curves != self.curves_fit:
+            self.curves_fit = curves
+            self.curvesFit.emit(curves)
 
     def _measure_columns(self) -> list[int]:
         """Mide el texto más ancho de cada columna, cabecera incluida.
@@ -738,6 +827,7 @@ class SensorTree(QTreeWidget):
 
         widest = [header_metrics.horizontalAdvance(_(name) if name else "") + 18
                   for name in self.COLUMNS]
+        figures = widest[1:1 + self.VALUE_COLUMNS]
 
         stack = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
         while stack:
@@ -761,7 +851,12 @@ class SensorTree(QTreeWidget):
                 if text:
                     widest[column] = max(widest[column],
                                          value_metrics.horizontalAdvance(text))
+                    if column <= self.VALUE_COLUMNS:
+                        figures[column - 1] = max(
+                            figures[column - 1],
+                            value_metrics.horizontalAdvance(without_note(text)))
             stack.extend(item.child(i) for i in range(item.childCount()))
+        self._figure_widths = figures
         return widest
 
     def _on_section_resized(self, index: int, _old: int, _new: int) -> None:
@@ -776,7 +871,13 @@ class SensorTree(QTreeWidget):
         if (self._applying_widths or not self.isVisible()
                 or index >= self.TREND_COLUMN):
             return
-        self._preferred_widths = self.column_widths()
+        # What is kept is the one dragged: a narrow window may have the others
+        # squeezed, and they would stay so in a large one.
+        shown = self.column_widths()
+        self._wished = [shown[column] if column == index or column >= len(self._wished)
+                        else self._wished[column] for column in range(self.TREND_COLUMN)]
+        self._preferred_widths = (*self._wished, shown[self.TREND_COLUMN])
+        self._dragged = (self.viewport().width(), list(shown[:self.TREND_COLUMN]))
         self.columnsResized.emit(self._preferred_widths)
 
     # -- ordenar ------------------------------------------------------------
@@ -910,10 +1011,11 @@ class SensorTree(QTreeWidget):
             device_item = QTreeWidgetItem([self._nombres[device]])
             device_item.setFont(0, self._branch_font)
             device_item.setForeground(0, self._p.q("ink"))
-            device_item.setFirstColumnSpanned(True)
             if tip := render.ec_tip(tree[device]):
                 device_item.setToolTip(0, tip)
             self.addTopLevelItem(device_item)
+            # Once in the tree: before, Qt takes no notice of it.
+            device_item.setFirstColumnSpanned(True)
             self._rows[f"::{device}"] = device_item
 
             for category, (sensors, apartada_de, inactiva) in categories.items():
@@ -933,6 +1035,7 @@ class SensorTree(QTreeWidget):
                 for column in range(len(self.COLUMNS)):
                     category_item.setForeground(column, self._p.q("muted"))
                 device_item.addChild(category_item)
+                category_item.setFirstColumnSpanned(True)
                 self._rows[f"::{device}/{category}"] = category_item
 
                 # Cuando en una categoría dos lecturas se llaman igual
@@ -1033,9 +1136,9 @@ class SensorTree(QTreeWidget):
         branch.setFont(0, self._branch_font)
         branch.setForeground(0, self._p.q("ink"))
         branch.setIcon(0, self._icon("pin"))
-        branch.setFirstColumnSpanned(True)
         branch.setToolTip(0, _("sensors.pin.tip"))
         self.addTopLevelItem(branch)
+        branch.setFirstColumnSpanned(True)
         for device, sensor in pinned:
             device_part = f" · {Snapshot.device_name(tree[device])}"
             row = self._sensor_row(render.sensor_label(sensor) + device_part, sensor.kind.value)
@@ -1276,6 +1379,10 @@ class SensorTree(QTreeWidget):
         if tooltip:
             for column in range(len(self.COLUMNS)):
                 item.setToolTip(column, tooltip)
+            # A name cut by a narrow window, whole on hover.
+            if (QFontMetrics(self._label_font).horizontalAdvance(item.text(0))
+                    + 2 * self.indentation() + self.NAME_EXTRAS > self.columnWidth(0)):
+                item.setToolTip(0, f"{item.text(0)}\n{tooltip}")
 
     def _ensanchar_para(self, column: int, text: str) -> None:
         """Da sitio a un valor que ha crecido después de medir las columnas.
@@ -1297,17 +1404,21 @@ class SensorTree(QTreeWidget):
             return
         # El relleno de la celda va a los dos lados y no se contaba: la cifra
         # cabía en la cuenta y no en la columna.
-        necesario = (QFontMetrics(self._value_font).horizontalAdvance(text)
-                     + theme.RELLENO_DE_CELDA * 2 + theme.METRICS.grid_hspace)
-        if necesario <= self.columnWidth(column):
-            return
-        self._applying_widths = True
-        try:
-            self.setColumnWidth(column, min(necesario, 220))
-        finally:
-            self._applying_widths = False
-        # What the figure took, the curve gives back.
-        self._repartir_sobrante()
+        metrics = QFontMetrics(self._value_font)
+        necesario = min(metrics.horizontalAdvance(text) + theme.RELLENO_DE_CELDA * 2
+                        + theme.METRICS.grid_hspace, 220)
+        figure = metrics.horizontalAdvance(without_note(text))
+        grown = figure > self._figure_widths[column - 1]
+        if grown:
+            self._figure_widths[column - 1] = figure
+        if necesario > self.columnWidth(column) and not self.isVisible():
+            self.setColumnWidth(column, necesario)
+        if self._wished and necesario > self._wished[column]:
+            self._wished[column] = necesario
+            grown = True
+        # What the figure took, the curve or the name gives back.
+        if grown:
+            self._repartir_sobrante()
 
     def has(self, key: str) -> bool:
         return key in self._rows

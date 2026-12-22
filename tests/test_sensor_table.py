@@ -139,6 +139,171 @@ class TestTheTable(OnSensores):
         self.assertEqual(centre.name(), theme.DARK.q("surface_alt").name())
 
 
+class TestInANarrowWindow(OnSensores):
+    """At 900×680, the window Silux opens with, the maximum and the average
+    were behind the tree's side bar. The name gives way, then the curve."""
+
+    SMALL = (900, 680)
+
+    def with_figures(self, size, dump=None, **prefs):
+        """The window with a minimum, a maximum and an average in each row."""
+        if dump:
+            from tests.test_equipos import EQUIPOS, foto
+            self.snapshot = foto(EQUIPOS / dump)[0]
+        window = self.window(size, **prefs)
+        for _sample in range(2):
+            window.monitor_page._tracker.update_sensors(self.snapshot.sensors)
+            window._on_sample(dataclasses.replace(self.snapshot))
+        for _turn in range(5):
+            self.app.processEvents()
+        return window
+
+    def cut(self, tree) -> list[str]:
+        """The figures that don't fit in their cell, and those out of sight."""
+        from PySide6.QtGui import QFontMetrics
+        from silux.ui.sensortree import without_note
+        metrics = QFontMetrics(tree._value_font)
+        wrong = []
+        rows = {**tree._rows, **tree._pinned_rows}
+        for column in range(1, 1 + tree.VALUE_COLUMNS):
+            end = tree.columnViewportPosition(column) + tree.columnWidth(column)
+            if tree.isColumnHidden(column) or end > tree.viewport().width():
+                wrong.append(f"column {column} ends at {end} of {tree.viewport().width()}")
+            wrong += [f"{row.text(0)}: {row.text(column)}" for row in rows.values()
+                      if metrics.horizontalAdvance(without_note(row.text(column)))
+                      + tree.TIGHT_GAP > tree.columnWidth(column)]
+        return wrong
+
+    def test_the_four_figures_are_in_sight(self):
+        # The longest figures («296387.0 MB») and the longest names.
+        for dump in ("5800x3d", "i7-6700k", "ryzen9-9950x3d", "qemu-kvm"):
+            with self.subTest(dump=dump):
+                tree = self.tree(self.with_figures(self.SMALL, dump, sensor_pinned=()))
+                self.assertEqual(self.cut(tree), [])
+                self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
+                self.assertGreaterEqual(tree.columnWidth(0), tree._name_least())
+
+    def test_a_name_can_be_told_with_any_letter(self):
+        """With a large one the least it kept was its icon and its
+        indentation: every sensor read «T…» or «P…»."""
+        from PySide6.QtGui import QFontMetrics
+        from silux.ui import theme
+        self.addCleanup(theme.apply, self.app, "dark", "normal")
+        for density in ("normal", "spacious"):
+            for letter in ("grande", "mayor", "máximo"):
+                with self.subTest(density=density, letter=letter):
+                    theme.apply(self.app, "dark", density, letter)
+                    tree = self.tree(self.with_figures(
+                        self.SMALL, density=density, font_scale=letter, sensor_pinned=()))
+                    metrics = QFontMetrics(tree._label_font)
+                    room = tree.columnWidth(0) - 2 * tree.indentation() - tree.NAME_EXTRAS
+                    self.assertGreaterEqual(room, metrics.horizontalAdvance("Contr"))
+                    # Where not all fits, the side bar reaches the rest.
+                    last = (tree.columnViewportPosition(tree.VALUE_COLUMNS)
+                            + tree.columnWidth(tree.VALUE_COLUMNS))
+                    self.assertGreaterEqual(tree.horizontalScrollBar().maximum(),
+                                            last - tree.viewport().width())
+
+    def test_a_device_s_name_has_the_whole_row(self):
+        """Its figures' cells are empty: cut, its warning went with it."""
+        from PySide6.QtCore import QModelIndex
+        tree = self.tree(self.with_figures(self.SMALL))
+        for row in range(tree.topLevelItemCount()):
+            self.assertTrue(tree.isFirstColumnSpanned(row, QModelIndex()), row)
+            parent = tree.model().index(row, 0)
+            if tree.topLevelItem(row) is not tree.pinned_branch:
+                self.assertTrue(tree.isFirstColumnSpanned(0, parent), row)
+
+    def test_the_button_with_no_room_looks_off(self):
+        window = self.with_figures(self.SMALL)
+        button = window.monitor_page.curves_button
+        image = button.grab().toImage()
+        from silux.ui import theme
+        self.assertEqual(image.pixelColor(image.width() // 2, 4).name(),
+                         theme.DARK.q("surface_alt").name())
+
+    def test_with_widths_saved_in_a_wide_window_too(self):
+        saved = (339, 209, 114, 114, 114, 420)
+        window = self.with_figures(self.SMALL, sensor_columns=saved)
+        self.assertEqual(self.cut(self.tree(window)), [])
+        self.assertEqual(tuple(window.prefs.sensor_columns), saved)
+
+    def test_a_width_dragged_in_it_stays(self):
+        window = self.with_figures(self.SMALL)
+        tree = self.tree(window)
+        tree.header().resizeSection(0, 300)
+        window._on_sample(dataclasses.replace(self.snapshot))
+        self.app.processEvents()
+        self.assertEqual(tree.columnWidth(0), 300)
+
+    def test_dragged_it_stays_when_the_tree_is_built_again(self):
+        """A fan that stops moves to another branch: the other columns went
+        back to their natural width and the average out of sight."""
+        window = self.with_figures(self.SMALL)
+        tree = self.tree(window)
+        tree.header().resizeSection(0, 130)
+        self.app.processEvents()
+        window.monitor_page._structure = ()
+        window._on_sample(dataclasses.replace(self.snapshot))
+        self.app.processEvents()
+        self.assertEqual(tree.columnWidth(0), 130)
+        self.assertEqual(self.cut(tree), [])
+        self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
+
+    def test_only_the_column_dragged_is_kept(self):
+        """The others were squeezed by the window, not by anyone."""
+        saved = (339, 209, 134, 134, 134, 420)
+        window = self.with_figures(self.SMALL, sensor_columns=saved)
+        self.tree(window).header().resizeSection(0, 200)
+        self.app.processEvents()
+        self.assertEqual(tuple(window.prefs.sensor_columns)[:5], (200, 209, 134, 134, 134))
+
+    def test_the_name_gives_way_before_the_curve(self):
+        window = self.with_figures((1100, 700))
+        tree = self.tree(window)
+        self.assertLess(tree.columnWidth(0), tree._wished[0])
+        self.assertFalse(tree.isColumnHidden(tree.TREND_COLUMN))
+        self.assertGreaterEqual(tree.columnWidth(tree.TREND_COLUMN), tree.TREND_WIDTH)
+
+    def test_the_curve_comes_back_with_the_room_and_its_button_says_it(self):
+        from silux.i18n import _
+        window = self.with_figures(self.SMALL)
+        tree, button = self.tree(window), window.monitor_page.curves_button
+        self.assertTrue(tree.isColumnHidden(tree.TREND_COLUMN))
+        self.assertEqual((button.isEnabled(), button.isChecked(), button.toolTip()),
+                         (False, True, _("sensors.tip.curves.no_room")))
+        self.assertTrue(window.prefs.sensor_curves)
+        window.resize(1440, 900)
+        self.app.processEvents()
+        self.assertFalse(tree.isColumnHidden(tree.TREND_COLUMN))
+        self.assertEqual((button.isEnabled(), button.toolTip()),
+                         (True, _("sensors.tip.curves")))
+
+    def test_without_the_curves_wanted_they_stay_hidden_with_room(self):
+        window = self.with_figures(self.SMALL, sensor_curves=False)
+        window.resize(1440, 900)
+        self.app.processEvents()
+        tree = self.tree(window)
+        self.assertTrue(tree.isColumnHidden(tree.TREND_COLUMN))
+        self.assertTrue(window.monitor_page.curves_button.isEnabled())
+
+    def test_a_note_goes_whole_and_a_cut_name_is_in_its_tooltip(self):
+        from PySide6.QtWidgets import QStyleOptionViewItem
+        window = self.with_figures(self.SMALL)
+        tree = self.tree(window)
+        row = next(r for r in tree._rows.values() if r.text(1).startswith("0 MHz · "))
+        index = tree.indexFromItem(row, 1)
+        for width, shown in ((tree.columnWidth(1), "0 MHz"), (400, row.text(1))):
+            option = QStyleOptionViewItem()
+            option.font = tree._value_font
+            option.rect.setWidth(width)
+            tree.itemDelegate().initStyleOption(option, index)
+            self.assertEqual(option.text, shown)
+        long = next(r for r in tree._rows.values() if r.text(0) == "Controlador de memoria")
+        self.assertTrue(long.toolTip(0).startswith("Controlador de memoria\n"))
+        self.assertFalse(long.toolTip(1).startswith("Controlador de memoria"))
+
+
 class TestCurvesButton(OnSensores):
     """«Curvas» hides every curve, and the window keeps the choice."""
 

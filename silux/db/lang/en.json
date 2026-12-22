@@ -2541,6 +2541,7 @@
   "sensors.still": "It hasn't changed in any of the {n} readings, while {other}, on the same device, moved {d}. Some probes publish a fixed number.",
   "sensors.temps.fixed": "Firmware's fixed values · {n}",
   "sensors.tip.curves": "Shows or hides each sensor's last-minute curve.",
+  "sensors.tip.curves.no_room": "The curves don't fit in a window this narrow. Make it wider to see them.",
   "sensors.tip.record": "Writes one row per sample with every sensor.\nIt opens in any spreadsheet, and it is how you find out\nwhat minute something happened when you were not watching.",
   "sensors.tip.reset": "Starts counting the extremes again from this moment.\nUseful right before launching a load test.",
   "sensors.tip.search": "Filters by sensor or device name.\n“memory”, “9070”, “fan”…",

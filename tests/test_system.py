@@ -222,6 +222,7 @@ class TestColumnasDelArbol(unittest.TestCase):
     def test_los_anchos_guardados_se_aplican(self):
         """Lo que el usuario arrastró manda, siempre que quepa lo que hay."""
         tree = self._tree()
+        tree.resize(1400, 600)
         tree.show()
         self.app.processEvents()
         anchos = (300, 200, 190, 180, 170, 130)
@@ -237,10 +238,11 @@ class TestColumnasDelArbol(unittest.TestCase):
         de cualquiera que actualice sin borrar sus preferencias.
         """
         tree = self._tree()
+        tree.resize(1400, 600)
         tree.show()
         self.app.processEvents()
         tree.set_column_widths((268, 111, 64, 72, 73))
-        self.assertEqual(tree.columnWidth(tree.TREND_COLUMN), tree.TREND_WIDTH)
+        self.assertGreaterEqual(tree.columnWidth(tree.TREND_COLUMN), tree.TREND_WIDTH)
 
     def test_las_cifras_no_bajan_de_su_respiro(self):
         """Cuatro columnas de números alineados a la derecha y en
@@ -249,6 +251,7 @@ class TestColumnasDelArbol(unittest.TestCase):
         Los anchos guardados se respetan hacia arriba, nunca por debajo del
         contenido más su respiro."""
         tree = self._tree()
+        tree.resize(1400, 600)
         tree.show()
         self.app.processEvents()
         tree.set_column_widths((300, 41, 41, 41, 41))
@@ -281,6 +284,7 @@ class TestColumnasDelArbol(unittest.TestCase):
 
     def test_el_ancho_automatico_tiene_topes(self):
         tree = self._tree()
+        tree.resize(1400, 600)
         tree.show()
         self.app.processEvents()
         self.assertGreaterEqual(tree.columnWidth(0), 150)
@@ -289,23 +293,28 @@ class TestColumnasDelArbol(unittest.TestCase):
     def test_un_ancho_absurdo_no_borra_los_nombres(self):
         """Los anchos guardados con otra densidad dejaban la columna tan
         estrecha que el sangrado y el icono se comían la etiqueta entera."""
-        tree = self._tree()
-        tree.show()
-        self.app.processEvents()
-        tree.set_column_widths((20, 5, 5, 5, 5))
-        self.assertGreaterEqual(tree.columnWidth(0), tree.NAME_FLOOR)
+        for width, least in ((1400, lambda tree: tree.NAME_FLOOR),
+                             (500, lambda tree: tree._name_least())):
+            with self.subTest(width=width):
+                tree = self._tree()
+                tree.resize(width, 600)
+                tree.show()
+                self.app.processEvents()
+                tree.set_column_widths((20, 5, 5, 5, 5))
+                self.assertGreaterEqual(tree.columnWidth(0), least(tree))
 
     def test_si_no_caben_las_columnas_el_arbol_se_desplaza(self):
-        """Antes se recortaba la última columna en silencio."""
+        """Antes se recortaba la última columna en silencio. Con el nombre y
+        las cifras en lo menos que pueden, y ni así."""
         from silux.ui import theme
 
         theme.set_density("spacious")
         tree = self._tree()
         tree.reset_column_widths()
-        tree.resize(420, 600)
+        tree.resize(300, 600)
         tree.show()
         self.app.processEvents()
-        self.assertGreater(sum(tree.column_widths()), 420)
+        self.assertGreater(sum(tree.column_widths()), 300)
         self.assertTrue(tree.horizontalScrollBar().isVisible())
         theme.set_density("normal")
 
@@ -331,9 +340,10 @@ class TestColumnasDelArbol(unittest.TestCase):
         for densidad in ("spacious", "compact"):
             theme.set_density(densidad)
             tree = self._tree()
+            tree.resize(1400, 600)
             tree.show()
             self.app.processEvents()
-            anchos[densidad] = sum(tree.column_widths())
+            anchos[densidad] = sum(tree.column_widths()[:tree.TREND_COLUMN])
         theme.set_density("normal")
         self.assertGreater(anchos["spacious"], anchos["compact"])
 

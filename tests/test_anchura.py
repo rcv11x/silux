@@ -299,19 +299,16 @@ def _broken_picture_lines(page) -> list[str]:
 
 def _scrolled_tables(page) -> list[str]:
     """The tables and trees with a side bar: a column out of sight. Devices'
-    tree had its speeds there at 900 px. Not Sensors' tree, whose columns
-    each one sets as wide as they like: at 900 px it does scroll
-    (docs/pendientes.md)."""
+    tree had its speeds there at 900 px, and Sensors' its maximum and its
+    average."""
     from PySide6.QtWidgets import QTreeView
 
-    from silux.ui.sensortree import SensorTree
     from silux.ui.widgets import Table
 
     return [f"{'/'.join(getattr(table, '_headers', ())) or type(table).__name__}: "
             f"{table.horizontalScrollBar().maximum()} px out"
             for table in page.findChildren(Table) + page.findChildren(QTreeView)
-            if table.isVisibleTo(page) and table.horizontalScrollBar().maximum() > 0
-            and not isinstance(table, SensorTree)]
+            if table.isVisibleTo(page) and table.horizontalScrollBar().maximum() > 0]
 
 
 def _broken_buttons(page) -> list[str]:
