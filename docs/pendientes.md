@@ -1035,6 +1035,12 @@ lo necesita.
 * `privacidad.py`, `tools/volcar_equipo.py` · media-baja · `--anonymous` da
   la misma IP a todas las interfaces, y los volcados la misma dirección
   física: dos tarjetas iguales delatan que la captura está tocada.
+* `free_text.py` · baja · en los errores del kernel, los nombres que escriben
+  iSCSI, NVMe por red, DRBD, OCFS2 y GFS2 (equipos, volúmenes y clústeres) no
+  tienen regla propia: solo se tapan si van en una ruta, detrás de «server»,
+  como IQN o NQN o como dirección. Son de servidores. Tampoco se reconoce un
+  nombre que nada anuncia, ni lo que sigue a «: » dentro de un nombre
+  («Fotos: 2024» deja «2024»), ni un usuario de una o dos letras.
 
 ## Empaquetado y CI
 
