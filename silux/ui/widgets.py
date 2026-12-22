@@ -2028,9 +2028,11 @@ class Sparkline(QWidget):
                 host.setCursor(Qt.CursorShape.PointingHandCursor)
             else:
                 host.unsetCursor()
-            # The card's own tip, if it has one, stays.
-            if not host.toolTip() or host.toolTip() == _("history.chart.tip"):
-                host.setToolTip(_("history.chart.tip") if opens else "")
+            # The card's own tip, if it has one, stays: unless it says what a
+            # click does (Home's `click_tip`), which is no longer that.
+            otherwise = getattr(host, "click_tip", "")
+            if host.toolTip() in ("", _("history.chart.tip"), otherwise):
+                host.setToolTip(_("history.chart.tip") if opens else otherwise)
         # Called as the pointer comes in: the card's Leave hides it.
         if self._mark is not None:
             if opens:

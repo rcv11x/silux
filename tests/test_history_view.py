@@ -801,6 +801,43 @@ class TestASmallChartSaysItOpens(unittest.TestCase):
             QApplication.sendEvent(card, QEvent(QEvent.Type.Leave))
             self.assertFalse(mark.isVisible())
 
+    def test_home_says_what_a_click_does(self):
+        """«Ir a CPU» over a card whose click opened the history."""
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-home-tip-"))
+        app = qt.app()
+
+        def tip(card):
+            QApplication.sendEvent(card, QEvent(QEvent.Type.Enter))
+            QApplication.sendEvent(card, QEvent(QEvent.Type.Leave))
+            return card.toolTip()
+
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            home = window.home_page
+            cards = {"nav.cpu": home.cpu, "nav.graphics": home.gpu, "nav.memory": home.memoria,
+                     "nav.storage": home.discos, "nav.network": home.red}
+            goes = {key: _("home.goto").format(seccion=_(key)) for key in cards}
+            self.assertEqual({key: tip(card) for key, card in cards.items()}, goes)
+            window.keep_history(HistoryStore(folder))
+            said = {key: tip(card) for key, card in cards.items()}
+            opens = _("history.chart.tip")
+            # Memory has a bar, not a curve: it does go to its section.
+            self.assertEqual(said, dict.fromkeys(goes, opens) | {"nav.memory": goes["nav.memory"]})
+            for key, card in cards.items():
+                with self.subTest(card=key):
+                    window.select_section("nav.home")
+                    app.processEvents()
+                    window._history_view = None
+                    QApplication.sendEvent(card, QEvent(QEvent.Type.Enter))
+                    QTest.mouseClick(card._title_label, Qt.MouseButton.LeftButton)
+                    QApplication.sendEvent(card, QEvent(QEvent.Type.Leave))
+                    view = window._history_view
+                    self.assertEqual(view is not None, said[key] == opens)
+                    if view is not None:
+                        view.close()
+            # Turned off in Settings with the window open.
+            window._turn_history(False)
+            self.assertEqual({key: tip(card) for key, card in cards.items()}, goes)
+
     def test_a_title_names_the_device_once(self):
         from types import SimpleNamespace
 

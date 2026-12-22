@@ -4,7 +4,8 @@ At the top, what doesn't move: the distribution's logo, the machine's name,
 its processor, graphics, memory and system, and a line that says whether
 something is wrong. Under it, what does: each part's figures and its curve.
 
-Each card leads to its section when clicked, so this page is an index too.
+A card leads to its section when clicked, so this page is an index too; one
+with a curve opens its history instead, while Settings keeps it.
 """
 
 from __future__ import annotations
@@ -122,7 +123,9 @@ class _TarjetaResumen(Card):
         self._measure = ""
         self._first_reading = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(_("home.goto").format(seccion=section))
+        # What a click does while its curve doesn't open the history.
+        self.click_tip = _("home.goto").format(seccion=section)
+        self.setToolTip(self.click_tip)
 
         self.nombre = ReservedLabel("—")
         self.nombre.setObjectName("Headline")
