@@ -42,8 +42,9 @@ import tempfile
 import time
 from typing import Optional
 
-from . import container, privacidad, spd, sysroot
+from . import chip_turn, container, privacidad, spd, sysroot
 from .pci_address import is_pci_name
+from .providers.hwmon import is_board_chip
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
 from .providers.sysfs_cpu import FREQUENCY_SOURCES
 
@@ -694,6 +695,11 @@ def link_inside(path: str, target: str) -> str:
     return os.path.relpath(target, os.path.dirname(path))
 
 
+# A chip's folder: «…/it87.2624/hwmon/hwmon3», and «…/thermal_zone0/hwmon0»
+# for the firmware's thermal zones.
+HWMON_FOLDER = re.compile(r"/hwmon\d+$")
+
+
 class _Copy:
     """Reproduce caminos del sistema dentro del volcado, con sus enlaces.
 
@@ -710,6 +716,8 @@ class _Copy:
         # The folders whose entries were all recorded. Any other folder in
         # the dump is there, but what it holds wasn't read.
         self.walked: set[str] = set()
+        # Whether each hwmon folder is a board's chip.
+        self._board_chips: dict[str, bool] = {}
 
     def _inside(self, path: str) -> pathlib.Path:
         return self.target / path.lstrip("/")
@@ -772,7 +780,8 @@ class _Copy:
                 pages, _error = spd.read_pages(sysroot.path(real_path))
                 data = b"".join(itertools.takewhile(lambda page: page is not None, pages))
             else:
-                with open(sysroot.path(real_path), "rb") as source:
+                with (chip_turn.turn(self._of_a_board_chip(real_path)),
+                      open(sysroot.path(real_path), "rb") as source):
                     data = source.read(MAX_BYTES)
         except PermissionError:
             # The file is left and noted: when the dump is mounted it loses
@@ -786,6 +795,16 @@ class _Copy:
         if sysroot.is_counter_file(real_path):
             self.counters[real_path] = time.monotonic()
 
+    def _of_a_board_chip(self, real_path: str) -> bool:
+        """Whether reading this file reads a board's sensor chip, which the
+        window may be reading too (`chip_turn`)."""
+        folder, _slash, name = real_path.rpartition("/")
+        if name == "name" or not HWMON_FOLDER.search(folder):
+            return False
+        if folder not in self._board_chips:
+            self._board_chips[folder] = is_board_chip(_read(f"{folder}/name") or "")
+        return self._board_chips[folder]
+
     def second_reading(self, interval: float) -> dict[str, str]:
         """Each counter file read again `interval` after it was copied: the
         second snapshot of a mounted dump finds what a machine shows an
@@ -796,7 +815,8 @@ class _Copy:
             if wait > 0:
                 time.sleep(wait)
             try:
-                with open(sysroot.path(real_path), "rb") as source:
+                with (chip_turn.turn(self._of_a_board_chip(real_path)),
+                      open(sysroot.path(real_path), "rb") as source):
                     text = source.read(MAX_BYTES).decode("ascii")
             except (OSError, UnicodeDecodeError):
                 continue

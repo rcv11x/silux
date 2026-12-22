@@ -22,7 +22,7 @@ import re
 import time
 from typing import Callable, Iterable, Iterator, Optional
 
-from .. import sysroot, system_deps, thermal
+from .. import chip_turn, sysroot, system_deps, thermal
 from ..i18n import _
 from ..model import (
     CHIPSET_CHIPS,
@@ -271,6 +271,16 @@ def _k10temp_state(draft: Draft) -> Optional[tuple[str, str]]:
     if loadable or built_in:
         return "unknown", name
     return None
+
+
+def is_board_chip(chip: str) -> bool:
+    """Whether `device_for` gives this chip the board's kind: its own, and
+    those no pattern names."""
+    if CPU_CHIP.match(chip):
+        return False
+    return bool(BOARD_CHIP.match(chip)) or not (
+        any(pattern.match(chip) for pattern in (DISK_CHIP, GPU_CHIP, NET_CHIP, MEMORY_CHIP))
+        or _power_supply_kind(chip))
 
 
 def device_for(chip: str, entry: pathlib.Path, cpu_name: str, board_name: str,
@@ -1236,10 +1246,11 @@ class HwmonSensors(Provider):
             no_voltages = (found.device_kind == DeviceKind.GPU and bool(found.channels)
                            and voltages_left_at_zero(
                                pathlib.Path(found.channels[0].path).parent, reads))
-            for channel in found.channels:
-                sensor = self._parse(found.chip, found.device, pathlib.Path(channel.path),
-                                     channel.order, found.device_kind, found.key, reads,
-                                     channel.label, read_limit)
+            with chip_turn.turn(is_board_chip(found.chip)):
+                parsed = [self._parse(found.chip, found.device, pathlib.Path(channel.path),
+                                      channel.order, found.device_kind, found.key, reads,
+                                      channel.label, read_limit) for channel in found.channels]
+            for sensor in parsed:
                 if sensor is None or (no_voltages and sensor.kind is SensorKind.VOLTAGE):
                     continue
                 if sensor.key.split("/", 1)[1] in found.firmware_fixed:
