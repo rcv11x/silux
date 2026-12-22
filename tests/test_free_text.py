@@ -126,7 +126,12 @@ PRIVATE_PARAMETERS = {
     "systemd.wants=mnt-Zorro.mount": "systemd.wants=mnt-….mount",
     "x=nas.casa:/fotos": "x=…:/…", "x=//nas/fotos": "x=//…",
     "init=/home/ana/init": "init=/home/…", "username=ana": "username=…",
-    "url=http://nas.casa/x": "url=http://…", "iscsi=198.51.100.7": "iscsi=…"}
+    "url=http://nas.casa/x": "url=http://…", "iscsi=198.51.100.7": "iscsi=…",
+    "cryptopts=target=zorro,source=/dev/sda2": "cryptopts=…",
+    'dm-mod.create="mi zorro,,,ro,0 1 linear 8:1 0"': "dm-mod.create=…",
+    "rd.lvm.snapshot=zorro/raiz": "rd.lvm.snapshot=…", "nbdroot=nas,zorro": "nbdroot=…",
+    # A parameter nobody knows: a volume's name after its system's device.
+    "luks=/dev/sda2:zorro": "luks=/dev/sda2:…"}
 
 
 class TestWhatStaysAndWhatGoes(unittest.TestCase):

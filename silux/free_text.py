@@ -252,8 +252,11 @@ _START = re.compile(rf"""
 # interface by its address («eth0:b8:27:eb:…») and `BOOTIF` is the address
 # PXE booted from («01-b8-27-eb-…»); those, and `rd.*`, `cifsuser` and the
 # networks', in dracut.cmdline(7) (dracut-ng 107). `cryptdm` is Alpine's
-# (mkinitfs 3.11.1, initramfs-init.in). A device or a label in any other
-# parameter is covered by its look.
+# (mkinitfs 3.11.1, initramfs-init.in). `cryptopts` (Debian's cryptsetup,
+# README.initramfs) and `dm-mod.create` (drivers/md/dm-init.c, Linux 6.16)
+# hold a volume's name. `nbdroot`, a server, and `rd.lvm.snapshot`, a group of
+# LVM's, are there to be on the safe side: not read in their source. A device
+# or a label in any other parameter is covered by its look.
 _IDENTIFYING_PARAMETERS = frozenset((
     "root", "resume", "cryptdevice", "cryptkey", "cryptdm", "rd.luks.uuid", "rd.luks.name",
     "luks.uuid", "luks.name", "rd.luks.key", "rd.luks.partuuid", "rd.luks.serial",
@@ -262,7 +265,8 @@ _IDENTIFYING_PARAMETERS = frozenset((
     "rd.route", "nameserver", "vlan", "bond", "team", "bridge", "cifsuser", "cifspass",
     "systemd.set_credential", "systemd.set_credential_binary",
     "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid", "ifname", "BOOTIF",
-    "ks", "inst.ks", "inst.repo", "inst.stage2", "inst.addrepo"))
+    "ks", "inst.ks", "inst.repo", "inst.stage2", "inst.addrepo",
+    "cryptopts", "dm-mod.create", "nbdroot", "rd.lvm.snapshot"))
 _IDENTIFYING_KEY = re.compile(
     r"rd\.(?:iscsi\.(?:initiator|target\.name|target\.ip|username|password|in\.\w+)"
     r"|nvmf\.(?:hostnqn|hostid|discover))|(?:.*[._-])?hostname")
@@ -557,7 +561,9 @@ class FreeText:
                 new = text[start:start + 2] + HIDDEN
             elif found["path"]:
                 new, end = self._path_at(text, start)
-                covered = new != text[start:end] or bool(_NUMBERED.search(new))
+                # After a «:», what somebody called that device's volume.
+                covered = (new != text[start:end] or bool(_NUMBERED.search(new))
+                           or text[end:end + 1] == ":")
             elif found["tag"]:
                 new = found["tag"]
             elif found["remote"]:
