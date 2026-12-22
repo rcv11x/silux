@@ -1514,6 +1514,8 @@ class GpuSection(QWidget):
         clocks = gpu.clocks
         # The scale goes up to the top of the DPM table, which is what makes
         # the curve say "it's at its maximum" and not only "it's going up".
+        # Where the card goes past that top, the scale grows with it.
+        self.tile_clock.chart.ceiling_is_passable = clocks.core_max_hz != clocks.core_ceiling_hz
         self.tile_clock.chart.add(
             Series(f"{card}/clock", "Hz"), clocks.core_hz,
             (0, clocks.core_max_hz) if clocks.core_max_hz else None, at)

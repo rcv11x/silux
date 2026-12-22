@@ -4,6 +4,7 @@ Graphics, on Home and in the terminal. Which cards, in
 """
 
 import dataclasses
+import time
 import unittest
 
 from silux import cli, gpu_figures, i18n, render
@@ -60,6 +61,37 @@ class TestGraphics(unittest.TestCase):
         figures = gpu_figures.of(radeon("5800x3d"))
         self.assertEqual(figures.shading_units, 4096)
         self.assertIsNone(figures.tflops)
+
+
+class TestItsCurve(unittest.TestCase):
+    """The axis' top was the game clock, and what went over it was drawn as
+    a flat line along the edge."""
+
+    def axis_after(self, gpu, *readings, guided: bool = False) -> tuple:
+        section = section_of(self, gpu)
+        chart = section.tile_clock.chart
+        if guided:
+            chart.set_guides(render.axis_figure, render.axis_figures)
+        # After the sample the page was given, which its chart starts from.
+        now = time.monotonic_ns()
+        for second, mhz in enumerate(readings, start=1):
+            section.record(with_clocks(gpu, core_hz=mhz * MHZ), at=now + second * 1_000_000_000)
+        self.assertEqual(chart._values[-1], readings[-1] * MHZ)
+        return chart._escala_visible(chart._values)
+
+    def test_it_has_room_for_what_the_card_reaches(self):
+        for guided in (False, True):
+            with self.subTest(guided=guided):
+                low, high = self.axis_after(radeon("5800x3d"), 500, 3315, 2400, guided=guided)
+                self.assertEqual(low, 0)
+                self.assertGreater(high, 3315 * MHZ)
+                self.assertLess(high, 3315 * MHZ * 1.5, "nor flattened")
+
+    def test_under_the_game_clock_that_is_its_top(self):
+        self.assertEqual(self.axis_after(radeon("5800x3d"), 500, 2400), (0, 2520 * MHZ))
+
+    def test_a_maximum_still_is_the_top(self):
+        self.assertEqual(self.axis_after(radeon("ryzen9-3900x"), 500, 2670), (0, 2660 * MHZ))
 
 
 class TestTheTerminal(unittest.TestCase):

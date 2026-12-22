@@ -1761,6 +1761,9 @@ class Sparkline(QWidget):
 
     # It shows another stretch of time (`seconds_shown`).
     span_changed = Signal()
+    # What it draws can go over the range's top (a Radeon's game clock): the
+    # axis grows to hold it, instead of cutting the curve there.
+    ceiling_is_passable = False
 
     def __init__(self, palette: Palette, capacity: int = 90, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -2006,9 +2009,9 @@ class Sparkline(QWidget):
     def _guided_top(self, values: list[float]) -> float:
         """Where the axis of a chart with guides ends, always a round figure:
         the range's own end when the page gave one, or what its points ask."""
-        if self._ceiling is not None:
+        if self._ceiling is not None and not self.ceiling_is_passable:
             return guide_top(self._ceiling)
-        need = max(self.LEAST_TOP.get(self.series.unit, 0.0), *values)
+        need = max(self.LEAST_TOP.get(self.series.unit, 0.0), self._ceiling or 0.0, *values)
         before = self._escala[1] if self._escala is not None else 0.0
         if need <= before and guide_top(need) > before * self.GUIDED_SHRINK:
             return before
@@ -2345,6 +2348,8 @@ class Sparkline(QWidget):
         suelo = self._floor if self._floor is not None else min(values)
         techo = self._ceiling if self._ceiling is not None else max(values)
         if self._floor is not None and self._ceiling is not None:
+            if self.ceiling_is_passable and max(values) > techo:
+                techo = _rango_redondo(suelo, max(values))[1]
             return (suelo, techo) if techo > suelo else (suelo, suelo + 1.0)
 
         if techo - suelo < 1e-9:
