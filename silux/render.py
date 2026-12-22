@@ -4389,7 +4389,8 @@ def display_mode(display: Display) -> str:
 
 
 def display_summary(display: Display) -> str:
-    """A video output: what's plugged in and at what resolution.
+    """A video output whose monitor says nothing of itself: the mode it runs
+    at, as one with its EDID, or only that something is plugged in.
 
     On purpose it doesn't say whether the display is on. The kernel
     publishes an `enabled` and a `dpms` that seem to, but under Wayland the
@@ -4399,7 +4400,8 @@ def display_summary(display: Display) -> str:
     """
     if not display.connected:
         return _("display.unplugged")
-    return display_resolution(display) or _("display.connected")
+    mode = display_mode(display)
+    return mode if mode != DASH else _("display.connected")
 
 
 def gpu_api_summary(api: GpuApi) -> str:

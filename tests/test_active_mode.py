@@ -9,6 +9,7 @@ preferred one goes apart, and says so where it's all there is.
 import ctypes
 import dataclasses
 import json
+import re
 import unittest
 from unittest import mock
 
@@ -119,15 +120,31 @@ class TestTheRefreshInTheTerminal(unittest.TestCase):
                 ("ryzen-ai9-hx370", "eDP-1", "300 Hz"),
                 ("ryzen7-9850x3d", "DP-3", "120 Hz (admite 48–360 Hz)"),
                 # Its EDID's range stops at 255 Hz.
-                ("ryzen7-9850x3d", "HDMI-A-1", "500 Hz")):
+                ("ryzen7-9850x3d", "HDMI-A-1", "500 Hz"),
+                # Monitors that give no EDID.
+                ("core2-e7400", "DVI-I-1", "60 Hz"),
+                ("i5-10400-b560m", "DP-1", "59.94 Hz")):
             with self.subTest(dump=dump, connector=connector):
                 snapshot = shared_snapshot(EQUIPOS / dump)
                 display = next(d for g in snapshot.gpus for d in g.connected_displays
                                if d.connector == connector)
                 self.assertEqual(render.display_mode(display).split(" · ")[1:], [said])
                 self.assertTrue(said.startswith(render.display_refresh(display)[0]))
-                self.assertIn(f" · {said} · ", cli.dump(snapshot, cli.Style(False), ["graphics"]))
-                self.assertIn(f" · {said}\n", report.build(snapshot) + "\n")
+                whole = re.escape(render.display_mode(display))
+                self.assertRegex(cli.dump(snapshot, cli.Style(False), ["graphics"]),
+                                 rf"(?m) {whole}( · |$)")
+                self.assertRegex(report.build(snapshot), rf"(?m)^- {connector}: .*{whole}$")
+
+    def test_nothing_known_but_that_it_is_there(self):
+        bare = Display(connector="DVI-I-1", connected=True)
+        self.assertEqual(render.display_summary(bare), _("display.connected"))
+        # The preferred mode, named so, and no refresh made up for it.
+        self.assertEqual(render.display_summary(self._preferring(bare)),
+                         _("gpu.display.preferred.only").format(res="1024 × 768"))
+
+    @staticmethod
+    def _preferring(display):
+        return dataclasses.replace(display, width=1024, height=768)
 
     def test_not_known_it_says_what_the_figure_is(self):
         """As the window's table: on no machine a range or a preferred
