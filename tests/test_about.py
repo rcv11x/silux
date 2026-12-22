@@ -8,6 +8,7 @@ build with no commit; somebody who donated.
 """
 
 import contextlib
+import dataclasses
 import json
 import pathlib
 import tempfile
@@ -73,6 +74,21 @@ class TestThePage(unittest.TestCase):
                       if c._title_label is not None]
             self.assertEqual(titles[-1], _("settings.reset.do"))
             self.assertNotIn(_("about.credits"), visible_texts(window.settings_page))
+
+    def test_it_stays_in_sight_when_a_battery_comes_up(self):
+        """A dock or a UPS, with the window low: one more row, above it."""
+        with _window(900, 480) as window:
+            nav = window.nav
+            window.resize(900, window.minimumHeight())
+            geometry.settle(qt.app())
+            self.assertGreater(nav.closest_height(), nav.viewport().height(), "the list scrolls")
+            batteries = shared_snapshot(EQUIPOS / "celeron-n4000").batteries
+            self.assertTrue(batteries)
+            window._on_sample(dataclasses.replace(
+                shared_snapshot(EQUIPOS / "i5-10400"), batteries=batteries))
+            geometry.settle(qt.app())
+            self.assertLessEqual(nav.visualItemRect(nav.currentItem()).bottom(),
+                                 nav.viewport().height())
 
     def test_the_third_party_list_comes_folded(self):
         with _window() as window:

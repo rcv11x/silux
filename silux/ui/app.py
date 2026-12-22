@@ -251,11 +251,14 @@ class NavList(QListWidget):
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self.fit_rows()
-        # Lower still than its closest rows, the list scrolls, and Qt keeps
-        # where it was: the open section could be cut or out of sight.
+        self.show_current()
+        self.resized.emit()
+
+    def show_current(self) -> None:
+        """Lower than its closest rows need, the list scrolls, and Qt keeps
+        where it was: the open section could be cut or out of sight."""
         if (current := self.currentItem()) is not None:
             self.scrollToItem(current)
-        self.resized.emit()
 
     def paintEvent(self, event) -> None:  # noqa: N802
         rect = self.glide.place(self._row_rect(self.currentRow()))
@@ -2908,6 +2911,8 @@ class MainWindow(QMainWindow):
             # en blanco sin nada seleccionado en el menú.
             if sobra and self.nav.currentRow() == fila:
                 self.nav.setCurrentRow(0)
+            # One row more pushes down those below it.
+            self.nav.show_current()
 
     def _on_failure(self, message: str) -> None:
         self._status.set_full_text(
