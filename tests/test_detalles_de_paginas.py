@@ -35,7 +35,7 @@ class TestDetalles(unittest.TestCase):
 
     def test_la_tarjeta_de_red_empieza_por_su_marca(self):
         # «RTL8111/8168/8211/8411 PCI Express…» no decía que es una Realtek.
-        for clave in ("nav.network", "nav.home", "nav.board"):
+        for clave in ("nav.network", "nav.board"):
             with self.subTest(pagina=clave):
                 texto = _texto(clave, self.i5)
                 self.assertIn("Realtek RTL8111/8168/8211/8411", texto)

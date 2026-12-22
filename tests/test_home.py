@@ -160,6 +160,13 @@ def _a_chart_only_with_points(self, folder):
                              has_points and bool(card._measure))
 
 
+def _a_dash_with_its_why(self, folder):
+    """A graphics card with no figure says why under it."""
+    home = _home(self, shared_snapshot(folder))
+    if home.gpu.isVisibleTo(home) and home.gpu.nombre.text() == render.DASH:
+        self.assertTrue(home.gpu.pie.text() or home.gpu.nombre.toolTip())
+
+
 def _in_the_report(self, folder):
     """No markup, no line about a curve the report doesn't have, and plain
     spaces."""
@@ -173,6 +180,7 @@ def _in_the_report(self, folder):
 per_dump(TestEveryDump, "the_four_rows", _the_four_rows)
 per_dump(TestEveryDump, "the_temperatures_claim", _the_temperatures_claim)
 per_dump(TestEveryDump, "a_chart_only_with_points", _a_chart_only_with_points)
+per_dump(TestEveryDump, "a_dash_with_its_why", _a_dash_with_its_why)
 per_dump(TestEveryDump, "in_the_report", _in_the_report)
 
 
@@ -377,6 +385,22 @@ class TestNoEmptyChart(unittest.TestCase):
                 self.assertTrue(card.grafica.isVisibleTo(card))
 
 
+class TestWhatGoesAway(unittest.TestCase):
+    """Unplugged, a part's old curve stayed under «Sin unidades»."""
+
+    def test_no_curve_of_what_is_no_longer_there(self):
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        home = _home(self, snapshot)
+        for card, without in ((home.discos, {"disks": ()}), (home.red, {"network": ()})):
+            with self.subTest(card=card._section):
+                self.assertTrue(card.grafica.isVisibleTo(card))
+                home.apply(later(dataclasses.replace(snapshot, **without), 2))
+                self.assertFalse(card.grafica.isVisibleTo(card))
+                self.assertFalse(card.chart_label.isVisibleTo(card))
+                home.apply(later(snapshot, 3))
+                self.assertTrue(card.grafica.isVisibleTo(card))
+
+
 class TestTheChartsLine(unittest.TestCase):
 
     def test_how_far_back_with_each_interval(self):
@@ -530,6 +554,37 @@ class TestTheStatusLine(unittest.TestCase):
                                  pos=QPoint(home.status.fontMetrics().horizontalAdvance("⚠ xx"),
                                             home.status.height() // 2))
                 self.assertIs(window.stack.currentWidget(), getattr(window, page))
+
+    def test_a_hardware_error_in_the_kernels_log(self):
+        """The kernel had written a machine check, «System Fatal error», and
+        Home said all was in order."""
+        home = _home(self, shared_snapshot(EQUIPOS / "ryzen7-5700x-7900gre"))
+        self.assertEqual(_plain(home.status), "⚠ errores de hardware en el registro del kernel")
+        self.assertEqual(_links(home), ["nav.system"])
+
+    def test_the_kernels_other_errors_are_no_fault(self):
+        # Nor a journal that couldn't be read.
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        for errors in ((("ACPI BIOS Error (bug): Could not resolve symbol", 4),), (), None):
+            with self.subTest(errors=errors):
+                home = _home(self, dataclasses.replace(base, system=dataclasses.replace(
+                    base.system, kernel_errors=errors)))
+                self.assertEqual(_links(home), [])
+
+    def test_its_links_with_the_keyboard(self):
+        window = _window(self, shared_snapshot(EQUIPOS / "i7-12700kf"))
+        status = window.home_page.status
+        # Not where the window starts: opening Silux, nothing is picked.
+        self.assertFalse(status.hasFocus())
+        status.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClick(status, Qt.Key.Key_Tab)
+        QTest.keyClick(status, Qt.Key.Key_Return)
+        self.assertIs(window.stack.currentWidget(), window.monitor_page)
+
+    def test_nothing_to_open_nothing_to_stop_at(self):
+        home = _home(self, shared_snapshot(EQUIPOS / "5800x3d"))
+        self.assertEqual(_links(home), [])
+        self.assertEqual(home.status.focusPolicy(), Qt.FocusPolicy.NoFocus)
 
     def test_a_card_that_says_it_throttles_is_no_fault(self):
         # A Radeon at 1 % and 40 °C says so too.

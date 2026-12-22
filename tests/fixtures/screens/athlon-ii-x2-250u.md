@@ -19,6 +19,7 @@ HP 100-5010la
 ### Gráfica
 
 —
+El driver radeon no publica qué está haciendo.
 
 ### Memoria
 

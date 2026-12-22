@@ -51,6 +51,9 @@ from ..widgets import (
 
 # The rows of the card at the top, in order.
 FACTS = ("home.card.cpu", "home.card.gpu", "nav.memory", "nav.system")
+# What the kernel puts before what the hardware reports as failing (a machine
+# check, an ECC error): `HW_ERR` in Linux's include/linux/printk.h.
+HARDWARE_ERROR = "[Hardware Error]"
 # Their letter, over the page's own; their names go a point smaller, so the
 # title and what each says come first.
 FACTS_LETTER = 1.2
@@ -217,8 +220,10 @@ class _TarjetaResumen(Card):
         """No chart where nothing gives it a point (nouveau, an Intel without
         permissions or a clock): a tall empty box read as a fault. It comes
         back with the first point; on the first reading its room is kept, for
-        the point that comes next."""
-        self.grafica.setVisible(first_reading or self.grafica.series is not None)
+        the point that comes next. None either of what is no longer there (the
+        last drive, the network): its old curve stayed, under «No drives»."""
+        self.grafica.setVisible(bool(self._measure)
+                                and (first_reading or self.grafica.series is not None))
 
     def _say_the_chart(self) -> None:
         shown = self.grafica is not None and self.grafica.series is not None
@@ -440,6 +445,9 @@ class HomePage(ScrollPage):
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.RichText)
         self.status.setFont(ui_font(m.base_pt))
+        # Its links with Tab and Enter too, not with the mouse alone.
+        self.status.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
+                                            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
         self.status.linkActivated.connect(self._open_from_status)
         self.status.hide()
         header.column.addWidget(self.status)
@@ -571,6 +579,11 @@ class HomePage(ScrollPage):
                            "nav.system"))
         elif failed is not None:
             checked.append(_("home.status.units.ok"))
+        # Of the kernel's errors, only these: most of the others are noise (a
+        # firmware table it doesn't like, a feature the board lacks).
+        if any(text.startswith(HARDWARE_ERROR)
+               for text, _times in snapshot.system.kernel_errors or ()):
+            issues.append((_("home.status.hardware"), "nav.system"))
         # Not a throttled card: amdgpu says so of cards nearly idle and cool
         # (its hot spot's flag at 40 °C), and NVIDIA of one at its usual power
         # limit. Here it would read as a fault; Graphics says it with its why.
@@ -586,6 +599,8 @@ class HomePage(ScrollPage):
             text = ""
         if self.status.text() != text:
             self.status.setText(text)
+            self.status.setFocusPolicy(Qt.FocusPolicy.TabFocus if issues
+                                       else Qt.FocusPolicy.NoFocus)
         self.status.setVisible(bool(text))
 
     def _apply_cpu(self, snapshot: Snapshot) -> None:
@@ -689,7 +704,7 @@ class HomePage(ScrollPage):
         self.gpu.setVisible(True)
         index = snapshot.working_gpu
         gpu = snapshot.gpus[index]
-        pieces, moulds, temp_at, _chart = self._gpu_figures(snapshot)
+        pieces, moulds, temp_at, chart = self._gpu_figures(snapshot)
         self.gpu.reservar(moulds)
         # What permissions would add is said, and only that: without it an
         # integrated GPU's card seemed to have nothing but a clock, and with
@@ -707,6 +722,9 @@ class HomePage(ScrollPage):
         if not pieces and not gpu.resting:
             unread = next((n.message for n in snapshot.notes
                            if n.path == f"gpus.{index}" and n.need is Need.DRIVER), "")
+            # An old Radeon, an emulated card: their drivers leave no note.
+            if not unread and gpu.driver and not (usage_locked or power_locked):
+                unread = _("home.gpu.unread").format(driver=gpu.driver)
         levels = [gpu.temp_level if i == temp_at else thermal.OK for i in range(len(pieces))]
         self.gpu.poner(self._coloured(list(zip(pieces, levels)), "   ") or render.DASH,
                        # Of which one, with several: the one that works.
@@ -716,8 +734,11 @@ class HomePage(ScrollPage):
         whose = _("sensors.chip.apu") if gpu.temp_is_the_chips else ""
         self.gpu.nombre.setToolTip(whose if pieces else unread)
         series = self.gpu.grafica.series
-        self.gpu.set_measure(_("home.chart.clock" if series and series.unit == "Hz"
-                               else "home.chart.usage"))
+        # What it drew is no longer read (the permissions were taken back): no
+        # curve of before under figures of now. Asleep, its past is still its.
+        lost = chart is None and not gpu.resting and not snapshot.first_reading
+        self.gpu.set_measure("" if lost else _(
+            "home.chart.clock" if series and series.unit == "Hz" else "home.chart.usage"))
 
     def _apply_memory(self, snapshot: Snapshot) -> None:
         memory = snapshot.system.memory

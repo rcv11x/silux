@@ -15,6 +15,7 @@ Máquina virtual · KVM
 ### Gráfica
 
 —
+El driver bochs-drm no publica qué está haciendo.
 
 ### Memoria
 
