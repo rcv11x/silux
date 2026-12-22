@@ -197,7 +197,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 16 GiB instalados · 15.4 GiB utilizables
 2 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 DDR4 · 3200 MT/s
 Aplicaciones 4.3 GiB · Caché 8.7 GiB · Buffers 3.8 MiB · Libre 2.4 GiB
 Disponible 10.8 GiB · intercambio 0 B de 8.0 GiB
@@ -366,7 +366,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 Ocupado 101 GB · Libre 133 GB · Reservado 6.6 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (sda)
 - Escribiendo: 0 B/s (sda)

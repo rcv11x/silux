@@ -62,7 +62,8 @@ class TestNoTextPromisesMore(unittest.TestCase):
                 for phrase in phrases:
                     with self.subTest(language=language, key=key):
                         self.assertNotIn(phrase, text.lower())
-            for key in ("memory.tip.elevate", "memory.elev.helper", "storage.health.hint"):
+            for key in ("memory.tip.elevate", "memory.elev.helper", "storage.health.hint",
+                        "perm.explain.reads"):
                 with self.subTest(language=language, key=key):
                     self.assertIn(table["module.load.now"], table[key])
 

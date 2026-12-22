@@ -264,7 +264,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 15.1 GiB utilizables
 2 módulos leídos de su chip SPD, catalogados a 4800 MT/s · el resto no se ha podido leer; se sabe con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 DDR5 · 4800 MT/s
 Aplicaciones 8.6 GiB · Caché 4.4 GiB · Buffers 162.2 MiB · Libre 1.9 GiB
 Disponible 6.2 GiB · intercambio 367.0 MiB de 8.1 GiB
@@ -557,7 +557,7 @@ Ningún monitor conectado.
 Ocupado 2.3 TB · Libre 1.9 TB · Reservado 292 GB · Intercambio 8.7 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA.

@@ -281,7 +281,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 62.2 GiB utilizables
 El detalle por módulo necesita permisos de administrador
 El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Aplicaciones 23.2 GiB · Caché 18.5 GiB · Buffers 67.0 MiB · Libre 20.6 GiB
 Disponible 41.5 GiB · intercambio 0 B de 48.8 GiB
 
@@ -487,7 +487,7 @@ Ningún monitor conectado.
 Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (nvme0n1)
 - Escribiendo: 0 B/s (nvme0n1)

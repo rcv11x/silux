@@ -208,7 +208,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 32 GiB instalados · 28.1 GiB utilizables · 3 GiB para la gráfica integrada
 2 módulos leídos de su chip SPD, catalogados a 5600 MT/s · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 DDR5 · 5600 MT/s
 Aplicaciones 7.3 GiB · Caché 9.0 GiB · Buffers 2.9 MiB · Libre 11.8 GiB
 Disponible 21.5 GiB · intercambio 0 B de 8.0 GiB
@@ -399,7 +399,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 Ocupado 82.1 GB · Libre 829 GB · Sin montar 109 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Lo único que puede cambiar, y solo si pulsas «Cargar ahora», es cargar un módulo del kernel hasta el próximo arranque.
+El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (nvme0n1)
 - Escribiendo: 0 B/s (nvme0n1)
