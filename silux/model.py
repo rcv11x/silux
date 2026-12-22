@@ -2167,6 +2167,13 @@ class NetworkInterface:
     default_route: bool = False
     speed_mbps: Optional[int] = None
     duplex: Optional[str] = None
+    # The fastest the card can do, the fastest this end of the cable offers
+    # and the fastest the other end does: with the link up, and only where
+    # the driver says it (`ethtool`).
+    card_max_mbps: Optional[int] = None
+    offered_max_mbps: Optional[int] = None
+    partner_max_mbps: Optional[int] = None
+    twisted_pair: bool = False      # an RJ45 cable, not fibre
     mtu: Optional[int] = None
     driver: Optional[str] = None
     model: Optional[str] = None
@@ -2178,6 +2185,23 @@ class NetworkInterface:
     @property
     def display_name(self) -> str:
         return self.model or self.name
+
+    @property
+    def slowed_by(self) -> Optional[str]:
+        """What holds the link below the card's speed: the other end
+        («partner»), what this end offers («local»), or, with both offering
+        more over an RJ45 cable, the cable («cable»). None at full speed, or
+        when it can't be told."""
+        speed, partner, offered = self.speed_mbps, self.partner_max_mbps, self.offered_max_mbps
+        if not speed or not self.card_max_mbps or speed >= self.card_max_mbps:
+            return None
+        if partner == speed:
+            return "partner"
+        if offered == speed:
+            return "local"
+        if self.twisted_pair and partner and offered and min(partner, offered) > speed:
+            return "cable"
+        return None
 
     @property
     def active(self) -> bool:

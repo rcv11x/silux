@@ -83,6 +83,15 @@
  "drm_modes": {
   "card1": {}
  },
+ "ethtool": {
+  "enp6s0": {
+   "advertised_mbps": 2500,
+   "partner_mbps": 2500,
+   "speed_mbps": 2500,
+   "supported_mbps": 2500,
+   "twisted_pair": true
+  }
+ },
  "gpuapi": {
   "consultar": {
    "failed": {},

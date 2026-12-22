@@ -11,6 +11,7 @@ and download rates come from two readings.
 
 from __future__ import annotations
 
+import dataclasses
 import fcntl
 import os
 import pathlib
@@ -20,7 +21,7 @@ import struct
 import time
 from typing import NamedTuple, Optional
 
-from .. import pciids, sysroot, usbids
+from .. import ethtool, pciids, sysroot, usbids
 from ..model import NetworkInterface, NetworkTraffic
 from ..pci_address import PCI_NAME
 from ..uevents import DeviceChanges, Discovery
@@ -80,6 +81,9 @@ class NetworkInterfaces(Provider):
         # network and container; with forty interfaces, rereading everything
         # was about a thousand calls per sample.
         self._fixed: dict[tuple[str, Optional[int]], tuple[str, Optional[str], dict]] = {}
+        # What each wired link offers at both ends, with the listing and the
+        # speed it was asked at (`_modes_of`).
+        self._modes: dict[str, tuple[_Seen, int, Optional[ethtool.LinkModes]]] = {}
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_NET))
@@ -150,11 +154,16 @@ class NetworkInterfaces(Provider):
         # it was «65.535 Gb/s» on a Dell Inspiron 1525.
         if carrier is False:
             speed = None
+        up = _is_up(read_text(str(base / "operstate")), base)
+        # Only with the link up: the kernel wakes a suspended card to answer,
+        # and one with no cable may be suspended.
+        modes = (self._modes_of(name, base, seen, speed)
+                 if kind == "ethernet" and up and speed and speed > 0 else None)
 
         return NetworkInterface(
             name=name,
             kind=kind,
-            up=_is_up(read_text(str(base / "operstate")), base),
+            up=up,
             carrier=carrier,
             mac=seen.mac,
             ipv4=addresses.ip(name),
@@ -165,11 +174,25 @@ class NetworkInterfaces(Provider):
             # A down interface reports -1 as its `speed`.
             speed_mbps=speed if speed and speed > 0 else None,
             duplex=None if virtual else read_text(str(base / "duplex")) or None,
+            card_max_mbps=modes.supported_mbps if modes else None,
+            offered_max_mbps=modes.advertised_mbps if modes else None,
+            partner_max_mbps=modes.partner_mbps if modes else None,
+            twisted_pair=bool(modes and modes.twisted_pair),
             mtu=seen.mtu,
             driver=driver,
             traffic=self._traffic(name, base, counters),
             **identity,
         )
+
+    def _modes_of(self, name: str, base: pathlib.Path, seen: _Seen,
+                  speed: int) -> Optional[ethtool.LinkModes]:
+        """What each end of this link offers, asked again when the interfaces
+        are listed and when the speed changes: the cable may go elsewhere."""
+        known = self._modes.get(name)
+        if known is None or known[0] is not seen or known[1] != speed:
+            known = self._modes[name] = (seen, speed, _link_modes(name, base))
+        modes = known[2]
+        return modes if modes and modes.speed_mbps == speed else None
 
     def _traffic(self, name: str, base: pathlib.Path,
                  counters: Optional[dict[str, int]] = None) -> NetworkTraffic:
@@ -256,6 +279,28 @@ class _Addresses:
 
 
 # -- single readings --------------------------------------------------------
+
+# The fastest the old 32-bit masks of the drivers without phylib can say of
+# the other end: 2.5 and 5 Gb/s have no bit there.
+LEGACY_MASK_MBPS = 1000
+
+
+def _link_modes(name: str, base: pathlib.Path) -> Optional[ethtool.LinkModes]:
+    """What a wired card and the other end of its cable offer, or None."""
+    modes = sysroot.recorded("ethtool", name, ethtool.link_modes, name, kind=ethtool.LinkModes)
+    # A virtio card answers with no modes, and a card below its own link's
+    # speed is a driver that miscounts.
+    if modes is None or not modes.supported_mbps or modes.supported_mbps < modes.speed_mbps:
+        return None
+    partner = modes.partner_mbps
+    # Faster cards whose driver doesn't use the kernel's phylib (a `phydev`
+    # link) may leave out of the other end's what the old mask can't say: a
+    # router at 2.5 Gb/s would pass for one at 1.
+    whole = modes.supported_mbps <= LEGACY_MASK_MBPS or os.path.lexists(base / "phydev")
+    if partner and (not whole or partner < modes.speed_mbps):
+        partner = None
+    return dataclasses.replace(modes, partner_mbps=partner)
+
 
 def _is_up(operstate: Optional[str], base: pathlib.Path) -> bool:
     """Whether the interface is working.
