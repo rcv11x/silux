@@ -4,8 +4,8 @@ Lo que da cada driver está en docs/motores-de-graficas.md:
 
 - Intel (el volcado del i5-10400, UHD 630, i915, sin permisos): los motores
   salen de `engine/` en el nodo DRM, que no pide nada, y su uso del PMU del
-  kernel, que sí. Sin permisos, cada barra con su candado; con permisos, su
-  cifra.
+  kernel, que sí. Sin permisos no hay barra (lo dice la línea de la cabecera,
+  y la tabla de motores lleva sus candados); con permisos, su cifra.
 - AMD (el del 5800X3D, RX 9070 XT): «Render / 3D» y una sola de video,
   porque codificar y decodificar van por el mismo motor y con una cifra.
 - NVIDIA: render, decodificar y codificar, que NVML mide aparte.
@@ -15,13 +15,14 @@ Lo que el driver no publica no tiene barra y se nombra al pie.
 
 import ctypes
 import dataclasses
+import re
 import unittest
 from unittest import mock
 
 from silux import nvml, render
 from silux.i18n import _
-from tests import qt
-from tests.test_equipos import EQUIPOS, foto
+from tests import qt, screens
+from tests.test_equipos import EQUIPOS, foto, shared_snapshot
 from tests.test_nvidia import UNA_4070, recolectar
 
 
@@ -50,13 +51,41 @@ class _Pagina:
 
 
 class TestIntel(_Pagina, unittest.TestCase):
-    def test_sin_permisos_cada_motor_con_su_candado(self):
-        seccion = self.seccion(self.fotos["i5-10400"])
-        self.assertTrue(seccion.now_card.isVisible())
-        for clave in ("engine.render", "engine.video", "engine.videoenhance", "engine.copy"):
-            with self.subTest(clave):
-                self.assertTrue(seccion.now.is_locked(nombre(clave)))
-        self.assertFalse(seccion.now_pie.isVisible(), "con candado no es que falte")
+    def test_without_permissions_no_empty_bars(self):
+        """Four or five empty bars, each with its padlock, said nothing: the
+        header's line says it once, with its button, and the engines' table
+        keeps each one's padlock."""
+        for dump in ("i5-10400", "core-ultra5-225h"):
+            with self.subTest(dump=dump):
+                snapshot = shared_snapshot(EQUIPOS / dump)
+                section = self.seccion(snapshot)
+                self.assertEqual(section.now.visible_rows(), [])
+                self.assertFalse(section.now_card.isVisible())
+                self.assertTrue(section.elevation_buttons)
+                self.assertTrue(section.engine_card.isVisible())
+                for row in range(len(snapshot.gpus[0].engines)):
+                    self.assertTrue(section.engines.is_cell_locked(row, 2))
+                self.assertEqual(section._now_gap, "", "held by a permission isn't unpublished")
+
+    def test_what_the_card_doesnt_publish_is_still_said(self):
+        """A GMA 3150 has one engine, held by a permission, and no video
+        engine to measure: with its bar gone, that goes to the grey line."""
+        section = self.seccion(shared_snapshot(EQUIPOS / "atom-n470"))
+        self.assertFalse(section.now_card.isVisible())
+        self.assertIn(_("gpu.now.gap.video"), section._now_gap)
+        self.assertIsNotNone(section._unread_line)
+
+    def test_no_dump_shows_a_bar_held_by_a_permission(self):
+        """Every dump's page, a laptop with an Intel GPU and a GeForce too:
+        its GeForce keeps its bars, all with a figure."""
+        blocks = 0
+        for dump in EQUIPOS.iterdir():
+            for block in re.findall(rf"(?ms)^#### {_('gpu.card.now')}$(.*?)^#",
+                                    screens.section(dump, "Gráficos")):
+                blocks += 1
+                with self.subTest(dump=dump.name):
+                    self.assertNotIn(_("report.locked"), block)
+        self.assertGreater(blocks, 30)
 
     def test_con_permisos_su_cifra(self):
         # Lo que el ayudante devuelve con permisos: el uso de cada motor del PMU.
@@ -67,7 +96,7 @@ class TestIntel(_Pagina, unittest.TestCase):
         con = dataclasses.replace(sin, gpus=(dataclasses.replace(gpu, engines=motores),),
                                   notes=tuple(n for n in sin.notes if not n.path.startswith("gpus.0")))
         seccion = self.seccion(con)
-        self.assertFalse(seccion.now.is_locked(nombre("engine.render")))
+        self.assertTrue(seccion.now_card.isVisible())
         self.assertEqual(seccion.now.text_of(nombre("engine.render")), "12 %")
         self.assertEqual(seccion.now.text_of(nombre("engine.copy")), "0 %")
 

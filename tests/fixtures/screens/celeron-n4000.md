@@ -250,13 +250,6 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 - Temperatura del paquete: 41.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
-#### Ahora mismo
-
-- Render / 3D: (necesita permisos)
-- Vídeo (codificar y decodificar): (necesita permisos)
-- Mejora de vídeo: (necesita permisos)
-- Copia: (necesita permisos)
-
 #### Tarjeta
 
 i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.

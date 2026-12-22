@@ -255,16 +255,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 #### Lo que esta gráfica no publica en este equipo
 
 * Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
+* El uso de su motor de vídeo.
 
 - Uso: (necesita permisos)
 - Frecuencia: —
 - Consumo: —
-
-#### Ahora mismo
-
-- Render / 3D: (necesita permisos)
-
-Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 

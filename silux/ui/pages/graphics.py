@@ -599,7 +599,6 @@ class GpuSection(QWidget):
         self.now = LevelList(self._p)
         for name in NOW_FIELDS:
             self.now.add(_(name))
-        self.now.locked_clicked.connect(self.elevation_requested)
         self.now_card.body.addWidget(self.now)
         self.now_pie = self._pie(self.now_card)
         # El tope con que se reservó el ancho de cada cifra (`_reservar`).
@@ -1126,8 +1125,9 @@ class GpuSection(QWidget):
         # second, and a scrolled page jumped.
         hidden = {name: set(keys) for name, keys in absent.items()}
         hidden["clocks"] |= self._relojes_de_mas(gpu)
-        # The video engine's use is already a bar of «Ahora mismo» (or its
-        # padlock): here again, the same datum showed twice.
+        # The video engine's use is already a bar of «Ahora mismo» (or a
+        # padlock of the engines' table): here again, the same datum showed
+        # twice.
         if any(key == "engine.video" for key, _v in render.engine_levels(gpu)):
             hidden["sensors"].add("gpu.sensor.videouse")
         # Without AER (an integrated GPU, a kernel without it) there's no count.
@@ -1603,9 +1603,9 @@ class GpuSection(QWidget):
             self.tile_power.setToolTip(render.gpu_power_tip(gpu))
 
     def _apply_now(self, gpu: Gpu) -> None:
-        """Las tres barras de «Ahora mismo». La que no tiene dato no sale, y
-        sin ninguna se va la tarjeta: una integrada sin VRAM propia, sin
-        permisos, no tiene nada que poner aquí."""
+        """The bars of «Ahora mismo». One without a figure doesn't show, and
+        without any the card goes: an integrated GPU with no VRAM of its own
+        and no permissions has nothing to put here."""
         de = _("gpu.now.of")
         memoria = gpu.memory
         self._reservar(_("gpu.now.vram"), memoria.total_bytes, render.size)
@@ -1706,25 +1706,20 @@ class GpuSection(QWidget):
                                   for t in render.possible_texts(formato, tope)])
 
     def _apply_engine_bars(self, gpu: Gpu) -> None:
-        """Una barra por motor, debajo de las de memoria, consumo y bus.
+        """One bar per engine, under the memory's, the power's and the bus's.
 
-        Solo los que esta gráfica deja medir (`render.engine_levels`); lo que
-        tiene y guarda un permiso sale con candado, y con permisos se mueve
-        con cada muestreo. Lo que su driver no publica se nombra al pie.
+        Only those with a figure. What a permission holds has no bar here:
+        the header's line already says what permissions bring, with its
+        button, and the engines' table keeps each one's padlock. What the
+        driver doesn't publish is named at the foot.
         """
-        candado = getattr(self, "_candado", None)
         presentes = set()
         for clave, valor in render.engine_levels(gpu):
             nombre = _(BARRAS_DE_MOTOR[clave])
             presentes.add(nombre)
             if not self.now.has(nombre):
                 self.now.add(nombre)
-            if valor is not None:
-                self.now.set(nombre, valor / 100)
-            elif candado is not None:
-                self.now.set_locked(nombre, self._p.info, render.lock_tooltip(candado))
-            else:
-                self.now.set(nombre, None)
+            self.now.set(nombre, None if valor is None else valor / 100)
         for nombre in getattr(self, "_barras_de_motor", set()) - presentes:
             self.now.set(nombre, None)
         self._barras_de_motor = presentes
