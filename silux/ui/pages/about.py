@@ -257,7 +257,6 @@ class AboutPage(ScrollPage):
         # The whole notices, as the licences of what goes inside ask: in an
         # AppImage the file is in a temporary mount, and its path helps nobody.
         self.notices_button = Button(_("about.notices.button"))
-        self.notices_button.setObjectName("GhostButton")
         self.notices_button.clicked.connect(self.show_notices)
         foot = QHBoxLayout()
         foot.addWidget(self.notices_button)
@@ -302,7 +301,9 @@ class AboutPage(ScrollPage):
     def _column(title: Optional[str], top: int = 0) -> tuple[QWidget, QVBoxLayout]:
         box = QWidget()
         column = QVBoxLayout(box)
-        column.setContentsMargins(0, top, 0, 0)
+        # Room on the right: a line as long as its column read on into the
+        # next one's.
+        column.setContentsMargins(0, top, 2 * theme.METRICS.page_margin, 0)
         column.setSpacing(3)
         if title is not None:
             heading = Label(title)

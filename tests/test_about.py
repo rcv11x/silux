@@ -124,6 +124,26 @@ class TestThePage(unittest.TestCase):
                 self.assertIn(_("about.ai"), texts)
                 self.assertNotRegex(" ".join(texts), r"(?i)claude|anthropic")
 
+    def test_the_columns_dont_read_as_one_line(self):
+        """At 1280 px, «…reviso cada cambio.» ended against «Las pruebas de
+        rendimiento.», in the column beside."""
+        for width in (900, 1280, 1920):
+            with self.subTest(width=width), _window(width, 900) as window:
+                page = window.about_page
+                labels = [label for label in page.findChildren(QLabel)
+                          if label.isVisibleTo(page) and label.text()]
+                left = next(label for label in labels if label.text() == _("about.ai"))
+                right = next(label for label in labels if label.text() == _("about.rust"))
+                ends = left.mapTo(page.widget(), QPoint(left.width(), 0)).x()
+                starts = right.mapTo(page.widget(), QPoint(0, 0)).x()
+                self.assertGreater(starts - ends, 2 * left.fontMetrics().height())
+
+    def test_the_licences_button_as_the_others(self):
+        """In grey it looked switched off."""
+        with _window() as window:
+            page = window.about_page
+            self.assertEqual(page.notices_button.objectName(), page.whats_new_button.objectName())
+
     def test_the_licence_the_code_and_where_to_report_a_bug_in_sight(self):
         """The licence was only in Qt's line, and neither link was anywhere."""
         with _window(900, 680) as window:
