@@ -542,7 +542,7 @@ Esta distribución no declara variante.
 El kernel los escribe como errores, pero no indican ningún fallo.
 
 - x86/cpu: SGX disabled or unsupported by BIOS.
-  - Normal: SGX es una función de seguridad de Intel que la BIOS tiene desactivada o no admite. Lo demás funciona igual.
+  - Normal: SGX es una función de seguridad de Intel que la BIOS tiene desactivada o no admite. Solo la usan algunos programas.
 
 ### Vulnerabilidades del procesador
 

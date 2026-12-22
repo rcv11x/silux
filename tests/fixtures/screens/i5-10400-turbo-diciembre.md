@@ -577,9 +577,9 @@ Linux 7.3.8 · KDE Plasma · encendido 22 min
 El kernel los escribe como errores, pero no indican ningún fallo.
 
 - x86/cpu: SGX disabled or unsupported by BIOS.
-  - Normal: SGX es una función de seguridad de Intel que la BIOS tiene desactivada o no admite. Lo demás funciona igual.
+  - Normal: SGX es una función de seguridad de Intel que la BIOS tiene desactivada o no admite. Solo la usan algunos programas.
 - virt/tdx: TDX not supported by the host platform
-  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales. Este equipo no la tiene o está desactivada en la BIOS.
 
 ### Vulnerabilidades del procesador
 

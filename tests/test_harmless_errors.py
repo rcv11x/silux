@@ -109,6 +109,16 @@ class TestTheTable(unittest.TestCase):
                 self.assertIn(message, seen)
                 self.assertIsNone(harmless_errors.reason(message))
 
+    def test_tdx_that_is_on_and_failed_is_an_error(self):
+        """The kernel writes the same line after the one that says why it
+        couldn't start it: «this computer doesn't have it» was false."""
+        why = ("virt/tdx: initialization failed: Hibernation support is enabled", 1)
+        line, other = (HARMLESS["tdx"], 1), (HARMLESS["sgx"], 1)
+        for groups in ((why, line, other), (line, other, why)):
+            errors, harmless = harmless_errors.split(groups)
+            self.assertEqual(set(errors), {why, line})
+            self.assertEqual([text for text, *_rest in harmless], [HARMLESS["sgx"]])
+
     def test_nothing_is_lost_in_any_dump(self):
         for dump, groups in dumps_with_errors():
             with self.subTest(dump=dump):
@@ -162,6 +172,14 @@ class TestOutsideTheWindow(unittest.TestCase):
         self.assertNotIn(HARMLESS["tdx"], errors)
         self.assertIn(HARMLESS["tdx"], harmless)
         self.assertIn(render.harmless_reason("tdx"), " ".join(harmless.split()))
+
+    def test_with_more_kinds_than_fit_it_says_where_they_all_are(self):
+        """Not «in the report»: it lists as many as the page."""
+        kinds = [(f"driver{chr(97 + n)}: it failed", 1)
+                 for n in range(render.KERNEL_ERRORS_SHOWN + 2)]
+        text = cli.dump(with_errors(*kinds), cli.Style(enabled=False), only=["system"])
+        self.assertIn(render.counted("sys.kerr.more", 2), text)
+        self.assertIn("journalctl -k", text)
 
     def test_the_terminal_with_none_or_unreadable(self):
         for groups, readable, said in (((), True, "sys.kerr.none"),

@@ -547,7 +547,7 @@ Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
 El kernel los escribe como errores, pero no indican ningún fallo.
 
 - virt/tdx: TDX not supported by the host platform
-  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales, y este equipo no la ofrece.
+  - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales. Este equipo no la tiene o está desactivada en la BIOS.
 
 ### Vulnerabilidades del procesador
 

@@ -80,7 +80,7 @@ class HarmlessMessages(QWidget):
             pair = QVBoxLayout()
             pair.setSpacing(2)
             pair.addWidget(self._line(render.kernel_message(text, times),
-                                      theme.METRICS.base_pt))
+                                      theme.METRICS.small_pt))
             pair.addWidget(self._line(render.harmless_reason(reason),
                                       theme.METRICS.small_pt))
             self._rows.addLayout(pair)

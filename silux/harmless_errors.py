@@ -40,10 +40,12 @@ from typing import Iterable, Optional
 # Pattern → its reason, which `render.harmless_reason` words. All read in
 # Linux 7.3 and the same in 7.4.
 _HARMLESS = (
-    # arch/x86/virt/vmx/tdx/tdx.c, tdx_enable(): the processor or the firmware
-    # doesn't offer TDX (X86_FEATURE_TDX_HOST_PLATFORM), AMD's included, and
-    # it returns before touching anything. A machine that has it and can't
-    # start it says so in other lines («initialization failed: …»).
+    # arch/x86/virt/vmx/tdx/tdx.c, tdx_enable(): there is no TDX to turn on
+    # (X86_FEATURE_TDX_HOST_PLATFORM), AMD's processors included, and it
+    # returns before touching anything. Which of the two, that the machine
+    # hasn't it or that the BIOS has it off, the kernel doesn't say. Where it
+    # is on and tdx_init() failed («initialization failed: …»), this line
+    # comes after that one, and then it isn't harmless (`split`).
     (re.compile(r"virt/tdx: TDX not supported by the host platform"), "tdx"),
     # arch/x86/kernel/cpu/feat_ctl.c, init_ia32_feat_ctl(): the firmware left
     # SGX off, and all the kernel does is clear that one feature. Commit
@@ -72,11 +74,15 @@ def reason(message: str) -> Optional[str]:
 def split(groups: Iterable[tuple[str, int]]) -> tuple[tuple[tuple[str, int], ...],
                                                       tuple[tuple[str, int, str], ...]]:
     """The kernel's messages (`System.kernel_errors`) in two: the errors, as
-    they came, and those that aren't a fault, each with its reason."""
+    they came, and those that aren't a fault, each with its reason. TDX's
+    isn't one next to another error of its own: it is on, and it failed."""
+    groups = tuple(groups)
+    tdx_failed = any(message.startswith("virt/tdx: ") and reason(message) is None
+                     for message, _times in groups)
     errors, harmless = [], []
     for message, times in groups:
         why = reason(message)
-        if why is None:
+        if why is None or (why == "tdx" and tdx_failed):
             errors.append((message, times))
         else:
             harmless.append((message, times, why))
