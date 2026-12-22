@@ -63,6 +63,7 @@ Máquina virtual · KVM · 2 núcleos · 2 hilos
 - Fabricante: Intel
 - Especificación: Intel(R) Core(TM) i5-3210M CPU @ 2.50GHz
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v2
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: VT-x · dentro de una máquina virtual

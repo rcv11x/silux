@@ -91,6 +91,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: TSMC N4P
 - Encapsulado: FP8
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v4
 - Núcleos: 12
 - Hilos: 24 (SMT activo)
 - Virtualización: AMD-V (soportada)

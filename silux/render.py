@@ -809,6 +809,12 @@ def cpu_launch(cpu_type, translate_key=None) -> Optional[str]:
     return translate("cpu.launch").format(when=when, maker=cpu_type.vendor)
 
 
+def x86_64_level(cpu_type: CpuType) -> Optional[str]:
+    """«x86-64-v3», as distributions write it; None on another architecture."""
+    level = cpu_type.x86_64_level
+    return f"x86-64-v{level}" if level else None
+
+
 def cpu_socket(value: Optional[str], translate_key=None) -> str:
     """A processor's package from the table, a soldered one in words of the
     interface's language (`db.SOLDERED`)."""

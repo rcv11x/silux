@@ -71,6 +71,7 @@ Intel Atom N470
 - Tecnología: 45 nm
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v1
 - Núcleos: 1
 - Hilos: 2 (SMT activo)
 - Virtualización: no soportada

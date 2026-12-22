@@ -163,6 +163,8 @@ def _processor(snapshot: Snapshot) -> str:
             *([f"- Lanzamiento: {launch}"]
               if (launch := render.cpu_launch(cpu_type, in_spanish)) else []),
             f"- Encapsulado: {render.cpu_socket(cpu_type.socket, in_spanish)}",
+            *([f"- Nivel de x86-64: {level}"]
+              if (level := render.x86_64_level(cpu_type)) else []),
             f"- Núcleos / hilos: {cpu_type.cores} / {cpu_type.threads}",
             f"- Familia {render.dec(cpu_type.disp_family)} · "
             f"modelo {render.dec(cpu_type.disp_model)} · "

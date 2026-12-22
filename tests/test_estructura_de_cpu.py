@@ -52,9 +52,9 @@ class TestLaPaginaCpu(unittest.TestCase):
         with pantalla.Ventana(self.fotos["5800x3d"]) as ventana:
             seccion = self._seccion(ventana)
             filas = seccion.processor._filas
-            # Twelve: an AMD also says when it came out, and one of Zen 3 or
-            # later whether it has 3D V-Cache.
-            self.assertEqual(len(filas), 12)
+            # Thirteen: an AMD also says when it came out, one of Zen 3 or
+            # later whether it has 3D V-Cache, and an x86-64 its level.
+            self.assertEqual(len(filas), 13)
             for clave in ("cpu.field.launch", "cpu.field.package", "cpu.field.cores", "cpu.field.threads",
                           "cpu.field.vcache", "cpu.field.voltage"):
                 self.assertIn(_(clave), filas)

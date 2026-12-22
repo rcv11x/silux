@@ -337,6 +337,9 @@ class CpuType:
     technology: Optional[str] = None
     socket: Optional[str] = None
     architecture: str = ""
+    # x86-64-v1 to v4: the group of instructions a distribution's packages
+    # can ask for (`features.x86_64_level`). None on another architecture.
+    x86_64_level: Optional[int] = None
 
     # CPUID splits family and model into a base and an extended field, for
     # historical reasons: when the base field's four bits ran out, the

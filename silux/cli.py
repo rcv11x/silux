@@ -115,6 +115,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                           render.from_cpu_table(cpu_type.technology)))
         lines.append(_row(style, _("cpu.field.package"), render.cpu_socket(cpu_type.socket)))
         lines.append(_row(style, _("cpu.field.arch"), cpu_type.architecture or render.DASH))
+        if level := render.x86_64_level(cpu_type):
+            lines.append(_row(style, _("cpu.field.level"), level))
         lines.append(_row(style, _("cli.dump.corethreads"),
                           f"{cpu_type.cores} / {cpu_type.threads}"))
         lines.append(_row(style, _("cpu.field.family"), render.hex_id(cpu_type.disp_family)))

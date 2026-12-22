@@ -79,6 +79,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: 14 nm
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v2
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: VT-x (soportada)

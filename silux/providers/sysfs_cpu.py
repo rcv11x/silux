@@ -12,7 +12,7 @@ import os
 import pathlib
 from typing import Optional
 
-from .. import sysroot
+from .. import features, sysroot
 from ..i18n import _
 from ..model import Cache, Clocks, Need
 from .base import Draft, Provider, mean, parse_cpu_list, parse_size, read_int, read_text
@@ -156,9 +156,11 @@ class SysfsTopology(Provider):
                        "", detail=disagreement, key="prov.cpu.lowpower.disagree")
         draft.hybrid = len(by_type) > 1
 
+        level = features.x86_64_level(common_flags())
         packages: set[int] = set()
         for key, members in by_type.items():
             entry = draft.type_for(key)
+            entry["x86_64_level"] = level
             entry["cpus"] = list(members)
             entry["threads"] = len(members)
 
@@ -369,6 +371,19 @@ def rest_fill_in_khz(cpu: int) -> Optional[int]:
 
 
 CPUINFO = "/proc/cpuinfo"
+
+
+def common_flags() -> frozenset[str]:
+    """The `flags` of /proc/cpuinfo every processor has: a program may run on
+    any of them. They are the ones the kernel leaves usable, not all CPUID
+    declares: one started with AVX turned off doesn't list it."""
+    common: Optional[set[str]] = None
+    for line in (read_text(CPUINFO) or "").splitlines():
+        key, _sep, value = line.partition(":")
+        if key.strip() == "flags":
+            flags = set(value.split())
+            common = flags if common is None else common & flags
+    return frozenset(common or ())
 
 
 def cpuinfo_mhz() -> dict[int, float]:

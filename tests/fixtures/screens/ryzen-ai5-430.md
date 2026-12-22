@@ -75,6 +75,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Tecnología: TSMC 4nm FinFET
 - Encapsulado: FP8
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v4
 - Núcleos: 1
 - Hilos: 2 (SMT activo)
 - Virtualización: AMD-V (soportada)
@@ -125,6 +126,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 - Tecnología: TSMC 4nm FinFET
 - Encapsulado: FP8
 - Arquitectura: x86_64
+- Nivel de x86-64: x86-64-v4
 - Núcleos: 3
 - Hilos: 6 (SMT activo)
 - Virtualización: AMD-V (soportada)
