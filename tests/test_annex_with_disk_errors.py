@@ -20,7 +20,8 @@ from tests.test_equipos import EQUIPOS
 
 DISK = str(uuid.uuid5(uuid.NAMESPACE_URL, "https://example.invalid/disk"))
 ERRORS = {
-    f"BTRFS error (device sda3): devid 2 uuid {DISK} is missing": "BTRFS error (device sda3): …",
+    f"BTRFS error (device sda3): devid 2 uuid {DISK} is missing":
+        "BTRFS error (device sda3): devid 2 uuid … is missing",
     "wlan0: deauthenticated from 00:00:5e:00:53:01 (Reason: 6)": "wlan0: …",
     f"/dev/disk/by-uuid/{DISK}: Can't lookup blockdev": "kernel: …",
     "nfs: server nas.casa not responding, timed out": "nfs: …"}

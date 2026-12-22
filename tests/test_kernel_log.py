@@ -7,9 +7,10 @@ one. The window shows each one whole.
 import dataclasses
 import json
 import random
+import re
 import unittest
 
-from silux import cli, kernel_log, model, privacidad, volcado
+from silux import cli, kernel_log, kernel_messages, model, privacidad, volcado
 from silux.providers.system import group_errors
 from silux.ui import full_report
 from tests import qt
@@ -101,6 +102,8 @@ class TestWhoAndWhat(unittest.TestCase):
                 "[drm:made_up [amdgpu]] *ERROR* made up": "amdgpu: …",
                 "ACPI Error: made up": "ACPI: …", "x86/cpu: made up": "x86/cpu: …",
                 "mce: [Hardware Error]: made up": "[Hardware Error]: …",
+                # The processor's own serial number (drivers/edac/mce_amd.c).
+                "[Hardware Error]: PPIN: 0x02b1ad9e5b2f4c11": "[Hardware Error]: …",
                 "systemd[1]: made up": "systemd: …",
                 # A driver nobody knows, about a device of a form that is known.
                 "zorro 0000:01:00.0: made up": "kernel 0000:01:00.0: …",
@@ -118,6 +121,81 @@ class TestWhoAndWhat(unittest.TestCase):
                      "sda1\n", "zt5u4uptmb", "wg0", "docker0"):
             with self.subTest(name=name):
                 self.assertFalse(kernel_log.is_device(name))
+
+
+class TestTheKnownMessages(unittest.TestCase):
+    """The ones whose words are in `kernel_messages`: whole, and only whole."""
+
+    # What a hole of each kind has.
+    VALUES = {"device": "0000:01:00.0", "driver": "nouveau", "n": "-12", "x": "00200000",
+              "long": "0xffffffffab104110", "flags": "Over|UE|-|PCC", "error": "-ENOMEM",
+              "acpi": r"\_SB_.PCI0.GPP0", "where": "(20251212/psargs-365)", "…": NAME}
+
+    def _filled(self, line, other=None, value=NAME):
+        """The message with a value in each hole, and `value` in the `other`th."""
+        holes = iter(range(100))
+
+        def hole(found):
+            return (value if next(holes) == other
+                    else self.VALUES.get(found[1]) or found[1].split("|")[0])
+        return re.sub(r"\{([^}]+)\}", hole, line)
+
+    LINES = tuple(line for line in kernel_messages.KNOWN.splitlines()
+                  if line and not line.startswith("# "))
+
+    def test_each_keeps_its_words_and_loses_a_name(self):
+        for line in self.LINES:
+            message = self._filled(line)
+            with self.subTest(message=message):
+                covered = kernel_log.covered(message)
+                self.assertEqual(covered, message.replace(NAME, "…"))
+                self.assertEqual(kernel_log.covered(covered), covered)
+
+    def test_a_name_in_any_hole_isnt_left(self):
+        names = (NAME, f"Mis fotos {NAME}", f"0000:01:00.0 {NAME}", f"{NAME}: -12", f"-12 {NAME}")
+        for line in self.LINES:
+            for hole in range(line.count("{")):
+                for name in names:
+                    message = self._filled(line, hole, name)
+                    with self.subTest(message=message):
+                        covered = kernel_log.covered(message)
+                        self.assertNotIn(NAME, covered)
+                        self.assertEqual(kernel_log.covered(covered), covered)
+
+    def test_with_anything_before_or_after_it_is_another(self):
+        for line in self.LINES:
+            message = self._filled(line)
+            for other in (f"{NAME} {message}", f"{NAME}: {message}", f"{message} {NAME}",
+                          f"{message}\n{NAME}", f"{message}: {NAME}"):
+                with self.subTest(message=other):
+                    self.assertNotIn(NAME, kernel_log.covered(other))
+
+    def test_a_few_whole(self):
+        for message, expected in {
+                "usb 5-4.3: device descriptor read/64, error -32": None,
+                "usb casa: device descriptor read/64, error -32":
+                    "usb …: device descriptor read/64, error -32",
+                "usb 5-4.3: device descriptor read/64, error -32 (casa)": "usb 5-4.3: …",
+                "I/O error, dev sda, sector 5 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2": None,
+                "I/O error, dev fotos, sector 5 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2":
+                    "I/O error, dev …, sector 5 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2",
+                "i8042 i8042: probe with driver i8042 failed with error -5": None,
+                "nouveau 0000:01:00.0: steam[29]: channel failed to initialise, -17":
+                    "nouveau 0000:01:00.0: …: channel failed to initialise, -17",
+                "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  620.8  (ana@pc)  Do 3. Dez":
+                    "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  …",
+                "BTRFS error (device dm-1): devid 2 uuid 7A3C is missing":
+                    "BTRFS error (device dm-1): devid 2 uuid … is missing"}.items():
+            with self.subTest(message=message):
+                self.assertEqual(kernel_log.covered(message), expected or message)
+
+    def test_a_long_one_made_on_purpose_costs_nothing(self):
+        import time
+        start = time.perf_counter()
+        for message in ("DMAR: [DMA Read] Request device [a] fault addr " + "] fault addr " * 5000,
+                        "nouveau 0000:01:00.0: " + "gr: 00 [] ch 5 [" * 120, "ACPI " * 400):
+            self.assertIn("…", kernel_log.covered(message))
+        self.assertLess(time.perf_counter() - start, 2)
 
 
 class TestHowManyTimes(unittest.TestCase):

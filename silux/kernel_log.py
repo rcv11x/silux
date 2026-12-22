@@ -7,16 +7,20 @@ the other way round: which driver or part of the kernel wrote it, the device
 it is about if it has the kernel's own form, and how many times. The window
 shows each one whole.
 
-What is written is «driver device: …». A driver this list doesn't have is
-«kernel», and a name of another form than a device's isn't said. Applying it
-twice gives the same as once: the dump writes it, and `privacidad.anonymize`
-reads it back.
+A message whose words are known (`kernel_messages`) keeps them, with «…» for
+what could be a name. Any other is «driver device: …»; a driver this list
+doesn't have is «kernel», and a name of another form than a device's isn't
+said. Applying it twice gives the same as once: the dump writes it, and
+`privacidad.anonymize` reads it back.
 """
 
 from __future__ import annotations
 
+import functools
 import re
 from typing import Iterable, Optional
+
+from . import kernel_messages
 
 HIDDEN = "…"
 # The kernel's own: a message of its main part, or one whose driver isn't here.
@@ -87,6 +91,7 @@ _WRITERS = frozenset("""
 # («enx…»), nor one a tool makes from an ID (Docker's «br-…», ZeroTier's).
 _DEVICE = re.compile(r"""
     [0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}(?:\.[0-7])?(?::pcie\d{3})?          # PCI
+  | [0-9a-f]{2}:[0-9a-f]{2}\.[0-7]
   | \d{1,2}-\d{1,2}(?:\.\d{1,2}){0,5}(?::\d{1,2}\.\d{1,3}|-port\d{1,2})?    # USB: port, interface
   | usb\d{1,2}(?:-port\d{1,2})?
   | [0-9A-F]{4}:[0-9A-F]{4}:[0-9A-F]{4}\.[0-9A-F]{4}                        # HID: bus, maker, model
@@ -134,8 +139,58 @@ def writer(name: str) -> Optional[str]:
 
 
 def covered(message: str) -> str:
-    """A kernel error with only what is known for certain."""
-    return _summary(written(message[:LONGEST]))
+    """A kernel error with only what is known for certain: its words, if the
+    whole of it is one of `kernel_messages`, or who wrote it."""
+    if len(message) <= LONGEST:
+        message = written(message)
+        for begins, pattern, pieces in _known():
+            if message.startswith(begins) and (found := pattern.fullmatch(message)):
+                return "".join(piece if hole is None else _told(hole, found[index])
+                               for index, (piece, hole) in enumerate(pieces, 1))
+    return _summary(message[:LONGEST])
+
+
+# What each hole of `kernel_messages` may be. The ones not here are words, one
+# of those written.
+_HOLES = {
+    "device": r"[^\s()\[\]]{1,40}?", "driver": r"[\w-]{1,40}|…",
+    "n": r"[-+]?(?:0x[0-9a-fA-F]{1,9}|\d{1,12})", "x": r"[0-9a-fA-F]{1,8}",
+    "long": r"0x[0-9a-fA-F]{1,16}",
+    # drivers/edac/mce_amd.c, amd_decode_mce().
+    "flags": r"(?:\|?(?:-|Over|CE|UE|MiscV|AddrV|PCC|TCC|SyndV|CECC|UECC|Deferred|Poison|Scrub))+",
+    "error": r"-E[A-Z0-9]{2,15}|-\d{1,4}|AE_[A-Z_]{3,40}",
+    "acpi": r"[\\^]*[A-Z_][A-Z0-9_]{0,3}(?:\.[A-Z_][A-Z0-9_]{0,3})*",
+    "where": r"\(\d{8}/[a-z][a-z0-9]{2,9}-\d{1,4}\)", HIDDEN: r".*?",
+}
+
+
+@functools.cache
+def _known() -> tuple[tuple[str, re.Pattern, tuple[tuple[str, Optional[str]], ...]], ...]:
+    """Each message of `kernel_messages`: how it begins, its pattern, and its
+    pieces, a text of its own or a hole. Only made when something is covered."""
+    known = []
+    for line in kernel_messages.KNOWN.splitlines():
+        if not line or line.startswith("# "):
+            continue
+        pieces = [(text, None) if index % 2 == 0 else ("", text)
+                  for index, text in enumerate(re.split(r"\{([^}]+)\}", line))]
+        pattern = "".join(
+            f"({re.escape(text)})" if hole is None
+            else f"({_HOLES.get(hole) or '|'.join(re.escape(word) for word in hole.split('|'))})"
+            for text, hole in pieces)
+        known.append((pieces[0][0], re.compile(pattern, re.S), tuple(pieces)))
+    return tuple(known)
+
+
+def _told(hole: str, value: str) -> str:
+    """What was in a hole, if it may be said."""
+    if hole == HIDDEN:
+        return HIDDEN
+    if hole == "device":
+        return value if is_device(value) or writer(value) else HIDDEN
+    if hole == "driver":
+        return writer(value) or HIDDEN
+    return value
 
 
 def _summary(message: str) -> str:
