@@ -4361,19 +4361,27 @@ def display_refresh(display: Display) -> tuple[str, str]:
 
 
 def display_mode(display: Display) -> str:
-    """The resolution with the refresh range: «2560 × 1440 · 48–240 Hz»."""
+    """The mode in one line, for the terminal and the short report: the
+    resolution and the refresh as the Monitors table has them, and with the
+    refresh in use, the range its tooltip gives: «2560 × 1440 · 240 Hz
+    (admite 48–240 Hz)»."""
     if not display.connected:
         return DASH
-    range_ = display.monitor.refresh_range if display.monitor else None
-    if not range_ and display.refresh_hz:
-        range_ = f"{display.refresh_hz:g} Hz"
+    refresh, _tip = display_refresh(display)
+    monitor = display.monitor
+    # Not a range the refresh in use is out of: a 500 Hz monitor's EDID may
+    # stop at 255.
+    if (display.active_refresh_hz and monitor and monitor.refresh_range
+            and (monitor.refresh_min_hz or 0) <= round(display.active_refresh_hz)
+            <= monitor.refresh_max_hz):
+        refresh = _("gpu.display.refresh.both").format(hz=refresh, rango=monitor.refresh_range)
     resolution = display.resolution
     if resolution and display.preferred_resolution \
             and display.preferred_resolution != resolution:
         resolution += f' ({_("gpu.display.preferred").format(res=display.preferred_resolution)})'
     elif not resolution and display.preferred_resolution:
         resolution = _("gpu.display.preferred.only").format(res=display.preferred_resolution)
-    parts = [p for p in (resolution, range_) if p]
+    parts = [p for p in (resolution, refresh) if p and p != DASH]
     return " · ".join(parts) if parts else DASH
 
 

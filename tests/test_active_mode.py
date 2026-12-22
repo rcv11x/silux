@@ -7,18 +7,20 @@ preferred one goes apart, and says so where it's all there is.
 """
 
 import ctypes
+import dataclasses
 import json
 import unittest
 from unittest import mock
 
 from silux import drmmode, render, sysroot, volcado
 from silux.collector import Collector
+from silux.edid import Edid
 from silux.i18n import _
 from silux.model import Display
 from silux.providers import drm
 from tests import pantalla, qt
 from tests.interval import fake_clock, next_snapshot
-from tests.test_equipos import EQUIPOS, foto
+from tests.test_equipos import EQUIPOS, foto, shared_snapshot, volcados
 from tests.test_interface_language import visible_texts
 
 
@@ -102,6 +104,59 @@ class TestTheText(unittest.TestCase):
                       render.display_mode(self.TV))
         self.assertEqual(render.display_mode(self.UNKNOWN).split(" · ")[0],
                          _("gpu.display.preferred.only").format(res="2560 × 1440"))
+
+
+class TestTheRefreshInTheTerminal(unittest.TestCase):
+    """The terminal and the short report gave the refresh the monitor
+    prefers, or its range, as if it were the one it runs at: 60 Hz on a
+    laptop at 300, with the window saying 300."""
+
+    def test_the_one_in_use_as_in_the_window(self):
+        from silux import cli, report
+
+        for dump, connector, said in (
+                # Its EDID prefers 60 Hz and gives no range.
+                ("ryzen-ai9-hx370", "eDP-1", "300 Hz"),
+                ("ryzen7-9850x3d", "DP-3", "120 Hz (admite 48–360 Hz)"),
+                # Its EDID's range stops at 255 Hz.
+                ("ryzen7-9850x3d", "HDMI-A-1", "500 Hz")):
+            with self.subTest(dump=dump, connector=connector):
+                snapshot = shared_snapshot(EQUIPOS / dump)
+                display = next(d for g in snapshot.gpus for d in g.connected_displays
+                               if d.connector == connector)
+                self.assertEqual(render.display_mode(display).split(" · ")[1:], [said])
+                self.assertTrue(said.startswith(render.display_refresh(display)[0]))
+                self.assertIn(f" · {said} · ", cli.dump(snapshot, cli.Style(False), ["graphics"]))
+                self.assertIn(f" · {said}\n", report.build(snapshot) + "\n")
+
+    def test_not_known_it_says_what_the_figure_is(self):
+        """As the window's table: on no machine a range or a preferred
+        refresh passes for the one in use."""
+        seen = set()
+        for folder in volcados():
+            for gpu in shared_snapshot(folder).gpus:
+                for display in gpu.connected_displays:
+                    text = render.display_mode(display)
+                    refresh = render.display_refresh(display)[0]
+                    with self.subTest(dump=folder.name, connector=display.connector):
+                        if refresh != render.DASH:
+                            self.assertIn(refresh, text)
+                        elif "Hz" in text:
+                            self.fail(text)
+                        if not display.active_refresh_hz and "Hz" in text:
+                            self.assertRegex(text, r"Hz \((admite|la preferida)\)$")
+                            seen.add("declared")
+                        elif display.active_refresh_hz:
+                            seen.add("in use")
+        self.assertEqual(seen, {"declared", "in use"})
+
+    def test_a_refresh_under_the_range_doesnt_quote_it(self):
+        monitor = Edid(manufacturer_id="GBT", refresh_min_hz=48, refresh_max_hz=144)
+        film = Display(connector="DP-1", connected=True, active_width=3840, active_height=2160,
+                       active_refresh_hz=24.0, monitor=monitor)
+        self.assertEqual(render.display_mode(film), "3840 × 2160 · 24 Hz")
+        self.assertEqual(render.display_mode(dataclasses.replace(film, active_refresh_hz=144.0)),
+                         "3840 × 2160 · 144 Hz (admite 48–144 Hz)")
 
 
 class TestOnTheGraphicsPage(unittest.TestCase):
