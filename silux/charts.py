@@ -51,6 +51,10 @@ GUIDED_SHRINK = 0.4
 # How far under the top of its own axis the highest point stays, so that a
 # round figure isn't taken for the part's maximum.
 OPEN_ROOM = 1.05
+# An axis that went past its usual end (a limit, 100 °C) comes back to it once
+# its points are under this share of it. A card that works at its limit goes
+# a watt over and under all the time, and the scale jumped with it.
+PAST_STAYS = 0.95
 
 
 def guided_ends(unit: str, low: float, high: float, limit: Optional[float] = None,
@@ -68,7 +72,8 @@ def guided_ends(unit: str, low: float, high: float, limit: Optional[float] = Non
       measured, never a maximum that a driver or a table gives.
 
     Past its end the axis grows at once to hold the point. `before`, the end
-    it has now, stays while the points still ask for a good part of it.
+    it has now, stays while the points still ask for a good part of it, and
+    past a usual end, until they are well under that one (`PAST_STAYS`).
 
     None with a point under zero (a card in the frost): half of the axis
     wouldn't be half of anything, and it goes without guides."""
@@ -83,15 +88,18 @@ def guided_ends(unit: str, low: float, high: float, limit: Optional[float] = Non
     else:
         usual = limit if unit == "W" and limit and limit > 0 else None
     need = high * factor + plus
-    if usual is not None and need <= usual:
+    had = before * factor + plus if before is not None else 0.0
+    if not math.isclose(guide_top(had), had):
+        # Not a round one: a limit, which has changed since if it isn't this.
+        had = 0.0
+    if usual is not None and need <= usual * (PAST_STAYS if had > usual else 1.0):
         top = usual
     else:
-        top = guide_top(need if usual is not None
+        # Of one still close under its limit, the first round figure past it.
+        top = guide_top(max(need, usual * (1 + 1e-6)) if usual is not None
                         else max(need * OPEN_ROOM, LEAST_TOP.get(unit, 0.0)))
-        if before is not None:
-            had = before * factor + plus
-            if need <= had and top > had * GUIDED_SHRINK:
-                top = had
+        if had and need <= had and top > had * GUIDED_SHRINK:
+            top = had
     return zero, (top - plus) / factor
 
 
