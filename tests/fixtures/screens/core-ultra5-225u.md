@@ -336,7 +336,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 1 módulo leído de su chip SPD, catalogado a 5600 MT/s · el resto no se ha podido leer; se sabe con permisos
 El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
-DDR5 · 5600 MT/s
+DDR5 · catalogada a 5600 MT/s
 Aplicaciones 4.2 GiB · Caché 2.5 GiB · Buffers 409.7 MiB · Libre 7.5 GiB
 Disponible 10.0 GiB · intercambio 0 B de 29.8 GiB
 

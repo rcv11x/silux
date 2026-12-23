@@ -779,6 +779,43 @@ class TestElMaximoDelProcesadorEnPantalla(unittest.TestCase):
         self.assertNotIn("⚠", funcionando.full_text())
         self.assertIn("i5-10400", funcionando.toolTip())
 
+    def _chips(self, snapshot):
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.pages.memory import MemoryPage
+
+        page = MemoryPage(theme.palette_for(self.app, "dark"), Preferences())
+        self.addCleanup(qt.close_and_delete, page)
+        page.apply(snapshot)
+        return [text for text, _loud in page.badges._chips]
+
+    def test_without_permissions_the_rated_speed_is_called_that(self):
+        """A bare «3200 MT/s» in the header, on a processor that takes 2666:
+        only the modules' chips were read, which say what they can do."""
+        import dataclasses
+        from tests.test_equipos import EQUIPOS, foto
+
+        base = foto(EQUIPOS / "i5-10400")[0]
+        self.assertFalse(base.modules)
+        self.assertEqual(self._chips(base), ["DDR4", "catalogada a 3200 MT/s"])
+        # Two kinds of module, in one sentence.
+        first, second = base.spd
+        mixed = dataclasses.replace(base, spd=(first, dataclasses.replace(
+            second, jedec=dataclasses.replace(second.jedec, speed_mts=2666))))
+        self.assertEqual(self._chips(mixed)[-1], "catalogada a 2666 y 3200 MT/s")
+
+    def test_a_firmware_that_gives_no_speed_in_use(self):
+        """With permissions, a table older than SMBIOS 2.7 has only the
+        rated one."""
+        import dataclasses
+        from silux.model import MemoryModule
+        from tests.test_equipos import EQUIPOS, foto
+
+        base = foto(EQUIPOS / "i5-10400")[0]
+        self.assertEqual(self._chips(dataclasses.replace(base, spd=(), modules=(MemoryModule(
+            populated=True, locator="DIMM 1", type="DDR2", size_bytes=1 << 30, speed_mts=667),))),
+            ["DDR2", "catalogada a 667 MT/s"])
+
 
 class TestModulosSinPerfilesRapidos(unittest.TestCase):
     """Los Crucial del i5-10400 no traen XMP: «Perfiles rápidos —» era un

@@ -195,7 +195,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 1 módulo leído de su chip SPD, catalogado a 667 MT/s · el resto no se ha podido leer; se sabe con permisos
 El módulo de arriba sale de su propio chip SPD, que se lee sin permisos, y suma 1 GiB de los 1.9 GiB que ve el sistema: el resto no se ha podido leer. Qué módulos hay en cada zócalo y a qué velocidad los ha puesto la BIOS está en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
-DDR2 · 667 MT/s
+DDR2 · catalogada a 667 MT/s
 Aplicaciones 801.1 MiB · Caché 624.4 MiB · Buffers 3.3 MiB · Libre 526.8 MiB
 Disponible 1002.2 MiB · sin intercambio
 

@@ -614,13 +614,16 @@ class MemoryPage(ScrollPage):
             contradicted = {id(m): firmware_contradicted(m, modules) for m in modules}
             wanted.extend(render.memory_types(
                 [m for m in modules if "type" not in contradicted[id(m)]]))
-            # The speed it runs at when the firmware says it, and else the one
-            # it is rated at: «3200 MT/s · al máximo del procesador» was read
-            # of memory running at 2933.
-            velocidades = {render.memory_speed(m.configured_mts) or m.rated_mts
-                           for m in modules if "running" not in contradicted[id(m)]}
-            velocidades.discard(None)
-            wanted.extend(f"{v} MT/s" for v in sorted(velocidades))
+            # The speed it runs at, bare, only when the firmware says it. Else
+            # the one it is rated for, and called that: a bare «3200 MT/s»
+            # was read as the speed of memory running at 2666.
+            told = [m for m in modules if "running" not in contradicted[id(m)]]
+            running = {render.memory_speed(m.configured_mts) for m in told if m.configured_mts}
+            wanted.extend(f"{v} MT/s" for v in sorted(running))
+            rated = {m.rated_mts for m in told if not m.configured_mts and m.rated_mts}
+            if rated:
+                wanted.append(_("memory.chip.rated").format(
+                    mts=render.enumeration([str(v) for v in sorted(rated)])))
             veredictos = {render.memory_module_verdict(m, self._limite) for m in modules}
             if "slow" in veredictos:
                 wanted.append(_("memory.chip.underclocked"))

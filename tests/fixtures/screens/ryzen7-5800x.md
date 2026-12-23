@@ -210,7 +210,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 4 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
 Los 4 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
-DDR4 · 3200 MT/s
+DDR4 · catalogada a 3200 MT/s
 Aplicaciones 8.0 GiB · Caché 13.6 GiB · Buffers 9.3 MiB · Libre 9.7 GiB
 Disponible 24.6 GiB · intercambio 96 KiB de 82.9 GiB
 
