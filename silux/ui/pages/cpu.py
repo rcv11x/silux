@@ -124,10 +124,15 @@ class TypeSection(QWidget):
             # with the largest font. The rule under it sets the group apart
             # from the cards above; both begin where the cards' titles do.
             block = QVBoxLayout()
-            block.setContentsMargins(m.card_pad_h, m.section_gap, m.card_pad_h, 0)
+            block.setContentsMargins(m.card_pad_h, m.section_gap, 0, 0)
             block.setSpacing(max(2, m.section_gap // 3))
             block.addWidget(heading)
-            block.addWidget(Divider())
+            # It ends where the cards' rules do. The heading may go on to the
+            # edge: with the largest font that is what keeps it on one line.
+            rule = QHBoxLayout()
+            rule.setContentsMargins(0, 0, m.card_pad_h, 0)
+            rule.addWidget(Divider())
+            block.addLayout(rule)
             layout.addLayout(block)
             self.report_title_label = heading
 

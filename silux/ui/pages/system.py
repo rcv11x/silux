@@ -148,6 +148,7 @@ class SystemPage(ScrollPage):
         self.kernel_errors_card.body.addWidget(self.kernel_errors)
         self.kernel_errors_pie = Label("")
         self.kernel_errors_pie.setObjectName("Muted")
+        self.kernel_errors_pie.setWordWrap(True)
         self.kernel_errors_pie.setFont(ui_font(theme.METRICS.small_pt))
         self.kernel_errors_pie.hide()
         self.kernel_errors_card.body.addWidget(self.kernel_errors_pie)
