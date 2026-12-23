@@ -117,6 +117,14 @@ float prints(vec3 p, float point) {
 
 void main() {
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
+    float away = frame.lens.w / gl_FragCoord.z;
+    float blur = abs(away - frame.lens.x) / away * frame.lens.y;
+    if ((shape.flags & 32u) != 0u) {
+        // Its far face is counted in the near one. And out of focus, a pane is
+        // drawn before the lens blurs the picture; in focus, after it: see
+        // `Drawing::panes`.
+        if (dot(n, v) < 0.0 || (blur < 5.0) != ((shape.flags & 256u) != 0u)) discard;
+    }
     if (dot(n, v) < 0.0) n = -n;
     float seen = clamp(dot(n, v), 0.0, 1.0);
     vec3 l;
@@ -130,13 +138,8 @@ void main() {
         // Dust takes light from either side and sends it to both.
         float point = max(length(dFdx(at)), length(dFdy(at)));
         vec2 on = abs(n.y) > 0.5 ? at.xz : abs(n.x) > 0.5 ? at.yz : at.xy;
-        // Out of focus, a pane is drawn before the lens blurs the picture, and
-        // in focus after it: see `Drawing::panes`.
-        float away = frame.lens.w / gl_FragCoord.z;
-        float blur = abs(away - frame.lens.x) / away * frame.lens.y;
-        if ((blur < 5.0) != ((shape.flags & 256u) != 0u)) discard;
         float sharp = 1.0 - smoothstep(2.5, 5.0, blur);
-        float amount = 0.0070;
+        float amount = 0.0140;
         if (sharp > 0.0) {
             // Each face of a pane has its own.
             on += dot(facing, vec3(1.0, 2.0, 3.0)) * 17.0;

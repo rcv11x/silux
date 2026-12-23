@@ -10,6 +10,9 @@ layout(location = 3) in vec4 diffuse;
 layout(location = 4) in vec4 shine;
 layout(location = 5) in vec4 still;
 
+// The very same place as in `first.vert`.
+invariant gl_Position;
+
 layout(location = 0) out vec3 at;
 layout(location = 1) out vec3 facing;
 layout(location = 2) out vec2 on_sheet;

@@ -48,6 +48,24 @@ vec3 scene_at(vec2 uv, float depth) {
     return at.xyz / at.w;
 }
 
+// How far a point of the picture is along the way one looks, which is how a
+// lens counts it.
+float away_at(ivec2 at) {
+    return frame.lens.w / max(texelFetch(depths, clamp(at, ivec2(0), textureSize(depths, 0) - 1), 0).r, 1e-5);
+}
+
+// The same for a point of the picture at half its size: the nearest of four.
+float half_away(ivec2 at) {
+    at *= 2;
+    return min(min(away_at(at), away_at(at + ivec2(1, 0))), min(away_at(at + ivec2(0, 1)), away_at(at + 1)));
+}
+
+// Half as wide as the disc something that far spreads into, in points.
+const float MOST_BLUR = 34.0;
+float disc_of(float far) {
+    return min(abs(far - frame.lens.x) / max(far, 0.02) * frame.lens.y, MOST_BLUR);
+}
+
 // Even noise that a few pictures in a row average out (Jimenez, 2014).
 float noise_at(vec2 point) {
     point += 5.588238 * mod(frame.lens.z, 64.0);

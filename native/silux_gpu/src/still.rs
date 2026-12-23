@@ -8,7 +8,7 @@ use std::path::Path;
 use ash::vk;
 use gpu_allocator::MemoryLocation;
 
-use crate::draw::Drawing;
+use crate::draw::{Drawing, STEPS};
 use crate::gpu::{Error, Vulkan};
 use crate::memory::{Like, Memory};
 use crate::scene::Scene;
@@ -105,12 +105,16 @@ pub fn make(wanted: &Wanted) -> Result<(), Error> {
     png.set_color(png::ColorType::Rgba);
     png.set_depth(png::BitDepth::Eight);
     png.write_header()?.write_image_data(points)?;
-    let took = drawing.took(&gpu, 1).unwrap_or(0.0);
+    let steps = drawing.steps(&gpu, 1).unwrap_or_default();
     println!(
-        "{}: {took:.2} ms on {}",
+        "{}: {:.2} ms on {}",
         wanted.out.display(),
+        steps.iter().sum::<f32>(),
         gpu.card.name
     );
+    let each = STEPS.iter().zip(steps);
+    let each: Vec<_> = each.map(|(name, ms)| format!("{name} {ms:.2}")).collect();
+    println!("  {}", each.join(", "));
     memory.forget_buffer(&gpu, back)?;
     memory.forget_image(&gpu, image)?;
     drawing.close(&gpu, &mut memory)?;

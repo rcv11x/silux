@@ -20,6 +20,8 @@ pub struct Plan<'a> {
     pub shapes: bool,
     /// Leaves no colour, only how far it is.
     pub unseen: bool,
+    /// A little further than it is, so that nothing shades itself.
+    pub further: bool,
 }
 
 pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk::Pipeline, Error> {
@@ -77,8 +79,7 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
     let mut raster = vk::PipelineRasterizationStateCreateInfo::default()
         .polygon_mode(vk::PolygonMode::FILL)
         .line_width(1.0);
-    if plan.fragment.is_none() {
-        // A little further from the torch, so that nothing shades itself.
+    if plan.further {
         raster = raster
             .depth_bias_enable(true)
             .depth_bias_constant_factor(-2.0)

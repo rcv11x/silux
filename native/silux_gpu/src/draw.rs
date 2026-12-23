@@ -25,6 +25,11 @@ const SHEET_MAPS: u32 = 16;
 const PANE: u32 = 32;
 /// And what tells those that are drawn after the lens's blur, being in focus.
 const AFTER: u32 = 256;
+/// What a picture goes through, each timed on the card.
+pub const STEPS: [&str; 9] = [
+    "shadows", "bounce", "scene", "haze", "lens", "gaps", "panes", "edges", "tones",
+];
+const MARKS: u32 = STEPS.len() as u32 + 1;
 /// Nothing nearer than this is seen, in metres.
 const NEAREST: f32 = 0.02;
 const TEXT: usize = 96;
@@ -81,6 +86,8 @@ struct Pipelines {
     /// For the light that bounces: see `bounce.rs`.
     throw: vk::Pipeline,
     gather: vk::Pipeline,
+    /// How far everything is, and then what it is like.
+    first: vk::Pipeline,
     case: vk::Pipeline,
     glass: vk::Pipeline,
     pane: vk::Pipeline,
@@ -263,9 +270,9 @@ impl Drawing {
                 .mipmap_mode(vk::SamplerMipmapMode::NEAREST);
             let clocks = vk::QueryPoolCreateInfo::default()
                 .query_type(vk::QueryType::TIMESTAMP)
-                .query_count(2 * AHEAD as u32);
+                .query_count(MARKS * AHEAD as u32);
             let clocks = device.create_query_pool(&clocks, None)?;
-            device.reset_query_pool(clocks, 0, 2 * AHEAD as u32);
+            device.reset_query_pool(clocks, 0, MARKS * AHEAD as u32);
             (
                 sets_layout,
                 device.create_pipeline_layout(&layout, None)?,
@@ -423,18 +430,27 @@ impl Drawing {
         self.count = 0;
     }
 
-    /// How long the card took with the last picture made in this turn, in
-    /// milliseconds. Its fence has been waited for.
-    pub fn took(&self, gpu: &Gpu, now: usize) -> Option<f32> {
-        let mut ticks = [0u64; 2];
+    /// How long the card took with each of the `STEPS` of the last picture made
+    /// in this turn, in milliseconds. Its fence has been waited for.
+    pub fn steps(&self, gpu: &Gpu, now: usize) -> Option<[f32; STEPS.len()]> {
+        let mut ticks = [0u64; MARKS as usize];
         let kind = vk::QueryResultFlags::TYPE_64;
-        // SAFETY: two numbers are asked for and there is room for two.
+        // SAFETY: as many numbers are asked for as there is room for.
         unsafe {
             gpu.device
-                .get_query_pool_results(self.clocks, 2 * now as u32, &mut ticks, kind)
+                .get_query_pool_results(self.clocks, MARKS * now as u32, &mut ticks, kind)
                 .ok()?
         };
-        Some((ticks[1].wrapping_sub(ticks[0])) as f32 * gpu.tick / 1e6)
+        let mut found = [0.0; STEPS.len()];
+        for (step, pair) in found.iter_mut().zip(ticks.windows(2)) {
+            *step = pair[1].wrapping_sub(pair[0]) as f32 * gpu.tick / 1e6;
+        }
+        Some(found)
+    }
+
+    /// The same, all of them together.
+    pub fn took(&self, gpu: &Gpu, now: usize) -> Option<f32> {
+        Some(self.steps(gpu, now)?.iter().sum())
     }
 
     /// What the programs are told of this picture.
@@ -512,17 +528,26 @@ impl Drawing {
         // SAFETY: the caller is recording these commands, with things that are
         // alive until they have been carried out.
         unsafe {
-            device.reset_query_pool(self.clocks, 2 * now as u32, 2);
+            device.reset_query_pool(self.clocks, MARKS * now as u32, MARKS);
             let top = vk::PipelineStageFlags2::TOP_OF_PIPE;
-            device.cmd_write_timestamp2(commands, top, self.clocks, 2 * now as u32);
+            device.cmd_write_timestamp2(commands, top, self.clocks, MARKS * now as u32);
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &set, &[]);
             device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
             device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
         }
+        let mark = |step: u32| {
+            let end = vk::PipelineStageFlags2::BOTTOM_OF_PIPE;
+            let which = MARKS * now as u32 + step;
+            // SAFETY: as above, and each is written once a picture.
+            unsafe { device.cmd_write_timestamp2(commands, end, self.clocks, which) };
+        };
         self.shadows(gpu, commands, scene);
+        mark(1);
         self.bounce
             .draw(gpu, commands, scene, self.layout, (p.throw, p.gather));
+        mark(2);
         self.scene(gpu, commands, scene);
+        mark(3);
         // Each step reads what the one before it wrote.
         let (flat, wrote) = (
             whole(vk::ImageAspectFlags::COLOR),
@@ -533,7 +558,7 @@ impl Drawing {
                 gpu,
                 commands,
                 p.air,
-                t.picture.view,
+                (t.picture.view, t.size),
                 vk::AttachmentLoadOp::LOAD,
                 &[],
             );
@@ -561,19 +586,34 @@ impl Drawing {
                 READ,
             );
         };
+        mark(4);
         read(&t.picture);
         drawn_on(&t.blurry);
-        self.step(gpu, commands, p.focus, t.blurry.view, whole_new, &[]);
+        let half = halved(t.size);
+        self.step(
+            gpu,
+            commands,
+            p.focus,
+            (t.blurry.view, half),
+            whole_new,
+            &[],
+        );
         read(&t.blurry);
+        mark(5);
         // The panes go over what the lens has blurred: what is on them is
         // much nearer than what is seen through them.
         drawn_on(&t.focused);
-        self.step(gpu, commands, p.fill, t.focused.view, whole_new, &[]);
+        let onto = (t.focused.view, t.size);
+        self.step(gpu, commands, p.fill, onto, whole_new, &[]);
+        mark(6);
         self.panes(gpu, commands, scene);
+        mark(7);
         read(&t.focused);
         drawn_on(settled);
-        self.step(gpu, commands, p.settle, settled.view, whole_new, &[]);
+        let onto = (settled.view, t.size);
+        self.step(gpu, commands, p.settle, onto, whole_new, &[]);
         read(settled);
+        mark(8);
         // Shown on a screen it waits for its semaphore; copied, for this.
         let start = (DRAWN.0, vk::AccessFlags2::NONE);
         let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
@@ -590,7 +630,7 @@ impl Drawing {
             gpu,
             commands,
             p.show,
-            image.1,
+            (image.1, t.size),
             whole_new,
             bytemuck::bytes_of(&text),
         );
@@ -603,9 +643,7 @@ impl Drawing {
             DRAWN,
             next,
         );
-        let end = vk::PipelineStageFlags2::BOTTOM_OF_PIPE;
-        // SAFETY: as above.
-        unsafe { device.cmd_write_timestamp2(commands, end, self.clocks, 2 * now as u32 + 1) };
+        mark(9);
         Ok(())
     }
 
@@ -741,9 +779,12 @@ impl Drawing {
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.size);
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.case);
-            for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
-                draw(&shape.told, shape.count, shape.first);
+            // Painting is dear, and half of what there is hides behind the rest.
+            for with in [self.pipelines.first, self.pipelines.case] {
+                device.cmd_bind_pipeline(commands, graphics, with);
+                for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
+                    draw(&shape.told, shape.count, shape.first);
+                }
             }
             // The silvered tops first, by how far they are: through them neither
             // their own far side nor what is behind can be seen.
@@ -863,11 +904,11 @@ impl Drawing {
         gpu: &Gpu,
         commands: vk::CommandBuffer,
         with: vk::Pipeline,
-        target: vk::ImageView,
+        (target, size): (vk::ImageView, vk::Extent2D),
         load: vk::AttachmentLoadOp,
         told: &[u8],
     ) {
-        let (device, size) = (&gpu.device, self.targets.size);
+        let device = &gpu.device;
         let colours = [vk::RenderingAttachmentInfo::default()
             .image_view(target)
             .image_layout(ON_COLOUR)
@@ -894,7 +935,7 @@ impl Drawing {
         let p = self.pipelines;
         // SAFETY: only called with the card idle.
         unsafe {
-            let first = [p.shadow, p.near, p.throw, p.gather];
+            let first = [p.shadow, p.near, p.throw, p.gather, p.first];
             let shapes = [p.case, p.glass, p.pane, p.silver];
             for each in first
                 .into_iter()
@@ -941,6 +982,7 @@ impl Pipelines {
             over: false,
             shapes: true,
             unseen: false,
+            further: false,
         };
         let step = Plan {
             vertex: shader!("show.vert"),
@@ -951,6 +993,7 @@ impl Pipelines {
             over: false,
             shapes: false,
             unseen: false,
+            further: false,
         };
         Ok(Self {
             shadow: make(&Plan {
@@ -958,6 +1001,13 @@ impl Pipelines {
                 fragment: None,
                 colour: None,
                 samples: one,
+                further: true,
+                ..shape
+            })?,
+            first: make(&Plan {
+                vertex: shader!("first.vert"),
+                fragment: None,
+                unseen: true,
                 ..shape
             })?,
             throw: make(&Plan {
@@ -1023,6 +1073,13 @@ impl Pipelines {
     }
 }
 
+fn halved(size: vk::Extent2D) -> vk::Extent2D {
+    vk::Extent2D {
+        width: (size.width / 2).max(1),
+        height: (size.height / 2).max(1),
+    }
+}
+
 impl Targets {
     fn new(gpu: &Gpu, memory: &mut Memory, size: vk::Extent2D) -> Result<Self, Error> {
         let (w, h) = (size.width.max(1), size.height.max(1));
@@ -1061,7 +1118,10 @@ impl Targets {
             picture: memory.image(gpu, "light", light)?,
             depth: memory.image(gpu, "depth", depth)?,
             settled,
-            blurry: memory.image(gpu, "blurry", light)?,
+            blurry: memory.image(gpu, "blurry", {
+                let half = halved(size);
+                Like::flat(LIGHT, half.width, half.height, colour | read)
+            })?,
             focused: memory.image(gpu, "focused", light)?,
         })
     }

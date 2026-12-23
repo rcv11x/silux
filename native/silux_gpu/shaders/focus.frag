@@ -4,41 +4,34 @@
 
 // What isn't at the distance the lens is focused spreads into a disc, as big
 // as `lens.y` says at infinity. In a widening spiral, each point is counted if
-// its own disc reaches here (Gustafson, 2018).
+// its own disc reaches here (Gustafson, 2018). It is done at half the
+// picture's size, which is plenty for what is blurred; `fill.frag` puts it
+// back over what is sharp.
 
 layout(location = 0) out vec4 light;
 
 const float GOLDEN = 2.39996323;
 
-float away(vec2 uv) {
-    ivec2 size = textureSize(depths, 0);
-    float depth = texelFetch(depths, clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1), 0).r;
-    // Along the way one looks, which is how a lens counts it.
-    return frame.lens.w / max(depth, 1e-5);
-}
-
-float disc(float far) {
-    return clamp(abs(far - frame.lens.x) / max(far, 0.02) * frame.lens.y, 0.0, 34.0);
-}
-
 void main() {
-    vec2 step = 1.0 / vec2(textureSize(picture, 0)), uv = gl_FragCoord.xy * step;
-    float far = away(uv), size = disc(far);
-    vec3 sum = textureLod(sampler2D(picture, smooth_sampler), uv, 0.0).rgb;
+    ivec2 size = textureSize(depths, 0);
+    vec2 here = gl_FragCoord.xy, step = 2.0 / vec2(size);
+    float far = half_away(ivec2(here)), mine = disc_of(far) * 0.5;
+    vec3 sum = textureLod(sampler2D(picture, smooth_sampler), here * step, 0.0).rgb;
+    // The disc of something nearer can reach here though this point is sharp:
+    // how much of what comes does it that way.
+    float reach = min(frame.lens.y * 1.05, MOST_BLUR) * 0.5, count = 1.0, nearer = 0.0;
     // Turned another way at each point and picture: joined, no gap is left.
-    float count = 1.0, angle = noise_at(gl_FragCoord.xy) * 2.0 * PI, widest = max(frame.lens.y, 1.0);
-    // The disc of something nearer can reach here though this point is sharp.
-    float reach = min(widest * 1.05, 34.0);
-    if (frame.lens.y < 0.35) { light = vec4(sum, 1.0); return; }
-    float grain = reach > 14.0 ? 1.35 : 0.75;
+    float angle = noise_at(here) * 2.0 * PI, grain = reach > 7.0 ? 1.2 : 0.7;
     for (float radius = grain; radius < reach; radius += grain / radius) {
         angle += GOLDEN;
-        vec2 there = uv + vec2(cos(angle), sin(angle)) * radius * step;
-        vec3 c = textureLod(sampler2D(picture, smooth_sampler), there, 0.0).rgb;
-        float f = away(there), s = disc(f);
-        if (f > far) s = min(s, size * 2.0);
-        sum += mix(sum / count, c, smoothstep(radius - 0.5, radius + 0.5, s));
+        vec2 there = here + vec2(cos(angle), sin(angle)) * radius;
+        vec3 c = textureLod(sampler2D(picture, smooth_sampler), there * step, 0.0).rgb;
+        float f = away_at(ivec2(there * 2.0)), s = disc_of(f) * 0.5;
+        if (f > far) s = min(s, mine * 2.0);
+        float arrives = smoothstep(radius - 0.5, radius + 0.5, s);
+        sum += mix(sum / count, c, arrives);
+        if (f < far * 0.97 && s > mine + 0.5) nearer += arrives;
         count += 1.0;
     }
-    light = vec4(sum / count, 1.0);
+    light = vec4(sum / count, nearer / count);
 }
