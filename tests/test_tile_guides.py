@@ -430,6 +430,20 @@ class TestTheirHeight(_Windows):
                     tile.chart.mapTo(section, tile.chart._recuadro().bottomLeft().toPoint()).y()
                     for tile in tiles}), 1)
 
+    def test_the_four_or_none_of_them(self):
+        """At 1280x1024 a clock's figures didn't fit and the other three's
+        did: one chart with another scale among the four."""
+        found = set()
+        for size, letter in (((1080, 1000), "normal"), ((1280, 1024), "normal"),
+                             ((1360, 1000), "normal"), ((1440, 900), "grande"),
+                             ((1600, 900), "máximo"), ((1920, 1000), "normal")):
+            with self.subTest(size=size, letter=letter):
+                shown = self.shown(self.window(size, letter), "5800x3d")
+                self.assertEqual(len(shown), 4)
+                self.assertEqual(len({bool(said) for said in shown.values()}), 1, shown)
+                found.add(bool(shown["tile_usage"]))
+        self.assertEqual(found, {True, False})
+
     def test_three_or_none(self):
         for size, letter in (((1366, 768), "normal"), ((900, 680), "normal"),
                              ((640, 1000), "normal"), ((1000, 1000), "máximo"),

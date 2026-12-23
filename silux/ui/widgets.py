@@ -2070,10 +2070,14 @@ class Sparkline(QWidget):
         self._guide_under = self._under_the_guides()
         if self.series is None:
             return
-        room = self.GUIDE_AIR + max((metrics.horizontalAdvance(text) for text
-                                     in self._guide_widest(self.series.unit)), default=0)
-        if room <= self.width() * self.GUIDE_MOST_ROOM:
-            self._guide_room = float(room)
+        def room(unit: str) -> int:
+            return self.GUIDE_AIR + max((metrics.horizontalAdvance(text) for text
+                                         in self._guide_widest(unit)), default=0)
+        # On a part's page the four go with guides or none does: the widest of
+        # their figures is the one that has to fit, not each its own.
+        units = GUIDED_TILE_UNITS if self._guide_shown is not None else (self.series.unit,)
+        if max(map(room, units)) <= self.width() * self.GUIDE_MOST_ROOM:
+            self._guide_room = float(room(self.series.unit))
 
     @staticmethod
     def _guide_font() -> QFont:
@@ -2999,6 +3003,8 @@ TILE_SAMPLES = 45
 GUIDED_TILE_FROM, GUIDED_TILE_FULL, GUIDED_TILE_SCALE = 740, 950, 2.27
 # Between the line under a tile's name and its scale's upper figure, in pixels.
 GUIDED_TILE_AIR = 5
+# What the four draw.
+GUIDED_TILE_UNITS = ("%", "Hz", "°C", "W")
 
 
 def guide_the_tiles(tiles: Iterable["StatTile"], fahrenheit: Callable[[], bool]) -> None:
