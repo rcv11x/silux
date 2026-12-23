@@ -131,6 +131,11 @@ impl Shape {
         self.is(8)
     }
 
+    /// Neither the room nor the panes of a case.
+    pub fn in_the_case(&self) -> bool {
+        !self.is(16 | 32 | 128)
+    }
+
     /// Glass that is drawn as such. The inner skins of the valves can wait:
     /// their outside is enough.
     pub fn clear(&self) -> bool {

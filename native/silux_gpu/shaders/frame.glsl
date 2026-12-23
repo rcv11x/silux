@@ -18,6 +18,7 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 torch_cone;  // spot: cosine of its half, softness; spill: the same
     vec4 look;        // exposure, pictures since the last cut, shadow map's side, air
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
+    vec4 panes;       // which of the case's panes have what they reflect drawn, one bit each
     vec4 mirrors[16]; // where each was drawn from; with the first, how many see it all, and with
                       // the second, how many come after them and only see the room
 } frame;
@@ -50,6 +51,8 @@ layout(set = 0, binding = 19) uniform textureCubeArray mirrored_colour;
 layout(set = 0, binding = 20) uniform textureCubeArray mirrored_way;
 // And what they send back of the torch's light, half as fine: see `relight.comp`.
 layout(set = 0, binding = 22) uniform textureCubeArray relit;
+// What each pane of the case reflects of what is inside: see `panes.rs`.
+layout(set = 0, binding = 23) uniform texture2D in_pane[5];
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;
@@ -99,11 +102,15 @@ float in_the_torch(vec3 at, float chance) {
     // Of the map, how much a metre takes up a metre away from the torch.
     float metre = 0.5 * length(vec3(frame.lit[0][0], frame.lit[1][0], frame.lit[2][0]));
     float here = where.w, near = frame.lit[3][2];
-    // What is in the way: only what is in the cone from here to the bulb.
-    const int LOOKS = 10;
-    float sum = 0.0, count = 0.0;
+    // What is in the way: only what is in the cone from here to the bulb. Near
+    // here the cone is as thin as a needle, so most of what is looked at has to
+    // be close to its middle: each look is a little further out than the last.
+    const int LOOKS = 14;
+    float sum = 0.0, count = 0.0, most = BULB * metre / here;
     for (int k = 0; k < LOOKS; k++) {
-        vec2 aside = in_disc(k, LOOKS, chance) * BULB * metre / here;
+        float angle = (float(k) + chance * 7.0) * 2.39996323 + chance * 2.0 * PI;
+        float out_to = pow(1.2 / (frame.look.z * most), 1.0 - (float(k) + 0.5) / float(LOOKS));
+        vec2 aside = vec2(cos(angle), sin(angle)) * most * min(out_to, 1.0);
         float ahead = near / max(textureLod(sampler2D(shadow_map, exact_sampler), uv + aside, 0.0).r, 1e-5);
         float gap = here - ahead;
         if (gap > 0.0015 && length(aside) * ahead / metre < BULB * gap / here + 0.0004) {

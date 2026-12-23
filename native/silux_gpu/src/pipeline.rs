@@ -22,9 +22,6 @@ pub struct Plan<'a> {
     pub shapes: bool,
     /// Leaves no colour, only how far it is.
     pub unseen: bool,
-    /// How much nearer than it is, or further with less than nought: a little
-    /// everywhere, and more the more it is seen aslant.
-    pub nearer: Option<(f32, f32)>,
 }
 
 fn module(gpu: &Gpu, code: &[u8]) -> Result<vk::ShaderModule, Error> {
@@ -104,15 +101,9 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
     let port = vk::PipelineViewportStateCreateInfo::default()
         .viewport_count(1)
         .scissor_count(1);
-    let mut raster = vk::PipelineRasterizationStateCreateInfo::default()
+    let raster = vk::PipelineRasterizationStateCreateInfo::default()
         .polygon_mode(vk::PolygonMode::FILL)
         .line_width(1.0);
-    if let Some((everywhere, aslant)) = plan.nearer {
-        raster = raster
-            .depth_bias_enable(true)
-            .depth_bias_constant_factor(everywhere)
-            .depth_bias_slope_factor(aslant);
-    }
     let samples =
         vk::PipelineMultisampleStateCreateInfo::default().rasterization_samples(plan.samples);
     let depth = vk::PipelineDepthStencilStateCreateInfo::default()

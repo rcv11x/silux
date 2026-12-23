@@ -29,7 +29,10 @@ void main() {
     }
     // Metals send back what is round them, which isn't in their still light:
     // about what the walls of the room have.
-    light = vec4(still + shine * 0.006, 1.0);
+    // With it, how near it is, one over the metres: that can be blurred too, and
+    // where nothing is, it is nought.
+    vec2 on = gl_FragCoord.xy / vec2(textureSize(mirrored_colour, 0).xy) - 1.0;
+    light = vec4(still + shine * 0.006, gl_FragCoord.z / MIRROR_NEAREST / sqrt(1.0 + dot(on, on)));
     // And about half of the torch's, though not every way.
     colour = vec4(diffuse + 0.5 * shine, 1.0);
     way = vec4(way_of(facing, vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, 1.0);

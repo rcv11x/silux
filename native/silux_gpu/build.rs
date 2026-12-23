@@ -31,10 +31,15 @@ const SHADERS: [&str; 24] = [
     "show.frag",
 ];
 
+/// The same program with something defined: what it is called, which one it is
+/// and what is defined.
+const VARIANTS: [(&str, &str, &str); 1] = [("turned.frag", "glass.frag", "-DTURNED")];
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=shaders");
     let out = std::env::var("OUT_DIR")?;
-    for name in SHADERS {
+    let plain = SHADERS.iter().map(|name| (*name, *name, "-DPLAIN"));
+    for (name, from, with) in plain.chain(VARIANTS) {
         let made = Command::new("glslangValidator")
             .args([
                 "-V",
@@ -42,10 +47,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "vulkan1.3",
                 "--quiet",
                 "-Ishaders",
+                with,
                 "-o",
             ])
             .arg(Path::new(&out).join(format!("{name}.spv")))
-            .arg(Path::new("shaders").join(name))
+            .arg(Path::new("shaders").join(from))
             .output()
             .map_err(|_| "glslangValidator isn't here: it comes with glslang")?;
         if !made.status.success() {

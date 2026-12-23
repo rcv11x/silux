@@ -77,7 +77,16 @@ float prints(vec3 p, float point) {
     return total;
 }
 
-// A pane of the case.
+// Which of the case's panes this is, seen from inside, in the order `panes.rs`
+// has them; under nought, if what it reflects isn't drawn.
+int pane_of_the_case(vec3 n) {
+    if (abs(at.x) > 0.47 || abs(at.y) > 0.34 || at.z < 0.83 || at.z > 1.36) return -1;
+    int which = n.y < -0.5 && at.y > 0.0 ? 0 : n.x > 0.5 && at.x < 0.0 ? 1 : n.x < -0.5 && at.x > 0.0 ? 2
+        : n.z < -0.5 ? 3 : n.y > 0.5 && at.y < 0.0 ? 4 : -1;
+    return which >= 0 && (int(frame.panes.x) >> which & 1) == 1 ? which : -1;
+}
+
+// A pane of a case.
 vec4 pane(vec3 v, vec3 n, float blur, float back) {
     vec3 l;
     float far, shown;
@@ -98,6 +107,16 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
     vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
     vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
     vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount);
+#ifndef TURNED
+    // Not while drawing just that: there are no panes in it.
+    int which = pane_of_the_case(n);
+    if (which >= 0) {
+        // What is inside, over the room that would be seen past it.
+        vec4 found = textureLod(sampler2D(in_pane[nonuniformEXT(which)], smooth_sampler),
+                                gl_FragCoord.xy / vec2(textureSize(depths, 0)), 0.0);
+        reflected = found.rgb + reflected * (1.0 - min(found.a, 1.0));
+    }
+#endif
     return vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
 }
 
@@ -107,27 +126,68 @@ vec4 door(vec3 v, vec3 n, float back) {
     return vec4(around(at, reflect(-v, n), n, 0.06) * share, 1.0 - 0.62 * (1.0 - share));
 }
 
+// What the glass of a valve sees looking down inside it: its two upper leaves of
+// mica, that its heater lights. Its top is round, as `valve.glass_outline` has
+// it, so the way it looks tells how far its middle is. With it, how much of what
+// it sees they are.
+vec4 inside(vec3 way, vec3 out_way) {
+    mat3 told = transpose(shape.turn);
+    float wide = told[0].x, bottom = told[0].y, tall = told[0].z;
+    float across = length(out_way.xy), up = max(out_way.z, 0.0) * tall * 0.28;
+    vec2 middle = at.xy - out_way.xy / max(across, 1e-4) * wide * across * wide / max(length(vec2(across * wide, up)), 1e-6);
+    vec4 found = vec4(0.0);
+    if (wide <= 0.0 || way.z >= -1e-3) return found;
+    const vec2 LEAVES[2] = vec2[](vec2(0.7075, 0.52), vec2(0.6670, 0.95));
+    for (int k = 0; k < 2; k++) {
+        float gone = (bottom + tall * LEAVES[k].x - at.z) / way.z;
+        vec3 place = at + way * gone;
+        float off = length(place.xy - middle) / wide;
+        float share = gone > 0.0 ? (1.0 - found.a) * (1.0 - smoothstep(0.75, 1.20, off / LEAVES[k].y)) : 0.0;
+        if (share <= 0.0) continue;
+        vec3 l;
+        float far, shown;
+        vec3 got = torch_light(place + vec3(0.0, 0.0, 0.0015), -1.0, l, far, shown);
+        found.rgb += share * (mix(told[1], told[2], smoothstep(0.10, 0.85, off))
+            + got * vec3(0.61, 0.555, 0.465) * 0.38 / PI * max(l.z, 0.0));
+        found.a += share;
+    }
+    return found;
+}
+
 // A valve, or anything else that is blown.
-vec4 blown(vec3 v, vec3 n, float seen, float back) {
+vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     vec3 l;
     float far, shown;
-    vec3 got = torch_light(at + n * 0.0009, noise_at(gl_FragCoord.xy), l, far, shown) * shown;
+    vec3 got = torch_light(at + n * 0.0009, noise_at(gl_FragCoord.xy), l, far, shown);
     float edge = pow(1.0 - seen, 5.0) * 0.45, passed = (1.0 - back) * (1.0 - edge);
     float thin = 0.0, thick = 0.0;
-    if ((shape.flags & 2u) != 0u) silvered(at, thin, thick);
+    bool valve = (shape.flags & 2u) != 0u;
+    if (valve) silvered(at, thin, thick);
+    // Its far side is seen from inside, and what it sees is the valve's own.
+    vec3 way = reflect(-v, n), out_way = way_of(facing, v);
+    vec4 within = valve && dot(out_way, v) < 0.0 ? inside(way, out_way) : vec4(0.0);
     vec3 clear = vec3(0.0), mirror = vec3(0.0);
-    if (thin < 1.0) clear = (around(at, reflect(-v, n), n, 0.02) + got * torch_shine(n, v, l, far, 0.02)) * back;
+    float even = rough_here(0.02, bent), dull = 0.0;
+    if (thin > 0.0) dull = rough_here(0.10 + 0.16 * (0.5 + 0.7 * (cloud(at / 0.004, 3) - 0.5)), bent);
+    // One look for both: where one becomes the other, it is as blurred as both.
+    vec3 seen_in_it = within.rgb;
+    if (within.a < 1.0) seen_in_it += around(at, way, n, mix(even, max(dull, even), thin)) * (1.0 - within.a);
+    if (thin < 1.0) clear = (seen_in_it + got * shown * torch_shine(n, v, l, far, even)) * back;
     if (thin > 0.0) {
-        // Brown where it is thin, then silver.
-        vec3 tone = mix(vec3(0.24, 0.14, 0.075), vec3(0.80, 0.775, 0.74), thick);
-        float dull = 0.10 + 0.16 * (0.5 + 0.7 * (cloud(at / 0.004, 3) - 0.5));
-        mirror = (around(at, reflect(-v, n), n, dull) + got * torch_shine(n, v, l, far, dull)) * tone;
+        // Brown where it is thin, and only half a mirror; then silver.
+        vec3 tone = mix(vec3(0.24, 0.14, 0.075) * 0.45, vec3(0.80, 0.775, 0.74), thick);
+        mirror = (seen_in_it + got * shown * torch_shine(n, v, l, far, dull)) * tone;
     }
-    return vec4(mix(clear, mirror, thin) + still, mix(1.0 - passed, mix(0.62, 1.0, thick), thin));
+    // The dust on it, more the more it looks up, or how cloudy it was made.
+    // What the other lights do to it comes in `still`.
+    float film = valve ? 0.020 * mix(0.45, 1.0, smoothstep(0.05, 0.90, out_way.z)) : shape.silver.x;
+    vec3 dust = got * abs(dot(n, l)) * vec3(0.60, 0.57, 0.53) * 0.5 / PI * film;
+    float covered = mix(1.0 - passed * (1.0 - film), mix(0.86, 1.0, thick), thin);
+    return vec4(mix(clear + dust, mirror, thin) + still, covered);
 }
 
 void main() {
-    vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
+    vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v), bent = fwidth(n);
     bool flat_pane = (shape.flags & 32u) != 0u;
     // Its far face is counted in the near one.
     if (flat_pane && dot(n, v) < 0.0) discard;
@@ -144,7 +204,7 @@ void main() {
     float back = two_faces(seen);
     if (flat_pane) light = pane(v, n, blur, back);
     else if ((shape.flags & 16u) != 0u) light = door(v, n, back);
-    else light = blown(v, n, seen, back);
+    else light = blown(v, n, seen, back, bent);
     // So that one over the other covers as much as the whole of it would.
     light *= after ? sharp : (1.0 - sharp) / (1.0 - sharp * light.a);
 }

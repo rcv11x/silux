@@ -10,13 +10,15 @@ layout(location = 0) out vec4 light;
 
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
-    vec3 sum = vec3(0.0);
+    vec4 sum = vec4(0.0);
     float weight = 0.0;
     for (int k = 0; k < 4; k++) {
-        vec3 c = texelFetch(samples, here, k).rgb;
+        vec4 c = texelFetch(samples, here, k);
         float w = 1.0 / (1.0 + max(c.r, max(c.g, c.b)) * frame.look.x);
         sum += c * w;
         weight += w;
     }
-    light = vec4(sum / weight, 1.0);
+    // How much of the point it covers is only looked at when it goes over
+    // something: the glass that is in focus.
+    light = sum / weight;
 }

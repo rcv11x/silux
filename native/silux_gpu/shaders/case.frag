@@ -28,6 +28,7 @@ void main() {
     vec3 diffuse = of_corner_diffuse, still = of_corner_still;
     vec4 shine = of_corner_shine;
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
+    vec3 smooth_way = dot(n, v) < 0.0 ? reflect(n, v) : n, bent = fwidth(n);
     bool sheet = shape.kind == 0u;
     // Of what is worn, how much is left: all the rest comes with it taken out.
     float left = 1.0;
@@ -56,7 +57,7 @@ void main() {
 
     if (dot(n, v) < 0.0) n = reflect(n, v);
     float seen = max(dot(n, v), 1e-3), rough = clamp(shine.a, 0.045, 1.0);
-    rough = min(sqrt(sqrt(pow(rough, 4.0) + min(bumpy, 0.25))), 1.0);
+    rough = min(rough_here(sqrt(sqrt(pow(rough, 4.0) + min(bumpy, 0.25))), bent), 1.0);
     if ((shape.flags & 64u) != 0u) {
         // The lamp behind a pilot's glass is hot in the middle and dies away
         // towards the rim, as `surfaces.pilot_lens` has it. Its sheet was
@@ -69,7 +70,10 @@ void main() {
 
     vec3 l;
     float far, shown;
-    vec3 got = torch_light(at + n * 0.0006, noise_at(gl_FragCoord.xy), l, far, shown);
+    // From a hair over it, more the more aslant the light comes, or it would
+    // shade itself; any more, and the edge of a paper comes out of its shadow.
+    float aslant = 1.0 - clamp(dot(smooth_way, normalize(frame.torch_at.xyz - at)), 0.0, 1.0);
+    vec3 got = torch_light(at + smooth_way * mix(0.0001, 0.0006, aslant), noise_at(gl_FragCoord.xy), l, far, shown);
     float lit = max(dot(n, l), 0.0);
     vec3 of_torch = vec3(0.0);
     if (lit > 0.0 && got.r > 0.0) {
@@ -77,7 +81,10 @@ void main() {
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
         of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown) * got;
     }
-    vec3 reflected = around(at, reflect(-v, n), n, rough) * of_around(shine.rgb, rough, seen);
+    // Off something rough no bump can be told apart, and where one point's
+    // reflection ends in the light and the next one's in a shadow, it would show.
+    vec3 even = normalize(mix(n, smooth_way, smoothstep(0.12, 0.30, rough)));
+    vec3 reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);
     // Off a metal it comes back too, the more evenly the rougher it is.
     vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
     light = vec4(still + of_torch + again + reflected * left, left);
