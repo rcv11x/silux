@@ -1,0 +1,4 @@
+# The same exact version as ../silux_bench: see the reasons there.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
