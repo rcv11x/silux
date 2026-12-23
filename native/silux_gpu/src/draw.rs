@@ -23,6 +23,8 @@ const SHADOW_SIDE: u32 = 4096;
 const SHEET_MAPS: u32 = 16;
 /// What the scene marks a case's panes with: see `common.glsl`.
 const PANE: u32 = 32;
+/// And what tells those that are drawn after the lens's blur, being in focus.
+const AFTER: u32 = 256;
 /// Nothing nearer than this is seen, in metres.
 const NEAREST: f32 = 0.02;
 const TEXT: usize = 96;
@@ -102,7 +104,7 @@ pub struct Drawing {
     shadow: Image,
     bounce: Bounce,
     mirrors: Mirrors,
-    /// Where each was drawn from; with the first, how many there are.
+    /// Where each was drawn from, and how many there are: see `frame.glsl`.
     places: [Vec4; MOST],
     targets: Targets,
     pipelines: Pipelines,
@@ -300,8 +302,10 @@ impl Drawing {
         let bounce = Bounce::new(gpu, memory)?;
         let mirrors = Mirrors::new(gpu, memory, scene.mirrors.len())?;
         let mut places = [Vec4::ZERO; MOST];
-        for (place, at) in places.iter_mut().zip(&scene.mirrors) {
-            *place = at.extend(scene.mirrors.len() as f32);
+        let counts = [scene.mirrors.len().saturating_sub(scene.far), scene.far];
+        let counts = counts.into_iter().chain(std::iter::repeat(0));
+        for ((place, at), count) in places.iter_mut().zip(&scene.mirrors).zip(counts) {
+            *place = at.extend(count as f32);
         }
         let made = Self {
             layout,
@@ -741,20 +745,22 @@ impl Drawing {
             for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
                 draw(&shape.told, shape.count, shape.first);
             }
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.glass);
-            // The inner skins of the valves can wait: their outside is enough.
-            for shape in scene
-                .shapes
-                .iter()
-                .filter(|s| s.told.kind == 2 && s.told.flags & (4 | PANE) == 0)
-            {
-                draw(&shape.told, shape.count, shape.first);
-            }
+            // The silvered tops first, by how far they are: through them neither
+            // their own far side nor what is behind can be seen.
             device.cmd_bind_pipeline(commands, graphics, self.pipelines.silver);
             for shape in scene
                 .shapes
                 .iter()
                 .filter(|s| s.told.kind == 2 && s.told.flags & 6 == 2)
+            {
+                draw(&shape.told, shape.count, shape.first);
+            }
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.glass);
+            // The inner skins of the valves can wait: their outside is enough.
+            for shape in scene
+                .shapes
+                .iter()
+                .filter(|s| s.told.kind == 2 && s.told.flags & 4 == 0)
             {
                 draw(&shape.told, shape.count, shape.first);
             }
@@ -781,7 +787,8 @@ impl Drawing {
         );
     }
 
-    /// The panes of the cases, over what the lens has already blurred.
+    /// The panes of the cases that are in focus, over what the lens has already
+    /// blurred: what is seen through them is much further than they are.
     fn panes(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
         let (device, t) = (&gpu.device, &self.targets);
         let part = whole(vk::ImageAspectFlags::DEPTH);
@@ -831,7 +838,9 @@ impl Drawing {
                 .iter()
                 .filter(|shape| shape.told.flags & PANE != 0)
             {
-                let told = bytemuck::bytes_of(&shape.told);
+                let mut told = shape.told;
+                told.flags |= AFTER;
+                let told = bytemuck::bytes_of(&told);
                 device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
                 device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
             }

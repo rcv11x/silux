@@ -106,6 +106,8 @@ pub struct Scene {
     pub shots: Vec<Shot>,
     /// Where to look from for what polished things see round them.
     pub mirrors: Vec<Vec3>,
+    /// How many of them, the last ones, only see the room.
+    pub far: usize,
     pub shapes: Vec<Shape>,
     pub corners: Buffer,
     pub order: Buffer,
@@ -138,11 +140,12 @@ impl Scene {
         if from.bytes(16)? != MAGIC {
             return Err(format!("{} isn't a display case", path.display()).into());
         }
-        let [corners, used, shapes, sheets, tones, shots, places, _] = from.some::<8>()?;
+        let [corners, used, shapes, sheets, tones, shots, whole, far] = from.some::<8>()?;
         let mut views = Vec::new();
         for _ in 0..shots {
             views.push(Shot::read(&from.some::<28>()?.map(f32::from_bits)));
         }
+        let places = whole.saturating_add(far);
         if places as usize > MOST {
             return Err(format!("{places} mirrors, and {MOST} is all there is room for").into());
         }
@@ -192,7 +195,7 @@ impl Scene {
                 (vk::Format::R16G16B16A16_SFLOAT, 8),
                 (vk::Format::R8G8B8A8_SRGB, 4),
                 (vk::Format::R8G8B8A8_SRGB, 4),
-                (vk::Format::R16G16B16A16_SFLOAT, 8),
+                (vk::Format::A2B10G10R10_UNORM_PACK32, 4),
             ];
             for (n, ((format, bytes), side)) in kinds.into_iter().zip(sides).enumerate() {
                 if side == 0 {
@@ -202,7 +205,9 @@ impl Scene {
                 maps |= 1 << n;
                 let data = from.bytes((side as usize).pow(2) * bytes)?;
                 let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
-                like.levels = side.ilog2() + 1;
+                // What is beside a thing in its sheet has nothing to do with
+                // it: any smaller, one's light would get into another.
+                like.levels = (side.ilog2() + 1).min(if n == 0 { 3 } else { 4 });
                 painted.push(Some(memory.painted(gpu, "sheet", like, &data)?));
             }
             for shape in table.iter_mut().filter(|shape| shape.told.sheet == sheet) {
@@ -212,6 +217,7 @@ impl Scene {
         Ok(Self {
             shots: views,
             mirrors,
+            far: far as usize,
             shapes: table,
             corners,
             order,

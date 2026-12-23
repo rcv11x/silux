@@ -116,36 +116,38 @@ float prints(vec3 p, float point) {
 }
 
 void main() {
-    vec3 n = normalize(facing), v = normalize(frame.eye.xyz - at);
+    vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
     if (dot(n, v) < 0.0) n = -n;
     float seen = clamp(dot(n, v), 0.0, 1.0);
     vec3 l;
     float far;
-    vec3 got = torch_light(at, noise_at(gl_FragCoord.xy), l, far);
+    float shown;
+    vec3 got = torch_light(at, noise_at(gl_FragCoord.xy), l, far, shown);
     vec3 h = normalize(l + v);
-    float fresnel = 0.04 + 0.96 * pow(1.0 - seen, 5.0);
-    // The two faces of a pane.
-    float back = min(fresnel * 1.85, 1.0);
+    float back = two_faces(seen);
 
     if ((shape.flags & 32u) != 0u) {
         // Dust takes light from either side and sends it to both.
         float point = max(length(dFdx(at)), length(dFdy(at)));
         vec2 on = abs(n.y) > 0.5 ? at.xz : abs(n.x) > 0.5 ? at.yz : at.xy;
-        // Where the lens doesn't focus, what is on it melts into the film.
+        // Out of focus, a pane is drawn before the lens blurs the picture, and
+        // in focus after it: see `Drawing::panes`.
         float away = frame.lens.w / gl_FragCoord.z;
-        float sharp = 1.0 - smoothstep(2.5, 7.0, abs(away - frame.lens.x) / away * frame.lens.y);
+        float blur = abs(away - frame.lens.x) / away * frame.lens.y;
+        if ((blur < 5.0) != ((shape.flags & 256u) != 0u)) discard;
+        float sharp = 1.0 - smoothstep(2.5, 5.0, blur);
         float amount = 0.0070;
         if (sharp > 0.0) {
             // Each face of a pane has its own.
             on += dot(facing, vec3(1.0, 2.0, 3.0)) * 17.0;
             amount += sharp * 0.17 * max(specks(on, 0.0016, 0.20, point / 0.0016 * 0.6),
                                          specks(on, 0.0050, 0.13, point / 0.0050 * 0.6));
-            if (abs(at.y + 0.318) < 0.002) amount += sharp * 0.30 * prints(at, point);
+            // Blender has the prints on both faces: here, on one and twice as thick.
+            if (abs(at.y + 0.318) < 0.002) amount += sharp * 0.60 * prints(at, point);
         }
         vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
         vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
-        // So flat a mirror would show that what is near was drawn from elsewhere.
-        vec3 reflected = windows(at, reflect(-v, n), 0.02 + 0.2 * amount);
+        vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount);
         light = vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
         return;
     }
@@ -155,11 +157,15 @@ void main() {
         return;
     }
     if ((shape.flags & 16u) != 0u) {
-        light = vec4(around(at, reflect(-v, n), 0.03) * (0.11 + 0.8 * fresnel), 0.45);
+        // A dark door, of one face: `surfaces.smoked_glass`.
+        float share = 0.11 + 0.8 * back / (2.0 - back);
+        light = vec4(around(at, reflect(-v, n), n, 0.18) * share, 1.0 - 0.62 * (1.0 - share));
         return;
     }
     float glint = pow(max(dot(n, h), 0.0), 2200.0) * 60.0;
-    vec3 clear = (around(at, reflect(-v, n), 0.02) + got * glint) * back;
+    // From here on, only what is reflected.
+    got *= shown;
+    vec3 clear = (around(at, reflect(-v, n), n, 0.02) + got * glint) * back;
     float edge = pow(1.0 - seen, 5.0) * 0.45;
     if ((shape.flags & 2u) == 0u) {
         light = vec4(clear + still, 1.0 - (1.0 - back) * (1.0 - edge));
@@ -171,7 +177,7 @@ void main() {
     float thick = smoothstep(mix(shape.silver.x, shape.silver.y, 0.4), shape.silver.y, ragged);
     vec3 tone = mix(vec3(0.24, 0.14, 0.075), vec3(0.80, 0.775, 0.74), thick);
     float dull = 0.10 + 0.16 * cloud(at / 0.004, 3);
-    vec3 mirror = around(at, reflect(-v, n), dull) + got * pow(max(dot(n, h), 0.0), 2.0 / (dull * dull)) * 0.4 / dull;
+    vec3 mirror = around(at, reflect(-v, n), n, dull) + got * pow(max(dot(n, h), 0.0), 2.0 / (dull * dull)) * 0.4 / dull;
     float covered = mix(1.0 - (1.0 - back) * (1.0 - edge), mix(0.62, 1.0, thick), thin);
     light = vec4(mix(clear, mirror * tone, thin) + still, covered);
 }

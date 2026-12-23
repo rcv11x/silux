@@ -14,7 +14,9 @@ use crate::scene::{Scene, Told};
 use crate::whole;
 
 /// As many places as `frame.glsl` has room for.
-pub const MOST: usize = 12;
+pub const MOST: usize = 16;
+/// What the scene marks the room with: see `common.glsl`.
+const ROOM: u32 = 128;
 /// Points to a side of what is kept, and of what is drawn: twice as many,
 /// joined four by four, for the edges.
 const SIDE: u32 = 256;
@@ -121,7 +123,20 @@ impl Mirrors {
                 turn(&drawn, flat, (NEW, ON_COLOUR), start, DRAWN);
                 let at = scene.mirrors.get(n / 6).copied().unwrap_or_default();
                 let look = through(at, &SIDES[n % 6]);
-                one(gpu, commands, scene, with, (drawn.view, *depth), look);
+                // The last ones only see the room.
+                let only = if n / 6 + scene.far >= scene.mirrors.len() {
+                    ROOM
+                } else {
+                    0
+                };
+                one(
+                    gpu,
+                    commands,
+                    scene,
+                    with,
+                    (drawn.view, *depth),
+                    (look, only),
+                );
                 turn(&drawn, flat, (ON_COLOUR, from), DRAWN, copied);
                 self.keep(gpu, commands, &drawn, n as u32);
             }
@@ -193,14 +208,14 @@ fn kept(layers: u32) -> Like {
     like
 }
 
-/// One side: everything but the glass.
+/// One side: everything but the glass, or only what is marked with `only`.
 fn one(
     gpu: &Gpu,
     commands: vk::CommandBuffer,
     scene: &Scene,
     with: With,
     onto: (vk::ImageView, vk::ImageView),
-    through: [[f32; 4]; 4],
+    (through, only): ([[f32; 4]; 4], u32),
 ) {
     let on = |view, layout| {
         vk::RenderingAttachmentInfo::default()
@@ -229,7 +244,8 @@ fn one(
         device.cmd_bind_descriptor_sets(commands, graphics, layout, 0, &[set], &[]);
         device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
         device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
-        for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
+        let solid = scene.shapes.iter().filter(|shape| shape.told.kind != 2);
+        for shape in solid.filter(|shape| shape.told.flags & only == only) {
             let look = Look {
                 told: shape.told,
                 through,

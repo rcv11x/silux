@@ -19,8 +19,8 @@ void main() {
     vec3 found = vec3(0.0);
     for (int k = 0; k < STEPS; k++) {
         vec3 at = frame.eye.xyz + way * (float(k) + first) * step, l;
-        float away;
-        vec3 got = torch_light(at, -1.0, l, away);
+        float away, shown;
+        vec3 got = torch_light(at, -1.0, l, away, shown);
         // Haze sends more light on than back (Henyey and Greenstein, 0.3).
         float turned = dot(-l, -way), g = 0.3;
         float sent = (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * turned, 1.5));

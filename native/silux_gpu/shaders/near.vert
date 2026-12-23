@@ -11,16 +11,14 @@ layout(location = 3) in vec4 diffuse;
 layout(location = 4) in vec4 shine;
 layout(location = 5) in vec4 still;
 
-layout(location = 0) out vec3 facing;
 layout(location = 1) out vec2 on_sheet;
-layout(location = 2) out vec3 of_corner_diffuse;
+layout(location = 2) out vec3 of_corner_shine;
 layout(location = 3) out vec3 of_corner_still;
 
 void main() {
-    facing = normal.xyz;
     on_sheet = place;
     // Near enough to linear for what is only seen in a reflection.
-    of_corner_diffuse = pow(diffuse.rgb, vec3(2.2)) + pow(shine.rgb, vec3(2.2)) * 0.5;
+    of_corner_shine = pow(shine.rgb, vec3(2.2));
     of_corner_still = still.rgb;
     gl_Position = shape.through * vec4(point, 1.0);
 }

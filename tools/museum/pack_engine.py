@@ -21,16 +21,23 @@ KINDS = {"tiny": 1, "glass": 2}
 MAPS = ("still", "diffuse", "shine", "normal")
 # Drawn over the rest, though its light comes in its corners.
 LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
+# What only gives light, and the same all over: smaller than a point of the
+# room's sheet, it goes in its corners.
+LAMPS = ("exit", "exit mark", "standby")
 # Where the engine looks from, all round, for what the polished things near
-# there reflect: in the air, never inside anything. Twelve at most.
+# there reflect: in the air, never inside anything. Sixteen at most.
 MIRRORS = (
-    # Between the two rows of valves, and in front of them.
+    # Between the two rows of valves, in front of them and by their tops.
     (-0.165, 0.107, 1.066), (-0.040, 0.107, 1.066), (0.085, 0.107, 1.066), (-0.110, 0.030, 1.075),
+    (-0.120, 0.085, 1.185), (0.010, 0.085, 1.185),
     # Over the keys, the switches and beside the paper.
     (-0.160, -0.110, 1.020), (0.050, -0.110, 1.020), (0.210, -0.100, 1.040), (0.270, 0.100, 1.150),
-    # The rest of the case, and outside it.
-    (0.0, -0.040, 1.270), (0.0, -0.700, 1.150), (0.0, 1.300, 1.500), (-1.5, 5.6, 1.500),
+    # The rest of the case, and before it.
+    (0.0, -0.040, 1.270), (0.0, -0.700, 1.150),
 )  # fmt: skip
+# The same for the panes and the room, with the case taken away: what is so
+# near a flat mirror would give away that it was drawn from somewhere else.
+FAR_MIRRORS = ((0.0, 0.0, 1.100), (0.0, 1.300, 1.500), (-1.5, 5.6, 1.500))
 
 
 def cleaned(light, diffuse=None):
@@ -79,6 +86,13 @@ def bytes_of(values):
     return np.clip(np.round(values * 255), 0, 255).astype(np.uint8)
 
 
+def evened(values, group):
+    """Each one, the mean of its group."""
+    many = np.bincount(group)
+    means = [np.bincount(group, column) / many for column in values.astype(np.float64).T]
+    return np.stack(means, axis=1)[group]
+
+
 def corners(folder, about, sheets):
     shapes = np.load(folder / "shapes.npz")
     tiny = np.load(folder / "tiny.npz") if (folder / "tiny.npz").exists() else None
@@ -107,8 +121,14 @@ def corners(folder, about, sheets):
         rough = np.full(count, plain.get("rough", 0.5))
         still = np.tile(np.array(plain.get("glow", (0.0, 0.0, 0.0))), (count, 1))
         if shape["sheet"] == "tiny" and tiny is not None:
-            diffuse, shine = tiny[f"{small}-diffuse"], tiny[f"{small}-shine"]
-            still, rough = tiny[f"{small}-still"], tiny[f"{small}-rough"][:, 0]
+            # Corners that are the same one were lit apart: joined, less grain.
+            same = np.concatenate([made["point"].round(6), made["normal"][:, :3] // 64], axis=1)
+            _, group = np.unique(same, axis=0, return_inverse=True)
+            diffuse, shine, still, rough = (
+                evened(tiny[f"{small}-{name}"], group.ravel())
+                for name in ("diffuse", "shine", "still", "rough")
+            )
+            rough = rough[:, 0]
         small += shape["sheet"] == "tiny"
         made["diffuse"][:, :3], made["diffuse"][:, 3] = bytes_of(curved(diffuse)), 255
         made["shine"][:, :3], made["shine"][:, 3] = bytes_of(curved(shine)), bytes_of(rough)
@@ -121,12 +141,16 @@ def corners(folder, about, sheets):
         indices.append((where.ravel() + base).astype("<u4").tobytes())
         glass = shape["name"].startswith(LIT_GLASS)
         kind = 2 if glass else KINDS.get(shape["sheet"], 0)
+        lamp = shape["name"] in LAMPS
+        kind = 1 if lamp else kind
         sheet = sheets.index(shape["sheet"]) if kind == 0 else 0
         silver = shape.get("silver", (0.0, 0.0))
         inner = shape["name"].startswith("valve inside")
-        flags = 2 * ("silver" in shape) | 4 * inner
+        flags = int(lamp or (shape["sheet"] == "tiny" and tiny is not None))
+        flags |= 2 * ("silver" in shape) | 4 * inner
         flags |= 8 * (shape["name"] == "mica") | 16 * (shape["name"] == "smoked")
         flags |= 32 * (shape["name"] == "pane") | 64 * (shape["name"] == "amber lens")
+        flags |= 128 * (shape["sheet"] == "room")
         what = (first, len(used), kind, sheet, flags, *silver, 0.0, *shape["turn"])
         table.append(struct.pack("<5I12f", *what))
         first, base = first + len(used), base + len(kept)
@@ -157,8 +181,12 @@ def painted(folder, sheet):
         found.append(bytes_of(both).tobytes())
     if normal is not None:
         sides[3] = normal.shape[0]
-        way = normal.astype(np.float32) * 2 - 1
-        found.append(way.astype("<f2").tobytes())
+        # Ten bits for each way: a tenth of a degree, less than paint has.
+        ten = np.round(np.clip(normal[:, :, :3].astype(np.float32), 0, 1) * 1023).astype("<u4")
+        there = (ten.max(axis=2) > 0).astype("<u4") * 3
+        found.append(
+            (ten[:, :, 0] | ten[:, :, 1] << 10 | ten[:, :, 2] << 20 | there << 30).tobytes()
+        )
     return sides, b"".join(found)
 
 
@@ -172,10 +200,10 @@ def main():
     with (folder / "case.part").open("wb") as file:
         file.write(MAGIC)
         head = (corners_made, corners_used, len(about), len(sheets), tones.shape[0], len(shots))
-        file.write(struct.pack("<8I", *head, len(MIRRORS), 0))
+        file.write(struct.pack("<8I", *head, len(MIRRORS), len(FAR_MIRRORS)))
         for shot in shots:
             file.write(struct.pack("<28f", *shot, *([0.0] * (28 - len(shot)))))
-        for place in MIRRORS:
+        for place in (*MIRRORS, *FAR_MIRRORS):
             file.write(struct.pack("<3f", *place))
         for part in (table, vertices, indices, tones.astype("<u2").tobytes()):
             file.write(part)

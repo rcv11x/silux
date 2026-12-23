@@ -18,7 +18,8 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 torch_cone;  // spot: cosine of its half, softness; spill: the same
     vec4 look;        // exposure, pictures since the last cut, shadow map's side, air
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
-    vec4 mirrors[12]; // where each was drawn from; with the first, how many there are
+    vec4 mirrors[16]; // where each was drawn from; with the first, how many see it all, and with
+                      // the second, how many come after them and only see the room
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
@@ -110,16 +111,20 @@ float in_cone(float ahead, float aside, vec2 cone) {
     return 1.0 - smoothstep(middle - half_wide, middle + half_wide, aside);
 }
 
-// The torch's light that gets to a point, before it falls on anything.
-vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far) {
+// The torch's light that gets to a point, before it falls on anything. `shown`,
+// how much of it a polished thing reflects: its spot does; of what spills round
+// it, only the little its lens shows, as `room.torch` has it.
+vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far, out float shown) {
     vec3 way = frame.torch_at.xyz - at;
     far = length(way);
     to_torch = way / far;
+    shown = 0.0;
     float ahead = dot(-way, frame.torch_way.xyz);
     if (ahead <= 0.0) return vec3(0.0);
     float aside = sqrt(max(far * far - ahead * ahead, 0.0));
-    float share = in_cone(ahead, aside, frame.torch_cone.xy)
-        + in_cone(ahead, aside, frame.torch_cone.zw) * frame.torch_way.w;
+    float spot = in_cone(ahead, aside, frame.torch_cone.xy);
+    float share = spot + in_cone(ahead, aside, frame.torch_cone.zw) * frame.torch_way.w;
     if (share <= 0.0) return vec3(0.0);
+    shown = min((spot + 0.0011) / share, 1.0);
     return vec3(1.0, 0.80, 0.56) * frame.torch_at.w * share / (far * far) * in_the_torch(at, chance);
 }
