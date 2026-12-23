@@ -19,6 +19,8 @@ if [[ $# -eq 0 || "$1" == -h || "$1" == --help ]]; then
 fi
 folder="$1"
 shift
+# Before anything counts what is in it: on the first night there is nothing.
+mkdir -p "$folder"
 made() { find "$folder" -maxdepth 1 -name '[0-9][0-9][0-9][0-9].png' 2> /dev/null | wc -l; }
 
 join() {
@@ -55,7 +57,7 @@ join() {
         echo "This ffmpeg has none of x264, AV1 or VP9: the pictures stay in $folder." >&2
         return 1
     fi
-    ffmpeg -hide_banner -loglevel error -y -f concat -i "$list" -fps_mode cfr -r "$fps" \
+    SVT_LOG=1 ffmpeg -hide_banner -loglevel error -y -f concat -i "$list" -fps_mode cfr -r "$fps" \
         "${codec[@]}" -movflags +faststart -map_metadata -1 "$folder/video.mp4"
     echo "$folder/video.mp4: one picture of every $step, with ${codec[1]}."
 }
@@ -75,7 +77,7 @@ while true; do
     # Blender's own exit code, not that of what filters its lines.
     set +e
     "${awake[@]}" "$here/blender.sh" "$here/render_video.py" --out "$folder" "$@" 2>&1 |
-        grep --line-buffered -E '^(picture|[0-9]+ of|Rendering on|Only|Blender finds)|has pictures|Error'
+        grep --line-buffered -E '^(picture|[0-9]+ of|Rendering on|Only|Blender finds)|has pictures|Error:'
     code=${PIPESTATUS[0]}
     set -e
     (( code == 0 )) && break
