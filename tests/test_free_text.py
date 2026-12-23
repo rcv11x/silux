@@ -144,6 +144,7 @@ PRIVATE_PARAMETERS = {
     # The quotes around one option's value only.
     'rootflags=subvol="mi zorro",ro': 'rootflags=subvol="…",ro',
     'rootflags=ro,device="/dev/mapper/mi zorro"': 'rootflags=ro,device="/dev/mapper/…"',
+    "rootflags=device='/dev/mapper/zorro',ro": "rootflags=device='/dev/mapper/…,ro",
     "real_rootflags=journal_path=/dev/zorro/j": "real_rootflags=journal_path=/dev/…/…",
     # The kernel and systemd take «-» and «_» in a parameter's name as one.
     'dm_mod.create="zorro,,,ro,0 1 linear 8:1 0"': "dm_mod.create=…",

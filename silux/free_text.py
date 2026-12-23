@@ -271,7 +271,7 @@ _IDENTIFYING_PARAMETERS = frozenset(name.replace("_", "-") for name in (
 # A path among the root's mount options: btrfs's `device`, once for each disk
 # of a root on several, or ext4's `journal_path` (Linux 6.16, fs/btrfs/super.c
 # and fs/ext4/super.c). A subvolume has its own rule.
-_PATH_FLAG = re.compile(r"(?<![\w.-])(?!subvol=)([\w.-]+=\"?)(/[^,\"]+)")
+_PATH_FLAG = re.compile(r"(?<![\w.-])(?!subvol=)([\w.-]+=[\"']?)(/[^,\"]+)")
 _IDENTIFYING_KEY = re.compile(
     r"rd\.(?:iscsi\.(?:initiator|target\.name|target\.ip|username|password|in\.\w+)"
     r"|nvmf\.(?:hostnqn|hostid|discover))|(?:.*[._-])?hostname")
