@@ -171,7 +171,7 @@ _SUBVOLUME = re.compile(rf"@|@?[._-]?(?:{_SUBVOLUME_WORD})(?:[_-](?:{_SUBVOLUME_
 # fs/btrfs/super.c, btrfs_show_options), at its end, whatever signs it has; in
 # the command line, at the comma of the next option.
 _SUBVOLUME_LAST = re.compile(r"((?:^|,)subvol=)(.+)$", re.S)
-_SUBVOLUME_FLAG = re.compile(r"\b(subvol=)([^,\"]+)")
+_SUBVOLUME_FLAG = re.compile(r"\b(subvol=\"?)([^,\"]+)")
 
 # Names by themselves, whatever is around: UUIDs, also as systemd escapes
 # them in a unit; a RAID's, an ID of 128 bits without dashes; a WWN.
@@ -254,10 +254,11 @@ _START = re.compile(rf"""
 # networks', in dracut.cmdline(7) (dracut-ng 107). `cryptdm` is Alpine's
 # (mkinitfs 3.11.1, initramfs-init.in). `cryptopts` (Debian's cryptsetup,
 # README.initramfs) and `dm-mod.create` (drivers/md/dm-init.c, Linux 6.16)
-# hold a volume's name. `nbdroot`, a server, and `rd.lvm.snapshot`, a group of
-# LVM's, are there to be on the safe side: not read in their source. A device
-# or a label in any other parameter is covered by its look.
-_IDENTIFYING_PARAMETERS = frozenset((
+# hold a volume's name. `nbdroot`, a server, `rd.lvm.snapshot`, a group of
+# LVM's, and `rd_LVM_LV` and `rd_LVM_VG`, dracut's old names, are there to be
+# on the safe side: not read in their source. A device or a label in any other
+# parameter is covered by its look.
+_IDENTIFYING_PARAMETERS = frozenset(name.replace("_", "-") for name in (
     "root", "resume", "cryptdevice", "cryptkey", "cryptdm", "rd.luks.uuid", "rd.luks.name",
     "luks.uuid", "luks.name", "rd.luks.key", "rd.luks.partuuid", "rd.luks.serial",
     "rd.md.uuid", "rd.dm.uuid", "rd.lvm.lv", "rd.lvm.vg", "ip", "hostname", "nfsaddrs",
@@ -266,7 +267,11 @@ _IDENTIFYING_PARAMETERS = frozenset((
     "systemd.set_credential", "systemd.set_credential_binary",
     "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid", "ifname", "BOOTIF",
     "ks", "inst.ks", "inst.repo", "inst.stage2", "inst.addrepo",
-    "cryptopts", "dm-mod.create", "nbdroot", "rd.lvm.snapshot"))
+    "cryptopts", "dm-mod.create", "nbdroot", "rd.lvm.snapshot", "rd_LVM_LV", "rd_LVM_VG"))
+# A path among the root's mount options: btrfs's `device`, once for each disk
+# of a root on several, or ext4's `journal_path` (Linux 6.16, fs/btrfs/super.c
+# and fs/ext4/super.c). A subvolume has its own rule.
+_PATH_FLAG = re.compile(r"(?<![\w.-])(?!subvol=)([\w.-]+=\"?)(/[^,\"]+)")
 _IDENTIFYING_KEY = re.compile(
     r"rd\.(?:iscsi\.(?:initiator|target\.name|target\.ip|username|password|in\.\w+)"
     r"|nvmf\.(?:hostnqn|hostid|discover))|(?:.*[._-])?hostname")
@@ -629,7 +634,11 @@ class FreeText:
         key, separator, value = parameter.partition("=")
         name = key.lstrip('"')
         if separator and value.strip('"'):
-            if name in _IDENTIFYING_PARAMETERS or _IDENTIFYING_KEY.fullmatch(name):
+            # «-» and «_» are one in a parameter's name, for the kernel (Linux
+            # 6.16, kernel/params.c, dash2underscore) and for systemd (258,
+            # proc_cmdline_key_streq).
+            if (name.replace("_", "-") in _IDENTIFYING_PARAMETERS
+                    or _IDENTIFYING_KEY.fullmatch(name)):
                 return f"{name}={HIDDEN}"
             if _PERSON_KEY.fullmatch(name):
                 return parameter if value.strip('"').lower() in COMMON_LOGINS else (
@@ -638,5 +647,5 @@ class FreeText:
             return self._identifiers(parameter)
         parameter = self._identifiers(self._subvolumes(_SUBVOLUME_FLAG, parameter))
         if name in ("rootflags", "real_rootflags"):
-            return parameter
+            return _PATH_FLAG.sub(lambda flag: flag[1] + self.path(flag[2]), parameter)
         return self._scan(self.array(parameter))

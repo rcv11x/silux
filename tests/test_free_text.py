@@ -104,6 +104,8 @@ SYSTEM_PARAMETERS = (
     "BOOT_IMAGE=/boot/vmlinuz-6.18.18-061818-generic", "BOOT_IMAGE=/@/boot/vmlinuz-linux-cachyos",
     "BOOT_IMAGE=(hd0,gpt2)/vmlinuz-linux", "initrd=/casper/initrd.lz", "quiet", "splash", "rw",
     r"initrd=\EFI\Linux\initrd.img", "rootflags=subvol=/@", "rootfstype=btrfs", "resume_offset=1234",
+    "rootflags=subvol=/@,compress=zstd:3,space_cache=v2,ssd,device=/dev/sda2,device=/dev/nvme0n1p3",
+    "rootflags=device=/dev/mapper/cryptroot,data=ordered", "resume-offset=1234",
     "mitigations=off", "amdgpu.ppfeaturemask=0xffffffff", "nvidia-drm.modeset=1", "vt.handoff=7",
     "archisosearchuuid=2026-11-23-00-22-34-00", "archisolabel=ARCH_202611", "username=mint",
     "console-setup/layoutcode=eu", "quiet,nova_core,nova_core", "rd.luks.options=discard",
@@ -131,7 +133,23 @@ PRIVATE_PARAMETERS = {
     'dm-mod.create="mi zorro,,,ro,0 1 linear 8:1 0"': "dm-mod.create=…",
     "rd.lvm.snapshot=zorro/raiz": "rd.lvm.snapshot=…", "nbdroot=nas,zorro": "nbdroot=…",
     # A parameter nobody knows: a volume's name after its system's device.
-    "luks=/dev/sda2:zorro": "luks=/dev/sda2:…"}
+    "luks=/dev/sda2:zorro": "luks=/dev/sda2:…",
+    # The other disks of a root on several, among its mount options.
+    "rootflags=subvol=@,device=/dev/mapper/zorro,device=/dev/sdb2":
+        "rootflags=subvol=@,device=/dev/mapper/…,device=/dev/sdb2",
+    "rootflags=device=/dev/disk/by-label/Zorro,ro": "rootflags=device=/dev/disk/by-label/…,ro",
+    'rootflags="device=/dev/zorro/root,subvol=/@"': 'rootflags="device=/dev/…/root,subvol=/@"',
+    'rootflags="device=/dev/disk/by-label/Mi zorro,ro"':
+        'rootflags="device=/dev/disk/by-label/…,ro"',
+    # The quotes around one option's value only.
+    'rootflags=subvol="mi zorro",ro': 'rootflags=subvol="…",ro',
+    'rootflags=ro,device="/dev/mapper/mi zorro"': 'rootflags=ro,device="/dev/mapper/…"',
+    "real_rootflags=journal_path=/dev/zorro/j": "real_rootflags=journal_path=/dev/…/…",
+    # The kernel and systemd take «-» and «_» in a parameter's name as one.
+    'dm_mod.create="zorro,,,ro,0 1 linear 8:1 0"': "dm_mod.create=…",
+    "systemd.set-credential=x:zorro": "systemd.set-credential=…",
+    "systemd.machine-id=zorro": "systemd.machine-id=…",
+    "rd_LVM_LV=zorro/root": "rd_LVM_LV=…", "rd_LVM_VG=zorro": "rd_LVM_VG=…"}
 
 
 class TestWhatStaysAndWhatGoes(unittest.TestCase):
