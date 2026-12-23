@@ -14,7 +14,7 @@ void main() {
     float weight = 0.0;
     for (int k = 0; k < 4; k++) {
         vec4 c = texelFetch(samples, here, k);
-        float w = 1.0 / (1.0 + max(c.r, max(c.g, c.b)) * frame.look.x);
+        float w =1.0 / (1.0 + max(c.r, max(c.g, c.b)) * frame.look.x);
         sum += c * w;
         weight += w;
     }

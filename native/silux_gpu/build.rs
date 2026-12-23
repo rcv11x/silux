@@ -4,7 +4,8 @@
 use std::path::Path;
 use std::process::Command;
 
-const SHADERS: [&str; 24] = [
+const SHADERS: [&str; 25] = [
+    "mist.frag",
     "relight.comp",
     "shade.vert",
     "shade.frag",
@@ -33,7 +34,11 @@ const SHADERS: [&str; 24] = [
 
 /// The same program with something defined: what it is called, which one it is
 /// and what is defined.
-const VARIANTS: [(&str, &str, &str); 1] = [("turned.frag", "glass.frag", "-DTURNED")];
+const VARIANTS: [(&str, &str, &str); 3] = [
+    ("pane.frag", "glass.frag", "-DONLY_FLAT"),
+    ("turned.frag", "glass.frag", "-DTURNED"),
+    ("turned_case.frag", "case.frag", "-DTURNED"),
+];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=shaders");

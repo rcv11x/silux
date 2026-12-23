@@ -8,9 +8,9 @@
 // pane has) is worked out from where it is, as `surfaces.py` does.
 
 layout(location = 0) in vec3 at;
-layout(location = 1) in vec3 facing;
+layout(location = 1) centroid in vec3 facing;
 // What it sends of the lights that never change, worked out in Blender.
-layout(location = 5) in vec3 still;
+layout(location = 5) centroid in vec3 still;
 
 layout(location = 0) out vec4 light;
 
@@ -18,8 +18,11 @@ layout(location = 0) out vec4 light;
 float specks(vec2 on, float cell, float biggest, float blur) {
     vec2 p = on / cell, base = floor(p);
     float found = 0.0;
-    for (int x = -1; x <= 1; x++)
-        for (int y = -1; y <= 1; y++) {
+    // From near, none gets further than half a cell: the four nearest will do.
+    bool near = max(blur, biggest) < 0.38;
+    ivec2 first = near ? ivec2(floor(p - base - 0.5)) : ivec2(-1), last = near ? first + 1 : ivec2(1);
+    for (int x = first.x; x <= last.x; x++)
+        for (int y = first.y; y <= last.y; y++) {
             vec2 c = base + vec2(x, y);
             vec3 chance = hash(vec3(c, cell * 9000.0));
             // They are little balls, and the glass cuts through a few.
@@ -90,7 +93,8 @@ int pane_of_the_case(vec3 n) {
 vec4 pane(vec3 v, vec3 n, float blur, float back) {
     vec3 l;
     float far, shown;
-    vec3 got = torch_light(at, noise_at(gl_FragCoord.xy), l, far, shown);
+    // On so thin a film the edge of a shadow doesn't show how soft it is.
+    vec3 got = torch_light(at, -1.0, l, far, shown);
     // Dust takes light from either side and sends it to both.
     float point = max(length(dFdx(at)), length(dFdy(at)));
     vec2 on = abs(n.y) > 0.5 ? at.xz : abs(n.x) > 0.5 ? at.yz : at.xy;
@@ -114,7 +118,9 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
         // What is inside, over the room that would be seen past it.
         vec4 found = textureLod(sampler2D(in_pane[nonuniformEXT(which)], smooth_sampler),
                                 gl_FragCoord.xy / vec2(textureSize(depths, 0)), 0.0);
-        reflected = found.rgb + reflected * (1.0 - min(found.a, 1.0));
+        // A glint there is one point, drawn or not by chance: any brighter, and
+        // the lens would make a disc of it that comes and goes.
+        reflected = min(found.rgb, vec3(3.0)) + reflected * (1.0 - min(found.a, 1.0));
     }
 #endif
     return vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
@@ -158,7 +164,13 @@ vec4 inside(vec3 way, vec3 out_way) {
 vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     vec3 l;
     float far, shown;
-    vec3 got = torch_light(at + n * 0.0009, noise_at(gl_FragCoord.xy), l, far, shown);
+#ifdef TURNED
+    const float chance = -1.0;
+#else
+    // The lens will blur the edges of the shadows on what is out of focus.
+    float chance = (shape.flags & 256u) != 0u ? noise_at(gl_FragCoord.xy) : -1.0;
+#endif
+    vec3 got = torch_light(at + n * 0.0009, chance, l, far, shown);
     float edge = pow(1.0 - seen, 5.0) * 0.45, passed = (1.0 - back) * (1.0 - edge);
     float thin = 0.0, thick = 0.0;
     bool valve = (shape.flags & 2u) != 0u;
@@ -191,6 +203,10 @@ void main() {
     bool flat_pane = (shape.flags & 32u) != 0u;
     // Its far face is counted in the near one.
     if (flat_pane && dot(n, v) < 0.0) discard;
+#ifdef ONLY_FLAT
+    // Drawn over the finished picture, what is before it is looked at by hand.
+    if (gl_FragCoord.z < texelFetch(depths, ivec2(gl_FragCoord.xy), 0).r) discard;
+#endif
     // Out of focus it is drawn before the lens blurs the picture; in focus,
     // after it (see `Drawing::panes`), and in between, some of each.
     float away = frame.lens.w / gl_FragCoord.z;
@@ -204,7 +220,9 @@ void main() {
     float back = two_faces(seen);
     if (flat_pane) light = pane(v, n, blur, back);
     else if ((shape.flags & 16u) != 0u) light = door(v, n, back);
+#ifndef ONLY_FLAT
     else light = blown(v, n, seen, back, bent);
+#endif
     // So that one over the other covers as much as the whole of it would.
-    light *= after ? sharp : (1.0 - sharp) / (1.0 - sharp * light.a);
+    light *= after ? sharp : (1.0 - sharp) / max(1.0 - sharp * light.a, 1.0 - sharp);
 }

@@ -8,8 +8,8 @@
 // as far as the lens is concerned.
 
 layout(location = 0) in vec3 at;
-layout(location = 1) in vec3 facing;
-layout(location = 5) in vec3 still;
+layout(location = 1) centroid in vec3 facing;
+layout(location = 5) centroid in vec3 still;
 
 layout(location = 0) out vec4 light;
 

@@ -3,9 +3,10 @@
 //! drawn only for the ones that are seen from inside.
 
 use ash::vk;
-use glam::{Mat4, Vec3, Vec4};
+use glam::{Mat4, Vec3};
 
-use crate::draw::{Frame, LIGHT, NEAREST, NEW, READ, SEEN};
+use crate::bounds::part_of;
+use crate::draw::{Frame, LIGHT, NEW, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
 use crate::whole;
@@ -98,35 +99,4 @@ pub fn seen_in(n: usize, frame: &Frame, size: vk::Extent2D) -> Option<(Frame, vk
     // The pane's own blur comes later.
     told.lens.y = 0.0;
     Some((told, part))
-}
-
-/// The box four corners are in, once seen; nothing if they are all out of the
-/// picture by the same side.
-fn part_of(corners: &[Vec4; 4], size: vk::Extent2D) -> Option<vk::Rect2D> {
-    let out = |side: fn(&Vec4) -> f32| corners.iter().all(|corner| side(corner) > corner.w);
-    if out(|c| c.x) || out(|c| -c.x) || out(|c| c.y) || out(|c| -c.y) {
-        return None;
-    }
-    if corners.iter().all(|corner| corner.w < NEAREST) {
-        return None;
-    }
-    if corners.iter().any(|corner| corner.w < NEAREST) {
-        return Some(size.into());
-    }
-    let side = |of: fn(&Vec4) -> f32, long: u32| {
-        let places = corners.map(|corner| (of(&corner) / corner.w * 0.5 + 0.5) * long as f32);
-        let low = places.iter().copied().fold(f32::INFINITY, f32::min) - 2.0;
-        let high = places.iter().copied().fold(f32::NEG_INFINITY, f32::max) + 2.0;
-        let (low, high) = (low.clamp(0.0, long as f32), high.clamp(0.0, long as f32));
-        (low as i32, (high.ceil() - low.floor()) as u32)
-    };
-    let (x, wide) = side(|corner| corner.x, size.width);
-    let (y, high) = side(|corner| corner.y, size.height);
-    (wide > 0 && high > 0).then_some(vk::Rect2D {
-        offset: vk::Offset2D { x, y },
-        extent: vk::Extent2D {
-            width: wide.min(size.width - x as u32),
-            height: high.min(size.height - y as u32),
-        },
-    })
 }

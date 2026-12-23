@@ -12,6 +12,7 @@
 //! even once.
 
 mod bounce;
+mod bounds;
 mod busy;
 mod camera;
 mod draw;

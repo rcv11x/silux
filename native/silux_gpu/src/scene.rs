@@ -8,6 +8,7 @@ use std::path::Path;
 use ash::vk;
 use glam::Vec3;
 
+use crate::bounds::Bounds;
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Image, Like, Memory};
 use crate::mirrors::MOST;
@@ -100,6 +101,7 @@ pub struct Shape {
     pub first: u32,
     pub count: u32,
     pub told: Told,
+    pub bounds: Bounds,
 }
 
 impl Shape {
@@ -131,6 +133,16 @@ impl Shape {
         self.is(8)
     }
 
+    /// A pane of a case, or the door of a cabinet.
+    pub fn flat(&self) -> bool {
+        self.is(16 | 32)
+    }
+
+    /// The glass of a valve, or any other that is blown.
+    pub fn blown(&self) -> bool {
+        self.clear() && !self.flat()
+    }
+
     /// Neither the room nor the panes of a case.
     pub fn in_the_case(&self) -> bool {
         !self.is(16 | 32 | 128)
@@ -156,6 +168,20 @@ pub struct Scene {
     /// Four to a sheet; the ones that aren't painted yet are missing.
     pub sheets: Vec<Option<Image>>,
     pub triangles: u32,
+}
+
+/// The box a shape is in, out of every corner of its triangles. Nothing, if the
+/// file says they are where they can't be.
+fn bounds(shape: &Shape, points: &[u8], order: &[u8]) -> Option<Bounds> {
+    let (first, count) = (shape.first as usize * 4, shape.count as usize * 4);
+    let mut found = Bounds::EMPTY;
+    for which in order.get(first..first + count)?.as_chunks::<4>().0 {
+        let at = u32::from_le_bytes(*which) as usize * CORNER as usize;
+        let point = points.get(at..at + 12)?.as_chunks::<4>().0;
+        let along = |n: usize| point.get(n).copied().map(f32::from_le_bytes);
+        found = found.with(Vec3::new(along(0)?, along(1)?, along(2)?));
+    }
+    Some(found)
 }
 
 struct Reader(BufReader<File>);
@@ -213,11 +239,16 @@ impl Scene {
                     silver,
                     turn,
                 },
+                bounds: Bounds::EMPTY,
             });
         }
-        let data = from.bytes(corners as usize * CORNER as usize)?;
-        let corners = memory.filled(gpu, "corners", &data, vk::BufferUsageFlags::VERTEX_BUFFER)?;
+        let points = from.bytes(corners as usize * CORNER as usize)?;
+        let usage = vk::BufferUsageFlags::VERTEX_BUFFER;
+        let corners = memory.filled(gpu, "corners", &points, usage)?;
         let data = from.bytes(used as usize * 4)?;
+        for shape in &mut table {
+            shape.bounds = bounds(shape, &points, &data).ok_or("a shape has corners it lacks")?;
+        }
         let order = memory.filled(gpu, "order", &data, vk::BufferUsageFlags::INDEX_BUFFER)?;
         let data = from.bytes((tones as usize).pow(3) * 8)?;
         let mut like = Like::flat(

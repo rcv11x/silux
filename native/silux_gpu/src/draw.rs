@@ -8,12 +8,13 @@ use glam::{Mat4, Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
 use crate::bounce::{Bounce, LAMPS, SENT};
+use crate::bounds::{joined, Bounds};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
 use crate::mirrors::{Mirrors, KEPT, MOST};
 use crate::panes::{self, Panes};
 use crate::pipeline::{pipeline, working, Plan};
-use crate::scene::{Scene, Shape, Shot, Told};
+use crate::scene::{Scene, Shape, Shot};
 use crate::screen::AHEAD;
 use crate::whole;
 
@@ -54,6 +55,17 @@ pub struct Frame {
     pub lens: Vec4,
     panes: Vec4,
     mirrors: [Vec4; MOST],
+}
+
+impl Frame {
+    /// Whether any of it may be in focus enough to be drawn after the lens: the
+    /// same sum as in `glass.frag`.
+    fn is_sharp(&self, bounds: &Bounds) -> bool {
+        let (near, far) = bounds.away(&self.now);
+        let focus = self.lens.x;
+        let nearest = focus.clamp(near, far.max(near)).max(NEAREST);
+        (nearest - focus).abs() / nearest * self.lens.y < 6.0
+    }
 }
 
 /// From one to the next, where there are several: what is seen, and what each
@@ -104,7 +116,9 @@ struct Pipelines {
     /// For what the mirrors see: see `relight.comp`.
     relight: vk::Pipeline,
     glass: vk::Pipeline,
+    /// What is in focus: the panes, and the rest of it over the picture.
     pane: vk::Pipeline,
+    over: vk::Pipeline,
     silver: vk::Pipeline,
     mica: vk::Pipeline,
     /// The shadow of these two.
@@ -114,6 +128,7 @@ struct Pipelines {
     turned: [vk::Pipeline; 4],
     join: vk::Pipeline,
     air: vk::Pipeline,
+    mist: vk::Pipeline,
     settle: vk::Pipeline,
     halve: vk::Pipeline,
     focus: vk::Pipeline,
@@ -608,33 +623,37 @@ impl Drawing {
             // SAFETY: as above, and each is written once a picture.
             unsafe { device.cmd_write_timestamp2(commands, end, self.clocks, which) };
         };
-        self.shadows(gpu, commands, scene);
+        // Only what can be seen, from the torch, from behind each pane and from
+        // the eye, and what is nearest first: it hides the rest.
+        let there = |through: &Mat4| -> Vec<&Shape> {
+            let all = scene.shapes.iter();
+            let mut there: Vec<_> = all
+                .filter(|shape| shape.bounds.is_seen(through))
+                .map(|shape| (shape.bounds.away(through).0, shape))
+                .collect();
+            there.sort_by(|one, other| one.0.total_cmp(&other.0));
+            there.into_iter().map(|(_, shape)| shape).collect()
+        };
+        let lit = there(&frame.lit);
+        self.shadows(gpu, commands, &lit);
         mark(1);
         self.bounce
-            .draw(gpu, commands, scene, self.layout, (p.throw, p.gather));
+            .draw(gpu, commands, &lit, self.layout, (p.throw, p.gather));
         self.mirrors.relight(gpu, commands, p.relight);
         mark(2);
-        for (n, (_, part)) in &seen {
-            self.mirrored(gpu, commands, scene, set[0], (*n, *part));
+        for (n, (turned, part)) in &seen {
+            let there = there(&turned.seen);
+            self.mirrored(gpu, commands, &there, set[0], (*n, *part));
         }
         mark(3);
-        self.scene(gpu, commands, scene);
+        let there = there(&frame.now);
+        self.scene(gpu, commands, &there);
         mark(4);
         // Each step reads what the one before it wrote.
         let (flat, wrote) = (
             whole(vk::ImageAspectFlags::COLOR),
             (READ.0 | DRAWN.0, DRAWN.1),
         );
-        if view.air > 0.0 {
-            self.step(
-                gpu,
-                commands,
-                p.air,
-                (t.picture.view, t.size),
-                vk::AttachmentLoadOp::LOAD,
-                &[],
-            );
-        }
         let whole_new = vk::AttachmentLoadOp::DONT_CARE;
         let drawn_on = |image: &Image| {
             change(
@@ -658,6 +677,16 @@ impl Drawing {
                 READ,
             );
         };
+        if view.air > 0.0 {
+            // Worked out where the halved picture will go later.
+            drawn_on(&t.halved);
+            let onto = (t.halved.view, halved(t.size));
+            self.step(gpu, commands, p.air, onto, whole_new, &[]);
+            read(&t.halved);
+            let over = vk::AttachmentLoadOp::LOAD;
+            let onto = (t.picture.view, t.size);
+            self.step(gpu, commands, p.mist, onto, over, &[]);
+        }
         mark(5);
         read(&t.picture);
         for (with, image) in [(p.halve, &t.halved), (p.focus, &t.blurry)] {
@@ -673,7 +702,7 @@ impl Drawing {
         let onto = (t.focused.view, t.size);
         self.step(gpu, commands, p.fill, onto, whole_new, &[]);
         mark(7);
-        self.panes(gpu, commands, scene);
+        self.sharp_glass(gpu, commands, &there, &frame);
         mark(8);
         read(&t.focused);
         drawn_on(settled);
@@ -714,13 +743,36 @@ impl Drawing {
         Ok(())
     }
 
+    /// Draws these, with `with` and whatever is bound.
+    fn shapes<'a>(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        with: vk::Pipeline,
+        shapes: impl Iterator<Item = &'a &'a Shape>,
+        flags: u32,
+    ) {
+        let device = &gpu.device;
+        // SAFETY: see `picture`; the caller has begun to draw.
+        unsafe {
+            device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
+            for shape in shapes {
+                let mut told = shape.told;
+                told.flags |= flags;
+                let told = bytemuck::bytes_of(&told);
+                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
+                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+            }
+        }
+    }
+
     /// What the `n`th pane of the case reflects, on the part of the picture it
     /// takes up: all there is in the case, seen from behind it.
     fn mirrored(
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
-        scene: &Scene,
+        there: &[&Shape],
         set: vk::DescriptorSet,
         (n, part): (usize, vk::Rect2D),
     ) {
@@ -756,22 +808,7 @@ impl Drawing {
             .color_attachments(&colours)
             .depth_attachment(&depth);
         let graphics = vk::PipelineBindPoint::GRAPHICS;
-        let draw = |which: fn(&Shape) -> bool| {
-            let inside = scene.shapes.iter().filter(|shape| shape.in_the_case());
-            for shape in inside.filter(|shape| which(shape)) {
-                let mut told = shape.told;
-                // The glass, sharp.
-                told.flags |= AFTER;
-                let told = bytemuck::bytes_of(&told);
-                // SAFETY: see `picture`.
-                unsafe {
-                    device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
-                    device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
-                }
-            }
-        };
-        let whiches: [fn(&Shape) -> bool; 4] =
-            [Shape::solid, Shape::leaf, Shape::silvered, Shape::clear];
+        let whiches: [fn(&Shape) -> bool; 3] = [Shape::solid, Shape::leaf, Shape::silvered];
         let frame = (FRAME * (n + 1)) as u32;
         // SAFETY: see `picture`.
         unsafe {
@@ -779,10 +816,15 @@ impl Drawing {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.panes.size);
             device.cmd_set_scissor(commands, 0, &[part]);
-            for (with, which) in self.pipelines.turned.iter().zip(whiches) {
-                device.cmd_bind_pipeline(commands, graphics, *with);
-                draw(which);
+            let [solid, leaf, silver, glass] = self.pipelines.turned;
+            for (with, which) in [solid, leaf, silver].into_iter().zip(whiches) {
+                let inside = there.iter().filter(|s| s.in_the_case() && which(s));
+                self.shapes(gpu, commands, with, inside, AFTER);
             }
+            // The glass, all of it sharp, from the furthest.
+            let inside = there.iter().rev();
+            let inside = inside.filter(|s| s.in_the_case() && s.clear());
+            self.shapes(gpu, commands, glass, inside, AFTER);
             device.cmd_end_rendering(commands);
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &[set], &[0]);
         }
@@ -790,7 +832,7 @@ impl Drawing {
     }
 
     /// What the torch reaches.
-    fn shadows(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
+    fn shadows(&self, gpu: &Gpu, commands: vk::CommandBuffer, lit: &[&Shape]) {
         let device = &gpu.device;
         let part = whole(vk::ImageAspectFlags::DEPTH);
         let start = (READ.0 | DEEP.0, vk::AccessFlags2::NONE);
@@ -820,18 +862,11 @@ impl Drawing {
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, size);
-            let graphics = vk::PipelineBindPoint::GRAPHICS;
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.shadow);
-            for shape in scene.shapes.iter().filter(|shape| shape.solid()) {
-                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
-            }
+            let solid = lit.iter().filter(|shape| shape.solid());
+            self.shapes(gpu, commands, self.pipelines.shadow, solid, 0);
             // Of the glass, only what the torch doesn't go through.
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.shade);
-            for shape in scene.shapes.iter().filter(|s| s.silvered() || s.leaf()) {
-                let told = bytemuck::bytes_of(&shape.told);
-                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
-                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
-            }
+            let shades = lit.iter().filter(|s| s.silvered() || s.leaf());
+            self.shapes(gpu, commands, self.pipelines.shade, shades, 0);
             device.cmd_end_rendering(commands);
         }
         change(
@@ -847,7 +882,7 @@ impl Drawing {
 
     /// The shapes and the glass over them. The light is left still being drawn
     /// on, and the depth to be read.
-    fn scene(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
+    fn scene(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[&Shape]) {
         let (device, t) = (&gpu.device, &self.targets);
         let (flat, part) = (
             whole(vk::ImageAspectFlags::COLOR),
@@ -911,45 +946,29 @@ impl Drawing {
             .layer_count(1)
             .color_attachments(&colours)
             .depth_attachment(&depth);
-        let graphics = vk::PipelineBindPoint::GRAPHICS;
-        let draw = |told: &Told, count, first| {
-            // SAFETY: see `picture`.
-            unsafe {
-                let told = bytemuck::bytes_of(told);
-                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
-                device.cmd_draw_indexed(commands, count, 1, first, 0, 0);
-            }
-        };
+        let p = &self.pipelines;
+        let steps: [(vk::Pipeline, fn(&Shape) -> bool); 5] = [
+            // Painting is dear, and half of what there is hides behind the rest.
+            (p.first, Shape::solid),
+            (p.case, Shape::solid),
+            (p.worn, Shape::worn),
+            // The leaves inside the valves, under their glass.
+            (p.mica, Shape::leaf),
+            // The silvered tops first, by how far they are: through them neither
+            // their own far side nor what is behind can be seen.
+            (p.silver, Shape::silvered),
+        ];
         // SAFETY: see `picture`.
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.size);
-            // Painting is dear, and half of what there is hides behind the rest.
-            for with in [self.pipelines.first, self.pipelines.case] {
-                device.cmd_bind_pipeline(commands, graphics, with);
-                for shape in scene.shapes.iter().filter(|shape| shape.solid()) {
-                    draw(&shape.told, shape.count, shape.first);
-                }
+            for (with, which) in steps {
+                let shapes = there.iter().filter(|shape| which(shape));
+                self.shapes(gpu, commands, with, shapes, 0);
             }
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.worn);
-            for shape in scene.shapes.iter().filter(|shape| shape.worn()) {
-                draw(&shape.told, shape.count, shape.first);
-            }
-            // The leaves inside the valves, under their glass.
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.mica);
-            for shape in scene.shapes.iter().filter(|shape| shape.leaf()) {
-                draw(&shape.told, shape.count, shape.first);
-            }
-            // The silvered tops first, by how far they are: through them neither
-            // their own far side nor what is behind can be seen.
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.silver);
-            for shape in scene.shapes.iter().filter(|shape| shape.silvered()) {
-                draw(&shape.told, shape.count, shape.first);
-            }
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.glass);
-            for shape in scene.shapes.iter().filter(|shape| shape.clear()) {
-                draw(&shape.told, shape.count, shape.first);
-            }
+            // Glass, from the furthest: each one is seen through the next.
+            let glass = there.iter().rev().filter(|shape| shape.clear());
+            self.shapes(gpu, commands, p.glass, glass, 0);
             device.cmd_end_rendering(commands);
         }
         change(
@@ -986,11 +1005,64 @@ impl Drawing {
     }
 
     /// The glass that is in focus, over what the lens has already blurred: what
-    /// is seen through it is often much further than it is. It is drawn apart,
-    /// on nothing, in as many samples as the rest, and then put over it.
-    fn panes(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
+    /// is seen through it is often much further than it is.
+    fn sharp_glass(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[&Shape], frame: &Frame) {
         let (device, t) = (&gpu.device, &self.targets);
-        let flat = whole(vk::ImageAspectFlags::COLOR);
+        let sharp: Vec<_> = there
+            .iter()
+            .filter(|shape| shape.clear() && frame.is_sharp(&shape.bounds))
+            .copied()
+            .collect();
+        let blown = sharp.iter().filter(|shape| shape.blown());
+        let part = blown
+            .filter_map(|shape| shape.bounds.part(&frame.now, t.size))
+            .reduce(joined);
+        if let Some(part) = part {
+            self.sharp_valves(gpu, commands, &sharp, part);
+        }
+        // The panes, right over the picture: their edges are behind the posts.
+        change(
+            gpu,
+            commands,
+            t.focused.handle,
+            whole(vk::ImageAspectFlags::COLOR),
+            (ON_COLOUR, ON_COLOUR),
+            DRAWN,
+            DRAWN,
+        );
+        let colours = [vk::RenderingAttachmentInfo::default()
+            .image_view(t.focused.view)
+            .image_layout(ON_COLOUR)
+            .load_op(vk::AttachmentLoadOp::LOAD)
+            .store_op(vk::AttachmentStoreOp::STORE)];
+        let pass = vk::RenderingInfo::default()
+            .render_area(t.size.into())
+            .layer_count(1)
+            .color_attachments(&colours);
+        // SAFETY: see `picture`.
+        unsafe {
+            device.cmd_begin_rendering(commands, &pass);
+            view_all(device, commands, t.size);
+            let flat = sharp.iter().filter(|shape| shape.flat());
+            self.shapes(gpu, commands, self.pipelines.pane, flat, AFTER);
+            device.cmd_end_rendering(commands);
+        }
+    }
+
+    /// What is blown of it, on the part of the picture it takes up: drawn apart,
+    /// on nothing, in as many samples as the rest, and then put over it.
+    fn sharp_valves(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        sharp: &[&Shape],
+        part: vk::Rect2D,
+    ) {
+        let (device, t) = (&gpu.device, &self.targets);
+        let (flat, deep) = (
+            whole(vk::ImageAspectFlags::COLOR),
+            whole(vk::ImageAspectFlags::DEPTH),
+        );
         change(
             gpu,
             commands,
@@ -1005,14 +1077,18 @@ impl Drawing {
             .image_layout(ON_COLOUR)
             .load_op(vk::AttachmentLoadOp::CLEAR)
             .store_op(vk::AttachmentStoreOp::STORE)];
-        // Nothing has touched it since the scene was drawn.
+        // Nothing has touched it since the scene was drawn. With the silver that
+        // is in focus on top, it is what tells where each point was before.
         let depth = vk::RenderingAttachmentInfo::default()
             .image_view(t.rough_depth.view)
             .image_layout(ON_DEPTH)
             .load_op(vk::AttachmentLoadOp::LOAD)
-            .store_op(vk::AttachmentStoreOp::DONT_CARE);
+            .store_op(vk::AttachmentStoreOp::DONT_CARE)
+            .resolve_mode(gpu.nearest)
+            .resolve_image_view(t.depth.view)
+            .resolve_image_layout(ON_DEPTH);
         let pass = vk::RenderingInfo::default()
-            .render_area(t.size.into())
+            .render_area(part)
             .layer_count(1)
             .color_attachments(&colours)
             .depth_attachment(&depth);
@@ -1020,34 +1096,36 @@ impl Drawing {
             gpu,
             commands,
             t.rough_depth.handle,
-            whole(vk::ImageAspectFlags::DEPTH),
+            deep,
             (ON_DEPTH, ON_DEPTH),
             DEEP,
             DEEP,
         );
+        let read = (READ.0, vk::AccessFlags2::NONE);
+        let depths = |layouts, before, after| {
+            change(gpu, commands, t.depth.handle, deep, layouts, before, after);
+        };
+        // Out of that part it stays as it was.
+        depths((SEEN, ON_DEPTH), read, RESOLVED);
         // SAFETY: see `picture`.
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.size);
-            let graphics = vk::PipelineBindPoint::GRAPHICS;
-            device.cmd_bind_pipeline(commands, graphics, self.pipelines.glass);
-            for shape in scene.shapes.iter().filter(|shape| shape.clear()) {
-                let mut told = shape.told;
-                told.flags |= AFTER;
-                let told = bytemuck::bytes_of(&told);
-                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
-                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
-            }
+            device.cmd_set_scissor(commands, 0, &[part]);
+            let silver = sharp.iter().filter(|shape| shape.silvered());
+            self.shapes(gpu, commands, self.pipelines.silver, silver, AFTER);
+            let blown = sharp.iter().rev().filter(|shape| shape.blown());
+            self.shapes(gpu, commands, self.pipelines.glass, blown, AFTER);
             device.cmd_end_rendering(commands);
         }
+        depths((ON_DEPTH, SEEN), RESOLVED, READ);
         let turn = |image: &Image, layouts, before, after| {
             change(gpu, commands, image.handle, flat, layouts, before, after);
         };
         turn(&t.rough, (ON_COLOUR, SEEN), DRAWN, READ);
         turn(&t.focused, (ON_COLOUR, ON_COLOUR), DRAWN, DRAWN);
-        let onto = (t.focused.view, t.size);
-        let over = vk::AttachmentLoadOp::LOAD;
-        self.step(gpu, commands, self.pipelines.pane, onto, over, &[]);
+        let (onto, over) = ((t.focused.view, t.size), vk::AttachmentLoadOp::LOAD);
+        self.step_on(gpu, commands, self.pipelines.over, onto, part, over, &[]);
     }
 
     /// One program over the whole of `target`.
@@ -1056,7 +1134,22 @@ impl Drawing {
         gpu: &Gpu,
         commands: vk::CommandBuffer,
         with: vk::Pipeline,
+        onto: (vk::ImageView, vk::Extent2D),
+        load: vk::AttachmentLoadOp,
+        told: &[u8],
+    ) {
+        self.step_on(gpu, commands, with, onto, onto.1.into(), load, told);
+    }
+
+    /// The same, only over a part of it.
+    #[allow(clippy::too_many_arguments)]
+    fn step_on(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        with: vk::Pipeline,
         (target, size): (vk::ImageView, vk::Extent2D),
+        part: vk::Rect2D,
         load: vk::AttachmentLoadOp,
         told: &[u8],
     ) {
@@ -1067,13 +1160,14 @@ impl Drawing {
             .load_op(load)
             .store_op(vk::AttachmentStoreOp::STORE)];
         let pass = vk::RenderingInfo::default()
-            .render_area(size.into())
+            .render_area(part)
             .layer_count(1)
             .color_attachments(&colours);
         // SAFETY: see `picture`.
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, size);
+            device.cmd_set_scissor(commands, 0, &[part]);
             device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
             if !told.is_empty() {
                 device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
@@ -1089,12 +1183,13 @@ impl Drawing {
         unsafe {
             let first = [p.shadow, p.near, p.throw, p.gather, p.first];
             let shapes = [
-                p.case, p.worn, p.relight, p.glass, p.pane, p.silver, p.mica, p.shade, p.join,
+                p.case, p.worn, p.relight, p.glass, p.pane, p.over, p.silver, p.mica, p.shade,
+                p.join,
             ];
             for each in first
                 .into_iter()
                 .chain(shapes)
-                .chain([p.air, p.settle, p.halve, p.focus, p.fill, p.show])
+                .chain([p.air, p.mist, p.settle, p.halve, p.focus, p.fill, p.show])
                 .chain(p.turned)
             {
                 gpu.device.destroy_pipeline(each, None);
@@ -1156,7 +1251,10 @@ impl Pipelines {
         };
         Ok(Self {
             turned: [
-                make(&single)?,
+                make(&Plan {
+                    fragment: Some(shader!("turned_case.frag")),
+                    ..single
+                })?,
                 make(&Plan {
                     fragment: Some(shader!("mica.frag")),
                     over: true,
@@ -1212,10 +1310,16 @@ impl Pipelines {
                 over: true,
                 ..shape
             })?,
-            pane: make(&Plan {
+            over: make(&Plan {
                 fragment: Some(shader!("join.frag")),
                 over: true,
                 ..step
+            })?,
+            pane: make(&Plan {
+                fragment: Some(shader!("pane.frag")),
+                depth: None,
+                over: true,
+                ..single
             })?,
             shade: make(&Plan {
                 vertex: shader!("shade.vert"),
@@ -1247,6 +1351,10 @@ impl Pipelines {
             })?,
             air: make(&Plan {
                 fragment: Some(shader!("air.frag")),
+                ..step
+            })?,
+            mist: make(&Plan {
+                fragment: Some(shader!("mist.frag")),
                 over: true,
                 ..step
             })?,

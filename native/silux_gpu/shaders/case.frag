@@ -4,11 +4,13 @@
 #include "common.glsl"
 
 layout(location = 0) in vec3 at;
-layout(location = 1) in vec3 facing;
+// Read where the triangle does cover the point: on its edge the middle can be out
+// of it, and beyond the corners of a wire less than no light would come out.
+layout(location = 1) centroid in vec3 facing;
 layout(location = 2) in vec2 on_sheet;
-layout(location = 3) in vec3 of_corner_diffuse;
-layout(location = 4) in vec4 of_corner_shine;
-layout(location = 5) in vec3 of_corner_still;
+layout(location = 3) centroid in vec3 of_corner_diffuse;
+layout(location = 4) centroid in vec4 of_corner_shine;
+layout(location = 5) centroid in vec3 of_corner_still;
 
 layout(location = 0) out vec4 light;
 
@@ -39,6 +41,7 @@ void main() {
     }
     if (sheet && (shape.maps & 4u) != 0u) shine = map(2u);
     float bumpy = 0.0;
+#ifndef TURNED
     if (sheet && (shape.maps & 8u) != 0u) {
         vec4 painted = map(3u);
         vec3 way = painted.xyz * 2.0 - 1.0;
@@ -50,6 +53,7 @@ void main() {
             bumpy = max(1.0 / whole - 1.0, 0.0);
         }
     }
+#endif
     // Without its light worked out yet, a little of the night's from above.
     if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
     else if ((shape.flags & 1u) == 0u)
@@ -72,11 +76,18 @@ void main() {
     float far, shown;
     // From a hair over it, more the more aslant the light comes, or it would
     // shade itself; any more, and the edge of a paper comes out of its shadow.
-    float aslant = 1.0 - clamp(dot(smooth_way, normalize(frame.torch_at.xyz - at)), 0.0, 1.0);
-    vec3 got = torch_light(at + smooth_way * mix(0.0001, 0.0006, aslant), noise_at(gl_FragCoord.xy), l, far, shown);
-    float lit = max(dot(n, l), 0.0);
-    vec3 of_torch = vec3(0.0);
-    if (lit > 0.0 && got.r > 0.0) {
+    vec3 to_torch = normalize(frame.torch_at.xyz - at);
+    float aslant = 1.0 - clamp(dot(smooth_way, to_torch), 0.0, 1.0), lit = dot(n, to_torch);
+    vec3 of_torch = vec3(0.0), got = vec3(0.0);
+#ifdef TURNED
+    // Seen in a pane, a tenth of it at most: the edge of a shadow can be hard.
+    const float chance = -1.0;
+#else
+    float chance = noise_at(gl_FragCoord.xy);
+#endif
+    // Shadows are dear: not for what faces away.
+    if (lit > 0.0) got = torch_light(at + smooth_way * mix(0.0001, 0.0006, aslant), chance, l, far, shown);
+    if (got.r > 0.0) {
         float vh = max(dot(v, normalize(l + v)), 0.0);
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
         of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown) * got;

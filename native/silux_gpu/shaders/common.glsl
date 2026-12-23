@@ -121,6 +121,18 @@ float mirror_reach(float n, vec3 way) {
     return ahead * length(way) / max(across.x, max(across.y, across.z));
 }
 
+// What a mirror has that way, as blurred as the shine is `wide` by the time it
+// gets there. Where the line ended in the air, or behind something, that isn't
+// what is reflected: the more it `missed`, the more blurred. By the still light
+// it hardly shows; under the torch it would, and it counts by how `sure` it is.
+vec4 mirror_there(vec4 there, float reach, float missed, float wide, float sure) {
+    float level = log2((wide * 1.6 + 0.3 * min(missed / max(reach, 0.01), 0.5)) * 256.0);
+    vec4 light = textureLod(samplerCubeArray(mirrored, smooth_sampler), there, level);
+    if (sure > 0.0)
+        light.rgb += sure * textureLod(samplerCubeArray(relit, smooth_sampler), there, level - 1.0).rgb;
+    return light;
+}
+
 // What the `n`th mirror has where a line from `at` ends. The mirror was drawn
 // from somewhere else, so the end is looked for: along the line, further apart
 // the further it goes, until it gets behind something the mirror sees, and then
@@ -149,19 +161,23 @@ vec4 mirror_seen(float n, vec3 at, vec3 way, float rough, out float gone, out fl
         before = gone;
         gone *= 1.5;
     }
-    // As wide as the shine spreads by the time it gets there.
-    float wide = max(rough * rough * gone / max(reach, 0.01), 0.004);
-    vec4 there = vec4(from + way * gone, n);
-    // Where the line ends in the air, or behind something, that isn't what is
-    // reflected: the less sure, the more blurred. By the still light it hardly
-    // shows; under the torch it would, and it is left out.
-    float missed = abs(reach - length(there.xyz));
+    float missed = abs(reach - length(from + way * gone));
     sure = 1.0 - smoothstep(0.02, 0.20, missed / (gone + 0.004));
-    float level = log2((wide * 1.6 + 0.3 * min(missed / max(reach, 0.01), 0.5)) * 256.0);
-    vec4 light = textureLod(samplerCubeArray(mirrored, smooth_sampler), there, level);
-    if (sure > 0.0)
-        light.rgb += sure * textureLod(samplerCubeArray(relit, smooth_sampler), there, level - 1.0).rgb;
-    return light;
+    return mirror_there(vec4(from + way * gone, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.004), sure);
+}
+
+// The same for the panes, that only look at the mirrors of the room: with
+// nothing near in them, trying as far as what the last try found is enough.
+vec4 mirror_far(float n, vec3 at, vec3 way, float rough, out float gone, out float sure) {
+    vec3 from = at - frame.mirrors[int(n)].xyz;
+    float along = dot(from, way), away = dot(from, from), reach = mirror_reach(n, way);
+    for (int k = 0; k < 4; k++) {
+        gone = max(sqrt(max(along * along - away + reach * reach, 0.0)) - along, 0.0005);
+        reach = mirror_reach(n, from + way * gone);
+    }
+    float missed = abs(reach - length(from + way * gone));
+    sure = 1.0 - smoothstep(0.02, 0.20, missed / (gone + 0.004));
+    return mirror_there(vec4(from + way * gone, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.004), sure);
 }
 
 // The same for what is rough: its reflection has no edges, so where it ends is
@@ -173,17 +189,13 @@ vec4 mirror_felt(float n, vec3 at, vec3 way, float rough, out float gone, out fl
     vec3 there = way;
     // Any more tries, and two points side by side end up in different places.
     for (int k = 0; k < 2; k++) {
-        reach = 1.0 / max(textureLod(samplerCubeArray(mirrored, smooth_sampler), vec4(there, n), 4.0).a, 0.12);
+        reach = 1.0 / max(textureLod(samplerCubeArray(mirrored, smooth_sampler), vec4(there, n), 5.0).a, 0.12);
         gone = max(sqrt(max(along * along - away + reach * reach, 0.0)) - along, 0.004);
         there = from + way * gone;
     }
     float missed = abs(reach - length(there));
     sure = 1.0 - smoothstep(0.05, 0.50, missed / (gone + 0.02));
-    float wide = max(rough * rough * gone / max(reach, 0.01), 0.008);
-    float level = log2((wide * 1.6 + 0.3 * min(missed / max(reach, 0.01), 0.5)) * 256.0);
-    vec4 light = textureLod(samplerCubeArray(mirrored, smooth_sampler), vec4(there, n), level);
-    light.rgb += sure * textureLod(samplerCubeArray(relit, smooth_sampler), vec4(there, n), level - 1.0).rgb;
-    return light;
+    return mirror_there(vec4(there, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.008), sure);
 }
 
 // What a polished thing sees round it, out of the mirrors nearest to it. For the
@@ -202,10 +214,16 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
     for (int k = first; k < end; k++) {
         float share = max(1.0 - distance(at, frame.mirrors[k].xyz) / (nearest * 1.6 + 0.01), 0.0);
         if (share <= 0.0) continue;
-        float gone, sure;
         // From a hair over the surface: seen aslant, it would find itself.
-        vec4 seen = shape.kind == 2u ? mirror_seen(float(k), at + n * 0.003, way, rough, gone, sure)
-                                     : mirror_felt(float(k), at + n * 0.003, way, rough, gone, sure);
+        vec3 from = at + n * 0.003;
+        float gone, sure;
+        vec4 seen;
+        if (shape.kind != 2u && !far) seen = mirror_felt(float(k), from, way, rough, gone, sure);
+#ifndef TURNED
+        // Step by step is dear: only for the glass that is in focus.
+        else if (!far && (shape.flags & 256u) != 0u) seen = mirror_seen(float(k), from, way, rough, gone, sure);
+#endif
+        else seen = mirror_far(float(k), from, way, rough, gone, sure);
         // Two mirrors seldom miss the same thing.
         share *= share * (0.03 + sure);
         // With another program working on the card, RADV 26.3 now and then

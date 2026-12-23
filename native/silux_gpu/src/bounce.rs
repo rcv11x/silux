@@ -7,7 +7,7 @@ use ash::vk;
 use crate::draw::{view_all, BOTH, DEEP, DEPTH, DRAWN, NEW, ON_COLOUR, ON_DEPTH, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
-use crate::scene::Scene;
+use crate::scene::Shape;
 use crate::whole;
 
 /// What each thing sends on: a colour, no brighter than the light it gets.
@@ -45,7 +45,7 @@ impl Bounce {
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
-        scene: &Scene,
+        lit: &[&Shape],
         layout: vk::PipelineLayout,
         (throw, gather): (vk::Pipeline, vk::Pipeline),
     ) {
@@ -90,7 +90,7 @@ impl Bounce {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, size);
             device.cmd_bind_pipeline(commands, graphics, throw);
-            for shape in scene.shapes.iter().filter(|shape| shape.solid()) {
+            for shape in lit.iter().filter(|shape| shape.solid()) {
                 let told = bytemuck::bytes_of(&shape.told);
                 device.cmd_push_constants(commands, layout, BOTH, 0, told);
                 device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
