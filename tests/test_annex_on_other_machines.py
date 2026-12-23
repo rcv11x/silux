@@ -508,6 +508,23 @@ class TestNetworkConnections(unittest.TestCase):
             self.assertTrue(link.exists())
             self.assertTrue((root / "sys/class/net" / privacidad.INTERFACE.format(1)).exists())
 
+    def test_two_volumes_that_swap_their_names(self):
+        """A dump made from another: the substitute of one is the name the
+        other still has. Renamed one by one, it stopped there, or not, by the
+        order the folder was read in."""
+        names = [f"00000000-0000-0000-0000-{n:012x}" for n in (0, 1)]
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name in names:
+                (root / "sys/fs/btrfs" / name).mkdir(parents=True)
+                (root / "sys/fs/btrfs" / name / "label").write_text(name)
+            clean = volcado._Anonymizer(root, {})
+            clean.uuids.update(zip(names, reversed(names)))
+            clean.rename_interfaces()
+            self.assertEqual({p.name: (p / "label").read_text()
+                              for p in (root / "sys/fs/btrfs").iterdir()},
+                             dict(zip(names, reversed(names))))
+
     def test_two_volumes_named_after_their_uuids_stay_two(self):
         """Fedora names each LUKS volume «luks-<UUID>». With one substitute for
         every UUID, a mini PC's two volumes came out with the same name, and

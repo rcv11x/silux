@@ -1578,19 +1578,30 @@ class _Anonymizer:
         it, also in folders and links: hid-playstation names a Bluetooth
         controller's battery «ps-controller-battery-<MAC>». A link's target
         changes as folders do, only by those names: the final search reads
-        every target, and whatever else is left in one is found there."""
-        for path in sorted(self.target.rglob("*"), key=lambda r: -len(r.parts)):
-            if path.is_symlink():
-                target = os.readlink(path)
-                new = self.renamed_path(target)
-                if new != target:
-                    path.unlink()
-                    os.symlink(new, path)
-            name = path.name
-            if path.parent == self.target / "sys/fs/btrfs":
-                name = self._btrfs(name)
-            if (name := self._renamed(name)) != path.name:
-                path.rename(path.with_name(name))
+        every target, and whatever else is left in one is found there.
+
+        In two steps, all the names of a depth before any gets its own: in a
+        dump made from another, one's new name may be the one its neighbour
+        still has."""
+        deepest_first = sorted(self.target.rglob("*"), key=lambda r: -len(r.parts))
+        for _depth, paths in itertools.groupby(deepest_first, key=lambda r: len(r.parts)):
+            waiting = []
+            for path in paths:
+                if path.is_symlink():
+                    target = os.readlink(path)
+                    new = self.renamed_path(target)
+                    if new != target:
+                        path.unlink()
+                        os.symlink(new, path)
+                name = path.name
+                if path.parent == self.target / "sys/fs/btrfs":
+                    name = self._btrfs(name)
+                if (name := self._renamed(name)) != path.name:
+                    step = path.with_name(f".renaming-{len(waiting)}")
+                    path.rename(step)
+                    waiting.append((step, path.with_name(name)))
+            for step, final in waiting:
+                step.rename(final)
 
     def _renamed(self, part: str) -> str:
         """A folder's or file's name, with its interface's substitute, its
