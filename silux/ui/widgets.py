@@ -253,8 +253,12 @@ class ElidingLabel(Label):
         # deja en el portapapeles algo que no significa nada.
         return bool(self._full) and self._full != "—"
 
+    # What is copied when it isn't the text: a figure whose colour says
+    # something the clipboard can't carry (`InfoGrid.set_old`).
+    copied_as = ""
+
     def copy(self) -> None:
-        QApplication.clipboard().setText(self._full)
+        QApplication.clipboard().setText(self.copied_as or self._full)
         avisar_copiado(self)
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
@@ -1461,11 +1465,19 @@ class InfoGrid(QWidget):
         if tooltip:
             label.setToolTip(f"{value}\n\n{tooltip}" if value else tooltip)
 
-    def set_old(self, name: str, old: bool) -> None:
-        """Grey a row's value that isn't of now: a clock at rest, which keeps
-        the last one measured. Only when it changes, as polishing costs."""
+    def set_old(self, name: str, copied_as: str = "") -> None:
+        """Grey a row's value that isn't of now, a clock at rest, which keeps
+        the last one measured, and say so in what is copied of it; "" for one
+        of now. Before its `set`: the same figure may be of now again, and
+        its old tooltip would stay."""
         label = self._values.get(name)
-        if label is not None and bool(label.property("resting")) != old:
+        if label is None:
+            return
+        label.copied_as = copied_as
+        old = bool(copied_as)
+        # Only when it changes, as polishing costs.
+        if bool(label.property("resting")) != old:
+            label.setToolTip("")
             label.setProperty("resting", old)
             label.style().unpolish(label)
             label.style().polish(label)

@@ -496,6 +496,57 @@ class TestOnCpuAndHome(OnAPage):
             self.assertFalse(grid.value_label(_("cpu.clock.multiplier")).isHidden())
 
 
+class TestCopiedFromTheClocksCard(OnAPage):
+    """A click copies a value. The grey is lost there: «4.50 GHz» alone would
+    be a clock of now."""
+
+    ROWS = ("cpu.clock.current", "cpu.clock.multiplier")
+
+    def section(self, clocks):
+        from silux.ui import theme
+        from silux.ui.pages.cpu import TypeSection
+        theme.apply(self.app, "dark", "normal")
+        kind =shared_snapshot(EQUIPOS / "5800x3d").cpu.types[0]
+        self.kind = dataclasses.replace(kind, clocks=dataclasses.replace(
+            kind.clocks, bus_hz=100_000_000, **clocks))
+        section = TypeSection(self.palette, Preferences().normalized(), "")
+        self.addCleanup(section.deleteLater)
+        section.apply(self.kind)
+        return section
+
+    def copied(self, section, key) -> str:
+        from PySide6.QtWidgets import QApplication
+        QApplication.clipboard().clear()
+        section.clocks.value_label(_(key)).copy()
+        return QApplication.clipboard().text()
+
+    def test_at_rest_it_says_so_and_working_it_doesnt(self):
+        # The same clock before and after: only the state changes.
+        section = self.section({"current_hz": None, "at_rest": True, "last_hz": 4_500_000_000})
+        said = _("cli.at_rest.last")
+        self.assertEqual([self.copied(section, key) for key in self.ROWS],
+                         [f"4.50 GHz ({said})", f"× 45.0 ({said})"])
+        for key in self.ROWS:
+            label = section.clocks.value_label(_(key))
+            self.assertIn(_("cpu.clock.at_rest.last"), label.toolTip())
+            self.assertEqual(label.palette().color(label.foregroundRole()),
+                             self.palette.q("muted"), key)
+
+        section.apply(dataclasses.replace(self.kind, clocks=dataclasses.replace(
+            self.kind.clocks, current_hz=4_500_000_000, at_rest=False, last_hz=None)))
+        self.assertEqual([self.copied(section, key) for key in self.ROWS],
+                         ["4.50 GHz", "× 45.0"])
+        for key in self.ROWS:
+            label = section.clocks.value_label(_(key))
+            self.assertNotIn(_("cpu.clock.at_rest.last"), label.toolTip())
+            self.assertNotEqual(label.palette().color(label.foregroundRole()),
+                                self.palette.q("muted"), key)
+
+    def test_none_measured_yet_copies_what_it_says(self):
+        section = self.section({"current_hz": None, "at_rest": True, "last_hz": None})
+        self.assertEqual(self.copied(section, self.ROWS[0]), "— en reposo")
+
+
 class TestTheTerminal(unittest.TestCase):
 
     def lines(self, snapshot, text=cli.dump) -> list[str]:

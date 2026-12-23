@@ -346,14 +346,15 @@ class TypeSection(QWidget):
         # At rest, the last clock there was and its multiplier, in grey.
         old_hz = clocks.last_hz if clocks.at_rest else None
         old_multiplier = render.last_multiplier(clocks)
-        if old_hz:
-            c(_("cpu.clock.current"), render.hz(old_hz), tooltip=render.last_clock_why(old_hz))
-        else:
-            c(_("cpu.clock.current"), render.cpu_clock(clocks.current_hz, clocks.at_rest),
-              tooltip=render.cpu_clock_why(clocks.at_rest) or None)
-        c(_("cpu.clock.multiplier"), old_multiplier or render.multiplier(clocks.multiplier))
-        self.clocks.set_old(_("cpu.clock.current"), old_hz is not None)
-        self.clocks.set_old(_("cpu.clock.multiplier"), old_multiplier is not None)
+        for key, old, now, why_none in (
+                ("cpu.clock.current", render.hz(old_hz) if old_hz else None,
+                 render.cpu_clock(clocks.current_hz, clocks.at_rest),
+                 render.cpu_clock_why(clocks.at_rest)),
+                ("cpu.clock.multiplier", old_multiplier,
+                 render.multiplier(clocks.multiplier), "")):
+            self.clocks.set_old(_(key), f"{old} ({_('cli.at_rest.last')})" if old else "")
+            c(_(key), old or now, tooltip=(render.last_clock_why(old_hz) if old
+                                           else why_none) or None)
         self._base_hz = clocks.base_hz
         self._base_texto = render.base_clock(clocks)
         if self._base_hz is not None or not self.clocks.is_locked(_("cpu.clock.base")):
