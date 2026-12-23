@@ -6,7 +6,7 @@ versions in Spanish.
 
 ---
 
-## Unreleased
+## 2026.12.23 "Xmas" (2026-12-23)
 
 ### 🚀 Highlights
 
