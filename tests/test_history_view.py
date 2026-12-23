@@ -955,11 +955,20 @@ class TestTheWheelOnASmallChart(unittest.TestCase):
             still(0, Qt.ScrollPhase.ScrollBegin)
             still(0, Qt.ScrollPhase.ScrollEnd)
 
+        def kept() -> bool:
+            event = QWheelEvent(QPointF(10, 10), chart.mapToGlobal(QPointF(10, 10)), QPoint(0, 0),
+                                QPoint(120, 0), Qt.MouseButton.NoButton,
+                                Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+            chart.wheelEvent(event)
+            return event.isAccepted()
+
         every_one()
         self.assertEqual((chart.span_s, bar.value()), (None, 0))
+        self.assertFalse(kept())                         # live, the page's
         self._notch(window, chart)
         every_one()
         self.assertEqual((chart.span_s, bar.value()), (300, 0))
+        self.assertTrue(kept())                          # back in time, the chart's
 
     def test_a_page_on_its_way_goes_on_over_a_live_chart(self):
         """With the wheel held at the longest stretch, scrolling down the page
