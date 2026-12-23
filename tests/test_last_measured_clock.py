@@ -311,32 +311,43 @@ class TestSensors(OnAPage):
 
     def test_nor_with_a_download_in_the_window_it_opens_with(self):
         """At 900×680 the columns stand close, and the first download pushed
-        them; also in the widest a figure is written, and with a card at rest."""
+        them."""
+        for name in ("5800x3d", "i5-10400", "core-ultra5-225h"):
+            self._download(name, (900, 680), 1000)
+
+    def test_nor_with_one_at_ten_gigabits(self):
+        """A figure more than any other link's, in a wide window too."""
+        for size in ((900, 680), (1600, 900)):
+            self._download("i5-10400", size, 10_000)
+
+    def _download(self, name, size, speed_mbps):
         from silux.ui.app import MainWindow
         from tests import qt
         from tests.test_equipos import foto
-        for name in ("5800x3d", "i5-10400", "core-ultra5-225h"):
-            snapshot = foto(EQUIPOS / name)[0]
+        snapshot = foto(EQUIPOS / name)[0]
+        snapshot = dataclasses.replace(snapshot, network=tuple(
+            dataclasses.replace(i, speed_mbps=speed_mbps) for i in snapshot.network))
 
-            def at(rate):
-                return dataclasses.replace(snapshot, sensors=tuple(
-                    dataclasses.replace(s, value=rate) if s.kind is SensorKind.NETWORK else s
-                    for s in snapshot.sensors))
+        def at(rate):
+            return dataclasses.replace(snapshot, sensors=tuple(
+                dataclasses.replace(s, value=rate) if s.kind is SensorKind.NETWORK else s
+                for s in snapshot.sensors))
 
-            with self.subTest(dump=name):
-                window = MainWindow(Preferences(fluid_charts=False).normalized())
-                self.addCleanup(qt.close_and_delete, window)
-                window.resize(900, 680)
-                window.show()
-                window.select_section("Sensores")
-                tree, seen = window.monitor_page.tree, set()
-                for rate in (0.1, 0.1, 950.3, 11800.5, 118000.5, 0.1):
-                    for _again in range(2):
-                        window._on_sample(at(rate))
-                        self.app.processEvents()
-                    seen.add(tuple(tree.columnWidth(c) for c in range(5)))
-                self.assertEqual(len(seen), 1, seen)
-                self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
+        with self.subTest(dump=name, size=size):
+            window = MainWindow(Preferences(fluid_charts=False).normalized())
+            self.addCleanup(qt.close_and_delete, window)
+            window.resize(*size)
+            window.show()
+            window.select_section("Sensores")
+            tree, seen = window.monitor_page.tree, set()
+            # Up to what the link carries, but for the frames' own bytes.
+            for rate in (0.1, 950.3, 11800.5, 118.0005 * speed_mbps, 0.1):
+                for _again in range(2):
+                    window._on_sample(at(rate))
+                    self.app.processEvents()
+                seen.add(tuple(tree.columnWidth(c) for c in range(5)))
+            self.assertEqual(len(seen), 1, seen)
+            self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
 
     def test_nor_from_the_first_reading_to_the_second(self):
         """The rates (network, watts) come with the second reading, and the
@@ -494,6 +505,67 @@ class TestOnCpuAndHome(OnAPage):
             self.assertIn(_("cpu.clock.at_rest.last"), label.toolTip())
             # Its multiplier stays with it: hidden, the rows under it moved.
             self.assertFalse(grid.value_label(_("cpu.clock.multiplier")).isHidden())
+
+
+class TestAsTheCellsArePainted(OnAPage):
+    """The grid is painted by hand: what it says is only in its pixels."""
+
+    def colours(self, snapshot, width=600) -> list[set[str]]:
+        """The colours each thread's cell is painted in."""
+        from collections import defaultdict, deque
+
+        from silux.ui.corematrix import CoreMatrix
+        from silux.ui.pages.cpulive import core_cells
+        grid = CoreMatrix(self.palette)
+        self.addCleanup(grid.deleteLater)
+        grid.resize(width, 200)
+        grid.set_cores(core_cells(snapshot, defaultdict(deque)))
+        image = grid.grab().toImage()
+        found = []
+        for index in range(len(snapshot.cpu.logical)):
+            cell = grid.cell_rect(index).toRect().intersected(image.rect())
+            found.append({image.pixelColor(x, y).name()
+                          for x in range(cell.left(), cell.right())
+                          for y in range(cell.top(), cell.bottom())})
+        return found
+
+    def hot(self, snapshot, degrees):
+        """The same snapshot on a processor that gives each core's temperature."""
+        return dataclasses.replace(snapshot, cpu=dataclasses.replace(
+            snapshot.cpu, logical=tuple(dataclasses.replace(c, temp_c=degrees)
+                                        for c in snapshot.cpu.logical)))
+
+    def test_the_old_figure_in_grey_and_the_temperature_in_ink(self):
+        from silux.ui.corematrix import CoreMatrix
+        machine = Machine()
+        machine.sample(4310000, 4310000, 4310000, 4310000)
+        snapshot = machine.sample(4310000, 4310000, 4310000, REST)
+        grid = CoreMatrix(self.palette)
+        self.addCleanup(grid.deleteLater)
+        grey, ink = grid._resting_ink().name(), self.palette.q("ink").name()
+        cells = self.colours(snapshot)
+        self.assertIn(ink, cells[0])
+        self.assertNotIn(grey, cells[0])
+        self.assertIn(grey, cells[3])
+        self.assertNotIn(ink, cells[3])
+        # Its temperature is of now.
+        self.assertLessEqual({grey, ink}, self.colours(self.hot(snapshot, 48.0))[3])
+
+    def test_a_dash_leaves_the_temperature_where_a_clock_would(self):
+        """Behind a dash there was room for it where a clock leaves none, and
+        it came and went as the thread woke."""
+        machine = Machine()
+        never = self.hot(machine.sample(REST, REST, REST, REST), 48.0)
+        machine.sample(4310000, 4310000, 4310000, 4310000)
+        last = self.hot(machine.sample(REST, REST, REST, REST), 48.0)
+        ink, seen = self.palette.q("ink").name(), set()
+        for width in range(120, 200, 4):
+            with self.subTest(width=width):
+                # At rest only the temperature is in ink.
+                shown = [ink in self.colours(snapshot, width)[0] for snapshot in (never, last)]
+                self.assertEqual(shown[0], shown[1])
+                seen.add(shown[1])
+        self.assertEqual(seen, {True, False}, "no width told them apart")
 
 
 class TestCopiedFromTheClocksCard(OnAPage):
