@@ -552,6 +552,8 @@
   "cpu.load.threads": "{carga}  (of {n} threads)",
   "cpu.load.threads.one": "{carga}  (of {n} thread)",
   "cpu.loading": "Reading the processor…",
+  "cpu.microcode.old": "{revision} · there's a newer one",
+  "cpu.microcode.old.tip": "At boot, the kernel checked this microcode against its list of the ones Intel has released, and yours is older. New ones fix processor bugs, some of them security issues. Update it with your distribution's microcode package (intel-ucode, intel-microcode…) or a newer BIOS; it takes effect when you restart.",
   "cpu.notintable": "not in this version's table",
   "cpu.power.headline": "{pct} % of {w} W",
   "cpu.sig.tooltip": "CPUID leaf 1, EAX = {eax}\n\nbase family {fb}  +  extended family {fe}  →  family {familia}\nbase model {mb}  +  extended model {me} << 4  →  model {modelo}\nstepping {stepping}",

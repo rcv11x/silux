@@ -3031,6 +3031,15 @@ def iommu(platform) -> str:
     return counted("plat.iommu.on", platform.iommu_groups)
 
 
+def microcode(cpu_type: CpuType, translate_key=None) -> str:
+    """«0xf4», and that there is a newer one where the kernel says so."""
+    if not cpu_type.microcode:
+        return DASH
+    if not cpu_type.microcode_old:
+        return cpu_type.microcode
+    return (translate_key or _)("cpu.microcode.old").format(revision=cpu_type.microcode)
+
+
 # What is said of `Platform.virtualization`, and what its tooltip adds.
 VIRTUALIZATION = {"active": "plat.virt.active", "present": "plat.virt.present",
                   "off": "plat.virt.off", "guest": "plat.virt.guest",

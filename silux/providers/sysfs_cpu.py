@@ -12,7 +12,7 @@ import os
 import pathlib
 from typing import Optional
 
-from .. import features, sysroot
+from .. import features, kernel, sysroot
 from ..i18n import _
 from ..model import Cache, Clocks, Need
 from .base import Draft, Provider, mean, parse_cpu_list, parse_size, read_int, read_text
@@ -20,6 +20,7 @@ from .turbo import policies_boost
 
 SYS_CPU = "/sys/devices/system/cpu"
 PLATFORM_PROFILE = "/sys/firmware/acpi/platform_profile"
+OLD_MICROCODE = f"{SYS_CPU}/vulnerabilities/old_microcode"
 
 # Intel's hybrid CPUs get one PMU per core type from the kernel: the cleanest
 # way to tell which logical CPU is a P core and which an E core. An Arrow
@@ -129,6 +130,32 @@ def _l3_sharers(cpu: int) -> set[int]:
     return set()
 
 
+# The first kernel whose list tells apart the platforms of one signature
+# (7989c3934134). Before, it asked every processor for the newest revision of
+# any of them, and called old some that were up to date.
+MICROCODE_BY_PLATFORM = (7, 1)
+# A revision with it is a debug one, which the kernel calls old whatever its
+# list says (`cpu_has_old_microcode`, arch/x86/kernel/cpu/common.c).
+DEBUG_MICROCODE = 1 << 31
+
+
+def newer_microcode(revision: Optional[str]) -> bool:
+    """Whether the kernel knows of a newer microcode than `revision`, the one
+    loaded, in its list of Intel's releases (Documentation/admin-guide/
+    hw-vuln/old_microcode.rst). False says nothing: it is also every
+    processor not on the list, a virtual machine («Unknown») and a kernel
+    that can't be trusted on it."""
+    version = kernel.running()
+    if version is None or version < MICROCODE_BY_PLATFORM:
+        return False
+    if not (read_text(OLD_MICROCODE) or "").startswith("Vulnerable"):
+        return False
+    try:
+        return not int(revision or "", 16) & DEBUG_MICROCODE
+    except ValueError:
+        return False
+
+
 class SysfsTopology(Provider):
     """CPUs by core type and socket, and the cache hierarchy."""
 
@@ -184,6 +211,7 @@ class SysfsTopology(Provider):
             entry["smt"] = entry["threads"] > entry["cores"]
             entry["caches"] = self._caches_for(members)
             entry["microcode"] = self._microcode(members[0])
+            entry["microcode_old"] = newer_microcode(entry["microcode"])
             entry["clocks"] = self._static_clocks(members[0])
 
         draft.sockets = len(packages) or 1
