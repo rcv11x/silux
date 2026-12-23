@@ -45,7 +45,7 @@ def _aged():
         "wood": surfaces.varnished_wood("wood", dark=0.62),
         "plinth": surfaces.varnished_wood("plinth", dark=0.20),
         "edge": surfaces.brass("edge"),
-        "board": surfaces.lining("board"),
+        "board": surfaces.lining("board", (0.062, 0.013, 0.015)),
         "card": surfaces.old_paper("card", (0.74, 0.69, 0.57)),
         "pane": surfaces.used_glass(
             "pane", dust=0.28, wiped=0.03, placed=FINGERS, plane=-(CASE_D - 0.030) / 2

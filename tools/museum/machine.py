@@ -9,6 +9,8 @@ open deck behind with the valves. `at` is where its feet stand.
 import math
 import random
 
+import bmesh
+import bpy
 import surfaces
 from shapes import (
     add,
@@ -53,7 +55,7 @@ def _aged():
         # the orders, and the edge by the knobs.
         "body": surfaces.painted_metal(
             "body",
-            (0.335, 0.350, 0.290),
+            (0.034, 0.098, 0.112),
             wear=0.72,
             reach=0.0150,
             rubbed=(
@@ -72,8 +74,9 @@ def _aged():
         "key plate": surfaces.painted_metal(
             "key plate", (0.052, 0.056, 0.050), wear=0.25, reach=0.0016
         ),
-        "round dark": surfaces.worn_key("round dark", (0.014, 0.012, 0.011), 0.0068),
-        "round light": surfaces.worn_key("round light", (0.46, 0.40, 0.28), 0.0068),
+        "cheek": surfaces.varnished_wood("cheek", dark=0.62, along="Y"),
+        "accent key": surfaces.worn_key("accent key", (0.46, 0.105, 0.012), 0.0110),
+        "round light": surfaces.worn_key("round light", (0.50, 0.44, 0.31), 0.0135),
         "wide dark": surfaces.worn_key("wide dark", (0.014, 0.012, 0.011), 0.0110),
         "wide light": surfaces.worn_key("wide light", (0.46, 0.40, 0.28), 0.0110),
         "key ink": surfaces.worn_figure("key ink", (0.020, 0.017, 0.015)),
@@ -107,7 +110,8 @@ def _in_grey():
         "dark key": material("dark key", 0.035, 0.26),
         "light key": material("light key", 0.50, 0.30),
         "key plate": material("key plate", 0.075, 0.40),
-        "round dark": material("round dark", 0.035, 0.26),
+        "cheek": material("cheek", 0.115, 0.38),
+        "accent key": material("accent key", 0.20, 0.30),
         "round light": material("round light", 0.50, 0.30),
         "wide dark": material("wide dark", 0.035, 0.26),
         "wide light": material("wide light", 0.50, 0.30),
@@ -294,24 +298,38 @@ def _chassis(mats, here):
         (0.214, 0.0),
     ]
     extruded("body", outline, WIDTH, body, here(0, 0, 0), 0.005)
-    cheek = [
-        (-0.220, -0.004),
-        (-0.227, 0.044),
-        (-0.063, 0.090),
-        (-0.031, 0.177),
-        (0.010, 0.177),
-        (0.040, 0.166),
-        (0.226, 0.166),
-        (0.226, -0.004),
+    # Walnut cheeks in one long curve, as the good radios had.
+    curve = [
+        (-0.226, 0.010),
+        (-0.240, 0.034),
+        (-0.222, 0.058),
+        (-0.170, 0.072),
+        (-0.105, 0.086),
+        (-0.072, 0.112),
+        (-0.050, 0.158),
+        (-0.018, 0.190),
+        (0.030, 0.192),
+        (0.090, 0.182),
+        (0.170, 0.174),
+        (0.224, 0.150),
+        (0.232, 0.090),
     ]
+    for _round in range(3):
+        cut = [curve[0]]
+        for (y0, z0), (y1, z1) in zip(curve, curve[1:]):
+            cut += [(y0 * 0.75 + y1 * 0.25, z0 * 0.75 + z1 * 0.25)]
+            cut += [(y0 * 0.25 + y1 * 0.75, z0 * 0.25 + z1 * 0.75)]
+        curve = [*cut, curve[-1]]
+    cheek = [(-0.214, -0.004), *curve, (0.226, -0.004)]
     for side in (-1, 1):
-        extruded("cheek", cheek, 0.016, trim, here(side * (WIDTH / 2 + 0.008), 0, 0), 0.005)
+        at = here(side * (WIDTH / 2 + 0.010), 0, 0)
+        extruded("cheek", cheek, 0.020, mats["cheek"], at, 0.004)
         # Slots to let the heat out.
         for k in range(7):
             box(
                 "slot",
                 (0.002, 0.010, 0.062),
-                here(side * (WIDTH / 2 + 0.0162), 0.070 + k * 0.020, 0.050),
+                here(side * (WIDTH / 2 + 0.0202), 0.070 + k * 0.020, 0.050),
                 mats["bakelite"],
                 0.0009,
             )
@@ -396,38 +414,49 @@ def _keyboard(mats, here):
         )
 
     turn = (TILT, 0, 0)
-    caps = {name: cap(name, 0.0068) for name in ("round dark", "round light")}
-    stem = lathe_mesh("stem", rod_profile(0.0021, 0.012), mats["steel"], 14)
-    box(
-        "key plate",
-        (0.170, 0.156, 0.0016),
-        _on_desk(here, -0.166, 0.0835, 0.0),
-        mats["key plate"],
-        0.0008,
-        turn,
+    r = 0.0135
+    key_cap = cap("round light", r)
+    stem = lathe_mesh("stem", rod_profile(0.0030, 0.012), mats["steel"], 20)
+    rim = lathe_mesh(
+        "rim",
+        [(r * 0.99, 0.0002), (r * 1.13, 0.0004), (r * 1.15, 0.0022), (r * 1.00, 0.0034)],
+        mats["brass"],
+        48,
     )
-    for col in range(8):
-        # Grouped in threes from the right, as the figures of a number are.
-        kind = "round light" if ((7 - col) // 3) % 2 == 0 else "round dark"
-        for row in range(9):
-            x, along = -0.166 + (col - 3.5) * 0.0198, 0.0150 + row * 0.0168
-            # Every sum uses the columns at the right; few reach the left.
-            use = (0.15 + 0.85 * (col / 7) ** 1.4) * USE_OF_FIGURE[row]
-            use = min(max(use + chance.uniform(-0.12, 0.12), 0.0), 1.0)
-            # Nor do they all stand quite straight, or at the same height.
-            sunk = chance.uniform(-0.0004, 0.0003)
-            leant = (TILT + chance.uniform(-0.016, 0.016), chance.uniform(-0.016, 0.016), 0)
-            key = add("key", caps[kind], None, _on_desk(here, x, along, 0.0095 + sunk), leant)
-            add("stem", stem, None, _on_desk(here, x, along, 0.0050), turn)
-            figure = text(
-                "figure",
-                str(row + 1),
-                0.0072,
-                mats["key ink" if kind == "round light" else "key chalk"],
-                _on_desk(here, x, along, 0.0138 + sunk),
-                leant,
-            )
-            key.color = figure.color = (use, 0, 0, 1)
+    # A fan round the hand: a plate of two arcs, and the ten figures on it.
+    cx, start = -0.160, 0.006
+    shape = bmesh.new()
+    edge = [(0.0500, a) for a in range(-66, 67, 3)] + [(0.1480, a) for a in range(66, -67, -3)]
+    ring = [
+        shape.verts.new((radius * math.sin(math.radians(a)), radius * math.cos(math.radians(a)), 0))
+        for radius, a in edge
+    ]
+    face = shape.faces.new(ring)
+    raised = bmesh.ops.extrude_face_region(shape, geom=[face])["geom"]
+    tops = [part for part in raised if isinstance(part, bmesh.types.BMVert)]
+    bmesh.ops.translate(shape, vec=(0, 0, 0.0016), verts=tops)
+    bmesh.ops.recalc_face_normals(shape, faces=shape.faces[:])
+    fan = bpy.data.meshes.new("key plate")
+    shape.to_mesh(fan)
+    shape.free()
+    plate = _on_desk(here, cx, start, 0.0)
+    add("key plate", fan, mats["key plate"], plate, turn, bevel=0.0006)
+    places = [(0.0760, -54 + 27 * k, str(k + 1)) for k in range(5)]
+    places += [(0.1190, -46 + 23 * k, "67890"[k]) for k in range(5)]
+    for radius, angle, figure in places:
+        a = math.radians(angle)
+        x, along = cx + radius * math.sin(a), start + radius * math.cos(a)
+        use = USE_OF_FIGURE[int(figure) - 1] if figure != "0" else 0.9
+        use = min(max(use + chance.uniform(-0.08, 0.08), 0.0), 1.0)
+        # Nor do they all stand quite straight, or at the same height.
+        sunk = chance.uniform(-0.0004, 0.0003)
+        leant = (TILT + chance.uniform(-0.016, 0.016), chance.uniform(-0.016, 0.016), 0)
+        key = add("key", key_cap, None, _on_desk(here, x, along, 0.0095 + sunk), leant)
+        add("rim", rim, None, _on_desk(here, x, along, 0.0095 + sunk), leant)
+        add("stem", stem, None, _on_desk(here, x, along, 0.0050), turn)
+        shown = _on_desk(here, x, along, 0.0138 + sunk)
+        printed = text("figure", figure, 0.0150, mats["key ink"], shown, leant, bold=0.0002)
+        key.color = printed.color = (use, 0, 0, 1)
     # What to do with the number: two columns of wide keys and the bar.
     for col in range(2):
         for row in range(4):
@@ -437,7 +466,7 @@ def _keyboard(mats, here):
                 "order key",
                 (0.023, 0.021, 0.0065),
                 _on_desk(here, x, along, 0.0075),
-                mats["wide dark" if row else "wide light"],
+                mats["accent key" if sign == "=" else "wide dark" if row else "wide light"],
                 0.0024,
                 turn,
             )
@@ -652,7 +681,7 @@ def _panel(mats, here):
         add("wheel", wheel, None, on_panel(x, 0.057, -0.0078), (0, math.pi / 2, 0))
         printed_round(
             "figure",
-            "0004719625"[i],
+            "0000074589"[i],
             0.0205,
             mats["ink"],
             0.01365,
@@ -678,8 +707,8 @@ def _panel(mats, here):
             upright,
         )
     # A row of small lamps under them; some are out.
-    for i in range(12):
-        at = on_panel(-0.128 + (i - 5.5) * 0.0215, 0.0190, 0.0)
+    for i in range(17):
+        at = on_panel(-0.128 + (i - 8) * 0.0160, 0.0190, 0.0)
         lathe(
             "lamp ring",
             [(0.0052, 0), (0.0054, 0.0016), (0.0040, 0.0026), (0.0036, 0.0020)],
@@ -688,7 +717,8 @@ def _panel(mats, here):
             turn,
             24,
         )
-        lit = i in (0, 2, 3, 6, 7, 10)
+        # The figures above, as the machine sees them: in ones and noughts.
+        lit = f"{74589:017b}"[i] == "1"
         lathe(
             "lamp",
             [(0.0036, 0.0006), (0.0034, 0.0026), (0.0022, 0.0042), (0, 0.0048)],
@@ -820,6 +850,8 @@ def _deck(mats, here, watts):
             steps=48,
         )
         turn = (0.22, -0.30, 0.12, -0.16)[i] if fine else 0.5 + i * 0.9
+        # Tall in the middle, like the pipes of an organ.
+        big.height = (0.104, 0.134, 0.134, 0.104)[i]
         caps.append(stand(big, here(x, 0.138, z + 0.0040), turn, watts * 1.5, "T-40"))
     for i in range(7):
         x = -0.236 + i * 0.0385
@@ -890,12 +922,12 @@ def _printer(mats, here):
     ribbon("paper", path, width, mats["paper"], here(cx, ry, rz))
     # The sum it has just printed, newest at the bottom, square to the paper.
     sum_lines = (
-        "4 7 1 9 6 2 5  *",
+        "7 4 5 8 9  *",
         "—————————",
-        "1 0 0 8 1 2 5  +",
-        "2 2 5 0 0 0 0  +",
-        "9 1 5 0 0  +",
-        "1 3 7 0 0 0 0  +",
+        "7 3 1 4  +",
+        "9 0 2 5  +",
+        "2 1 7 5 0  +",
+        "3 6 5 0 0  +",
     )
     for line, printed in enumerate(sum_lines):
         k = 14 + line * 3
