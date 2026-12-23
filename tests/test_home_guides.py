@@ -156,17 +156,21 @@ class TestTheyDontGetInTheWay(unittest.TestCase):
         self.assertEqual(column(True), column(False))
 
     def test_the_figures_fit_and_dont_touch(self):
-        for height in range(45, 200):
+        for height in range(20, 200):
             chart = _chart(size=(520, height))
             metrics = QFontMetrics(chart._guide_font())
             guides = chart._guides_of(chart._base())
+            if not guides:
+                # The three or none, and then the curve takes their column.
+                self.assertLess(height, 60)
+                self.assertEqual(chart._guide_room, 0.0)
+                continue
             tops = [place.y() for _y, _text, place in guides]
             self.assertGreaterEqual(tops[0], 0.0)
             self.assertLess(tops[-1] + metrics.ascent(), height)
             for above, below in zip(tops, tops[1:]):
                 self.assertGreater(below - above, metrics.capHeight() + 1)
-            if height > 60:
-                self.assertEqual(len(guides), 3)
+            self.assertEqual(len(guides), 3)
 
     def test_a_narrow_chart_has_none_and_keeps_its_whole_width(self):
         chart = _chart(size=(100, 78))
@@ -275,23 +279,21 @@ class TestOnHome(unittest.TestCase):
             home = window.home_page
             for name in ("cpu", "gpu", "discos", "red"):
                 found[name] = figures(getattr(home, name).grafica)
-            on_others = [chart for chart in window.findChildren(Sparkline)
-                         if chart._guide_figure is not None and not home.isAncestorOf(chart)]
-        return found, on_others
+        return found
 
     def test_only_the_two_big_ones(self):
-        found, on_others = self._figures_on("5800x3d")
+        """The other pages' are in `test_tile_guides.py`."""
+        found = self._figures_on("5800x3d")
         self.assertEqual(found["gpu"], ["100 %", "50 %", "0 %"])
         self.assertEqual((found["discos"], found["red"]), ([], []))
-        self.assertEqual(on_others, [])
 
     def test_a_card_that_draws_its_power(self):
-        self.assertEqual(self._figures_on("ryzen7-5800x-arc-a770")[0]["gpu"],
+        self.assertEqual(self._figures_on("ryzen7-5800x-arc-a770")["gpu"],
                          ["50 W", "25 W", "0 W"])
-        self.assertEqual(self._figures_on("i5-10400-rapl")[0]["gpu"], ["1 W", "0.5 W", "0 W"])
+        self.assertEqual(self._figures_on("i5-10400-rapl")["gpu"], ["1 W", "0.5 W", "0 W"])
 
     def test_an_intel_that_draws_its_clock(self):
-        self.assertEqual(self._figures_on("i5-10400")[0]["gpu"],
+        self.assertEqual(self._figures_on("i5-10400")["gpu"],
                          ["1.2 GHz", "600 MHz", "0 MHz"])
 
 

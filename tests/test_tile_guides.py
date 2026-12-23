@@ -1,0 +1,255 @@
+"""CPU's and Graphics' four charts start at zero and have three guides. The big
+view a click opens, in `test_tile_guides_big.py`.
+
+The cases: a usage; a temperature in °C and in °F, over 100 °C and under zero;
+a power with a limit, over it and without one (AMD's processors, an APU's
+graphics); a clock, never on the driver's maximum; a hybrid, two graphics
+cards, a card asleep, one with no sensors, no permissions, a virtual machine,
+a Steam Deck; a laptop's screen, a narrow window and the largest letter. The
+drives' and the network's tiles have none.
+"""
+
+import dataclasses
+import unittest
+from unittest import mock
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
+
+from silux import render
+from silux.charts import guided_ends
+from silux.settings import Preferences
+from silux.ui import theme, widgets
+from silux.ui.widgets import Sparkline, StatTile
+from tests import geometry, qt
+from tests.test_equipos import EQUIPOS, shared_snapshot
+
+FAHRENHEIT = render.shown_unit("°C", True)
+
+
+def figures(chart: Sparkline) -> list[str]:
+    return [text for _y, text, _place in chart._guides_of(chart._base())]
+
+
+def later(snapshot, second: int, **changes):
+    return dataclasses.replace(snapshot, first_reading=False, **changes,
+                               monotonic_ns=snapshot.monotonic_ns + second * 10**9)
+
+
+def ends(unit, low, high, limit=None, before=None, shown=(1.0, 0.0)):
+    return guided_ends(unit, low, high, limit, before, shown)
+
+
+class TestTheScale(unittest.TestCase):
+    def test_a_usage_and_a_temperature_to_a_hundred(self):
+        self.assertEqual(ends("%", 0.0, 3.0), (0.0, 100.0))
+        self.assertEqual(ends("°C", 31.0, 44.0), (0.0, 100.0))
+        self.assertEqual(ends("°C", 31.0, 104.0), (0.0, 120.0))
+
+    def test_a_temperature_round_in_fahrenheit(self):
+        for high, top in ((44.0, 200.0), (93.0, 200.0), (100.0, 240.0)):
+            low, end = ends("°C", 20.0, high, shown=FAHRENHEIT)
+            for value, read in ((low, 0.0), ((low + end) / 2, top / 2), (end, top)):
+                self.assertAlmostEqual(render.in_temperature_unit(value, True), read)
+                self.assertEqual(render.axis_figure(value, "°C", True), f"{read:.0f} °F")
+
+    def test_under_zero_there_are_none(self):
+        self.assertIsNone(ends("°C", -5.0, 20.0))
+        # -5 °C is 23 °F.
+        self.assertIsNotNone(ends("°C", -5.0, 20.0, shown=FAHRENHEIT))
+        self.assertIsNone(ends("°C", -30.0, 20.0, shown=FAHRENHEIT))
+
+    def test_a_power_to_its_limit_and_past_it(self):
+        self.assertEqual(ends("W", 5.0, 48.0, limit=65.0), (0.0, 65.0))
+        self.assertEqual(ends("W", 5.0, 65.0, limit=65.0), (0.0, 65.0))
+        self.assertEqual(ends("W", 5.0, 118.0, limit=65.0), (0.0, 120.0))
+        # It stays while what went past is in sight, and comes back after it.
+        self.assertEqual(ends("W", 5.0, 90.0, limit=65.0, before=120.0), (0.0, 120.0))
+        self.assertEqual(ends("W", 5.0, 60.0, limit=65.0, before=120.0), (0.0, 65.0))
+        # A limit changed while it runs.
+        self.assertEqual(ends("W", 5.0, 60.0, limit=100.0, before=65.0), (0.0, 100.0))
+
+    def test_without_a_limit_a_round_figure_over_what_was_measured(self):
+        for unit, high, top in (("W", 27.8, 30.0), ("W", 30.0, 40.0), ("W", 0.3, 1.0),
+                                ("W", 0.0, 1.0), ("Hz", 4.55e9, 5e9), ("Hz", 5e9, 6e9),
+                                ("Hz", 0.0, 100e6), ("Hz", 2.97e9, 4e9)):
+            with self.subTest(unit=unit, high=high):
+                self.assertEqual(ends(unit, 0.0, high), (0.0, top))
+                self.assertGreater(top, high)
+
+    def test_a_limit_is_only_a_powers(self):
+        self.assertEqual(ends("Hz", 0.0, 2.4e9, limit=2.52e9), (0.0, 3e9))
+
+    def test_it_grows_at_once_and_shrinks_late(self):
+        top, tops = None, []
+        for high in (900e6, 4.5e9, 2.6e9, 2.2e9, 1.0e9):
+            top = ends("Hz", 0.0, high, before=top)[1]
+            tops.append(top / 1e9)
+        self.assertEqual(tops, [1.0, 5.0, 5.0, 5.0, 1.2])
+
+    def test_a_limits_figures(self):
+        for limit, said in ((340.0, ["340 W", "170 W", "0 W"]), (65.0, ["65 W", "32.5 W", "0 W"]),
+                            (253.0, ["253 W", "126 W", "0 W"]), (2.5, ["2.5 W", "1.25 W", "0 W"])):
+            self.assertEqual([render.axis_figure(limit * share, "W") for share in (1, .5, 0)],
+                             said)
+
+
+class _Windows(unittest.TestCase):
+    def window(self, size=(1920, 1080), letter="normal", **preferences):
+        from silux.ui.app import MainWindow
+
+        self.addCleanup(qt.reset_theme)
+        prefs = Preferences(window_width=size[0], window_height=size[1], font_scale=letter,
+                            **preferences).normalized()
+        theme.apply(qt.app(), "dark", "normal", theme.letter_size(letter, *size))
+        window = MainWindow(prefs)
+        window.resize(*size)
+        window.show()
+        self.addCleanup(qt.close_and_delete, window)
+        return window
+
+    def shown(self, window, dump, page="Gráficos", card=None, seconds=3, change=None):
+        """The figures of each tile in sight of that page, after some
+        samples of a dump."""
+        snapshot = shared_snapshot(EQUIPOS / dump)
+        if change is not None:
+            snapshot = change(snapshot)
+        window.select_section(page)
+        for second in range(1, seconds + 1):
+            window._on_sample(later(snapshot, second))
+        geometry.settle(qt.app(), 6)
+        live = window.cpu_page.live if page == "CPU" else window.graphics_page._sections[
+            snapshot.working_gpu if card is None else card]
+        return {name: figures(tile.chart) for name, tile in vars(live).items()
+                if name.startswith("tile_") and tile.isVisibleTo(window)}
+
+
+PERCENT = ["100 %", "50 %", "0 %"]
+DEGREES = ["100 °C", "50 °C", "0 °C"]
+
+
+class TestThePages(_Windows):
+    def test_a_processor_with_no_limit_read(self):
+        shown = self.shown(self.window(), "5800x3d", "CPU")
+        self.assertEqual(shown["tile_freq"], ["5 GHz", "2.5 GHz", "0 MHz"])
+        self.assertEqual(shown["tile_temp"], DEGREES)
+        self.assertEqual(shown["tile_power"], ["30 W", "15 W", "0 W"])
+
+    def test_an_intels_power_to_its_limit(self):
+        shown = self.shown(self.window(), "i5-10400-turbo-diciembre", "CPU")
+        self.assertEqual(shown["tile_power"], ["65 W", "32.5 W", "0 W"])
+
+    def test_a_hybrid(self):
+        shown = self.shown(self.window(), "i9-12900k", "CPU", change=lambda s: (
+            dataclasses.replace(s, cpu=dataclasses.replace(s.cpu, usage_percent=12.0))))
+        self.assertEqual((shown["tile_usage"], shown["tile_temp"]), (PERCENT, DEGREES))
+        self.assertTrue(shown["tile_freq"])
+
+    def test_a_radeon_and_the_card_beside_an_apu(self):
+        self.assertEqual(self.shown(self.window(), "5800x3d"), {
+            "tile_usage": PERCENT, "tile_temp": DEGREES,
+            "tile_power": ["340 W", "170 W", "0 W"], "tile_clock": self._clock("5800x3d")})
+        for card in (0, 1):
+            shown = self.shown(self.window(), "ryzen5-5600g-rx5500xt", card=card)
+            self.assertEqual(shown["tile_temp"], DEGREES)
+            if "tile_power" in shown:
+                self.assertEqual(shown["tile_power"], ["121 W", "60.5 W", "0 W"])
+
+    def _clock(self, dump):
+        clock = shared_snapshot(EQUIPOS / dump).gpus[0].clocks.core_hz
+        top = guided_ends("Hz", clock, clock)[1]
+        return [render.axis_figure(top * share, "Hz") for share in (1, .5, 0)]
+
+    def test_an_apus_own_graphics_power_has_no_limit(self):
+        shown = self.shown(self.window(), "ryzen-ai9-hx370")
+        self.assertEqual(shown["tile_power"], ["2.4 W", "1.2 W", "0 W"])
+
+    def test_a_steam_deck(self):
+        shown = self.shown(self.window(), "custom-apu-0405")
+        self.assertEqual((shown["tile_usage"], shown["tile_temp"]), (PERCENT, DEGREES))
+
+    def test_with_nothing_read_nothing_is_written(self):
+        """No permissions, no sensors, a card asleep, a virtual machine."""
+        for dump, page, card in (("atom-n470", "Gráficos", 0), ("i7-9700t", "Gráficos", 0),
+                                 ("i7-3517u", "Gráficos", 1), ("qemu-kvm", "Gráficos", 0),
+                                 ("ryzen7-5800x-nouveau", "Gráficos", 0)):
+            with self.subTest(dump=dump):
+                for name, said in self.shown(self.window(), dump, page, card).items():
+                    self.assertEqual(said, [], name)
+
+    def test_in_fahrenheit(self):
+        for page in ("CPU", "Gráficos"):
+            shown = self.shown(self.window(temperature_unit="f"), "5800x3d", page)
+            self.assertEqual(shown["tile_temp"], ["200 °F", "100 °F", "0 °F"])
+
+    def test_the_drives_and_the_network_have_none(self):
+        window = self.window()
+        self.shown(window, "5800x3d", "CPU")
+        for page in ("Almacenamiento", "Red"):
+            window.select_section(page)
+            tiles = window.stack.currentWidget().findChildren(StatTile)
+            self.assertTrue(tiles)
+            self.assertTrue(all(tile.chart._guide_figure is None for tile in tiles))
+
+
+class TestTheirHeight(_Windows):
+    def _heights(self, size, letter="normal"):
+        """The height all of them have, on both pages, once seen level."""
+        window, heights = self.window(size, letter), set()
+        for page in ("CPU", "Gráficos"):
+            self.shown(window, "5800x3d", page)
+            live = window.cpu_page.live if page == "CPU" else window.graphics_page._sections[0]
+            charts = [tile.chart for tile in live.tiles if tile.isVisibleTo(window)]
+            self.assertEqual(len(charts), 4)
+            self.assertEqual(len({chart.mapTo(live, chart.rect().topLeft()).y()
+                                  for chart in charts}), 1, "not level")
+            heights |= {chart.height() for chart in charts}
+        self.assertEqual(len(heights), 1)
+        return heights.pop()
+
+    def test_as_it_was_on_a_laptops_screen_and_taller_above(self):
+        one = theme.NORMAL.chart_height
+        self.assertEqual(self._heights((1366, 768)), one)
+        tall = self._heights((1920, 1080))
+        self.assertGreater(tall, 1.5 * one)
+        self.assertLessEqual(self._heights((2560, 1440)), round(2.2 * one))
+
+    def test_three_or_none(self):
+        for size, letter in (((1366, 768), "normal"), ((900, 680), "normal"),
+                             ((640, 1000), "normal"), ((1000, 1000), "máximo"),
+                             ((1366, 900), "normal"), ((1920, 1080), "máximo")):
+            with self.subTest(size=size, letter=letter):
+                window = self.window(size, letter)
+                for name, said in self.shown(window, "5800x3d").items():
+                    self.assertIn(len(said), (0, 3), name)
+                tiles = window.graphics_page._sections[0].tiles
+                for tile in tiles:
+                    if not figures(tile.chart):
+                        self.assertEqual(tile.chart._guide_room, 0.0)
+
+    def test_the_curve_stays_out_of_the_figures(self):
+        window = self.window()
+        self.shown(window, "5800x3d", seconds=60)
+        for tile in window.graphics_page._sections[0].tiles:
+            with mock.patch.object(widgets.Glide, "on", True):
+                tile.chart.advance(0.4)
+
+                def column():
+                    image = QImage(tile.chart.size(), QImage.Format.Format_ARGB32)
+                    image.fill(Qt.GlobalColor.transparent)
+                    tile.chart.render(image)
+                    return image.copy(0, 0, int(tile.chart._guide_room), image.height())
+                painted = column()
+                with mock.patch.object(Sparkline, "_draw_curve"):
+                    tile.chart._layers.forget()
+                    self.assertEqual(painted, column())
+                tile.chart._layers.forget()
+            points = tile.chart._base()["points"][tile.chart._first_shown():]
+            self.assertGreaterEqual(min(p.x() for p in points), tile.chart._guide_room)
+            peak = tile.chart._base()["pico"]
+            if peak and peak["caja"] is not None:
+                self.assertGreaterEqual(peak["caja"].left(), tile.chart._guide_room)
+
+
+if __name__ == "__main__":
+    unittest.main()

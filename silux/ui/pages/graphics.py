@@ -40,7 +40,9 @@ from ..widgets import (
     StatTile,
     Table,
     clear_layout,
+    fit_the_tiles,
     follow_charts,
+    guide_the_tiles,
     once_per_snapshot,
     paint_level,
     tone_for,
@@ -796,7 +798,9 @@ class GpuSection(QWidget):
         # Cuatro, las de la tarjeta entera. La memoria tenía aquí otras dos
         # —ocupada y bus— y justo debajo su tarjeta con lo mismo: ahora está
         # toda allí, con su barra.
-        for tile in (self.tile_usage, self.tile_clock, self.tile_temp, self.tile_power):
+        self.tiles = (self.tile_usage, self.tile_clock, self.tile_temp, self.tile_power)
+        guide_the_tiles(self.tiles, lambda: self._prefs.fahrenheit)
+        for tile in self.tiles:
             fila.add(tile)
         # The widest each one can write: the usage up to «100.0» (an Intel's
         # has its decimal), three figures for the watts, the degrees with
@@ -1511,25 +1515,23 @@ class GpuSection(QWidget):
         waiting = gpu.busy_percent is None and getattr(self, "first_reading", False)
         if not locked and not waiting:
             self.tile_usage.chart.add(Series(f"{card}/usage", "%"), gpu.busy_percent, at=at)
-        clocks = gpu.clocks
-        # The scale goes up to the top of the DPM table, which is what makes
-        # the curve say "it's at its maximum" and not only "it's going up".
-        # Where the card goes past that top, the scale grows with it.
-        self.tile_clock.chart.ceiling_is_passable = clocks.core_max_hz != clocks.core_ceiling_hz
-        self.tile_clock.chart.add(
-            Series(f"{card}/clock", "Hz"), clocks.core_hz,
-            (0, clocks.core_max_hz) if clocks.core_max_hz else None, at)
+        # From zero to a round figure over what is measured
+        # (`charts.guided_ends`): the driver's highest clock can be one the
+        # card goes past (a Radeon's game clock).
+        self.tile_clock.chart.add(Series(f"{card}/clock", "Hz"), gpu.clocks.core_hz,
+                                  (0.0, None), at)
         package, temperature = self._temperature(gpu)
         # The package's and its own are two series, not one.
         self.tile_temp.chart.add(
             Series(f"{card}/temp/{'package' if package else 'own'}", "°C"), temperature, at=at)
         if gpu.graphics_power_w is not None:
             # An APU's graphics alone: never the package's `power_w`, and a
-            # series of its own.
+            # series of its own. The cap, if there is one, is the package's.
             self.tile_power.chart.add(Series(f"{card}/power/graphics", "W"),
-                                      gpu.graphics_power_w, at=at)
+                                      gpu.graphics_power_w, (0.0, None), at)
         elif not (gpu.power_w is None and lock is not None):
-            self.tile_power.chart.add(Series(f"{card}/power", "W"), gpu.power_w, at=at)
+            self.tile_power.chart.add(Series(f"{card}/power", "W"), gpu.power_w,
+                                      (0.0, gpu.power_cap_w or None), at)
 
     @staticmethod
     def _temperature(gpu: Gpu) -> tuple[bool, float | None]:
@@ -1904,6 +1906,13 @@ class GraphicsPage(ScrollPage):
                                          f"{place}/power": section.tile_power.chart})
             self._sections.append(section)
             self._sections_host.addWidget(section)
+            fit_the_tiles(section.tiles, self.height())
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        # Before the page is laid out at its new size (see `CpuPage`).
+        for section in getattr(self, "_sections", ()):
+            fit_the_tiles(section.tiles, self.height())
+        super().resizeEvent(event)
 
     def _put_working_first(self, snapshot: Snapshot) -> None:
         """The card that draws the screen, first on the page and in the

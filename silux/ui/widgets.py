@@ -19,7 +19,7 @@ import functools
 import math
 import statistics
 import time
-from typing import Iterable, Optional, Sequence, Union
+from typing import Callable, Iterable, Optional, Sequence, Union
 
 from PySide6.QtCore import (
     QEasingCurve,
@@ -74,7 +74,16 @@ from PySide6.QtWidgets import (
 )
 
 from .. import render
-from ..charts import ChartHistory, Series, Shown, guide_top
+from ..charts import (
+    GUIDED_SHRINK,
+    LEAST_TOP,
+    ChartHistory,
+    Guides,
+    Series,
+    Shown,
+    guide_top,
+    guided_ends,
+)
 from ..i18n import _
 from ..model import Need
 from . import icons, theme
@@ -1799,9 +1808,6 @@ class Sparkline(QWidget):
 
     # It shows another stretch of time (`seconds_shown`).
     span_changed = Signal()
-    # What it draws can go over the range's top (a Radeon's game clock): the
-    # axis grows to hold it, instead of cutting the curve there.
-    ceiling_is_passable = False
 
     def __init__(self, palette: Palette, capacity: int = 90, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -1829,9 +1835,14 @@ class Sparkline(QWidget):
         # these take on the left, and the ones drawn now with their axis.
         self._guide_figure = None
         self._guide_widest = None
+        # What is read of its values (`render.shown_unit`), where its scale is
+        # the one of a part's page (`charts.guided_ends`); None on Home.
+        self._guide_shown: Optional[Callable[[], tuple[float, float]]] = None
         self._guide_room = 0.0
         self._guides: Optional[tuple[tuple, list]] = None
         self._guide_image: Optional[QPixmap] = None
+        # Whether the scale of now is one with guides (`_guided_scale`).
+        self._guided = False
         self._interval_s = 1.0
         # How far it has gone toward the next sample, from 0 to 1: the line
         # glides instead of jumping once a second.
@@ -2007,34 +2018,53 @@ class Sparkline(QWidget):
     GUIDE_AIR = 6
     # The figures' column takes at most this share of the chart; where they
     # need more (a narrow card, a huge letter), there are no guides.
-    GUIDE_MOST_ROOM = 0.2
-    # The least the axis reaches, by unit: a tenth of a watt of noise filled
-    # the height, with guides at hundredths no reading of ours has.
-    LEAST_TOP = {"W": 1.0, "Hz": 100e6}
-    # An axis of its own points shrinks once they ask for less than this
-    # share of it, and at once: its guides are always at the same heights, and
-    # a scale on its way from 200 to 50 W has no round figures to put there.
-    GUIDED_SHRINK = 0.4
+    GUIDE_MOST_ROOM = 0.25
+    # The least from a guide to the next, in lines of its figures' letter.
+    GUIDE_LEAST_GAP = 1.4
 
-    def set_guides(self, figure, widest) -> None:
+    def set_guides(self, figure, widest,
+                   shown: Optional[Callable[[], tuple[float, float]]] = None) -> None:
         """The axis from zero to a round figure, with that one, its half and
         the zero in a column on the left where the curve never goes, and two
         quiet lines. `figure(value, unit)` writes one; `widest(unit)`, all it
         can write in a unit: the column keeps the widest, or a new axis would
-        move the curve sideways."""
+        move the curve sideways.
+
+        With `shown`, asked at each sample, the scale is that of a chart on
+        its part's page (`charts.guided_ends`)."""
         self._guide_figure, self._guide_widest = figure, widest
+        self._guide_shown = shown
         self._fit_the_guides()
         self._version += 1
         self.update()
 
+    def big_guides(self) -> Optional[Guides]:
+        """The same scale for its big view, which outlives this widget: it
+        takes the history's limit of the moment, not the chart's."""
+        series, figure = self.series, self._guide_figure
+        if figure is None or series is None:
+            return None
+        history, chart = self._history, self._chart
+        shown = self._guide_shown or (lambda: (1.0, 0.0))
+
+        def ends(low: float, high: float, before: Optional[float]):
+            now = history.shown(chart)
+            limits = now.limits if now is not None and now.series == series else None
+            return guided_ends(series.unit, low, high, limits[1] if limits else None,
+                               before, shown())
+        return Guides(ends, lambda value: figure(value, series.unit))
+
     def _fit_the_guides(self) -> None:
-        """The figures' column, for this unit and width. Worked out when one
+        """The figures' column, for this unit and size. Worked out when one
         of them changes: every frame asks for it (`_geometria`)."""
         self._guides = self._guide_image = None
         self._guide_room = 0.0
         if self._guide_figure is None or self.series is None:
             return
         metrics = QFontMetrics(self._guide_font())
+        if (self.height() - self.PEAK_HALO - 1) / 2 < self.GUIDE_LEAST_GAP * metrics.height():
+            # Too low for the three (a tile on a laptop's screen): none.
+            return
         room = self.GUIDE_AIR + max((metrics.horizontalAdvance(text) for text
                                      in self._guide_widest(self.series.unit)), default=0)
         if room <= self.width() * self.GUIDE_MOST_ROOM:
@@ -2045,15 +2075,24 @@ class Sparkline(QWidget):
         return ui_font(max(7, theme.METRICS.small_pt - 2))
 
     def _guided_top(self, values: list[float]) -> float:
-        """Where the axis of a chart with guides ends, always a round figure:
+        """Where the axis of one of Home's charts ends, always a round figure:
         the range's own end when the page gave one, or what its points ask."""
-        if self._ceiling is not None and not self.ceiling_is_passable:
+        if self._ceiling is not None:
             return guide_top(self._ceiling)
-        need = max(self.LEAST_TOP.get(self.series.unit, 0.0), self._ceiling or 0.0, *values)
+        need = max(LEAST_TOP.get(self.series.unit, 0.0), *values)
         before = self._escala[1] if self._escala is not None else 0.0
-        if need <= before and guide_top(need) > before * self.GUIDED_SHRINK:
+        if need <= before and guide_top(need) > before * GUIDED_SHRINK:
             return before
         return guide_top(need)
+
+    def _guided_scale(self, values: list[float]) -> Optional[tuple[float, float]]:
+        """The axis of a chart with guides, or None where its points can't
+        have one from zero."""
+        if self._guide_shown is None:
+            return 0.0, self._guided_top(values)
+        before = self._escala[1] if self._guided and self._escala is not None else None
+        return guided_ends(self.series.unit, min(values), max(values), self._ceiling,
+                           before, self._guide_shown())
 
     def _guides_of(self, base: Optional[dict]) -> list[tuple[float, str, QPointF]]:
         """Each guide's height, its figure and where that goes: the top, half
@@ -2061,19 +2100,17 @@ class Sparkline(QWidget):
         size changes: at rest a frame only draws them."""
         if not self._guide_room or not self._values:
             return []
-        top = (base["escala"] if base is not None else self._escala_visible(self._values))[1]
-        key = (top, self.width(), self.height())
+        low, top = base["escala"] if base is not None else self._escala_visible(self._values)
+        if not self._guided:
+            return []
+        key = (low, top, self.width(), self.height())
         if self._guides is not None and self._guides[0] == key:
             return self._guides[1]
         rect, found = self._recuadro(), []
         metrics = QFontMetrics(self._guide_font())
-        shares = (1.0, 0.5, 0.0)
-        if rect.height() / 2 < metrics.height():
-            # Too low for three figures: the middle one goes.
-            shares = (1.0, 0.0)
-        for share in shares:
+        for share in (1.0, 0.5, 0.0):
             y = rect.bottom() - share * rect.height()
-            text = self._guide_figure(top * share, self.series.unit)
+            text = self._guide_figure(low + (top - low) * share, self.series.unit)
             # In the middle of its line by its digits, not by the letter's
             # box; the ends', inside the chart.
             above = y + metrics.capHeight() / 2 - metrics.ascent()
@@ -2381,13 +2418,16 @@ class Sparkline(QWidget):
         """
         # Also where its column doesn't fit: the scale can't depend on the width.
         if self._guide_figure is not None:
-            self._escala = (0.0, self._guided_top(values))
-            return self._escala
+            ends = self._guided_scale(values)
+            if self._guided != (ends is not None):
+                # From one kind of axis to the other: nothing to keep.
+                self._guided, self._escala = ends is not None, None
+            if ends is not None:
+                self._escala = ends
+                return ends
         suelo = self._floor if self._floor is not None else min(values)
         techo = self._ceiling if self._ceiling is not None else max(values)
         if self._floor is not None and self._ceiling is not None:
-            if self.ceiling_is_passable and max(values) > techo:
-                techo = _rango_redondo(suelo, max(values))[1]
             return (suelo, techo) if techo > suelo else (suelo, suelo + 1.0)
 
         if techo - suelo < 1e-9:
@@ -2473,8 +2513,9 @@ class Sparkline(QWidget):
                 base["values"])
 
     def _recuadro(self) -> QRectF:
-        # A marked chart leaves room above for the peak's halo.
-        top = self.PEAK_HALO + 0.5 if self._marked else 3.5
+        # A marked chart leaves room above for the peak's halo, and one with
+        # guides for the upper figure, level with its line.
+        top = self.PEAK_HALO + 0.5 if self._marked or self._guide_room else 3.5
         return QRectF(self.rect()).adjusted(0.5, top, -0.5, -0.5)
 
     def _dibujar_eje(self, painter: QPainter, rect: QRectF) -> None:
@@ -2515,7 +2556,11 @@ class Sparkline(QWidget):
         if self._marked:
             self._draw_layer_to_the_end(painter, layer, base, whole, fraction)
         else:
+            if self._guide_room:
+                # The oldest point goes out by the left, under the figures.
+                painter.setClipRect(QRectF(self._guide_room, 0, self.width(), self.height()))
             painter.drawPixmap(QPointF(whole - margin, 0), layer)
+            painter.setClipping(False)
         self._draw_end(painter, points, whole + fraction)
 
         if self._hover is not None and 0 <= self._hover < len(points):
@@ -2720,7 +2765,7 @@ class Sparkline(QWidget):
         aire = self.AIRE_DEL_PICO
 
         def dentro(x: float, y: float) -> Optional[QRectF]:
-            x = min(max(x, rect.left()), rect.right() - ancho)
+            x = min(max(x, rect.left() + self._guide_room), rect.right() - ancho)
             if y < rect.top() or y + alto > rect.bottom():
                 return None
             return QRectF(x, y, ancho, alto)
@@ -2930,6 +2975,29 @@ class _Cifra(Label):
 # with smooth motion, on CPU, Graphics, Storage and Network alike; with 45,
 # 5.6, as Home's wider charts.
 TILE_SAMPLES = 45
+# How tall the charts of CPU's and Graphics' four tiles are: a tile's chart on
+# a laptop's screen, as everywhere, and from that page's height (in pixels) up
+# this share of what is left over, to so many of a tile's chart.
+GUIDED_TILE_FROM, GUIDED_TILE_SHARE, GUIDED_TILE_MOST = 740, 0.11, 2.2
+
+
+def guide_the_tiles(tiles: Iterable["StatTile"], fahrenheit: Callable[[], bool]) -> None:
+    """The scale and its guides on the four charts of a part's page: usage,
+    clock, temperature (in the unit it is read in) and power."""
+    for tile in tiles:
+        tile.chart.set_guides(
+            lambda value, unit: render.axis_figure(value, unit, fahrenheit()),
+            lambda unit: render.axis_figures(unit, fahrenheit()),
+            lambda chart=tile.chart: render.shown_unit(
+                chart.series.unit if chart.series else "", fahrenheit()))
+
+
+def fit_the_tiles(tiles: Iterable["StatTile"], page_height: int) -> None:
+    """Their four charts as tall as the page lets them, all alike."""
+    one = theme.METRICS.chart_height
+    over = max(0, page_height - GUIDED_TILE_FROM) * GUIDED_TILE_SHARE
+    for tile in tiles:
+        tile.chart.setMinimumHeight(round(min(GUIDED_TILE_MOST * one, one + over)))
 
 
 class StatTile(Card):

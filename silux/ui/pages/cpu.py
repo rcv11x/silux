@@ -42,6 +42,7 @@ from ..widgets import (
     ScrollPage,
     StackedBar,
     clear_layout,
+    fit_the_tiles,
     tone_for,
 )
 from .cpulive import CpuLiveSection
@@ -621,6 +622,13 @@ class CpuPage(ScrollPage):
         self._prefs = prefs
         for section in self._sections.values():
             section._prefs = prefs
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        # Before the page is laid out at its new size, not after: it would be
+        # laid out twice, and seen halfway.
+        if hasattr(self, "live"):
+            fit_the_tiles(self.live.tiles, self.height())
+        super().resizeEvent(event)
 
     def record(self, snapshot: Snapshot) -> None:
         """With the page out of sight, only its charts and the core matrix's

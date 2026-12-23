@@ -41,6 +41,69 @@ def guide_top(high: float) -> float:
                 if (top := float(f"{step * decade:.6g}")) >= high * (1 - 1e-9))
 
 
+# The least an axis with guides reaches, by unit: a tenth of a watt of noise
+# filled the height, with guides at hundredths no reading of ours has.
+LEAST_TOP = {"W": 1.0, "Hz": 100e6}
+# An axis of its own points shrinks once they ask for less than this share of
+# it: a peak that has gone lets it down, and a figure that comes and goes
+# doesn't move it.
+GUIDED_SHRINK = 0.4
+# How far under the top of its own axis the highest point stays, so that a
+# round figure isn't taken for the part's maximum.
+OPEN_ROOM = 1.05
+
+
+def guided_ends(unit: str, low: float, high: float, limit: Optional[float] = None,
+                before: Optional[float] = None,
+                shown: tuple[float, float] = (1.0, 0.0)) -> Optional[tuple[float, float]]:
+    """Where the axis of a chart on its part's page starts and ends, with
+    points from `low` to `high` in it, in the unit they are kept in. Always
+    from the zero that is read, and with an end whose half reads well too.
+
+    - A usage: 100 %.
+    - A temperature: 100 °C, or 200 °F. `shown` is what is read of a value
+      kept, by how much and plus how much (`render.shown_unit`).
+    - A power with a limit in force (`limit`): that one.
+    - A clock, and a power with no limit: the first round figure over what was
+      measured, never a maximum that a driver or a table gives.
+
+    Past its end the axis grows at once to hold the point. `before`, the end
+    it has now, stays while the points still ask for a good part of it.
+
+    None with a point under zero (a card in the frost): half of the axis
+    wouldn't be half of anything, and it goes without guides."""
+    factor, plus = shown if unit == "°C" else (1.0, 0.0)
+    zero = (0.0 - plus) / factor
+    if low < zero:
+        return None
+    if unit == "%":
+        return 0.0, max(100.0, high)
+    if unit == "°C":
+        usual = 200.0 if plus else 100.0
+    else:
+        usual = limit if unit == "W" and limit and limit > 0 else None
+    need = high * factor + plus
+    if usual is not None and need <= usual:
+        top = usual
+    else:
+        top = guide_top(need if usual is not None
+                        else max(need * OPEN_ROOM, LEAST_TOP.get(unit, 0.0)))
+        if before is not None:
+            had = before * factor + plus
+            if need <= had and top > had * GUIDED_SHRINK:
+                top = had
+    return zero, (top - plus) / factor
+
+
+class Guides(NamedTuple):
+    """A chart's scale for whoever draws the same thing bigger: `ends(low,
+    high, before)`, as `guided_ends` gives them, and `figure(value)`, how one
+    of its values is written."""
+
+    ends: Callable[[float, float, Optional[float]], Optional[tuple[float, float]]]
+    figure: Callable[[float], str]
+
+
 class Series(NamedTuple):
     """What a chart draws: one quantity, of one thing, in one unit.
 

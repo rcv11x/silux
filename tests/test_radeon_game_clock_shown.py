@@ -67,11 +67,9 @@ class TestItsCurve(unittest.TestCase):
     """The axis' top was the game clock, and what went over it was drawn as
     a flat line along the edge."""
 
-    def axis_after(self, gpu, *readings, guided: bool = False) -> tuple:
+    def axis_after(self, gpu, *readings) -> tuple:
         section = section_of(self, gpu)
         chart = section.tile_clock.chart
-        if guided:
-            chart.set_guides(render.axis_figure, render.axis_figures)
         # After the sample the page was given, which its chart starts from.
         now = time.monotonic_ns()
         for second, mhz in enumerate(readings, start=1):
@@ -80,18 +78,13 @@ class TestItsCurve(unittest.TestCase):
         return chart._escala_visible(chart._values)
 
     def test_it_has_room_for_what_the_card_reaches(self):
-        for guided in (False, True):
-            with self.subTest(guided=guided):
-                low, high = self.axis_after(radeon("5800x3d"), 500, 3315, 2400, guided=guided)
-                self.assertEqual(low, 0)
-                self.assertGreater(high, 3315 * MHZ)
-                self.assertLess(high, 3315 * MHZ * 1.5, "nor flattened")
+        self.assertEqual(self.axis_after(radeon("5800x3d"), 500, 3315, 2400), (0, 4000 * MHZ))
 
-    def test_under_the_game_clock_that_is_its_top(self):
-        self.assertEqual(self.axis_after(radeon("5800x3d"), 500, 2400), (0, 2520 * MHZ))
-
-    def test_a_maximum_still_is_the_top(self):
-        self.assertEqual(self.axis_after(radeon("ryzen9-3900x"), 500, 2670), (0, 2660 * MHZ))
+    def test_no_clock_of_the_drivers_is_its_top(self):
+        """A round one is, whether the driver gives a game clock, a maximum
+        or something it doesn't say what is."""
+        for gpu in (radeon("5800x3d"), radeon("ryzen9-3900x"), unsure()):
+            self.assertEqual(self.axis_after(gpu, 500, 2400), (0, 3000 * MHZ))
 
 
 class TestTheTerminal(unittest.TestCase):
