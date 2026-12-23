@@ -1,0 +1,213 @@
+{
+  "about": "The scanned materials of the museum, all CC0 1.0: https://polyhaven.com/license and https://docs.ambientcg.com/license/. Taken on 2026-12-23.",
+  "materials": {
+    "black_walnut_veneer_02": {
+      "use": "The case's wood",
+      "source": "https://polyhaven.com/a/black_walnut_veneer_02",
+      "author": "Jenelle van Heerden",
+      "licence": "CC0 1.0",
+      "width_mm": 1000,
+      "files": [
+        {
+          "name": "black_walnut_veneer_02_diff_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/black_walnut_veneer_02/black_walnut_veneer_02_diff_4k.jpg",
+          "sha256": "8d142a9dc4db11563dd4da8ac9e4a82c294d577e84d78588b0aae9501a6dfc24"
+        },
+        {
+          "name": "black_walnut_veneer_02_nor_gl_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/black_walnut_veneer_02/black_walnut_veneer_02_nor_gl_4k.jpg",
+          "sha256": "6272bc95901f40e45777073107189813a6a8250109f0cc2cf33c4c10ae25f3a4"
+        },
+        {
+          "name": "black_walnut_veneer_02_rough_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/black_walnut_veneer_02/black_walnut_veneer_02_rough_4k.jpg",
+          "sha256": "6822234ec2b74d54aed19aa61e540ca8597c398cc5d23b10ab3e081f25e07a7f"
+        }
+      ]
+    },
+    "terrazzo_tiles": {
+      "use": "The floor",
+      "source": "https://polyhaven.com/a/terrazzo_tiles",
+      "author": "Amal Kumar",
+      "licence": "CC0 1.0",
+      "width_mm": 2000,
+      "files": [
+        {
+          "name": "terrazzo_tiles_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_diff_2k.jpg",
+          "sha256": "26cc390c19e468de03fc9699198398590a7adc1ddd4972e6d6fb65d76403bb66"
+        },
+        {
+          "name": "terrazzo_tiles_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_nor_gl_2k.jpg",
+          "sha256": "48f79a943f626c90cfeac4528b765d9f7df862883890a9d05ddf00a2209e0fa4"
+        },
+        {
+          "name": "terrazzo_tiles_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_rough_2k.jpg",
+          "sha256": "23ee634b3550f8e0130406925671a35cc3ebae6be83ee1e543640a19283f64b5"
+        }
+      ]
+    },
+    "grey_plaster_02": {
+      "use": "The walls",
+      "source": "https://polyhaven.com/a/grey_plaster_02",
+      "author": "Rob Tuytel",
+      "licence": "CC0 1.0",
+      "width_mm": 1000,
+      "files": [
+        {
+          "name": "grey_plaster_02_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_diff_2k.jpg",
+          "sha256": "2094a17962b352299d8e6b01848acf2496deed0c283f96fdb373128334356d8e"
+        },
+        {
+          "name": "grey_plaster_02_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_nor_gl_2k.jpg",
+          "sha256": "cab8e86d685fd306868b838700ffb02e876ca8d322e6dd7deb5a93e3cdad366c"
+        },
+        {
+          "name": "grey_plaster_02_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_rough_2k.jpg",
+          "sha256": "44692abcfa4cb15d18322dc3369751afc733fa8a056200acb7d6b57f0b97cc3b"
+        }
+      ]
+    },
+    "rough_linen": {
+      "use": "The board's lining",
+      "source": "https://polyhaven.com/a/rough_linen",
+      "author": "colormass, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "width_mm": 270.7081392676629,
+      "files": [
+        {
+          "name": "rough_linen_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_diff_2k.jpg",
+          "sha256": "e71016e08dfebea1dd4e8a2a675e3b617a889a782af782f1abb795906f4db1b4"
+        },
+        {
+          "name": "rough_linen_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_nor_gl_2k.jpg",
+          "sha256": "c5733ad50cfe0f90c546f3d4076590c1c78a4fd1a83c967cc9c92dc8175b99e6"
+        },
+        {
+          "name": "rough_linen_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_rough_2k.jpg",
+          "sha256": "48400d48fa203882bf5d984d5beb2f95edb1550309924601c018f2c4f3f80731"
+        }
+      ]
+    },
+    "Fingerprints002": {
+      "use": "Fingers on the glass",
+      "source": "https://ambientcg.com/a/Fingerprints002",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "Fingerprints002_4K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=Fingerprints002_4K-JPG.zip",
+          "sha256": "bba8d2ff75a8bdcd1c598af94f5493da7cdebd7bff814768db47e052ad33294c"
+        }
+      ]
+    },
+    "Fingerprints006": {
+      "use": "Fingers on the glass",
+      "source": "https://ambientcg.com/a/Fingerprints006",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "Fingerprints006_4K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=Fingerprints006_4K-JPG.zip",
+          "sha256": "16dc5a56dd2c66a2a62c10285a273a0adc02936dfce00e778a622afe15ee3f8c"
+        }
+      ]
+    },
+    "Smear003": {
+      "use": "The cloth's wipes on the glass",
+      "source": "https://ambientcg.com/a/Smear003",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "Smear003_2K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=Smear003_2K-JPG.zip",
+          "sha256": "8ff4ce78f53cd5b2dbad8d19dc8d72e6f3ef88d5171791e2bffd6e25bc910ee4"
+        }
+      ]
+    },
+    "SurfaceImperfections013": {
+      "use": "Dust and hairs",
+      "source": "https://ambientcg.com/a/SurfaceImperfections013",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "SurfaceImperfections013_4K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=SurfaceImperfections013_4K-JPG.zip",
+          "sha256": "37030d12e5221379c57cee42f23e530b520df2da3a06f46c59148f90666118be"
+        }
+      ]
+    },
+    "SurfaceImperfections015": {
+      "use": "Handled surfaces",
+      "source": "https://ambientcg.com/a/SurfaceImperfections015",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "SurfaceImperfections015_2K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=SurfaceImperfections015_2K-JPG.zip",
+          "sha256": "00f704bfac5d731ad8dfa87d24d31b2bda31542604dac06d1d00e90e3b82dcce"
+        }
+      ]
+    },
+    "Scratches003": {
+      "use": "Scratches",
+      "source": "https://ambientcg.com/a/Scratches003",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "Scratches003_2K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=Scratches003_2K-JPG.zip",
+          "sha256": "66aef696840f67016a8d67cc3a0c7a346783d326d4d1aa53fed0d81f42fdd86d"
+        }
+      ]
+    },
+    "Scratches005": {
+      "use": "Scratches",
+      "source": "https://ambientcg.com/a/Scratches005",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "Scratches005_2K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=Scratches005_2K-JPG.zip",
+          "sha256": "5f1ddbecb38a395b78b00d62e09eb9d902e3595a755ad87e573f8abf4d1a977a"
+        }
+      ]
+    },
+    "Marble012": {
+      "use": "The courtyard's marble",
+      "source": "https://ambientcg.com/a/Marble012",
+      "author": "Lennart Demes (ambientCG)",
+      "licence": "CC0 1.0",
+      "width_mm": null,
+      "files": [
+        {
+          "name": "Marble012_4K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=Marble012_4K-JPG.zip",
+          "sha256": "3aeb5bd63a9371d5638c33c61d715683bdab30234d3d23a8029ca9fe6e35fc59"
+        }
+      ]
+    }
+  }
+}
