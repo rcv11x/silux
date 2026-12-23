@@ -10,7 +10,9 @@ drives' and the network's tiles have none.
 """
 
 import dataclasses
+import random
 import unittest
+from collections import deque
 from unittest import mock
 
 from PySide6.QtCore import Qt
@@ -68,6 +70,37 @@ class TestTheScale(unittest.TestCase):
         self.assertEqual(ends("W", 5.0, 60.0, limit=65.0, before=120.0), (0.0, 65.0))
         # A limit changed while it runs.
         self.assertEqual(ends("W", 5.0, 60.0, limit=100.0, before=65.0), (0.0, 100.0))
+
+    def test_a_part_that_lives_at_its_limit_doesnt_move_it(self):
+        """An hour of a card a little under its limit, with half a point of
+        noise: the axis went from 340 to 400 W and back every two minutes."""
+        for unit, usual, shown in (("W", 340.0, (1.0, 0.0)), ("W", 65.0, (1.0, 0.0)),
+                                   ("°C", 100.0, (1.0, 0.0)),
+                                   ("°C", render.in_temperature_unit(93.0) + 1 / 3, FAHRENHEIT)):
+            for share in (0.985, 0.99, 1.0):
+                noise = random.Random(5)
+                seen, before, tops = deque(maxlen=45), None, []
+                for _second in range(3600):
+                    seen.append(usual * noise.gauss(share, 0.005))
+                    before = ends(unit, min(seen), max(seen), limit=usual, before=before,
+                                  shown=shown)[1]
+                    self.assertLessEqual(max(seen), before)
+                    tops.append(round(before, 6))
+                changes = sum(a != b for a, b in zip(tops, tops[1:]))
+                with self.subTest(unit=unit, usual=usual, share=share):
+                    self.assertLessEqual(changes, 1)
+
+    def test_past_its_limit_it_comes_back_once_well_under(self):
+        high = [340.0, 341.0, 330.0, 324.0, 322.9, 339.0, 340.0, 341.0]
+        before, tops = None, []
+        for need in high:
+            before = ends("W", 5.0, need, limit=340.0, before=before)[1]
+            tops.append(before)
+        self.assertEqual(tops, [340.0, 400.0, 400.0, 400.0, 340.0, 340.0, 340.0, 400.0])
+        # A limit lowered with the points close under the new one, or past it:
+        # the end of before was a limit too, not a scale that went past.
+        self.assertEqual(ends("W", 5.0, 196.0, limit=200.0, before=340.0), (0.0, 200.0))
+        self.assertEqual(ends("W", 5.0, 210.0, limit=200.0, before=340.0), (0.0, 240.0))
 
     def test_without_a_limit_a_round_figure_over_what_was_measured(self):
         for unit, high, top in (("W", 27.8, 30.0), ("W", 30.0, 40.0), ("W", 0.3, 1.0),
