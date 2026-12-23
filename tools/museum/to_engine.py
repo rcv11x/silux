@@ -26,6 +26,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import machine as desk  # noqa: E402
 import numpy as np  # noqa: E402
@@ -59,6 +60,8 @@ OWN = {
     "round light", "wide dark", "wide light", "accent key", "key ink", "key chalk", "cloth cable",
     "dark cable",
 }  # fmt: skip
+# Printed on something, and gone where it is worn: what is under it shows.
+WORN = {"key ink", "key chalk"}
 PASSES = {
     # name: Blender's own, what of it, samples as a share of those asked for,
     # and how many times smaller its sheet is. Light is soft, dear to work out
@@ -68,6 +71,8 @@ PASSES = {
     "shine": ("GLOSSY", {"COLOR"}, 0.0625, 1),
     "rough": ("ROUGHNESS", set(), 0.0625, 1),
     "normal": ("NORMAL", set(), 0.125, 1),
+    # Only for what is `WORN`: how much of it is left.
+    "left": ("EMIT", set(), 0.125, 1),
 }
 
 
@@ -110,6 +115,8 @@ def solid(of_machine):
         if kind is None:
             continue
         mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
+        if name == "mica":
+            _ringed(mesh)
         if kind == "sheet":
             if obj in of_machine:
                 sheet = "front" if name in FRONT else "machine"
@@ -138,6 +145,19 @@ def solid(of_machine):
                 bpy.ops.object.join()
     names = {obj.name for obj in bpy.data.objects}
     return [each for each in made if _alive(each[0], names)]
+
+
+def _ringed(mesh, rings=5):
+    """Puts corners inside the big flat faces too: what is only lit at its rim
+    has no light of its own in the middle, which is where the heater shows."""
+    shape = bmesh.new()
+    shape.from_mesh(mesh)
+    big = [face for face in shape.faces if len(face.verts) > 8]
+    middles = bmesh.ops.poke(shape, faces=big)["verts"]
+    spokes = list({edge for vert in middles for edge in vert.link_edges})
+    bmesh.ops.subdivide_edges(shape, edges=spokes, cuts=rings - 1)
+    shape.to_mesh(mesh)
+    shape.free()
 
 
 def _alive(obj, names):
@@ -187,7 +207,8 @@ def paint(objects, sheet, side, name, samples, folder):
     kind, parts, share, smaller = PASSES[name]
     side //= smaller
     target = folder / f"{sheet}-{name}.npy"
-    if target.exists():
+    worn = [obj for obj in objects if plain(obj.name) in WORN]
+    if target.exists() or (name == "left" and not worn):
         return
     began = time.monotonic()
     # What is tiny weighs the most and only counts for the light.
@@ -203,13 +224,35 @@ def paint(objects, sheet, side, name, samples, folder):
         for each in nodes:
             each.select = each == node
         nodes.active = node
-    bake(objects, kind, parts, max(int(samples * share), 8), side)
+    each = max(int(samples * share), 8)
+    if name == "left":
+        for mat in {slot.material for obj in worn for slot in obj.material_slots}:
+            _only_left(mat.node_tree)
+        bake(worn, kind, parts, each, side)
+    elif name == "still" and worn:
+        bake([obj for obj in objects if obj not in worn], kind, parts, each, side)
+        # Not what is seen through it, which is there already.
+        bake(worn, "DIFFUSE", {"DIRECT", "INDIRECT", "COLOR"}, each, side)
+    else:
+        bake(objects, kind, parts, each, side)
     pixels = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(pixels)
     bpy.data.images.remove(image)
     # As it comes, grain and all: `pack_engine.py` cleans it.
     np.save(target, pixels.reshape(side, side, 4)[::-1].astype(np.float16))
     print(f"{target.name}: {time.monotonic() - began:.0f} s", flush=True)
+
+
+def _only_left(tree):
+    """Makes something of `WORN` glow with how much of it is left, to paint it:
+    `surfaces.worn_figure` mixes it with nothing by how much is gone."""
+    out = next(node for node in tree.nodes if node.type == "OUTPUT_MATERIAL")
+    gone = out.inputs["Surface"].links[0].from_node.inputs[0].links[0].from_socket
+    left, glow = tree.nodes.new("ShaderNodeMath"), tree.nodes.new("ShaderNodeEmission")
+    left.operation, left.inputs[0].default_value = "SUBTRACT", 1.0
+    tree.links.new(gone, left.inputs[1])
+    tree.links.new(left.outputs[0], glow.inputs["Color"])
+    tree.links.new(glow.outputs[0], out.inputs["Surface"])
 
 
 def bake(objects, kind, parts, samples, side=0):
@@ -241,7 +284,7 @@ def corners(objects, samples, folder):
     clear = [obj for obj in objects if plain(obj.name).startswith(LIT_GLASS)]
     solid_ones = [obj for obj in objects if obj not in clear]
     for name, (kind, parts, share, _smaller) in PASSES.items():
-        if name == "normal":
+        if name in ("normal", "left"):
             continue
         for obj in objects:
             layers = obj.data.color_attributes

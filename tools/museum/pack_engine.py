@@ -21,6 +21,9 @@ KINDS = {"tiny": 1, "glass": 2}
 MAPS = ("still", "diffuse", "shine", "normal")
 # Drawn over the rest, though its light comes in its corners.
 LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
+# Printed on something, and gone where it is worn: how much is left goes with
+# its colour.
+WORN = ("key ink", "key chalk")
 # What only gives light, and the same all over: smaller than a point of the
 # room's sheet, it goes in its corners.
 LAMPS = ("exit", "exit mark", "standby")
@@ -152,7 +155,7 @@ def corners(folder, about, sheets):
         flags |= 2 * ("silver" in shape) | 4 * inner
         flags |= 8 * (shape["name"] == "mica") | 16 * (shape["name"] == "smoked")
         flags |= 32 * (shape["name"] == "pane") | 64 * (shape["name"] == "amber lens")
-        flags |= 128 * (shape["sheet"] == "room")
+        flags |= 128 * (shape["sheet"] == "room") | 512 * (shape["name"] in WORN)
         what = (first, len(used), kind, sheet, flags, *silver, 0.0, *shape["turn"])
         table.append(struct.pack("<5I12f", *what))
         first, base = first + len(used), base + len(kept)
@@ -175,7 +178,9 @@ def painted(folder, sheet):
         found.append(cleaned(still, diffuse).astype("<f2").tobytes())
     if diffuse is not None:
         sides[1] = diffuse.shape[0]
-        found.append(bytes_of(curved(diffuse.astype(np.float32))).tobytes())
+        both, left = curved(diffuse.astype(np.float32)), load("left")
+        both[:, :, 3] = 1.0 if left is None else left[:, :, 0]
+        found.append(bytes_of(both).tobytes())
     if shine is not None and rough is not None:
         sides[2] = shine.shape[0]
         both = curved(shine.astype(np.float32))

@@ -4,6 +4,7 @@ real-time engine has to match. Blender runs it, never Silux:
     tools/museum/blender.sh tools/museum/render_case.py --shot A --out a.png
 
 `--shot`: A, the case from the front; B, close to the keys; C, passing by.
+`--views views.txt --shot A --out FOLDER`: from each place in it, lit as A.
 `--aged` puts on the real materials, from `fetch_materials.py`; without it,
 everything is in plain grey, to judge the shapes and the light.
 `--device HIP` renders on a Radeon; without it, on the processor.
@@ -17,9 +18,11 @@ import warnings
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
+import bpy  # noqa: E402
 import machine as desk  # noqa: E402
 import room as museum  # noqa: E402
 import stage  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 SHOTS = {
     "A": dict(
@@ -60,11 +63,43 @@ SHOTS = {
 }
 
 
+def read_views(path):
+    """The places of `views.txt`: a name, the eye, what it looks at and the
+    lens. The engine reads the same file."""
+    with open(path, encoding="utf-8") as file:
+        lines = [line.split("#")[0].split() for line in file]
+    for name, *numbers in filter(None, lines):
+        eye, target, lens = numbers[:3], numbers[3:6], numbers[6:] or [SHOTS["A"]["cam"][2]]
+        yield name, Vector(map(float, eye)), Vector(map(float, target)), float(lens[0])
+
+
+def from_views(args, shot):
+    """A picture from each of them, with the torch in the left hand and over
+    the shoulder, as whoever walks about holds it in the engine."""
+    bpy.context.scene.render.use_persistent_data = True
+    folder, held = args.out, []
+    _at, _to, watts, spot, spill = shot["torch"]
+    for name, eye, target, lens in read_views(args.views):
+        args.out = os.path.join(folder, f"{name}.png")
+        if os.path.exists(args.out):
+            continue
+        for obj in held:
+            bpy.data.objects.remove(obj)
+        up = Vector((0.0, 0.0, 1.0))
+        left = up.cross((target - eye).normalized()).normalized()
+        hand = eye + left * 0.45 + up * 0.28
+        held = museum.torch(tuple(hand), tuple(target), watts, spot, spill, share=shot["spill"])
+        stage.camera(eye, target, lens, target, 8.0)
+        held.append(bpy.context.scene.camera)
+        stage.render(args, shot["exposure"])
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--shot", choices=SHOTS, required=True)
     parser.add_argument("--aged", action="store_true", help="with the real materials")
+    parser.add_argument("--views", help="a picture from each place in it; --out is a folder")
     stage.add_arguments(parser)
     args = parser.parse_args(argv)
     shot = SHOTS[args.shot]
@@ -75,11 +110,14 @@ def main():
     museum.neighbours(of_room)
     museum.case(of_room)
     desk.machine(desk.materials(args.aged), (0.0, 0.015, museum.SHELF), shot["valves"])
-    museum.torch(*shot["torch"], share=shot.get("spill", 0.028))
     museum.moon(shot["moon"])
     museum.night_sky()
     if shot["air"]:
         museum.air(shot["air"])
+    if args.views:
+        from_views(args, shot)
+        return
+    museum.torch(*shot["torch"], share=shot.get("spill", 0.028))
     if shot.get("beam"):
         at, target, _watts, spot, _spill = shot["torch"]
         museum.beam(at, target, spot, *shot["beam"])

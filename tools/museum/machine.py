@@ -450,7 +450,7 @@ def _keyboard(mats, here):
                 (0, 0.0041),
             ],
             mats[name],
-            32,
+            64,
         )
 
     turn = (TILT, 0, 0)
@@ -461,7 +461,7 @@ def _keyboard(mats, here):
         "rim",
         [(r * 0.99, 0.0002), (r * 1.13, 0.0004), (r * 1.15, 0.0022), (r * 1.00, 0.0034)],
         mats["brass"],
-        48,
+        96,
     )
     # A fan round the hand: an arched plate, and the ten figures on it. It
     # ends before the cheek at its left and before the orders at its right.
@@ -533,20 +533,11 @@ def _keyboard(mats, here):
         mats["steel"],
         12,
     )
-    lathe(
-        "ball",
-        [
-            (0, -0.0145),
-            (0.0070, -0.0127),
-            (0.0126, -0.0072),
-            (0.0145, 0),
-            (0.0126, 0.0072),
-            (0.0070, 0.0127),
-            (0, 0.0145),
-        ],
-        mats["ball"],
-        (x + 0.010, y - 0.055, z + 0.122),
-    )
+    ball = [
+        (0.0145 * math.cos(a), 0.0145 * math.sin(a))
+        for a in (math.pi * (k / 32 - 0.5) for k in range(33))
+    ]
+    lathe("ball", ball, mats["ball"], (x + 0.010, y - 0.055, z + 0.122), steps=64)
 
 
 def _knob(mats, at, turn, r, pointer):
@@ -660,6 +651,14 @@ def _screw(mats, at, turn, r, spin):
     slot.rotation_euler = (turn[0], turn[1], spin)
 
 
+def _dome(radius, low, high):
+    """The outline of a lamp's glass, round from its rim to its top."""
+    return [
+        (radius * math.cos(a), low + (high - low) * math.sin(a))
+        for a in (math.pi / 2 * k / 12 for k in range(13))
+    ]
+
+
 def _panel(mats, here):
     """The upright panel: the figures, a needle and a row of lamps."""
     lean = math.atan2(PANEL_TOP[0] - DESK_BACK[0], PANEL_TOP[1] - DESK_BACK[1])
@@ -751,17 +750,17 @@ def _panel(mats, here):
             mats["steel"],
             at,
             turn,
-            24,
+            48,
         )
         # The figures above, as the machine sees them: in ones and noughts.
         lit = f"{74589:017b}"[i] == "1"
         lathe(
             "lamp",
-            [(0.0036, 0.0006), (0.0034, 0.0026), (0.0022, 0.0042), (0, 0.0048)],
+            _dome(0.0036, 0.0006, 0.0048),
             mats["amber" if lit else "off lamp"],
             at,
             turn,
-            20,
+            48,
         )
     # The needle.
     cx, up = 0.098, 0.0475
@@ -813,16 +812,10 @@ def _panel(mats, here):
         mats["bakelite"],
         on_dial(0, 0, 0),
         turn,
-        24,
-    )
-    lathe(
-        "dial glass",
-        [(0.0322, 0.0092), (0.0200, 0.0104), (0, 0.0108)],
-        mats["big glass"],
-        face,
-        turn,
         48,
     )
+    bulged = [(0.0322 * (1 - k / 8), 0.0092 + 0.0016 * (1 - (1 - k / 8) ** 2)) for k in range(9)]
+    lathe("dial glass", bulged, mats["big glass"], face, turn, 64)
     # Two more lamps and a key switch beside it.
     for i, lit in enumerate((True, False)):
         at = on_panel(0.166, 0.0640 - i * 0.0290, 0.0)
@@ -832,15 +825,15 @@ def _panel(mats, here):
             mats["steel"],
             at,
             turn,
-            32,
+            64,
         )
         lathe(
             "lamp",
-            [(0.0064, 0.0010), (0.0060, 0.0044), (0.0040, 0.0072), (0, 0.0082)],
+            _dome(0.0064, 0.0010, 0.0082),
             mats["amber" if lit else "off lamp"],
             at,
             turn,
-            28,
+            64,
         )
     _knob(mats, on_panel(0.222, 0.0475, 0.0), turn, 0.0165, 0.0)
 
