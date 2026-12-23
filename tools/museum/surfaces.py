@@ -234,7 +234,8 @@ def painted_metal(name="painted metal", paint=(0.33, 0.36, 0.30), wear=0.5, dust
     tone = g.blend(
         g.noise(0.12, 4.0), tuple(c * 0.90 for c in paint), tuple(c * 1.08 for c in paint)
     )
-    tone = g.blend(g.times(grime, 0.34), tone, tuple(c * 0.42 for c in paint))
+    tone = g.blend(g.times(grime, 0.46), tone, tuple(c * 0.42 for c in paint))
+    tone = g.blend(g.times(handled, 0.15), tone, (0.10, 0.085, 0.055))
     tone = g.blend(g.times(g.corners(), 0.75), tone, (0.045, 0.036, 0.026))
     tone = g.blend(g.times(marks, 0.30), tone, tuple(min(c * 1.5, 0.8) for c in paint))
     # Chips: an edge, and noise that decides which stretches of it; big ones
@@ -248,7 +249,9 @@ def painted_metal(name="painted metal", paint=(0.33, 0.36, 0.30), wear=0.5, dust
     colour = g.blend(bare, g.blend(primer, tone, (0.085, 0.040, 0.028)), (0.42, 0.40, 0.37))
     gloss = g.plus(g.plus(0.27, g.times(grime, 0.20)), g.times(handled, 0.16))
     rough = g.blend(bare, g.blend(primer, gloss, 0.75), 0.38)
-    peel = g.bump(g.noise(0.0022, 2.0, 0.5), 0.000045)
+    peel = g.bump(g.noise(0.0022, 2.0, 0.5), 0.000095)
+    # Sheet steel is never quite flat: its long shines bend a little.
+    peel = g.bump(g.noise(0.070, 1.0, 0.4), 0.0011, peel)
     step = g.bump(g.less(1.0, primer), 0.00010, peel)
     shader = g.principled(base_color=colour, metallic=bare, roughness=rough, normal=step)
     return g.done(g.dusted(shader, dust))
@@ -329,10 +332,23 @@ def varnished_wood(name="wood", dark=0.42, dust=0.35, along="X"):
 
 
 def polished_marble(name="marble", dust=0.15):
-    """White, with light that goes a little way in and comes out softer."""
+    """White, with light that goes a little way in and comes out softer. The
+    scan gives the cloud of the stone; the long veins, which would repeat,
+    are worked out: where a slow noise crosses its middle."""
     g = Graph(name)
-    colour = g.scan("Marble012", "Color", colour=True)
-    warm = g.blend(0.30, colour, (0.80, 0.77, 0.71))
+    grey = g.node("RGBToBW")
+    g.put(grey.inputs[0], g.scan("Marble012", "Color", colour=True, wide=0.70))
+    cloud = g.between(grey.outputs[0], 0.12, 0.52)
+    stone = g.blend(cloud, (0.50, 0.51, 0.53), (0.86, 0.855, 0.84))
+    veins = None
+    for size, thin, strong, turn in ((0.115, 0.016, 0.85, 0.5), (0.048, 0.013, 0.45, 1.7)):
+        slanted = g.moved((1.0, 0.45, 1.6), (turn, turn * 2, 0.3), (0.5, 0.3, turn))
+        slow = g.noise(size, 6.0, 0.56, slanted)
+        near = g.math("ABSOLUTE", g.less(slow, 0.5))
+        some = g.between(g.noise(size * 1.6, 2.0), 0.35, 0.68, (0.1, 1.0))
+        vein = g.times(g.between(near, 0.0, thin, (1.0, 0.0)), g.times(some, strong))
+        veins = vein if veins is None else g.most(veins, vein)
+    warm = g.blend(veins, stone, (0.155, 0.160, 0.175))
     wiped = g.scan("Smear003", "Roughness")
     marks = g.scan("Scratches003", "Opacity", wide=0.50)
     rough = g.plus(g.plus(0.055, g.times(wiped, 0.12)), g.times(marks, 0.18))
@@ -465,6 +481,30 @@ def mica(name="mica"):
     )
     body = g.layer(0.45, front, on.outputs[0])
     return g.done(g.layer(g.plus(0.52, g.times(cloud, 0.33)), clear.outputs[0], body))
+
+
+def pilot_lens(name, lit):
+    """A pilot's coloured glass: the lamp behind shows hot in the middle and
+    the rim stays dark. Unlit, only its shine."""
+    g = Graph(name)
+    aside = g.node("LayerWeight")
+    aside.inputs["Blend"].default_value = 0.5
+    rim = g.between(aside.outputs["Facing"], 0.02, 0.62)
+    glass = g.principled(
+        base_color=(0.20, 0.050, 0.008),
+        roughness=g.plus(0.06, g.times(g.scan("Fingerprints002", "Opacity"), 0.14)),
+        ior=1.52,
+        coat_weight=0.6,
+    )
+    if not lit:
+        return g.done(g.dusted(glass, 0.4))
+    glow = g.node("Emission")
+    g.put(glow.inputs["Color"], g.blend(rim, (1.0, 0.34, 0.045), (0.75, 0.075, 0.004)))
+    g.put(glow.inputs["Strength"], g.blend(rim, 1.15, 0.20))
+    both = g.node("AddShader")
+    g.put(both.inputs[0], glass)
+    g.put(both.inputs[1], glow.outputs[0])
+    return g.done(both.outputs[0])
 
 
 def hot_cathode(heat, name="cathode"):

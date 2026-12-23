@@ -48,7 +48,7 @@ def materials(aged=False):
 def _aged():
     return {
         "fine valves": valve_materials(),
-        "body": surfaces.painted_metal("body", (0.335, 0.350, 0.290), wear=0.55),
+        "body": surfaces.painted_metal("body", (0.335, 0.350, 0.290), wear=0.80),
         "trim": surfaces.painted_metal("trim", (0.060, 0.066, 0.058), wear=0.62),
         "deck": surfaces.brushed_aluminium("deck"),
         "steel": surfaces.brushed_aluminium("steel", dust=0.25),
@@ -57,6 +57,8 @@ def _aged():
         "light key": surfaces.bakelite("light key", (0.46, 0.40, 0.28)),
         "bakelite": surfaces.bakelite("bakelite"),
         "ball": surfaces.bakelite("ball", (0.115, 0.012, 0.008)),
+        "amber": surfaces.pilot_lens("amber lens", True),
+        "off lamp": surfaces.pilot_lens("dark lens", False),
         "paper": surfaces.old_paper("paper"),
         "cloth cable": surfaces.braided_cloth("cloth cable"),
         "dark cable": surfaces.braided_cloth(
@@ -342,12 +344,21 @@ def _keyboard(mats, here):
     # What to do with the number: two columns of wide keys and the bar.
     for col in range(2):
         for row in range(4):
+            x, along = -0.046 + col * 0.030, 0.034 + row * 0.0325
             box(
                 "order key",
                 (0.023, 0.021, 0.0065),
-                _on_desk(here, -0.046 + col * 0.030, 0.034 + row * 0.0325, 0.0075),
+                _on_desk(here, x, along, 0.0075),
                 mats["dark key" if row else "light key"],
                 0.0024,
+                turn,
+            )
+            text(
+                "order",
+                ("C=", "+−", "×÷", "MR")[row][col],
+                0.0120,
+                mats["chalk" if row else "ink"],
+                _on_desk(here, x, along, 0.01404),
                 turn,
             )
     box(
@@ -565,6 +576,9 @@ def _panel(mats, here):
             mats["bakelite"],
             1,
         )
+        if long:
+            text("number", str(i), 0.0058, mats["ink"], on_dial(a, 0.0212, 0.0037), turn)
+    text("unit", "mA", 0.0050, mats["ink"], on_dial(0, 0.0105, 0.0037), turn)
     a = math.radians(18)
     tube(
         "needle",
@@ -739,11 +753,27 @@ def _printer(mats, here):
 def _cables(mats, here, caps):
     """Cloth-covered: from the big valves' caps, and a loom out of the back."""
     for i, (x, y, z) in enumerate(caps):
+        # An insulated grip over the cap, with the lead out of its top.
+        lathe(
+            "grip",
+            [
+                (0.0066, -0.0062),
+                (0.0082, -0.0058),
+                (0.0084, 0.0020),
+                (0.0074, 0.0052),
+                (0.0042, 0.0072),
+                (0.0036, 0.0120),
+                (0.0024, 0.0126),
+                (0, 0.0126),
+            ],
+            mats["bakelite"],
+            (x, y, z),
+        )
         tube(
             "cap lead",
             [
-                (x, y, z - 0.002),
-                (x + 0.004, y + 0.012, z + 0.020 - i * 0.002),
+                (x, y, z + 0.0110),
+                (x + 0.002, y + 0.006, z + 0.026 - i * 0.002),
                 (x + 0.010, y + 0.046, z - 0.004),
                 (x + 0.008, y + 0.064, z - 0.074),
             ],
