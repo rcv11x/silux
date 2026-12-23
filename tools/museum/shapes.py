@@ -291,7 +291,16 @@ def ribbon(name, path, width, mat, loc, thickness=0.0002):
     obj = add(name, mesh, mat, loc)
     solid = obj.modifiers.new("Solidify", "SOLIDIFY")
     solid.thickness = thickness
+    split_edges(obj)
     return obj
+
+
+def split_edges(obj, degrees=40):
+    """Keeps the smooth faces of something apart from its rim, once a modifier
+    has given it one: joined, the light would bend along its edges, as if a
+    paper were a cushion."""
+    edges = obj.modifiers.new("Edges", "EDGE_SPLIT")
+    edges.split_angle = math.radians(degrees)
 
 
 # -- light --------------------------------------------------------------------

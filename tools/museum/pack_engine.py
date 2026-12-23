@@ -21,6 +21,10 @@ KINDS = {"tiny": 1, "glass": 2}
 MAPS = ("still", "diffuse", "shine", "normal")
 # Drawn over the rest, though its light comes in its corners.
 LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
+# What gives light of its own, brighter in some places than in others.
+BURNS = ("heater", "cathode")
+# How cloudy the glass foot of a valve is: `valve.materials`.
+MILKY = 0.045
 # Printed on something, and gone where it is worn: how much is left goes with
 # its colour.
 WORN = ("key ink", "key chalk")
@@ -96,9 +100,55 @@ def evened(values, group):
     return np.stack(means, axis=1)[group]
 
 
+def settled(values, group, points, triangles, times=3):
+    """Light worked out corner by corner, without the grain that makes one
+    differ from those beside it: each takes some of theirs, a few times. What
+    faces another way is another corner, so no edge is crossed."""
+    many = group.max() + 1
+    each = np.stack([np.bincount(group, column, many) for column in values.T], axis=1)
+    each /= np.bincount(group, minlength=many)[:, None]
+    where = np.zeros((many, 3), np.float32)
+    where[group] = points
+    ends = group[triangles.reshape(-1, 3)]
+    one, other = ends[:, [0, 1, 2]].ravel(), ends[:, [1, 2, 0]].ravel()
+    one, other = np.concatenate([one, other]), np.concatenate([other, one])
+    # The nearer, the more alike.
+    near = 1 / (((where[one] - where[other]) ** 2).sum(axis=1) + 1e-10)
+    beside = np.maximum(np.bincount(one, near, many), 1e-9)[:, None]
+    for _ in range(times):
+        around = [np.bincount(one, column[other] * near, many) for column in each.T]
+        each = 0.5 * each + 0.5 * np.stack(around, axis=1) / beside
+    return each[group]
+
+
+def inside(shape, points, mica, ways, light):
+    """What the glass of a valve sees inside it, for its reflections: how wide
+    it is, where it stands and how tall it is, as `valve.py` has it, and the
+    light of its upper leaves of mica, in their middle and at their rim."""
+    low, high = shape["silver"]
+    tall = (high - low) / 0.095
+    bottom = low - tall * 0.770
+    tops = np.unique(points[points[:, 2] > points[:, 2].max() - 1e-4][:, :2].round(3), axis=0)
+    away = np.linalg.norm(points[:, None, :2] - tops[None], axis=2).min(axis=1)
+    radius = float(away.max())
+    found = [radius, bottom, tall]
+    level = np.where(ways[:, 2] > 0.5, (mica[:, 2] - bottom) / tall, 0.0)
+    away = np.linalg.norm(mica[:, None, :2] - tops[None], axis=2).min(axis=1) / radius
+    # The small leaf is over the middle of the big one.
+    for low, high, near, far in ((0.700, 0.720, 0.1, 0.55), (0.660, 0.680, 0.55, 1.0)):
+        ring = (level > low) & (level < high) & (away >= near) & (away <= far)
+        found += (np.median(light[ring], axis=0) if ring.any() else np.zeros(3)).tolist()
+    return found
+
+
 def corners(folder, about, sheets):
     shapes = np.load(folder / "shapes.npz")
     tiny = np.load(folder / "tiny.npz") if (folder / "tiny.npz").exists() else None
+    leaves = next((n for n, shape in enumerate(about) if shape["name"] == "mica"), None)
+    if tiny is not None and leaves is not None:
+        order = [shape["name"] for shape in about if shape["sheet"] == "tiny"]
+        light = tiny[f"{order.index('mica')}-still"]
+        leaves = (shapes[f"{leaves}-point"], shapes[f"{leaves}-normal"], light)
     colours = json.loads((folder / "colours.json").read_text(encoding="utf-8"))
     vertices, indices, table, first, base, small = [], [], [], 0, 0, 0
     layout = np.dtype(
@@ -134,6 +184,8 @@ def corners(folder, about, sheets):
                 for name in ("diffuse", "shine", "still", "rough")
             )
             rough = rough[:, 0]
+            if shape["name"] not in BURNS:
+                still = settled(still, group.ravel(), made["point"], shapes[f"{n}-corner"])
         small += shape["sheet"] == "tiny"
         made["diffuse"][:, :3], made["diffuse"][:, 3] = bytes_of(curved(diffuse)), 255
         made["shine"][:, :3], made["shine"][:, 3] = bytes_of(curved(shine)), bytes_of(rough)
@@ -156,7 +208,13 @@ def corners(folder, about, sheets):
         flags |= 8 * (shape["name"] == "mica") | 16 * (shape["name"] == "smoked")
         flags |= 32 * (shape["name"] == "pane") | 64 * (shape["name"] == "amber lens")
         flags |= 128 * (shape["sheet"] == "room") | 512 * (shape["name"] in WORN)
-        what = (first, len(used), kind, sheet, flags, *silver, 0.0, *shape["turn"])
+        turn = shape["turn"]
+        if "silver" in shape and tiny is not None and leaves is not None:
+            # Glass has no painted normals: its place goes to what it sees.
+            turn = inside(shape, made["point"], *leaves)
+        elif shape["name"] == "foot glass":
+            silver = (MILKY, 0.0)
+        what = (first, len(used), kind, sheet, flags, *silver, 0.0, *turn)
         table.append(struct.pack("<5I12f", *what))
         first, base = first + len(used), base + len(kept)
     return b"".join(vertices), b"".join(indices), b"".join(table), base, first

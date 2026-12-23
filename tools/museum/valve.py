@@ -11,7 +11,7 @@ import math
 import bmesh
 import bpy
 import surfaces
-from shapes import add, emission, lamp, lathe, material, rod, smooth, tube
+from shapes import add, emission, lamp, lathe, material, rod, smooth, split_edges, tube
 
 HEAT = (1.0, 0.27, 0.045)
 
@@ -212,6 +212,7 @@ def valve(
     plate = add("plate", _plate(r, tall, mats["plate"]), None, put(0, 0, low), (0, 0, turn))
     sheet = plate.modifiers.new("Sheet", "SOLIDIFY")
     sheet.thickness, sheet.offset = 0.00035, -1
+    split_edges(plate, 50)
     _seams(mats, put, turn, r, low, tall)
 
     # Mica over and under, and a smaller one that shades the ring.
