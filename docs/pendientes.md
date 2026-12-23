@@ -1072,10 +1072,15 @@ lo necesita.
   borra la ventana con la que escribe el informe. En los tres volcados de
   memoria la pila acaba en `Shiboken::BindingManager::unregisterWrapper`, y
   el objeto (dos `QVBoxLayout` y un `Label`) tiene cero referencias y su
-  puntero a C++ a nulo: PySide aún tenía apuntado un envoltorio de Python ya
-  liberado. No se repite a mano: 389 informes seguidos sin fallar, y 477 con
-  la 2026.12.19. Mirar si un PySide6 posterior lo arregla, o buscar cómo
-  provocarlo para informarlo.
+  puntero a C++ a nulo. Es de PySide, y se provoca con 30 líneas sin Silux,
+  con la 6.12.0 y la 6.12.1 (con la 6.9.3, no): `layout.itemAt(i)` deja
+  apuntado un envoltorio del elemento; si Qt borra ese elemento con el layout
+  vivo (`deleteLater` de su widget), nadie lo desapunta, y si otro objeto cae
+  en la misma dirección, `Shiboken::Object::destroy` lo libera y lo sigue
+  usando. En Silux no se ha visto fuera de los tests: ninguna coincidencia de
+  direcciones en 655 pasos de uso. Arreglo posible: `shiboken6.invalidate`
+  del elemento después de mirarlo, en los sitios que recorren un layout. Y
+  falta informarlo a PySide.
 * `tools/probar_en_minimo.py` · media · pasa la suite como root dentro del
   contenedor y sin `.git`, y el CI como usuario normal y con el repositorio:
   en `master` da 147 fallos que el CI no tiene (avisos y candados de
