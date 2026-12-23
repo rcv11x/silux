@@ -7,6 +7,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
+use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
 use crate::mirrors::{Mirrors, MOST};
@@ -75,6 +76,9 @@ struct Pipelines {
     shadow: vk::Pipeline,
     /// For what is seen in reflections.
     near: vk::Pipeline,
+    /// For the light that bounces: see `bounce.rs`.
+    throw: vk::Pipeline,
+    gather: vk::Pipeline,
     case: vk::Pipeline,
     glass: vk::Pipeline,
     pane: vk::Pipeline,
@@ -96,6 +100,7 @@ pub struct Drawing {
     compare: vk::Sampler,
     exact: vk::Sampler,
     shadow: Image,
+    bounce: Bounce,
     mirrors: Mirrors,
     /// Where each was drawn from; with the first, how many there are.
     places: [Vec4; MOST],
@@ -200,6 +205,7 @@ impl Drawing {
         kinds.extend([(sampled, 1); 11]);
         kinds[6].1 = SHEET_MAPS;
         kinds.push((vk::DescriptorType::SAMPLER, 1));
+        kinds.extend([(sampled, 1); 2]);
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -291,6 +297,7 @@ impl Drawing {
         let shadow = memory.image(gpu, "shadow", like)?;
         let targets = Targets::new(gpu, memory, size)?;
         let pipelines = Pipelines::new(gpu, layout, shown_as)?;
+        let bounce = Bounce::new(gpu, memory)?;
         let mirrors = Mirrors::new(gpu, memory, scene.mirrors.len())?;
         let mut places = [Vec4::ZERO; MOST];
         for (place, at) in places.iter_mut().zip(&scene.mirrors) {
@@ -306,6 +313,7 @@ impl Drawing {
             compare,
             exact,
             shadow,
+            bounce,
             mirrors,
             places,
             targets,
@@ -350,6 +358,8 @@ impl Drawing {
                 (11, t.blurry.view),
                 (12, self.mirrors.light.view),
                 (13, self.mirrors.depth.view),
+                (15, self.bounce.thrown.view),
+                (16, self.bounce.lamps.view),
             ];
             // With two turns, the past of one is what the other settled.
             views.extend(t.settled.get(now).map(|image| (9, image.view)));
@@ -506,6 +516,8 @@ impl Drawing {
             device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
         }
         self.shadows(gpu, commands, scene);
+        self.bounce
+            .draw(gpu, commands, scene, self.layout, (p.throw, p.gather));
         self.scene(gpu, commands, scene);
         // Each step reads what the one before it wrote.
         let (flat, wrote) = (
@@ -873,9 +885,11 @@ impl Drawing {
         let p = self.pipelines;
         // SAFETY: only called with the card idle.
         unsafe {
-            let shapes = [p.shadow, p.near, p.case, p.glass, p.pane, p.silver];
-            for each in shapes
+            let first = [p.shadow, p.near, p.throw, p.gather];
+            let shapes = [p.case, p.glass, p.pane, p.silver];
+            for each in first
                 .into_iter()
+                .chain(shapes)
                 .chain([p.air, p.settle, p.focus, p.fill, p.show])
             {
                 gpu.device.destroy_pipeline(each, None);
@@ -893,6 +907,7 @@ impl Drawing {
             memory.forget_buffer(gpu, frame)?;
         }
         memory.forget_image(gpu, self.shadow)?;
+        self.bounce.close(gpu, memory)?;
         self.mirrors.close(gpu, memory)?;
         self.targets.close(gpu, memory)
     }
@@ -935,6 +950,18 @@ impl Pipelines {
                 colour: None,
                 samples: one,
                 ..shape
+            })?,
+            throw: make(&Plan {
+                vertex: shader!("throw.vert"),
+                fragment: Some(shader!("throw.frag")),
+                colour: Some(SENT),
+                samples: one,
+                ..shape
+            })?,
+            gather: make(&Plan {
+                fragment: Some(shader!("gather.frag")),
+                colour: Some(LAMPS),
+                ..step
             })?,
             near: make(&Plan {
                 vertex: shader!("near.vert"),

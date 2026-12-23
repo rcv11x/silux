@@ -37,6 +37,9 @@ layout(set = 0, binding = 11) uniform texture2D blurry;   // half way there
 layout(set = 0, binding = 12) uniform textureCubeArray mirrored;
 layout(set = 0, binding = 13) uniform textureCubeArray mirrored_depth;
 layout(set = 0, binding = 14) uniform sampler exact_sampler;
+// What the torch falls on sends on: what of it, and the lamps made out of it.
+layout(set = 0, binding = 15) uniform texture2D thrown;
+layout(set = 0, binding = 16) uniform texture2D lamps;
 
 // Where in the scene a point of the picture is.
 vec3 scene_at(vec2 uv, float depth) {
@@ -50,30 +53,72 @@ float noise_at(vec2 point) {
     return fract(52.9829189 * fract(dot(point, vec2(0.06711056, 0.00583715))));
 }
 
-float in_the_torch(vec3 at, int wide) {
+// The torch's bulb and its mirror, from their middle to their edge, in metres.
+const float BULB = 0.020;
+
+// A place in a disc, evenly spread: `k` of `count`, all turned by `chance`.
+vec2 in_disc(int k, int count, float chance) {
+    float angle = (float(k) + chance * 7.0) * 2.39996323 + chance * 2.0 * PI;
+    return sqrt((float(k) + 0.5) / float(count)) * vec2(cos(angle), sin(angle));
+}
+
+// How much of the bulb is seen from a point. With `chance` under nought, only
+// whether its middle is; if not, it is what turns the places looked at.
+float in_the_torch(vec3 at, float chance) {
     vec4 where = frame.lit * vec4(at, 1.0);
     if (where.w <= 0.0) return 0.0;
     vec3 on = where.xyz / where.w;
     vec2 uv = on.xy * 0.5 + 0.5;
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
-    // A bulb of two centimetres leaves a soft edge.
-    float total = 0.0, step = 1.6 / frame.look.z;
-    for (int x = -wide; x <= wide; x++)
-        for (int y = -wide; y <= wide; y++)
-            total += textureLod(sampler2DShadow(shadow_map, shadow_sampler),
-                                vec3(uv + vec2(x, y) * step, on.z), 0.0);
-    return total / float((2 * wide + 1) * (2 * wide + 1));
+    if (chance < 0.0) return textureLod(sampler2DShadow(shadow_map, shadow_sampler), vec3(uv, on.z), 0.0);
+    // Of the map, how much a metre takes up a metre away from the torch.
+    float metre = 0.5 * length(vec3(frame.lit[0][0], frame.lit[1][0], frame.lit[2][0]));
+    float here = where.w, near = frame.lit[3][2];
+    // What is in the way: only what is in the cone from here to the bulb.
+    const int LOOKS = 10;
+    float sum = 0.0, count = 0.0;
+    for (int k = 0; k < LOOKS; k++) {
+        vec2 aside = in_disc(k, LOOKS, chance) * BULB * metre / here;
+        float ahead = near / max(textureLod(sampler2D(shadow_map, exact_sampler), uv + aside, 0.0).r, 1e-5);
+        float gap = here - ahead;
+        if (gap > 0.0015 && length(aside) * ahead / metre < BULB * gap / here + 0.0004) {
+            sum += ahead;
+            count += 1.0;
+        }
+    }
+    float least = 1.2 / frame.look.z, wide = least;
+    if (count > 0.0) {
+        float ahead = sum / count;
+        wide = max(BULB * (here - ahead) / (here * ahead) * metre, least);
+    }
+    const int TRIES = 12;
+    float total = 0.0;
+    for (int k = 0; k < TRIES; k++)
+        total += textureLod(sampler2DShadow(shadow_map, shadow_sampler),
+                            vec3(uv + in_disc(k, TRIES, chance) * wide, on.z), 0.0);
+    return total / float(TRIES);
+}
+
+// How much of a cone of light gets `aside` from its middle, `ahead` of it. Its
+// edge is as soft as the lamp has it, and the bulb's size on top of that.
+float in_cone(float ahead, float aside, vec2 cone) {
+    float inner = cone.x + 1.0 / cone.y;
+    float far = ahead * sqrt(1.0 / (cone.x * cone.x) - 1.0);
+    float full = ahead * sqrt(1.0 / (inner * inner) - 1.0);
+    float half_wide = 0.5 * length(vec2(far - full, 2.236 * BULB)), middle = 0.5 * (far + full);
+    return 1.0 - smoothstep(middle - half_wide, middle + half_wide, aside);
 }
 
 // The torch's light that gets to a point, before it falls on anything.
-vec3 torch_light(vec3 at, int wide, out vec3 to_torch, out float far) {
+vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far) {
     vec3 way = frame.torch_at.xyz - at;
     far = length(way);
     to_torch = way / far;
-    float turned = dot(-to_torch, frame.torch_way.xyz);
-    float spot = smoothstep(0.0, 1.0, (turned - frame.torch_cone.x) * frame.torch_cone.y);
-    float spill = smoothstep(0.0, 1.0, (turned - frame.torch_cone.z) * frame.torch_cone.w);
-    float share = spot + spill * frame.torch_way.w;
+    float ahead = dot(-way, frame.torch_way.xyz);
+    if (ahead <= 0.0) return vec3(0.0);
+    float aside = sqrt(max(far * far - ahead * ahead, 0.0));
+    float share = in_cone(ahead, aside, frame.torch_cone.xy)
+        + in_cone(ahead, aside, frame.torch_cone.zw) * frame.torch_way.w;
     if (share <= 0.0) return vec3(0.0);
-    return vec3(1.0, 0.80, 0.56) * frame.torch_at.w * share / (far * far) * in_the_torch(at, wide);
+    return vec3(1.0, 0.80, 0.56) * frame.torch_at.w * share / (far * far) * in_the_torch(at, chance);
 }

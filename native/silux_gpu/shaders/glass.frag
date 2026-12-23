@@ -121,7 +121,7 @@ void main() {
     float seen = clamp(dot(n, v), 0.0, 1.0);
     vec3 l;
     float far;
-    vec3 got = torch_light(at, 1, l, far);
+    vec3 got = torch_light(at, noise_at(gl_FragCoord.xy), l, far);
     vec3 h = normalize(l + v);
     float fresnel = 0.04 + 0.96 * pow(1.0 - seen, 5.0);
     // The two faces of a pane.

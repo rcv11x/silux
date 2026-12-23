@@ -18,6 +18,23 @@ float over(float value, float low, float high, float soft) {
     return smoothstep(low - soft, low + soft, value) * (1.0 - smoothstep(high - soft, high + soft, value));
 }
 
+// The torch's light that gets to a surface off the things it falls on, out of
+// the lamps `gather.frag` makes. Each is a little disc, so that it doesn't
+// burn what it touches. What is in the way isn't looked at.
+vec3 bounced(vec3 at, vec3 n) {
+    vec3 found = vec3(0.0);
+    for (int k = 0; k < 32; k++) {
+        vec4 where = texelFetch(lamps, ivec2(k, 0), 0);
+        if (where.w <= 0.0) continue;
+        vec3 way = where.xyz - at;
+        float far = max(length(way), 1e-4);
+        way /= far;
+        float in_front = max(dot(n, way), 0.0) * max(dot(texelFetch(lamps, ivec2(k, 1), 0).xyz, -way), 0.0);
+        found += texelFetch(lamps, ivec2(k, 2), 0).rgb * in_front / (PI * far * far + where.w);
+    }
+    return found;
+}
+
 // The dark that is left where nothing is.
 vec3 dim(vec3 way) {
     return mix(vec3(0.004, 0.005, 0.008), vec3(0.010, 0.011, 0.015), 0.5 + 0.5 * way.z);

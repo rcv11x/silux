@@ -53,7 +53,7 @@ void main() {
 
     vec3 l;
     float far;
-    vec3 got = torch_light(at + n * 0.0006, 1, l, far);
+    vec3 got = torch_light(at + n * 0.0006, noise_at(gl_FragCoord.xy), l, far);
     float lit = max(dot(n, l), 0.0);
     vec3 of_torch = vec3(0.0);
     if (lit > 0.0 && got.r > 0.0) {
@@ -69,5 +69,7 @@ void main() {
         of_torch = (diffuse / PI + spread * hidden * fresnel) * lit * got;
     }
     vec3 reflected = around(at, reflect(-v, n), rough) * of_around(shine.rgb, rough, seen);
-    light = vec4(still + of_torch + reflected, 1.0);
+    // Off a metal it comes back too, the more evenly the rougher it is.
+    vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
+    light = vec4(still + of_torch + again + reflected, 1.0);
 }

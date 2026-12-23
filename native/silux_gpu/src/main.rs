@@ -11,6 +11,7 @@
 //! them and Esc leaves. It ends with an error if the validation layers complain
 //! even once.
 
+mod bounce;
 mod busy;
 mod camera;
 mod draw;
