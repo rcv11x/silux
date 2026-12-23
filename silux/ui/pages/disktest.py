@@ -19,7 +19,6 @@ from typing import Optional
 from PySide6.QtCore import QEvent, QObject, QPoint, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
-    QApplication,
     QCheckBox,
     QFileDialog,
     QGridLayout,
@@ -59,6 +58,7 @@ from ..widgets import (
     let_go,
     paint_level,
     same_height,
+    screen_of,
     unbroken,
     value_font,
 )
@@ -351,7 +351,7 @@ class TipOverRow(QObject):
         """Where a tip of `size` goes."""
         widget = self._widget
         corner = widget.mapToGlobal(QPoint(0, 0))
-        screen = (widget.screen() or QApplication.primaryScreen()).availableGeometry()
+        screen = screen_of(widget).availableGeometry()
         above = corner.y() - self.GAP - size.height()
         if above >= screen.top():
             return QPoint(max(screen.left(), corner.x()), above)

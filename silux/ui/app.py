@@ -109,7 +109,7 @@ from .pages.storage import StoragePage
 from .pages.system import SystemPage
 from .sampler import Sampler
 from .theme import ui_font
-from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline
+from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline, screen_of
 
 # (etiqueta, ¿implementada?)
 # El orden va de arriba abajo por el equipo (procesador, cachés, placa, memoria,
@@ -2333,7 +2333,7 @@ class MainWindow(QMainWindow):
     def _medir_fotograma(self) -> int:
         """Lo que dura un fotograma de la pantalla donde está la ventana:
         animar más deprisa de lo que la pantalla enseña es dibujar para nadie."""
-        pantalla = self.screen()
+        pantalla = screen_of(self)
         hercios = pantalla.refreshRate() if pantalla is not None else 0.0
         if not hercios or hercios <= 1.0:
             hercios = 60.0

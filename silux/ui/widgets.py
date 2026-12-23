@@ -47,6 +47,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QPixmap,
+    QScreen,
     QTextLayout,
 )
 from PySide6.QtWidgets import (
@@ -83,6 +84,22 @@ from .theme import Palette, mono_font, ui_font, value_font
 # --------------------------------------------------------------------------
 # texto que se adapta
 # --------------------------------------------------------------------------
+
+
+# Every screen `screen_of` gave, for as long as the program runs.
+_SCREENS: list[QScreen] = []
+
+
+def screen_of(widget: QWidget) -> Optional[QScreen]:
+    """The screen a widget is on; the main one if it is on none. Always asked
+    here: PySide takes what `widget.screen()` returns for the widget's own
+    and, up to 6.9 (the compat AppImage's), deletes it with the widget when
+    Python collects that one. The next window opened then crashed. A screen
+    something still refers to isn't deleted."""
+    screen = widget.screen() or QApplication.primaryScreen()
+    if screen is not None and not any(known is screen for known in _SCREENS):
+        _SCREENS.append(screen)
+    return screen
 
 
 def avisar_copiado(cerca_de: QLabel, texto: str = "") -> None:
@@ -4180,7 +4197,7 @@ class TipsBeside(QObject):
         top = view.viewport().mapToGlobal(row.topLeft()).y()
         left = popup.mapToGlobal(QPoint(0, 0)).x()
         right = left + popup.width()
-        screen = (popup.screen() or QApplication.primaryScreen()).availableGeometry()
+        screen = screen_of(popup).availableGeometry()
         x = right + self.GAP
         if x + size.width() > screen.right() and left - self.GAP - size.width() >= screen.left():
             x = left - self.GAP - size.width()
