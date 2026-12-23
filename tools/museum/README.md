@@ -6,8 +6,9 @@ used here, to make things: Silux doesn't carry it or need it.
 
 | File | What it is |
 |---|---|
-| `blender.sh` | Runs a script in Blender at the lowest priority, with a cap on its threads and memory |
+| `blender.sh` | Runs a script in Blender and leaves two threads and 3 GB of memory for everything else |
 | `render_case.py` | The first display case: its cameras, its light and the render |
+| `video.sh`, `render_video.py` | The video from shot A to shot B, which goes on from where it was cut |
 | `render_samples.py` | One picture of each material, under the museum's light |
 | `render_valve.py` | One valve, close up |
 | `machine.py` | The machine in the case, made up from no real model |
@@ -55,7 +56,18 @@ tools/museum/blender.sh tools/museum/render_valve.py --out valve.png --width 256
 ```
 
 A Radeon needs ROCm's HIP runtime from the system; without it, or on another
-card, it renders on the processor. `THREADS` sets how many threads it takes.
+card, it renders on the processor. `THREADS` and `CAP` set how many threads
+and how much memory it takes, and `--textures 1024` shows what a lighter pack
+would look like.
+
+The video is made to be left alone all night. Every picture is saved as it is
+finished, and the same command goes on from where it was:
+
+```bash
+tools/museum/video.sh ../museo/video --device HIP --only 3   # three pictures, to know how long it takes
+tools/museum/video.sh ../museo/video --device HIP            # all of them, and the video at the end
+tools/museum/video.sh ../museo/video --join                  # the video with what there is so far
+```
 
 Blender's settings, what is downloaded and the pictures stay out of the
 repository.

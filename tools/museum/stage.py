@@ -22,6 +22,11 @@ def add_arguments(parser, width=1280, samples=64):
         help="only this part of the picture, from 0 to 1",
     )
     parser.add_argument("--device", choices=("CPU", "HIP"), default="CPU")
+    parser.add_argument(
+        "--textures",
+        choices=("512", "1024", "2048", "4096"),
+        help="the most each side of a texture has, to see what a lighter pack looks like",
+    )
     parser.add_argument("--save", help="the scene, as a .blend, to look into it")
 
 
@@ -61,8 +66,20 @@ def camera(at, target, lens, focus, stop):
 
 
 def render(args, exposure, square=False):
+    prepare(args, exposure, square)
+    bpy.context.scene.render.filepath = os.path.abspath(args.out)
+    if args.save:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save))
+    bpy.ops.render.render(write_still=True)
+
+
+def prepare(args, exposure, square=False):
+    """The renderer's quality, the picture's size and its colours."""
     scene = bpy.context.scene
     cycles = scene.cycles
+    if args.textures:
+        scene.render.use_simplify = True
+        cycles.texture_limit = cycles.texture_limit_render = args.textures
     cycles.samples, cycles.use_adaptive_sampling = args.samples, True
     cycles.adaptive_threshold = args.noise
     cycles.use_denoising, cycles.denoiser = True, "OPENIMAGEDENOISE"
@@ -85,7 +102,3 @@ def render(args, exposure, square=False):
     for field in dir(out):
         if field.startswith("use_stamp"):
             setattr(out, field, False)
-    out.filepath = os.path.abspath(args.out)
-    if args.save:
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save))
-    bpy.ops.render.render(write_still=True)

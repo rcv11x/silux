@@ -30,6 +30,18 @@ WIDTH = {
     "rough_linen": 0.27,
 }
 DUST = (0.30, 0.27, 0.23)
+# The clearest prints of Fingerprints006, on their own: middle and radius, as
+# parts of the scan, from its bottom left.
+PRINTS = {
+    "thumb": (0.350, 0.486, 0.056),
+    "index": (0.382, 0.707, 0.041),
+    "middle": (0.388, 0.600, 0.036),
+    "ring": (0.555, 0.723, 0.032),
+    "little": (0.898, 0.118, 0.034),
+    "leaning": (0.053, 0.618, 0.045),
+    "sideways": (0.264, 0.859, 0.041),
+}
+PRINT_SCAN = 0.235
 
 
 class Missing(FileNotFoundError):
@@ -163,7 +175,7 @@ class Graph:
         near.inputs["Distance"].default_value = reach
         return self.between(near.outputs["AO"], 0.35, 0.95, (1.0, 0.0))
 
-    def specks(self):
+    def specks(self, hairs=True):
         """Dust that has settled: specks of every size, most of them tiny, and
         a hair here and there. The specks are worked out, not scanned, so they
         never repeat; the scan is only for the hairs, in few places."""
@@ -178,9 +190,52 @@ class Graph:
             speck = self.between(self.less(radius, spread.outputs["Distance"]), 0.0, 0.035)
             speck = self.times(speck, self.plus(0.35, self.times(chance.outputs[1], 0.65)))
             found = speck if found is None else self.most(found, speck)
-        hairs = self.scan("SurfaceImperfections013", "Opacity", turn=(1.1, 2.0, 2.3))
+        if not hairs:
+            return found
+        fluff = self.scan("SurfaceImperfections013", "Opacity", turn=(1.1, 2.0, 2.3))
         few = self.between(self.noise(0.050, 2.0), 0.58, 0.72, (0.0, 0.7))
-        return self.most(found, self.times(hairs, few))
+        return self.most(found, self.times(fluff, few))
+
+    def prints(self, placed, plane):
+        """Single fingerprints on an upright pane, each where a finger was:
+        (x, z, which, turn, how greasy). `plane`, the pane's y. A few that
+        are recognised, instead of a whole scan, which looks like smoke."""
+        axes = self.node("SeparateXYZ")
+        self.put(axes.inputs[0], self.at)
+        found = sorted((TEXTURES / "Fingerprints006").glob("*Opacity*.jpg"))
+        if not found:
+            raise Missing(f"no Fingerprints006 in {TEXTURES}: run fetch_materials.py")
+        image = bpy.data.images.load(str(found[0]), check_existing=True)
+        image.colorspace_settings.name = "Non-Color"
+        total = None
+        for x, z, which, turn, grease in placed:
+            u, v, radius = PRINTS[which]
+            dx, dz = self.less(axes.outputs["X"], x), self.less(axes.outputs["Z"], z)
+            c, s = math.cos(turn) / PRINT_SCAN, math.sin(turn) / PRINT_SCAN
+            where = self.node("CombineXYZ")
+            self.put(where.inputs[0], self.plus(self.plus(self.times(dx, c), self.times(dz, s)), u))
+            self.put(where.inputs[1], self.plus(self.less(self.times(dz, c), self.times(dx, s)), v))
+            seen = self.node("TexImage", image=image, extension="CLIP")
+            self.put(seen.inputs["Vector"], where.outputs[0])
+            # A fingertip's oval, taller than wide, with an edge that isn't
+            # drawn with a compass.
+            size = radius * PRINT_SCAN
+            across = self.times(self.plus(self.times(dx, c), self.times(dz, s)), PRINT_SCAN / 0.80)
+            tall = self.times(self.less(self.times(dz, c), self.times(dx, s)), PRINT_SCAN / 1.12)
+            far = self.math("SQRT", self.plus(self.times(across, across), self.times(tall, tall)))
+            far = self.plus(far, self.times(self.less(self.noise(0.0035, 3.0), 0.5), size * 0.35))
+            inside = self.between(far, size * 0.70, size * 0.93, (1.0, 0.0))
+            # A veil of grease and the ridges in it. From a metre away only
+            # the veil is seen, and its shape has to say what it is.
+            ridges = self.between(seen.outputs["Color"], 0.010, 0.36)
+            pressed = self.between(self.noise(0.0075, 4.0, 0.6), 0.34, 0.68, (0.25, 1.0))
+            mark = self.plus(self.times(pressed, 0.22), self.times(ridges, 0.78))
+            # Fingers leave more round the edge than in the middle.
+            rim = self.between(far, size * 0.25, size * 0.80, (0.62, 1.0))
+            mark = self.times(self.times(self.times(mark, inside), rim), grease * 0.33)
+            total = mark if total is None else self.most(total, mark)
+        near = self.math("ABSOLUTE", self.less(axes.outputs["Y"], plane))
+        return self.times(total, self.math("LESS_THAN", near, 0.012))
 
     def upward(self):
         axes = self.node("SeparateXYZ")
@@ -209,6 +264,9 @@ class Graph:
         patchy = self.between(self.noise(0.030, 5.0, 0.65), 0.30, 0.75, (0.35, 1.0))
         corner = self.between(self.corners(0.020), 0.1, 0.8, (0.6, 1.6))
         film = self.times(self.times(up, patchy), self.times(corner, amount * 0.42))
+        # And in the grooves whichever way they look: no cloth gets in there.
+        groove = self.times(self.between(self.corners(0.0045), 0.35, 0.95), patchy)
+        film = self.most(film, self.times(groove, amount * 0.62))
         specks = self.times(self.specks(), self.times(up, amount * 1.3))
         soft = self.node("BsdfDiffuse")
         self.put(soft.inputs["Color"], DUST)
@@ -224,10 +282,23 @@ class Graph:
 # -- the materials ------------------------------------------------------------
 
 
-def painted_metal(name="painted metal", paint=(0.33, 0.36, 0.30), wear=0.5, dust=0.5):
+def painted_metal(
+    name="painted metal", paint=(0.33, 0.36, 0.30), wear=0.5, dust=0.5, reach=0.0080, rubbed=()
+):
     """Stoved enamel on sheet steel: the faint orange peel of the spray,
-    chipped to primer and bare steel along its edges."""
+    chipped to primer and bare steel along its edges, with dirt in its
+    joints. `reach`, how far an edge counts: less on a thin part, which is
+    all edge. `rubbed`, where hands rest: ((x, y, z), (half sizes)) of the
+    scene; there the paint is polished and thinner."""
     g = Graph(name)
+    rest = None
+    for at, half in rubbed:
+        near = g.node("VectorMath", operation="LENGTH")
+        scale = tuple(1 / size for size in half)
+        g.put(near.inputs[0], g.moved(scale, tuple(-a * b for a, b in zip(at, scale))))
+        ragged_edge = g.plus(near.outputs["Value"], g.times(g.less(g.noise(0.030, 4.0), 0.5), 1.1))
+        spot = g.between(ragged_edge, 0.35, 1.10, (1.0, 0.0))
+        rest = spot if rest is None else g.most(rest, spot)
     grime = g.scan("SurfaceImperfections015", "Opacity")
     handled = g.scan("Fingerprints002", "Opacity", offset=(0.3, 0.1, 0.7))
     marks = g.between(g.scan("Scratches003", "Opacity"), 0.10, 0.55)
@@ -236,18 +307,39 @@ def painted_metal(name="painted metal", paint=(0.33, 0.36, 0.30), wear=0.5, dust
     )
     tone = g.blend(g.times(grime, 0.46), tone, tuple(c * 0.42 for c in paint))
     tone = g.blend(g.times(handled, 0.15), tone, (0.10, 0.085, 0.055))
-    tone = g.blend(g.times(g.corners(), 0.75), tone, (0.045, 0.036, 0.026))
+    # Dirt no cloth reaches: a line round whatever is fixed to the sheet.
+    near = g.node("AmbientOcclusion", samples=8)
+    near.inputs["Distance"].default_value = 0.0060
+    joint = g.between(near.outputs["AO"], 0.48, 0.97, (1.0, 0.0))
+    joint = g.times(joint, g.between(g.noise(0.009, 4.0), 0.25, 0.70, (0.45, 1.0)))
+    tone = g.blend(g.times(joint, 0.85), tone, (0.045, 0.036, 0.026))
+    # Scuffs: short, light, where things were put down on it.
+    scuffs = g.between(
+        g.noise(0.0032, 5.0, 0.7, g.moved((0.16, 1.0, 1.0), turn=(0, 0, 0.5))), 0.63, 0.72
+    )
+    scuffs = g.times(scuffs, g.between(g.noise(0.055, 2.0), 0.54, 0.70))
+    tone = g.blend(g.times(scuffs, 0.42), tone, tuple(min(c * 1.55, 0.8) for c in paint))
     tone = g.blend(g.times(marks, 0.30), tone, tuple(min(c * 1.5, 0.8) for c in paint))
+    if rest is not None:
+        # Greasy round it, and in the middle thin enough to see the primer.
+        about = g.times(g.between(rest, 0.0, 0.40), g.between(rest, 0.45, 0.95, (1.0, 0.0)))
+        tone = g.blend(g.times(about, 0.34), tone, (0.090, 0.075, 0.050))
+        tone = g.blend(g.times(rest, 0.46), tone, (0.215, 0.150, 0.092))
     # Chips: an edge, and noise that decides which stretches of it; big ones
     # in a few places, and the odd one on a flat.
     big = g.between(g.noise(0.034, 3.0), 0.50, 0.72, (0.0, 0.16))
-    ragged = g.plus(g.times(g.edges(0.0080), 0.62), g.times(g.noise(0.0055, 7.0, 0.72), 0.75))
+    ragged = g.plus(g.times(g.edges(reach), 0.62), g.times(g.noise(0.0055, 7.0, 0.72), 0.75))
     ragged = g.plus(ragged, big)
+    if rest is not None:
+        ragged = g.plus(ragged, g.times(rest, 0.19))
     limit = 1.10 - wear * 0.26
     primer = g.between(ragged, limit - 0.035, limit - 0.015)
     bare = g.between(ragged, limit, limit + 0.02)
     colour = g.blend(bare, g.blend(primer, tone, (0.085, 0.040, 0.028)), (0.42, 0.40, 0.37))
     gloss = g.plus(g.plus(0.27, g.times(grime, 0.20)), g.times(handled, 0.16))
+    gloss = g.plus(gloss, g.times(scuffs, 0.22))
+    if rest is not None:
+        gloss = g.most(g.less(gloss, g.times(rest, 0.19)), 0.13)
     rough = g.blend(bare, g.blend(primer, gloss, 0.75), 0.38)
     peel = g.bump(g.noise(0.0022, 2.0, 0.5), 0.000095)
     # Sheet steel is never quite flat: its long shines bend a little.
@@ -291,6 +383,52 @@ def bakelite(name="bakelite", colour=(0.016, 0.0095, 0.0065), dust=0.45):
     normal = g.bump(marks, 0.00002, g.bump(g.noise(0.0045, 2.0), 0.000018))
     shader = g.principled(base_color=base, roughness=rough, normal=normal, ior=1.58)
     return g.done(g.dusted(shader, dust))
+
+
+def worn_key(name, colour, half):
+    """A key, `half` its width, as used as its object says: the red of its
+    colour, from 0, hardly touched, to 1. Use polishes the middle and yellows
+    it; dirt stays round the rim."""
+    g = Graph(name)
+    about, own = g.node("ObjectInfo"), g.node("TexCoord")
+    split = g.node("SeparateColor")
+    g.put(split.inputs[0], about.outputs["Color"])
+    use = split.outputs[0]
+    far = g.node("VectorMath", operation="LENGTH")
+    g.put(far.inputs[0], g.moved((1 / half, 1 / half, 0.0), at=own.outputs["Object"]))
+    uneven = g.times(g.less(g.noise(0.0045, 3.0), 0.5), 0.45)
+    out = g.plus(far.outputs["Value"], uneven)
+    middle = g.times(g.between(out, 0.15, 0.80, (1.0, 0.0)), use)
+    rim = g.times(g.between(out, 0.62, 1.05), g.plus(0.18, g.times(use, 0.62)))
+    # No two came out of the press in quite the same colour.
+    tone = g.blend(
+        about.outputs["Random"], tuple(c * 0.84 for c in colour), tuple(c * 1.12 for c in colour)
+    )
+    dark = sum(colour) < 0.3
+    tone = g.blend(
+        g.times(middle, 0.75), tone, (0.060, 0.044, 0.034) if dark else (0.58, 0.46, 0.27)
+    )
+    tone = g.blend(rim, tone, (0.050, 0.042, 0.033) if dark else (0.17, 0.115, 0.060))
+    marks = g.scan("Scratches003", "Opacity", wide=0.11)
+    handled = g.scan("Fingerprints002", "Opacity")
+    rough = g.plus(g.plus(0.30, g.times(handled, 0.16)), g.times(marks, 0.20))
+    rough = g.most(g.less(rough, g.times(middle, 0.26)), 0.07)
+    # A finger's worth of hollow, on the ones that were pressed the most.
+    normal = g.bump(middle, 0.00022, g.bump(marks, 0.00002))
+    shader = g.principled(base_color=tone, roughness=rough, normal=normal, ior=1.55)
+    return g.done(g.dusted(shader, 0.30))
+
+
+def worn_figure(name, tone):
+    """What is printed on a key: it goes as the key is used."""
+    g = Graph(name)
+    about = g.node("ObjectInfo")
+    split = g.node("SeparateColor")
+    g.put(split.inputs[0], about.outputs["Color"])
+    ragged = g.plus(g.noise(0.00085, 4.0, 0.7), g.times(g.noise(0.0040, 2.0), 0.6))
+    gone = g.between(g.plus(ragged, g.times(split.outputs[0], 0.40)), 0.98, 1.16, (0.0, 0.82))
+    ink = g.principled(base_color=tone, roughness=0.6)
+    return g.done(g.layer(gone, ink, g.node("BsdfTransparent").outputs[0]))
 
 
 def varnished_wood(name="wood", dark=0.42, dust=0.35, along="X"):
@@ -363,27 +501,40 @@ def polished_marble(name="marble", dust=0.15):
     return g.done(g.dusted(shader, dust))
 
 
-def used_glass(name="used glass", prints=0.6, dust=0.5, wiped=0.35, tint=(0.965, 0.99, 0.978)):
+def used_glass(
+    name="used glass",
+    prints=0.6,
+    dust=0.5,
+    wiped=0.35,
+    tint=(0.965, 0.99, 0.978),
+    placed=(),
+    plane=0.0,
+):
     """A pane people lean on. Clean to look through; against the light, the
-    fingers, the cloth's wipes and the dust that settled since."""
+    fingers, the cloth's wipes and the dust that settled since. `placed`,
+    prints put one by one instead of all over: see `Graph.prints`."""
     g = Graph(name)
     # Both faces are air to glass here: see `shapes.thin_glass`.
     index = g.between(g.geometry.outputs["Backfacing"], 0.0, 1.0, (1.5, 1 / 1.5))
     angle = g.node("Fresnel")
     g.put(angle.inputs["IOR"], index)
-    # The same prints twice, turned: people lean where others leant.
-    fingers = g.between(g.scan("Fingerprints006", "Opacity"), 0.015, 0.24)
-    more = g.scan("Fingerprints006", "Opacity", turn=(0.0, 0.7, 0.4), offset=(0.45, 0.2, 0.3))
-    fingers = g.most(fingers, g.times(g.between(more, 0.015, 0.24), 0.7))
-    palms = g.times(
-        g.scan("Fingerprints002", "Opacity", offset=(0.2, 0.0, 0.4)),
-        g.between(g.noise(0.16, 2.0), 0.55, 0.72),
-    )
-    touched = g.math(
-        "MINIMUM", g.plus(g.times(fingers, prints), g.times(palms, prints * 0.55)), 1.0
-    )
+    if placed:
+        touched = g.prints(placed, plane)
+    else:
+        # The same prints twice, turned: people lean where others leant.
+        fingers = g.between(g.scan("Fingerprints006", "Opacity"), 0.015, 0.24)
+        more = g.scan("Fingerprints006", "Opacity", turn=(0.0, 0.7, 0.4), offset=(0.45, 0.2, 0.3))
+        fingers = g.most(fingers, g.times(g.between(more, 0.015, 0.24), 0.7))
+        palms = g.times(
+            g.scan("Fingerprints002", "Opacity", offset=(0.2, 0.0, 0.4)),
+            g.between(g.noise(0.16, 2.0), 0.55, 0.72),
+        )
+        touched = g.math(
+            "MINIMUM", g.plus(g.times(fingers, prints), g.times(palms, prints * 0.55)), 1.0
+        )
     streaks = g.times(g.scan("Smear003", "Roughness"), g.between(g.noise(0.22, 2.0), 0.40, 0.70))
-    specks = g.specks()
+    # Next to single prints, a hair is taken for a smear.
+    specks = g.specks(hairs=not placed)
     clear = g.node("BsdfTransparent")
     g.put(clear.inputs["Color"], tint)
     shine = g.node("BsdfGlossy")
@@ -501,6 +652,21 @@ def mica(name="mica"):
     )
     body = g.layer(0.45, front, on.outputs[0])
     return g.done(g.layer(g.plus(0.52, g.times(cloud, 0.33)), clear.outputs[0], body))
+
+
+def lit_card(name="dial", tone=(0.62, 0.56, 0.42), glow=0.16):
+    """A dial's printed card, with its little lamp behind the rim: it takes
+    the light of the room as any paper does, and gives some of its own."""
+    g = Graph(name)
+    stained = g.blend(g.noise(0.012, 4.0), tuple(c * 0.84 for c in tone), tone)
+    paper = g.principled(base_color=stained, roughness=0.8)
+    lamp = g.node("Emission")
+    g.put(lamp.inputs["Color"], (1.0, 0.78, 0.47))
+    lamp.inputs["Strength"].default_value = glow
+    both = g.node("AddShader")
+    g.put(both.inputs[0], paper)
+    g.put(both.inputs[1], lamp.outputs[0])
+    return g.done(both.outputs[0])
 
 
 def pilot_lens(name, lit):

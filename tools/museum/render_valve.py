@@ -69,7 +69,9 @@ def main():
     museum.night_sky(0.07)
     # The torch, from the left and well to one side: a glancing light finds
     # the dust and leaves the glass clear.
-    museum.torch((-0.42, -0.26, 0.22), (-0.006, 0.0, 0.060), 8, 20, 60)
+    # Its lens is left out: on so small a glass it is only white dots, and
+    # nobody can tell what they are.
+    museum.torch((-0.42, -0.26, 0.22), (-0.006, 0.0, 0.060), 8, 20, 60, lens=False)
     # Tall windows: their long reflections are what says it is glass.
     window = emission("window", museum.NIGHT, 0.85)
     for x, y, turn in ((0.62, 0.30, -62), (0.80, -0.06, -86), (-0.70, 0.62, 48)):

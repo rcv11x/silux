@@ -20,6 +20,18 @@ LEFT, RIGHT, BACK, FRONT, CEILING = -4.6, 5.0, 8.0, -4.0, 3.6
 DOOR = 1.45
 WINDOWS = (-2.2, -0.4, 1.4, 3.2, 5.0, 6.8)
 NIGHT = (0.50, 0.66, 1.0)
+# Who has leant on the front pane: a hand by the valves, somebody pointing at
+# the figures and a child, lower down. (x, z, which print, turn, how greasy)
+FINGERS = (
+    (-0.292, 1.196, "index", 0.30, 0.95),
+    (-0.268, 1.216, "middle", 0.12, 1.00),
+    (-0.242, 1.214, "ring", -0.08, 0.85),
+    (-0.219, 1.193, "little", -0.32, 0.70),
+    (-0.262, 1.128, "thumb", 0.85, 0.80),
+    (0.118, 1.236, "leaning", -0.55, 0.75),
+    (0.330, 1.020, "sideways", 0.20, 0.70),
+    (0.352, 1.034, "ring", -0.10, 0.60),
+)
 
 
 def materials(aged=False):
@@ -35,7 +47,9 @@ def _aged():
         "edge": surfaces.brass("edge"),
         "board": surfaces.lining("board"),
         "card": surfaces.old_paper("card", (0.74, 0.69, 0.57)),
-        "pane": surfaces.used_glass("pane", prints=0.055, dust=0.28, wiped=0.24),
+        "pane": surfaces.used_glass(
+            "pane", dust=0.28, wiped=0.03, placed=FINGERS, plane=-(CASE_D - 0.030) / 2
+        ),
         "wall": surfaces.scanned("wall", "grey_plaster_02", 0.85),
         "floor": surfaces.scanned("floor", "terrazzo_tiles", 0.55, -0.12),
     }
@@ -133,17 +147,20 @@ def case(mats, at=(0.0, 0.0), card=True):
         )
     put("pane", (iw - 0.014, idp - 0.014, t), 0, 0, CABINET_H + GLASS_H - 0.003, "pane", 0.0)
     if card:
-        _card(mats, (ox - 0.330, oy - 0.266, SHELF + 0.004))
+        _card(mats, (ox - 0.349, oy - 0.270, SHELF + 0.004))
 
 
-def _card(mats, at, lean=math.radians(54), turn=math.radians(7)):
-    """What the piece is, leaning back on the shelf."""
-    box("card", (0.125, 0.004, 0.078), at, mats["card"], 0.0008, (-lean, 0, turn))
+def _card(mats, at, lean=math.radians(40), turn=math.radians(9)):
+    """What the piece is, leaning back on the shelf. In Spanish and in English
+    at once, never in the one Silux is set to: the picture has to be the same
+    for everybody. Few words and big: they are read from a metre away."""
+    box("card", (0.146, 0.004, 0.100), at, mats["card"], 0.0008, (-lean, 0, turn))
     for up, size, line in (
-        (0.0585, 0.0100, "Ordenador de mesa"),
-        (0.0420, 0.0066, "hacia 1954"),
-        (0.0245, 0.0058, "Trece válvulas y diez cifras."),
-        (0.0150, 0.0058, "Tarda medio minuto en despertar."),
+        (0.0835, 0.0128, "Ordenador de mesa"),
+        (0.0675, 0.0128, "Desk computer"),
+        (0.0500, 0.0092, "c. 1954"),
+        (0.0300, 0.0092, "Trece válvulas, diez cifras"),
+        (0.0165, 0.0092, "Thirteen tubes, ten digits"),
     ):
         out = 0.0022
         back = up * math.sin(lean) - out * math.cos(lean)
@@ -310,42 +327,48 @@ def moon(strength, height=24, heading=20):
     aim(sun, (math.cos(down) * math.cos(side), math.cos(down) * math.sin(side), -math.sin(down)))
 
 
-def torch(at, target, watts, spot, spill):
+def torch(at, target, watts, spot, spill, share=0.028, lens=True):
     """A hand torch: a bright round spot with an edge, the faint ring of
-    light any real one throws around it, and its lens, which only the
-    reflections see."""
-    warm = (1.0, 0.80, 0.56)
-    for name, share, degrees, blend in (
+    light any real one throws around it, `share` of the spot's, and its
+    `lens`, which only the reflections see. Gives them all, the spot first,
+    for whoever has to move them."""
+    warm, made = (1.0, 0.80, 0.56), []
+    for name, part, degrees, blend in (
         ("torch", 1.0, spot, 0.16),
-        ("torch spill", 0.028, spill, 0.30),
+        ("torch spill", share, spill, 0.30),
     ):
         light = lamp(
             "SPOT",
             name,
-            watts * share,
+            watts * part,
             warm,
             at,
-            seen=name == "torch",
+            seen=lens and name == "torch",
             spot_size=math.radians(degrees),
             spot_blend=blend,
             shadow_soft_size=0.020,
         )
         aim(light, target)
+        made.append(light)
+    if not lens:
+        return made
     # A small hot bulb in a wide mirror, not an even disc.
     for name, radius, front, power in (
         ("mirror", 0.021, 0.0010, 0.030),
         ("bulb", 0.0055, 0.0016, 0.5),
     ):
-        lens = lathe(
+        disc = lathe(
             name,
             [(radius, 0), (radius, front), (0, front)],
             emission(f"torch {name}", warm, watts * power),
             at,
         )
-        aim(lens, target)
-        lens.visible_camera = lens.visible_diffuse = lens.visible_shadow = (
-            lens.visible_volume_scatter
+        aim(disc, target)
+        disc.visible_camera = disc.visible_diffuse = disc.visible_shadow = (
+            disc.visible_volume_scatter
         ) = False
+        made.append(disc)
+    return made
 
 
 def air(density):

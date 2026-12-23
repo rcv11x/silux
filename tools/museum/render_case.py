@@ -24,13 +24,16 @@ import stage  # noqa: E402
 SHOTS = {
     "A": dict(
         cam=((0.17, -1.22, 1.205), (0.012, 0.0, 1.068), 35),
-        focus=(0.0, -0.06, 1.0),
-        stop=5.6,
-        torch=((-0.75, -1.02, 1.40), (-0.085, 0.0, 1.000), 125, 15.5, 46),
-        valves=0.075,
-        moon=1.7,
+        focus=(0.0, -0.10, 1.0),
+        stop=9.0,
+        # Held near the camera and wide enough for the whole machine, so that
+        # its round edge crosses the glass over it and not beside it.
+        torch=((-0.50, -1.12, 1.46), (-0.045, 0.0, 0.990), 105, 18, 62),
+        spill=0.075,
+        valves=0.110,
+        moon=2.2,
         air=0.008,
-        exposure=1.25,
+        exposure=1.35,
     ),
     "B": dict(
         cam=((-0.315, -0.470, 1.095), (0.000, 0.060, 1.028), 32),
@@ -71,7 +74,7 @@ def main():
     museum.neighbours(of_room)
     museum.case(of_room)
     desk.machine(desk.materials(args.aged), (0.0, 0.015, museum.SHELF), shot["valves"])
-    museum.torch(*shot["torch"])
+    museum.torch(*shot["torch"], share=shot.get("spill", 0.028))
     museum.moon(shot["moon"])
     museum.night_sky()
     if shot["air"]:
@@ -83,4 +86,5 @@ def main():
     stage.render(args, shot["exposure"])
 
 
-main()
+if __name__ == "__main__":
+    main()

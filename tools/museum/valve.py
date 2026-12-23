@@ -27,7 +27,8 @@ def materials():
         "heater": emission("heater", (1.0, 0.36, 0.075), 16.0),
         "foot": surfaces.valve_glass("foot glass", None, dust=0.0, milky=0.045),
         "print": surfaces.worn_print(),
-        "bakelite": surfaces.bakelite("valve base"),
+        # Nobody dusts down there.
+        "bakelite": surfaces.bakelite("valve base", dust=1.15),
         "brass": surfaces.brass("valve pins"),
         "cement": material("cement", (0.42, 0.37, 0.28), 0.9),
     }
@@ -171,7 +172,7 @@ def _skins(mats, bottom, h):
     at the same height."""
     key = f"{bottom:.4f}/{h:.4f}"
     if key not in mats:
-        silver = (bottom + h * 0.795, bottom + h * 0.90)
+        silver = (bottom + h * 0.770, bottom + h * 0.865)
         mats[key] = (
             surfaces.valve_glass(f"valve glass {key}", silver),
             surfaces.valve_glass(f"valve inside {key}", silver, dust=0.0),

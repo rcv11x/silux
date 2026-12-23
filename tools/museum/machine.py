@@ -7,6 +7,7 @@ open deck behind with the valves. `at` is where its feet stand.
 """
 
 import math
+import random
 
 import surfaces
 from shapes import (
@@ -48,8 +49,35 @@ def materials(aged=False):
 def _aged():
     return {
         "fine valves": valve_materials(),
-        "body": surfaces.painted_metal("body", (0.335, 0.350, 0.290), wear=0.80),
-        "trim": surfaces.painted_metal("trim", (0.060, 0.066, 0.058), wear=0.62),
+        # Where hands rest: the lip of the desk, under the figures and under
+        # the orders, and the edge by the knobs.
+        "body": surfaces.painted_metal(
+            "body",
+            (0.335, 0.350, 0.290),
+            wear=0.72,
+            reach=0.0150,
+            rubbed=(
+                ((-0.170, -0.196, 0.915), (0.105, 0.030, 0.030)),
+                ((-0.020, -0.196, 0.915), (0.070, 0.026, 0.026)),
+                ((0.205, -0.190, 0.920), (0.050, 0.034, 0.026)),
+            ),
+        ),
+        # And the cheek by the lever, where the other hand holds on.
+        "trim": surfaces.painted_metal(
+            "trim",
+            (0.060, 0.066, 0.058),
+            wear=0.62,
+            rubbed=(((0.297, -0.020, 1.050), (0.030, 0.060, 0.020)),),
+        ),
+        "key plate": surfaces.painted_metal(
+            "key plate", (0.052, 0.056, 0.050), wear=0.25, reach=0.0016
+        ),
+        "round dark": surfaces.worn_key("round dark", (0.014, 0.012, 0.011), 0.0068),
+        "round light": surfaces.worn_key("round light", (0.46, 0.40, 0.28), 0.0068),
+        "wide dark": surfaces.worn_key("wide dark", (0.014, 0.012, 0.011), 0.0110),
+        "wide light": surfaces.worn_key("wide light", (0.46, 0.40, 0.28), 0.0110),
+        "key ink": surfaces.worn_figure("key ink", (0.020, 0.017, 0.015)),
+        "key chalk": surfaces.worn_figure("key chalk", (0.70, 0.66, 0.56)),
         "deck": surfaces.brushed_aluminium("deck"),
         "steel": surfaces.brushed_aluminium("steel", dust=0.25),
         "brass": surfaces.brass("brass"),
@@ -57,6 +85,7 @@ def _aged():
         "light key": surfaces.bakelite("light key", (0.46, 0.40, 0.28)),
         "bakelite": surfaces.bakelite("bakelite"),
         "ball": surfaces.bakelite("ball", (0.115, 0.012, 0.008)),
+        "dial": surfaces.lit_card(),
         "amber": surfaces.pilot_lens("amber lens", True),
         "off lamp": surfaces.pilot_lens("dark lens", False),
         "paper": surfaces.old_paper("paper"),
@@ -77,6 +106,13 @@ def _in_grey():
         "brass": material("brass", (0.62, 0.42, 0.18), 0.28, 1.0),
         "dark key": material("dark key", 0.035, 0.26),
         "light key": material("light key", 0.50, 0.30),
+        "key plate": material("key plate", 0.075, 0.40),
+        "round dark": material("round dark", 0.035, 0.26),
+        "round light": material("round light", 0.50, 0.30),
+        "wide dark": material("wide dark", 0.035, 0.26),
+        "wide light": material("wide light", 0.50, 0.30),
+        "key ink": material("key ink", 0.02, 0.5),
+        "key chalk": material("key chalk", 0.72, 0.5),
         "bakelite": material("bakelite", 0.030, 0.22),
         "paper": material("paper", 0.72, 0.75),
         "ball": material("ball", 0.22, 0.20),
@@ -296,8 +332,52 @@ def _on_desk(here, x, along, up):
     return here(x, y, z)
 
 
+# How much each figure is used, from 1 to 9: low ones start most numbers, and
+# five is half of everything.
+USE_OF_FIGURE = (1.0, 0.86, 0.68, 0.50, 0.80, 0.44, 0.38, 0.34, 0.42)
+# The orders, from the front row to the back one, with how much each is used.
+ORDERS = (
+    (("C", 0.62), ("=", 0.92)),
+    (("+", 1.00), ("−", 0.58)),
+    (("×", 0.46), ("÷", 0.30)),
+    (("M", 0.18), ("R", 0.24)),
+)
+
+
+def _sign(sign, mat, here, x, along):
+    """A sign on its key. The four of arithmetic are drawn, thick and wide: a
+    font's division, small and seen aslant, was taken for another plus."""
+    top, turn = 0.01404, (TILT, 0, 0)
+
+    def bar(wide, deep, off=0.0, spin=0.0):
+        where = _on_desk(here, x, along + off, top)
+        made = box("order", (wide, deep, 0.00012), where, mat, 0.0)
+        made.rotation_mode = "ZYX"
+        made.rotation_euler = (TILT, 0, spin)
+        return made
+
+    def dot(off):
+        where = _on_desk(here, x, along + off, top)
+        return lathe(
+            "order", [(0.00135, 0), (0.00135, 0.00012), (0, 0.00012)], mat, where, turn, 24
+        )
+
+    if sign == "+":
+        return [bar(0.0100, 0.0017), bar(0.0017, 0.0100)]
+    if sign == "−":
+        return [bar(0.0100, 0.0017)]
+    if sign == "×":
+        return [bar(0.0108, 0.0017, spin=s * math.pi / 4) for s in (-1, 1)]
+    if sign == "÷":
+        return [bar(0.0112, 0.0015), dot(0.0041), dot(-0.0041)]
+    if sign == "=":
+        return [bar(0.0096, 0.0016, off) for off in (-0.0020, 0.0020)]
+    return [text("order", sign, 0.0125, mat, _on_desk(here, x, along, top), turn)]
+
+
 def _keyboard(mats, here):
     """Eight columns of nine: a figure for each place of the number."""
+    chance = random.Random(1954)
 
     def cap(name, r):
         return lathe_mesh(
@@ -316,51 +396,54 @@ def _keyboard(mats, here):
         )
 
     turn = (TILT, 0, 0)
-    caps = {name: cap(name, 0.0068) for name in ("dark key", "light key")}
+    caps = {name: cap(name, 0.0068) for name in ("round dark", "round light")}
     stem = lathe_mesh("stem", rod_profile(0.0021, 0.012), mats["steel"], 14)
     box(
         "key plate",
         (0.170, 0.156, 0.0016),
         _on_desk(here, -0.166, 0.0835, 0.0),
-        mats["trim"],
+        mats["key plate"],
         0.0008,
         turn,
     )
     for col in range(8):
         # Grouped in threes from the right, as the figures of a number are.
-        kind = "light key" if ((7 - col) // 3) % 2 == 0 else "dark key"
+        kind = "round light" if ((7 - col) // 3) % 2 == 0 else "round dark"
         for row in range(9):
             x, along = -0.166 + (col - 3.5) * 0.0198, 0.0150 + row * 0.0168
-            add("key", caps[kind], None, _on_desk(here, x, along, 0.0095), turn)
+            # Every sum uses the columns at the right; few reach the left.
+            use = (0.15 + 0.85 * (col / 7) ** 1.4) * USE_OF_FIGURE[row]
+            use = min(max(use + chance.uniform(-0.12, 0.12), 0.0), 1.0)
+            # Nor do they all stand quite straight, or at the same height.
+            sunk = chance.uniform(-0.0004, 0.0003)
+            leant = (TILT + chance.uniform(-0.016, 0.016), chance.uniform(-0.016, 0.016), 0)
+            key = add("key", caps[kind], None, _on_desk(here, x, along, 0.0095 + sunk), leant)
             add("stem", stem, None, _on_desk(here, x, along, 0.0050), turn)
-            text(
+            figure = text(
                 "figure",
                 str(row + 1),
                 0.0072,
-                mats["ink" if kind == "light key" else "chalk"],
-                _on_desk(here, x, along, 0.0137),
-                turn,
+                mats["key ink" if kind == "round light" else "key chalk"],
+                _on_desk(here, x, along, 0.0138 + sunk),
+                leant,
             )
+            key.color = figure.color = (use, 0, 0, 1)
     # What to do with the number: two columns of wide keys and the bar.
     for col in range(2):
         for row in range(4):
             x, along = -0.046 + col * 0.030, 0.034 + row * 0.0325
-            box(
+            sign, use = ORDERS[row][col]
+            key = box(
                 "order key",
                 (0.023, 0.021, 0.0065),
                 _on_desk(here, x, along, 0.0075),
-                mats["dark key" if row else "light key"],
+                mats["wide dark" if row else "wide light"],
                 0.0024,
                 turn,
             )
-            text(
-                "order",
-                ("C=", "+−", "×÷", "MR")[row][col],
-                0.0120,
-                mats["chalk" if row else "ink"],
-                _on_desk(here, x, along, 0.01404),
-                turn,
-            )
+            key.color = (use, 0, 0, 1)
+            for part in _sign(sign, mats["key chalk" if row else "key ink"], here, x, along):
+                part.color = (use, 0, 0, 1)
     box(
         "start bar",
         (0.034, 0.118, 0.010),
@@ -418,46 +501,98 @@ def _knob(mats, at, turn, r, pointer):
             vert.co.x *= 0.93
             vert.co.y *= 0.93
     add("knob", knob, None, at, turn)
-    # Its mark, on the knob's own face whichever way that looks: turned round
-    # the knob first and leant with it after.
-    along, face, lean = math.cos(pointer) * r * 0.5, 0.0148, turn[0]
-    where = (
-        at[0] - math.sin(pointer) * r * 0.5,
-        at[1] + along * math.cos(lean) - face * math.sin(lean),
-        at[2] + along * math.sin(lean) + face * math.cos(lean),
-    )
-    mark = box("mark", (0.0016, r * 0.75, 0.0006), where, mats["light key"], 0.0002)
-    mark.rotation_mode = "ZYX"
-    mark.rotation_euler = (lean, 0, pointer)
+    # Its mark and its scale, whichever way the knob looks: each turned round
+    # it first and leant with it after.
+    lean = turn[0]
+
+    def around(name, angle, radius, height, size, mat):
+        along = math.cos(angle) * radius
+        where = (
+            at[0] - math.sin(angle) * radius,
+            at[1] + along * math.cos(lean) - height * math.sin(lean),
+            at[2] + along * math.sin(lean) + height * math.cos(lean),
+        )
+        made = box(name, size, where, mat, 0.0002 if name == "mark" else 0.0)
+        made.rotation_mode = "ZYX"
+        made.rotation_euler = (lean, 0, angle)
+
+    around("mark", pointer, r * 0.5, 0.0148, (0.0016, r * 0.75, 0.0006), mats["light key"])
+    for k in range(11):
+        long = 0.0034 if k % 5 == 0 else 0.0021
+        angle = math.radians(135 - 27 * k)
+        around("scale", angle, r * 1.44 + long / 2, 0.0, (0.0006, long, 0.00012), mats["ink"])
 
 
 def _switch(mats, here, x, along, up):
+    """A bat-handled toggle: its plate with the two positions, a washer, the
+    nut, the threaded neck and the lever in its ball."""
     base = _on_desk(here, x, along, 0.0)
     turn = (TILT, 0, 0)
+
+    def over(height):
+        return _on_desk(here, x, along, height)
+
+    box("switch plate", (0.0185, 0.0400, 0.0010), base, mats["bakelite"], 0.0004, turn)
+    for off, sign in ((0.0148, "I"), (-0.0148, "O")):
+        at = _on_desk(here, x, along + off, 0.00104)
+        text("position", sign, 0.0052, mats["chalk"], at, turn)
+    for side in (-1, 1):
+        at = _on_desk(here, x + side * 0.0070, along - side * 0.0170, 0.0010)
+        _screw(mats, at, turn, 0.0012, side * 0.7 + x * 40)
     lathe(
-        "switch nut",
-        [(0.0062, 0), (0.0062, 0.0030), (0.0046, 0.0042), (0.0030, 0.0042)],
+        "washer",
+        [(0.0072, 0), (0.0072, 0.0006), (0.0040, 0.0006)],
         mats["steel"],
-        base,
+        over(0.0010),
         turn,
-        6,
     )
-    lean = TILT + math.radians(-24 if up else 24)
+    # The nut, its corners turned down as they all are.
+    spin = (TILT, 0, x * 31)
+    nut = [(0.0056, 0), (0.0062, 0.0004), (0.0062, 0.0022), (0.0055, 0.0027), (0.0036, 0.0027)]
+    lathe("switch nut", nut, mats["steel"], over(0.0016), spin, 6).rotation_mode = "ZYX"
+    # The neck: five turns of thread and a rounded mouth.
+    neck = [(0.0036, 0.0)]
+    for k in range(5):
+        neck += [(0.0036, 0.0006 * k + 0.0002), (0.0039, 0.0006 * k + 0.0004)]
+    neck += [(0.0036, 0.0032), (0.0034, 0.0040), (0.0028, 0.0043), (0.0022, 0.0038)]
+    lathe("switch neck", neck, mats["steel"], over(0.0030), turn, 32)
+    lean = TILT + math.radians(-21 if up else 21)
     lathe(
         "switch",
         [
-            (0.0020, 0.0),
-            (0.0025, 0.0110),
-            (0.0036, 0.0165),
-            (0.0034, 0.0195),
-            (0.0020, 0.0212),
-            (0, 0.0216),
+            (0.0010, -0.0030),
+            (0.0022, -0.0018),
+            (0.0026, 0.0),
+            (0.0019, 0.0020),
+            (0.0018, 0.0034),
+            (0.0022, 0.0080),
+            (0.0029, 0.0125),
+            (0.0034, 0.0152),
+            (0.0034, 0.0168),
+            (0.0028, 0.0184),
+            (0.0016, 0.0194),
+            (0, 0.0197),
         ],
         mats["steel"],
-        base,
+        over(0.0062),
         (lean, 0, 0),
-        18,
+        40,
     )
+
+
+def _screw(mats, at, turn, r, spin):
+    """A slotted screw, turned as it was left: never two the same way."""
+    lathe(
+        "screw",
+        [(r, 0), (r * 0.98, r * 0.22), (r * 0.72, r * 0.46), (r * 0.30, r * 0.56), (0, r * 0.58)],
+        mats["steel"],
+        at,
+        turn,
+        28,
+    )
+    slot = box("slot", (r * 1.75, r * 0.26, r * 0.62), at, mats["ink"], 0.0)
+    slot.rotation_mode = "ZYX"
+    slot.rotation_euler = (turn[0], turn[1], spin)
 
 
 def _panel(mats, here):
@@ -471,6 +606,25 @@ def _panel(mats, here):
         return here(x, y, z)
 
     upright = (-lean, 0, 0)
+    # Its plate, between the figures and the needle. No maker's name: a made-up
+    # one has to be looked for first, in case somebody has it.
+    px = 0.0365
+    box(
+        "name plate",
+        (0.036, 0.0012, 0.026),
+        on_panel(px, 0.0335, 0.0),
+        mats["brass"],
+        0.0004,
+        upright,
+    )
+    # Black enamel in a brass rim: letters cut in bare brass were lost in it.
+    field = on_panel(px, 0.0352, 0.0)
+    box("name field", (0.0326, 0.0015, 0.0226), field, mats["bakelite"], 0.0002, upright)
+    for body, size, up in (("MOD. 13", 0.0076, 0.0512), ("Nº 0047", 0.0064, 0.0413)):
+        text("name", body, size, mats["chalk"], on_panel(px, up, 0.00080), turn, bold=0.00016)
+    # What holds the panel, one of them driven further round than the rest.
+    for i, (x, up) in enumerate(((-0.268, 0.010), (-0.268, 0.079), (0.268, 0.010), (0.268, 0.079))):
+        _screw(mats, on_panel(x, up, 0.0), turn, 0.0030, 0.35 + i * 0.95)
     # The figures: ten wheels behind a frame.
     box(
         "window",

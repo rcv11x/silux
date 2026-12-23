@@ -237,14 +237,15 @@ def tube(name, points, radius, mat, steps=10):
     return obj
 
 
-def text(name, body, size, mat, loc, rot):
-    """Lettering, centred on `loc` and facing what `rot` makes of +Z. What
-    says the same shares its data."""
-    key = f"{body}/{size}/{mat.name}"
+def text(name, body, size, mat, loc, rot, bold=0.0):
+    """Lettering, centred on `loc` and facing what `rot` makes of +Z; `bold`,
+    how much wider each stroke is. What says the same shares its data."""
+    key = f"{body}/{size}/{bold}/{mat.name}"
     curve = bpy.data.curves.get(key)
     if curve is None:
         curve = bpy.data.curves.new(key, "FONT")
         curve.body, curve.size, curve.extrude = body, size, 0.00006
+        curve.offset = bold
         curve.align_x, curve.align_y = "CENTER", "CENTER"
         curve.materials.append(mat)
     obj = bpy.data.objects.new(name, curve)
