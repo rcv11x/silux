@@ -12,6 +12,8 @@ used here, to make things: Silux doesn't carry it or need it.
 | `plan.py` | The museum's floor plan in metres: rooms, walls and what is in each |
 | `walk.py` | The guard's round: where the eyes, the look and the torch are at each moment. Run by itself, it checks the pace, the turns and that nothing is bumped into |
 | `grey_museum.py` | The whole museum in grey boxes, with its light and what moves |
+| `building.py`, `finishes.py` | The building finished: floors, walls, ceilings, windows, doors, radiators and the night outside |
+| `sheets_to_engine.py` | The sheets its floors and walls repeat, from the scans or put together tile by tile |
 | `walk.sh`, `render_walk.py` | The round as a video, to judge its pace |
 | `to_engine.py`, `pack_engine.py` | The first case for the engine: its shapes, its light and its sheets |
 | `museum_to_engine.py`, `pack_museum.py` | The same for the museum round it, with the guard's round and what one bumps into |
@@ -82,11 +84,12 @@ tools/museum/video.sh ../museo/video --join                  # the video with wh
 ## For the engine
 
 `native/silux_gpu` draws the case and the museum from two files made here. The
-light that doesn't change is worked out in Blender: with a Radeon, the
-museum's takes about six minutes.
+light that doesn't change is worked out in Blender. With `--samples 96` it is
+enough to look at a change, and takes half a minute with a Radeon.
 
 ```bash
-tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/salas --device HIP --samples 384
+tools/museum/blender.sh tools/museum/sheets_to_engine.py --out ../museo/salas
+tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/salas --device HIP --samples 1536
 ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 tools/museum/pack_museum.py ../museo/salas
 cd native/silux_gpu
 cargo run --release -- --case ../../../museo/motor/case.bin --museum ../../../museo/salas/museum.bin

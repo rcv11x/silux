@@ -1,0 +1,347 @@
+"""The building the museum is in, finished: its walls with their enamel and what
+runs along the floor, its floors and ceilings, windows, doors and radiators, and
+the night outside. `grey_museum.py` has the same one in grey boxes, to judge the
+walk; this one stands on the same plan, opening by opening.
+"""
+
+import math
+
+import numpy as np
+import plan
+from finishes import ENAMEL, FINISHES, ROOMS
+from mathutils import Matrix, Vector
+from plan import THICK, at
+from shapes import _mesh, add, emission, material, rod, smooth
+
+# Between a window and the next, for a beam never to end over the glass.
+BEAMS = (10.45, 12.45, 15.05, 17.65, 20.50, 23.80, 26.80)
+# Under which windows there is something to keep one's hands warm: middle and
+# length, all of them along the wall the moon comes through.
+RADIATORS = ((9.5, 1.08), (11.4, 1.08), (21.8, 1.08), (25.8, 1.08), (29.5, 1.20), (34.5, 1.20))
+
+
+def materials():
+    """The finishes, as plain as they are seen from far: what light they send on
+    is right, and the engine has the sheets."""
+    made = {name: material(name, f.colour, f.rough) for name, f in FINISHES.items()}
+    return made | {
+        "rubber": material("rubber", (0.016, 0.016, 0.017), 0.55),
+        "rail": material("rail", (0.016, 0.026, 0.022), 0.30),
+        "frame": material("frame", (0.022, 0.027, 0.027), 0.42),
+        "brass": material("brass", (0.62, 0.42, 0.17), 0.34, 1.0),
+        "iron": material("iron", (0.235, 0.225, 0.195), 0.46),
+        "red": material("red", (0.30, 0.012, 0.010), 0.28),
+        "bark": material("bark", (0.020, 0.018, 0.016), 0.95),
+        "houses": material("houses", (0.026, 0.026, 0.030), 0.95),
+        "lit window": emission("lit window", (1.0, 0.60, 0.26), 0.55),
+    }
+
+
+def room_beside(x, y):
+    for name, (left, bottom, right, top, _high) in plan.ROOMS.items():
+        if left <= x <= right and bottom <= y <= top:
+            return name
+    return None
+
+
+class Building:
+    def __init__(self, museum):
+        self.put, self.light, self.mats = museum.put, museum.light, museum.mats
+        self.walls()
+        self.floors()
+        self.ceilings()
+        self.shut_doors()
+        self.way_out()
+        for y, long in RADIATORS:
+            self.radiator(THICK / 2 + 0.115, y, long)
+        for x, y, side in ((7.95, 28 - THICK / 2, -1), (7.1, 28 + THICK / 2, 1)):
+            self.extinguisher(x, y + side * 0.10)
+        self.outside()
+
+    def along(self, axis, a, b, across, thick, low, top, mat, bevel=0.0):
+        """A box from `a` to `b` of a wall's axis, `across` being its middle."""
+        size = (b - a, thick) if axis == "x" else (thick, b - a)
+        x, y = ((a + b) / 2, across) if axis == "x" else (across, (a + b) / 2)
+        return self.put((*size, top - low), x, y, low, mat, bevel)
+
+    # -- walls ----------------------------------------------------------------
+
+    def walls(self):
+        for axis, across, start, end, high, holes in plan.WALLS:
+            pieces, here = [], start
+            for low, far, sill, head in sorted(holes):
+                pieces += [(here, low, 0.0, high), (low, far, 0.0, sill), (low, far, head, high)]
+                here = far
+                if sill > 0:
+                    self.window(axis, across, low, far, sill, head)
+                else:
+                    self.doorway(axis, across, low, far, head)
+            pieces.append((here, end, 0.0, high))
+            for side in (-1, 1):
+                for piece in pieces:
+                    self.face(axis, across, side, piece, high)
+
+    def face(self, axis, across, side, piece, high):
+        """Half the thickness of a piece of wall, as the room on that side has
+        it: a wall can have one room after another beside it."""
+        a, b, low, top = piece
+        if b - a < 0.01 or top - low < 0.01:
+            return
+        edges = {a, b}
+        for left, bottom, right, up, _high in plan.ROOMS.values():
+            edges |= {v for v in ((left, right) if axis == "x" else (bottom, up)) if a < v < b}
+        edges = sorted(edges)
+        middle, front = across + side * THICK / 4, across + side * THICK / 2
+        for p, q in zip(edges, edges[1:]):
+            mid, off = (p + q) / 2, across + side * 0.3
+            room = room_beside(*((mid, off) if axis == "x" else (off, mid)))
+            plaster, enamel, skirting, *_ = ROOMS.get(room, ("other plaster", None, None))
+            split = min(max(ENAMEL, low), top) if enamel else low
+            if split > low:
+                self.along(axis, p, q, middle, THICK / 2, low, split, enamel)
+            if top > split:
+                self.along(axis, p, q, middle, THICK / 2, split, top, plaster)
+            if enamel and low < ENAMEL < top:
+                strip = front + side * 0.006
+                self.along(axis, p, q, strip, 0.014, ENAMEL - 0.02, ENAMEL + 0.015, "rail", 0.003)
+            if skirting and low == 0 and top > 0.4:
+                tall = 0.10 if skirting == "rubber" else 0.17
+                self.along(axis, p, q, front + side * 0.010, 0.022, 0, tall, skirting, 0.005)
+            if room in ("guard", "valves") and top == high:
+                ceiling = plan.ROOMS[room][4]
+                for deep, tall in ((0.05, 0.15), (0.11, 0.07)):
+                    here = front + side * deep / 2
+                    self.along(axis, p, q, here, deep, ceiling - tall, ceiling, "ceiling", 0.006)
+
+    def window(self, axis, across, a, b, sill, head):
+        """A steel frame, its bars, its pane and a sill. As many bars as in the
+        grey one: they are what the moon draws on the floor."""
+        for low, far in ((a, a + 0.055), (b - 0.055, b)):
+            self.along(axis, low, far, across, 0.085, sill, head, "frame", 0.004)
+        for low, top in ((sill, sill + 0.055), (head - 0.055, head)):
+            self.along(axis, a, b, across, 0.085, low, top, "frame", 0.004)
+        count = max(round((b - a) / (0.62 if b - a < 3 else 1.6)), 1)
+        for k in range(1, count):
+            on = a + (b - a) * k / count
+            self.along(axis, on - 0.022, on + 0.022, across, 0.060, sill, head, "frame", 0.005)
+        rows = max(round((head - sill) / 0.9), 1)
+        for k in range(1, rows):
+            on = sill + (head - sill) * k / rows
+            self.along(axis, a, b, across, 0.052, on - 0.018, on + 0.018, "frame", 0.005)
+        pane = self.along(axis, a, b, across, 0.006, sill, head, "pane")
+        pane.visible_shadow = False
+        for side in (-1, 1):
+            mid, off = (a + b) / 2, across + side * 0.4
+            if room_beside(*((mid, off) if axis == "x" else (off, mid))):
+                deep = THICK / 2 + 0.05
+                on = across + side * deep / 2
+                self.along(axis, a - 0.05, b + 0.05, on, deep, sill - 0.012, sill + 0.022,
+                           "sill", 0.006)  # fmt: skip
+
+    def doorway(self, axis, across, a, b, head):
+        deep = THICK + 0.03
+        for low, far in ((a, a + 0.022), (b - 0.022, b)):
+            self.along(axis, low, far, across, deep, 0, head, "door", 0.002)
+        self.along(axis, a, b, across, deep, head - 0.022, head, "walnut", 0.002)
+        for side in (-1, 1):
+            on = across + side * (THICK / 2 + 0.014)
+            for low, far in ((a - 0.10, a + 0.012), (b - 0.012, b + 0.10)):
+                self.along(axis, low, far, on, 0.030, 0, head + 0.10, "door", 0.007)
+            self.along(axis, a + 0.012, b - 0.012, on, 0.030, head - 0.012, head + 0.10,
+                       "walnut", 0.007)  # fmt: skip
+
+    # -- floors and ceilings --------------------------------------------------
+
+    def floors(self):
+        for name, (left, bottom, right, top, _high) in plan.ROOMS.items():
+            if name != "courtyard":
+                size = (right - left + THICK, top - bottom + THICK, 0.1)
+                self.put(size, (left + right) / 2, (bottom + top) / 2, -0.1, ROOMS[name][4], 0.0)
+        # Between the rooms: the way to the courtyard, and what is behind glass.
+        e = THICK / 2
+        for left, bottom, right, top in ((10 + e, 8, 12 - e, 28 - e), (12 - e, 26, 28, 28 - e)):
+            size = (right - left, top - bottom, 0.1)
+            self.put(size, (left + right) / 2, (bottom + top) / 2, -0.1, "marble", 0.0)
+        # Where one floor ends and another starts, a strip of brass.
+        for x, y, long in ((5.2, 8.0, 2.4), (5.2, 28.0, 2.4), (20.2, 28.0, 2.8)):
+            self.put((long, 0.045, 0.004), x, y, 0.0, "brass", 0.0015)
+
+    def ceilings(self):
+        for name, (left, bottom, right, top, high) in plan.ROOMS.items():
+            if name != "courtyard":
+                size = (right - left + THICK, top - bottom + THICK, 0.1)
+                self.put(size, (left + right) / 2, (bottom + top) / 2, high, ROOMS[name][3], 0.0)
+        for left, bottom, right, top in ((10, 8, 12, 28), (12, 26, 28, 28)):
+            size = (right - left, top - bottom, 0.1)
+            self.put(size, (left + right) / 2, (bottom + top) / 2, 4.6, "ceiling", 0.0)
+        for y in BEAMS:
+            self.put((10.0, 0.26, 0.34), 5.0, y, 4.6 - 0.34, "concrete", 0.012)
+
+    # -- doors ----------------------------------------------------------------
+
+    def leaf(self, x, y, wide, tall, z, facing):
+        """A door's leaf standing along y, its panels on the side that `facing`
+        says: -1, towards x getting smaller."""
+        self.put((0.045, wide, tall), x, y, z, "door", 0.003)
+        on = x + facing * 0.028
+        for side in (-1, 1):
+            self.put((0.022, 0.125, tall), on, y + side * (wide / 2 - 0.0625), z, "door", 0.006)
+        inner = wide - 0.25
+        for low, high in ((0.0, 0.24), (0.98, 1.12), (tall - 0.14, tall)):
+            self.put((0.022, inner, high - low), on, y, z + low, "walnut", 0.006)
+        for low, high in ((0.24, 0.98), (1.12, tall - 0.14)):
+            size = (0.014, inner - 0.09, high - low - 0.09)
+            self.put(size, x + facing * 0.026, y, z + low + 0.045, "door", 0.006)
+        self.put((0.003, wide - 0.03, 0.19), on + facing * 0.012, y, z + 0.015, "brass", 0.001)
+
+    def shut_doors(self):
+        """The two that wait for the next museum, with light under them."""
+        for y, mat, colour in (
+            (32.8, "neon", (1.0, 0.10, 0.62)),
+            (14.4, "blue", (0.12, 0.42, 1.0)),
+        ):
+            for side in (-1, 1):
+                self.leaf(27.98, y + side * 0.592, 1.17, 2.33, 0.03, -1)
+                pull = y + side * 0.075
+                self.put((0.005, 0.055, 0.42), 27.94, pull, 0.92, "brass", 0.002)
+                rod("pull", 0.011, 0.30, at(27.885, pull, 1.13), self.mats["brass"], "Z", steps=16)
+                for z in (1.00, 1.26):
+                    where = at(27.912, pull, z)
+                    rod("pull", 0.008, 0.055, where, self.mats["brass"], "X", steps=12)
+            self.put((0.02, 2.36, 0.022), 28.02, y, 0.002, mat, 0.0)
+            self.light(
+                "AREA", 14, colour, 27.80, y, 0.05, (26.0, y, 0.0),
+                shape="RECTANGLE", size=2.3, size_y=0.05,
+            )  # fmt: skip
+
+    def way_out(self):
+        """The one with the green sign, where the first case has it: two long
+        panes with light behind and a bar to push."""
+        x, y = 8.85, 28.0 - THICK / 2
+        self.put((0.96, 0.05, 2.06), x, y - 0.02, 0, "door", 0.004)
+        for side in (-1, 1):
+            on = x + side * 0.236
+            self.put((0.15, 0.012, 0.52), on, y - 0.045, 1.33, "pilot", 0.0).color = (1, 1, 1, 1)
+            for off in (-1, 1):
+                self.put((0.020, 0.022, 0.56), on + off * 0.085, y - 0.052, 1.31, "brass", 0.003)
+                self.put((0.15, 0.022, 0.020), on, y - 0.052, 1.59 + off * 0.27, "brass", 0.003)
+            self.put((0.11, 0.030, 2.17), x + side * 0.535, y - 0.015, 0, "door", 0.007)
+            self.put((0.035, 0.060, 0.07), x + side * 0.40, y - 0.07, 0.965, "brass", 0.006)
+        self.put((0.96, 0.030, 0.11), x, y - 0.015, 2.06, "walnut", 0.007)
+        self.put((0.90, 0.003, 0.20), x, y - 0.047, 0.015, "brass", 0.001)
+        rod("bar", 0.013, 0.82, at(x, y - 0.105, 1.0), self.mats["brass"], "X", steps=20)
+        self.put((0.38, 0.045, 0.17), x, y - 0.035, 2.30, "frame", 0.008)
+        self.put((0.34, 0.012, 0.13), x, y - 0.062, 2.32, "exit", 0.0)
+        self.light("AREA", 9, (0.03, 1.0, 0.30), x, y - 0.45, 2.40, (x, y, 1.2), size=0.3)
+
+    # -- what every old building has ------------------------------------------
+
+    def radiator(self, x, y, long):
+        """Cast iron, one hollow section after another."""
+        each = 0.060
+        count = round(long / each)
+        for k in range(count):
+            on = y + (k - (count - 1) / 2) * each
+            for px in (-0.030, 0.030):
+                self.put((0.044, 0.040, 0.60), x + px, on, 0.10, "iron", 0.017)
+            for z in (0.11, 0.62):
+                self.put((0.104, 0.052, 0.075), x, on, z, "iron", 0.020)
+            if k in (0, count - 1):
+                self.put((0.060, 0.034, 0.11), x, on, 0.0, "iron", 0.010)
+        end = y + count * each / 2
+        rod("pipe", 0.011, 0.10, at(x, end + 0.04, 0.147), self.mats["iron"], "Y", steps=16)
+        rod("pipe", 0.011, 0.16, at(x, end + 0.085, 0.075), self.mats["iron"], "Z", steps=16)
+        rod("valve", 0.021, 0.045, at(x, end + 0.085, 0.175), self.mats["rubber"], "Z", steps=20)
+
+    def extinguisher(self, x, y):
+        body = [(0.0, 0.0), (0.070, 0.0), (0.075, 0.012), (0.075, 0.40), (0.062, 0.44)]
+        body += [(0.030, 0.465), (0.022, 0.48), (0.022, 0.50), (0.0, 0.50)]
+        from shapes import lathe, tube
+
+        lathe("extinguisher", body, self.mats["red"], at(x, y, 0.92), steps=32)
+        self.put((0.030, 0.11, 0.030), x, y, 1.42, "rubber", 0.006)
+        self.put((0.110, 0.004, 0.16), x, y - 0.076 if y < 28 else y + 0.076, 1.08, "paper", 0.0)
+        pipe = [at(x + 0.02, y, 1.43), at(x + 0.09, y, 1.40), at(x + 0.095, y, 1.15)]
+        tube("hose", [*pipe, at(x + 0.085, y, 1.02)], 0.008, self.mats["rubber"])
+
+    # -- the night ------------------------------------------------------------
+
+    def outside(self):
+        """Bare trees near the windows and, behind them, roofs with somebody
+        still up. The sky is the engine's."""
+        rng = np.random.default_rng(1224)
+        for x, y, tall in (
+            (-5.2, 7.0, 9.5), (-6.4, 17.6, 11.0), (-4.6, 26.2, 9.0), (-7.5, 35.0, 11.5),
+            (5.0, 43.5, 10.0), (14.5, 42.0, 9.0), (23.0, 44.5, 11.0),
+        ):  # fmt: skip
+            self.tree(rng, x, y, tall)
+        for k in range(17):
+            # Round the west and the north, where the windows look.
+            angle = math.radians(205 - k * 8.2)
+            far = rng.uniform(50, 64)
+            self.house(rng, 6 + far * math.cos(angle), 20 + far * math.sin(angle), angle)
+
+    def tree(self, rng, x, y, tall):
+        """Each branch parts in two or three, thinner and more to the sides."""
+        verts, faces, sides = [], [], 5
+
+        def ring(where, way, r):
+            turned = way.to_track_quat("Z", "Y").to_matrix()
+            base = len(verts)
+            for k in range(sides):
+                a = 2 * math.pi * k / sides
+                verts.append(where + turned @ Vector((r * math.cos(a), r * math.sin(a), 0)))
+            return base
+
+        def grow(where, way, long, r, depth):
+            before = ring(where, way, r)
+            for _ in range(3):
+                bend = Vector(rng.normal(0, 0.10 + 0.03 * depth, 3)) + Vector((0, 0, 0.05))
+                way = (way + bend).normalized()
+                where, r = where + way * long / 3, r * 0.90
+                after = ring(where, way, r)
+                for k in range(sides):
+                    n = (k + 1) % sides
+                    faces.append((before + k, before + n, after + n, after + k))
+                before = after
+            if depth >= 6 or r < 0.004:
+                return
+            for k in range(3 if depth in (1, 2) else 2):
+                turn = Matrix.Rotation(rng.uniform(0, 2 * math.pi), 3, way)
+                side = turn @ way.orthogonal().normalized()
+                lean = rng.uniform(0.35, 0.80)
+                grow(where, (way + side * lean).normalized(), long * rng.uniform(0.62, 0.82),
+                     r * rng.uniform(0.58, 0.74), depth + 1)  # fmt: skip
+
+        grow(Vector(at(x, y, -1.0)), Vector((0, 0, 1)), tall * 0.30, tall * 0.016, 0)
+        add("tree", smooth(_mesh("tree", verts, faces), 80), self.mats["bark"])
+
+    def house(self, rng, x, y, angle):
+        """A gable and its chimney, with a window lit here and there."""
+        wide, deep, tall = rng.uniform(9, 15), rng.uniform(8, 11), rng.uniform(5.0, 10.5)
+        peak, half, back = tall + rng.uniform(1.8, 3.4), wide / 2, deep / 2
+        turn = angle + math.pi / 2 + rng.normal(0, 0.10)
+        ends = [(-half, 0.0), (half, 0.0), (half, tall), (0.0, peak), (-half, tall)]
+        if rng.random() < 0.6:
+            # Seen by its long side.
+            verts = [(px, py, z) for py in (-back, back) for px, z in ends]
+        else:
+            verts = [
+                (py * wide / deep, px * deep / wide, z) for py in (-back, back) for px, z in ends
+            ]
+        faces = [(4, 3, 2, 1, 0), (5, 6, 7, 8, 9)]
+        faces += [(k, (k + 1) % 5, (k + 1) % 5 + 5, k + 5) for k in range(5)]
+        add("house", _mesh("house", verts, faces), self.mats["houses"], at(x, y, -1), (0, 0, turn))
+        c, s = math.cos(turn), math.sin(turn)
+        px = rng.uniform(-0.3, 0.3) * wide
+        self.put((0.7, 0.9, 1.9), x + px * c, y + px * s, peak - 2.4, "houses", 0.0, turn)
+        # On whichever long wall looks at the museum.
+        front = -1 if (-s * (6 - x) + c * (20 - y)) < 0 else 1
+        for row in range(int((tall - 1.5) // 2.8)):
+            for column in range(int(wide // 2.2)):
+                if rng.random() > 0.10:
+                    continue
+                px, py = (column + 0.5) * 2.2 - half, front * (back + 0.03)
+                size = (rng.uniform(0.7, 0.95), 0.02, rng.uniform(1.0, 1.35))
+                where = (x + px * c - py * s, y + px * s + py * c, 1.0 + row * 2.8)
+                self.put(size, *where, "lit window", 0.0, turn)

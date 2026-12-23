@@ -208,6 +208,78 @@
           "sha256": "3aeb5bd63a9371d5638c33c61d715683bdab30234d3d23a8029ca9fe6e35fc59"
         }
       ]
+    },
+    "herringbone_parquet": {
+      "use": "The guard's floor",
+      "source": "https://polyhaven.com/a/herringbone_parquet",
+      "author": "Sergej Majboroda, Jenelle van Heerden",
+      "licence": "CC0 1.0",
+      "width_mm": 3400,
+      "files": [
+        {
+          "name": "herringbone_parquet_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_diff_2k.jpg",
+          "sha256": "8305c12adf1da61f4d267611948bfdc9293c9b9915da64e41cc1ab68c0167ff1"
+        },
+        {
+          "name": "herringbone_parquet_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_nor_gl_2k.jpg",
+          "sha256": "8891325197ab8a77689506118fade7bc812944a03bcce47b802e4b8742e590cd"
+        },
+        {
+          "name": "herringbone_parquet_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_rough_2k.jpg",
+          "sha256": "9fd86e1c5bff348625bab72091d7ea2fa80d197f8e4a5452b378ce8ae0abd9e5"
+        }
+      ]
+    },
+    "painted_plaster_wall": {
+      "use": "The museum's walls",
+      "source": "https://polyhaven.com/a/painted_plaster_wall",
+      "author": "Amal Kumar",
+      "licence": "CC0 1.0",
+      "width_mm": 2000,
+      "files": [
+        {
+          "name": "painted_plaster_wall_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg",
+          "sha256": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be"
+        },
+        {
+          "name": "painted_plaster_wall_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg",
+          "sha256": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1"
+        },
+        {
+          "name": "painted_plaster_wall_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_rough_2k.jpg",
+          "sha256": "35aad595469533cc3b7cc209cc6c7e065d660211f02c867f4492d3b371b1fee1"
+        }
+      ]
+    },
+    "concrete_wall_008": {
+      "use": "The beams",
+      "source": "https://polyhaven.com/a/concrete_wall_008",
+      "author": "Charlotte Baglioni, Dario Barresi",
+      "licence": "CC0 1.0",
+      "width_mm": 2710,
+      "files": [
+        {
+          "name": "concrete_wall_008_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_008/concrete_wall_008_diff_2k.jpg",
+          "sha256": "a3eb7b24c5cf6f113ec9b3be8ab1715360ef3cbf4b1699979414e44341f54846"
+        },
+        {
+          "name": "concrete_wall_008_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_008/concrete_wall_008_nor_gl_2k.jpg",
+          "sha256": "58ce9b818772d37fe16e1154ea0278f3ab423ed34073357e786ef44f9ceef052"
+        },
+        {
+          "name": "concrete_wall_008_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_008/concrete_wall_008_rough_2k.jpg",
+          "sha256": "f88aab6f11e0cbe3d366a2beb4ea1e50468e8e31da32bf1ea4a098b3be2f984e"
+        }
+      ]
     }
   }
 }

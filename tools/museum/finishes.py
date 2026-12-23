@@ -1,0 +1,68 @@
+"""What the museum is finished with: its floors, its walls, its ceilings and its
+wood. Only numbers, no Blender: `building.py` puts them on, `sheets_to_engine.py`
+makes the sheets they repeat and `pack_museum.py` tells the engine.
+"""
+
+from typing import NamedTuple
+
+
+class Finish(NamedTuple):
+    # Which of `SHEETS` it repeats, and how many metres one of them takes up.
+    sheet: str
+    metres: float
+    # The middle of its colour, linear. The sheet only says how it changes.
+    colour: tuple
+    rough: float
+    # How deep its bumps are, and how dirty it gets: 0, not at all.
+    bump: float = 1.0
+    dirt: float = 0.5
+    # Its grain goes up and not along, on what stands.
+    upright: bool = False
+
+
+# A scan, by its name in `materials.json`, or one of the ones made there.
+SHEETS = (
+    "painted_plaster_wall",
+    "concrete_wall_008",
+    "herringbone_parquet",
+    "terrazzo",
+    "black_walnut_veneer_02",
+    "slabs",
+    "computer floor",
+    "acoustic tiles",
+)
+
+FINISHES = {
+    # The walls, over the paint and under the moulding.
+    "guard plaster": Finish("painted_plaster_wall", 2.0, (0.42, 0.36, 0.27), 0.80),
+    "valves plaster": Finish("painted_plaster_wall", 2.0, (0.38, 0.35, 0.30), 0.80),
+    "tapes plaster": Finish("painted_plaster_wall", 2.0, (0.40, 0.41, 0.40), 0.78),
+    "courtyard plaster": Finish("painted_plaster_wall", 2.0, (0.44, 0.42, 0.38), 0.80),
+    "other plaster": Finish("painted_plaster_wall", 2.0, (0.30, 0.29, 0.27), 0.85),
+    # Enamel up to where a hand or a trolley gets, as in any old public building.
+    "green enamel": Finish("painted_plaster_wall", 2.0, (0.034, 0.066, 0.053), 0.40, 0.55, 0.8),
+    "blue enamel": Finish("painted_plaster_wall", 2.0, (0.080, 0.112, 0.128), 0.42, 0.55, 0.8),
+    "ceiling": Finish("painted_plaster_wall", 2.9, (0.50, 0.49, 0.46), 0.90, 0.7, 0.2),
+    "acoustic ceiling": Finish("acoustic tiles", 2.4, (0.52, 0.52, 0.49), 0.90, 1.0, 0.2),
+    "concrete": Finish("concrete_wall_008", 2.71, (0.27, 0.26, 0.24), 0.75),
+    # The floors.
+    "parquet": Finish("herringbone_parquet", 3.4, (0.120, 0.062, 0.030), 0.36, 0.8, 0.7),
+    "terrazzo": Finish("terrazzo", 2.0, (0.175, 0.158, 0.132), 0.24, 1.0, 0.6),
+    "computer floor": Finish("computer floor", 2.4, (0.230, 0.232, 0.215), 0.30, 1.0, 0.8),
+    "marble": Finish("slabs", 2.4, (0.36, 0.34, 0.31), 0.17, 0.6, 0.6),
+    # What goes along the walls and round the doors.
+    "black marble": Finish("slabs", 1.7, (0.030, 0.028, 0.027), 0.38, 0.4, 0.8),
+    "sill": Finish("slabs", 2.4, (0.30, 0.29, 0.27), 0.46, 0.6, 0.6),
+    "walnut": Finish("black_walnut_veneer_02", 1.0, (0.068, 0.034, 0.018), 0.38, 0.7, 0.5),
+    "door": Finish("black_walnut_veneer_02", 1.0, (0.068, 0.034, 0.018), 0.36, 0.7, 0.5, True),
+}
+
+# For each room: its walls, the enamel under them, what runs along the floor,
+# and its ceiling. As high as the enamel gets, in metres.
+ENAMEL = 1.24
+ROOMS = {
+    "guard": ("guard plaster", "green enamel", "walnut", "ceiling", "parquet"),
+    "valves": ("valves plaster", "green enamel", "black marble", "ceiling", "terrazzo"),
+    "tapes": ("tapes plaster", "blue enamel", "rubber", "acoustic ceiling", "computer floor"),
+    "courtyard": ("courtyard plaster", None, "black marble", "ceiling", "marble"),
+}

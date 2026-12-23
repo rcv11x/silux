@@ -11,12 +11,16 @@ import struct
 import sys
 
 import numpy as np
+from finishes import FINISHES, SHEETS
 from pack_engine import bytes_of, curved, evened, settled
 from plan import at
 
-MAGIC = b"SILUX ROOMS 1\0\0\0"
+MAGIC = b"SILUX ROOMS 2\0\0\0"
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
+FINISHED = 16384
+# The middle of every sheet, as `sheets_to_engine.py` leaves them.
+MIDDLE = 0.36
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -87,6 +91,16 @@ def corners(shapes, about):
             flags, kind = flags | PANE, 2
         elif shape["name"] == "water":
             flags |= WATER
+        finish, sheet, told = FINISHES.get(shape["name"]), 0, [0.0] * 9
+        if finish:
+            flags, sheet = flags | FINISHED, SHEETS.index(finish.sheet)
+            told[:5] = (
+                1 / finish.metres,
+                finish.bump,
+                finish.dirt,
+                1 / MIDDLE,
+                float(finish.upright),
+            )
         made["later"] = shared(later)
         made["diffuse"][:, :3] = bytes_of(curved(np.array(shape["diffuse"])))
         made["shine"][:, :3] = bytes_of(curved(np.array(shape["shine"])))
@@ -108,8 +122,8 @@ def corners(shapes, about):
         # What is lit later has its room's number, and so does what gives that
         # light: see `museum_to_engine.SWITCHED`.
         switch = shape["switch"] if shape["glow"] else shape["room"]
-        what = (first, len(used), kind, flags, switch, int(bool(shape["spin"])))
-        table.append(struct.pack("<6I8f", *what, *spin))
+        what = (first, len(used), kind, flags, switch, int(bool(shape["spin"])), sheet, 0)
+        table.append(struct.pack("<8I8f9f", *what, *spin, *told))
         first, base = first + len(used), base + len(begins)
     return b"".join(vertices), b"".join(indices), b"".join(table), base, first
 
@@ -127,7 +141,8 @@ def main():
     with (folder / "museum.part").open("wb") as file:
         file.write(MAGIC)
         counts = (made, used, len(told["shapes"]), len(MIRRORS), len(told["round"]))
-        file.write(struct.pack("<8I", *counts, len(ground["solid"]), len(ground["dry"]), 0))
+        more = (len(ground["solid"]), len(ground["dry"]), len(SHEETS))
+        file.write(struct.pack("<8I", *counts, *more))
         file.write(numbers([*told["moon"], told["moment"], told["fps"]]))
         file.write(numbers(told["switches"]))
         file.write(numbers(ground["rooms"]))
@@ -135,6 +150,12 @@ def main():
             file.write(numbers(part))
         for part in (table, vertices, indices):
             file.write(part)
+        with np.load(folder / "sheets.npz") as sheets:
+            for name in SHEETS:
+                for what in ("colour", "touch"):
+                    three = sheets[f"{name}-{what}"]
+                    file.write(struct.pack("<I", len(three)))
+                    file.write(np.dstack([three, np.full(three.shape[:2], 255, "u1")]).tobytes())
     (folder / "museum.part").replace(folder / "museum.bin")
     size = (folder / "museum.bin").stat().st_size / 1e6
     print(f"{used // 3} triangles, {made} corners, {size:.0f} MB")

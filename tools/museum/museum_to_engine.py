@@ -32,6 +32,7 @@ import numpy as np  # noqa: E402
 import plan  # noqa: E402
 import room as display  # noqa: E402
 import stage  # noqa: E402
+from finishes import FINISHES  # noqa: E402
 from mathutils import Euler, Vector  # noqa: E402
 from plan import at  # noqa: E402
 from render_case import SHOTS  # noqa: E402
@@ -47,7 +48,21 @@ MACHINE, SCREEN, LANTERNS = 1, 2, 3
 SWITCHED = {"tube": MACHINE, "screen": SCREEN, "lantern": LANTERNS}
 # How long the sides of a triangle can be, for light worked out at its corners.
 FINE = {"grey wall": 0.36, "grey floor": 0.20, "stone": 0.24}
+FINE |= {name: 0.36 for name in FINISHES} | {"ceiling": 0.45, "acoustic ceiling": 0.45}
+FINE |= {"parquet": 0.20, "terrazzo": 0.20, "computer floor": 0.20, "marble": 0.24}
+FINE |= {
+    "walnut": 0.22,
+    "door": 0.25,
+    "sill": 0.25,
+    "rubber": 0.40,
+    "rail": 0.40,
+    "frame": 0.40,
+    "brass": 0.30,
+}
 USUAL = 0.13
+# What is outside only has the sky's light: as much as this, on something white.
+OUTSIDE = ("bark", "houses")
+OF_THE_SKY = tuple(0.012 * c for c in display.NIGHT)
 ROOMS = ("guard", "valves", "tapes", "courtyard")
 
 
@@ -151,11 +166,11 @@ def _cut_up(mesh, longest, name):
     """Smaller faces, for the light at their corners to say enough."""
     shape = bmesh.new()
     shape.from_mesh(mesh)
-    if name == "grey floor":
+    if name in ("grey floor", "parquet", "terrazzo", "computer floor"):
         # Nobody will see it from below.
         under = [face for face in shape.faces if face.normal.z < -0.5]
         bmesh.ops.delete(shape, geom=under, context="FACES")
-    if name not in ("grey pane", "water"):
+    if name not in ("grey pane", "water", *OUTSIDE):
         for _ in range(8):
             long = [edge for edge in shape.edges if edge.calc_length() > longest]
             if not long:
@@ -165,29 +180,63 @@ def _cut_up(mesh, longest, name):
     shape.free()
 
 
-def bake(objects, samples, parts):
-    """The light that falls on each corner, before the colour of what it falls
-    on: as much as something white would send back."""
-    scene = bpy.context.scene
-    scene.cycles.samples, scene.cycles.use_adaptive_sampling = samples, False
-    options = scene.render.bake
-    options.target, options.use_clear = "VERTEX_COLORS", False
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in objects:
-        layers = obj.data.color_attributes
-        layer = layers.get("light") or layers.new(name="light", type="FLOAT_COLOR", domain="CORNER")
-        layers.active_color = layer
-        layer.data.foreach_set("color", np.zeros(len(layer.data) * 4, dtype=np.float32))
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-    bpy.ops.object.bake(type="DIFFUSE", use_clear=False, pass_filter=parts)
-    found = []
-    for obj in objects:
-        layer = obj.data.color_attributes["light"]
-        values = np.empty(len(layer.data) * 4, dtype=np.float32)
-        layer.data.foreach_get("color", values)
-        found.append(np.nan_to_num(values.reshape(-1, 4)[:, :3]))
-    return found
+class Whole:
+    """Everything that is baked, as one object: Blender gets the scene ready
+    again for each one, and that takes longer than working the light out."""
+
+    def __init__(self, objects):
+        self.sizes = [len(obj.data.loops) for obj in objects]
+        copies = []
+        for n, obj in enumerate(objects):
+            copy = obj.copy()
+            copy.data = obj.data.copy()
+            bpy.context.collection.objects.link(copy)
+            # Where each corner comes from: joining them, their order is lost.
+            count = len(copy.data.loops)
+            for name, values in (("which", np.full(count, n)), ("corner", np.arange(count))):
+                layer = copy.data.attributes.new(name, "INT", "CORNER")
+                layer.data.foreach_set("value", values.astype(np.int32))
+            copies.append(copy)
+            obj.hide_render = True
+        self.objects, self.whole = objects, copies[0]
+        with bpy.context.temp_override(
+            active_object=copies[0], selected_editable_objects=copies, object=copies[0]
+        ):
+            bpy.ops.object.join()
+        layers = self.whole.data.color_attributes
+        layers.active_color = layers.new(name="light", type="FLOAT_COLOR", domain="CORNER")
+
+    def bake(self, samples, parts):
+        """The light that falls on each corner of each object, before the colour
+        of what it falls on: as much as something white would send back."""
+        scene, mesh = bpy.context.scene, self.whole.data
+        scene.cycles.samples, scene.cycles.use_adaptive_sampling = samples, False
+        options = scene.render.bake
+        options.target, options.use_clear = "VERTEX_COLORS", False
+        count = len(mesh.loops)
+        mesh.color_attributes["light"].data.foreach_set("color", np.zeros(count * 4, np.float32))
+        bpy.ops.object.select_all(action="DESELECT")
+        self.whole.select_set(True)
+        bpy.context.view_layer.objects.active = self.whole
+        bpy.ops.object.bake(type="DIFFUSE", use_clear=False, pass_filter=parts)
+        # Baking can leave the ones there were pointing to nothing.
+        mesh = self.whole.data
+        values = np.empty(count * 4, dtype=np.float32)
+        mesh.color_attributes["light"].data.foreach_get("color", values)
+        values = np.nan_to_num(values.reshape(-1, 4)[:, :3])
+        which, corner = np.empty(count, dtype=np.int32), np.empty(count, dtype=np.int32)
+        mesh.attributes["which"].data.foreach_get("value", which)
+        mesh.attributes["corner"].data.foreach_get("value", corner)
+        found = [np.zeros((size, 3), dtype=np.float32) for size in self.sizes]
+        for n, into in enumerate(found):
+            mine = which == n
+            into[corner[mine]] = values[mine]
+        return found
+
+    def close(self):
+        bpy.data.objects.remove(self.whole)
+        for obj in self.objects:
+            obj.hide_render = False
 
 
 def light(museum, found, samples):
@@ -196,7 +245,13 @@ def light(museum, found, samples):
     lamps = [obj for obj in bpy.data.objects if obj.type == "LIGHT"]
     switched = {*museum.banks, museum.tv, *(lamp for _face, lamp, _c in museum.lanterns)}
     glowing = [obj for obj, name, _s in found if name in SWITCHED]
-    objects = [obj for obj, name, _s in found if name != "grey pane"]
+    # What gives light looks the same whatever falls on it.
+    apart = ("grey pane", *OUTSIDE)
+    objects = [
+        obj
+        for obj, name, _s in found
+        if name not in apart and look_of(obj.data.materials[0])[3] is None
+    ]
     world = bpy.context.scene.world.node_tree.nodes["Background"].inputs[1]
     sky = world.default_value
 
@@ -209,15 +264,18 @@ def light(museum, found, samples):
 
     began = time.monotonic()
     always = {lamp for lamp in lamps if lamp not in switched and lamp is not museum.moon}
+    whole = Whole(objects)
+    print(f"put together: {time.monotonic() - began:.0f} s", flush=True)
     only(always, False, sky)
-    steady = bake(objects, samples, {"DIRECT", "INDIRECT"})
+    steady = whole.bake(samples, {"DIRECT", "INDIRECT"})
     print(f"the lamps: {time.monotonic() - began:.0f} s", flush=True)
     only({museum.moon}, False, 0.0)
-    moon = bake(objects, samples, {"INDIRECT"})
+    moon = whole.bake(samples, {"INDIRECT"})
     print(f"the moon's: {time.monotonic() - began:.0f} s", flush=True)
     only(switched, True, 0.0)
-    later = bake(objects, samples, {"DIRECT", "INDIRECT"})
+    later = whole.bake(samples, {"DIRECT", "INDIRECT"})
     print(f"what is switched on: {time.monotonic() - began:.0f} s", flush=True)
+    whole.close()
     steady = [a + b for a, b in zip(steady, moon, strict=True)]
     return dict(zip([obj.name for obj in objects], zip(steady, later, strict=True), strict=True))
 
@@ -239,6 +297,8 @@ def arrays(found, lit):
         mesh.corner_normals.foreach_get("vector", normals)
         nothing = np.zeros((len(mesh.loops), 3), dtype=np.float32)
         steady, later = lit.get(obj.name, (nothing, nothing))
+        if name in OUTSIDE:
+            steady = nothing + np.array(OF_THE_SKY, dtype=np.float32)
         data[f"{n}-point"] = points[verts]
         data[f"{n}-normal"] = normals.reshape(-1, 3)
         data[f"{n}-corner"] = loops
@@ -338,12 +398,13 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     stage.add_arguments(parser, samples=192)
+    parser.add_argument("--grey", action="store_true", help="the building in grey boxes too")
     args = parser.parse_args(argv)
     folder = pathlib.Path(args.out).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     stage.new_scene(args)
     display.night_sky(0.12)
-    museum = grey_museum.Museum()
+    museum = grey_museum.Museum(finished=not args.grey)
     museum.show(MOMENT, at(20.3, 14.55, 1.6))
     bpy.context.view_layer.update()
     began = time.monotonic()

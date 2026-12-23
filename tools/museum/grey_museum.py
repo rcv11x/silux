@@ -113,7 +113,9 @@ def _directions(rng, count):
 
 
 class Museum:
-    def __init__(self):
+    def __init__(self, finished=False):
+        """`finished`, in the building `building.py` makes; what is in it is
+        still in grey."""
         self.rng = np.random.default_rng(74589)
         self.chance = random.Random(74589)
         self.labels, self.turning = [], []
@@ -142,7 +144,18 @@ class Museum:
             "number": emission("number", (1.0, 1.0, 1.0), 0.9),
         }
         self.mats["water"], self.phase, self.ripple = _water()
-        self._shell()
+        self._moon()
+        if finished:
+            import building
+
+            self.mats |= building.materials()
+            # What the grey boxes call each thing that has its finish already.
+            same = {"wood": "walnut", "stone": "marble", "floor": "computer floor"}
+            for grey, real in {**same, "wall": "ceiling"}.items():
+                self.mats[grey] = self.mats[real]
+            building.Building(self)
+        else:
+            self._shell()
         self._valves_room()
         self._tapes_room()
         self._courtyard()
@@ -196,7 +209,11 @@ class Museum:
             size = (right - left, top - bottom, 0.1)
             for z, mat in ((-0.1, "floor"), (high, "wall")):
                 self.put(size, (left + right) / 2, (bottom + top) / 2, z, mat, 0.0)
-        # The moon, the same for every room.
+        self._sky()
+        self._doors()
+
+    def _moon(self):
+        """The same for every room."""
         down, side = math.radians(38), math.radians(20)
         self.moon = lamp("SUN", "moon", 2.6, NIGHT, (0, 0, 0), angle=math.radians(0.6))
         way = (
@@ -205,8 +222,6 @@ class Museum:
             -math.sin(down),
         )
         aim(self.moon, way)
-        self._sky()
-        self._doors()
 
     def _sky(self):
         """The night behind the windows and over the skylight: it is seen, and
