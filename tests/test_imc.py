@@ -487,9 +487,9 @@ class TestElTraficoEnElArbolDeLaVentana(unittest.TestCase):
         fila = arboles[0]._rows.get("imc/read")
         self.assertIsNotNone(fila, "la lectura de memoria no llegó al árbol")
         textos = [fila.text(n) for n in range(arboles[0].columnCount())]
-        self.assertTrue(any("3613.8" in x for x in textos), textos)
-        self.assertTrue(any("9120.4" in x for x in textos),
-                        f"el máximo de la sesión no se ve: {textos}")
+        # Whole from a thousand up (`render.WHOLE_FROM_A_THOUSAND`).
+        self.assertIn("3614 MB/s", textos)
+        self.assertIn("9120", textos, f"el máximo de la sesión no se ve: {textos}")
         self.assertTrue(any("MB/s" in x for x in textos), textos)
 
 

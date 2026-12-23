@@ -981,8 +981,8 @@ Sensores: 160 en 13 dispositivos
     - Memoria (media) · 909 MHz
     - SoC · 600 MHz
   - Ocupación
-    - Memoria de vídeo · 4453.0 MiB
-    - RAM del sistema (GTT) · 538.0 MiB
+    - Memoria de vídeo · 4453 MiB
+    - RAM del sistema (GTT) · 538 MiB
 - Samsung SSD 980 PRO 2TB (nvme0n1)
   - Temperaturas
     - Del disco · 51.9 °C
@@ -1002,16 +1002,16 @@ Sensores: 160 en 13 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 - Red (wlp11s0)
   - Temperaturas
     - Temperatura 1 · 67.0 °C
   - Tráfico
     - Bajada · 0.6 kB/s
     - Subida · 0.6 kB/s
-    - Recibido · 101780.0 MB
-    - Enviado · 9345.0 MB
+    - Recibido · 101780 MB
+    - Enviado · 9345 MB
 
 ### Lo que estos sensores no dicen
 

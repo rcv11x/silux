@@ -899,6 +899,9 @@ def _reading(sensor) -> str:
     «882.0 RPM»."""
     if sensor.kind is SensorKind.TEMPERATURE:
         return render.temperature(sensor.value)
+    if sensor.kind in render.TRAFFIC:
+        # As the window writes them: whole where a tenth says nothing.
+        return f"{render.sensor_value(sensor.value, sensor.kind)} {sensor.unit}"
     value = sensor.last_value if sensor.at_rest else sensor.value
     if value is None:
         return render.DASH

@@ -684,7 +684,7 @@ Sensores: 28 en 5 dispositivos
     - Núcleo · 1980 MHz
     - Memoria · 8501 MHz
   - Ocupación
-    - Memoria de vídeo · 866.0 MiB
+    - Memoria de vídeo · 866 MiB
 - KINGSTON SNV2S1000G
   - Temperaturas
     - Del disco · 33.9 °C
@@ -692,8 +692,8 @@ Sensores: 28 en 5 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 850.0 MB
-    - Enviado · 22.0 MB
+    - Recibido · 850 MB
+    - Enviado · 22 MB
 
 ## Diagnóstico
 

@@ -741,8 +741,8 @@ Sensores: 58 en 6 dispositivos
     - Núcleo · 800 MHz
     - Memoria (media) · 2800 MHz
   - Ocupación
-    - Memoria de vídeo · 1613.0 MiB
-    - RAM del sistema (GTT) · 202.0 MiB
+    - Memoria de vídeo · 1613 MiB
+    - RAM del sistema (GTT) · 202 MiB
 - Lexar SSD NM790 1TB
   - Temperaturas
     - Del disco · 33.9 °C
@@ -754,8 +754,8 @@ Sensores: 58 en 6 dispositivos
   - Tráfico
     - Bajada · 0.2 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 943.0 MB
-    - Enviado · 28.0 MB
+    - Recibido · 943 MB
+    - Enviado · 28 MB
 
 ### Lo que estos sensores no dicen
 

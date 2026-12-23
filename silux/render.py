@@ -60,7 +60,14 @@ SENSOR_DECIMALS = {
     # Clocks in MHz, whole: «4227 MHz», not «4227.3». A tenth of a megahertz
     # says nothing.
     SensorKind.CLOCK: 0,
+    # Kept whole by who reads them (`derived.DECIMALS`): a «.0» would be a
+    # decimal nobody measured.
+    SensorKind.MEMORY: 0,
+    SensorKind.DATA: 0,
 }
+# Rates that go from a tenth to six figures: whole from a thousand up, where
+# the tenth says nothing and took a digit's room.
+WHOLE_FROM_A_THOUSAND = frozenset({SensorKind.NETWORK, SensorKind.BANDWIDTH})
 
 
 def helper_failure(failure) -> str:
@@ -108,6 +115,8 @@ def sensor_value(value: Optional[float], kind: SensorKind,
         return DASH
     if decimals is None:
         decimals = SENSOR_DECIMALS.get(kind, 1)
+    if kind in WHOLE_FROM_A_THOUSAND and abs(value) >= 1000:
+        decimals = 0
     return f"{value:.{decimals}f}"
 
 
@@ -340,12 +349,13 @@ SENSOR_TOPS = {
     SensorKind.CURRENT: 99.0,
     SensorKind.CLOCK: 9999.0,
     SensorKind.USAGE: 100.0,
-    SensorKind.MEMORY: 99999.0,
+    SensorKind.MEMORY: 999999.0,
     SensorKind.NETWORK: 999999.0,
-    SensorKind.BANDWIDTH: 99999.0,
+    SensorKind.BANDWIDTH: 999999.0,
+    SensorKind.DATA: 999999.0,
 }
 # What is nearly always far from its top: six figures only in a download of
-# over 100 MB/s.
+# over 100 MB/s. Its room is kept without the usual air around it.
 TRAFFIC = frozenset({SensorKind.NETWORK, SensorKind.BANDWIDTH, SensorKind.DATA,
                      SensorKind.MEMORY})
 
@@ -356,21 +366,28 @@ def sensor_widest(sensor, fahrenheit: bool = False) -> tuple[str, str]:
     moves when it goes from one figure to a longer one, or to rest."""
     digits = sensor_decimals(sensor)
     unit = sensor.unit
-    # What only grows (what crossed the network), with a digit to spare.
-    top = max(abs(sensor.value), SENSOR_TOPS.get(sensor.kind, 10 * abs(sensor.value)))
+    # Without a top, or past it (what crossed the network in months), with a
+    # digit to spare.
+    top = SENSOR_TOPS.get(sensor.kind, 0.0)
+    if abs(sensor.value) > top:
+        top = 10 * abs(sensor.value)
     if sensor.kind is SensorKind.TEMPERATURE:
         top, unit = in_temperature_unit(top, fahrenheit), temperature_unit(fahrenheit)
-    figure = f"{top:.{digits}f}"
+    figure = sensor_value(top, sensor.kind, digits)
     reading = f"{figure} {unit}".strip()
     if sensor.gpu_core_clock:
         reading = max(reading, gpu_clock(0), key=len)
     return reading, figure
 
 
-def network_widest() -> tuple[str, str]:
-    """`sensor_widest` of a network rate: its rows come with the second
-    reading, and the columns they need were there from the first."""
-    figure = sensor_value(SENSOR_TOPS[SensorKind.NETWORK], SensorKind.NETWORK)
+def network_widest(interfaces) -> tuple[str, str]:
+    """`sensor_widest` of these interfaces' rates, up to what the fastest
+    link carries: their rows come with the second reading, and the columns
+    they need were there from the first."""
+    # A megabit is 125 kB.
+    links = (125.0 * (interface.speed_mbps or 0) for interface in interfaces)
+    figure = sensor_value(max((SENSOR_TOPS[SensorKind.NETWORK], *links)),
+                          SensorKind.NETWORK)
     return f"{figure} {UNITS[SensorKind.NETWORK]}", figure
 
 

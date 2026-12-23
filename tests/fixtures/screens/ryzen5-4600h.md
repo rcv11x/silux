@@ -861,7 +861,7 @@ Sensores: 57 en 8 dispositivos
     - Núcleo · 660 MHz
     - Memoria · 810 MHz
   - Ocupación
-    - Memoria de vídeo · 413.0 MiB
+    - Memoria de vídeo · 413 MiB
 - Radeon Vega Series / Radeon Vega Mobile Series
   - Temperaturas
     - Borde · 31.0 °C
@@ -877,8 +877,8 @@ Sensores: 57 en 8 dispositivos
   - Relojes
     - Núcleo · 400 MHz
   - Ocupación
-    - Memoria de vídeo · 371.0 MiB
-    - RAM del sistema (GTT) · 114.0 MiB
+    - Memoria de vídeo · 371 MiB
+    - RAM del sistema (GTT) · 114 MiB
 - WD_BLACK SN7100 1TB
   - Temperaturas
     - Del disco · 25.9 °C
@@ -888,8 +888,8 @@ Sensores: 57 en 8 dispositivos
   - Tráfico
     - Bajada · 0.2 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 102.0 MB
-    - Enviado · 1.0 MB
+    - Recibido · 102 MB
+    - Enviado · 1 MB
 - Batería
   - Voltajes
     - Voltaje · 12.660 V

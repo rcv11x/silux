@@ -729,14 +729,14 @@ Sensores: 52 en 8 dispositivos
   - Tráfico
     - Bajada · 2.9 kB/s
     - Subida · 1.3 kB/s
-    - Recibido · 8821.0 MB
-    - Enviado · 2245.0 MB
+    - Recibido · 8821 MB
+    - Enviado · 2245 MB
 - Red (wlp3s0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 31.0 MB
-    - Enviado · 5.0 MB
+    - Recibido · 31 MB
+    - Enviado · 5 MB
 
 ### Lo que estos sensores no dicen
 

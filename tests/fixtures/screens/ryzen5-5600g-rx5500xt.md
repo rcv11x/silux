@@ -819,8 +819,8 @@ Sensores: 66 en 6 dispositivos
   - Relojes
     - Núcleo · 400 MHz
   - Ocupación
-    - Memoria de vídeo · 32.0 MiB
-    - RAM del sistema (GTT) · 16.0 MiB
+    - Memoria de vídeo · 32 MiB
+    - RAM del sistema (GTT) · 16 MiB
 - AMD Radeon RX 5500 XT
   - Temperaturas
     - Borde · 33.0 °C
@@ -843,14 +843,14 @@ Sensores: 66 en 6 dispositivos
     - Memoria (media) · 198 MHz
     - SoC · 506 MHz
   - Ocupación
-    - Memoria de vídeo · 575.0 MiB
-    - RAM del sistema (GTT) · 86.0 MiB
+    - Memoria de vídeo · 575 MiB
+    - RAM del sistema (GTT) · 86 MiB
 - Red (enp6s0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 143.0 MB
-    - Enviado · 2.0 MB
+    - Recibido · 143 MB
+    - Enviado · 2 MB
 
 ### Lo que estos sensores no dicen
 

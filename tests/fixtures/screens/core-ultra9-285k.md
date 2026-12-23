@@ -860,7 +860,7 @@ Sensores: 123 en 7 dispositivos
     - Núcleo · 2647 MHz
     - Memoria · 15001 MHz
   - Ocupación
-    - Memoria de vídeo · 4212.0 MiB
+    - Memoria de vídeo · 4212 MiB
 - PM9E1 SED Samsung 1024GB
   - Temperaturas
     - Del disco · 26.9 °C
@@ -870,8 +870,8 @@ Sensores: 123 en 7 dispositivos
   - Tráfico
     - Bajada · 97.7 kB/s
     - Subida · 106.8 kB/s
-    - Recibido · 33670.0 MB
-    - Enviado · 35331.0 MB
+    - Recibido · 33670 MB
+    - Enviado · 35331 MB
 
 ### Lo que estos sensores no dicen
 

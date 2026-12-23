@@ -904,8 +904,8 @@ Sensores: 82 en 8 dispositivos
     - Memoria (media) · 1740 MHz
     - SoC · 800 MHz
   - Ocupación
-    - Memoria de vídeo · 1243.0 MiB
-    - RAM del sistema (GTT) · 435.0 MiB
+    - Memoria de vídeo · 1243 MiB
+    - RAM del sistema (GTT) · 435 MiB
 - Radeon 780M
   - Temperaturas
     - Borde · 50.0 °C
@@ -922,8 +922,8 @@ Sensores: 82 en 8 dispositivos
     - Núcleo · 800 MHz
     - Memoria (media) · 2800 MHz
   - Ocupación
-    - Memoria de vídeo · 87.0 MiB
-    - RAM del sistema (GTT) · 14.0 MiB
+    - Memoria de vídeo · 87 MiB
+    - RAM del sistema (GTT) · 14 MiB
 - CT1000T500SSD8
   - Temperaturas
     - Del disco · 40.9 °C
@@ -937,8 +937,8 @@ Sensores: 82 en 8 dispositivos
   - Tráfico
     - Bajada · 7.9 kB/s
     - Subida · 2.8 kB/s
-    - Recibido · 9603.0 MB
-    - Enviado · 686.0 MB
+    - Recibido · 9603 MB
+    - Enviado · 686 MB
 
 ### Lo que estos sensores no dicen
 

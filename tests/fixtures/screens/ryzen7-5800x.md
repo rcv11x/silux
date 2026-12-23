@@ -771,7 +771,7 @@ Sensores: 65 en 9 dispositivos
     - Núcleo · 225 MHz
     - Memoria · 405 MHz
   - Ocupación
-    - Memoria de vídeo · 640.0 MiB
+    - Memoria de vídeo · 640 MiB
 - Corsair MP700 ELITE
   - Temperaturas
     - Del disco · 41.9 °C
@@ -783,26 +783,26 @@ Sensores: 65 en 9 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 - Red (docker0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 - Red (veth183f03b)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 - Red (wlp4s0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.1 kB/s
-    - Recibido · 489.0 MB
-    - Enviado · 16.0 MB
+    - Recibido · 489 MB
+    - Enviado · 16 MB
 
 ## Diagnóstico
 

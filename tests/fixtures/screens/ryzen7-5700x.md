@@ -761,14 +761,14 @@ Sensores: 64 en 4 dispositivos
     - Memoria (media) · 909 MHz
     - SoC · 600 MHz
   - Ocupación
-    - Memoria de vídeo · 1959.0 MiB
-    - RAM del sistema (GTT) · 161.0 MiB
+    - Memoria de vídeo · 1959 MiB
+    - RAM del sistema (GTT) · 161 MiB
 - Red (enp1s0f0u8)
   - Tráfico
     - Bajada · 42.9 kB/s
     - Subida · 13.8 kB/s
-    - Recibido · 30145.0 MB
-    - Enviado · 1555.0 MB
+    - Recibido · 30145 MB
+    - Enviado · 1555 MB
 
 ## Diagnóstico
 

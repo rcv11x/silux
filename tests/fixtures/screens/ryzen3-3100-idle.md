@@ -709,8 +709,8 @@ Sensores: 40 en 7 dispositivos
     - Núcleo · 1137 MHz
     - Memoria · 300 MHz
   - Ocupación
-    - Memoria de vídeo · 539.0 MiB
-    - RAM del sistema (GTT) · 82.0 MiB
+    - Memoria de vídeo · 539 MiB
+    - RAM del sistema (GTT) · 82 MiB
 - ST1000LM024 HN-M101MBB
   - Temperaturas
     - Del disco · 34.0 °C
@@ -721,8 +721,8 @@ Sensores: 40 en 7 dispositivos
   - Tráfico
     - Bajada · 581.3 kB/s
     - Subida · 21.7 kB/s
-    - Recibido · 1150.0 MB
-    - Enviado · 51.0 MB
+    - Recibido · 1150 MB
+    - Enviado · 51 MB
 
 ### Lo que estos sensores no dicen
 

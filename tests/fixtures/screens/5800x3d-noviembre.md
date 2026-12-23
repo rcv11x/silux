@@ -886,8 +886,8 @@ Sensores: 99 en 9 dispositivos
     - Memoria (media) · 2505 MHz
     - SoC · 1280 MHz
   - Ocupación
-    - Memoria de vídeo · 2456.0 MiB
-    - RAM del sistema (GTT) · 352.0 MiB
+    - Memoria de vídeo · 2456 MiB
+    - RAM del sistema (GTT) · 352 MiB
 - Samsung SSD 970 EVO Plus 2TB
   - Temperaturas
     - Del disco · 38.9 °C
@@ -902,20 +902,20 @@ Sensores: 99 en 9 dispositivos
   - Tráfico
     - Bajada · 5.8 kB/s
     - Subida · 36.3 kB/s
-    - Recibido · 8481.0 MB
-    - Enviado · 758.0 MB
+    - Recibido · 8481 MB
+    - Enviado · 758 MB
 - Red (tailscale0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.2 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 2.0 MB
+    - Recibido · 0 MB
+    - Enviado · 2 MB
 - Red (veth05b00f1)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.2 kB/s
-    - Recibido · 40.0 MB
-    - Enviado · 63.0 MB
+    - Recibido · 40 MB
+    - Enviado · 63 MB
 
 ### Lo que estos sensores no dicen
 

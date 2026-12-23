@@ -670,8 +670,8 @@ Sensores: 45 en 6 dispositivos
     - Núcleo · 1183 MHz
     - Memoria · 300 MHz
   - Ocupación
-    - Memoria de vídeo · 627.0 MiB
-    - RAM del sistema (GTT) · 699.0 MiB
+    - Memoria de vídeo · 627 MiB
+    - RAM del sistema (GTT) · 699 MiB
 - WDC WDS240G2G0C-00AJM0
   - Temperaturas
     - Del disco · 35.9 °C
@@ -679,8 +679,8 @@ Sensores: 45 en 6 dispositivos
   - Tráfico
     - Bajada · 14.5 kB/s
     - Subida · 4.2 kB/s
-    - Recibido · 2749.0 MB
-    - Enviado · 106.0 MB
+    - Recibido · 2749 MB
+    - Enviado · 106 MB
 
 ### Lo que estos sensores no dicen
 

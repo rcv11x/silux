@@ -998,8 +998,8 @@ Sensores: 145 en 7 dispositivos
     - Memoria (media) · 2505 MHz
     - SoC · 1280 MHz
   - Ocupación
-    - Memoria de vídeo · 2870.0 MiB
-    - RAM del sistema (GTT) · 265.0 MiB
+    - Memoria de vídeo · 2870 MiB
+    - RAM del sistema (GTT) · 265 MiB
 - Radeon 610M
   - Temperaturas
     - Borde · 47.0 °C
@@ -1016,8 +1016,8 @@ Sensores: 145 en 7 dispositivos
     - Núcleo · 600 MHz
     - Memoria (media) · 3000 MHz
   - Ocupación
-    - Memoria de vídeo · 41.0 MiB
-    - RAM del sistema (GTT) · 25.0 MiB
+    - Memoria de vídeo · 41 MiB
+    - RAM del sistema (GTT) · 25 MiB
 - CT2000E100SSD8
   - Temperaturas
     - Del disco · 38.9 °C
@@ -1028,8 +1028,8 @@ Sensores: 145 en 7 dispositivos
   - Tráfico
     - Bajada · 0.6 kB/s
     - Subida · 0.5 kB/s
-    - Recibido · 8688.0 MB
-    - Enviado · 180.0 MB
+    - Recibido · 8688 MB
+    - Enviado · 180 MB
 
 ### Lo que estos sensores no dicen
 

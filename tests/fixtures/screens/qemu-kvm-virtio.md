@@ -466,8 +466,8 @@ Sensores: 9 en 3 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 122.0 MB
-    - Enviado · 3.0 MB
+    - Recibido · 122 MB
+    - Enviado · 3 MB
 
 ## Diagnóstico
 

@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import cli, i18n, model, registro
+from silux import cli, i18n, model, registro, render
 from silux.i18n import _
 from silux.model import SensorKind
 from silux.providers import derived, sysfs_cpu
@@ -309,6 +309,35 @@ class TestSensors(OnAPage):
             seen.add(tuple(page.tree.columnWidth(c) for c in range(6)))
         self.assertEqual(len(seen), 1, seen)
 
+    def test_nor_with_a_download_in_the_window_it_opens_with(self):
+        """At 900×680 the columns stand close, and the first download pushed
+        them; also in the widest a figure is written, and with a card at rest."""
+        from silux.ui.app import MainWindow
+        from tests import qt
+        from tests.test_equipos import foto
+        for name in ("5800x3d", "i5-10400", "core-ultra5-225h"):
+            snapshot = foto(EQUIPOS / name)[0]
+
+            def at(rate):
+                return dataclasses.replace(snapshot, sensors=tuple(
+                    dataclasses.replace(s, value=rate) if s.kind is SensorKind.NETWORK else s
+                    for s in snapshot.sensors))
+
+            with self.subTest(dump=name):
+                window = MainWindow(Preferences(fluid_charts=False).normalized())
+                self.addCleanup(qt.close_and_delete, window)
+                window.resize(900, 680)
+                window.show()
+                window.select_section("Sensores")
+                tree, seen = window.monitor_page.tree, set()
+                for rate in (0.1, 0.1, 950.3, 11800.5, 118000.5, 0.1):
+                    for _again in range(2):
+                        window._on_sample(at(rate))
+                        self.app.processEvents()
+                    seen.add(tuple(tree.columnWidth(c) for c in range(5)))
+                self.assertEqual(len(seen), 1, seen)
+                self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
+
     def test_nor_from_the_first_reading_to_the_second(self):
         """The rates (network, watts) come with the second reading, and the
         table is built again with them."""
@@ -362,6 +391,47 @@ class TestSensors(OnAPage):
         self.assertFalse(inked(full[:40] + (None,) * 20) & set(range(220, 300)))
         self.assertTrue(inked((None,) * 30 + (4000.0,) + (None,) * 29))
         self.assertFalse(inked((None,) * 60))
+
+
+class TestTheFiguresOfTheTraffic(unittest.TestCase):
+    """A tenth of a kB/s says nothing in «118000.5 kB/s», and took the room of
+    a digit; what crossed the network and a card's memory are read whole, and
+    their «.0» was never measured."""
+
+    def test_as_written(self):
+        for kind, value, said in (
+                (SensorKind.NETWORK, 0.1, "0.1"), (SensorKind.NETWORK, 999.9, "999.9"),
+                (SensorKind.NETWORK, 1000.0, "1000"), (SensorKind.NETWORK, 118000.5, "118000"),
+                (SensorKind.BANDWIDTH, 48000.4, "48000"), (SensorKind.BANDWIDTH, 12.3, "12.3"),
+                (SensorKind.DATA, 28.0, "28"), (SensorKind.DATA, 296387.0, "296387"),
+                (SensorKind.MEMORY, 512.0, "512"),
+                # Nothing else changes.
+                (SensorKind.POWER, 1000.4, "1000.4"), (SensorKind.TEMPERATURE, 41.25, "41.2")):
+            with self.subTest(kind=kind.value, value=value):
+                self.assertEqual(render.sensor_value(value, kind), said)
+
+    def test_the_same_in_the_window_the_terminal_and_the_report(self):
+        from silux import report
+        from silux.ui.pages.monitor import MonitorPage
+        from silux.ui import theme
+        from tests import qt
+        app = qt.app()
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        sensor = next(s for s in snapshot.sensors
+                      if s.kind is SensorKind.DATA and s.value >= 1000)
+        said = f"{sensor.value:.0f} MB"
+        page = MonitorPage(theme.palette_for(app, "dark"), Preferences().normalized(), Tracker())
+        self.addCleanup(qt.close_and_delete, page)
+        page.apply(snapshot)
+        self.assertEqual(page.tree._rows[sensor.key].text(1), said)
+        self.assertIn(f" {said}", cli.sensors_text(snapshot, PLAIN))
+        self.assertIn(f"{sensor.label} {said}", report._sensors(snapshot))
+
+    def test_a_faster_link_keeps_its_digits_room(self):
+        fast = dataclasses.replace(shared_snapshot(EQUIPOS / "5800x3d").network[0],
+                                   speed_mbps=10_000)
+        self.assertEqual(render.network_widest(()), ("999999 kB/s", "999999"))
+        self.assertEqual(render.network_widest((fast,)), ("1250000 kB/s", "1250000"))
 
 
 class TestOnCpuAndHome(OnAPage):

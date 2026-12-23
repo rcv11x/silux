@@ -616,14 +616,14 @@ Sensores: 21 en 4 dispositivos
   - Relojes
     - Núcleo · 400 MHz
   - Ocupación
-    - Memoria de vídeo · 372.0 MiB
-    - RAM del sistema (GTT) · 140.0 MiB
+    - Memoria de vídeo · 372 MiB
+    - RAM del sistema (GTT) · 140 MiB
 - Red (enp37s0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 
 ## Diagnóstico
 

@@ -879,7 +879,7 @@ Sensores: 95 en 10 dispositivos
     - Núcleo · 2550 MHz
     - Memoria · 11251 MHz
   - Ocupación
-    - Memoria de vídeo · 2775.0 MiB
+    - Memoria de vídeo · 2775 MiB
 - HP SSD EX950 2TB
   - Temperaturas
     - Del disco · 36.9 °C
@@ -908,8 +908,8 @@ Sensores: 95 en 10 dispositivos
   - Tráfico
     - Bajada · 848.5 kB/s
     - Subida · 0.9 kB/s
-    - Recibido · 23467.0 MB
-    - Enviado · 258.0 MB
+    - Recibido · 23467 MB
+    - Enviado · 258 MB
 
 ### Lo que estos sensores no dicen
 

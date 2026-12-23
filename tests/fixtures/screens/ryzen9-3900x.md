@@ -907,8 +907,8 @@ Sensores: 124 en 11 dispositivos
     - Memoria (media) · 1988 MHz
     - SoC · 960 MHz
   - Ocupación
-    - Memoria de vídeo · 7245.0 MiB
-    - RAM del sistema (GTT) · 912.0 MiB
+    - Memoria de vídeo · 7245 MiB
+    - RAM del sistema (GTT) · 912 MiB
 - Samsung SSD 970 EVO Plus 500GB (nvme0n1)
   - Temperaturas
     - Del disco · 37.9 °C
@@ -923,32 +923,32 @@ Sensores: 124 en 11 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 3.4 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 1202.0 MB
+    - Recibido · 0 MB
+    - Enviado · 1202 MB
 - Red (br0)
   - Tráfico
-    - Bajada · 4168.0 kB/s
-    - Subida · 2708.9 kB/s
-    - Recibido · 738397.0 MB
-    - Enviado · 473342.0 MB
+    - Bajada · 4168 kB/s
+    - Subida · 2709 kB/s
+    - Recibido · 738397 MB
+    - Enviado · 473342 MB
 - Red (docker0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 3.4 kB/s
-    - Recibido · 96.0 MB
-    - Enviado · 8830.0 MB
+    - Recibido · 96 MB
+    - Enviado · 8830 MB
 - Red (enp5s0)
   - Tráfico
-    - Bajada · 4344.4 kB/s
-    - Subida · 2710.3 kB/s
-    - Recibido · 769340.0 MB
-    - Enviado · 479392.0 MB
+    - Bajada · 4344 kB/s
+    - Subida · 2710 kB/s
+    - Recibido · 769340 MB
+    - Enviado · 479392 MB
 - Red (veth0ee0b9b)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 3.4 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 5.0 MB
+    - Recibido · 0 MB
+    - Enviado · 5 MB
 
 ### Lo que estos sensores no dicen
 

@@ -707,8 +707,8 @@ Sensores: 83 en 6 dispositivos
     - Memoria (media) · 1 MHz
     - SoC · 417 MHz
   - Ocupación
-    - Memoria de vídeo · 621.0 MiB
-    - RAM del sistema (GTT) · 126.0 MiB
+    - Memoria de vídeo · 621 MiB
+    - RAM del sistema (GTT) · 126 MiB
 - KINGSTON SFYRD2000G
   - Temperaturas
     - Del disco · 38.9 °C
@@ -719,8 +719,8 @@ Sensores: 83 en 6 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 136364.0 MB
-    - Enviado · 3631.0 MB
+    - Recibido · 136364 MB
+    - Enviado · 3631 MB
 
 ### Lo que estos sensores no dicen
 

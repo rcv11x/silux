@@ -643,8 +643,8 @@ Sensores: 16 en 6 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 - Batería
   - Potencias
     - Potencia · 6.6 W

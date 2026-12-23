@@ -667,7 +667,7 @@ Sensores: 53 en 6 dispositivos
     - Núcleo · 1950 MHz
     - Memoria · 7001 MHz
   - Ocupación
-    - Memoria de vídeo · 2010.0 MiB
+    - Memoria de vídeo · 2010 MiB
 - KINGSTON SNV3S1000G
   - Temperaturas
     - Del disco · 27.9 °C
@@ -678,8 +678,8 @@ Sensores: 53 en 6 dispositivos
   - Tráfico
     - Bajada · 0.5 kB/s
     - Subida · 0.1 kB/s
-    - Recibido · 93013.0 MB
-    - Enviado · 7205.0 MB
+    - Recibido · 93013 MB
+    - Enviado · 7205 MB
 
 ### Lo que estos sensores no dicen
 

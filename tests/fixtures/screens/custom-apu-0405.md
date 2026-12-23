@@ -698,8 +698,8 @@ Sensores: 48 en 10 dispositivos
   - Relojes
     - Núcleo · 200 MHz
   - Ocupación
-    - Memoria de vídeo · 769.0 MiB
-    - RAM del sistema (GTT) · 237.0 MiB
+    - Memoria de vídeo · 769 MiB
+    - RAM del sistema (GTT) · 237 MiB
 - NX-1TB 2230
   - Temperaturas
     - Del disco · 40.9 °C
@@ -717,8 +717,8 @@ Sensores: 48 en 10 dispositivos
   - Tráfico
     - Bajada · 1.0 kB/s
     - Subida · 0.5 kB/s
-    - Recibido · 1085.0 MB
-    - Enviado · 14.0 MB
+    - Recibido · 1085 MB
+    - Enviado · 14 MB
 - Batería
   - Voltajes
     - Voltaje · 7.911 V

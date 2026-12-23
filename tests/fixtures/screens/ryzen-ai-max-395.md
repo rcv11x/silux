@@ -868,8 +868,8 @@ Sensores: 117 en 13 dispositivos
     - Núcleo · 633 MHz
     - SoC · 623 MHz
   - Ocupación
-    - Memoria de vídeo · 492.0 MiB
-    - RAM del sistema (GTT) · 2902.0 MiB
+    - Memoria de vídeo · 492 MiB
+    - RAM del sistema (GTT) · 2902 MiB
 - WD_BLACK SN850X 4000GB
   - Temperaturas
     - Del disco · 39.9 °C
@@ -883,8 +883,8 @@ Sensores: 117 en 13 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 6.0 MB
+    - Recibido · 0 MB
+    - Enviado · 6 MB
 - Red (enp191s0)
   - Temperaturas
     - Temperatura 1 · 42.5 °C
@@ -892,26 +892,26 @@ Sensores: 117 en 13 dispositivos
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 7.0 MB
+    - Recibido · 0 MB
+    - Enviado · 7 MB
 - Red (interfaz4)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 7.0 MB
+    - Recibido · 0 MB
+    - Enviado · 7 MB
 - Red (veth05920e8)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 6.0 MB
+    - Recibido · 0 MB
+    - Enviado · 6 MB
 - Red (wlp192s0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 4546.0 MB
-    - Enviado · 292.0 MB
+    - Recibido · 4546 MB
+    - Enviado · 292 MB
 
 ### Lo que estos sensores no dicen
 

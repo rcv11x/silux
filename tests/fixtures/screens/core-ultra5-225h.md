@@ -847,8 +847,8 @@ Sensores: 62 en 7 dispositivos
   - Tráfico
     - Bajada · 0.2 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 1893.0 MB
-    - Enviado · 178.0 MB
+    - Recibido · 1893 MB
+    - Enviado · 178 MB
 - Batería
   - Voltajes
     - Voltaje · 15.490 V

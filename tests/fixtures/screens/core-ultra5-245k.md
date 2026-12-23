@@ -972,8 +972,8 @@ Sensores: 87 en 7 dispositivos
     - Memoria (media) · 909 MHz
     - SoC · 600 MHz
   - Ocupación
-    - Memoria de vídeo · 2392.0 MiB
-    - RAM del sistema (GTT) · 239.0 MiB
+    - Memoria de vídeo · 2392 MiB
+    - RAM del sistema (GTT) · 239 MiB
 - Vi3000 Internal PCIe NVMe M.2 SSD 1TB
   - Temperaturas
     - Del disco · 39.9 °C
@@ -988,8 +988,8 @@ Sensores: 87 en 7 dispositivos
   - Tráfico
     - Bajada · 1.5 kB/s
     - Subida · 1.7 kB/s
-    - Recibido · 2995.0 MB
-    - Enviado · 48.0 MB
+    - Recibido · 2995 MB
+    - Enviado · 48 MB
 
 ### Lo que estos sensores no dicen
 

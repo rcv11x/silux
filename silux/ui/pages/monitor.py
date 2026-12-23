@@ -421,7 +421,7 @@ class MonitorPage(ScrollPage):
                             for s in snapshot.sensors if (s.kind in render.TRAFFIC) is traffic]
                            for traffic in (False, True))
             if snapshot.network:
-                rare.append(render.network_widest())
+                rare.append(render.network_widest(snapshot.network))
             self.tree.rebuild(tree, inactivos, usual, rare)
             self._structure = structure
             self._cuenta_completa = (
@@ -494,7 +494,11 @@ class MonitorPage(ScrollPage):
     def _values(self, sensor: Sensor) -> list[str]:
         digits = render.sensor_decimals(sensor)
         value, unit = self._converted(sensor)
-        current = f"{value:.{digits}f} {unit}".strip() if sensor.plausible else render.DASH
+
+        def figure(v: float) -> str:
+            return render.sensor_value(v, sensor.kind, digits)
+
+        current = f"{figure(value)} {unit}".strip() if sensor.plausible else render.DASH
         if sensor.gpu_core_rail:
             # Said as on Graphics: switched off at rest is not a voltage.
             current = render.gpu_voltage(sensor.value)
@@ -504,7 +508,7 @@ class MonitorPage(ScrollPage):
         elif sensor.at_rest:
             # The last one measured, which the row greys: the same width as
             # when it works, so the column stays where it is.
-            current = (f"{sensor.last_value:.{digits}f} {unit}" if sensor.last_value
+            current = (f"{figure(sensor.last_value)} {unit}" if sensor.last_value
                        else render.DASH)
 
         extremes = self._tracker.get(sensor.key)
@@ -515,7 +519,7 @@ class MonitorPage(ScrollPage):
 
         low, high, average = (self._convert(sensor, v) for v in
                               (extremes.minimum, extremes.maximum, extremes.average))
-        return [current, f"{low:.{digits}f}", f"{high:.{digits}f}", f"{average:.{digits}f}"]
+        return [current, figure(low), figure(high), figure(average)]
 
     def _convert(self, sensor: Sensor, value: float) -> float:
         if sensor.kind is SensorKind.TEMPERATURE:

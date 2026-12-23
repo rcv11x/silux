@@ -704,20 +704,20 @@ Sensores: 52 en 7 dispositivos
   - Tráfico
     - Bajada · 2.1 kB/s
     - Subida · 0.3 kB/s
-    - Recibido · 338.0 MB
-    - Enviado · 21.0 MB
+    - Recibido · 338 MB
+    - Enviado · 21 MB
 - Red (interfaz1)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 - Red (tailscale0)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
-    - Recibido · 0.0 MB
-    - Enviado · 0.0 MB
+    - Recibido · 0 MB
+    - Enviado · 0 MB
 
 ### Lo que estos sensores no dicen
 

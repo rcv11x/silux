@@ -721,8 +721,8 @@ Sensores: 46 en 9 dispositivos
     - Núcleo · 796 MHz
     - SoC · 673 MHz
   - Ocupación
-    - Memoria de vídeo · 434.0 MiB
-    - RAM del sistema (GTT) · 398.0 MiB
+    - Memoria de vídeo · 434 MiB
+    - RAM del sistema (GTT) · 398 MiB
 - Sandisk PC SN5100S SDFQNSM-512G-1002
   - Temperaturas
     - Del disco · 34.9 °C
@@ -734,8 +734,8 @@ Sensores: 46 en 9 dispositivos
   - Tráfico
     - Bajada · 0.6 kB/s
     - Subida · 0.1 kB/s
-    - Recibido · 370.0 MB
-    - Enviado · 65.0 MB
+    - Recibido · 370 MB
+    - Enviado · 65 MB
 - Batería
   - Potencias
     - Potencia · 53.0 W

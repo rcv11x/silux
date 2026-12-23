@@ -759,17 +759,17 @@ Sensores: 51 en 6 dispositivos
   - Relojes
     - Núcleo · 2000 MHz
   - Ocupación
-    - Memoria de vídeo · 457.0 MiB
-    - RAM del sistema (GTT) · 429.0 MiB
+    - Memoria de vídeo · 457 MiB
+    - RAM del sistema (GTT) · 429 MiB
 - ADATA LEGEND 710
   - Temperaturas
     - Del disco · 40.9 °C
 - Red (enp2s0)
   - Tráfico
-    - Bajada · 1479.4 kB/s
+    - Bajada · 1479 kB/s
     - Subida · 17.2 kB/s
-    - Recibido · 43792.0 MB
-    - Enviado · 321.0 MB
+    - Recibido · 43792 MB
+    - Enviado · 321 MB
 - Red (wlp1s0)
   - Temperaturas
     - Temperatura 1 · 52.0 °C

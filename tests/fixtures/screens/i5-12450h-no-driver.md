@@ -782,8 +782,8 @@ Sensores: 48 en 7 dispositivos
   - Tráfico
     - Bajada · 0.2 kB/s
     - Subida · 0.6 kB/s
-    - Recibido · 979.0 MB
-    - Enviado · 102.0 MB
+    - Recibido · 979 MB
+    - Enviado · 102 MB
 - Batería
   - Potencias
     - Potencia · 0.0 W

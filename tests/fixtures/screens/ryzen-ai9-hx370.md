@@ -770,8 +770,8 @@ Sensores: 76 en 9 dispositivos
     - Núcleo · 687 MHz
     - SoC · 684 MHz
   - Ocupación
-    - Memoria de vídeo · 482.0 MiB
-    - RAM del sistema (GTT) · 588.0 MiB
+    - Memoria de vídeo · 482 MiB
+    - RAM del sistema (GTT) · 588 MiB
 - WD Blue SN5100 1TB
   - Temperaturas
     - Del disco · 17.9 °C
@@ -780,8 +780,8 @@ Sensores: 76 en 9 dispositivos
   - Tráfico
     - Bajada · 0.3 kB/s
     - Subida · 0.4 kB/s
-    - Recibido · 332.0 MB
-    - Enviado · 6.0 MB
+    - Recibido · 332 MB
+    - Enviado · 6 MB
 - Red (wlp98s0)
   - Temperaturas
     - Temperatura 1 · 26.0 °C

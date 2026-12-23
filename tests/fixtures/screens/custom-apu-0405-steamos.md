@@ -658,8 +658,8 @@ Sensores: 44 en 8 dispositivos
   - Relojes
     - Núcleo · 200 MHz
   - Ocupación
-    - Memoria de vídeo · 386.0 MiB
-    - RAM del sistema (GTT) · 179.0 MiB
+    - Memoria de vídeo · 386 MiB
+    - RAM del sistema (GTT) · 179 MiB
 - WD PC SN740 SDDPTQD-1T00
   - Temperaturas
     - Del disco · 61.9 °C
@@ -667,10 +667,10 @@ Sensores: 44 en 8 dispositivos
     - Sensor 2 · 61.9 °C
 - Red (wlan0)
   - Tráfico
-    - Bajada · 28738.3 kB/s
+    - Bajada · 28738 kB/s
     - Subida · 147.8 kB/s
-    - Recibido · 4252.0 MB
-    - Enviado · 60.0 MB
+    - Recibido · 4252 MB
+    - Enviado · 60 MB
 - Batería
   - Voltajes
     - Voltaje · 8.714 V

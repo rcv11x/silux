@@ -896,6 +896,8 @@ class SensorTree(QTreeWidget):
             # the usual air between two figures.
             rare = max(map(value_metrics.horizontalAdvance, self._rare[column > 1]), default=0)
             widest[column] = max(widest[column], rare + self.TIGHT_GAP - self.RESPIRO_CIFRAS)
+            # In a narrow window too: there is no air there to take it from.
+            figures[column - 1] = max(figures[column - 1], rare)
         self._figure_widths = figures
         return widest
 
