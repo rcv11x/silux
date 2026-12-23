@@ -398,7 +398,8 @@ def used_glass(name="used glass", prints=0.6, dust=0.5, wiped=0.35, tint=(0.965,
     g.put(on.inputs["Color"], (0.62, 0.60, 0.57))
     film = g.layer(0.5, back.outputs[0], on.outputs[0])
     amount = g.plus(g.times(touched, 0.300), g.times(streaks, wiped * 0.050))
-    amount = g.plus(amount, g.plus(g.times(specks, dust * 0.60), 0.0035))
+    # The even film every pane has: what shows a torch's round edge on it.
+    amount = g.plus(amount, g.plus(g.times(specks, dust * 0.60), 0.0070))
     return g.done(g.layer(amount, pane, film))
 
 

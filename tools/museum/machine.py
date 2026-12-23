@@ -635,7 +635,16 @@ def _deck(mats, here, watts):
         if fine is None:
             return rough.stand(at, turn, power)
         return valve(
-            fine, at, rough.radius, rough.height, rough.base, turn, power, cap=rough.cap, name=name
+            fine,
+            at,
+            rough.radius,
+            rough.height,
+            rough.base,
+            turn,
+            # Its plate and its mica keep in more light than the plain one's.
+            power * 1.9,
+            cap=rough.cap,
+            name=name,
         )
 
     big = Valve(mats, mats["big glass"], 0.0300, 0.122, 0.022, (0.24, 0.72), cap=True)

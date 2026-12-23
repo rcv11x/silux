@@ -35,7 +35,7 @@ def _aged():
         "edge": surfaces.brass("edge"),
         "board": surfaces.lining("board"),
         "card": surfaces.old_paper("card", (0.74, 0.69, 0.57)),
-        "pane": surfaces.used_glass("pane", prints=0.13, dust=0.30, wiped=0.30),
+        "pane": surfaces.used_glass("pane", prints=0.055, dust=0.28, wiped=0.24),
         "wall": surfaces.scanned("wall", "grey_plaster_02", 0.85),
         "floor": surfaces.scanned("floor", "terrazzo_tiles", 0.55, -0.12),
     }
@@ -63,6 +63,7 @@ def _in_grey():
         "stairs": emission("stairs", (1.0, 0.74, 0.44), 0.045),
         "ink": material("card ink", 0.02, 0.6),
         "sky": emission("sky", NIGHT, 0.16),
+        "roof": emission("roof", NIGHT, 0.55),
         "standby": emission("standby", (1.0, 0.42, 0.07), 7.0),
     }
 
@@ -207,6 +208,13 @@ def room(mats):
     box("ceiling", (wide + 0.2, deep + 0.2, 0.1), (cx, cy, CEILING), wall, 0.0)
     # The sky behind the windows: what a polished thing reflects of them.
     box("sky", (0.02, deep, 2.4), (LEFT - 0.35, cy, 0.7), mats["sky"], 0.0).visible_shadow = False
+    # Panes in the roof over the case, only for what shines: without them the
+    # silvered tops of the valves have nothing to look at and turn black.
+    for x in (-1.10, 0.0, 1.10):
+        pane = box("skylight", (0.86, 1.70, 0.02), (x, 0.55, CEILING - 0.06), mats["roof"], 0.0)
+        pane.visible_camera = pane.visible_diffuse = pane.visible_shadow = (
+            pane.visible_volume_scatter
+        ) = False
     box("back wall", (wide, 0.2, CEILING), (cx, BACK + 0.1, 0), wall, 0.0)
     box("right wall", (0.2, deep, CEILING), (RIGHT + 0.1, cy, 0), wall, 0.0)
     box("front wall", (wide, 0.2, CEILING), (cx, FRONT - 0.1, 0), wall, 0.0)
