@@ -159,7 +159,7 @@ void main() {
     if ((shape.flags & 16u) != 0u) {
         // A dark door, of one face: `surfaces.smoked_glass`.
         float share = 0.11 + 0.8 * back / (2.0 - back);
-        light = vec4(around(at, reflect(-v, n), n, 0.18) * share, 1.0 - 0.62 * (1.0 - share));
+        light = vec4(around(at, reflect(-v, n), n, 0.06) * share, 1.0 - 0.62 * (1.0 - share));
         return;
     }
     float glint = pow(max(dot(n, h), 0.0), 2200.0) * 60.0;

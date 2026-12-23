@@ -33,8 +33,11 @@ import room as museum  # noqa: E402
 import stage  # noqa: E402
 from render_case import SHOTS  # noqa: E402
 
-# How many points each sheet has on a side. The room is never in focus.
-SHEETS = {"front": 4096, "machine": 4096, "case": 4096, "room": 2048}
+# How many points each sheet has on a side.
+SHEETS = {"front": 4096, "machine": 4096, "case": 4096, "room": 4096}
+# What would take up most of the room's sheet, and is hardly seen: how much
+# smaller it goes in it.
+COARSE = {"wall": 0.30, "floor": 0.40, "sky": 0.10, "plinth": 0.50, "unit back": 0.30, "wood": 0.50}
 # What the camera gets closest to: it has a sheet of its own.
 FRONT = {
     "round light", "key plate", "wide dark", "wide light", "accent key", "key ink", "key chalk",
@@ -144,7 +147,7 @@ def _alive(obj, names):
         return False
 
 
-def lay_out(objects, side):
+def lay_out(objects, sheet_name, side):
     """A place in one sheet for every face of `objects`."""
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -164,6 +167,15 @@ def lay_out(objects, side):
     )
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
+    if sheet_name == "room":
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for obj in objects:
+            where = obj.data.uv_layers["sheet"].uv
+            uv = np.empty(len(where) * 2, dtype=np.float32)
+            where.foreach_get("vector", uv)
+            where.foreach_set("vector", uv * COARSE.get(plain(obj.name), 1.0))
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(
         rotate=True, margin_method="FRACTION", margin=11.0 / side, shape_method="AABB"
     )
@@ -285,6 +297,15 @@ def shapes(made, folder):
             # Where its mirror starts and where it is whole, as `valve.py` has it.
             bottom, tall = (float(each) for each in full.split()[-1].split("/"))
             about[-1]["silver"] = [bottom + tall * 0.770, bottom + tall * 0.865]
+    if (folder / "tiny.npz").exists() and (folder / "shapes.npz").exists():
+        # The light of the tiny ones goes corner by corner, and Blender doesn't
+        # join the mica in the same order every time: they stay as they were
+        # when they were lit. What has a sheet comes out the same in every run.
+        with np.load(folder / "shapes.npz") as before:
+            for n, shape in enumerate(about):
+                if shape["sheet"] == "tiny":
+                    for what in ("point", "normal", "corner"):
+                        found[f"{n}-{what}"] = before[f"{n}-{what}"]
     np.savez(folder / "shapes.npz", **found)
     (folder / "shapes.json").write_text(json.dumps(about, indent=1) + "\n", encoding="utf-8")
     print(f"{len(about)} shapes, {sum(each['triangles'] for each in about)} triangles", flush=True)
@@ -412,13 +433,9 @@ def main():
     for sheet, side in SHEETS.items():
         objects = [obj for obj, where, _name in made if where == sheet]
         began = time.monotonic()
-        lay_out(objects, side // args.smaller)
+        lay_out(objects, sheet, side // args.smaller)
         print(f"{sheet}: {len(objects)} laid out, {time.monotonic() - began:.0f} s", flush=True)
-    # The light of the tiny ones goes corner by corner, and Blender doesn't join
-    # the mica in the same order every time: the shapes stay those of the run
-    # that lit them. What has a sheet comes out the same in all of them.
-    if args.sheet in (None, "tiny") or not (folder / "tiny.npz").exists():
-        shapes(made, folder)
+    shapes(made, folder)
     beside(folder)
     if args.only_shapes:
         return

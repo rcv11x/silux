@@ -122,10 +122,12 @@ def corners(folder, about, sheets):
         still = np.tile(np.array(plain.get("glow", (0.0, 0.0, 0.0))), (count, 1))
         if shape["sheet"] == "tiny" and tiny is not None:
             # Corners that are the same one were lit apart: joined, less grain.
+            # Nothing is brighter than a filament: a corner that is, is a stray
+            # ray, and through the lens it would be a hole.
             same = np.concatenate([made["point"].round(6), made["normal"][:, :3] // 64], axis=1)
             _, group = np.unique(same, axis=0, return_inverse=True)
             diffuse, shine, still, rough = (
-                evened(tiny[f"{small}-{name}"], group.ravel())
+                evened(np.minimum(tiny[f"{small}-{name}"], 20.0), group.ravel())
                 for name in ("diffuse", "shine", "still", "rough")
             )
             rough = rough[:, 0]
