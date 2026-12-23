@@ -5,7 +5,9 @@ use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 
 use crate::scene::Shot;
 
-pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 1\0\0\0";
+pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 2\0\0\0";
+/// As many finishes as `frame.glsl` has room for, with two sheets each.
+pub const FINISHES: usize = 12;
 
 /// As they are said on the screen, in the order the file has them.
 pub const ROOMS: [&str; 4] = [

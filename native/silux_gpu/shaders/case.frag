@@ -27,6 +27,37 @@ vec3 of_around(vec3 shine, float rough, float seen) {
     return shine * both.x + both.y;
 }
 
+// The museum's floors, walls and ceilings: a sheet that repeats, laid by where
+// each point is and which way it faces. Its middle is one, so that each finish
+// has its own colour and roughness, as `finishes.py` has them.
+void finished(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
+    float per_metre = shape.turn[0].x, bump = shape.turn[0].y, dirt = shape.turn[0].z, even = shape.turn[1].x;
+    vec3 across = abs(face), one = vec3(1.0, 0.0, 0.0), other = vec3(0.0, 0.0, 1.0);
+    bool flat_one = across.z > max(across.x, across.y);
+    if (flat_one) other = vec3(0.0, 1.0, 0.0);
+    else if (across.x > across.y) one = vec3(0.0, 1.0, 0.0);
+    if (!flat_one && shape.turn[1].y > 0.5) {
+        vec3 along = one;
+        one = other;
+        other = along;
+    }
+    vec2 on = vec2(dot(at, one), dot(at, other)) * per_metre;
+    uint which = shape.sheet * 2u;
+    diffuse *= texture(sampler2D(finishes[which], again_sampler), on).rgb * even;
+#ifndef TURNED
+    // The same sheet, seven times as big, for no two metres to be alike.
+    float broad = texture(sampler2D(finishes[which], again_sampler), on * 0.137 + 0.37).g * even;
+    vec3 touch = texture(sampler2D(finishes[which + 1u], again_sampler), on).rgb;
+    diffuse *= mix(1.0, broad, 0.6 * dirt);
+    // What mops and shoes leave at the foot of a wall.
+    float low = flat_one ? 0.0 : 1.0 - smoothstep(0.02, 0.45, at.z + (broad - 1.0) * 0.6);
+    diffuse *= 1.0 - 0.30 * dirt * low;
+    shine.a = clamp(shine.a * touch.b * 2.0 * mix(1.0, 1.9 - 0.9 * broad, 0.6 * dirt) + 0.12 * dirt * low, 0.06, 1.0);
+    vec2 lean = (touch.rg * 2.0 - 1.0) * bump;
+    n = normalize(n + one * lean.x + other * lean.y);
+#endif
+}
+
 #ifndef TURNED
 // How the water of the courtyard slopes: slow and barely, as with no wind.
 vec2 slope(vec2 on, float now) {
@@ -88,6 +119,7 @@ void main() {
         if ((shape.flags & 512u) != 0u) left = found.a;
     }
     if (sheet && (shape.maps & 4u) != 0u) shine = map(2u);
+    if ((shape.flags & 16384u) != 0u) finished(smooth_way, diffuse, shine, n);
     float bumpy = 0.0;
 #ifndef TURNED
     if (sheet && (shape.maps & 8u) != 0u) {

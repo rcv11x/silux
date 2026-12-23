@@ -8,11 +8,13 @@ layout(push_constant, scalar) uniform Shape {
     uint kind;      // 0 has a sheet, 1 carries it in its corners, 2 is glass
     uint flags;     // 1 its corners carry its light, 2 a valve, 4 its inside, 8 mica, 16 smoked, 32 a pane, 64 a lit pilot,
                     // 128 the room's, 256 drawn after the lens's blur, 512 printed and worn, 1024 the museum's,
-                    // 2048 it turns, 4096 it gives light, 8192 water
+                    // 2048 it turns, 4096 it gives light, 8192 water, 16384 with one of `finishes`
     vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is; in the
                     // museum, how much what is switched on in its room is
     mat3 turn;      // from the way its normals are painted to the scene; in a valve, by rows: how wide it is, where
-                    // it stands and how tall it is, and the light of its mica in the middle and at the rim
+                    // it stands and how tall it is, and the light of its mica in the middle and at the rim; with a
+                    // finish, how many to a metre, how deep its bumps are and how dirty it gets, what makes the
+                    // middle of the sheet one, and whether its grain goes up
     mat4 through;   // for `near.vert`, what it is seen through; for the rest, how what turns has turned
 } shape;
 
@@ -210,8 +212,9 @@ vec4 mirror_far(float n, vec3 at, vec3 way, float rough, out float gone, out flo
 vec4 mirror_felt(float n, vec3 at, vec3 way, float rough, out float gone, out float sure) {
     vec3 from = at - frame.mirrors[int(n)].xyz;
     float along = dot(from, way), away = dot(from, from), reach = 0.0;
-    // On a whole wall, any less blurred, where a thing ends would draw a line.
-    float blurred = mix(5.0, 7.0, smoothstep(0.55, 0.80, rough));
+    // On a whole wall, any less blurred, where a thing ends would draw a line;
+    // and the same all over it, or its own spots would draw it.
+    float blurred = (shape.flags & 1024u) != 0u ? 6.5 : 5.0;
     vec3 there = way;
     // Any more tries, and two points side by side end up in different places.
     for (int k = 0; k < 2; k++) {
@@ -265,7 +268,7 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
         vec3 from = at + n * 0.003;
         float gone, sure;
         vec4 seen;
-        if (shape.kind != 2u && (!far || rough > 0.3)) seen = mirror_felt(float(k), from, way, rough, gone, sure);
+        if (shape.kind != 2u && (!far || (shape.flags & 1024u) != 0u)) seen = mirror_felt(float(k), from, way, rough, gone, sure);
 #ifndef TURNED
         // Step by step is dear: only for the glass that is in focus.
         else if (!far && (shape.flags & 256u) != 0u) seen = mirror_seen(float(k), from, way, rough, gone, sure);

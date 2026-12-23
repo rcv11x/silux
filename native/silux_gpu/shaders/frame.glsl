@@ -63,6 +63,10 @@ layout(set = 0, binding = 23) uniform texture2D in_pane[7];
 layout(set = 0, binding = 24) uniform texture2D moon_map;
 // How far what the floor reflects is, from the eye's other self.
 layout(set = 0, binding = 25) uniform texture2D in_floor_depth;
+// What the museum's floors, walls and ceilings repeat, two to each: its colour,
+// and how it leans with how rough it is.
+layout(set = 0, binding = 26) uniform sampler again_sampler;
+layout(set = 0, binding = 27) uniform texture2D finishes[24];
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;

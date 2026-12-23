@@ -13,7 +13,7 @@ use crate::gpu::{Error, Gpu};
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
 use crate::mirrors::{Look, Mirrors, KEPT, MOST};
 use crate::moon::Moon;
-use crate::museum::Museum;
+use crate::museum::{Museum, FINISHES};
 use crate::panes::{self, Panes};
 use crate::pipeline::{pipeline, working, Plan};
 use crate::scene::{Scene, Shape, Shot};
@@ -155,6 +155,8 @@ pub struct Drawing {
     smooth: vk::Sampler,
     compare: vk::Sampler,
     exact: vk::Sampler,
+    /// For what repeats.
+    again: vk::Sampler,
     shadow: Image,
     bounce: Bounce,
     moon: Moon,
@@ -272,6 +274,8 @@ impl Drawing {
         kinds.push((sampled, 1));
         kinds.push((sampled, panes::COUNT as u32));
         kinds.extend([(sampled, 1); 2]);
+        kinds.push((vk::DescriptorType::SAMPLER, 1));
+        kinds.push((sampled, 2 * FINISHES as u32));
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -284,7 +288,9 @@ impl Drawing {
             .collect();
         // The sheets that aren't painted yet have nothing in their place.
         let mut how = vec![vk::DescriptorBindingFlags::empty(); kinds.len()];
-        how[6] = vk::DescriptorBindingFlags::PARTIALLY_BOUND;
+        for some in [6, 27] {
+            how[some] = vk::DescriptorBindingFlags::PARTIALLY_BOUND;
+        }
         let mut how = vk::DescriptorSetLayoutBindingFlagsCreateInfo::default().binding_flags(&how);
         let asked = vk::DescriptorSetLayoutCreateInfo::default()
             .bindings(&bindings)
@@ -308,7 +314,7 @@ impl Drawing {
             .address_mode_w(edge)
             .max_lod(vk::LOD_CLAMP_NONE);
         // SAFETY: the device is alive; all of it is destroyed in `close`.
-        let (sets_layout, layout, pool, smooth, compare, exact, clocks) = unsafe {
+        let (sets_layout, layout, pool, smooth, compare, exact, again, clocks) = unsafe {
             let sets_layout = device.create_descriptor_set_layout(&asked, None)?;
             let layouts = [sets_layout];
             let layout = vk::PipelineLayoutCreateInfo::default()
@@ -318,6 +324,8 @@ impl Drawing {
                 .max_sets(AHEAD as u32)
                 .pool_sizes(&sizes);
             let fine = filter.anisotropy_enable(true).max_anisotropy(16.0);
+            let on = vk::SamplerAddressMode::REPEAT;
+            let repeated = fine.address_mode_u(on).address_mode_v(on);
             let closer = filter
                 .compare_enable(true)
                 .compare_op(vk::CompareOp::GREATER_OR_EQUAL);
@@ -337,6 +345,7 @@ impl Drawing {
                 device.create_sampler(&fine, None)?,
                 device.create_sampler(&closer, None)?,
                 device.create_sampler(&nearest, None)?,
+                device.create_sampler(&repeated, None)?,
                 clocks,
             )
         };
@@ -389,6 +398,7 @@ impl Drawing {
             smooth,
             compare,
             exact,
+            again,
             shadow,
             bounce,
             moon,
@@ -436,6 +446,7 @@ impl Drawing {
             let smooth = [vk::DescriptorImageInfo::default().sampler(self.smooth)];
             let compare = [vk::DescriptorImageInfo::default().sampler(self.compare)];
             let exact = [vk::DescriptorImageInfo::default().sampler(self.exact)];
+            let again = [vk::DescriptorImageInfo::default().sampler(self.again)];
             let mut views: Vec<Seen> = vec![
                 (3, self.shadow.view),
                 (4, scene.tones.view),
@@ -477,6 +488,11 @@ impl Drawing {
                         .zip(&t.panes.images)
                         .map(|(n, seen)| (23, n, image(seen.view))),
                 )
+                .chain(
+                    (0..)
+                        .zip(&scene.finishes)
+                        .map(|(n, sheet)| (27, n, image(sheet.view))),
+                )
                 .collect();
             let sampler = vk::DescriptorType::SAMPLER;
             let mut all = vec![
@@ -486,6 +502,7 @@ impl Drawing {
                 write(1).descriptor_type(sampler).image_info(&smooth),
                 write(2).descriptor_type(sampler).image_info(&compare),
                 write(14).descriptor_type(sampler).image_info(&exact),
+                write(26).descriptor_type(sampler).image_info(&again),
                 write(21)
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .image_info(&to_relight),
@@ -1268,6 +1285,7 @@ impl Drawing {
             gpu.device.destroy_sampler(self.smooth, None);
             gpu.device.destroy_sampler(self.compare, None);
             gpu.device.destroy_sampler(self.exact, None);
+            gpu.device.destroy_sampler(self.again, None);
             gpu.device.destroy_descriptor_pool(self.pool, None);
             gpu.device.destroy_pipeline_layout(self.layout, None);
             gpu.device

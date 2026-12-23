@@ -12,7 +12,7 @@ use crate::bounds::Bounds;
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Image, Like, Memory};
 use crate::mirrors::MOST;
-use crate::museum::{self, Museum, Spin};
+use crate::museum::{self, Museum, Spin, FINISHES};
 
 const MAGIC: &[u8; 16] = b"SILUX CASE 1\0\0\0\0";
 /// Bytes to each corner.
@@ -189,6 +189,8 @@ pub struct Scene {
     pub triangles: u32,
     /// The museum round it, if it is there.
     pub museum: Option<Museum>,
+    /// What its floors, walls and ceilings repeat, two sheets to each.
+    pub finishes: Vec<Image>,
 }
 
 /// The box a shape is in, out of every corner of its triangles. Nothing, if the
@@ -213,16 +215,20 @@ struct Rooms {
     shapes: Vec<Shape>,
     points: Vec<u8>,
     order: Vec<u32>,
+    finishes: Vec<Image>,
 }
 
 impl Rooms {
-    fn read(path: &Path) -> Result<Self, Error> {
+    fn read(gpu: &Gpu, memory: &mut Memory, path: &Path) -> Result<Self, Error> {
         let mut from = Reader::open(path)?;
         if from.bytes(16)? != museum::MAGIC {
             return Err(format!("{} isn't a museum", path.display()).into());
         }
-        let [corners, used, shapes, mirrors, frames, solid, dry, _] =
+        let [corners, used, shapes, mirrors, frames, solid, dry, finishes] =
             from.some::<8>()?.map(|n| n as usize);
+        if finishes > FINISHES {
+            return Err(format!("only {FINISHES} finishes have room").into());
+        }
         let next = |many| {
             let raw = from.bytes(many * 4).ok()?;
             let all = raw.as_chunks::<4>().0.iter();
@@ -232,18 +238,22 @@ impl Rooms {
             .ok_or("the museum's file ends too soon")?;
         let mut table = Vec::new();
         for _ in 0..shapes {
-            let [first, count, kind, flags, switch, spins] = from.some::<6>()?;
+            let [first, count, kind, flags, switch, spins, sheet, _] = from.some::<8>()?;
             let spin = Spin::read(&from.some::<8>()?.map(f32::from_bits));
+            let finish = from.some::<9>()?.map(f32::from_bits);
+            if sheet as usize >= finishes.max(1) {
+                return Err("a shape has a finish that isn't there".into());
+            }
             table.push(Shape {
                 first,
                 count,
                 told: Told {
-                    sheet: 0,
+                    sheet,
                     maps: 0,
                     kind,
                     flags,
                     silver: [1.0, 0.0],
-                    turn: [[0.0; 3]; 3],
+                    turn: bytemuck::cast(finish),
                 },
                 bounds: Bounds::EMPTY,
                 switch,
@@ -253,12 +263,27 @@ impl Rooms {
         let points = from.bytes(corners * CORNER as usize)?;
         let order = from.bytes(used * 4)?;
         let order = order.as_chunks::<4>().0.iter();
+        let order = order.map(|four| u32::from_le_bytes(*four)).collect();
+        let mut painted = Vec::new();
+        for n in 0..finishes * 2 {
+            let [side] = from.some::<1>()?;
+            let format = if n % 2 == 0 {
+                vk::Format::R8G8B8A8_SRGB
+            } else {
+                vk::Format::R8G8B8A8_UNORM
+            };
+            let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
+            like.levels = side.max(1).ilog2() + 1;
+            let data = from.bytes((side as usize).pow(2) * 4)?;
+            painted.push(memory.painted(gpu, "a finish", like, &data)?);
+        }
         Ok(Self {
             museum,
             mirrors,
             shapes: table,
             points,
-            order: order.map(|four| u32::from_le_bytes(*four)).collect(),
+            order,
+            finishes: painted,
         })
     }
 }
@@ -293,7 +318,10 @@ impl Scene {
         rooms: Option<&Path>,
     ) -> Result<Self, Error> {
         let mut from = Reader::open(path)?;
-        let rooms = rooms.map(Rooms::read).transpose()?;
+        let rooms = rooms
+            .map(|path| Rooms::read(gpu, memory, path))
+            .transpose()?;
+        let mut finishes = Vec::new();
         if from.bytes(16)? != MAGIC {
             return Err(format!("{} isn't a display case", path.display()).into());
         }
@@ -350,6 +378,7 @@ impl Scene {
             points.append(&mut rooms.points);
             let moved = rooms.order.iter().map(|corner| corner + corners);
             data.extend(moved.flat_map(u32::to_le_bytes));
+            finishes = rooms.finishes;
             rooms.museum
         });
         if mirrors.len() > MOST {
@@ -412,6 +441,7 @@ impl Scene {
             sheets: painted,
             triangles: used / 3,
             museum,
+            finishes,
         })
     }
 
@@ -419,7 +449,7 @@ impl Scene {
         memory.forget_buffer(gpu, self.corners)?;
         memory.forget_buffer(gpu, self.order)?;
         memory.forget_image(gpu, self.tones)?;
-        for sheet in self.sheets.into_iter().flatten() {
+        for sheet in self.sheets.into_iter().flatten().chain(self.finishes) {
             memory.forget_image(gpu, sheet)?;
         }
         Ok(())
