@@ -506,7 +506,7 @@ lo necesita.
   la de verdad); falta un volcado real arrancando con `nomodeset` y el de
   una placa ARM con el framebuffer del firmware.
 * `ui/pages/home.py` · baja · el «—» de la ficha de la gráfica (sin DRM ni
-  bus PCI) no lleva el subrayado de puntos: `nombre` es un `QLabel`, no un
+  bus PCI) no lleva el cursor de ayuda: `nombre` es un `QLabel`, no un
   `ElidingLabel`, y su porqué solo está en el tooltip.
 * `providers/nvidia.py` · media · NVML instalada que no arranca
   (`nvmlInit` da `LIB_RM_VERSION_MISMATCH` tras actualizar el driver sin

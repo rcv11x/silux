@@ -1862,6 +1862,10 @@ class Sparkline(QWidget):
             # Live, and the page brought it under the pointer: it goes on.
             event.ignore()
             return
+        if not event.angleDelta().y():
+            # Sideways, or a touchpad's gesture that only begins or ends.
+            event.setAccepted(bool(self._span))
+            return
         towards = -1 if event.angleDelta().y() > 0 else 1
         span = max(0, min(len(self.SPANS) - 1, self._span + towards))
         if span == self._span:

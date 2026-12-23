@@ -938,6 +938,29 @@ class TestTheWheelOnASmallChart(unittest.TestCase):
         self.assertIsNone(chart.span_s)
         self.assertLess(bar.value(), 60)
 
+    def test_a_wheel_that_moves_nothing_up_or_down_changes_no_stretch(self):
+        """Sideways, or a touchpad's gesture as it begins and ends: it was
+        taken for one notch down, and the chart left live."""
+        window, _page, bar, chart = self._a_page_that_scrolls()
+
+        def still(sideways: int, phase) -> None:
+            at = QPointF(chart.mapTo(window, chart.rect().center()))
+            QTest.wheelEvent(window.windowHandle(), at, QPoint(sideways, 0), QPoint(0, 0),
+                             Qt.KeyboardModifier.NoModifier, phase)
+            qt.app().processEvents()
+
+        def every_one() -> None:
+            still(120, Qt.ScrollPhase.NoScrollPhase)
+            still(-120, Qt.ScrollPhase.NoScrollPhase)
+            still(0, Qt.ScrollPhase.ScrollBegin)
+            still(0, Qt.ScrollPhase.ScrollEnd)
+
+        every_one()
+        self.assertEqual((chart.span_s, bar.value()), (None, 0))
+        self._notch(window, chart)
+        every_one()
+        self.assertEqual((chart.span_s, bar.value()), (300, 0))
+
     def test_a_page_on_its_way_goes_on_over_a_live_chart(self):
         """With the wheel held at the longest stretch, scrolling down the page
         would have ended at the first chart that came under the pointer."""
