@@ -1,0 +1,144 @@
+"""Puts what `museum_to_engine.py` took out of Blender in the file the engine
+reads beside the first case's. Like `pack_engine.py`, it needs numpy:
+
+    ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 \\
+        tools/museum/pack_museum.py ../museo/salas
+"""
+
+import json
+import pathlib
+import struct
+import sys
+
+import numpy as np
+from pack_engine import bytes_of, curved, evened, settled
+from plan import at
+
+MAGIC = b"SILUX ROOMS 1\0\0\0"
+# As `common.glsl` has them.
+OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
+# Where the engine looks from, all round, for what is reflected in the rooms.
+MIRRORS = [
+    at(*place)
+    for place in (
+        (5.0, 4.6, 1.5),
+        (5.0, 11.6, 1.7),
+        (6.2, 17.0, 1.9),
+        (5.4, 24.0, 1.7),
+        (4.6, 32.4, 1.8),
+        (11.0, 32.6, 1.8),
+        (17.6, 32.6, 1.8),
+        (24.4, 32.8, 1.8),
+        (20.2, 27.0, 1.5),
+        (13.4, 18.0, 1.8),
+        (20.0, 11.8, 1.8),
+        (26.4, 18.6, 1.8),
+        (20.0, 24.6, 1.8),
+        (20.0, 15.2, 2.4),
+    )
+]
+LAYOUT = np.dtype(
+    [
+        ("point", "<f4", 3),
+        ("normal", "<i2", 4),
+        ("later", "<u4"),
+        ("diffuse", "u1", 4),
+        ("shine", "u1", 4),
+        ("still", "<f2", 4),
+    ]
+)
+
+
+def shared(light):
+    """Three lights that share their exponent, in four bytes (RGB9E5)."""
+    light = np.clip(light, 0, 65408).astype(np.float64)
+    most = light.max(axis=1)
+    power = np.maximum(np.floor(np.log2(np.maximum(most, 1e-12))), -16) + 16
+    step = 2.0 ** (power - 24)
+    over = np.round(most / step) >= 512
+    power, step = np.where(over, power + 1, power), np.where(over, step * 2, step)
+    three = np.minimum(np.round(light / step[:, None]), 511).astype(np.uint32)
+    return three[:, 0] | three[:, 1] << 9 | three[:, 2] << 18 | power.astype(np.uint32) << 27
+
+
+def corners(shapes, about):
+    vertices, indices, table, first, base = [], [], [], 0, 0
+    for n, shape in enumerate(about):
+        points, normals = shapes[f"{n}-point"], shapes[f"{n}-normal"]
+        order = shapes[f"{n}-corner"]
+        made = np.zeros(len(points), dtype=LAYOUT)
+        made["point"] = points
+        made["normal"][:, :3] = np.round(normals * 32767)
+        steady, later = (shapes[f"{n}-{what}"].astype(np.float32) for what in ("steady", "later"))
+        # What is one corner was lit once for each of its faces.
+        same = np.concatenate([points.round(4), made["normal"][:, :3] // 256], axis=1)
+        _, group = np.unique(same, axis=0, return_inverse=True)
+        group = group.ravel()
+        steady, later = (
+            settled(evened(np.minimum(light, 40.0), group), group, points, order, 2)
+            for light in (steady, later)
+        )
+        flags = OF_THE_ROOM | OF_THE_MUSEUM
+        kind = 1
+        if shape["glow"]:
+            flags |= GLOWS
+            steady = np.tile(np.array(shape["glow"], dtype=np.float32), (len(points), 1))
+        elif shape["name"] == "grey pane":
+            flags, kind = flags | PANE, 2
+        elif shape["name"] == "water":
+            flags |= WATER
+        made["later"] = shared(later)
+        made["diffuse"][:, :3] = bytes_of(curved(np.array(shape["diffuse"])))
+        made["shine"][:, :3] = bytes_of(curved(np.array(shape["shine"])))
+        made["shine"][:, 3] = bytes_of(np.array(shape["rough"]))
+        made["diffuse"][:, 3] = 255
+        made["still"][:, :3], made["still"][:, 3] = steady, 1
+        used = made[order]
+        _, begins, where = np.unique(
+            used.view(np.dtype((np.void, LAYOUT.itemsize))).ravel(),
+            return_index=True,
+            return_inverse=True,
+        )
+        # In the order they are used: the card finds them sooner.
+        rank = np.empty(len(begins), dtype=np.int64)
+        rank[np.argsort(begins)] = np.arange(len(begins))
+        vertices.append(used[np.sort(begins)].tobytes())
+        indices.append((rank[where.ravel()] + base).astype("<u4").tobytes())
+        spin = shape["spin"] or [0.0] * 8
+        # What is lit later has its room's number, and so does what gives that
+        # light: see `museum_to_engine.SWITCHED`.
+        switch = shape["switch"] if shape["glow"] else shape["room"]
+        what = (first, len(used), kind, flags, switch, int(bool(shape["spin"])))
+        table.append(struct.pack("<6I8f", *what, *spin))
+        first, base = first + len(used), base + len(begins)
+    return b"".join(vertices), b"".join(indices), b"".join(table), base, first
+
+
+def main():
+    folder = pathlib.Path(sys.argv[1])
+    told = json.loads((folder / "museum.json").read_text(encoding="utf-8"))
+    ground = told["ground"]
+    with np.load(folder / "museum.npz") as shapes:
+        vertices, indices, table, made, used = corners(shapes, told["shapes"])
+
+    def numbers(values):
+        return np.array(values, dtype="<f4").tobytes()
+
+    with (folder / "museum.part").open("wb") as file:
+        file.write(MAGIC)
+        counts = (made, used, len(told["shapes"]), len(MIRRORS), len(told["round"]))
+        file.write(struct.pack("<8I", *counts, len(ground["solid"]), len(ground["dry"]), 0))
+        file.write(numbers([*told["moon"], told["moment"], told["fps"]]))
+        file.write(numbers(told["switches"]))
+        file.write(numbers(ground["rooms"]))
+        for part in (ground["water"], MIRRORS, told["round"], ground["solid"], ground["dry"]):
+            file.write(numbers(part))
+        for part in (table, vertices, indices):
+            file.write(part)
+    (folder / "museum.part").replace(folder / "museum.bin")
+    size = (folder / "museum.bin").stat().st_size / 1e6
+    print(f"{used // 3} triangles, {made} corners, {size:.0f} MB")
+
+
+if __name__ == "__main__":
+    main()

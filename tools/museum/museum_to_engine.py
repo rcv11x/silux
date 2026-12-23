@@ -1,0 +1,378 @@
+"""Takes the museum round the first display case out of Blender for the engine:
+its shapes, the light of its lamps worked out corner by corner, the guard's
+round, and what one bumps into walking free.
+
+    tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/salas --device HIP
+
+The moon isn't in that light, only what it bounces: the engine works it out
+itself, for the bars of the windows to have an edge on the floor. What is
+switched on during the round (the great machine, the screen, the lanterns) is
+worked out apart, for the engine to light it when its time comes.
+
+`museum.npz` and `museum.json` come out; `pack_museum.py` puts them in the file
+the engine reads.
+"""
+
+import argparse
+import json
+import math
+import pathlib
+import sys
+import time
+import warnings
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
+import grey_museum  # noqa: E402
+import numpy as np  # noqa: E402
+import plan  # noqa: E402
+import room as display  # noqa: E402
+import stage  # noqa: E402
+from mathutils import Euler, Vector  # noqa: E402
+from plan import at  # noqa: E402
+from render_case import SHOTS  # noqa: E402
+from render_walk import EXPOSURES  # noqa: E402
+from walk import Way, eased, keyed, round_of  # noqa: E402
+
+# The moment of the round everything is taken at: with all of it switched on,
+# the cards on the floor and nothing broken yet.
+MOMENT = 80.0
+FPS = 30
+# What is lit apart, and in which room it is: see `room_of`.
+MACHINE, SCREEN, LANTERNS = 1, 2, 3
+SWITCHED = {"tube": MACHINE, "screen": SCREEN, "lantern": LANTERNS}
+# How long the sides of a triangle can be, for light worked out at its corners.
+FINE = {"grey wall": 0.36, "grey floor": 0.20, "stone": 0.24}
+USUAL = 0.13
+ROOMS = ("guard", "valves", "tapes", "courtyard")
+
+
+def plain(name):
+    return name.split(".")[0] if name.rsplit(".", 1)[-1].isdigit() else name
+
+
+def room_of(x, y):
+    """Which room a place of the scene is in: its number in `ROOMS`."""
+    x, y = x + plan.FIRST_CASE[0], y + plan.FIRST_CASE[1]
+    if y < 8.0:
+        return 0
+    if y >= 28.0:
+        return 2
+    return 1 if x < 11.0 else 3
+
+
+def look_of(mat):
+    """What an engine needs of one of the plain materials: what it scatters,
+    what it reflects, how rough it is and what light it gives."""
+    nodes = mat.node_tree.nodes
+    glow = next((node for node in nodes if node.type == "EMISSION"), None)
+    if glow:
+        colour, power = glow.inputs["Color"], glow.inputs["Strength"]
+        much = power.default_value
+        if power.is_linked:
+            # `_glow` multiplies it by what each object says.
+            much = power.links[0].from_node.inputs[1].default_value
+        return (0.0,) * 3, (0.0,) * 3, 1.0, tuple(c * much for c in colour.default_value[:3])
+    shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+    base = shader.inputs["Base Color"].default_value[:3]
+    metal = shader.inputs["Metallic"].default_value
+    diffuse = tuple(c * (1 - metal) for c in base)
+    shine = tuple(0.04 * (1 - metal) + c * metal for c in base)
+    return diffuse, shine, shader.inputs["Roughness"].default_value, None
+
+
+def spins(museum):
+    """What goes round: its middle, its axis, how fast (radians a second) and
+    since when."""
+    found = {obj: (obj.location, axis, speed, -1e4) for obj, axis, speed, _b in museum.turning}
+    for reel, k, _side in museum.reels:
+        speed, start = 3.4 + (k * 7 % 5) * 0.35, grey_museum.REELS_START + k * 0.55
+        found[reel] = (reel.location, (0.0, -1.0, 0.0), speed, start)
+    for blade in museum.blades:
+        found[blade] = (at(*museum.fan), (0.0, 1.0, 0.0), 2.4, -1e4)
+    for part in (museum.chip, museum.mark, museum.back):
+        found[part] = (museum.middle, (0.0, 0.0, 1.0), 0.10, -1e4)
+    return found
+
+
+def left_out(museum):
+    """What only the video has: the numbers, and what flies or is still to fly."""
+    out = {*museum.labels, *museum.sparks, museum.drop}
+    return out | {museum.cards.object, museum.splinters.object}
+
+
+def collect(museum):
+    """Every shape as plain triangles where it stands, joined by material and
+    room but for what moves."""
+    graph = bpy.context.evaluated_depsgraph_get()
+    out, moving = left_out(museum), spins(museum)
+    together, found = {}, []
+    for obj in list(bpy.data.objects):
+        if obj.type not in ("MESH", "CURVE", "FONT") or not obj.material_slots:
+            continue
+        name = plain(obj.material_slots[0].material.name)
+        if obj in out or name == "night sky":
+            bpy.data.objects.remove(obj)
+            continue
+        mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
+        mesh.transform(obj.matrix_world)
+        if obj.matrix_world.determinant() < 0:
+            mesh.flip_normals()
+        new = bpy.data.objects.new(name, mesh)
+        new.color = obj.color
+        for flag in ("camera", "diffuse", "glossy", "transmission", "shadow", "volume_scatter"):
+            setattr(new, f"visible_{flag}", getattr(obj, f"visible_{flag}"))
+        bpy.context.collection.objects.link(new)
+        if obj in moving:
+            pivot, axis, speed, start = moving[obj]
+            found.append((new, name, [*pivot, *axis, speed, start]))
+        else:
+            middle = sum((v.co for v in mesh.vertices), Vector()) / max(len(mesh.vertices), 1)
+            together.setdefault((name, room_of(middle.x, middle.y)), []).append(new)
+        bpy.data.objects.remove(obj)
+    for (name, _room), group in sorted(together.items()):
+        if len(group) > 1:
+            with bpy.context.temp_override(
+                active_object=group[0], selected_editable_objects=group, object=group[0]
+            ):
+                bpy.ops.object.join()
+        found.append((group[0], name, None))
+    for obj, name, spin in found:
+        if spin is None:
+            _cut_up(obj.data, FINE.get(name, USUAL), name)
+    return found
+
+
+def _cut_up(mesh, longest, name):
+    """Smaller faces, for the light at their corners to say enough."""
+    shape = bmesh.new()
+    shape.from_mesh(mesh)
+    if name == "grey floor":
+        # Nobody will see it from below.
+        under = [face for face in shape.faces if face.normal.z < -0.5]
+        bmesh.ops.delete(shape, geom=under, context="FACES")
+    if name not in ("grey pane", "water"):
+        for _ in range(8):
+            long = [edge for edge in shape.edges if edge.calc_length() > longest]
+            if not long:
+                break
+            bmesh.ops.subdivide_edges(shape, edges=long, cuts=1, use_grid_fill=True)
+    shape.to_mesh(mesh)
+    shape.free()
+
+
+def bake(objects, samples, parts):
+    """The light that falls on each corner, before the colour of what it falls
+    on: as much as something white would send back."""
+    scene = bpy.context.scene
+    scene.cycles.samples, scene.cycles.use_adaptive_sampling = samples, False
+    options = scene.render.bake
+    options.target, options.use_clear = "VERTEX_COLORS", False
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        layers = obj.data.color_attributes
+        layer = layers.get("light") or layers.new(name="light", type="FLOAT_COLOR", domain="CORNER")
+        layers.active_color = layer
+        layer.data.foreach_set("color", np.zeros(len(layer.data) * 4, dtype=np.float32))
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.bake(type="DIFFUSE", use_clear=False, pass_filter=parts)
+    found = []
+    for obj in objects:
+        layer = obj.data.color_attributes["light"]
+        values = np.empty(len(layer.data) * 4, dtype=np.float32)
+        layer.data.foreach_get("color", values)
+        found.append(np.nan_to_num(values.reshape(-1, 4)[:, :3]))
+    return found
+
+
+def light(museum, found, samples):
+    """What falls on everything: of the lamps that are always lit and of what
+    the moon bounces, and apart, of what is switched on."""
+    lamps = [obj for obj in bpy.data.objects if obj.type == "LIGHT"]
+    switched = {*museum.banks, museum.tv, *(lamp for _face, lamp, _c in museum.lanterns)}
+    glowing = [obj for obj, name, _s in found if name in SWITCHED]
+    objects = [obj for obj, name, _s in found if name != "grey pane"]
+    world = bpy.context.scene.world.node_tree.nodes["Background"].inputs[1]
+    sky = world.default_value
+
+    def only(wanted, glow, night):
+        for lamp in lamps:
+            lamp.hide_render = lamp not in wanted
+        for obj in glowing:
+            obj.color = (1.0 if glow else 0.0, 0, 0, 1)
+        world.default_value = night
+
+    began = time.monotonic()
+    always = {lamp for lamp in lamps if lamp not in switched and lamp is not museum.moon}
+    only(always, False, sky)
+    steady = bake(objects, samples, {"DIRECT", "INDIRECT"})
+    print(f"the lamps: {time.monotonic() - began:.0f} s", flush=True)
+    only({museum.moon}, False, 0.0)
+    moon = bake(objects, samples, {"INDIRECT"})
+    print(f"the moon's: {time.monotonic() - began:.0f} s", flush=True)
+    only(switched, True, 0.0)
+    later = bake(objects, samples, {"DIRECT", "INDIRECT"})
+    print(f"what is switched on: {time.monotonic() - began:.0f} s", flush=True)
+    steady = [a + b for a, b in zip(steady, moon, strict=True)]
+    return dict(zip([obj.name for obj in objects], zip(steady, later, strict=True), strict=True))
+
+
+def arrays(found, lit):
+    """Every corner of every triangle, and what is said of each shape."""
+    data, about = {}, []
+    for n, (obj, name, spin) in enumerate(found):
+        mesh = obj.data
+        mesh.calc_loop_triangles()
+        loops = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
+        mesh.loop_triangles.foreach_get("loops", loops)
+        verts = np.empty(len(mesh.loops), dtype=np.int32)
+        mesh.loops.foreach_get("vertex_index", verts)
+        points = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+        mesh.vertices.foreach_get("co", points)
+        points = points.reshape(-1, 3)
+        normals = np.empty(len(mesh.loops) * 3, dtype=np.float32)
+        mesh.corner_normals.foreach_get("vector", normals)
+        nothing = np.zeros((len(mesh.loops), 3), dtype=np.float32)
+        steady, later = lit.get(obj.name, (nothing, nothing))
+        data[f"{n}-point"] = points[verts]
+        data[f"{n}-normal"] = normals.reshape(-1, 3)
+        data[f"{n}-corner"] = loops
+        data[f"{n}-steady"] = steady.astype(np.float16)
+        data[f"{n}-later"] = later.astype(np.float16)
+        middle = points.mean(axis=0)
+        room = room_of(float(middle[0]), float(middle[1]))
+        look = look_of(mesh.materials[0]) if name != "grey pane" else ((0,) * 3, (0,) * 3, 0, None)
+        diffuse, shine, rough, glow = look
+        about.append(
+            {
+                "name": name,
+                "room": room,
+                "diffuse": diffuse,
+                "shine": shine,
+                "rough": rough,
+                "glow": glow,
+                "switch": SWITCHED.get(name.replace("the S", "chip"), 0),
+                "spin": spin,
+            }
+        )
+    return data, about
+
+
+def held(now, eye, heading, tilt, away):
+    """Where the torch is, where it points and how strong it is: the same as
+    `render_walk.Torch`, which moves Blender's."""
+    turned = Euler((math.pi / 2 + tilt, 0, heading - math.pi / 2)).to_matrix()
+    hand = Vector(eye) + turned @ Vector((-0.26, -0.24, -0.10))
+    target = Vector(eye) + turned @ Vector((0, 0, -away))
+    watts = 150 * min(max((away / 2.6) ** 1.3, 0.25), 6.0)
+    there = eased((now - 9.4) / 1.4) * (1 - eased((now - 17.0) / 1.4))
+    if there > 0:
+        first, last = SHOTS["A"]["torch"], SHOTS["B"]["torch"]
+        share = eased((now - 12.2) / 4.0)
+        where = Vector(first[0]).lerp(Vector(last[0]), share)
+        to = Vector(first[1]).lerp(Vector(last[1]), share)
+        power = first[2] + (last[2] - first[2]) * share
+        hand, target = hand.lerp(where, there), target.lerp(to, there)
+        watts += (power - watts) * there
+    return [*hand, *target, watts]
+
+
+def round_frames():
+    """The round, `FPS` pictures a second: the eye, where it looks, the lens,
+    the torch, how bright it is seen and the room it is in."""
+    frames = []
+    for picture in round_of(FPS):
+        eye = at(*picture["eye"])
+        heading, tilt = picture["heading"], picture["tilt"]
+        hand_heading, hand_tilt, away = picture["torch"]
+        flat = math.cos(tilt)
+        ahead = (math.cos(heading) * flat, math.sin(heading) * flat, math.sin(tilt))
+        room = {"ending": 3}.get(picture["room"])
+        room = ROOMS.index(picture["room"]) if room is None else room
+        frames.append(
+            [
+                *eye,
+                *(e + a * away for e, a in zip(eye, ahead)),
+                picture["lens"],
+                *held(picture["t"], eye, hand_heading, hand_tilt, away),
+                keyed(EXPOSURES, picture["t"]),
+                float(room),
+            ]
+        )
+    return frames
+
+
+def ground():
+    """What one bumps into, the rooms, the water and the way over it, in the
+    scene's metres: rectangles as left, bottom, right, top; and round places
+    where the water can be stood on."""
+    dx, dy = plan.FIRST_CASE
+
+    def moved(box):
+        left, bottom, right, top = box
+        return [left - dx, bottom - dy, right - dx, top - dy]
+
+    way = Way()
+    over = next(stop[2] for stop in way.stops if stop[0] > 70)
+    steps = [way.spot(far) for far in np.arange(over, way.far[-1], 0.25)]
+    dry = [[x - dx, y - dy, 0.62] for x, y in steps]
+    x, y = plan.LAST_CASE
+    dry.append([x - dx, y - dy, 2.15])
+    # And the stones to the door that is still shut.
+    dry += [[px - dx, 14.45 - dy, 0.58] for px in np.arange(20.4, 27.9, 0.25)]
+    # The first case, with its posts and what shades it, is one more thing.
+    return {
+        "solid": [moved(entry[1:]) for entry in plan.footprints()],
+        "rooms": [moved(plan.ROOMS[name][:4]) for name in ROOMS],
+        "water": moved(plan.WATER),
+        "dry": [[float(v) for v in place] for place in dry],
+    }
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    stage.add_arguments(parser, samples=192)
+    args = parser.parse_args(argv)
+    folder = pathlib.Path(args.out).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    stage.new_scene(args)
+    display.night_sky(0.12)
+    museum = grey_museum.Museum()
+    museum.show(MOMENT, at(20.3, 14.55, 1.6))
+    bpy.context.view_layer.update()
+    began = time.monotonic()
+    found = collect(museum)
+    corners = sum(len(obj.data.loops) for obj, _name, _spin in found)
+    print(f"{len(found)} shapes, {corners} corners: {time.monotonic() - began:.0f} s", flush=True)
+    stage.prepare(args, 0.0)
+    bpy.context.scene.cycles.use_denoising = False
+    lit = light(museum, found, args.samples)
+    data, about = arrays(found, lit)
+    np.savez(folder / "museum.npz", **data)
+    way = museum.moon.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    told = {
+        "shapes": about,
+        "moment": MOMENT,
+        "fps": FPS,
+        "round": round_frames(),
+        "ground": ground(),
+        "moon": [*way, *(2.6 * c for c in display.NIGHT)],
+        "switches": [
+            [grey_museum.MACHINE_STARTS, grey_museum.MACHINE_STARTS + 4.2],
+            [grey_museum.SCREEN_ON, grey_museum.SCREEN_ON + 0.7],
+            [-2.0, -1.0],
+        ],
+    }
+    (folder / "museum.json").write_text(json.dumps(told) + "\n", encoding="utf-8")
+    size = (folder / "museum.npz").stat().st_size / 1e6
+    print(f"museum.npz: {size:.0f} MB, {time.monotonic() - began:.0f} s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

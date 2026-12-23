@@ -13,6 +13,8 @@ used here, to make things: Silux doesn't carry it or need it.
 | `walk.py` | The guard's round: where the eyes, the look and the torch are at each moment. Run by itself, it checks the pace, the turns and that nothing is bumped into |
 | `grey_museum.py` | The whole museum in grey boxes, with its light and what moves |
 | `walk.sh`, `render_walk.py` | The round as a video, to judge its pace |
+| `to_engine.py`, `pack_engine.py` | The first case for the engine: its shapes, its light and its sheets |
+| `museum_to_engine.py`, `pack_museum.py` | The same for the museum round it, with the guard's round and what one bumps into |
 | `render_samples.py` | One picture of each material, under the museum's light |
 | `render_valve.py` | One valve, close up |
 | `machine.py` | The machine in the case, made up from no real model |
@@ -76,6 +78,23 @@ tools/museum/video.sh ../museo/video --device HIP --only 3   # three pictures, t
 tools/museum/video.sh ../museo/video --device HIP            # all of them, and the video at the end
 tools/museum/video.sh ../museo/video --join                  # the video with what there is so far
 ```
+
+## For the engine
+
+`native/silux_gpu` draws the case and the museum from two files made here. The
+light that doesn't change is worked out in Blender: with a Radeon, the
+museum's takes about six minutes.
+
+```bash
+tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/salas --device HIP --samples 384
+../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 tools/museum/pack_museum.py ../museo/salas
+cd native/silux_gpu
+cargo run --release -- --case ../../../museo/motor/case.bin --museum ../../../museo/salas/museum.bin
+cargo run --release -- --case CASE --museum MUSEUM --round 0:120:60    # how long the card takes, room by room
+```
+
+The round goes round by itself. W, A, S and D leave it to walk free, with the
+mouse to look and Shift to hurry; the space bar goes back to it.
 
 Blender's settings, what is downloaded and the pictures stay out of the
 repository.
