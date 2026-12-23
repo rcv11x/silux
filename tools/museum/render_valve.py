@@ -62,7 +62,9 @@ def main():
                 0.0004,
                 24,
             )
-        one.valve(mats, (x, y, 0.0050), turn=turn, watts=0.050)
+        # The name a little to the left: the torch shines on the glass right of
+        # the middle, and its two reflections would fall on the figures.
+        one.valve(mats, (x, y, 0.0050), turn=turn, watts=0.050, facing=math.radians(-116))
 
     museum.night_sky(0.07)
     # The torch, from the left and well to one side: a glancing light finds
@@ -93,7 +95,7 @@ def main():
     for x, up in ((0.62, 0.30), (0.70, 0.30), (1.12, 0.30), (1.20, 0.30), (1.62, 0.30)):
         box("standby", (0.012, 0.004, 0.012), (x, 2.4, up), standby, 0.0)
 
-    stage.camera((-0.060, -0.325, 0.108), (0.024, 0.0, 0.0735), 45, (0.0, -0.020, 0.070), 7.1)
+    stage.camera((-0.060, -0.332, 0.108), (0.024, 0.0, 0.0680), 41.5, (0.0, -0.020, 0.070), 7.1)
     stage.render(args, exposure=1.0, square=args.tall)
 
 

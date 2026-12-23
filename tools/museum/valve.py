@@ -19,7 +19,7 @@ HEAT = (1.0, 0.27, 0.045)
 def materials():
     return {
         "nickel": surfaces.valve_metal("nickel", (0.60, 0.575, 0.53), 1.0, 0.30),
-        "plate": surfaces.valve_metal("carbon plate", (0.082, 0.078, 0.077), 0.35, 0.58),
+        "plate": surfaces.carbon_plate(),
         "copper": material("grid wire", (0.72, 0.42, 0.25), 0.28, 1.0),
         "mica": surfaces.mica(),
         "getter": material("getter ring", (0.20, 0.18, 0.16), 0.38, 1.0),

@@ -453,6 +453,25 @@ def valve_glass(name, silver, dust=0.5, milky=0.0):
     return g.done(g.layer(thin, pane, over))
 
 
+def carbon_plate(name="carbon plate"):
+    """Nickel sheet blackened with carbon, to throw its heat off: a dull,
+    grainy skin that rubbed off a little where the press held it."""
+    g = Graph(name)
+    grain = g.noise(0.00028, 4.0, 0.75)
+    drawn = g.noise(0.0011, 3.0, 0.6, g.moved((1.0, 1.0, 0.06)))
+    cloud = g.between(g.noise(0.0075, 5.0, 0.65), 0.32, 0.72)
+    tone = g.blend(cloud, (0.030, 0.029, 0.030), (0.088, 0.084, 0.081))
+    tone = g.blend(g.times(g.between(grain, 0.45, 0.75), 0.45), tone, (0.150, 0.143, 0.136))
+    rubbed = g.between(g.plus(g.times(g.edges(0.0014), 0.5), g.times(drawn, 0.75)), 0.66, 0.86)
+    shader = g.principled(
+        base_color=g.blend(g.times(rubbed, 0.55), tone, (0.34, 0.32, 0.29)),
+        metallic=g.times(rubbed, 0.6),
+        roughness=g.blend(rubbed, g.plus(0.58, g.times(grain, 0.25)), 0.36),
+        normal=g.bump(grain, 0.000030, g.bump(drawn, 0.000022)),
+    )
+    return g.done(shader)
+
+
 def valve_metal(name, colour, metallic, rough):
     """The sheet and wire inside: never touched again, only heated."""
     g = Graph(name)
