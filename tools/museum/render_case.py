@@ -24,8 +24,8 @@ import stage  # noqa: E402
 SHOTS = {
     "A": dict(
         cam=((0.17, -1.22, 1.205), (0.012, 0.0, 1.068), 35),
-        focus=(0.0, -0.10, 1.0),
-        stop=9.0,
+        focus=(0.0, -0.13, 1.0),
+        stop=11.0,
         # Held near the camera and wide enough for the whole machine, so that
         # its round edge crosses the glass over it and not beside it.
         torch=((-0.50, -1.12, 1.46), (-0.045, 0.0, 0.990), 105, 18, 62),

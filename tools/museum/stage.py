@@ -28,6 +28,7 @@ def add_arguments(parser, width=1280, samples=64):
         help="the most each side of a texture has, to see what a lighter pack looks like",
     )
     parser.add_argument("--save", help="the scene, as a .blend, to look into it")
+    parser.add_argument("--only-save", action="store_true", help="and render nothing")
 
 
 def new_scene(args):
@@ -69,8 +70,13 @@ def render(args, exposure, square=False):
     prepare(args, exposure, square)
     bpy.context.scene.render.filepath = os.path.abspath(args.out)
     if args.save:
+        # It opens on the camera's view, where the scene is best seen.
+        for area in (a for screen in bpy.data.screens for a in screen.areas):
+            if area.type == "VIEW_3D":
+                area.spaces.active.region_3d.view_perspective = "CAMERA"
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save))
-    bpy.ops.render.render(write_still=True)
+    if not args.only_save:
+        bpy.ops.render.render(write_still=True)
 
 
 def prepare(args, exposure, square=False):

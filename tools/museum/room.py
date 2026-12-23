@@ -9,7 +9,20 @@ import math
 
 import bpy
 import surfaces
-from shapes import aim, box, emission, haze, lamp, lathe, material, rod, text, thin_glass
+from shapes import (
+    add,
+    aim,
+    box,
+    emission,
+    haze,
+    lamp,
+    lathe,
+    material,
+    rod,
+    smooth,
+    text,
+    thin_glass,
+)
 
 CASE_W, CASE_D = 0.92, 0.66
 CABINET_H, GLASS_H, BOARD_H = 0.84, 0.50, 0.022
@@ -20,17 +33,14 @@ LEFT, RIGHT, BACK, FRONT, CEILING = -4.6, 5.0, 8.0, -4.0, 3.6
 DOOR = 1.45
 WINDOWS = (-2.2, -0.4, 1.4, 3.2, 5.0, 6.8)
 NIGHT = (0.50, 0.66, 1.0)
-# Who has leant on the front pane: a hand by the valves, somebody pointing at
-# the figures and a child, lower down. (x, z, which print, turn, how greasy)
+# Who has touched the front pane: a finger that pointed at the valves, pressed
+# hard; a thumb, fainter; and one that slid down. Three and no more: many
+# alike look like lights. (x, z, half its width and its length, turn, how
+# greasy, how far dragged)
 FINGERS = (
-    (-0.292, 1.196, "index", 0.30, 0.95),
-    (-0.268, 1.216, "middle", 0.12, 1.00),
-    (-0.242, 1.214, "ring", -0.08, 0.85),
-    (-0.219, 1.193, "little", -0.32, 0.70),
-    (-0.262, 1.128, "thumb", 0.85, 0.80),
-    (0.118, 1.236, "leaning", -0.55, 0.75),
-    (0.330, 1.020, "sideways", 0.20, 0.70),
-    (0.352, 1.034, "ring", -0.10, 0.60),
+    (-0.232, 1.186, 0.0105, 0.0185, -0.24, 1.00, 0.0),
+    (-0.292, 1.112, 0.0135, 0.0205, 0.52, 0.50, 0.0),
+    (-0.262, 1.258, 0.0095, 0.0145, 0.10, 0.72, 0.046),
 )
 
 
@@ -52,6 +62,8 @@ def _aged():
         ),
         "wall": surfaces.scanned("wall", "grey_plaster_02", 0.85),
         "floor": surfaces.scanned("floor", "terrazzo_tiles", 0.55, -0.12),
+        "reel": surfaces.spun_metal("reel"),
+        "smoked": surfaces.smoked_glass("smoked"),
     }
 
 
@@ -68,7 +80,8 @@ def _in_grey():
         "door": material("door", 0.05, 0.42),
         "frame": material("door frame", 0.62, 0.45),
         "unit": material("unit", 0.26, 0.42),
-        "unit door": material("unit door", 0.030, 0.16),
+        "unit back": material("unit back", 0.060, 0.45),
+        "smoked": thin_glass("smoked", (0.62, 0.64, 0.66)),
         "reel": material("reel", 0.42, 0.30, 0.6),
         "tape": material("tape", 0.045, 0.35),
         "sign box": material("sign box", 0.05, 0.4),
@@ -78,6 +91,7 @@ def _in_grey():
         "ink": material("card ink", 0.02, 0.6),
         "sky": emission("sky", NIGHT, 0.16),
         "roof": emission("roof", NIGHT, 0.55),
+        "high": emission("high window", NIGHT, 1.5),
         "standby": emission("standby", (1.0, 0.42, 0.07), 7.0),
     }
 
@@ -172,38 +186,111 @@ def _card(mats, at, lean=math.radians(40), turn=math.radians(9)):
         text("card line", line, size, mats["ink"], where, (math.pi / 2 - lean, 0, turn))
 
 
+def _reel(mat):
+    """A reel's front flange: a ring and a hub joined by three arms, with the
+    tape seen through the windows between them. Every reel shares it."""
+    mesh = bpy.data.meshes.get("reel")
+    if mesh:
+        return mesh
+    rings, steps = (0.020, 0.044, 0.052, 0.101, 0.108, 0.126), 96
+    thick, verts, faces = 0.003, [], []
+    for z in (0.0, thick):
+        for r in rings:
+            for k in range(steps):
+                a = 2 * math.pi * k / steps
+                verts.append((r * math.cos(a), r * math.sin(a), z))
+
+    def solid(ring, k):
+        """Whether the flange is there: not in the three windows."""
+        inside = 0 <= ring < len(rings) - 1
+        return inside and (ring not in (1, 2, 3) or k % (steps // 3) < 9)
+
+    layer = len(rings) * steps
+    for ring in range(len(rings) - 1):
+        for k in range(steps):
+            if not solid(ring, k):
+                continue
+            j = (k + 1) % steps
+            a, b = ring * steps + k, ring * steps + j
+            c, e = (ring + 1) * steps + j, (ring + 1) * steps + k
+            faces += [(a, b, c, e)[::-1], tuple(v + layer for v in (a, b, c, e))]
+            # A wall wherever the next piece is missing.
+            for missing, (p, q) in (
+                (not solid(ring - 1, k), (a, b)),
+                (not solid(ring + 1, k), (c, e)),
+                (not solid(ring, (k + 1) % steps), (b, c)),
+                (not solid(ring, k - 1 if k else steps - 1), (e, a)),
+            ):
+                if missing:
+                    faces.append((p, q, q + layer, p + layer))
+    mesh = bpy.data.meshes.new("reel")
+    mesh.from_pydata(verts, [], faces)
+    mesh.validate()
+    mesh.materials.append(mat)
+    return smooth(mesh, 30)
+
+
 def tape_unit(mats, x, y, turns):
-    """A tall cabinet with two reels behind a dark glass door."""
-    w, d, h = 0.66, 0.66, 1.82
-    box("unit", (w, d, h), (x, y, 0.06), mats["unit"], 0.012)
-    box("unit foot", (w - 0.08, d - 0.08, 0.058), (x, y, 0.0), mats["plinth"], 0.002)
+    """A tall cabinet: two reels in a lit hollow, over the two columns where
+    the tape hangs in a loop, behind a door of smoked glass."""
+    w, d, h, hollow = 0.66, 0.66, 1.82, 0.095
+    low, high, side = 0.80, 1.70, 0.050
     front = y - d / 2
-    box("unit door", (w - 0.10, 0.018, 1.00), (x, front, 0.80), mats["unit door"], 0.006)
+    box("unit", (w, d - hollow, h), (x, y + hollow / 2, 0.06), mats["unit"], 0.010)
+    box("unit foot", (w - 0.08, d - 0.08, 0.058), (x, y, 0.0), mats["plinth"], 0.002)
+    # What is round the hollow: the two sides, the sill and the head.
+    deep = front + hollow / 2 + 0.0005
     for s in (-1, 1):
-        cx, cz, face = x + s * 0.135, 1.475, front - 0.016
-        rod("reel", 0.122, 0.006, (cx, face, cz), mats["reel"], "Y", steps=64)
-        rod(
-            "tape",
-            0.092 if s < 0 else 0.066,
-            0.014,
-            (cx, face - 0.001, cz),
-            mats["tape"],
-            "Y",
-            steps=64,
-        )
-        rod("hub", 0.030, 0.022, (cx, face - 0.002, cz), mats["reel"], "Y", steps=32)
-        for k in range(3):
-            a = turns + s + k * 2 * math.pi / 3
-            rod(
-                "hole",
-                0.017,
-                0.0075,
-                (cx + math.cos(a) * 0.082, face, cz + math.sin(a) * 0.082),
-                mats["tape"],
-                "Y",
-                steps=20,
-            )
-    box("unit panel", (w - 0.10, 0.014, 0.085), (x, front, 1.715), mats["unit"], 0.004)
+        at = (x + s * (w - side) / 2, deep, 0.06)
+        box("unit side", (side, hollow, h), at, mats["unit"], 0.008)
+    inner = w - 2 * side - 0.0006
+    box("unit sill", (inner, hollow - 0.004, low - 0.06), (x, deep, 0.06), mats["unit"], 0.006)
+    box("unit head", (inner, hollow - 0.004, 0.06 + h - high), (x, deep, high), mats["unit"], 0.006)
+    back = front + hollow - 0.004
+    box("unit back", (inner, 0.006, high - low), (x, back, low), mats["unit back"], 0.0)
+    for s in (-1, 1):
+        cx, cz = x + s * 0.137, 1.500
+        full = 0.104 if s < 0 else 0.072
+        facing = (math.pi / 2, 0, 0)
+        rod("flange", 0.126, 0.003, (cx, back - 0.012, cz), mats["reel"], "Y", steps=72)
+        rod("tape", full, 0.016, (cx, back - 0.022, cz), mats["tape"], "Y", steps=72)
+        reel = add("reel", _reel(mats["reel"]), None, (cx, back - 0.034, cz), facing)
+        reel.rotation_mode = "ZYX"
+        reel.rotation_euler = (math.pi / 2, 0, turns + s)
+        rod("hub", 0.027, 0.018, (cx, back - 0.042, cz), mats["tape"], "Y", 0.003, 32)
+        # The columns, and the tape's loop, each at its own height.
+        loop = 1.02 + 0.10 * math.sin(turns * 3 + s)
+        box("column slot", (0.062, 0.010, 0.44), (cx, back - 0.006, 0.84), mats["tape"], 0.004)
+        for edge in (-1, 1):
+            at = (cx + edge * 0.024, back - 0.022, loop)
+            box("loop", (0.0016, 0.012, 1.34 - loop), at, mats["reel"], 0.0)
+            at = (cx + edge * 0.034, back - 0.014, 0.84)
+            box("column rail", (0.007, 0.018, 0.44), at, mats["reel"], 0.002)
+        rod("roller", 0.013, 0.030, (x + s * 0.052, back - 0.020, 1.335), mats["reel"], "Y")
+    box("heads", (0.070, 0.034, 0.050), (x, back - 0.020, 1.270), mats["unit"], 0.006)
+    # Its own small light, up in the head: brighter in the ones that work.
+    awake = int(turns * 7) % 3 == 0
+    glow = lamp(
+        "AREA",
+        "unit light",
+        4.2 if awake else 1.5,
+        (1.0, 0.84, 0.62),
+        (x, front + 0.012, high - 0.010),
+        shape="RECTANGLE",
+        size=0.46,
+        size_y=0.014,
+    )
+    aim(glow, (x, back - 0.030, 1.42))
+    pane = (x, front - 0.002, low + 0.004)
+    box("unit glass", (inner - 0.008, 0.005, high - low - 0.008), pane, mats["smoked"], 0.0)
+    for s in (-1, 1):
+        at = (x + s * (inner / 2 - 0.008), front - 0.006, low)
+        box("door edge", (0.016, 0.014, high - low), at, mats["reel"], 0.003)
+    for z in (low, high - 0.016):
+        at = (x, front - 0.0055, z)
+        box("door edge", (inner - 0.034, 0.013, 0.016), at, mats["reel"], 0.003)
+    rod("door handle", 0.007, 0.16, (x + 0.235, front - 0.030, 1.16), mats["reel"], "Z", 0.002)
+    box("unit panel", (w - 0.12, 0.012, 0.075), (x, front - 0.002, 1.735), mats["unit"], 0.004)
     for i in range(5):
         lit = (i + int(turns * 7)) % 3 == 0
         rod(
@@ -229,6 +316,13 @@ def room(mats):
     # silvered tops of the valves have nothing to look at and turn black.
     for x in (-1.10, 0.0, 1.10):
         pane = box("skylight", (0.86, 1.70, 0.02), (x, 0.55, CEILING - 0.06), mats["roof"], 0.0)
+        pane.visible_camera = pane.visible_diffuse = pane.visible_shadow = (
+            pane.visible_volume_scatter
+        ) = False
+    # High windows behind the camera, for the cabinets' doors to reflect. So
+    # high that the case's own front never shows them.
+    for x in (-4.0, -2.6, -1.2, 0.2):
+        pane = box("high window", (0.75, 0.02, 1.15), (x, FRONT + 0.06, 2.0), mats["high"], 0.0)
         pane.visible_camera = pane.visible_diffuse = pane.visible_shadow = (
             pane.visible_volume_scatter
         ) = False
