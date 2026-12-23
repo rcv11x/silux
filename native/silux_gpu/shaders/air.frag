@@ -19,6 +19,8 @@ void main() {
     way = normalize(way);
     float dense = frame.look.w, first = noise_at(gl_FragCoord.xy);
     vec3 found = vec3(0.0);
+    // The same for the moon's, which comes from one side everywhere.
+    vec3 moon = frame.moon_light.rgb * dense * 0.91 / (4.0 * PI * pow(1.09 - 0.6 * dot(frame.moon_way.xyz, way), 1.5));
     for (int k = 0; k < STEPS; k++) {
         vec3 at = frame.eye.xyz + way * (float(k) + first) * step, l;
         float away, shown;
@@ -27,6 +29,7 @@ void main() {
         float turned = dot(-l, -way), g = 0.3;
         float sent = (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * turned, 1.5));
         found += got * sent * dense * step;
+        if (frame.moon_way.w > 0.0) found += moon * in_the_moon(at, -1.0) * step;
     }
     light = vec4(found, far);
 }

@@ -6,5 +6,5 @@
 layout(location = 0) in vec3 point;
 
 void main() {
-    gl_Position = frame.lit * vec4(point, 1.0);
+    gl_Position = frame.lit * vec4(standing(point), 1.0);
 }

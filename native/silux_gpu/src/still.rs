@@ -15,6 +15,7 @@ use crate::camera;
 use crate::draw::{Drawing, STEPS};
 use crate::gpu::{Error, Gpu, Vulkan};
 use crate::memory::{Buffer, Image, Like, Memory};
+use crate::museum::ROOMS;
 use crate::scene::{Scene, Shot};
 use crate::screen::AHEAD;
 
@@ -25,10 +26,24 @@ const WATCHED: usize = 24;
 /// Under this, out of 255, nobody sees a point tremble.
 const TREMBLES: i32 = 6;
 
+/// Some of the guard's round, in seconds, and how many pictures of each.
+#[derive(Clone, Copy)]
+pub struct Round {
+    pub from: f32,
+    pub to: f32,
+    pub rate: f32,
+}
+
 pub struct Wanted<'a> {
     pub case: &'a Path,
-    /// A file or, with `views`, the folder they go to.
-    pub out: &'a Path,
+    pub museum: Option<&'a Path>,
+    /// A file or, with `views`, the folder they go to. With `round`, where all
+    /// its pictures go, one after another and four bytes to a point: whatever
+    /// makes a film of them can be reading it.
+    pub out: Option<&'a Path>,
+    /// A picture of the round, at that second of it.
+    pub moment: Option<f32>,
+    pub round: Option<Round>,
     /// Where to look from, one to a line: see `read_views`.
     pub views: Option<&'a Path>,
     /// Along the way from the first picture, 0, to the second, 1.
@@ -61,7 +76,7 @@ impl Easel {
     fn new(wanted: &Wanted) -> Result<Self, Error> {
         let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, false)?;
         let mut memory = Memory::new(&gpu)?;
-        let scene = Scene::load(&gpu, &mut memory, wanted.case)?;
+        let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum)?;
         let size = vk::Extent2D {
             width: wanted.size.0,
             height: wanted.size.1,
@@ -288,15 +303,26 @@ fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
         [first, last, ..] => (first, last),
         _ => return Err("the display case has no pictures to go between".into()),
     };
+    if let Some(round) = wanted.round {
+        return film(easel, wanted.out, round, &first);
+    }
+    let out = wanted.out.ok_or("--out says where to leave it")?;
     let Some(views) = wanted.views else {
         // Standing still, or coming from a little behind.
+        if let Some(moment) = wanted.moment {
+            let museum = easel.scene.museum.take().ok_or("--moment needs a museum")?;
+            let way = |left: usize| museum.at(moment - left as f32 * wanted.pace, &first).0;
+            let views: Vec<_> = (0..SETTLING).map(way).collect();
+            easel.scene.museum = Some(museum);
+            return one(easel, wanted, out.to_owned(), |left| views[left]);
+        }
         let way = |left: usize| {
             let share = wanted.share - left as f32 * wanted.pace;
             first.between(&last, share.clamp(0.0, 1.0))
         };
-        return one(easel, wanted, wanted.out.to_owned(), way);
+        return one(easel, wanted, out.to_owned(), way);
     };
-    std::fs::create_dir_all(wanted.out)?;
+    std::fs::create_dir_all(out)?;
     for (name, view) in read_views(views, &first)? {
         // Aside and a little up, as one does looking for the best place.
         let ahead = (view.target - view.at).normalize_or(Vec3::Y);
@@ -307,7 +333,52 @@ fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
             camera::in_hand(&mut view);
             view
         };
-        one(easel, wanted, wanted.out.join(format!("{name}.png")), way)?;
+        one(easel, wanted, out.join(format!("{name}.png")), way)?;
+    }
+    Ok(())
+}
+
+/// The guard's round, picture by picture, and how long the card takes with those
+/// of each room: the usual one, and the slowest of every hundred. What it says
+/// goes where errors do, for `out` to be able to be what comes out of it.
+fn film(easel: &mut Easel, out: Option<&Path>, round: Round, like: &Shot) -> Result<(), Error> {
+    use std::io::Write;
+    let mut to = out.map(File::create).transpose()?.map(BufWriter::new);
+    let many = ((round.to - round.from) * round.rate).round().max(1.0) as usize;
+    let mut took = vec![Vec::new(); ROOMS.len()];
+    easel.drawing.start_again();
+    // The first ones, on the spot, only warm it up.
+    for n in 0..SETTLING + many {
+        let moment = round.from + n.saturating_sub(SETTLING) as f32 / round.rate;
+        let museum = easel
+            .scene
+            .museum
+            .as_ref()
+            .ok_or("--round needs a museum")?;
+        let (view, room) = museum.at(moment, like);
+        let kept = n >= SETTLING;
+        easel.draw(n, &view, kept && to.is_some())?;
+        if !kept {
+            continue;
+        }
+        let ms = easel.drawing.took(&easel.gpu, n % AHEAD);
+        if let (Some(room), Some(ms)) = (took.get_mut(room), ms) {
+            room.push(ms);
+        }
+        if let Some(to) = &mut to {
+            to.write_all(easel.points()?)?;
+        }
+    }
+    let all: Vec<f32> = took.concat();
+    let named = ROOMS.iter().copied().zip(took).chain([("all", all)]);
+    for (name, mut each) in named.filter(|(_, each)| !each.is_empty()) {
+        each.sort_by(f32::total_cmp);
+        let usual = each.iter().sum::<f32>() / each.len() as f32;
+        let slowest = each[each.len() * 99 / 100];
+        eprintln!(
+            "{name}: {usual:.2} ms on the card, {slowest:.2} in the slowest hundredth, {} pictures",
+            each.len()
+        );
     }
     Ok(())
 }

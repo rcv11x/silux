@@ -6,10 +6,15 @@
 //!     cargo run --release -- --case case.bin --out a.png --share 0
 //!     cargo run --release -- --list
 //!
-//! Dragging with the mouse goes round it and the wheel gets closer; 1 and 2 are
-//! the two pictures of reference, the space bar goes back to walking between
-//! them and Esc leaves. It ends with an error if the validation layers complain
-//! even once.
+//! With `--museum` and its file, all the museum is round it, and it starts with
+//! the guard's round. W, A, S and D leave the guard and go wherever one wants,
+//! with the mouse to look and Shift to hurry; the space bar goes back to the
+//! round, from its start.
+//!
+//! Without it, dragging with the mouse goes round the case and the wheel gets
+//! closer; 1 and 2 are the two pictures of reference, the space bar goes back to
+//! walking between them and Esc leaves. It ends with an error if the validation
+//! layers complain even once.
 
 mod bounce;
 mod bounds;
@@ -19,6 +24,8 @@ mod draw;
 mod gpu;
 mod memory;
 mod mirrors;
+mod moon;
+mod museum;
 mod panes;
 mod pipeline;
 mod scene;
@@ -32,16 +39,18 @@ use ash::{khr, vk};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use winit::application::ApplicationHandler;
 use winit::event::{
-    ElementState, KeyEvent, MouseButton, MouseScrollDelta, StartCause, WindowEvent,
+    DeviceEvent, DeviceId, ElementState, KeyEvent, MouseButton, MouseScrollDelta, StartCause,
+    WindowEvent,
 };
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::{Key, NamedKey};
-use winit::window::{Fullscreen, Window, WindowId};
+use winit::keyboard::{Key, KeyCode, NamedKey, PhysicalKey};
+use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
-use camera::Camera;
+use camera::{Camera, Steps};
 use draw::Drawing;
 use gpu::{Error, Gpu, Vulkan};
 use memory::Memory;
+use museum::ROOMS;
 use scene::Scene;
 use screen::{Next, Screen, AHEAD};
 
@@ -57,6 +66,8 @@ pub fn whole(aspect: vk::ImageAspectFlags) -> vk::ImageSubresourceRange {
 struct Options {
     list: bool,
     case: Option<PathBuf>,
+    /// What there is round it.
+    museum: Option<PathBuf>,
     /// Where to leave one picture, instead of opening a window.
     out: Option<PathBuf>,
     views: Option<PathBuf>,
@@ -64,6 +75,11 @@ struct Options {
     pace: f32,
     again: usize,
     drift: f32,
+    /// A moment of the round, in seconds, for a picture of it.
+    moment: Option<f32>,
+    /// From when to when of the round, and how many pictures a second: all of
+    /// them one after another, to time them and, with `out`, to keep them.
+    round: Option<still::Round>,
     size: Option<(u32, u32)>,
     window: bool,
     /// Goes there and back once, says how fast and ends.
@@ -81,6 +97,7 @@ fn options() -> Result<Options, Error> {
         match word.as_str() {
             "--list" => found.list = true,
             "--case" => found.case = Some(value()?.into()),
+            "--museum" => found.museum = Some(value()?.into()),
             "--out" => found.out = Some(value()?.into()),
             "--share" => found.share = value()?.parse()?,
             "--pace" => found.pace = value()?.parse()?,
@@ -92,6 +109,16 @@ fn options() -> Result<Options, Error> {
             "--views" => found.views = Some(value()?.into()),
             "--again" => found.again = value()?.parse()?,
             "--drift" => found.drift = value()?.parse()?,
+            "--moment" => found.moment = Some(value()?.parse()?),
+            "--round" => {
+                let all = value()?;
+                let numbers = all.split(':').map(str::parse);
+                let numbers = numbers.collect::<Result<Vec<f32>, _>>()?;
+                let [from, to, rate] = numbers[..] else {
+                    return Err("--round is like 0:120:60, from, to and pictures a second".into());
+                };
+                found.round = Some(still::Round { from, to, rate });
+            }
             "--window" => found.window = true,
             "--measure" => found.measure = true,
             "--validate" => found.validate = true,
@@ -179,7 +206,8 @@ struct Pace {
 }
 
 impl Pace {
-    fn count(&mut self, on_card: Option<f32>) {
+    /// With `room`, where one is goes after it.
+    fn count(&mut self, on_card: Option<f32>, room: Option<&str>) {
         self.pictures += 1;
         self.on_card += on_card.unwrap_or(0.0);
         let seconds = self.since.elapsed().as_secs_f32();
@@ -189,6 +217,9 @@ impl Pace {
                 self.on_card / self.pictures as f32,
             );
             self.shown = format!("{:.0} FPS  {each:.2} ms", 1000.0 / each).replace('.', ",");
+            if let Some(room) = room {
+                self.shown += &format!("  {room}");
+            }
             println!("{}  ({card:.2} ms on the card)", self.shown);
             (self.since, self.pictures, self.on_card) = (Instant::now(), 0, 0.0);
         }
@@ -209,6 +240,8 @@ struct Running {
     made: u32,
     dragging: bool,
     mouse: Option<(f64, f64)>,
+    /// Which of W, S, A and D are down, and Shift.
+    down: [bool; 5],
     /// Whether it has the keyboard: without it, it stands still and leaves the
     /// card to whatever one has gone to.
     focused: bool,
@@ -263,7 +296,7 @@ impl Running {
             .case
             .as_deref()
             .ok_or("--case says which display case to show")?;
-        let scene = Scene::load(&gpu, &mut memory, path)?;
+        let scene = Scene::load(&gpu, &mut memory, path, wanted.museum.as_deref())?;
         println!(
             "{} triangles, loaded in {:.1?}",
             scene.triangles,
@@ -291,12 +324,14 @@ impl Running {
             drawing,
             screen,
             ahead,
-            camera: Camera::new(first, last),
+            // What is measured is always the same way.
+            camera: Camera::new(first, last, wanted.museum.is_some() && !wanted.measure),
             pace,
             last: Instant::now(),
             made: 0,
             dragging: false,
             mouse: None,
+            down: [false; 5],
             focused: true,
             lap: wanted.measure.then(Lap::default),
         })
@@ -313,11 +348,60 @@ impl Running {
             .resize(&self.gpu, &mut self.memory, &self.scene, self.screen.size)
     }
 
+    fn steps(&self) -> Steps {
+        let [ahead, back, left, right, hurry] = self.down;
+        let way = |one: bool, other: bool| f32::from(u8::from(one)) - f32::from(u8::from(other));
+        Steps {
+            ahead: way(ahead, back),
+            aside: way(right, left),
+            hurry,
+        }
+    }
+
+    /// A key that is held down to walk. Any of the four leaves the guard.
+    fn key(&mut self, key: PhysicalKey, down: bool) {
+        let which = match key {
+            PhysicalKey::Code(KeyCode::KeyW | KeyCode::ArrowUp) => 0,
+            PhysicalKey::Code(KeyCode::KeyS | KeyCode::ArrowDown) => 1,
+            PhysicalKey::Code(KeyCode::KeyA | KeyCode::ArrowLeft) => 2,
+            PhysicalKey::Code(KeyCode::KeyD | KeyCode::ArrowRight) => 3,
+            PhysicalKey::Code(KeyCode::ShiftLeft | KeyCode::ShiftRight) => 4,
+            _ => return,
+        };
+        self.down[which] = down;
+        let museum = self.scene.museum.is_some() && self.lap.is_none();
+        if down && which < 4 && museum && !self.camera.is_free() {
+            self.camera.leave();
+            self.drawing.cut();
+            self.hold_mouse(true);
+        }
+    }
+
+    /// Walking free the mouse only looks round: it has no arrow, and it doesn't
+    /// leave the window.
+    fn hold_mouse(&self, held: bool) {
+        let window = &self.window;
+        if held {
+            let locked = window.set_cursor_grab(CursorGrabMode::Locked);
+            if let Err(wrong) = locked.or_else(|_| window.set_cursor_grab(CursorGrabMode::Confined))
+            {
+                println!("the mouse can't be held: {wrong}");
+            }
+        } else if let Err(wrong) = window.set_cursor_grab(CursorGrabMode::None) {
+            println!("the mouse can't be let go: {wrong}");
+        }
+        window.set_cursor_visible(!held);
+    }
+
     fn picture(&mut self) -> Result<(), Error> {
         let since = self.last.elapsed().as_secs_f32();
         self.last = Instant::now();
+        let museum = self.scene.museum.as_ref();
         if self.focused {
-            self.camera.go_on(since.min(0.1));
+            let steps = self.steps();
+            if self.camera.go_on(since.min(0.1), museum, steps) {
+                self.drawing.cut();
+            }
             if let Some(lap) = &mut self.lap {
                 lap.count(since);
             }
@@ -375,7 +459,8 @@ impl Running {
             device.queue_submit2(self.gpu.queue, &work, ahead.done)?;
         }
         self.made += 1;
-        self.pace.count(took);
+        let room = museum.and_then(|museum| ROOMS.get(museum.room(self.camera.view().at)));
+        self.pace.count(took, room.copied());
         if !self.screen.show(&self.gpu, image)? {
             self.resize()?;
         }
@@ -447,22 +532,31 @@ impl ApplicationHandler for App {
                 event:
                     KeyEvent {
                         logical_key,
-                        state: ElementState::Pressed,
+                        physical_key,
+                        state,
+                        repeat: false,
                         ..
                     },
                 ..
-            } => match logical_key.as_ref() {
-                Key::Named(NamedKey::Escape) => self.stop(events, None),
-                Key::Named(NamedKey::Space) => {
-                    running.camera.walk();
-                    running.drawing.cut();
+            } => {
+                let down = state == ElementState::Pressed;
+                running.key(physical_key, down);
+                match logical_key.as_ref() {
+                    _ if !down => {}
+                    Key::Named(NamedKey::Escape) => self.stop(events, None),
+                    Key::Named(NamedKey::Space) => {
+                        running.camera.walk(running.scene.museum.is_some());
+                        running.drawing.cut();
+                        running.hold_mouse(false);
+                    }
+                    Key::Character(which @ ("1" | "2")) => {
+                        running.camera.stand(which == "2");
+                        running.drawing.cut();
+                        running.hold_mouse(false);
+                    }
+                    _ => {}
                 }
-                Key::Character(which @ ("1" | "2")) => {
-                    running.camera.stand(which == "2");
-                    running.drawing.cut();
-                }
-                _ => {}
-            },
+            }
             WindowEvent::MouseInput {
                 state,
                 button: MouseButton::Left,
@@ -471,20 +565,23 @@ impl ApplicationHandler for App {
                 running.dragging = state == ElementState::Pressed;
             }
             WindowEvent::CursorMoved { position, .. } => {
-                if let (true, Some((x, y))) = (running.dragging, running.mouse) {
+                let drags = running.dragging && !running.camera.is_free();
+                if let (true, Some((x, y))) = (drags, running.mouse) {
                     running
                         .camera
                         .turn((position.x - x) as f32, (position.y - y) as f32);
                 }
                 running.mouse = Some((position.x, position.y));
             }
+            WindowEvent::MouseWheel { .. } if running.camera.is_free() => {}
             WindowEvent::MouseWheel { delta, .. } => running.camera.nearer(match delta {
                 MouseScrollDelta::LineDelta(_, lines) => lines,
                 MouseScrollDelta::PixelDelta(moved) => moved.y as f32 / 60.0,
             }),
             WindowEvent::Focused(focused) => {
                 running.focused = focused;
-                running.dragging = false;
+                (running.dragging, running.down) = (false, [false; 5]);
+                running.hold_mouse(focused && running.camera.is_free());
                 println!(
                     "the window {} the focus",
                     if focused { "has" } else { "lost" }
@@ -524,6 +621,16 @@ impl ApplicationHandler for App {
         }
     }
 
+    fn device_event(&mut self, _events: &ActiveEventLoop, _which: DeviceId, event: DeviceEvent) {
+        if let (Some(running), DeviceEvent::MouseMotion { delta: (x, y) }) =
+            (self.running.as_mut(), event)
+        {
+            if running.focused && running.camera.is_free() {
+                running.camera.look(x as f32, y as f32);
+            }
+        }
+    }
+
     fn new_events(&mut self, _events: &ActiveEventLoop, why: StartCause) {
         if let (StartCause::ResumeTimeReached { .. }, Some(running)) = (why, &self.running) {
             running.window.request_redraw();
@@ -534,10 +641,14 @@ impl ApplicationHandler for App {
 fn run() -> Result<(), Error> {
     gpu::keep_others_out();
     let wanted = options()?;
-    if let (Some(case), Some(out)) = (&wanted.case, &wanted.out) {
+    let apart = wanted.out.is_some() || wanted.round.is_some();
+    if let (Some(case), true) = (&wanted.case, apart) {
         still::make(&still::Wanted {
             case,
-            out,
+            museum: wanted.museum.as_deref(),
+            out: wanted.out.as_deref(),
+            moment: wanted.moment,
+            round: wanted.round,
             views: wanted.views.as_deref(),
             share: wanted.share,
             pace: wanted.pace,

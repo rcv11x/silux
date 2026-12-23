@@ -15,7 +15,7 @@ use crate::scene::{Scene, Told};
 use crate::whole;
 
 /// As many places as `frame.glsl` has room for.
-pub const MOST: usize = 16;
+pub const MOST: usize = 32;
 /// What is kept of what is seen from them: its light, its colour and which way
 /// it faces. The same as `near.frag` writes.
 pub const KEPT: [vk::Format; 3] = [LIGHT, vk::Format::R8G8B8A8_SRGB, vk::Format::R8G8B8A8_UNORM];
@@ -52,9 +52,9 @@ pub struct Mirrors {
 /// `Shape` in `common.glsl`, whole.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct Look {
-    told: Told,
-    through: [[f32; 4]; 4],
+pub struct Look {
+    pub told: Told,
+    pub through: [[f32; 4]; 4],
 }
 
 /// How the scene is drawn: the pipeline, its layout and what it reads.

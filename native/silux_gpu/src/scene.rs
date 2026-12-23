@@ -12,6 +12,7 @@ use crate::bounds::Bounds;
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Image, Like, Memory};
 use crate::mirrors::MOST;
+use crate::museum::{self, Museum, Spin};
 
 const MAGIC: &[u8; 16] = b"SILUX CASE 1\0\0\0\0";
 /// Bytes to each corner.
@@ -36,6 +37,8 @@ pub struct Shot {
     pub stop: f32,
     /// How thick the haze is, by the metre.
     pub air: f32,
+    /// The moment of the round, in seconds: where what moves is.
+    pub time: f32,
 }
 
 impl Shot {
@@ -55,6 +58,7 @@ impl Shot {
             share: values[20],
             spill: (values[21], values[22]),
             exposure: values[23],
+            time: 80.0,
         }
     }
 
@@ -80,6 +84,7 @@ impl Shot {
             focus: self.focus.lerp(other.focus, share),
             stop: mix(self.stop, other.stop),
             air: mix(self.air, other.air),
+            time: mix(self.time, other.time),
         }
     }
 }
@@ -102,9 +107,23 @@ pub struct Shape {
     pub count: u32,
     pub told: Told,
     pub bounds: Bounds,
+    /// Which of the museum's lights that are switched on it has, and how it
+    /// goes round.
+    pub switch: u32,
+    pub spin: Option<Spin>,
 }
 
 impl Shape {
+    /// The museum's, and not the first case's.
+    pub fn of_the_museum(&self) -> bool {
+        self.is(1024)
+    }
+
+    /// The water of the courtyard.
+    pub fn water(&self) -> bool {
+        self.is(8192)
+    }
+
     fn is(&self, flag: u32) -> bool {
         self.told.flags & flag != 0
     }
@@ -168,6 +187,8 @@ pub struct Scene {
     /// Four to a sheet; the ones that aren't painted yet are missing.
     pub sheets: Vec<Option<Image>>,
     pub triangles: u32,
+    /// The museum round it, if it is there.
+    pub museum: Option<Museum>,
 }
 
 /// The box a shape is in, out of every corner of its triangles. Nothing, if the
@@ -184,9 +205,72 @@ fn bounds(shape: &Shape, points: &[u8], order: &[u8]) -> Option<Bounds> {
     Some(found)
 }
 
+/// What a museum's file adds to a case's: its shapes, their corners and the
+/// order they go in, and where to look from for its reflections.
+struct Rooms {
+    museum: Museum,
+    mirrors: Vec<Vec3>,
+    shapes: Vec<Shape>,
+    points: Vec<u8>,
+    order: Vec<u32>,
+}
+
+impl Rooms {
+    fn read(path: &Path) -> Result<Self, Error> {
+        let mut from = Reader::open(path)?;
+        if from.bytes(16)? != museum::MAGIC {
+            return Err(format!("{} isn't a museum", path.display()).into());
+        }
+        let [corners, used, shapes, mirrors, frames, solid, dry, _] =
+            from.some::<8>()?.map(|n| n as usize);
+        let next = |many| {
+            let raw = from.bytes(many * 4).ok()?;
+            let all = raw.as_chunks::<4>().0.iter();
+            Some(all.map(|four| f32::from_le_bytes(*four)).collect())
+        };
+        let (museum, mirrors) = Museum::read(next, (frames, solid, dry), mirrors)
+            .ok_or("the museum's file ends too soon")?;
+        let mut table = Vec::new();
+        for _ in 0..shapes {
+            let [first, count, kind, flags, switch, spins] = from.some::<6>()?;
+            let spin = Spin::read(&from.some::<8>()?.map(f32::from_bits));
+            table.push(Shape {
+                first,
+                count,
+                told: Told {
+                    sheet: 0,
+                    maps: 0,
+                    kind,
+                    flags,
+                    silver: [1.0, 0.0],
+                    turn: [[0.0; 3]; 3],
+                },
+                bounds: Bounds::EMPTY,
+                switch,
+                spin: (spins != 0).then_some(spin),
+            });
+        }
+        let points = from.bytes(corners * CORNER as usize)?;
+        let order = from.bytes(used * 4)?;
+        let order = order.as_chunks::<4>().0.iter();
+        Ok(Self {
+            museum,
+            mirrors,
+            shapes: table,
+            points,
+            order: order.map(|four| u32::from_le_bytes(*four)).collect(),
+        })
+    }
+}
+
 struct Reader(BufReader<File>);
 
 impl Reader {
+    fn open(path: &Path) -> Result<Self, Error> {
+        let file = File::open(path).map_err(|wrong| format!("{}: {wrong}", path.display()))?;
+        Ok(Self(BufReader::with_capacity(1 << 20, file)))
+    }
+
     fn some<const N: usize>(&mut self) -> Result<[u32; N], Error> {
         let mut raw = [0u32; N];
         self.0.read_exact(bytemuck::cast_slice_mut(&mut raw))?;
@@ -201,13 +285,19 @@ impl Reader {
 }
 
 impl Scene {
-    pub fn load(gpu: &Gpu, memory: &mut Memory, path: &Path) -> Result<Self, Error> {
-        let file = File::open(path).map_err(|wrong| format!("{}: {wrong}", path.display()))?;
-        let mut from = Reader(BufReader::with_capacity(1 << 20, file));
+    /// The display case and, with `rooms`, the museum it is in.
+    pub fn load(
+        gpu: &Gpu,
+        memory: &mut Memory,
+        path: &Path,
+        rooms: Option<&Path>,
+    ) -> Result<Self, Error> {
+        let mut from = Reader::open(path)?;
+        let rooms = rooms.map(Rooms::read).transpose()?;
         if from.bytes(16)? != MAGIC {
             return Err(format!("{} isn't a display case", path.display()).into());
         }
-        let [corners, used, shapes, sheets, tones, shots, whole, far] = from.some::<8>()?;
+        let [corners, used, shapes, sheets, tones, shots, whole, mut far] = from.some::<8>()?;
         let mut views = Vec::new();
         for _ in 0..shots {
             views.push(Shot::read(&from.some::<28>()?.map(f32::from_bits)));
@@ -240,14 +330,39 @@ impl Scene {
                     turn,
                 },
                 bounds: Bounds::EMPTY,
+                switch: 0,
+                spin: None,
             });
         }
-        let points = from.bytes(corners as usize * CORNER as usize)?;
+        let mut points = from.bytes(corners as usize * CORNER as usize)?;
+        let mut data = from.bytes(used as usize * 4)?;
+        let museum = rooms.map(|mut rooms| {
+            // The room the case was lit in, with its cabinets' doors, gives way
+            // to the museum's.
+            table.retain(|shape| shape.told.flags & (16 | 128) == 0);
+            mirrors.truncate(whole as usize);
+            far = rooms.mirrors.len() as u32;
+            mirrors.append(&mut rooms.mirrors);
+            for mut shape in rooms.shapes {
+                shape.first += used;
+                table.push(shape);
+            }
+            points.append(&mut rooms.points);
+            let moved = rooms.order.iter().map(|corner| corner + corners);
+            data.extend(moved.flat_map(u32::to_le_bytes));
+            rooms.museum
+        });
+        if mirrors.len() > MOST {
+            return Err(format!("only {MOST} mirrors have room").into());
+        }
+        let used = data.len() as u32 / 4;
         let usage = vk::BufferUsageFlags::VERTEX_BUFFER;
         let corners = memory.filled(gpu, "corners", &points, usage)?;
-        let data = from.bytes(used as usize * 4)?;
         for shape in &mut table {
             shape.bounds = bounds(shape, &points, &data).ok_or("a shape has corners it lacks")?;
+            if let Some(spin) = &shape.spin {
+                shape.bounds = shape.bounds.round(spin.pivot);
+            }
         }
         let order = memory.filled(gpu, "order", &data, vk::BufferUsageFlags::INDEX_BUFFER)?;
         let data = from.bytes((tones as usize).pow(3) * 8)?;
@@ -296,6 +411,7 @@ impl Scene {
             tones,
             sheets: painted,
             triangles: used / 3,
+            museum,
         })
     }
 

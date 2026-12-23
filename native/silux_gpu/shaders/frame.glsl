@@ -19,7 +19,10 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 look;        // exposure, pictures since the last cut, shadow map's side, air
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
     vec4 panes;       // which of the case's panes have what they reflect drawn, one bit each
-    vec4 mirrors[16]; // where each was drawn from; with the first, how many see it all, and with
+    mat4 moon;        // from the museum to the moon's shadow map
+    vec4 moon_way;    // towards it, and whether there is a museum
+    vec4 moon_light;  // in watts per square metre, and the seconds of the round
+    vec4 mirrors[32]; // where each was drawn from; with the first, how many see it all, and with
                       // the second, how many come after them and only see the room
 } frame;
 
@@ -52,7 +55,9 @@ layout(set = 0, binding = 20) uniform textureCubeArray mirrored_way;
 // And what they send back of the torch's light, half as fine: see `relight.comp`.
 layout(set = 0, binding = 22) uniform textureCubeArray relit;
 // What each pane of the case reflects of what is inside: see `panes.rs`.
-layout(set = 0, binding = 23) uniform texture2D in_pane[5];
+layout(set = 0, binding = 23) uniform texture2D in_pane[6];
+// What the moon reaches of the museum, drawn once: it doesn't move.
+layout(set = 0, binding = 24) uniform texture2D moon_map;
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;
@@ -113,7 +118,7 @@ float in_the_torch(vec3 at, float chance) {
         vec2 aside = vec2(cos(angle), sin(angle)) * most * min(out_to, 1.0);
         float ahead = near / max(textureLod(sampler2D(shadow_map, exact_sampler), uv + aside, 0.0).r, 1e-5);
         float gap = here - ahead;
-        if (gap > 0.0015 && length(aside) * ahead / metre < BULB * gap / here + 0.0004) {
+        if (gap > 0.003 * max(here, 0.5) && length(aside) * ahead / metre < BULB * gap / here + 0.0004) {
             sum += ahead;
             count += 1.0;
         }
@@ -129,6 +134,23 @@ float in_the_torch(vec3 at, float chance) {
     for (int k = 0; k < TRIES; k++)
         total += textureLod(sampler2DShadow(shadow_map, shadow_sampler),
                             vec3(uv + in_disc(k, TRIES, chance) * wide, on.z), 0.0);
+    return total / float(TRIES);
+}
+
+// How much of the moon is seen from a point of the museum: it is half a degree
+// wide, so the bars of a window have a soft edge on the floor. With `chance`
+// under nought, only whether its middle is.
+float in_the_moon(vec3 at, float chance) {
+    vec3 on = (frame.moon * vec4(at, 1.0)).xyz;
+    vec2 uv = on.xy * 0.5 + 0.5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
+    // Five millimetres nearer than it is, of the fifty metres there are.
+    float here = on.z + 1e-4;
+    if (chance < 0.0) return textureLod(sampler2DShadow(moon_map, shadow_sampler), vec3(uv, here), 0.0);
+    const int TRIES = 8;
+    float total = 0.0, wide = 2.4 / float(textureSize(moon_map, 0).x);
+    for (int k = 0; k < TRIES; k++)
+        total += textureLod(sampler2DShadow(moon_map, shadow_sampler), vec3(uv + in_disc(k, TRIES, chance) * wide, here), 0.0);
     return total / float(TRIES);
 }
 

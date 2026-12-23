@@ -1,0 +1,353 @@
+//! The museum round the first display case: the file `pack_museum.py` writes,
+//! the guard's round through it and where one can walk.
+
+use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
+
+use crate::scene::Shot;
+
+pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 1\0\0\0";
+
+/// As they are said on the screen, in the order the file has them.
+pub const ROOMS: [&str; 4] = [
+    "MESA DEL VIGILANTE",
+    "LAS VÁLVULAS",
+    "LAS CINTAS",
+    "EL PATIO",
+];
+/// How bright each is seen by whoever walks free, as an eye gets used to it.
+const BRIGHT: [f32; 4] = [1.8, 1.8, 2.1, 2.0];
+
+/// What goes round: through where, along which axis, how many radians a second
+/// and since which moment of the round.
+#[derive(Clone, Copy)]
+pub struct Spin {
+    pub pivot: Vec3,
+    pub axis: Vec3,
+    pub speed: f32,
+    pub start: f32,
+}
+
+impl Spin {
+    pub fn read(v: &[f32; 8]) -> Self {
+        Self {
+            pivot: Vec3::new(v[0], v[1], v[2]),
+            axis: Vec3::new(v[3], v[4], v[5]).normalize_or(Vec3::Z),
+            speed: v[6],
+            start: v[7],
+        }
+    }
+
+    /// For how long it has turned: it takes a second to get going.
+    fn gone(&self, moment: f32) -> f32 {
+        let gone = (moment - self.start).max(0.0);
+        let first = gone.min(1.0);
+        gone - first + first * first / 2.0
+    }
+
+    /// From how it was when it was taken out of Blender to how it is.
+    pub fn turned(&self, taken: f32, moment: f32) -> Mat4 {
+        let angle = (self.speed * (self.gone(moment) - self.gone(taken))) % std::f32::consts::TAU;
+        Mat4::from_translation(self.pivot)
+            * Mat4::from_quat(Quat::from_axis_angle(self.axis, angle))
+            * Mat4::from_translation(-self.pivot)
+    }
+}
+
+/// A rectangle of the floor.
+#[derive(Clone, Copy)]
+struct Box2 {
+    low: Vec2,
+    high: Vec2,
+}
+
+impl Box2 {
+    fn away(&self, at: Vec2) -> f32 {
+        (self.low - at).max(at - self.high).max(Vec2::ZERO).length()
+    }
+
+    /// How far along `way` it is entered from outside, if it is.
+    fn met(&self, from: Vec2, way: Vec2) -> Option<f32> {
+        let way = Vec2::select(way.abs().cmplt(Vec2::splat(1e-6)), Vec2::splat(1e-6), way);
+        let (a, b) = ((self.low - from) / way, (self.high - from) / way);
+        let (enter, leave) = (a.min(b).max_element(), a.max(b).min_element());
+        (enter > 0.0 && enter < leave).then_some(enter)
+    }
+}
+
+pub struct Museum {
+    pub moon_way: Vec3,
+    pub moon_light: Vec3,
+    /// The moment of the round everything was taken out of Blender at.
+    pub taken: f32,
+    fps: f32,
+    /// From when to when each switched light comes on.
+    switches: [[f32; 2]; 3],
+    rooms: [Box2; 4],
+    water: Box2,
+    round: Vec<[f32; 16]>,
+    solid: Vec<Box2>,
+    dry: Vec<Vec3>,
+}
+
+/// Half as wide as somebody is.
+const WIDE: f32 = 0.27;
+pub const EYES: f32 = 1.62;
+
+impl Museum {
+    /// Out of the numbers of the file, one after another; `next` gives as many
+    /// as it is asked for.
+    pub fn read(
+        mut next: impl FnMut(usize) -> Option<Vec<f32>>,
+        (frames, solid, dry): (usize, usize, usize),
+        mirrors: usize,
+    ) -> Option<(Self, Vec<Vec3>)> {
+        let head = next(8)?;
+        let switches = next(6)?;
+        let rooms = next(16)?;
+        let water = next(4)?;
+        let vec3 = |v: &[f32]| Vec3::new(v[0], v[1], v[2]);
+        let box2 = |v: &[f32]| Box2 {
+            low: Vec2::new(v[0], v[1]),
+            high: Vec2::new(v[2], v[3]),
+        };
+        let mirrors = next(mirrors * 3)?.chunks(3).map(vec3).collect();
+        let round = next(frames * 16)?;
+        let solid = next(solid * 4)?;
+        let dry = next(dry * 3)?;
+        let made = Self {
+            moon_way: -vec3(&head).normalize_or(Vec3::NEG_Z),
+            moon_light: vec3(&head[3..]),
+            taken: head[6],
+            fps: head[7].max(1.0),
+            switches: std::array::from_fn(|n| [switches[n * 2], switches[n * 2 + 1]]),
+            rooms: std::array::from_fn(|n| box2(&rooms[n * 4..])),
+            water: box2(&water),
+            round: round.as_chunks::<16>().0.to_vec(),
+            solid: solid.chunks(4).map(box2).collect(),
+            dry: dry.chunks(3).map(vec3).collect(),
+        };
+        (!made.round.is_empty()).then_some((made, mirrors))
+    }
+
+    /// Two corners of the courtyard's water.
+    pub fn water(&self) -> (Vec2, Vec2) {
+        (self.water.low, self.water.high)
+    }
+
+    /// How long the round lasts.
+    pub fn lasts(&self) -> f32 {
+        (self.round.len() - 1) as f32 / self.fps
+    }
+
+    /// How much each switched light is on, by its number; the first is what is
+    /// always as it is.
+    pub fn level(&self, switch: u32, moment: f32) -> f32 {
+        let Some([from, to]) = self.switches.get((switch as usize).wrapping_sub(1)) else {
+            return 1.0;
+        };
+        let share = ((moment - from) / (to - from)).clamp(0.0, 1.0);
+        share * share * (3.0 - 2.0 * share)
+    }
+
+    /// The round at a moment of it, and which room it is in.
+    pub fn at(&self, moment: f32, like: &Shot) -> (Shot, usize) {
+        let place = (moment * self.fps).clamp(0.0, (self.round.len() - 1) as f32);
+        let (n, share) = (place as usize, place.fract());
+        let one = &self.round[n];
+        let other = self.round.get(n + 1).unwrap_or(one);
+        let v: [f32; 16] = std::array::from_fn(|k| one[k] + (other[k] - one[k]) * share);
+        let vec3 = |k: usize| Vec3::new(v[k], v[k + 1], v[k + 2]);
+        let mut shot = *like;
+        (shot.at, shot.target, shot.lens) = (vec3(0), vec3(3), v[6]);
+        (shot.torch_at, shot.torch_to, shot.watts) = (vec3(7), vec3(10), v[13]);
+        shot.exposure = v[14];
+        self.carried(&mut shot);
+        shot.time = moment;
+        (shot, one[15] as usize)
+    }
+
+    /// What doesn't change along it: the torch's spot, the lens and the haze.
+    fn carried(&self, shot: &mut Shot) {
+        (shot.spot, shot.spill, shot.share) = ((21.0, 0.16), (66.0, 0.30), 0.09);
+        (shot.focus, shot.stop, shot.air) = (shot.target, 8.0, 0.010);
+    }
+
+    pub fn room(&self, at: Vec3) -> usize {
+        let away = |n: usize| self.rooms[n].away(at.truncate());
+        (0..self.rooms.len())
+            .min_by(|a, b| away(*a).total_cmp(&away(*b)))
+            .unwrap_or_default()
+    }
+
+    /// Whether somebody can stand there.
+    fn is_free(&self, at: Vec2) -> bool {
+        let wet = self.water.away(at) <= 0.0;
+        let dry = |place: &Vec3| place.truncate().distance(at) < place.z - 0.12;
+        !self.solid.iter().any(|thing| thing.away(at) < WIDE) && (!wet || self.dry.iter().any(dry))
+    }
+
+    /// Where one gets to: along what is in the way, not through it.
+    pub fn walked(&self, from: Vec3, step: Vec2) -> Vec3 {
+        let mut at = from.truncate();
+        // No wall is thinner than this, whatever the pictures a second.
+        let parts = (step.length() / 0.05).ceil().max(1.0);
+        for _ in 0..parts as usize {
+            for part in [Vec2::new(step.x, 0.0), Vec2::new(0.0, step.y)] {
+                let next = at + part / parts;
+                if self.is_free(next) || !self.is_free(at) {
+                    at = next;
+                }
+            }
+        }
+        at.extend(from.z)
+    }
+
+    /// How far what is looked at is, more or less: things as tall as somebody,
+    /// the floor or the ceiling.
+    fn looked_at(&self, from: Vec3, way: Vec3) -> f32 {
+        let flat = way.truncate();
+        let long = flat.length().max(1e-4);
+        let things = self.solid.iter().filter_map(|thing| {
+            let far = thing.met(from.truncate(), flat / long)? / long;
+            // Over the things that don't reach the ceiling one sees further.
+            let tall = thing.high - thing.low;
+            let top = if tall.max_element() > 2.2 { 9.0 } else { 1.4 };
+            (from.z + way.z * far < top).then_some(far)
+        });
+        let far = things.fold(16.0, f32::min);
+        let floor = if way.z < -1e-3 { -from.z / way.z } else { 16.0 };
+        let roof = if way.z > 1e-3 {
+            (4.4 - from.z) / way.z
+        } else {
+            16.0
+        };
+        far.min(floor).min(roof).clamp(0.3, 16.0)
+    }
+
+    /// What somebody at `at` looking that way sees, with the torch in the hand:
+    /// `before`, how far what they looked at was and how bright they saw.
+    pub fn seen_from(
+        &self,
+        at: Vec3,
+        way: Vec3,
+        like: &Shot,
+        before: (f32, f32),
+        since: f32,
+    ) -> Shot {
+        let calm = 1.0 - (-since * 4.0).exp();
+        let far = before.0 + (self.looked_at(at, way) - before.0) * calm;
+        let mut shot = *like;
+        (shot.at, shot.target, shot.lens) = (at, at + way * far, 26.0);
+        let left = Vec3::Z.cross(way).normalize_or(Vec3::X);
+        let up = way.cross(left);
+        shot.torch_at = at + left * 0.26 - up * 0.24 + way * 0.10;
+        shot.torch_to = shot.target;
+        shot.watts = 150.0 * (far / 2.6).powf(1.3).clamp(0.25, 6.0);
+        // Near the first case there is more light than anywhere.
+        let near = 1.0 - ((at.truncate().length() - 1.0) / 2.0).clamp(0.0, 1.0);
+        let bright = BRIGHT[self.room(at)];
+        let bright = bright + (1.4 - bright) * near;
+        shot.exposure = before.1 + (bright - before.1) * (1.0 - (-since * 1.5).exp());
+        self.carried(&mut shot);
+        shot
+    }
+
+    /// From the scene to the moon's shadow map, all of the museum in it.
+    pub fn seen_by_the_moon(&self) -> Mat4 {
+        let ahead = -self.moon_way;
+        let right = ahead.cross(Vec3::Z).normalize_or(Vec3::X);
+        let up = right.cross(ahead);
+        let (mut low, mut high) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
+        for room in &self.rooms {
+            for n in 0..8 {
+                let pick = |bit: usize, a: f32, b: f32| if n >> bit & 1 == 1 { b } else { a };
+                let corner = Vec3::new(
+                    pick(0, room.low.x - 0.3, room.high.x + 0.3),
+                    pick(1, room.low.y - 0.3, room.high.y + 0.3),
+                    pick(2, -0.4, 8.4),
+                );
+                let seen = Vec3::new(right.dot(corner), up.dot(corner), ahead.dot(corner));
+                (low, high) = (low.min(seen), high.max(seen));
+            }
+        }
+        let size = high - low;
+        // Nearest is one and furthest nought, as everywhere else.
+        let rows = [
+            (right * (2.0 / size.x)).extend(-(low.x + high.x) / size.x),
+            (up * (-2.0 / size.y)).extend((low.y + high.y) / size.y),
+            (ahead / -size.z).extend(high.z / size.z),
+            Vec4::W,
+        ];
+        Mat4::from_cols(rows[0], rows[1], rows[2], rows[3]).transpose()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn small() -> Museum {
+        let room = Box2 {
+            low: Vec2::ZERO,
+            high: Vec2::splat(10.0),
+        };
+        let wall = |low, high| Box2 { low, high };
+        Museum {
+            moon_way: Vec3::new(-0.7, -0.3, 0.6).normalize(),
+            moon_light: Vec3::ONE,
+            taken: 80.0,
+            fps: 30.0,
+            switches: [[25.0, 29.0], [61.0, 62.0], [-2.0, -1.0]],
+            rooms: [room; 4],
+            water: wall(Vec2::new(6.0, 6.0), Vec2::new(9.0, 9.0)),
+            round: vec![[0.0; 16]; 31],
+            solid: vec![wall(Vec2::new(4.0, 0.0), Vec2::new(4.2, 10.0))],
+            dry: vec![Vec3::new(7.0, 6.2, 0.6)],
+        }
+    }
+
+    #[test]
+    fn nobody_goes_through_a_wall_or_onto_the_water() {
+        let museum = small();
+        let from = Vec3::new(3.0, 5.0, EYES);
+        // However long the step, and sliding along it.
+        let at = museum.walked(from, Vec2::new(5.0, 1.0));
+        assert!(at.x < 4.0 - WIDE + 0.06 && at.y > 5.9);
+        let by_the_water = Vec3::new(5.5, 7.5, EYES);
+        assert!(museum.walked(by_the_water, Vec2::new(2.0, 0.0)).x < 6.0);
+        // But for the stones over it.
+        let by_the_stones = Vec3::new(7.0, 5.8, EYES);
+        assert!(museum.walked(by_the_stones, Vec2::new(0.0, 0.6)).y > 6.3);
+    }
+
+    #[test]
+    fn what_turns_comes_back_and_nothing_moves_before_its_time() {
+        let spin = Spin::read(&[1.0, 2.0, 3.0, 0.0, 0.0, 1.0, 2.0, 50.0]);
+        let point = Vec3::new(2.0, 2.0, 3.0);
+        assert!(
+            spin.turned(80.0, 80.0)
+                .transform_point3(point)
+                .distance(point)
+                < 1e-4
+        );
+        let still = spin.turned(80.0, 10.0);
+        let later = spin.turned(80.0, 49.0);
+        assert!(still.abs_diff_eq(later, 1e-4));
+        assert!((small().level(1, 24.0), small().level(1, 30.0)) == (0.0, 1.0));
+        assert!(small().level(0, 0.0) == 1.0);
+    }
+
+    #[test]
+    fn the_moon_sees_all_of_it() {
+        let museum = small();
+        let through = museum.seen_by_the_moon();
+        for corner in [Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 8.0)] {
+            let seen = through.project_point3(corner);
+            assert!(seen.x.abs() <= 1.0 && seen.y.abs() <= 1.0);
+            assert!((0.0..=1.0).contains(&seen.z));
+        }
+        // What is nearer to it has more.
+        let near = through.project_point3(museum.moon_way * 2.0).z;
+        assert!(near > through.project_point3(Vec3::ZERO).z);
+    }
+}

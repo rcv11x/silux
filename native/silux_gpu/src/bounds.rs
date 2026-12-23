@@ -27,6 +27,15 @@ impl Bounds {
         }
     }
 
+    /// The box that has it however it turns round that point.
+    pub fn round(&self, pivot: Vec3) -> Self {
+        let reach = (self.high - pivot).abs().max((pivot - self.low).abs());
+        Self {
+            low: pivot - reach.length(),
+            high: pivot + reach.length(),
+        }
+    }
+
     fn seen(&self, through: &Mat4) -> [Vec4; 8] {
         std::array::from_fn(|n| {
             let pick = |bit: usize, low: f32, high: f32| if n >> bit & 1 == 1 { high } else { low };

@@ -18,5 +18,5 @@ void main() {
     on_sheet = place;
     // Metals send light on too, though not every way: about half of it.
     of_corner = pow(diffuse.rgb, vec3(2.2)) + 0.5 * pow(shine.rgb, vec3(2.2));
-    gl_Position = frame.lit * vec4(point, 1.0);
+    gl_Position = frame.lit * vec4(standing(point), 1.0);
 }

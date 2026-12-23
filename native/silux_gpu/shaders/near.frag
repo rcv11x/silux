@@ -11,6 +11,8 @@ layout(location = 1) in vec2 on_sheet;
 layout(location = 2) in vec3 of_corner_shine;
 layout(location = 3) in vec3 of_corner_still;
 layout(location = 4) in vec3 of_corner_diffuse;
+layout(location = 5) in vec3 of_corner_later;
+layout(location = 6) in vec3 at;
 
 layout(location = 0) out vec4 light;
 layout(location = 1) out vec4 colour;
@@ -26,6 +28,11 @@ void main() {
         if ((shape.maps & 1u) != 0u) still = map(0u);
         if ((shape.maps & 2u) != 0u) diffuse = map(1u);
         if ((shape.maps & 4u) != 0u) shine = map(2u);
+    }
+    if ((shape.flags & 5120u) == 1024u) {
+        // With everything switched on, as it is for most of the round.
+        vec3 n = way_of(facing, vec3(0.0, 0.0, 1.0));
+        still = diffuse * of_the_museum(at, n, still, of_corner_later, 1.0, -1.0);
     }
     // Metals send back what is round them, which isn't in their still light:
     // about what the walls of the room have.

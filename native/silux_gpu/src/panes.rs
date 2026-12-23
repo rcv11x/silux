@@ -3,7 +3,7 @@
 //! drawn only for the ones that are seen from inside.
 
 use ash::vk;
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec2, Vec3};
 
 use crate::bounds::part_of;
 use crate::draw::{Frame, LIGHT, NEW, READ, SEEN};
@@ -11,16 +11,29 @@ use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
 use crate::whole;
 
-/// The back one, the left, the right, the top and the front one: the same order
-/// as in `glass.frag`.
-pub const COUNT: usize = 5;
+/// The back one, the left, the right, the top and the front one, in the same
+/// order as in `glass.frag`; and one that isn't a pane, but is as flat: the
+/// water of the museum's courtyard.
+pub const COUNT: usize = 6;
+pub const WATER: usize = 5;
+/// How low the water is, as `grey_museum.py` has it.
+const LEVEL: f32 = -0.16;
 
 /// From where to where the glass goes, inside: `room.case`.
 const LOW: Vec3 = Vec3::new(-0.4385, -0.308, 0.84);
 const HIGH: Vec3 = Vec3::new(0.4385, 0.308, 1.338);
 
 /// Which way each one faces, towards the inside.
-const FACES: [Vec3; COUNT] = [Vec3::NEG_Y, Vec3::X, Vec3::NEG_X, Vec3::NEG_Z, Vec3::Y];
+const FACES: [Vec3; COUNT] = [
+    Vec3::NEG_Y,
+    Vec3::X,
+    Vec3::NEG_X,
+    Vec3::NEG_Z,
+    Vec3::Y,
+    Vec3::Z,
+];
+/// Further from the case than this, nobody tells what its panes reflect.
+const FAR: f32 = 4.5;
 
 pub struct Panes {
     pub images: Vec<Image>,
@@ -77,11 +90,29 @@ fn corners(faces: Vec3) -> [Vec3; 4] {
 
 /// What the programs are told to draw what the `n`th pane reflects, and which
 /// part of a picture of that `size` it takes up. Nothing, if it isn't seen from
-/// inside.
-pub fn seen_in(n: usize, frame: &Frame, size: vk::Extent2D) -> Option<(Frame, vk::Rect2D)> {
+/// inside. With no museum there is no `water`, by two of its corners.
+pub fn seen_in(
+    n: usize,
+    frame: &Frame,
+    size: vk::Extent2D,
+    water: Option<(Vec2, Vec2)>,
+) -> Option<(Frame, vk::Rect2D)> {
     let faces = *FACES.get(n)?;
-    let corners = corners(faces);
     let eye = frame.eye.truncate();
+    let corners = if n == WATER {
+        let (low, high) = water?;
+        [
+            low,
+            Vec2::new(high.x, low.y),
+            high,
+            Vec2::new(low.x, high.y),
+        ]
+        .map(|corner| corner.extend(LEVEL))
+    } else if eye.distance(Vec3::Z) > FAR {
+        return None;
+    } else {
+        corners(faces)
+    };
     let away = (eye - corners[0]).dot(faces);
     if away <= 0.0 {
         return None;

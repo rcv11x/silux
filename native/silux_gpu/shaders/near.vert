@@ -16,10 +16,14 @@ layout(location = 1) out vec2 on_sheet;
 layout(location = 2) out vec3 of_corner_shine;
 layout(location = 3) out vec3 of_corner_still;
 layout(location = 4) out vec3 of_corner_diffuse;
+layout(location = 5) out vec3 of_corner_later;
+layout(location = 6) out vec3 at;
 
 void main() {
+    at = point;
     facing = normal.xyz;
     on_sheet = place;
+    of_corner_later = (shape.flags & 1024u) != 0u ? shared_light(place) : vec3(0.0);
     // Near enough to linear for what is only seen in a reflection.
     of_corner_diffuse = pow(diffuse.rgb, vec3(2.2));
     of_corner_shine = pow(shine.rgb, vec3(2.2));

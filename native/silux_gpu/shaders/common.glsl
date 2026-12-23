@@ -7,12 +7,36 @@ layout(push_constant, scalar) uniform Shape {
     uint maps;      // which of the four are there
     uint kind;      // 0 has a sheet, 1 carries it in its corners, 2 is glass
     uint flags;     // 1 its corners carry its light, 2 a valve, 4 its inside, 8 mica, 16 smoked, 32 a pane, 64 a lit pilot,
-                    // 128 the room's, 256 drawn after the lens's blur, 512 printed and worn
-    vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is
+                    // 128 the room's, 256 drawn after the lens's blur, 512 printed and worn, 1024 the museum's,
+                    // 2048 it turns, 4096 it gives light, 8192 water
+    vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is; in the
+                    // museum, how much what is switched on in its room is
     mat3 turn;      // from the way its normals are painted to the scene; in a valve, by rows: how wide it is, where
                     // it stands and how tall it is, and the light of its mica in the middle and at the rim
-    mat4 through;   // only for `near.vert`: what it is seen through
+    mat4 through;   // for `near.vert`, what it is seen through; for the rest, how what turns has turned
 } shape;
+
+// Where a corner is now, if it turns.
+vec3 standing(vec3 point) {
+    return (shape.flags & 2048u) != 0u ? (shape.through * vec4(point, 1.0)).xyz : point;
+}
+
+// Three lights that share their exponent, in the four bytes the museum's shapes
+// have where others have their place in a sheet.
+vec3 shared_light(vec2 place) {
+    uint bits = uint(place.x * 65535.0 + 0.5) | uint(place.y * 65535.0 + 0.5) << 16u;
+    return vec3(bits & 511u, bits >> 9u & 511u, bits >> 18u & 511u) * exp2(float(bits >> 27u) - 24.0);
+}
+
+// The light that comes to a point of the museum and doesn't change but for what
+// is switched on, for something white: what falls on its corners, worked out in
+// Blender, and the moon.
+vec3 of_the_museum(vec3 at, vec3 n, vec3 still, vec3 later, float level, float chance) {
+    vec3 found = still + later * level;
+    float lit = dot(n, frame.moon_way.xyz);
+    if (lit > 0.0) found += frame.moon_light.rgb * lit / PI * in_the_moon(at + n * 0.012, chance);
+    return found;
+}
 
 const vec3 NIGHT = vec3(0.50, 0.66, 1.0);
 
@@ -205,7 +229,9 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
     int whole = int(frame.mirrors[0].w), room = int(frame.mirrors[1].w);
     bool far = (shape.flags & (16u | 32u | 128u)) != 0u && room > 0;
     int first = far ? whole : 0, end = far ? whole + room : whole;
-    High high = high_windows(at, way, n, rough);
+    // The high windows are those of the room the case was lit in.
+    High high = High(vec3(0.0), 1e9, vec3(0.0));
+    if ((shape.flags & 1024u) == 0u) high = high_windows(at, way, n, rough);
     if (end == first) return NIGHT_SKY + high.straight + high.aside;
     float nearest = 1e9;
     for (int k = first; k < end; k++) nearest = min(nearest, distance(at, frame.mirrors[k].xyz));

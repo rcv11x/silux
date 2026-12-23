@@ -1,0 +1,107 @@
+//! The moon over the museum: it doesn't move, so what it reaches is drawn once.
+//! And, by the way, what time it is there: where what turns has got to.
+
+use ash::vk;
+use glam::{Mat4, Vec4};
+
+use crate::draw::{view_all, DEEP, DEPTH, NEW, ON_DEPTH, READ, SEEN};
+use crate::gpu::{Error, Gpu};
+use crate::memory::{change, Image, Like, Memory};
+use crate::scene::{Scene, Shape};
+use crate::whole;
+
+/// A centimetre of the museum to each point.
+const SIDE: u32 = 4096;
+
+pub struct Moon {
+    pub map: Image,
+    side: u32,
+    pub through: Mat4,
+    /// Towards it, and whether there is a museum.
+    pub way: Vec4,
+    pub light: Vec4,
+    taken: f32,
+    pub now: f32,
+}
+
+impl Moon {
+    /// With no museum there is no moon, and a map of nothing.
+    pub fn new(gpu: &Gpu, memory: &mut Memory, scene: &Scene) -> Result<Self, Error> {
+        let side = if scene.museum.is_some() { SIDE } else { 1 };
+        let usage = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
+        let mut like = Like::flat(DEPTH, side, side, usage);
+        like.aspect = vk::ImageAspectFlags::DEPTH;
+        let map = memory.image(gpu, "what the moon reaches", like)?;
+        let mut made = Self {
+            map,
+            side,
+            through: Mat4::IDENTITY,
+            way: Vec4::ZERO,
+            light: Vec4::ZERO,
+            taken: 0.0,
+            now: 0.0,
+        };
+        if let Some(museum) = &scene.museum {
+            made.through = museum.seen_by_the_moon();
+            made.way = museum.moon_way.extend(1.0);
+            made.light = museum.moon_light.extend(0.0);
+            (made.taken, made.now) = (museum.taken, museum.taken);
+        }
+        Ok(made)
+    }
+
+    /// How a shape has turned since it was taken out of Blender, if it does.
+    pub fn turned(&self, shape: &Shape) -> Option<Mat4> {
+        Some(shape.spin.as_ref()?.turned(self.taken, self.now))
+    }
+
+    /// Fills the map, with what draws it, its layout and what it reads.
+    pub fn draw(
+        &self,
+        gpu: &Gpu,
+        memory: &Memory,
+        scene: &Scene,
+        (with, layout, set): (vk::Pipeline, vk::PipelineLayout, vk::DescriptorSet),
+    ) -> Result<(), Error> {
+        let part = whole(vk::ImageAspectFlags::DEPTH);
+        let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
+        let depth = vk::RenderingAttachmentInfo::default()
+            .image_view(self.map.view)
+            .image_layout(ON_DEPTH)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .store_op(vk::AttachmentStoreOp::STORE);
+        let size = vk::Extent2D {
+            width: self.side,
+            height: self.side,
+        };
+        let pass = vk::RenderingInfo::default()
+            .render_area(size.into())
+            .layer_count(1)
+            .depth_attachment(&depth);
+        let (device, graphics) = (&gpu.device, vk::PipelineBindPoint::GRAPHICS);
+        memory.at_once(gpu, |commands| {
+            let map = self.map.handle;
+            change(gpu, commands, map, part, (NEW, ON_DEPTH), none, DEEP);
+            // SAFETY: `at_once` is recording, and waits for all of this to end.
+            unsafe {
+                device.cmd_begin_rendering(commands, &pass);
+                view_all(device, commands, size);
+                device.cmd_bind_pipeline(commands, graphics, with);
+                device.cmd_bind_descriptor_sets(commands, graphics, layout, 0, &[set], &[0]);
+                device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
+                let kind = vk::IndexType::UINT32;
+                device.cmd_bind_index_buffer(commands, scene.order.handle, 0, kind);
+                let solid = scene.shapes.iter().filter(|shape| shape.solid());
+                for shape in solid.filter(|_| scene.museum.is_some()) {
+                    device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+                }
+                device.cmd_end_rendering(commands);
+            }
+            change(gpu, commands, map, part, (ON_DEPTH, SEEN), DEEP, READ);
+        })
+    }
+
+    pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
+        memory.forget_image(gpu, self.map)
+    }
+}

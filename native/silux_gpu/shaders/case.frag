@@ -11,6 +11,7 @@ layout(location = 2) in vec2 on_sheet;
 layout(location = 3) centroid in vec3 of_corner_diffuse;
 layout(location = 4) centroid in vec4 of_corner_shine;
 layout(location = 5) centroid in vec3 of_corner_still;
+layout(location = 6) centroid in vec3 of_corner_later;
 
 layout(location = 0) out vec4 light;
 
@@ -25,6 +26,18 @@ vec3 of_around(vec3 shine, float rough, float seen) {
     vec2 both = vec2(-1.04, 1.04) * a + r.zw;
     return shine * both.x + both.y;
 }
+
+#ifndef TURNED
+// How the water of the courtyard slopes: slow and barely, as with no wind.
+vec2 slope(vec2 on, float now) {
+    const vec4 WAVES[5] = vec4[](vec4(2.1, 0.9, 1.1, 0.0016), vec4(-1.3, 2.7, 1.4, 0.0014), vec4(4.9, -3.1, 2.0, 0.0011),
+                                 vec4(-6.3, -5.2, 2.6, 0.0008), vec4(9.7, 8.4, 3.3, 0.0006));
+    vec2 found = vec2(0.0);
+    for (int k = 0; k < 5; k++)
+        found += WAVES[k].xy / length(WAVES[k].xy) * WAVES[k].w * cos(dot(WAVES[k].xy, on) + WAVES[k].z * now);
+    return found;
+}
+#endif
 
 void main() {
     vec3 diffuse = of_corner_diffuse, still = of_corner_still;
@@ -54,12 +67,21 @@ void main() {
         }
     }
 #endif
+    if (dot(n, v) < 0.0) n = reflect(n, v);
+#ifdef TURNED
+    // Seen in a pane, a tenth of it at most: the edge of a shadow can be hard.
+    const float chance = -1.0;
+#else
+    float chance = noise_at(gl_FragCoord.xy);
+#endif
+    if ((shape.flags & 4096u) != 0u) still *= shape.silver.x;
+    else if ((shape.flags & 1024u) != 0u)
+        still = diffuse * of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance);
+    else if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
     // Without its light worked out yet, a little of the night's from above.
-    if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
     else if ((shape.flags & 1u) == 0u)
         still += diffuse * mix(vec3(0.004, 0.005, 0.008), vec3(0.022, 0.030, 0.050), 0.5 + 0.5 * n.z);
 
-    if (dot(n, v) < 0.0) n = reflect(n, v);
     float seen = max(dot(n, v), 1e-3), rough = clamp(shine.a, 0.045, 1.0);
     rough = min(rough_here(sqrt(sqrt(pow(rough, 4.0) + min(bumpy, 0.25))), bent), 1.0);
     if ((shape.flags & 64u) != 0u) {
@@ -79,14 +101,10 @@ void main() {
     vec3 to_torch = normalize(frame.torch_at.xyz - at);
     float aslant = 1.0 - clamp(dot(smooth_way, to_torch), 0.0, 1.0), lit = dot(n, to_torch);
     vec3 of_torch = vec3(0.0), got = vec3(0.0);
-#ifdef TURNED
-    // Seen in a pane, a tenth of it at most: the edge of a shadow can be hard.
-    const float chance = -1.0;
-#else
-    float chance = noise_at(gl_FragCoord.xy);
-#endif
+    // The further it is, the coarser its shadows are.
+    float hair = mix(0.0001, 0.0006, aslant) * max(distance(frame.torch_at.xyz, at) / 0.6, 1.0);
     // Shadows are dear: not for what faces away.
-    if (lit > 0.0) got = torch_light(at + smooth_way * mix(0.0001, 0.0006, aslant), chance, l, far, shown);
+    if (lit > 0.0) got = torch_light(at + smooth_way * hair, chance, l, far, shown);
     if (got.r > 0.0) {
         float vh = max(dot(v, normalize(l + v)), 0.0);
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
@@ -95,7 +113,21 @@ void main() {
     // Off something rough no bump can be told apart, and where one point's
     // reflection ends in the light and the next one's in a shadow, it would show.
     vec3 even = normalize(mix(n, smooth_way, smoothstep(0.12, 0.30, rough)));
-    vec3 reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);
+    vec3 reflected;
+#ifndef TURNED
+    if ((shape.flags & 8192u) != 0u && (int(frame.panes.x) >> 5 & 1) == 1) {
+        // The museum seen from under it, moved as its waves turn what it
+        // reflects: what is far, more. Up and down moves more than aside.
+        vec2 lean = slope(at.xy, frame.moon_light.w), size = vec2(textureSize(depths, 0));
+        vec4 moved = frame.now * vec4(at + reflect(-v, normalize(vec3(lean, 1.0))) * 3.0, 1.0);
+        vec4 flat_way = frame.now * vec4(at + reflect(-v, vec3(0.0, 0.0, 1.0)) * 3.0, 1.0);
+        vec2 aside = (moved.xy / moved.w - flat_way.xy / flat_way.w) * 0.5;
+        vec2 uv = gl_FragCoord.xy / size + clamp(aside, -0.05, 0.05);
+        reflected = min(textureLod(sampler2D(in_pane[5], smooth_sampler), uv, 0.0).rgb, vec3(3.0))
+            * mix(0.02, 1.0, pow(1.0 - seen, 5.0));
+    } else
+#endif
+    reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);
     // Off a metal it comes back too, the more evenly the rougher it is.
     vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
     light = vec4(still + of_torch + again + reflected * left, left);

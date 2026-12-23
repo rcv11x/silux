@@ -11,7 +11,9 @@ use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::bounds::{joined, Bounds};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
-use crate::mirrors::{Mirrors, KEPT, MOST};
+use crate::mirrors::{Look, Mirrors, KEPT, MOST};
+use crate::moon::Moon;
+use crate::museum::Museum;
 use crate::panes::{self, Panes};
 use crate::pipeline::{pipeline, working, Plan};
 use crate::scene::{Scene, Shape, Shot};
@@ -26,6 +28,8 @@ const SHEET_MAPS: u32 = 16;
 /// What tells the glass that is drawn after the lens's blur, being in focus:
 /// see `common.glsl`.
 const AFTER: u32 = 256;
+/// And what turns, with how much it has.
+const TURNS: u32 = 2048;
 /// What a picture goes through, each timed on the card.
 pub const STEPS: [&str; 10] = [
     "shadows", "bounce", "mirrored", "scene", "haze", "lens", "gaps", "panes", "edges", "tones",
@@ -54,6 +58,9 @@ pub struct Frame {
     look: Vec4,
     pub lens: Vec4,
     panes: Vec4,
+    moon: Mat4,
+    moon_way: Vec4,
+    moon_light: Vec4,
     mirrors: [Vec4; MOST],
 }
 
@@ -110,6 +117,8 @@ struct Pipelines {
     gather: vk::Pipeline,
     /// How far everything is, and then what it is like.
     first: vk::Pipeline,
+    moon: vk::Pipeline,
+    sky: vk::Pipeline,
     case: vk::Pipeline,
     /// The same, over what is under it where it is worn.
     worn: vk::Pipeline,
@@ -147,6 +156,9 @@ pub struct Drawing {
     exact: vk::Sampler,
     shadow: Image,
     bounce: Bounce,
+    moon: Moon,
+    /// How much each of the museum's switched lights is on in this picture.
+    levels: [f32; 4],
     mirrors: Mirrors,
     /// Where each was drawn from, and how many there are: see `frame.glsl`.
     places: [Vec4; MOST],
@@ -258,6 +270,7 @@ impl Drawing {
         kinds.push((vk::DescriptorType::STORAGE_IMAGE, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, panes::COUNT as u32));
+        kinds.push((sampled, 1));
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -357,7 +370,8 @@ impl Drawing {
         for ((place, at), count) in places.iter_mut().zip(&scene.mirrors).zip(counts) {
             *place = at.extend(count as f32);
         }
-        let made = Self {
+        let moon = Moon::new(gpu, memory, scene)?;
+        let mut made = Self {
             layout,
             sets_layout,
             pool,
@@ -368,6 +382,8 @@ impl Drawing {
             exact,
             shadow,
             bounce,
+            moon,
+            levels: [1.0; 4],
             mirrors,
             places,
             targets,
@@ -379,6 +395,14 @@ impl Drawing {
         };
         made.describe(gpu, scene);
         let (with, set) = (made.pipelines.near, *made.sets.first().ok_or("no turns")?);
+        // Nothing has been drawn yet, but the moon is where it will be.
+        let any = scene.shots.first().ok_or("no pictures")?;
+        let frame = made.told(any);
+        made.start_again();
+        let first = made.frames.first_mut().ok_or("no turns")?;
+        copy_in(first, bytemuck::bytes_of(&frame))?;
+        made.moon
+            .draw(gpu, memory, scene, (made.pipelines.moon, layout, set))?;
         made.mirrors.draw(gpu, memory, scene, (with, layout, set))?;
         Ok(made)
     }
@@ -419,6 +443,7 @@ impl Drawing {
                 (19, self.mirrors.kept[1].view),
                 (20, self.mirrors.kept[2].view),
                 (22, self.mirrors.relit.view),
+                (24, self.moon.map.view),
             ];
             let to_relight = [vk::DescriptorImageInfo::default()
                 .image_view(self.mirrors.to_relight)
@@ -561,6 +586,9 @@ impl Drawing {
             ),
             lens: Vec4::new(focus, disc, self.number as f32, NEAREST),
             panes: Vec4::ZERO,
+            moon: self.moon.through,
+            moon_way: self.moon.way,
+            moon_light: self.moon.light.with_w(view.time),
             mirrors: self.places,
         };
         self.before = now;
@@ -584,9 +612,14 @@ impl Drawing {
         figures: &str,
     ) -> Result<(), Error> {
         let mut frame = self.told(view);
+        if let Some(museum) = &scene.museum {
+            self.levels = std::array::from_fn(|n| museum.level(n as u32, view.time));
+            self.moon.now = view.time;
+        }
         let half = self.targets.panes.size;
+        let water = scene.museum.as_ref().map(Museum::water);
         let seen: Vec<_> = (0..panes::COUNT)
-            .filter_map(|n| Some((n, panes::seen_in(n, &frame, half)?)))
+            .filter_map(|n| Some((n, panes::seen_in(n, &frame, half, water)?)))
             .collect();
         frame.panes.x = seen.iter().map(|(n, _)| 1 << n).sum::<i32>() as f32;
         let mut told = vec![0u8; FRAME * (1 + panes::COUNT)];
@@ -759,8 +792,22 @@ impl Drawing {
             for shape in shapes {
                 let mut told = shape.told;
                 told.flags |= flags;
-                let told = bytemuck::bytes_of(&told);
-                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
+                if shape.of_the_museum() {
+                    let level = self.levels.get(shape.switch as usize);
+                    told.silver[0] = level.copied().unwrap_or(1.0);
+                }
+                if let Some(turned) = self.moon.turned(shape) {
+                    told.flags |= TURNS;
+                    let look = Look {
+                        told,
+                        through: turned.to_cols_array_2d(),
+                    };
+                    let look = bytemuck::bytes_of(&look);
+                    device.cmd_push_constants(commands, self.layout, BOTH, 0, look);
+                } else {
+                    let told = bytemuck::bytes_of(&told);
+                    device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
+                }
                 device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
             }
         }
@@ -817,13 +864,18 @@ impl Drawing {
             view_all(device, commands, t.panes.size);
             device.cmd_set_scissor(commands, 0, &[part]);
             let [solid, leaf, silver, glass] = self.pipelines.turned;
+            // In the water, all of the museum but the water itself.
+            let has = |shape: &Shape| {
+                let wet = n == panes::WATER && !shape.flat() && !shape.water();
+                wet || shape.in_the_case()
+            };
             for (with, which) in [solid, leaf, silver].into_iter().zip(whiches) {
-                let inside = there.iter().filter(|s| s.in_the_case() && which(s));
+                let inside = there.iter().filter(|s| has(s) && which(s));
                 self.shapes(gpu, commands, with, inside, AFTER);
             }
             // The glass, all of it sharp, from the furthest.
             let inside = there.iter().rev();
-            let inside = inside.filter(|s| s.in_the_case() && s.clear());
+            let inside = inside.filter(|s| has(s) && s.clear());
             self.shapes(gpu, commands, glass, inside, AFTER);
             device.cmd_end_rendering(commands);
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &[set], &[0]);
@@ -947,10 +999,10 @@ impl Drawing {
             .color_attachments(&colours)
             .depth_attachment(&depth);
         let p = &self.pipelines;
-        let steps: [(vk::Pipeline, fn(&Shape) -> bool); 5] = [
-            // Painting is dear, and half of what there is hides behind the rest.
-            (p.first, Shape::solid),
-            (p.case, Shape::solid),
+        type Which = fn(&Shape) -> bool;
+        // Painting is dear, and half of what there is hides behind the rest.
+        let solid: [(vk::Pipeline, Which); 2] = [(p.first, Shape::solid), (p.case, Shape::solid)];
+        let others: [(vk::Pipeline, Which); 3] = [
             (p.worn, Shape::worn),
             // The leaves inside the valves, under their glass.
             (p.mica, Shape::leaf),
@@ -962,10 +1014,16 @@ impl Drawing {
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.size);
-            for (with, which) in steps {
+            let draw = |(with, which): (vk::Pipeline, Which)| {
                 let shapes = there.iter().filter(|shape| which(shape));
                 self.shapes(gpu, commands, with, shapes, 0);
+            };
+            solid.into_iter().for_each(draw);
+            if self.moon.way.w > 0.0 {
+                device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, p.sky);
+                device.cmd_draw(commands, 3, 1, 0, 0);
             }
+            others.into_iter().for_each(draw);
             // Glass, from the furthest: each one is seen through the next.
             let glass = there.iter().rev().filter(|shape| shape.clear());
             self.shapes(gpu, commands, p.glass, glass, 0);
@@ -1181,7 +1239,7 @@ impl Drawing {
         let p = self.pipelines;
         // SAFETY: only called with the card idle.
         unsafe {
-            let first = [p.shadow, p.near, p.throw, p.gather, p.first];
+            let first = [p.shadow, p.moon, p.sky, p.near, p.throw, p.gather, p.first];
             let shapes = [
                 p.case, p.worn, p.relight, p.glass, p.pane, p.over, p.silver, p.mica, p.shade,
                 p.join,
@@ -1208,6 +1266,7 @@ impl Drawing {
         }
         memory.forget_image(gpu, self.shadow)?;
         self.bounce.close(gpu, memory)?;
+        self.moon.close(gpu, memory)?;
         self.mirrors.close(gpu, memory)?;
         self.targets.close(gpu, memory)
     }
@@ -1275,6 +1334,20 @@ impl Pipelines {
             shadow: make(&Plan {
                 vertex: shader!("shadow.vert"),
                 fragment: Some(shader!("shadow.frag")),
+                colour: None,
+                samples: one,
+                ..shape
+            })?,
+            // As far as can be: only where there is nothing.
+            sky: make(&Plan {
+                fragment: Some(shader!("sky.frag")),
+                samples: SAMPLES,
+                depth: Some(false),
+                ..step
+            })?,
+            moon: make(&Plan {
+                vertex: shader!("moon.vert"),
+                fragment: None,
                 colour: None,
                 samples: one,
                 ..shape
@@ -1470,7 +1543,7 @@ pub unsafe fn view_all(device: &ash::Device, commands: vk::CommandBuffer, size: 
 
 /// The figures, in the letters `show.frag` knows.
 fn written(figures: &str, exposure: f32, height: u32) -> Text {
-    const KNOWN: &str = "0123456789 ,FPSms-+";
+    const KNOWN: &str = "0123456789 ,FPSms-+ACDEGILMNOTUVÁ";
     let mut text = Text {
         exposure,
         scale: (height as f32 / 480.0).round().max(1.0),
@@ -1478,7 +1551,7 @@ fn written(figures: &str, exposure: f32, height: u32) -> Text {
         letters: [0; TEXT],
     };
     for (place, letter) in text.letters.iter_mut().zip(figures.chars()) {
-        *place = KNOWN.find(letter).unwrap_or(10) as u8;
+        *place = KNOWN.chars().position(|k| k == letter).unwrap_or(10) as u8;
         text.count += 1;
     }
     text

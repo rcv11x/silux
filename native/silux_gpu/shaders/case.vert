@@ -19,17 +19,19 @@ layout(location = 2) out vec2 on_sheet;
 layout(location = 3) out vec3 of_corner_diffuse;
 layout(location = 4) out vec4 of_corner_shine;
 layout(location = 5) out vec3 of_corner_still;
+layout(location = 6) out vec3 of_corner_later;
 
 vec3 linear(vec3 curved) {
     return mix(curved / 12.92, pow((curved + 0.055) / 1.055, vec3(2.4)), greaterThan(curved, vec3(0.04045)));
 }
 
 void main() {
-    at = point;
-    facing = normal.xyz;
+    at = standing(point);
+    facing = (shape.flags & 2048u) != 0u ? mat3(shape.through) * normal.xyz : normal.xyz;
+    of_corner_later = (shape.flags & 1024u) != 0u ? shared_light(place) : vec3(0.0);
     on_sheet = place;
     of_corner_diffuse = linear(diffuse.rgb);
     of_corner_shine = vec4(linear(shine.rgb), shine.a);
     of_corner_still = still.rgb;
-    gl_Position = frame.seen * vec4(point, 1.0);
+    gl_Position = frame.seen * vec4(standing(point), 1.0);
 }
