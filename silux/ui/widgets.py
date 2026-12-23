@@ -1894,16 +1894,29 @@ class Sparkline(QWidget):
         if store is None or self.series is None:
             event.ignore()
             return
+        if not self._span and self._page_is_on_its_way():
+            # Live, and the page brought it under the pointer: it goes on.
+            event.ignore()
+            return
         towards = -1 if event.angleDelta().y() > 0 else 1
         span = max(0, min(len(self.SPANS) - 1, self._span + towards))
         if span == self._span:
-            event.ignore()
+            # Back in time the wheel is the chart's until the pointer leaves,
+            # past the longest stretch too: one notch more moved the page.
+            event.setAccepted(bool(self._span))
             return
         self._span = span
         self._escala = None
         self._told(new_point=False)
         self.span_changed.emit()
         event.accept()
+
+    def _page_is_on_its_way(self) -> bool:
+        """Whether the wheel was moving the page it is in a moment ago."""
+        widget = self.parentWidget()
+        while widget is not None and not isinstance(widget, ScrollPage):
+            widget = widget.parentWidget()
+        return widget is not None and widget.on_its_way()
 
     @property
     def seconds_shown(self) -> float:
@@ -4586,6 +4599,23 @@ class ScrollPage(QScrollArea):
         if self.widget() is not None:
             self.widget().setMaximumWidth(page_width(self.width()))
         super().resizeEvent(event)
+
+    # Between two notches of one same scroll, at most, in seconds. Longer, and
+    # the wheel starts again with what is under the pointer.
+    SAME_SCROLL_S = 0.5
+    _scrolled_at = -math.inf
+
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        bar = self.verticalScrollBar()
+        before = bar.value()
+        super().wheelEvent(event)
+        if bar.value() != before:
+            self._scrolled_at = time.monotonic()
+
+    def on_its_way(self) -> bool:
+        """Whether the wheel is moving the page: what it brings under the
+        pointer and would take the wheel (a chart) lets it go on."""
+        return time.monotonic() - self._scrolled_at < self.SAME_SCROLL_S
 
     def focusNextPrevChild(self, next_: bool) -> bool:  # noqa: N802
         from PySide6.QtWidgets import QApplication

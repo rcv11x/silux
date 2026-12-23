@@ -13,6 +13,7 @@ import tempfile
 import time
 import unittest
 from typing import Optional
+from unittest import mock
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QWheelEvent
@@ -23,6 +24,7 @@ from silux import render
 from silux.charts import ChartHistory, Series
 from silux.history_store import HistoryStore
 from silux.i18n import _
+from silux.ui import widgets
 from silux.ui.history_view import SPAN_KEYS, time_marks
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -886,8 +888,9 @@ class TestTheWheelOnASmallChart(unittest.TestCase):
             for span in (300, 900, 1800):
                 self.assertTrue(self.wheel(chart))
                 self.assertEqual(chart.span_s, span)
-            # Past the longest, the page scrolls.
-            self.assertFalse(self.wheel(chart))
+            # Past the longest it stays there, and the wheel with it.
+            self.assertTrue(self.wheel(chart))
+            self.assertEqual(chart.span_s, 1800)
             # Half an hour back: the stretch's means, the last run without a
             # gap (nothing between 60 and 40 minutes ago), never over 90.
             self.assertTrue(1 < chart.points <= chart.capacity)
@@ -896,6 +899,76 @@ class TestTheWheelOnASmallChart(unittest.TestCase):
             self.assertEqual(chart.span_s, 900)
             QApplication.sendEvent(chart, QEvent(QEvent.Type.Leave))
             self.assertIsNone(chart.span_s)
+
+    def _a_page_that_scrolls(self):
+        """CPU in a low window, with a history on disk; the page, its bar and
+        one of its charts, in sight."""
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-wheel-page-"))
+        _filled_store(folder)
+        ventana = pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d"))
+        window = ventana.__enter__()
+        self.addCleanup(ventana.__exit__, None, None, None)
+        window.resize(1000, 500)
+        window.select_section("CPU")
+        window.keep_history(HistoryStore(folder))
+        for _turn in range(5):
+            qt.app().processEvents()
+        page = window.cpu_page
+        bar = page.verticalScrollBar()
+        self.assertGreater(bar.maximum(), 100)
+        return window, page, bar, window.cpu_page.live.tile_usage.chart
+
+    def _notch(self, window, widget, down: bool = True) -> None:
+        """One, as the system gives it: to whatever is under the pointer."""
+        at = widget.mapTo(window, widget.rect().center())
+        QTest.wheelEvent(window.windowHandle(), QPointF(at), QPoint(0, -120 if down else 120))
+        qt.app().processEvents()
+
+    def test_back_in_time_the_wheel_never_moves_the_page(self):
+        window, _page, bar, chart = self._a_page_that_scrolls()
+        for span in (300, 900, 1800, 1800, 1800, 1800):
+            self._notch(window, chart)
+            self.assertEqual((chart.span_s, bar.value()), (span, 0))
+        # Back to live, and live the page's again.
+        bar.setValue(60)
+        for span in (900, 300, None):
+            self._notch(window, chart, down=False)
+            self.assertEqual((chart.span_s, bar.value()), (span, 60))
+        self._notch(window, chart, down=False)
+        self.assertIsNone(chart.span_s)
+        self.assertLess(bar.value(), 60)
+
+    def test_a_page_on_its_way_goes_on_over_a_live_chart(self):
+        """With the wheel held at the longest stretch, scrolling down the page
+        would have ended at the first chart that came under the pointer."""
+        window, page, bar, chart = self._a_page_that_scrolls()
+        clock = [100.0]
+        with mock.patch.object(widgets.time, "monotonic", lambda: clock[0]):
+            page._scrolled_at = clock[0]                 # a notch over the page
+            for _n in range(3):
+                clock[0] += 0.1
+                before = bar.value()
+                self.assertFalse(self.wheel(chart))
+                page.wheelEvent(self._event(page))       # what it leaves reaches the page
+                self.assertGreater(bar.value(), before)
+                self.assertIsNone(chart.span_s)
+            # Stopped over it, the wheel is the chart's, as always.
+            clock[0] += 1.0
+            self.assertTrue(self.wheel(chart))
+            self.assertEqual(chart.span_s, 300)
+
+    def test_a_page_with_nowhere_to_go_takes_no_wheel_from_it(self):
+        _window, page, bar, chart = self._a_page_that_scrolls()
+        bar.setValue(bar.maximum())
+        page.wheelEvent(self._event(page))
+        self.assertFalse(page.on_its_way())
+        self.assertTrue(self.wheel(chart))
+
+    @staticmethod
+    def _event(widget, down: bool = True):
+        return QWheelEvent(QPointF(10, 10), widget.mapToGlobal(QPointF(10, 10)), QPoint(0, 0),
+                           QPoint(0, -120 if down else 120), Qt.MouseButton.NoButton,
+                           Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
 
     def test_its_peak_is_the_highest_sample(self):
         folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-wheel-peak-"))
