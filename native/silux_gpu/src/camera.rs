@@ -95,19 +95,68 @@ impl Camera {
             self.held();
         }
         self.far = (self.far * 0.9f32.powf(steps)).clamp(0.12, 4.5);
+        // Against a wall there is no going on, to have to come back later.
+        self.far = self.far.min(room_for(self.view.target, self.way()));
         self.place();
     }
 
-    fn place(&mut self) {
+    /// From what is looked at to the eye.
+    fn way(&self) -> Vec3 {
         let flat = self.tilt.cos();
-        let way = Vec3::new(
+        Vec3::new(
             self.heading.cos() * flat,
             self.heading.sin() * flat,
             self.tilt.sin(),
-        );
-        self.view.at = self.view.target + way * self.far;
-        self.view.at.z = self.view.at.z.max(0.05);
+        )
+    }
+
+    fn place(&mut self) {
+        let (from, way) = (self.view.target, self.way());
+        self.view.at = from + way * self.far.min(room_for(from, way));
         in_hand(&mut self.view);
+    }
+}
+
+/// Where the eye can be: half a metre from the walls `room.py` has, for the
+/// torch to be inside too, and lower than the ceiling by as much as it is held
+/// over the eye.
+const LOW: Vec3 = Vec3::new(-4.1, -3.5, 0.05);
+const HIGH: Vec3 = Vec3::new(4.5, 7.5, 3.2);
+
+/// How far one can go from a place that way without leaving the room.
+fn room_for(from: Vec3, way: Vec3) -> f32 {
+    let walls = Vec3::select(way.cmpgt(Vec3::ZERO), HIGH, LOW);
+    let one = |wall: f32, from: f32, way: f32| {
+        if way.abs() < 1e-6 {
+            f32::INFINITY
+        } else {
+            ((wall - from) / way).max(0.0)
+        }
+    };
+    one(walls.x, from.x, way.x)
+        .min(one(walls.y, from.y, way.y))
+        .min(one(walls.z, from.z, way.z))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nobody_leaves_the_room() {
+        let from = Vec3::new(0.0, 0.0, 1.0);
+        for heading in 0..36 {
+            for tilt in -3..15 {
+                let (heading, tilt) = (heading as f32 * 0.1745, tilt as f32 * 0.1);
+                let way = Vec3::new(
+                    heading.cos() * tilt.cos(),
+                    heading.sin() * tilt.cos(),
+                    tilt.sin(),
+                );
+                let eye = from + way * room_for(from, way).min(50.0);
+                assert!(eye.cmpge(LOW - 1e-3).all() && eye.cmple(HIGH + 1e-3).all());
+            }
+        }
     }
 }
 
