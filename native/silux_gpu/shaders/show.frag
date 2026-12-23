@@ -1,14 +1,9 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-#extension GL_EXT_scalar_block_layout : require
-#extension GL_EXT_nonuniform_qualifier : require
+#include "frame.glsl"
 
 // From light to what a screen shows, with the same curve the pictures of
 // reference were made with, and the figures in a corner.
-
-layout(set = 0, binding = 1) uniform sampler smooth_sampler;
-layout(set = 0, binding = 4) uniform texture3D tones;
-layout(set = 0, binding = 5) uniform texture2D picture;
 
 layout(push_constant, scalar) uniform Text {
     float exposure;
@@ -50,13 +45,28 @@ bool inked(vec2 at) {
     return (ROWS[letter * 7u + uint(cell.y)] >> (4u - column) & 1u) != 0u;
 }
 
-void main() {
-    vec2 size = vec2(textureSize(sampler2D(picture, smooth_sampler), 0));
-    vec3 light = texture(sampler2D(picture, smooth_sampler), gl_FragCoord.xy / size).rgb;
+vec3 on_screen(ivec2 at) {
+    ivec2 last = textureSize(focused, 0) - 1;
+    vec3 light = texelFetch(focused, clamp(at, ivec2(0), last), 0).rgb;
     vec3 stops = (log2(max(light * text.exposure, 1e-9) / 0.18) + 10.0) / 16.5;
-    float side = float(textureSize(sampler3D(tones, smooth_sampler), 0).x);
+    float side = float(textureSize(tones, 0).x);
     vec3 where = (clamp(stops, 0.0, 1.0) * (side - 1.0) + 0.5) / side;
-    vec3 colour = textureLod(sampler3D(tones, smooth_sampler), where, 0.0).rgb;
+    return textureLod(sampler3D(tones, smooth_sampler), where, 0.0).rgb;
+}
+
+void main() {
+    ivec2 here = ivec2(gl_FragCoord.xy);
+    vec3 colour = on_screen(here);
+    // What joining many pictures takes from the finest detail is given back:
+    // less where there is a strong edge already.
+    vec3 a = on_screen(here + ivec2(1, 0)), b = on_screen(here - ivec2(1, 0));
+    vec3 c = on_screen(here + ivec2(0, 1)), d = on_screen(here - ivec2(0, 1));
+    vec3 least = min(colour, min(min(a, b), min(c, d))), most = max(colour, max(max(a, b), max(c, d)));
+    vec3 room = sqrt(clamp(min(least, 1.0 - most) / max(most, 1e-3), 0.0, 1.0));
+    float much = 0.16 * dot(room, vec3(0.333));
+    colour = clamp((colour * (1.0 + 4.0 * much) - (a + b + c + d) * much), least, most);
+    // Half a step of noise, or eight bits draw bands in the dark.
+    colour += (noise_at(gl_FragCoord.xy) - 0.5) / 255.0;
 
     vec2 at = (gl_FragCoord.xy - vec2(9.0 * text.scale)) / text.scale;
     if (inked(at)) colour = vec3(0.95);

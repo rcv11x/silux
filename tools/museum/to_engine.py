@@ -16,6 +16,7 @@ What is done isn't done again: delete a file to have it made anew.
 """
 
 import argparse
+import ctypes
 import json
 import pathlib
 import sys
@@ -55,12 +56,14 @@ OWN = {
     "dark cable",
 }  # fmt: skip
 PASSES = {
-    # name: Blender's own, what of it, samples as a share of those asked for.
-    "still": ("COMBINED", {"DIRECT", "INDIRECT", "DIFFUSE", "TRANSMISSION", "EMIT"}, 1.0),
-    "diffuse": ("DIFFUSE", {"COLOR"}, 0.125),
-    "shine": ("GLOSSY", {"COLOR"}, 0.125),
-    "rough": ("ROUGHNESS", set(), 0.125),
-    "normal": ("NORMAL", set(), 0.125),
+    # name: Blender's own, what of it, samples as a share of those asked for,
+    # and how many times smaller its sheet is. Light is soft, dear to work out
+    # and cleaned of its noise afterwards; the rest is fine and cheap.
+    "still": ("COMBINED", {"DIRECT", "INDIRECT", "DIFFUSE", "TRANSMISSION", "EMIT"}, 1.0, 2),
+    "diffuse": ("DIFFUSE", {"COLOR"}, 0.125, 1),
+    "shine": ("GLOSSY", {"COLOR"}, 0.125, 1),
+    "rough": ("ROUGHNESS", set(), 0.125, 1),
+    "normal": ("NORMAL", set(), 0.125, 1),
 }
 
 
@@ -168,11 +171,16 @@ def lay_out(objects, side):
 
 def paint(objects, sheet, side, name, samples, folder):
     """One of the `PASSES`, over everything in a sheet."""
-    kind, parts, share = PASSES[name]
+    kind, parts, share, smaller = PASSES[name]
+    side //= smaller
     target = folder / f"{sheet}-{name}.npy"
     if target.exists():
         return
     began = time.monotonic()
+    # What is tiny weighs the most and only counts for the light.
+    for obj in bpy.data.objects:
+        if obj.type == "MESH" and plain(obj.name) in TINY:
+            obj.hide_render = name != "still"
     image = bpy.data.images.new(f"{sheet}-{name}", side, side, alpha=True, float_buffer=True)
     image.colorspace_settings.name = "Non-Color"
     for mat in {slot.material for obj in objects for slot in obj.material_slots}:
@@ -186,8 +194,41 @@ def paint(objects, sheet, side, name, samples, folder):
     pixels = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(pixels)
     bpy.data.images.remove(image)
-    np.save(target, pixels.reshape(side, side, 4)[::-1].astype(np.float16))
+    pixels = pixels.reshape(side, side, 4)[::-1].copy()
+    if name == "still":
+        pixels = cleaned(pixels)
+    np.save(target, pixels.astype(np.float16))
     print(f"{target.name}: {time.monotonic() - began:.0f} s", flush=True)
+
+
+def cleaned(pixels):
+    """Light without its grain, by Open Image Denoise's own filter for light
+    painted on surfaces. It is the library Blender carries for its pictures."""
+    where = pathlib.Path(bpy.app.binary_path).parent / "lib" / "libOpenImageDenoise.so.2"
+    lib = ctypes.CDLL(str(where))
+    lib.oidnNewDevice.restype = lib.oidnNewFilter.restype = ctypes.c_void_p
+    high, wide = pixels.shape[:2]
+    light = np.ascontiguousarray(pixels[:, :, :3], dtype=np.float32)
+    clean = np.empty_like(light)
+    device = ctypes.c_void_p(lib.oidnNewDevice(1))  # the processor
+    lib.oidnCommitDevice(device)
+    work = ctypes.c_void_p(lib.oidnNewFilter(device, b"RTLightmap"))
+    for name, image in ((b"color", light), (b"output", clean)):
+        lib.oidnSetSharedFilterImage(
+            work,
+            name,
+            image.ctypes.data_as(ctypes.c_void_p),
+            3,  # three numbers to a point
+            *(ctypes.c_size_t(n) for n in (wide, high, 0, 0, 0)),
+        )
+    lib.oidnCommitFilter(work)
+    lib.oidnExecuteFilter(work)
+    said = ctypes.c_char_p()
+    if lib.oidnGetDeviceError(device, ctypes.byref(said)):
+        raise RuntimeError(f"the light can't be cleaned: {said.value}")
+    lib.oidnReleaseFilter(work)
+    lib.oidnReleaseDevice(device)
+    return np.concatenate([clean, pixels[:, :, 3:]], axis=2)
 
 
 def bake(objects, kind, parts, samples, side=0):
@@ -214,7 +255,9 @@ def corners(objects, samples, folder):
     if target.exists():
         return
     began, found = time.monotonic(), {}
-    for name, (kind, parts, share) in PASSES.items():
+    for obj in objects:
+        obj.hide_render = False
+    for name, (kind, parts, share, _smaller) in PASSES.items():
         if name == "normal":
             continue
         for obj in objects:
@@ -341,7 +384,7 @@ def beside(folder):
         share = shot.get("spill", 0.028)
         shots.append(
             [*at, *target, lens, *shot["focus"], shot["stop"], *where, *to]
-            + [watts, spot, 0.16, share, spill, 0.30, shot["exposure"]]
+            + [watts, spot, 0.16, share, spill, 0.30, shot["exposure"], shot["air"]]
         )
     (folder / "shots.json").write_text(json.dumps(shots) + "\n", encoding="utf-8")
     glance = {name: dict(zip(NAMES, values)) for name, values in AT_A_GLANCE.items()}
@@ -373,7 +416,7 @@ def beside(folder):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    stage.add_arguments(parser, samples=512)
+    stage.add_arguments(parser, samples=128)
     parser.add_argument("--only-shapes", action="store_true", help="and work out no light")
     parser.add_argument("--sheet", choices=(*SHEETS, "tiny"), help="only this one")
     parser.add_argument("--smaller", type=int, default=1, help="sheets this many times smaller")

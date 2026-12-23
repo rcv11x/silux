@@ -44,7 +44,7 @@ void main() {
 
     vec3 l;
     float far;
-    vec3 got = torch_light(at + n * 0.0006, l, far);
+    vec3 got = torch_light(at + n * 0.0006, 1, l, far);
     float lit = max(dot(n, l), 0.0);
     vec3 of_torch = vec3(0.0);
     if (lit > 0.0 && got.r > 0.0) {

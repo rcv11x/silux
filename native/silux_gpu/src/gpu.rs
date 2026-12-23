@@ -253,6 +253,7 @@ impl Vulkan {
         let mut three = vk::PhysicalDeviceVulkan13Features::default()
             .dynamic_rendering(true)
             .synchronization2(true)
+            .shader_demote_to_helper_invocation(true)
             .maintenance4(true);
         let asked = vk::DeviceCreateInfo::default()
             .queue_create_infos(&queues)

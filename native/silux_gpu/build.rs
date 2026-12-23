@@ -4,7 +4,12 @@
 use std::path::Path;
 use std::process::Command;
 
-const SHADERS: [&str; 6] = [
+const SHADERS: [&str; 11] = [
+    "silver.frag",
+    "fill.frag",
+    "air.frag",
+    "settle.frag",
+    "focus.frag",
     "case.vert",
     "case.frag",
     "glass.frag",

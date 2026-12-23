@@ -12,12 +12,19 @@ use crate::draw::Drawing;
 use crate::gpu::{Error, Vulkan};
 use crate::memory::{Like, Memory};
 use crate::scene::Scene;
+use crate::screen::AHEAD;
+
+/// Pictures it takes for the edges to settle.
+const SETTLING: usize = 64;
 
 pub struct Wanted<'a> {
     pub case: &'a Path,
     pub out: &'a Path,
     /// Along the way from the first picture, 0, to the second, 1.
     pub share: f32,
+    /// How much of the way it goes from each picture to the next: nought,
+    /// standing still.
+    pub pace: f32,
     pub size: (u32, u32),
     pub bus: Option<&'a str>,
     pub validate: bool,
@@ -46,12 +53,22 @@ pub fn make(wanted: &Wanted) -> Result<(), Error> {
         [first, last, ..] => (first, last),
         _ => return Err("the display case has no pictures to go between".into()),
     };
-    let view = first.between(&last, wanted.share);
     let mut drawn = Ok(());
     let from = vk::ImageLayout::TRANSFER_SRC_OPTIMAL;
+    let target = (image.handle, image.view);
+    // The ones before it, which it is joined with: standing still, or coming
+    // from a little behind.
+    let share = |left: usize| (wanted.share - left as f32 * wanted.pace).clamp(0.0, 1.0);
+    for left in (1..SETTLING).rev() {
+        let (now, view) = ((left + 1) % AHEAD, first.between(&last, share(left)));
+        memory.at_once(&gpu, |commands| {
+            drawn = drawing.picture(&gpu, commands, now, &scene, &view, target, from, "");
+        })?;
+        std::mem::replace(&mut drawn, Ok(()))?;
+    }
+    let view = first.between(&last, share(0));
     memory.at_once(&gpu, |commands| {
-        let target = (image.handle, image.view);
-        drawn = drawing.picture(&gpu, commands, 0, &scene, &view, target, from, "");
+        drawn = drawing.picture(&gpu, commands, 1, &scene, &view, target, from, "");
         let layers = vk::ImageSubresourceLayers::default()
             .aspect_mask(vk::ImageAspectFlags::COLOR)
             .layer_count(1);
@@ -88,7 +105,7 @@ pub fn make(wanted: &Wanted) -> Result<(), Error> {
     png.set_color(png::ColorType::Rgba);
     png.set_depth(png::BitDepth::Eight);
     png.write_header()?.write_image_data(points)?;
-    let took = drawing.took(&gpu, 0).unwrap_or(0.0);
+    let took = drawing.took(&gpu, 1).unwrap_or(0.0);
     println!(
         "{}: {took:.2} ms on {}",
         wanted.out.display(),

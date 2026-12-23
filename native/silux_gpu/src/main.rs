@@ -11,22 +11,26 @@
 //! them and Esc leaves. It ends with an error if the validation layers complain
 //! even once.
 
+mod busy;
 mod camera;
 mod draw;
 mod gpu;
 mod memory;
+mod pipeline;
 mod scene;
 mod screen;
 mod still;
 
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ash::{khr, vk};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::event::{
+    ElementState, KeyEvent, MouseButton, MouseScrollDelta, StartCause, WindowEvent,
+};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
@@ -35,7 +39,7 @@ use draw::Drawing;
 use gpu::{Error, Gpu, Vulkan};
 use memory::Memory;
 use scene::Scene;
-use screen::{Screen, AHEAD};
+use screen::{Next, Screen, AHEAD};
 
 /// All of an image, for the many calls that ask which part.
 pub fn whole(aspect: vk::ImageAspectFlags) -> vk::ImageSubresourceRange {
@@ -52,8 +56,11 @@ struct Options {
     /// Where to leave one picture, instead of opening a window.
     out: Option<PathBuf>,
     share: f32,
+    pace: f32,
     size: Option<(u32, u32)>,
     window: bool,
+    /// Goes there and back once, says how fast and ends.
+    measure: bool,
     validate: bool,
     pictures: Option<u32>,
     bus: Option<String>,
@@ -69,12 +76,14 @@ fn options() -> Result<Options, Error> {
             "--case" => found.case = Some(value()?.into()),
             "--out" => found.out = Some(value()?.into()),
             "--share" => found.share = value()?.parse()?,
+            "--pace" => found.pace = value()?.parse()?,
             "--size" => {
                 let both = value()?;
                 let (wide, high) = both.split_once('x').ok_or("--size is like 2560x1440")?;
                 found.size = Some((wide.parse()?, high.parse()?));
             }
             "--window" => found.window = true,
+            "--measure" => found.measure = true,
             "--validate" => found.validate = true,
             "--pictures" => found.pictures = Some(value()?.parse()?),
             "--card" => found.bus = Some(value()?),
@@ -119,6 +128,38 @@ impl Ahead {
     }
 }
 
+/// Going once from the first picture to the second and back, timed: what a test
+/// will do with a room.
+#[derive(Default)]
+struct Lap {
+    seconds: f32,
+    /// Seconds that each picture took, once it has warmed up.
+    each: Vec<f32>,
+}
+
+impl Lap {
+    const WARMING: f32 = 3.0;
+
+    fn count(&mut self, seconds: f32) {
+        self.seconds += seconds;
+        if self.seconds > Self::WARMING {
+            self.each.push(seconds);
+        }
+    }
+
+    fn over(&self) -> bool {
+        self.seconds >= Self::WARMING + camera::LAP
+    }
+
+    /// Pictures a second, and those of the slowest hundredth.
+    fn result(&self) -> Option<(f32, f32)> {
+        let mut each = self.each.clone();
+        each.sort_by(f32::total_cmp);
+        let slowest = each.get(each.len() * 99 / 100)?;
+        Some((each.len() as f32 / each.iter().sum::<f32>(), 1.0 / slowest))
+    }
+}
+
 /// How fast it goes, read twice a second: faster than that can't be read.
 struct Pace {
     since: Instant,
@@ -158,6 +199,10 @@ struct Running {
     made: u32,
     dragging: bool,
     mouse: Option<(f64, f64)>,
+    /// Whether it has the keyboard: without it, it stands still and leaves the
+    /// card to whatever one has gone to.
+    focused: bool,
+    lap: Option<Lap>,
 }
 
 impl Running {
@@ -184,6 +229,14 @@ impl Running {
             )?
         };
         let gpu = vulkan.device(wanted.bus.as_deref(), true)?;
+        // Before it has anything of ours to do.
+        let busy = gpu.card.bus.as_deref().filter(|_| wanted.measure);
+        if let Some(busy) = busy.and_then(busy::before).filter(|b| *b > busy::TOO_BUSY) {
+            println!(
+                "Another program is already using this graphics card: it is {busy} % busy. \
+                 Close it for the figure to be the card's own."
+            );
+        }
         let size = window.inner_size();
         let size = vk::Extent2D {
             width: size.width,
@@ -234,6 +287,8 @@ impl Running {
             made: 0,
             dragging: false,
             mouse: None,
+            focused: true,
+            lap: wanted.measure.then(Lap::default),
         })
     }
 
@@ -249,9 +304,14 @@ impl Running {
     }
 
     fn picture(&mut self) -> Result<(), Error> {
-        self.camera
-            .go_on(self.last.elapsed().as_secs_f32().min(0.1));
+        let since = self.last.elapsed().as_secs_f32();
         self.last = Instant::now();
+        if self.focused {
+            self.camera.go_on(since.min(0.1));
+            if let Some(lap) = &mut self.lap {
+                lap.count(since);
+            }
+        }
         let now = self.made as usize % AHEAD;
         let ahead = &self.ahead[now];
         let device = &self.gpu.device;
@@ -262,8 +322,10 @@ impl Running {
         } else {
             None
         };
-        let Some(image) = self.screen.next(now)? else {
-            return self.resize();
+        let image = match self.screen.next(now)? {
+            Next::Image(image) => image,
+            Next::Changed => return self.resize(),
+            Next::NotYet => return Ok(()),
         };
         let which = image as usize;
         let target = (self.screen.images[which], self.screen.views[which]);
@@ -381,9 +443,14 @@ impl ApplicationHandler for App {
                 ..
             } => match logical_key.as_ref() {
                 Key::Named(NamedKey::Escape) => self.stop(events, None),
-                Key::Named(NamedKey::Space) => running.camera.walk(),
-                Key::Character("1") => running.camera.stand(false),
-                Key::Character("2") => running.camera.stand(true),
+                Key::Named(NamedKey::Space) => {
+                    running.camera.walk();
+                    running.drawing.cut();
+                }
+                Key::Character(which @ ("1" | "2")) => {
+                    running.camera.stand(which == "2");
+                    running.drawing.cut();
+                }
                 _ => {}
             },
             WindowEvent::MouseInput {
@@ -405,20 +472,51 @@ impl ApplicationHandler for App {
                 MouseScrollDelta::LineDelta(_, lines) => lines,
                 MouseScrollDelta::PixelDelta(moved) => moved.y as f32 / 60.0,
             }),
+            WindowEvent::Focused(focused) => {
+                running.focused = focused;
+                running.dragging = false;
+                println!(
+                    "the window {} the focus",
+                    if focused { "has" } else { "lost" }
+                );
+                if focused {
+                    events.set_control_flow(ControlFlow::Wait);
+                    running.window.request_redraw();
+                } else if running.lap.as_ref().is_some_and(|lap| !lap.over()) {
+                    // Half of its pictures would be of something else.
+                    let why = "this measure doesn't count: another window took the focus";
+                    self.stop(events, Some(why.into()));
+                }
+            }
             WindowEvent::RedrawRequested => {
+                let lap = running.lap.as_ref().is_some_and(Lap::over);
                 if let Err(wrong) = running.picture() {
                     self.stop(events, Some(wrong));
-                } else if self
-                    .wanted
-                    .pictures
-                    .is_some_and(|most| running.made >= most)
+                } else if lap
+                    || self
+                        .wanted
+                        .pictures
+                        .is_some_and(|most| running.made >= most)
                 {
+                    if let Some((usual, slowest)) = running.lap.as_ref().and_then(Lap::result) {
+                        println!("{usual:.1} FPS, and {slowest:.1} in the slowest hundredth");
+                    }
                     self.stop(events, None);
-                } else {
+                } else if running.focused {
                     running.window.request_redraw();
+                } else {
+                    // Now and then, for whoever still sees it beside the rest.
+                    let next = Instant::now() + Duration::from_millis(250);
+                    events.set_control_flow(ControlFlow::WaitUntil(next));
                 }
             }
             _ => {}
+        }
+    }
+
+    fn new_events(&mut self, _events: &ActiveEventLoop, why: StartCause) {
+        if let (StartCause::ResumeTimeReached { .. }, Some(running)) = (why, &self.running) {
+            running.window.request_redraw();
         }
     }
 }
@@ -431,6 +529,7 @@ fn run() -> Result<(), Error> {
             case,
             out,
             share: wanted.share,
+            pace: wanted.pace,
             size: wanted.size.unwrap_or((2560, 1440)),
             bus: wanted.bus.as_deref(),
             validate: wanted.validate,

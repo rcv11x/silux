@@ -1,26 +1,6 @@
-// What every program shares: the picture's data and the maps.
+// What the programs that draw shapes share.
 
-#extension GL_EXT_nonuniform_qualifier : require
-
-const float PI = 3.14159265;
-
-layout(set = 0, binding = 0, scalar) uniform Frame {
-    mat4 seen;        // from the scene to the picture
-    mat4 lit;         // from the scene to the torch's shadow map
-    vec4 eye;
-    vec4 torch_at;    // and its strength, in watts per steradian
-    vec4 torch_way;   // and what share of it spills round the spot
-    vec4 torch_cone;  // spot: cosine of its half, softness; spill: the same
-    vec4 look;        // exposure, seconds, the shadow map's side
-} frame;
-
-layout(set = 0, binding = 1) uniform sampler smooth_sampler;
-layout(set = 0, binding = 2) uniform samplerShadow shadow_sampler;
-layout(set = 0, binding = 3) uniform texture2D shadow_map;
-layout(set = 0, binding = 4) uniform texture3D tones;
-layout(set = 0, binding = 5) uniform texture2D picture;
-// Four to a sheet: still, diffuse, shine and normal.
-layout(set = 0, binding = 6) uniform texture2D sheets[];
+#include "frame.glsl"
 
 layout(push_constant, scalar) uniform Shape {
     uint sheet;
@@ -68,32 +48,4 @@ vec3 around(vec3 at, vec3 way, float rough) {
         found += NIGHT * 0.16 * panes * over(hit.y, 0.8, 3.0, soft);
     }
     return found;
-}
-
-float in_the_torch(vec3 at) {
-    vec4 where = frame.lit * vec4(at, 1.0);
-    if (where.w <= 0.0) return 0.0;
-    vec3 on = where.xyz / where.w;
-    vec2 uv = on.xy * 0.5 + 0.5;
-    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
-    // A bulb of two centimetres leaves a soft edge: wider with the distance.
-    float total = 0.0, step = 1.6 / frame.look.z;
-    for (int x = -1; x <= 1; x++)
-        for (int y = -1; y <= 1; y++)
-            total += textureLod(sampler2DShadow(shadow_map, shadow_sampler),
-                                vec3(uv + vec2(x, y) * step, on.z), 0.0);
-    return total / 9.0;
-}
-
-// The torch's light that gets to a point, before it falls on anything.
-vec3 torch_light(vec3 at, out vec3 to_torch, out float far) {
-    vec3 way = frame.torch_at.xyz - at;
-    far = length(way);
-    to_torch = way / far;
-    float turned = dot(-to_torch, frame.torch_way.xyz);
-    float spot = smoothstep(0.0, 1.0, (turned - frame.torch_cone.x) * frame.torch_cone.y);
-    float spill = smoothstep(0.0, 1.0, (turned - frame.torch_cone.z) * frame.torch_cone.w);
-    float share = spot + spill * frame.torch_way.w;
-    if (share <= 0.0) return vec3(0.0);
-    return vec3(1.0, 0.80, 0.56) * frame.torch_at.w * share / (far * far) * in_the_torch(at);
 }

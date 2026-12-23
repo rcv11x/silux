@@ -87,8 +87,9 @@ def corners(folder, about, sheets):
 
 
 def painted(folder, sheet):
-    """The maps of a sheet that are there: which ones, its side and their bytes."""
-    found, mask, side = [], 0, 0
+    """The four maps of a sheet: how big each one is, nothing if it isn't there
+    yet, and their bytes."""
+    found, sides = [], [0, 0, 0, 0]
 
     def load(name):
         path = folder / f"{sheet}-{name}.npy"
@@ -97,21 +98,21 @@ def painted(folder, sheet):
     still, diffuse = load("still"), load("diffuse")
     shine, rough, normal = load("shine"), load("rough"), load("normal")
     if still is not None:
-        mask, side = mask | 1, still.shape[0]
+        sides[0] = still.shape[0]
         found.append(np.nan_to_num(still.astype("<f2")).tobytes())
     if diffuse is not None:
-        mask, side = mask | 2, diffuse.shape[0]
+        sides[1] = diffuse.shape[0]
         found.append(bytes_of(curved(diffuse.astype(np.float32))).tobytes())
     if shine is not None and rough is not None:
-        mask, side = mask | 4, shine.shape[0]
+        sides[2] = shine.shape[0]
         both = curved(shine.astype(np.float32))
         both[:, :, 3] = rough[:, :, 0]
         found.append(bytes_of(both).tobytes())
     if normal is not None:
-        mask, side = mask | 8, normal.shape[0]
+        sides[3] = normal.shape[0]
         way = normal.astype(np.float32) * 2 - 1
         found.append(way.astype("<f2").tobytes())
-    return mask, side, b"".join(found)
+    return sides, b"".join(found)
 
 
 def main():
@@ -126,14 +127,14 @@ def main():
         head = (corners_made, corners_used, len(about), len(sheets), tones.shape[0], len(shots))
         file.write(struct.pack("<8I", *head, 0, 0))
         for shot in shots:
-            file.write(struct.pack("<24f", *shot, *([0.0] * (24 - len(shot)))))
+            file.write(struct.pack("<28f", *shot, *([0.0] * (28 - len(shot)))))
         for part in (table, vertices, indices, tones.astype("<u2").tobytes()):
             file.write(part)
         for sheet in sheets:
-            mask, side, pixels = painted(folder, sheet)
-            file.write(struct.pack("<2I", mask, side))
+            sides, pixels = painted(folder, sheet)
+            file.write(struct.pack("<4I", *sides))
             file.write(pixels)
-            print(f"{sheet}: maps {mask:04b}, {side} a side, {len(pixels) / 1e6:.0f} MB")
+            print(f"{sheet}: {dict(zip(MAPS, sides))}, {len(pixels) / 1e6:.0f} MB")
     (folder / "case.part").replace(folder / "case.bin")
     size = (folder / "case.bin").stat().st_size / 1e6
     print(f"{corners_used // 3} triangles, {corners_made} corners, {size:.0f} MB")

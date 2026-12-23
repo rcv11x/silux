@@ -8,6 +8,8 @@ use crate::scene::Shot;
 /// Seconds from one picture to the other, and standing still in each.
 const WAY: f32 = 10.0;
 const REST: f32 = 2.0;
+/// There and back.
+pub const LAP: f32 = 2.0 * (WAY + REST);
 
 pub struct Camera {
     first: Shot,
@@ -47,7 +49,7 @@ impl Camera {
         if !self.walking {
             return;
         }
-        self.seconds = (self.seconds + seconds) % (2.0 * (WAY + REST));
+        self.seconds = (self.seconds + seconds) % LAP;
         let now = self.seconds;
         let share = if now < WAY + REST {
             (now - REST).max(0.0) / WAY
@@ -110,5 +112,6 @@ impl Camera {
         let left = Vec3::Z.cross(ahead).normalize_or(Vec3::X);
         self.view.torch_at = self.view.at + left * 0.45 + Vec3::Z * 0.28;
         self.view.torch_to = self.view.target;
+        (self.view.focus, self.view.stop) = (self.view.target, 8.0);
     }
 }

@@ -1,5 +1,6 @@
-//! Drawing a picture: the torch's shadows, the scene, the glass over it and
-//! turning its light into what a screen shows.
+//! Drawing a picture, step by step: the torch's shadows, the scene and the
+//! glass over it, the haze, joining it with the pictures before it, the lens,
+//! and turning its light into what a screen shows.
 
 use ash::vk;
 use bytemuck::{Pod, Zeroable};
@@ -8,28 +9,38 @@ use gpu_allocator::MemoryLocation;
 
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
-use crate::scene::{Scene, Shot, Told, CORNER};
+use crate::pipeline::{pipeline, Plan};
+use crate::scene::{Scene, Shot, Told};
 use crate::screen::AHEAD;
 use crate::whole;
 
-const LIGHT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
-const DEPTH: vk::Format = vk::Format::D32_SFLOAT;
+pub const LIGHT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
+pub const DEPTH: vk::Format = vk::Format::D32_SFLOAT;
 const SAMPLES: vk::SampleCountFlags = vk::SampleCountFlags::TYPE_4;
 const SHADOW_SIDE: u32 = 4096;
 const SHEET_MAPS: u32 = 16;
+/// Nothing nearer than this is seen, in metres.
+const NEAREST: f32 = 0.02;
 const TEXT: usize = 96;
+const BOTH: vk::ShaderStageFlags = vk::ShaderStageFlags::from_raw(
+    vk::ShaderStageFlags::VERTEX.as_raw() | vk::ShaderStageFlags::FRAGMENT.as_raw(),
+);
 
-/// The same as `Frame` in `common.glsl`.
+/// The same as `Frame` in `frame.glsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Frame {
     seen: Mat4,
+    back: Mat4,
+    now: Mat4,
+    before: Mat4,
     lit: Mat4,
     eye: Vec4,
     torch_at: Vec4,
     torch_way: Vec4,
     torch_cone: Vec4,
     look: Vec4,
+    lens: Vec4,
 }
 
 /// The same as `Text` in `show.frag`.
@@ -38,16 +49,34 @@ struct Frame {
 struct Text {
     exposure: f32,
     scale: f32,
-    length: u32,
+    count: u32,
     letters: [u8; TEXT],
 }
 
 /// Things that go with the window's size.
 struct Targets {
     size: vk::Extent2D,
+    /// In several samples to a point, and out of them.
     rough: Image,
-    depth: Image,
+    rough_depth: Image,
     picture: Image,
+    depth: Image,
+    /// Each turn's, joined with those before it.
+    settled: Vec<Image>,
+    blurry: Image,
+    focused: Image,
+}
+
+struct Pipelines {
+    shadow: vk::Pipeline,
+    case: vk::Pipeline,
+    glass: vk::Pipeline,
+    silver: vk::Pipeline,
+    air: vk::Pipeline,
+    settle: vk::Pipeline,
+    focus: vk::Pipeline,
+    fill: vk::Pipeline,
+    show: vk::Pipeline,
 }
 
 pub struct Drawing {
@@ -60,11 +89,12 @@ pub struct Drawing {
     compare: vk::Sampler,
     shadow: Image,
     targets: Targets,
-    of_shadow: vk::Pipeline,
-    of_case: vk::Pipeline,
-    of_glass: vk::Pipeline,
-    of_show: vk::Pipeline,
+    pipelines: Pipelines,
     clocks: vk::QueryPool,
+    /// Pictures since the last jump, and what the one before was seen through.
+    count: u32,
+    number: u32,
+    before: Mat4,
 }
 
 /// Reversed and with no end: as fine far away as near.
@@ -80,14 +110,12 @@ fn through(degrees_across: f32, aspect: f32, near: f32) -> Mat4 {
 
 fn from_to(at: Vec3, target: Vec3) -> Mat4 {
     let way = (target - at).normalize_or(Vec3::Y);
-    let (z, up) = (
-        -way,
-        if way.z.abs() > 0.999 {
-            Vec3::Y
-        } else {
-            Vec3::Z
-        },
-    );
+    let up = if way.z.abs() > 0.999 {
+        Vec3::Y
+    } else {
+        Vec3::Z
+    };
+    let z = -way;
     let x = up.cross(z).normalize();
     let y = z.cross(x);
     Mat4::from_cols(
@@ -98,6 +126,51 @@ fn from_to(at: Vec3, target: Vec3) -> Mat4 {
     )
 }
 
+/// The `n`th of a row of places that fill a square evenly (Halton).
+fn spread(mut n: u32, base: u32) -> f32 {
+    let (mut share, mut found) = (1.0, 0.0);
+    while n > 0 {
+        share /= base as f32;
+        found += share * (n % base) as f32;
+        n /= base;
+    }
+    found
+}
+
+/// Which image goes where in the programs' list.
+type Seen = (u32, vk::ImageView);
+
+type Moment = (vk::PipelineStageFlags2, vk::AccessFlags2);
+
+const DRAWN: Moment = (
+    vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT,
+    vk::AccessFlags2::from_raw(
+        vk::AccessFlags2::COLOR_ATTACHMENT_WRITE.as_raw()
+            | vk::AccessFlags2::COLOR_ATTACHMENT_READ.as_raw(),
+    ),
+);
+const READ: Moment = (
+    vk::PipelineStageFlags2::FRAGMENT_SHADER,
+    vk::AccessFlags2::SHADER_SAMPLED_READ,
+);
+const DEEP: Moment = (
+    vk::PipelineStageFlags2::from_raw(
+        vk::PipelineStageFlags2::EARLY_FRAGMENT_TESTS.as_raw()
+            | vk::PipelineStageFlags2::LATE_FRAGMENT_TESTS.as_raw(),
+    ),
+    vk::AccessFlags2::from_raw(
+        vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_READ.as_raw()
+            | vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE.as_raw(),
+    ),
+);
+/// The end of several samples becoming one is written as colour, depth too.
+const RESOLVED: Moment = DRAWN;
+
+const NEW: vk::ImageLayout = vk::ImageLayout::UNDEFINED;
+const ON_COLOUR: vk::ImageLayout = vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL;
+const ON_DEPTH: vk::ImageLayout = vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL;
+const SEEN: vk::ImageLayout = vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL;
+
 impl Drawing {
     pub fn new(
         gpu: &Gpu,
@@ -107,24 +180,22 @@ impl Drawing {
         size: vk::Extent2D,
     ) -> Result<Self, Error> {
         let device = &gpu.device;
-        let both = vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT;
-        let kinds = [
+        let sampled = vk::DescriptorType::SAMPLED_IMAGE;
+        let mut kinds = vec![
             (vk::DescriptorType::UNIFORM_BUFFER, 1),
             (vk::DescriptorType::SAMPLER, 1),
             (vk::DescriptorType::SAMPLER, 1),
-            (vk::DescriptorType::SAMPLED_IMAGE, 1),
-            (vk::DescriptorType::SAMPLED_IMAGE, 1),
-            (vk::DescriptorType::SAMPLED_IMAGE, 1),
-            (vk::DescriptorType::SAMPLED_IMAGE, SHEET_MAPS),
         ];
+        kinds.extend([(sampled, 1); 9]);
+        kinds[6].1 = SHEET_MAPS;
         let bindings: Vec<_> = (0..)
-            .zip(kinds)
+            .zip(&kinds)
             .map(|(n, (kind, count))| {
                 vk::DescriptorSetLayoutBinding::default()
                     .binding(n)
-                    .descriptor_type(kind)
-                    .descriptor_count(count)
-                    .stage_flags(both)
+                    .descriptor_type(*kind)
+                    .descriptor_count(*count)
+                    .stage_flags(BOTH)
             })
             .collect();
         // The sheets that aren't painted yet have nothing in their place.
@@ -142,14 +213,15 @@ impl Drawing {
                     .descriptor_count(count * AHEAD as u32)
             })
             .collect();
-        let pushed = [vk::PushConstantRange::default().stage_flags(both).size(128)];
+        let pushed = [vk::PushConstantRange::default().stage_flags(BOTH).size(128)];
+        let edge = vk::SamplerAddressMode::CLAMP_TO_EDGE;
         let filter = vk::SamplerCreateInfo::default()
             .mag_filter(vk::Filter::LINEAR)
             .min_filter(vk::Filter::LINEAR)
             .mipmap_mode(vk::SamplerMipmapMode::LINEAR)
-            .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE)
+            .address_mode_u(edge)
+            .address_mode_v(edge)
+            .address_mode_w(edge)
             .max_lod(vk::LOD_CLAMP_NONE);
         // SAFETY: the device is alive; all of it is destroyed in `close`.
         let (sets_layout, layout, pool, smooth, compare, clocks) = unsafe {
@@ -201,7 +273,7 @@ impl Drawing {
         like.aspect = vk::ImageAspectFlags::DEPTH;
         let shadow = memory.image(gpu, "shadow", like)?;
         let targets = Targets::new(gpu, memory, size)?;
-        let make = |plan: &Plan| pipeline(gpu, layout, plan);
+        let pipelines = Pipelines::new(gpu, layout, shown_as)?;
         let made = Self {
             layout,
             sets_layout,
@@ -212,43 +284,11 @@ impl Drawing {
             compare,
             shadow,
             targets,
-            of_shadow: make(&Plan {
-                vertex: include_bytes!(concat!(env!("OUT_DIR"), "/shadow.vert.spv")),
-                fragment: None,
-                colour: None,
-                samples: vk::SampleCountFlags::TYPE_1,
-                depth: Some(true),
-                over: false,
-                shapes: true,
-            })?,
-            of_case: make(&Plan {
-                vertex: include_bytes!(concat!(env!("OUT_DIR"), "/case.vert.spv")),
-                fragment: Some(include_bytes!(concat!(env!("OUT_DIR"), "/case.frag.spv"))),
-                colour: Some(LIGHT),
-                samples: SAMPLES,
-                depth: Some(true),
-                over: false,
-                shapes: true,
-            })?,
-            of_glass: make(&Plan {
-                vertex: include_bytes!(concat!(env!("OUT_DIR"), "/case.vert.spv")),
-                fragment: Some(include_bytes!(concat!(env!("OUT_DIR"), "/glass.frag.spv"))),
-                colour: Some(LIGHT),
-                samples: SAMPLES,
-                depth: Some(false),
-                over: true,
-                shapes: true,
-            })?,
-            of_show: make(&Plan {
-                vertex: include_bytes!(concat!(env!("OUT_DIR"), "/show.vert.spv")),
-                fragment: Some(include_bytes!(concat!(env!("OUT_DIR"), "/show.frag.spv"))),
-                colour: Some(shown_as),
-                samples: vk::SampleCountFlags::TYPE_1,
-                depth: None,
-                over: false,
-                shapes: false,
-            })?,
+            pipelines,
             clocks,
+            count: 0,
+            number: 0,
+            before: Mat4::IDENTITY,
         };
         made.describe(gpu, scene);
         Ok(made)
@@ -256,13 +296,13 @@ impl Drawing {
 
     /// Says where everything the programs read is.
     fn describe(&self, gpu: &Gpu, scene: &Scene) {
-        let read = vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL;
         let image = |view| {
             [vk::DescriptorImageInfo::default()
                 .image_view(view)
-                .image_layout(read)]
+                .image_layout(SEEN)]
         };
-        for (set, frame) in self.sets.iter().zip(&self.frames) {
+        let t = &self.targets;
+        for (now, (set, frame)) in self.sets.iter().zip(&self.frames).enumerate() {
             let write = |n| {
                 vk::WriteDescriptorSet::default()
                     .dst_set(*set)
@@ -273,33 +313,42 @@ impl Drawing {
                 .range(vk::WHOLE_SIZE)];
             let smooth = [vk::DescriptorImageInfo::default().sampler(self.smooth)];
             let compare = [vk::DescriptorImageInfo::default().sampler(self.compare)];
-            let (shadow, tones) = (image(self.shadow.view), image(scene.tones.view));
-            let picture = image(self.targets.picture.view);
-            let sheets: Vec<_> = scene
-                .sheets
-                .iter()
-                .zip(0..SHEET_MAPS)
-                .filter_map(|(sheet, n)| Some((n, image(sheet.as_ref()?.view))))
-                .collect();
-            let (sampler, sampled) = (
-                vk::DescriptorType::SAMPLER,
-                vk::DescriptorType::SAMPLED_IMAGE,
+            let mut views: Vec<Seen> = vec![
+                (3, self.shadow.view),
+                (4, scene.tones.view),
+                (5, t.picture.view),
+                (7, t.depth.view),
+                (10, t.focused.view),
+                (11, t.blurry.view),
+            ];
+            // With two turns, the past of one is what the other settled.
+            views.extend(t.settled.get(now).map(|image| (9, image.view)));
+            views.extend(
+                t.settled
+                    .get((now + 1) % AHEAD)
+                    .map(|image| (8, image.view)),
             );
+            let views: Vec<_> = views
+                .into_iter()
+                .map(|(n, view)| (n, 0, image(view)))
+                .collect();
+            let sheets = scene.sheets.iter().zip(0..SHEET_MAPS);
+            let sheets: Vec<_> = sheets
+                .filter_map(|(sheet, n)| Some((6, n, image(sheet.as_ref()?.view))))
+                .collect();
+            let sampler = vk::DescriptorType::SAMPLER;
             let mut all = vec![
                 write(0)
                     .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                     .buffer_info(&frame),
                 write(1).descriptor_type(sampler).image_info(&smooth),
                 write(2).descriptor_type(sampler).image_info(&compare),
-                write(3).descriptor_type(sampled).image_info(&shadow),
-                write(4).descriptor_type(sampled).image_info(&tones),
-                write(5).descriptor_type(sampled).image_info(&picture),
             ];
-            all.extend(sheets.iter().map(|(n, sheet)| {
-                write(6)
-                    .dst_array_element(*n)
-                    .descriptor_type(sampled)
-                    .image_info(sheet)
+            all.extend(views.iter().chain(&sheets).map(|(n, element, image)| {
+                write(*n)
+                    .dst_array_element(*element)
+                    .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                    .image_info(image)
             }));
             // SAFETY: only called with the card idle, with things that are alive.
             unsafe { gpu.device.update_descriptor_sets(&all, &[]) };
@@ -319,8 +368,14 @@ impl Drawing {
         }
         let old = std::mem::replace(&mut self.targets, Targets::new(gpu, memory, size)?);
         old.close(gpu, memory)?;
+        self.count = 0;
         self.describe(gpu, scene);
         Ok(())
+    }
+
+    /// What was drawn until now has nothing to do with what comes next.
+    pub fn cut(&mut self) {
+        self.count = 0;
     }
 
     /// How long the card took with the last picture made in this turn, in
@@ -337,7 +392,57 @@ impl Drawing {
         Some((ticks[1].wrapping_sub(ticks[0])) as f32 * gpu.tick / 1e6)
     }
 
-    /// Records a whole picture on `image`, which is left as `shown`.
+    /// What the programs are told of this picture.
+    fn told(&mut self, view: &Shot) -> Frame {
+        let size = self.targets.size;
+        let (wide, high) = (size.width as f32, size.height as f32);
+        let across = 2.0 * (18.0 / view.lens).atan().to_degrees();
+        let cone = |(degrees, soft): (f32, f32)| {
+            let half = (degrees.to_radians() / 2.0).cos();
+            (half, 1.0 / ((1.0 - half) * soft).max(1e-5))
+        };
+        let (spot, spill) = (cone(view.spot), cone(view.spill));
+        let strength = view.watts / (4.0 * std::f32::consts::PI);
+        let now = through(across, wide / high, NEAREST) * from_to(view.at, view.target);
+        let turn = self.number % 16 + 1;
+        let moved = Vec3::new(
+            (2.0 * spread(turn, 2) - 1.0) / wide,
+            (2.0 * spread(turn, 3) - 1.0) / high,
+            0.0,
+        );
+        let seen = Mat4::from_translation(moved) * now;
+        // How wide a point at infinity gets, in points: the lens's own sum.
+        let focus = view.focus.distance(view.at).max(0.05);
+        let lens = view.lens / 1000.0;
+        let disc = lens * lens / (view.stop * (focus - lens).max(0.01)) / 0.036 * wide / 2.0;
+        let frame = Frame {
+            seen,
+            back: seen.inverse(),
+            now,
+            before: if self.count == 0 { now } else { self.before },
+            lit: through(view.spill.0 + 3.0, 1.0, 0.15) * from_to(view.torch_at, view.torch_to),
+            eye: view.at.extend(1.0),
+            torch_at: view.torch_at.extend(strength),
+            torch_way: (view.torch_to - view.torch_at)
+                .normalize_or(Vec3::Y)
+                .extend(view.share),
+            torch_cone: Vec4::new(spot.0, spot.1, spill.0, spill.1),
+            look: Vec4::new(
+                view.exposure.exp2(),
+                self.count as f32,
+                SHADOW_SIDE as f32,
+                view.air,
+            ),
+            lens: Vec4::new(focus, disc, self.number as f32, NEAREST),
+        };
+        self.before = now;
+        self.count += 1;
+        self.number = self.number.wrapping_add(1);
+        frame
+    }
+
+    /// Records a whole picture on `image`, which is left as `shown`. `now` is
+    /// the turn, and turns have to follow one another.
     #[allow(clippy::too_many_arguments)]
     pub fn picture(
         &mut self,
@@ -350,83 +455,16 @@ impl Drawing {
         shown: vk::ImageLayout,
         figures: &str,
     ) -> Result<(), Error> {
-        let size = self.targets.size;
-        let aspect = size.width as f32 / size.height as f32;
-        let across = 2.0 * (18.0 / view.lens).atan().to_degrees();
-        let way = (view.torch_to - view.torch_at).normalize_or(Vec3::Y);
-        let cone = |(degrees, soft): (f32, f32)| {
-            let half = (degrees.to_radians() / 2.0).cos();
-            (half, 1.0 / ((1.0 - half) * soft).max(1e-5))
-        };
-        let (spot, spill) = (cone(view.spot), cone(view.spill));
-        let strength = view.watts / (4.0 * std::f32::consts::PI);
-        let frame = Frame {
-            seen: through(across, aspect, 0.02) * from_to(view.at, view.target),
-            lit: through(view.spill.0 + 3.0, 1.0, 0.15) * from_to(view.torch_at, view.torch_to),
-            eye: view.at.extend(1.0),
-            torch_at: view.torch_at.extend(strength),
-            torch_way: way.extend(view.share),
-            torch_cone: Vec4::new(spot.0, spot.1, spill.0, spill.1),
-            look: Vec4::new(view.exposure.exp2(), 0.0, SHADOW_SIDE as f32, 0.0),
-        };
+        let frame = self.told(view);
         let room = self.frames.get_mut(now).ok_or("no such turn")?;
         copy_in(room, bytemuck::bytes_of(&frame))?;
-
         let device = &gpu.device;
-        let depths = vk::PipelineStageFlags2::EARLY_FRAGMENT_TESTS
-            | vk::PipelineStageFlags2::LATE_FRAGMENT_TESTS;
-        let deep = (
-            depths,
-            vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_READ
-                | vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE,
-        );
-        let colour = vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
-        let drawn = (
-            colour,
-            vk::AccessFlags2::COLOR_ATTACHMENT_WRITE | vk::AccessFlags2::COLOR_ATTACHMENT_READ,
-        );
-        let read = (
-            vk::PipelineStageFlags2::FRAGMENT_SHADER,
-            vk::AccessFlags2::SHADER_SAMPLED_READ,
-        );
-        let (new, on_colour, on_depth, seen) = (
-            vk::ImageLayout::UNDEFINED,
-            vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL,
-            vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL,
-            vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL,
-        );
-        // Shown on a screen it waits for its semaphore; copied, for this.
-        let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
-            (
-                vk::PipelineStageFlags2::COPY,
-                vk::AccessFlags2::TRANSFER_READ,
-            )
-        } else {
-            (
-                vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT,
-                vk::AccessFlags2::NONE,
-            )
-        };
-        let (flat, deep_part) = (
-            whole(vk::ImageAspectFlags::COLOR),
-            whole(vk::ImageAspectFlags::DEPTH),
-        );
-        let far = vk::ClearValue {
-            depth_stencil: vk::ClearDepthStencilValue {
-                depth: 0.0,
-                stencil: 0,
-            },
-        };
-        let square = vk::Extent2D {
-            width: SHADOW_SIDE,
-            height: SHADOW_SIDE,
-        };
-        let both = vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT;
-        let graphics = vk::PipelineBindPoint::GRAPHICS;
+        let (t, p) = (&self.targets, &self.pipelines);
         let set = [*self.sets.get(now).ok_or("no such turn")?];
-        let t = &self.targets;
-        // SAFETY: everything is alive, and each image goes from one use to the
-        // next through the changes recorded between them.
+        let settled = t.settled.get(now).ok_or("no such turn")?;
+        let graphics = vk::PipelineBindPoint::GRAPHICS;
+        // SAFETY: the caller is recording these commands, with things that are
+        // alive until they have been carried out.
         unsafe {
             device.reset_query_pool(self.clocks, 2 * now as u32, 2);
             let top = vk::PipelineStageFlags2::TOP_OF_PIPE;
@@ -434,169 +472,327 @@ impl Drawing {
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &set, &[]);
             device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
             device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
-
-            // What the torch reaches.
-            let start = (read.0 | depths, vk::AccessFlags2::NONE);
+        }
+        self.shadows(gpu, commands, scene);
+        self.scene(gpu, commands, scene);
+        // Each step reads what the one before it wrote.
+        let (flat, wrote) = (
+            whole(vk::ImageAspectFlags::COLOR),
+            (READ.0 | DRAWN.0, DRAWN.1),
+        );
+        if view.air > 0.0 {
+            self.step(
+                gpu,
+                commands,
+                p.air,
+                t.picture.view,
+                vk::AttachmentLoadOp::LOAD,
+                &[],
+            );
+        }
+        change(
+            gpu,
+            commands,
+            t.picture.handle,
+            flat,
+            (ON_COLOUR, SEEN),
+            DRAWN,
+            READ,
+        );
+        let whole_new = vk::AttachmentLoadOp::DONT_CARE;
+        change(
+            gpu,
+            commands,
+            settled.handle,
+            flat,
+            (NEW, ON_COLOUR),
+            wrote,
+            DRAWN,
+        );
+        self.step(gpu, commands, p.settle, settled.view, whole_new, &[]);
+        change(
+            gpu,
+            commands,
+            settled.handle,
+            flat,
+            (ON_COLOUR, SEEN),
+            DRAWN,
+            READ,
+        );
+        for (with, target) in [(p.focus, &t.blurry), (p.fill, &t.focused)] {
             change(
                 gpu,
                 commands,
-                self.shadow.handle,
-                deep_part,
-                (new, on_depth),
-                start,
-                deep,
+                target.handle,
+                flat,
+                (NEW, ON_COLOUR),
+                wrote,
+                DRAWN,
             );
-            let depth = vk::RenderingAttachmentInfo::default()
-                .image_view(self.shadow.view)
-                .image_layout(on_depth)
-                .load_op(vk::AttachmentLoadOp::CLEAR)
-                .store_op(vk::AttachmentStoreOp::STORE)
-                .clear_value(far);
-            let area = |extent| vk::Rect2D {
-                extent,
-                ..Default::default()
-            };
-            let pass = vk::RenderingInfo::default()
-                .render_area(area(square))
-                .layer_count(1)
-                .depth_attachment(&depth);
+            self.step(gpu, commands, with, target.view, whole_new, &[]);
+            change(
+                gpu,
+                commands,
+                target.handle,
+                flat,
+                (ON_COLOUR, SEEN),
+                DRAWN,
+                READ,
+            );
+        }
+        // Shown on a screen it waits for its semaphore; copied, for this.
+        let start = (DRAWN.0, vk::AccessFlags2::NONE);
+        let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
+            (
+                vk::PipelineStageFlags2::COPY,
+                vk::AccessFlags2::TRANSFER_READ,
+            )
+        } else {
+            start
+        };
+        change(gpu, commands, image.0, flat, (NEW, ON_COLOUR), start, DRAWN);
+        let text = written(figures, view.exposure.exp2(), t.size.height);
+        self.step(
+            gpu,
+            commands,
+            p.show,
+            image.1,
+            whole_new,
+            bytemuck::bytes_of(&text),
+        );
+        change(
+            gpu,
+            commands,
+            image.0,
+            flat,
+            (ON_COLOUR, shown),
+            DRAWN,
+            next,
+        );
+        let end = vk::PipelineStageFlags2::BOTTOM_OF_PIPE;
+        // SAFETY: as above.
+        unsafe { device.cmd_write_timestamp2(commands, end, self.clocks, 2 * now as u32 + 1) };
+        Ok(())
+    }
+
+    /// What the torch reaches.
+    fn shadows(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
+        let device = &gpu.device;
+        let part = whole(vk::ImageAspectFlags::DEPTH);
+        let start = (READ.0 | DEEP.0, vk::AccessFlags2::NONE);
+        change(
+            gpu,
+            commands,
+            self.shadow.handle,
+            part,
+            (NEW, ON_DEPTH),
+            start,
+            DEEP,
+        );
+        let depth = vk::RenderingAttachmentInfo::default()
+            .image_view(self.shadow.view)
+            .image_layout(ON_DEPTH)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .store_op(vk::AttachmentStoreOp::STORE);
+        let size = vk::Extent2D {
+            width: SHADOW_SIDE,
+            height: SHADOW_SIDE,
+        };
+        let pass = vk::RenderingInfo::default()
+            .render_area(size.into())
+            .layer_count(1)
+            .depth_attachment(&depth);
+        // SAFETY: see `picture`. A cleared depth is all noughts: infinitely far.
+        unsafe {
             device.cmd_begin_rendering(commands, &pass);
-            view_all(device, commands, square);
-            device.cmd_bind_pipeline(commands, graphics, self.of_shadow);
+            view_all(device, commands, size);
+            let graphics = vk::PipelineBindPoint::GRAPHICS;
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.shadow);
             for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
                 device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
             }
             device.cmd_end_rendering(commands);
-            change(
-                gpu,
-                commands,
-                self.shadow.handle,
-                deep_part,
-                (on_depth, seen),
-                deep,
-                read,
-            );
+        }
+        change(
+            gpu,
+            commands,
+            self.shadow.handle,
+            part,
+            (ON_DEPTH, SEEN),
+            DEEP,
+            READ,
+        );
+    }
 
-            // The scene, and the glass over it. The picture before this one
-            // draws on the same image, and has to have finished.
-            let start = (colour, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
-            change(
-                gpu,
-                commands,
-                t.rough.handle,
-                flat,
-                (new, on_colour),
-                start,
-                drawn,
-            );
-            let start = (read.0 | colour, vk::AccessFlags2::NONE);
-            change(
-                gpu,
-                commands,
-                t.picture.handle,
-                flat,
-                (new, on_colour),
-                start,
-                drawn,
-            );
-            let start = (depths, vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE);
-            change(
-                gpu,
-                commands,
-                t.depth.handle,
-                deep_part,
-                (new, on_depth),
-                start,
-                deep,
-            );
-            let colours = [vk::RenderingAttachmentInfo::default()
-                .image_view(t.rough.view)
-                .image_layout(on_colour)
-                .load_op(vk::AttachmentLoadOp::CLEAR)
-                .store_op(vk::AttachmentStoreOp::DONT_CARE)
-                .resolve_mode(vk::ResolveModeFlags::AVERAGE)
-                .resolve_image_view(t.picture.view)
-                .resolve_image_layout(on_colour)];
-            let depth = vk::RenderingAttachmentInfo::default()
-                .image_view(t.depth.view)
-                .image_layout(on_depth)
-                .load_op(vk::AttachmentLoadOp::CLEAR)
-                .store_op(vk::AttachmentStoreOp::DONT_CARE)
-                .clear_value(far);
-            let pass = vk::RenderingInfo::default()
-                .render_area(area(size))
-                .layer_count(1)
-                .color_attachments(&colours)
-                .depth_attachment(&depth);
-            device.cmd_begin_rendering(commands, &pass);
-            view_all(device, commands, size);
-            let tell = |told: &Told| {
-                device.cmd_push_constants(commands, self.layout, both, 0, bytemuck::bytes_of(told));
-            };
-            device.cmd_bind_pipeline(commands, graphics, self.of_case);
-            for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
-                tell(&shape.told);
-                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+    /// The shapes and the glass over them. The light is left still being drawn
+    /// on, and the depth to be read.
+    fn scene(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
+        let (device, t) = (&gpu.device, &self.targets);
+        let (flat, part) = (
+            whole(vk::ImageAspectFlags::COLOR),
+            whole(vk::ImageAspectFlags::DEPTH),
+        );
+        // The picture before this one draws on the same images, and has to
+        // have finished with them.
+        let wrote = (DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
+        let sunk = (DEEP.0, vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE);
+        let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
+        change(
+            gpu,
+            commands,
+            t.rough.handle,
+            flat,
+            (NEW, ON_COLOUR),
+            wrote,
+            DRAWN,
+        );
+        change(
+            gpu,
+            commands,
+            t.picture.handle,
+            flat,
+            (NEW, ON_COLOUR),
+            used,
+            DRAWN,
+        );
+        change(
+            gpu,
+            commands,
+            t.rough_depth.handle,
+            part,
+            (NEW, ON_DEPTH),
+            sunk,
+            DEEP,
+        );
+        change(
+            gpu,
+            commands,
+            t.depth.handle,
+            part,
+            (NEW, ON_DEPTH),
+            used,
+            RESOLVED,
+        );
+        let colours = [vk::RenderingAttachmentInfo::default()
+            .image_view(t.rough.view)
+            .image_layout(ON_COLOUR)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .store_op(vk::AttachmentStoreOp::DONT_CARE)
+            .resolve_mode(vk::ResolveModeFlags::AVERAGE)
+            .resolve_image_view(t.picture.view)
+            .resolve_image_layout(ON_COLOUR)];
+        let depth = vk::RenderingAttachmentInfo::default()
+            .image_view(t.rough_depth.view)
+            .image_layout(ON_DEPTH)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .store_op(vk::AttachmentStoreOp::DONT_CARE)
+            .resolve_mode(vk::ResolveModeFlags::SAMPLE_ZERO)
+            .resolve_image_view(t.depth.view)
+            .resolve_image_layout(ON_DEPTH);
+        let pass = vk::RenderingInfo::default()
+            .render_area(t.size.into())
+            .layer_count(1)
+            .color_attachments(&colours)
+            .depth_attachment(&depth);
+        let graphics = vk::PipelineBindPoint::GRAPHICS;
+        let draw = |told: &Told, count, first| {
+            // SAFETY: see `picture`.
+            unsafe {
+                let told = bytemuck::bytes_of(told);
+                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
+                device.cmd_draw_indexed(commands, count, 1, first, 0, 0);
             }
-            device.cmd_bind_pipeline(commands, graphics, self.of_glass);
+        };
+        // SAFETY: see `picture`.
+        unsafe {
+            device.cmd_begin_rendering(commands, &pass);
+            view_all(device, commands, t.size);
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.case);
+            for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
+                draw(&shape.told, shape.count, shape.first);
+            }
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.glass);
             // The inner skins of the valves can wait: their outside is enough.
             for shape in scene
                 .shapes
                 .iter()
                 .filter(|s| s.told.kind == 2 && s.told.flags & 4 == 0)
             {
-                tell(&shape.told);
-                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+                draw(&shape.told, shape.count, shape.first);
+            }
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.silver);
+            for shape in scene
+                .shapes
+                .iter()
+                .filter(|s| s.told.kind == 2 && s.told.flags & 6 == 2)
+            {
+                draw(&shape.told, shape.count, shape.first);
             }
             device.cmd_end_rendering(commands);
-            change(
-                gpu,
-                commands,
-                t.picture.handle,
-                flat,
-                (on_colour, seen),
-                drawn,
-                read,
-            );
+        }
+        change(
+            gpu,
+            commands,
+            t.depth.handle,
+            part,
+            (ON_DEPTH, SEEN),
+            RESOLVED,
+            READ,
+        );
+        // The haze goes on top of it.
+        change(
+            gpu,
+            commands,
+            t.picture.handle,
+            flat,
+            (ON_COLOUR, ON_COLOUR),
+            DRAWN,
+            DRAWN,
+        );
+    }
 
-            // And from light to what a screen shows.
-            let start = (colour, vk::AccessFlags2::NONE);
-            change(gpu, commands, image.0, flat, (new, on_colour), start, drawn);
-            let colours = [vk::RenderingAttachmentInfo::default()
-                .image_view(image.1)
-                .image_layout(on_colour)
-                .load_op(vk::AttachmentLoadOp::DONT_CARE)
-                .store_op(vk::AttachmentStoreOp::STORE)];
-            let pass = vk::RenderingInfo::default()
-                .render_area(area(size))
-                .layer_count(1)
-                .color_attachments(&colours);
+    /// One program over the whole of `target`.
+    fn step(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        with: vk::Pipeline,
+        target: vk::ImageView,
+        load: vk::AttachmentLoadOp,
+        told: &[u8],
+    ) {
+        let (device, size) = (&gpu.device, self.targets.size);
+        let colours = [vk::RenderingAttachmentInfo::default()
+            .image_view(target)
+            .image_layout(ON_COLOUR)
+            .load_op(load)
+            .store_op(vk::AttachmentStoreOp::STORE)];
+        let pass = vk::RenderingInfo::default()
+            .render_area(size.into())
+            .layer_count(1)
+            .color_attachments(&colours);
+        // SAFETY: see `picture`.
+        unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, size);
-            device.cmd_bind_pipeline(commands, graphics, self.of_show);
-            let text = written(figures, view.exposure.exp2(), size.height);
-            device.cmd_push_constants(commands, self.layout, both, 0, bytemuck::bytes_of(&text));
+            device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
+            if !told.is_empty() {
+                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
+            }
             device.cmd_draw(commands, 3, 1, 0, 0);
             device.cmd_end_rendering(commands);
-            change(
-                gpu,
-                commands,
-                image.0,
-                flat,
-                (on_colour, shown),
-                drawn,
-                next,
-            );
-            let end = vk::PipelineStageFlags2::BOTTOM_OF_PIPE;
-            device.cmd_write_timestamp2(commands, end, self.clocks, 2 * now as u32 + 1);
         }
-        Ok(())
     }
 
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
+        let p = self.pipelines;
         // SAFETY: only called with the card idle.
         unsafe {
-            for each in [self.of_shadow, self.of_case, self.of_glass, self.of_show] {
+            let shapes = [p.shadow, p.case, p.glass, p.silver];
+            for each in shapes
+                .into_iter()
+                .chain([p.air, p.settle, p.focus, p.fill, p.show])
+            {
                 gpu.device.destroy_pipeline(each, None);
             }
             gpu.device.destroy_query_pool(self.clocks, None);
@@ -615,27 +811,135 @@ impl Drawing {
     }
 }
 
+macro_rules! shader {
+    ($name:literal) => {
+        include_bytes!(concat!(env!("OUT_DIR"), "/", $name, ".spv"))
+    };
+}
+
+impl Pipelines {
+    fn new(gpu: &Gpu, layout: vk::PipelineLayout, shown_as: vk::Format) -> Result<Self, Error> {
+        let one = vk::SampleCountFlags::TYPE_1;
+        let make = |plan: &Plan| pipeline(gpu, layout, plan);
+        let shape = Plan {
+            vertex: shader!("case.vert"),
+            fragment: Some(shader!("case.frag")),
+            colour: Some(LIGHT),
+            samples: SAMPLES,
+            depth: Some(true),
+            over: false,
+            shapes: true,
+            unseen: false,
+        };
+        let step = Plan {
+            vertex: shader!("show.vert"),
+            fragment: None,
+            colour: Some(LIGHT),
+            samples: one,
+            depth: None,
+            over: false,
+            shapes: false,
+            unseen: false,
+        };
+        Ok(Self {
+            shadow: make(&Plan {
+                vertex: shader!("shadow.vert"),
+                fragment: None,
+                colour: None,
+                samples: one,
+                ..shape
+            })?,
+            glass: make(&Plan {
+                fragment: Some(shader!("glass.frag")),
+                depth: Some(false),
+                over: true,
+                ..shape
+            })?,
+            silver: make(&Plan {
+                fragment: Some(shader!("silver.frag")),
+                unseen: true,
+                ..shape
+            })?,
+            case: make(&shape)?,
+            air: make(&Plan {
+                fragment: Some(shader!("air.frag")),
+                over: true,
+                ..step
+            })?,
+            settle: make(&Plan {
+                fragment: Some(shader!("settle.frag")),
+                ..step
+            })?,
+            focus: make(&Plan {
+                fragment: Some(shader!("focus.frag")),
+                ..step
+            })?,
+            fill: make(&Plan {
+                fragment: Some(shader!("fill.frag")),
+                ..step
+            })?,
+            show: make(&Plan {
+                fragment: Some(shader!("show.frag")),
+                colour: Some(shown_as),
+                ..step
+            })?,
+        })
+    }
+}
+
 impl Targets {
     fn new(gpu: &Gpu, memory: &mut Memory, size: vk::Extent2D) -> Result<Self, Error> {
         let (w, h) = (size.width.max(1), size.height.max(1));
-        let colour = vk::ImageUsageFlags::COLOR_ATTACHMENT;
+        let (colour, read) = (
+            vk::ImageUsageFlags::COLOR_ATTACHMENT,
+            vk::ImageUsageFlags::SAMPLED,
+        );
+        let sunk = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
         let mut rough = Like::flat(LIGHT, w, h, colour);
         rough.samples = SAMPLES;
-        let mut depth = Like::flat(DEPTH, w, h, vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT);
-        (depth.samples, depth.aspect) = (SAMPLES, vk::ImageAspectFlags::DEPTH);
-        let picture = Like::flat(LIGHT, w, h, colour | vk::ImageUsageFlags::SAMPLED);
+        let mut rough_depth = Like::flat(DEPTH, w, h, sunk);
+        rough_depth.samples = SAMPLES;
+        let mut depth = Like::flat(DEPTH, w, h, sunk | read);
+        (rough_depth.aspect, depth.aspect) =
+            (vk::ImageAspectFlags::DEPTH, vk::ImageAspectFlags::DEPTH);
+        let light = Like::flat(LIGHT, w, h, colour | read);
+        let settled = (0..AHEAD)
+            .map(|_| memory.image(gpu, "settled", light))
+            .collect::<Result<Vec<_>, _>>()?;
+        // The first picture finds something, though it won't use it, where the
+        // one before it should be.
+        memory.at_once(gpu, |commands| {
+            for image in &settled {
+                let all = whole(vk::ImageAspectFlags::COLOR);
+                let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
+                change(gpu, commands, image.handle, all, (NEW, SEEN), none, READ);
+            }
+        })?;
         Ok(Self {
-            size,
+            size: vk::Extent2D {
+                width: w,
+                height: h,
+            },
             rough: memory.image(gpu, "light, in samples", rough)?,
+            rough_depth: memory.image(gpu, "depth, in samples", rough_depth)?,
+            picture: memory.image(gpu, "light", light)?,
             depth: memory.image(gpu, "depth", depth)?,
-            picture: memory.image(gpu, "light", picture)?,
+            settled,
+            blurry: memory.image(gpu, "blurry", light)?,
+            focused: memory.image(gpu, "focused", light)?,
         })
     }
 
     fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
-        memory.forget_image(gpu, self.rough)?;
-        memory.forget_image(gpu, self.depth)?;
-        memory.forget_image(gpu, self.picture)
+        let through = [self.blurry, self.focused];
+        let all = [self.rough, self.rough_depth, self.picture, self.depth];
+        for image in through {
+            memory.forget_image(gpu, image)?;
+        }
+        for image in all.into_iter().chain(self.settled) {
+            memory.forget_image(gpu, image)?;
+        }
+        Ok(())
     }
 }
 
@@ -649,14 +953,7 @@ unsafe fn view_all(device: &ash::Device, commands: vk::CommandBuffer, size: vk::
     // SAFETY: the caller is recording these commands.
     unsafe {
         device.cmd_set_viewport(commands, 0, &port);
-        device.cmd_set_scissor(
-            commands,
-            0,
-            &[vk::Rect2D {
-                extent: size,
-                ..Default::default()
-            }],
-        );
+        device.cmd_set_scissor(commands, 0, &[size.into()]);
     }
 }
 
@@ -666,135 +963,12 @@ fn written(figures: &str, exposure: f32, height: u32) -> Text {
     let mut text = Text {
         exposure,
         scale: (height as f32 / 480.0).round().max(1.0),
-        length: 0,
+        count: 0,
         letters: [0; TEXT],
     };
     for (place, letter) in text.letters.iter_mut().zip(figures.chars()) {
         *place = KNOWN.find(letter).unwrap_or(10) as u8;
-        text.length += 1;
+        text.count += 1;
     }
     text
-}
-
-struct Plan<'a> {
-    vertex: &'a [u8],
-    fragment: Option<&'a [u8]>,
-    colour: Option<vk::Format>,
-    samples: vk::SampleCountFlags,
-    /// Whether depth is looked at, and whether it is written.
-    depth: Option<bool>,
-    over: bool,
-    shapes: bool,
-}
-
-fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk::Pipeline, Error> {
-    let device = &gpu.device;
-    let load = |code: &[u8]| -> Result<vk::ShaderModule, Error> {
-        let words = ash::util::read_spv(&mut std::io::Cursor::new(code))?;
-        let asked = vk::ShaderModuleCreateInfo::default().code(&words);
-        // SAFETY: the code comes from `build.rs`, which has just checked it.
-        Ok(unsafe { device.create_shader_module(&asked, None)? })
-    };
-    let vertex = load(plan.vertex)?;
-    let fragment = plan.fragment.map(load).transpose()?;
-    let stage = |kind, module| {
-        vk::PipelineShaderStageCreateInfo::default()
-            .stage(kind)
-            .module(module)
-            .name(c"main")
-    };
-    let mut stages = vec![stage(vk::ShaderStageFlags::VERTEX, vertex)];
-    stages.extend(fragment.map(|module| stage(vk::ShaderStageFlags::FRAGMENT, module)));
-    let corners = [vk::VertexInputBindingDescription::default().stride(CORNER)];
-    let formats = [
-        (vk::Format::R32G32B32_SFLOAT, 0),
-        (vk::Format::R16G16B16A16_SNORM, 12),
-        (vk::Format::R16G16_UNORM, 20),
-        (vk::Format::R8G8B8A8_UNORM, 24),
-        (vk::Format::R8G8B8A8_UNORM, 28),
-        (vk::Format::R16G16B16A16_SFLOAT, 32),
-    ];
-    let parts: Vec<_> = (0..)
-        .zip(formats)
-        .map(|(n, (format, offset))| {
-            vk::VertexInputAttributeDescription::default()
-                .location(n)
-                .format(format)
-                .offset(offset)
-        })
-        .collect();
-    let mut input = vk::PipelineVertexInputStateCreateInfo::default();
-    if plan.shapes {
-        let parts = if plan.fragment.is_some() {
-            &parts[..]
-        } else {
-            &parts[..1]
-        };
-        input = input
-            .vertex_binding_descriptions(&corners)
-            .vertex_attribute_descriptions(parts);
-    }
-    let triangles = vk::PipelineInputAssemblyStateCreateInfo::default()
-        .topology(vk::PrimitiveTopology::TRIANGLE_LIST);
-    let port = vk::PipelineViewportStateCreateInfo::default()
-        .viewport_count(1)
-        .scissor_count(1);
-    let mut raster = vk::PipelineRasterizationStateCreateInfo::default()
-        .polygon_mode(vk::PolygonMode::FILL)
-        .line_width(1.0);
-    if plan.fragment.is_none() {
-        // A little further from the torch, so that nothing shades itself.
-        raster = raster
-            .depth_bias_enable(true)
-            .depth_bias_constant_factor(-2.0)
-            .depth_bias_slope_factor(-1.5);
-    }
-    let samples =
-        vk::PipelineMultisampleStateCreateInfo::default().rasterization_samples(plan.samples);
-    let depth = vk::PipelineDepthStencilStateCreateInfo::default()
-        .depth_test_enable(plan.depth.is_some())
-        .depth_write_enable(plan.depth == Some(true))
-        .depth_compare_op(vk::CompareOp::GREATER_OR_EQUAL);
-    let (one, rest) = (vk::BlendFactor::ONE, vk::BlendFactor::ONE_MINUS_SRC_ALPHA);
-    let blend = [vk::PipelineColorBlendAttachmentState::default()
-        .color_write_mask(vk::ColorComponentFlags::RGBA)
-        .blend_enable(plan.over)
-        .src_color_blend_factor(one)
-        .dst_color_blend_factor(rest)
-        .src_alpha_blend_factor(one)
-        .dst_alpha_blend_factor(rest)];
-    let colours: &[vk::Format] = plan.colour.as_slice();
-    let blend = vk::PipelineColorBlendStateCreateInfo::default()
-        .attachments(if colours.is_empty() { &[] } else { &blend });
-    let moving = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
-    let moving = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&moving);
-    let mut onto = vk::PipelineRenderingCreateInfo::default().color_attachment_formats(colours);
-    if plan.depth.is_some() {
-        onto = onto.depth_attachment_format(DEPTH);
-    }
-    let asked = vk::GraphicsPipelineCreateInfo::default()
-        .stages(&stages)
-        .vertex_input_state(&input)
-        .input_assembly_state(&triangles)
-        .viewport_state(&port)
-        .rasterization_state(&raster)
-        .multisample_state(&samples)
-        .depth_stencil_state(&depth)
-        .color_blend_state(&blend)
-        .dynamic_state(&moving)
-        .layout(layout)
-        .push_next(&mut onto);
-    // SAFETY: everything `asked` points to is alive until the call ends, and
-    // the modules aren't needed after it.
-    unsafe {
-        let made = device.create_graphics_pipelines(vk::PipelineCache::null(), &[asked], None);
-        device.destroy_shader_module(vertex, None);
-        if let Some(fragment) = fragment {
-            device.destroy_shader_module(fragment, None);
-        }
-        made.map_err(|(_, wrong)| wrong)?
-            .into_iter()
-            .next()
-            .ok_or_else(|| "no pipeline".into())
-    }
 }

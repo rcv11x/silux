@@ -8,6 +8,15 @@ use crate::gpu::{Error, Gpu};
 /// Pictures being made at once: one on the card and the next being asked for.
 pub const AHEAD: usize = 2;
 
+/// What there is to draw on.
+pub enum Next {
+    Image(u32),
+    /// The window has another size.
+    Changed,
+    /// Nothing for now: it isn't being seen.
+    NotYet,
+}
+
 pub struct Screen {
     surfaces: khr::surface::Instance,
     pub surface: vk::SurfaceKHR,
@@ -153,20 +162,23 @@ impl Screen {
         Ok(())
     }
 
-    /// The next image to draw on, or nothing if the window has changed.
-    pub fn next(&self, ahead: usize) -> Result<Option<u32>, Error> {
+    /// The next image to draw on.
+    pub fn next(&self, ahead: usize) -> Result<Next, Error> {
         // SAFETY: that semaphore was waited for by the last picture that used it.
         let got = unsafe {
             self.chains.acquire_next_image(
                 self.chain,
-                u64::MAX,
+                // A window nobody sees gets no image, and waiting for one for
+                // ever would leave it deaf to everything else.
+                100_000_000,
                 self.free[ahead],
                 vk::Fence::null(),
             )
         };
         match got {
-            Ok((image, _late)) => Ok(Some(image)),
-            Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => Ok(None),
+            Ok((image, _late)) => Ok(Next::Image(image)),
+            Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => Ok(Next::Changed),
+            Err(vk::Result::TIMEOUT | vk::Result::NOT_READY) => Ok(Next::NotYet),
             Err(other) => Err(other.into()),
         }
     }

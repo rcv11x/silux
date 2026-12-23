@@ -29,16 +29,23 @@ pub struct Shot {
     pub spill: (f32, f32),
     pub share: f32,
     pub exposure: f32,
+    /// What is sharp, and how much the lens is closed.
+    pub focus: Vec3,
+    pub stop: f32,
+    /// How thick the haze is, by the metre.
+    pub air: f32,
 }
 
 impl Shot {
-    fn read(values: &[f32; 24]) -> Self {
+    fn read(values: &[f32; 28]) -> Self {
         let v = |k: usize| Vec3::new(values[k], values[k + 1], values[k + 2]);
         Self {
             at: v(0),
             target: v(3),
             lens: values[6],
-            // 7 to 10 are the focus, for when there is a blur.
+            focus: v(7),
+            stop: values[10],
+            air: values[24],
             torch_at: v(11),
             torch_to: v(14),
             watts: values[17],
@@ -68,6 +75,9 @@ impl Shot {
             ),
             share: mix(self.share, other.share),
             exposure: mix(self.exposure, other.exposure),
+            focus: self.focus.lerp(other.focus, share),
+            stop: mix(self.stop, other.stop),
+            air: mix(self.air, other.air),
         }
     }
 }
@@ -126,7 +136,7 @@ impl Scene {
         let [corners, used, shapes, sheets, tones, shots, _, _] = from.some::<8>()?;
         let mut views = Vec::new();
         for _ in 0..shots {
-            views.push(Shot::read(&from.some::<24>()?.map(f32::from_bits)));
+            views.push(Shot::read(&from.some::<28>()?.map(f32::from_bits)));
         }
         let mut table = Vec::new();
         for _ in 0..shapes {
@@ -159,18 +169,20 @@ impl Scene {
         let tones = memory.painted(gpu, "tones", like, &data)?;
         let mut painted = Vec::new();
         for sheet in 0..sheets {
-            let [maps, side] = from.some::<2>()?;
+            let sides = from.some::<4>()?;
+            let mut maps = 0;
             let kinds = [
                 (vk::Format::R16G16B16A16_SFLOAT, 8),
                 (vk::Format::R8G8B8A8_SRGB, 4),
                 (vk::Format::R8G8B8A8_SRGB, 4),
                 (vk::Format::R16G16B16A16_SFLOAT, 8),
             ];
-            for (n, (format, bytes)) in kinds.into_iter().enumerate() {
-                if maps & (1 << n) == 0 {
+            for (n, ((format, bytes), side)) in kinds.into_iter().zip(sides).enumerate() {
+                if side == 0 {
                     painted.push(None);
                     continue;
                 }
+                maps |= 1 << n;
                 let data = from.bytes((side as usize).pow(2) * bytes)?;
                 let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
                 like.levels = side.ilog2() + 1;

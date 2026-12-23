@@ -17,7 +17,7 @@ void main() {
     float seen = clamp(dot(n, v), 0.0, 1.0);
     vec3 l;
     float far;
-    vec3 got = torch_light(at, l, far);
+    vec3 got = torch_light(at, 1, l, far);
     vec3 h = normalize(l + v);
     // Only on what is round: on a flat pane it would be the lens itself, which
     // the torch is held so as not to show.
