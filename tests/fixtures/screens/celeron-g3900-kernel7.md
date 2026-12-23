@@ -34,7 +34,7 @@ Intercambio: 0 B de 2.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 183 GB libres · 500 GB sin montar · 750 GB en 2 unidades
 
 ### Red
@@ -350,14 +350,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 183 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | CT250MX500SSD1 | SSD | 250 GB | 49.4 GB | (necesita permisos) | 0 B/s | 0 B/s |
 | sdb | TOSHIBA DT01ACA050 | HDD | 500 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
@@ -418,8 +418,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 wlx00005e0053b0 · 192.168.1.120
 TP-Link TL-WN822N Version 4 RTL8192EU
-- Bajando: 228 B/s (8 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 228 B/s (8 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 138 MB (95 769 paquetes)
 - Enviado: 4.7 MB (43 451 paquetes)
 
@@ -427,7 +427,7 @@ TP-Link TL-WN822N Version 4 RTL8192EU
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlx00005e0053b0 | 228 B/s | 0 B/s | 138 MB | 4.7 MB | 139 220 | 8 |
 | enp2s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -458,7 +458,7 @@ TP-Link TL-WN822N Version 4 RTL8192EU
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 50.9 kB | 50.9 kB | 1008 | 0 |
 

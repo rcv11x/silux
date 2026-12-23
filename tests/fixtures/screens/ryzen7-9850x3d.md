@@ -29,7 +29,7 @@ Intercambio: 0 B de 8.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 3.2 TB libres · 5.5 TB sin montar · 11.1 TB en 6 unidades
 Discos hasta 36.9 °C
 
@@ -403,14 +403,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 6 unidades)
-- Escribiendo: 0 B/s (suma de 6 unidades)
+- Lectura: 0 B/s (suma de 6 unidades)
+- Escritura: 0 B/s (suma de 6 unidades)
 - Espacio libre: 3.2 TB (en 6 particiones)
 - Más caliente: 36.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sdb | Samsung SSD 860 EVO 1TB | SSD | 1.0 TB | 275 GB | 35.0 °C | 0 B/s | 0 B/s |
 | nvme0n1 | HP SSD EX950 2TB | NVMe | 2.0 TB | — | 36.9 °C | 0 B/s | 0 B/s |
@@ -578,8 +578,8 @@ Ocupado 36.9 kB · Libre 888 GB · Reservado 63.7 GB · Sin montar 1.0 TB
 
 enp14s0 · 192.168.1.120
 Realtek RTL8126 5GbE Controller · 2.5 Gb/s
-- Bajando: 848.5 kB/s (10 paquetes descartados)
-- Subiendo: 946 B/s
+- Bajada: 848.5 kB/s (10 paquetes descartados)
+- Subida: 946 B/s
 - Recibido: 23.5 GB (16 799 336 paquetes)
 - Enviado: 258 MB (1 747 510 paquetes)
 
@@ -587,7 +587,7 @@ Realtek RTL8126 5GbE Controller · 2.5 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp14s0 | 848.5 kB/s | 946 B/s | 23.5 GB | 258 MB | 18 546 846 | 10 |
 | wlp15s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -619,7 +619,7 @@ Realtek RTL8126 5GbE Controller · 2.5 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 77.8 MB | 77.8 MB | 292 468 | 0 |
 

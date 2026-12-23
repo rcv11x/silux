@@ -1,7 +1,7 @@
 """Una tabla que no cabe cede su texto más largo antes que cortar sus cifras.
 
 En compacto a 900 px, la tabla de unidades de Almacenamiento pedía más ancho
-del que tiene su tarjeta: «Escribiendo», la última columna, quedaba cortada
+del que tiene su tarjeta: «Escritura», la última columna, quedaba cortada
 contra el borde, detrás de un desplazamiento horizontal. Lo que sobra se le
 quita al modelo del disco, que sale con puntos suspensivos y entero al pasar
 el ratón.

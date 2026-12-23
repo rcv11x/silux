@@ -31,7 +31,7 @@ Intercambio: 11.4 GiB de 31.2 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 392 GB libres · 4.5 TB en 3 unidades
 Discos hasta 51.9 °C
 
@@ -478,14 +478,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
+- Lectura: 0 B/s (suma de 3 unidades)
+- Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 392 GB (en 2 particiones)
 - Más caliente: 51.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Samsung SSD 980 PRO 2TB | NVMe | 2.0 TB | — | 51.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 980 PRO 2TB | NVMe | 2.0 TB | — | 42.9 °C | 0 B/s | 0 B/s |
@@ -575,8 +575,8 @@ Ocupado 105 GB · Libre 392 GB
 
 wlp11s0 · 192.168.1.120
 Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800]
-- Bajando: 628 B/s (180 paquetes descartados)
-- Subiendo: 570 B/s
+- Bajada: 628 B/s (180 paquetes descartados)
+- Subida: 570 B/s
 - Recibido: 102 GB (80 581 975 paquetes)
 - Enviado: 9.3 GB (28 677 787 paquetes)
 
@@ -584,7 +584,7 @@ Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp11s0 | 628 B/s | 570 B/s | 102 GB | 9.3 GB | 109 259 762 | 180 |
 
@@ -604,7 +604,7 @@ Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | interfaz1 | 0 B/s | 0 B/s | 42.0 kB | 154 kB | 3595 | 5822 (+103 con error) |
 | lo | 0 B/s | 0 B/s | 4.4 GB | 4.4 GB | 17 000 768 | 0 |

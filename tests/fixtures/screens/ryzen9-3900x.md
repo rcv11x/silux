@@ -32,7 +32,7 @@ Intercambio: 6.3 GiB de 32.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 886 GB libres · 3.0 TB en 4 unidades
 Discos hasta 37.9 °C
 
@@ -394,14 +394,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 4 unidades)
-- Escribiendo: 0 B/s (suma de 4 unidades)
+- Lectura: 0 B/s (suma de 4 unidades)
+- Escritura: 0 B/s (suma de 4 unidades)
 - Espacio libre: 886 GB (en 3 particiones)
 - Más caliente: 37.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 37.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 34.9 °C | 0 B/s | 0 B/s |
@@ -514,8 +514,8 @@ Ocupado 49.2 GB · Libre 884 GB · Reservado 66.9 GB
 
 br0 · 192.168.1.120
 1 Gb/s
-- Bajando: 4.2 MB/s (111 paquetes descartados)
-- Subiendo: 2.7 MB/s
+- Bajada: 4.2 MB/s (111 paquetes descartados)
+- Subida: 2.7 MB/s
 - Recibido: 738 GB (1 160 464 709 paquetes)
 - Enviado: 473 GB (1 108 190 091 paquetes)
 
@@ -523,7 +523,7 @@ br0 · 192.168.1.120
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp5s0 | 4.3 MB/s | 2.7 MB/s | 769 GB | 479 GB | 2 586 186 287 | 633 |
 
@@ -540,7 +540,7 @@ br0 · 192.168.1.120
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | br0 | 4.2 MB/s | 2.7 MB/s | 738 GB | 473 GB | 2 268 654 800 | 111 |
 | br-16e622b4a40d | 0 B/s | 3.4 kB/s | 84 B | 1.2 GB | 7 076 842 | 8 |

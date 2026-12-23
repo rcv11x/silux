@@ -68,7 +68,7 @@ class SteadyFigures(ReservedLabel):
     """A card's headline: its figures, each in its place, or a plain text.
 
     Without names they go one after another («37.4 %  4.55 GHz  44.1 °C»);
-    with them, in equal columns («Lee», «Escribe»). Where a line hasn't room
+    with them, in equal columns («Lectura», «Escritura»). Where a line hasn't room
     for all the places, the last ones go under the first: whole places, never
     a figure cut or its unit on the next line, and decided by the width alone,
     whatever they say now. `text()` is still the line as it reads: the report,

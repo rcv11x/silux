@@ -34,7 +34,7 @@ Intercambio: 163.0 MiB de 127.2 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 3.7 TB libres · 6.0 TB en 2 unidades
 Discos hasta 35.9 °C
 
@@ -482,14 +482,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 3.7 TB (en 4 particiones)
 - Más caliente: 35.9 °C (nvme1n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | FIKWOT FN955 4TB | NVMe | 4.0 TB | 1.2 TB | 30.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 990 PRO 2TB | NVMe | 2.0 TB | 1.1 TB | 35.9 °C | 0 B/s | 0 B/s |
@@ -557,8 +557,8 @@ Ocupado 1.1 TB · Libre 894 GB
 
 eno0 · 192.168.1.120
 Intel Ethernet Connection (18) I219-LM · 100 Mb/s
-- Bajando: 192 B/s (6 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 192 B/s (6 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 1.9 GB (1 601 429 paquetes)
 - Enviado: 178 MB (656 911 paquetes)
 
@@ -566,7 +566,7 @@ Intel Ethernet Connection (18) I219-LM · 100 Mb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eno0 | 192 B/s | 0 B/s | 1.9 GB | 178 MB | 2 258 340 | 6 |
 | wlp47s0f0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -596,7 +596,7 @@ Intel Ethernet Connection (18) I219-LM · 100 Mb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 1.6 GB | 1.6 GB | 2 506 700 | 0 |
 

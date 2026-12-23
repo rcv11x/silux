@@ -31,7 +31,7 @@ Sin intercambio
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 109 GB libres · 2.0 TB en 3 unidades
 Discos hasta 34.9 °C
 
@@ -408,14 +408,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
+- Lectura: 0 B/s (suma de 3 unidades)
+- Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 109 GB (en 4 particiones)
 - Más caliente: 34.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 443 GB | 34.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 426 GB | 32.9 °C | 0 B/s | 0 B/s |
@@ -508,8 +508,8 @@ Ocupado 955 GB · Libre 45.3 GB
 
 eno1 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
-- Bajando: 78 B/s (ninguno descartado)
-- Subiendo: 0 B/s
+- Bajada: 78 B/s (ninguno descartado)
+- Subida: 0 B/s
 - Recibido: 718 MB (545 632 paquetes)
 - Enviado: 26.6 MB (236 772 paquetes)
 
@@ -517,7 +517,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eno1 | 78 B/s | 0 B/s | 718 MB | 26.6 MB | 782 404 | 0 |
 | wlp11s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -549,7 +549,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 46.2 kB | 46.2 kB | 1010 | 0 |
 

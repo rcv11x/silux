@@ -33,7 +33,7 @@ Intercambio: 0 B de 8.3 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 67.4 GB libres · 141 GB sin montar · 380 GB en 2 unidades
 
 ### Red
@@ -350,14 +350,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 67.4 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | SAMSUNG MZ7LN256 | SSD | 256 GB | 35.4 GB | (necesita permisos) | 0 B/s | 0 B/s |
 | sdb | DataTraveler 3.0 | Memoria flash | 124 GB | — | — | 0 B/s | 0 B/s |
@@ -417,8 +417,8 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 
 wlp2s0 · 192.168.1.120
 Intel Dual Band Wireless-AC 3165 Plus Bluetooth
-- Bajando: 0 B/s (3 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (3 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 8.5 kB (105 paquetes)
 - Enviado: 8.5 kB (66 paquetes)
 
@@ -426,7 +426,7 @@ Intel Dual Band Wireless-AC 3165 Plus Bluetooth
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp2s0 | 0 B/s | 0 B/s | 8.5 kB | 8.5 kB | 171 | 3 |
 | enp3s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -457,7 +457,7 @@ Intel Dual Band Wireless-AC 3165 Plus Bluetooth
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 8.7 kB | 8.7 kB | 198 | 0 |
 

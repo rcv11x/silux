@@ -30,7 +30,7 @@ Intercambio: 3.7 GiB de 31.3 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 4.9 TB libres · 2.5 TB sin montar · 9.5 TB en 5 unidades
 Discos hasta 44.9 °C
 
@@ -379,14 +379,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 5 unidades)
-- Escribiendo: 0 B/s (suma de 5 unidades)
+- Lectura: 0 B/s (suma de 5 unidades)
+- Escritura: 0 B/s (suma de 5 unidades)
 - Espacio libre: 4.9 TB (en 4 particiones)
 - Más caliente: 44.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN850X HS 1000GB | NVMe | 1.0 TB | 449 GB | 44.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 2TB | NVMe | 2.0 TB | 939 GB | 38.9 °C | 0 B/s | 0 B/s |
@@ -521,8 +521,8 @@ Ocupado 272 GB · Libre 3.5 TB · Reservado 264 GB
 
 enp6s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s
-- Bajando: 5.8 kB/s (29 399 paquetes descartados)
-- Subiendo: 36.3 kB/s
+- Bajada: 5.8 kB/s (29 399 paquetes descartados)
+- Subida: 36.3 kB/s
 - Recibido: 8.5 GB (8 009 852 paquetes)
 - Enviado: 758 MB (2 459 242 paquetes)
 
@@ -530,7 +530,7 @@ Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp6s0 | 5.8 kB/s | 36.3 kB/s | 8.5 GB | 758 MB | 10 469 094 | 29 399 |
 | enp5s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -562,7 +562,7 @@ Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | tailscale0 | 0 B/s | 196 B/s | 86 B | 1.6 MB | 4643 | 0 |
 | veth05b00f1 | 0 B/s | 210 B/s | 40.5 MB | 63.0 MB | 316 820 | 0 |

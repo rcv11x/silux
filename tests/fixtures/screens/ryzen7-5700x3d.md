@@ -30,7 +30,7 @@ Intercambio: 1.3 GiB de 7.8 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 1.1 TB libres · 2.0 TB en 1 unidad
 Disco 38.9 °C
 
@@ -374,14 +374,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (nvme0n1)
-- Escribiendo: 0 B/s (nvme0n1)
+- Lectura: 0 B/s (nvme0n1)
+- Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 1.1 TB (en 3 particiones)
 - Más caliente: 38.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SFYRD2000G | NVMe | 2.0 TB | 902 GB | 38.9 °C | 0 B/s | 0 B/s |
 
@@ -422,8 +422,8 @@ Ocupado 902 GB · Libre 1.1 TB
 
 eno1 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
-- Bajando: 0 B/s (ninguno descartado)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (ninguno descartado)
+- Subida: 0 B/s
 - Recibido: 136 GB (90 744 738 paquetes)
 - Enviado: 3.6 GB (41 117 496 paquetes)
 
@@ -431,7 +431,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eno1 | 0 B/s | 0 B/s | 136 GB | 3.6 GB | 131 862 234 | 0 |
 
@@ -452,7 +452,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 1.1 GB | 1.1 GB | 30 110 858 | 0 |
 

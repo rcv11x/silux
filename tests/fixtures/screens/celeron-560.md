@@ -31,7 +31,7 @@ Sin intercambio
 
 ### Almacenamiento
 
-lee 32.8 kB/s escribe 0 B/s
+lectura 32.8 kB/s escritura 0 B/s
 105 GB libres · 192 GB sin montar · 408 GB en 3 unidades
 
 ### Red
@@ -319,14 +319,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 32.8 kB/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
+- Lectura: 32.8 kB/s (suma de 3 unidades)
+- Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 105 GB (en 1 partición)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | (necesita permisos) | 0 B/s | 0 B/s |
 | sda | ST9160827AS | HDD | 160 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
@@ -415,7 +415,7 @@ Ninguna interfaz tiene salida a la red.
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp9s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 | wlp12s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -442,7 +442,7 @@ Ninguna interfaz tiene salida a la red.
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 770 kB | 770 kB | 21 656 | 0 |
 

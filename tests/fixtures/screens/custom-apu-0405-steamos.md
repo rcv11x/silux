@@ -31,7 +31,7 @@ Intercambio: 28 KiB de 23.2 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 449 GB libres · 1.0 TB en 1 unidad
 Disco 61.9 °C
 
@@ -352,14 +352,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (nvme0n1)
-- Escribiendo: 0 B/s (nvme0n1)
+- Lectura: 0 B/s (nvme0n1)
+- Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 449 GB (en 5 particiones)
 - Más caliente: 61.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD PC SN740 SDDPTQD-1T00 | NVMe | 1.0 TB | 564 GB | 61.9 °C | 0 B/s | 0 B/s |
 
@@ -402,8 +402,8 @@ Ocupado 564 GB · Libre 449 GB
 
 wlan0 · 192.168.1.120
 Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
-- Bajando: 28.7 MB/s (478 paquetes descartados)
-- Subiendo: 147.8 kB/s
+- Bajada: 28.7 MB/s (478 paquetes descartados)
+- Subida: 147.8 kB/s
 - Recibido: 4.3 GB (2 841 508 paquetes)
 - Enviado: 59.7 MB (492 695 paquetes)
 
@@ -411,7 +411,7 @@ Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan0 | 28.7 MB/s | 147.8 kB/s | 4.3 GB | 59.7 MB | 3 334 203 | 478 |
 
@@ -431,7 +431,7 @@ Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 70.7 kB/s | 70.7 kB/s | 1.6 MB | 1.6 MB | 9406 | 0 |
 

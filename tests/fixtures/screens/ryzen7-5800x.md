@@ -31,7 +31,7 @@ Intercambio: 96 KiB de 82.9 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 626 GB libres · 1.0 TB en 1 unidad
 Disco 41.9 °C
 
@@ -421,14 +421,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (nvme0n1)
-- Escribiendo: 0 B/s (nvme0n1)
+- Lectura: 0 B/s (nvme0n1)
+- Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 626 GB (en 2 particiones)
 - Más caliente: 41.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Corsair MP700 ELITE | NVMe | 1.0 TB | 364 GB | 41.9 °C | 0 B/s | 0 B/s |
 
@@ -468,8 +468,8 @@ Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 
 wlp4s0 · 192.168.1.120
 Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
-- Bajando: 0 B/s (ninguno descartado)
-- Subiendo: 140 B/s
+- Bajada: 0 B/s (ninguno descartado)
+- Subida: 140 B/s
 - Recibido: 489 MB (388 404 paquetes)
 - Enviado: 15.7 MB (76 164 paquetes)
 
@@ -477,7 +477,7 @@ Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp4s0 | 0 B/s | 140 B/s | 489 MB | 15.7 MB | 464 568 | 0 |
 | enp5s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -508,7 +508,7 @@ Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | br-1ef30eb41dfc | 0 B/s | 0 B/s | 84 B | 87.1 kB | 458 | 6 |
 | docker0 | 0 B/s | 0 B/s | 84 B | 87.1 kB | 457 | 5 |

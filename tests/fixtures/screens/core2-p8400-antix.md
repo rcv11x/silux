@@ -30,7 +30,7 @@ Intercambio: 0 B de 5.7 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 530 GB libres · 24.0 GB sin montar · 740 GB en 2 unidades
 
 ### Red
@@ -311,14 +311,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 530 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | WDC WD5000LPVX-2 | HDD | 500 GB | 44.2 GB | (necesita permisos) | 0 B/s | 0 B/s |
 | sdb | SSD PLUS 240 GB | SSD | 240 GB | 92.0 GB | (necesita permisos) | 0 B/s | 0 B/s |
@@ -380,8 +380,8 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 wlan1 · 192.168.1.120
 Intel WiFi Link 5100
-- Bajando: 0 B/s (ninguno descartado)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (ninguno descartado)
+- Subida: 0 B/s
 - Recibido: 83.8 kB (199 paquetes)
 - Enviado: 4.0 kB (29 paquetes)
 
@@ -389,7 +389,7 @@ Intel WiFi Link 5100
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan1 | 0 B/s | 0 B/s | 83.8 kB | 4.0 kB | 228 | 0 |
 | eth0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -431,7 +431,7 @@ Intel WiFi Link 5100
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 240 B | 240 B | 8 | 0 |
 

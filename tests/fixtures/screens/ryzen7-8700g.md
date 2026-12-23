@@ -32,7 +32,7 @@ Intercambio: 1.5 GiB de 4.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 433 GB libres · 363 GB sin montar · 1.9 TB en 5 unidades
 Discos hasta 40.9 °C
 
@@ -488,14 +488,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 5 unidades)
-- Escribiendo: 0 B/s (suma de 5 unidades)
+- Lectura: 0 B/s (suma de 5 unidades)
+- Escritura: 0 B/s (suma de 5 unidades)
 - Espacio libre: 433 GB (en 3 particiones)
 - Más caliente: 40.9 °C (nvme1n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme1n1 | CT1000T500SSD8 | NVMe | 1.0 TB | 700 GB | 40.9 °C | 0 B/s | 0 B/s |
 | nvme0n1 | KINGSTON SNV2S500G | NVMe | 500 GB | 330 GB | 39.9 °C | 0 B/s | 0 B/s |
@@ -632,8 +632,8 @@ El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier pu
 
 enp14s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
-- Bajando: 7.9 kB/s (1 paquete descartado)
-- Subiendo: 2.8 kB/s
+- Bajada: 7.9 kB/s (1 paquete descartado)
+- Subida: 2.8 kB/s
 - Recibido: 9.6 GB (7 352 770 paquetes)
 - Enviado: 686 MB (2 928 128 paquetes)
 
@@ -641,7 +641,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp14s0 | 7.9 kB/s | 2.8 kB/s | 9.6 GB | 686 MB | 10 280 898 | 1 |
 
@@ -662,7 +662,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 16.5 MB | 16.5 MB | 397 788 | 0 |
 

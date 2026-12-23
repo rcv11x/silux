@@ -30,7 +30,7 @@ Intercambio: 37.7 MiB de 8.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 483.3 kB/s
+lectura 0 B/s escritura 483.3 kB/s
 254 GB libres · 960 GB en 2 unidades
 
 ### Red
@@ -416,14 +416,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 483.3 kB/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 483.3 kB/s (suma de 2 unidades)
 - Espacio libre: 254 GB (en 4 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sdb | KINGSTON SA400S37480G | SSD | 480 GB | 263 GB | (necesita permisos) | 0 B/s | 483.3 kB/s |
 | sda | CT480BX500SSD1 | SSD | 480 GB | 410 GB | (necesita permisos) | 0 B/s | 0 B/s |
@@ -489,8 +489,8 @@ Ocupado 410 GB · Libre 37.6 GB · Reservado 32.7 GB
 
 enp1s0f0u8 · 192.168.1.120
 Xiaomi Mi/Redmi series (RNDIS)
-- Bajando: 42.9 kB/s (ninguno descartado)
-- Subiendo: 13.8 kB/s
+- Bajada: 42.9 kB/s (ninguno descartado)
+- Subida: 13.8 kB/s
 - Recibido: 30.1 GB (21 302 661 paquetes)
 - Enviado: 1.6 GB (12 144 605 paquetes)
 
@@ -498,7 +498,7 @@ Xiaomi Mi/Redmi series (RNDIS)
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp1s0f0u8 | 42.9 kB/s | 13.8 kB/s | 30.1 GB | 1.6 GB | 33 447 266 | 0 |
 | enp3s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -529,7 +529,7 @@ Xiaomi Mi/Redmi series (RNDIS)
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 2.2 MB | 2.2 MB | 21 306 | 0 |
 

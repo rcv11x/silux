@@ -31,7 +31,7 @@ Intercambio: 4.0 GiB de 30.4 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 5.6 TB libres · 10.0 TB en 2 unidades
 Disco 38.9 °C
 
@@ -557,14 +557,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 5.6 TB (en 3 particiones)
 - Más caliente: 38.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | CT2000E100SSD8 | NVMe | 2.0 TB | 1.6 TB | 38.9 °C | 0 B/s | 0 B/s |
 | sda | ST8000VN004-3CP101 | HDD | 8.0 TB | 2.9 TB | (necesita permisos) | 0 B/s | 0 B/s |
@@ -628,8 +628,8 @@ Ocupado 2.9 TB · Libre 5.1 TB
 
 enp16s0 · 192.168.1.120
 Realtek RTL8126 5GbE Controller · 1 Gb/s
-- Bajando: 555 B/s (100 paquetes descartados)
-- Subiendo: 499 B/s
+- Bajada: 555 B/s (100 paquetes descartados)
+- Subida: 499 B/s
 - Recibido: 8.7 GB (6 497 424 paquetes)
 - Enviado: 180 MB (943 309 paquetes)
 
@@ -637,7 +637,7 @@ Realtek RTL8126 5GbE Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp16s0 | 555 B/s | 499 B/s | 8.7 GB | 180 MB | 7 440 733 | 100 |
 | wlan0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -668,7 +668,7 @@ Realtek RTL8126 5GbE Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 35.1 MB | 35.1 MB | 332 294 | 0 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 56 |

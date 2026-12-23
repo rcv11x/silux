@@ -5071,7 +5071,7 @@ class Table(QScrollArea):
         """Reparte los anchos; si la tabla no cabe, cede el texto más largo.
 
         En compacto a 900 px la tabla de unidades pedía más de lo que hay y
-        su última columna, «Escribiendo», quedaba cortada contra el borde, a
+        su última columna, «Escritura», quedaba cortada contra el borde, a
         un desplazamiento que nadie hace. Lo que sobra se le quita a las
         columnas que quien monta la tabla dijo que pueden ceder (un modelo de
         disco, un nombre de monitor), de la más ancha a la menos: salen con

@@ -33,7 +33,7 @@ Intercambio: 0 B de 8.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 133 GB libres · 240 GB en 1 unidad
 Disco 19.0 °C
 
@@ -370,14 +370,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (sda)
-- Escribiendo: 0 B/s (sda)
+- Lectura: 0 B/s (sda)
+- Escritura: 0 B/s (sda)
 - Espacio libre: 133 GB (en 3 particiones)
 - Más caliente: 19.0 °C (sda)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | KIOXIA-EXCERIA SATA SSD | SSD | 240 GB | 101 GB | 19.0 °C | 0 B/s | 0 B/s |
 
@@ -417,8 +417,8 @@ Ocupado 101 GB · Libre 133 GB · Reservado 6.6 GB
 
 enp1s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajando: 2.1 kB/s (ninguno descartado)
-- Subiendo: 264 B/s
+- Bajada: 2.1 kB/s (ninguno descartado)
+- Subida: 264 B/s
 - Recibido: 338 MB (249 511 paquetes)
 - Enviado: 20.7 MB (42 795 paquetes)
 
@@ -426,7 +426,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp1s0 | 2.1 kB/s | 264 B/s | 338 MB | 20.7 MB | 292 306 | 0 |
 
@@ -447,7 +447,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | interfaz1 | 0 B/s | 0 B/s | 54.1 kB | 368 kB | 1204 | 29 (+1 con error) |
 | tailscale0 | 0 B/s | 0 B/s | 86 B | 11.6 kB | 75 | 0 |

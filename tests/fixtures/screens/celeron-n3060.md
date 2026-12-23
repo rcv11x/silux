@@ -33,7 +33,7 @@ Intercambio: 188.8 MiB de 10.2 GiB
 
 ### Almacenamiento
 
-lee 4.1 kB/s escribe 24.6 kB/s
+lectura 4.1 kB/s escritura 24.6 kB/s
 453 GB libres · 31.3 GB sin montar · 543 GB en 2 unidades
 
 ### Red
@@ -322,14 +322,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 4.1 kB/s (suma de 2 unidades)
-- Escribiendo: 24.6 kB/s (suma de 2 unidades)
+- Lectura: 4.1 kB/s (suma de 2 unidades)
+- Escritura: 24.6 kB/s (suma de 2 unidades)
 - Espacio libre: 453 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | (necesita permisos) | 4.1 kB/s | 24.6 kB/s |
 | mmcblk0 | — | SSD | 31.3 GB | — | — | 0 B/s | 0 B/s |
@@ -387,8 +387,8 @@ Una eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura,
 
 wlp2s0 · 192.168.1.120
 Intel Wireless 7265
-- Bajando: 0 B/s (4 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (4 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 1.2 GB (876 740 paquetes)
 - Enviado: 23.4 MB (188 413 paquetes)
 
@@ -396,7 +396,7 @@ Intel Wireless 7265
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp2s0 | 0 B/s | 0 B/s | 1.2 GB | 23.4 MB | 1 065 153 | 4 |
 
@@ -416,7 +416,7 @@ Intel Wireless 7265
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 10.1 kB | 10.1 kB | 236 | 0 |
 

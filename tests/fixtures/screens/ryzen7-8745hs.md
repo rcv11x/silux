@@ -31,7 +31,7 @@ Intercambio: 0 B de 8.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 829 GB libres · 109 GB sin montar · 1.0 TB en 1 unidad
 Disco 33.9 °C
 
@@ -403,14 +403,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (nvme0n1)
-- Escribiendo: 0 B/s (nvme0n1)
+- Lectura: 0 B/s (nvme0n1)
+- Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 829 GB (en 4 particiones)
 - Más caliente: 33.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Lexar SSD NM790 1TB | NVMe | 1.0 TB | 82.1 GB | 33.9 °C | 0 B/s | 0 B/s |
 
@@ -452,8 +452,8 @@ Ocupado 82.1 GB · Libre 829 GB · Sin montar 109 GB
 
 enp1s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
-- Bajando: 180 B/s (20 907 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 180 B/s (20 907 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 943 MB (746 570 paquetes)
 - Enviado: 28.1 MB (267 396 paquetes)
 
@@ -461,7 +461,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp1s0 | 180 B/s | 0 B/s | 943 MB | 28.1 MB | 1 013 966 | 20 907 |
 | enp103s0f3u1u2 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -504,7 +504,7 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 72.3 kB | 72.3 kB | 1192 | 0 |
 

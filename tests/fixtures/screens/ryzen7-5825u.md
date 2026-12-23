@@ -31,7 +31,7 @@ Sin intercambio
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 77.9 GB libres · 752 GB sin montar · 1.3 TB en 3 unidades
 Disco 40.9 °C
 
@@ -407,14 +407,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
+- Lectura: 0 B/s (suma de 3 unidades)
+- Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 77.9 GB (en 3 particiones)
 - Más caliente: 40.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | ADATA LEGEND 710 | NVMe | 512 GB | 434 GB | 40.9 °C | 0 B/s | 0 B/s |
 | sda | SSD 512GB | SSD | 512 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
@@ -502,8 +502,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 enp2s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajando: 1.5 MB/s (ninguno descartado)
-- Subiendo: 17.2 kB/s
+- Bajada: 1.5 MB/s (ninguno descartado)
+- Subida: 17.2 kB/s
 - Recibido: 43.8 GB (30 009 085 paquetes)
 - Enviado: 321 MB (1 825 944 paquetes)
 
@@ -511,7 +511,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp2s0 | 1.5 MB/s | 17.2 kB/s | 43.8 GB | 321 MB | 31 835 029 | 0 |
 | wlp1s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -543,7 +543,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 

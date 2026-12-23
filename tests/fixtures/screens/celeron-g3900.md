@@ -34,7 +34,7 @@ Intercambio: 91.2 MiB de 2.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 186 GB libres · 500 GB sin montar · 750 GB en 2 unidades
 
 ### Red
@@ -348,14 +348,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 186 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | CT250MX500SSD1 | SSD | 250 GB | 46.3 GB | (necesita permisos) | 0 B/s | 0 B/s |
 | sdb | TOSHIBA DT01ACA0 | HDD | 500 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
@@ -413,8 +413,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 ## Red
 
 wlx00005e0053af · 192.168.1.120
-- Bajando: 0 B/s (35 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (35 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 2.1 GB (paquetes: no cuadran)
 - Enviado: 21.8 MB (paquetes: no cuadran)
 
@@ -422,7 +422,7 @@ wlx00005e0053af · 192.168.1.120
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlx00005e0053af | 0 B/s | 0 B/s | 2.1 GB | 21.8 MB | — (Sus paquetes no se enseñan: su driver (rtl8192eu) cuenta 15.1 MB por paquete, y con una MTU de 1500 en un paquete caben 1522 bytes. Cuenta tramas agregadas, o cuenta mal.) | 35 |
 | enp2s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -453,7 +453,7 @@ wlx00005e0053af · 192.168.1.120
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 87.5 kB | 87.5 kB | 1622 | 0 |
 

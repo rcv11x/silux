@@ -34,7 +34,7 @@ Intercambio: 0 B de 48.8 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 809 GB libres · 1.0 TB en 1 unidad
 Disco 26.9 °C
 
@@ -493,14 +493,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (nvme0n1)
-- Escribiendo: 0 B/s (nvme0n1)
+- Lectura: 0 B/s (nvme0n1)
+- Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 809 GB (en 2 particiones)
 - Más caliente: 26.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | PM9E1 SED Samsung 1024GB | NVMe | 1.0 TB | 96.4 GB | 26.9 °C | 0 B/s | 0 B/s |
 
@@ -540,8 +540,8 @@ Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 
 eth0 · 192.168.1.120
 Intel Ethernet Connection (19) I219-LM · 1 Gb/s
-- Bajando: 97.7 kB/s (12 paquetes descartados)
-- Subiendo: 106.8 kB/s
+- Bajada: 97.7 kB/s (12 paquetes descartados)
+- Subida: 106.8 kB/s
 - Recibido: 33.7 GB (62 381 077 paquetes)
 - Enviado: 35.3 GB (37 436 107 paquetes)
 
@@ -549,7 +549,7 @@ Intel Ethernet Connection (19) I219-LM · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eth0 | 97.7 kB/s | 106.8 kB/s | 33.7 GB | 35.3 GB | 99 817 184 | 12 |
 | eth1 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 4 |
@@ -581,7 +581,7 @@ Intel Ethernet Connection (19) I219-LM · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 8.8 MB | 8.8 MB | 165 348 | 0 |
 

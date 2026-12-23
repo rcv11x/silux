@@ -33,7 +33,7 @@ Intercambio: 0 B de 15.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 Ninguna partición montada · 1.2 TB en 2 unidades
 Disco 25.9 °C
 
@@ -493,14 +493,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: —
 - Más caliente: 25.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN7100 1TB | NVMe | 1.0 TB | — | 25.9 °C | 0 B/s | 0 B/s |
 | sda | KINGSTON SA400S37240G | SSD | 240 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
@@ -565,8 +565,8 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 enp5s0f4u1 · 192.168.1.120
 Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s
-- Bajando: 220 B/s (2 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 220 B/s (2 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 102 MB (70 894 paquetes)
 - Enviado: 1.1 MB (7422 paquetes)
 
@@ -574,7 +574,7 @@ Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp5s0f4u1 | 220 B/s | 0 B/s | 102 MB | 1.1 MB | 78 316 | 2 |
 | eno1 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -617,7 +617,7 @@ Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 14.4 kB | 14.4 kB | 216 | 0 |
 

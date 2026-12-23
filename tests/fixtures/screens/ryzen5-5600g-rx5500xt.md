@@ -31,7 +31,7 @@ Intercambio: 0 B de 2.0 GiB
 
 ### Almacenamiento
 
-lee 225.3 kB/s escribe 5.3 MB/s
+lectura 225.3 kB/s escritura 5.3 MB/s
 153 GB libres · 740 GB sin montar · 1.2 TB en 3 unidades
 
 ### Red
@@ -483,14 +483,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 225.3 kB/s (suma de 3 unidades)
-- Escribiendo: 5.3 MB/s (suma de 3 unidades)
+- Lectura: 225.3 kB/s (suma de 3 unidades)
+- Escritura: 5.3 MB/s (suma de 3 unidades)
 - Espacio libre: 153 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | TOSHIBA-TR200 | SSD | 480 GB | 295 GB | (necesita permisos) | 225.3 kB/s | 5.3 MB/s |
 | sdb | CT500MX500SSD1 | SSD | 500 GB | — | (necesita permisos) | 0 B/s | 0 B/s |
@@ -577,8 +577,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 enp6s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajando: 0 B/s (ninguno descartado)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (ninguno descartado)
+- Subida: 0 B/s
 - Recibido: 143 MB (101 989 paquetes)
 - Enviado: 2.2 MB (16 135 paquetes)
 
@@ -586,7 +586,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp6s0 | 0 B/s | 0 B/s | 143 MB | 2.2 MB | 118 124 | 0 |
 
@@ -607,7 +607,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 46.8 kB | 46.8 kB | 900 | 0 |
 

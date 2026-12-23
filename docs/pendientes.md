@@ -880,7 +880,7 @@ lo necesita.
   `~/AppImages`), para responder si alguien pregunta. No es un fallo: lo
   preguntó un usuario, que luego confirmó que no le había creado nada.
 * `ui/pages/storage.py` · media · después de la prueba13. Las tarjetas
-  «Leyendo» y «Escribiendo» suman todos los discos, y no se sabe cuál es
+  «Lectura» y «Escritura» suman todos los discos, y no se sabe cuál es
   cuál. Propuesta: un desplegable en esas tarjetas para elegir «Todas las
   unidades» o un disco (por su nombre y su dispositivo), y que pulsar una
   fila de «Unidades» también lo elija. La gráfica de cada disco guarda su

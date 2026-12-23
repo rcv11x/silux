@@ -31,7 +31,7 @@ Intercambio: 0 B de 15.6 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 8.2 kB/s
+lectura 0 B/s escritura 8.2 kB/s
 963 GB libres · 1.5 TB en 2 unidades
 Discos hasta 34.0 °C
 
@@ -399,14 +399,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 8.2 kB/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 8.2 kB/s (suma de 2 unidades)
 - Espacio libre: 963 GB (en 3 particiones)
 - Más caliente: 34.0 °C (sdb)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sdb | WDC WDS500G2B0A-00SM50 | SSD | 500 GB | 202 GB | 34.0 °C | 0 B/s | 8.2 kB/s |
 | sda | ST1000LM024 HN-M101MBB | HDD | 1.0 TB | 317 GB | 34.0 °C | 0 B/s | 0 B/s |
@@ -470,8 +470,8 @@ Ocupado 317 GB · Libre 667 GB · Reservado 16.9 GB
 
 enp4s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajando: 581.3 kB/s (11 paquetes descartados)
-- Subiendo: 21.7 kB/s
+- Bajada: 581.3 kB/s (11 paquetes descartados)
+- Subida: 21.7 kB/s
 - Recibido: 1.1 GB (869 924 paquetes)
 - Enviado: 50.8 MB (452 416 paquetes)
 
@@ -479,7 +479,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp4s0 | 581.3 kB/s | 21.7 kB/s | 1.1 GB | 50.8 MB | 1 322 340 | 11 |
 
@@ -500,7 +500,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 4.5 kB | 4.5 kB | 60 | 0 |
 

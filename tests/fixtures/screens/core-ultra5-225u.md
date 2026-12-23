@@ -34,7 +34,7 @@ Intercambio: 0 B de 29.8 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 603 GB libres · 512 GB sin montar · 1.5 TB en 2 unidades
 Discos hasta 40.9 °C
 
@@ -493,14 +493,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 603 GB (en 2 particiones)
 - Más caliente: 40.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV2S1000G | NVMe | 1.0 TB | 332 GB | 40.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | SAMSUNG MZAL8512HDLU-00BLL | NVMe | 512 GB | — | 29.9 °C | 0 B/s | 0 B/s |
@@ -565,8 +565,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 wlp0s20f3 · 192.168.1.120
 Intel Arrow Lake CNVi WiFi
-- Bajando: 0 B/s (5 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (5 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 80.4 MB (61 518 paquetes)
 - Enviado: 2.8 MB (8363 paquetes)
 
@@ -574,7 +574,7 @@ Intel Arrow Lake CNVi WiFi
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp0s20f3 | 0 B/s | 0 B/s | 80.4 MB | 2.8 MB | 69 881 | 5 |
 | enp0s31f6 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -605,7 +605,7 @@ Intel Arrow Lake CNVi WiFi
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | vmnet1 | 0 B/s | 0 B/s | 0 B | 0 B | 75 | 0 |
 | vmnet8 | 0 B/s | 0 B/s | 0 B | 0 B | 63 | 0 |

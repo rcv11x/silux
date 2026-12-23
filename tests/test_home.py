@@ -529,7 +529,7 @@ class TestMemoryAndDisks(unittest.TestCase):
         snapshot = _io(shared_snapshot(EQUIPOS / "5800x3d"), read_rate_bps=2e6,
                        write_rate_bps=1e6)
         home = _home(self, snapshot)
-        self.assertEqual(home.discos.nombre.text(), "lee 12.0 MB/s   escribe 6.0 MB/s")
+        self.assertEqual(home.discos.nombre.text(), "lectura 12.0 MB/s   escritura 6.0 MB/s")
         self.assertEqual(list(home.discos.grafica._values), [18e6])
 
 

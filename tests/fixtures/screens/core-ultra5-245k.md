@@ -34,7 +34,7 @@ Intercambio: 367.0 MiB de 8.1 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 1.9 TB libres · 4.5 TB en 3 unidades
 Disco 39.9 °C
 
@@ -570,14 +570,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
+- Lectura: 0 B/s (suma de 3 unidades)
+- Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 1.9 TB (en 5 particiones)
 - Más caliente: 39.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Vi3000 Internal PCIe NVMe M.2 SSD 1TB | NVMe | 1.0 TB | 685 GB | 39.9 °C | 0 B/s | 0 B/s |
 | sdb | KINGSTON SA400S37480G | SSD | 480 GB | 289 GB | (necesita permisos) | 0 B/s | 0 B/s |
@@ -668,8 +668,8 @@ Ocupado 1.3 TB · Libre 1.5 TB · Reservado 198 GB
 
 wlp129s0 · 192.168.1.120
 MediaTek MT7925 802.11be 160MHz 2x2 PCIe Wireless Network Adapter [Filogic 360]
-- Bajando: 1.5 kB/s (12 035 paquetes descartados)
-- Subiendo: 1.7 kB/s
+- Bajada: 1.5 kB/s (12 035 paquetes descartados)
+- Subida: 1.7 kB/s
 - Recibido: 3.0 GB (2 350 276 paquetes)
 - Enviado: 47.9 MB (333 919 paquetes)
 
@@ -677,7 +677,7 @@ MediaTek MT7925 802.11be 160MHz 2x2 PCIe Wireless Network Adapter [Filogic 360]
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp129s0 | 1.5 kB/s | 1.7 kB/s | 3.0 GB | 47.9 MB | 2 684 195 | 12 035 |
 | enp130s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -708,7 +708,7 @@ MediaTek MT7925 802.11be 160MHz 2x2 PCIe Wireless Network Adapter [Filogic 360]
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 347 MB | 347 MB | 12 034 852 | 0 |
 

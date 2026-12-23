@@ -31,7 +31,7 @@ Intercambio: 1.0 MiB de 2.0 GiB
 
 ### Almacenamiento
 
-lee 12.3 kB/s escribe 0 B/s
+lectura 12.3 kB/s escritura 0 B/s
 281 GB libres · 320 GB en 1 unidad
 
 ### Red
@@ -304,14 +304,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 12.3 kB/s (sda)
-- Escribiendo: 0 B/s (sda)
+- Lectura: 12.3 kB/s (sda)
+- Escritura: 0 B/s (sda)
 - Espacio libre: 281 GB (en 1 partición)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | WDC WD3200BEVT-22A23T0 | HDD | 320 GB | 16.9 GB | (necesita permisos) | 12.3 kB/s | 0 B/s |
 
@@ -346,8 +346,8 @@ Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
 
 wlan0 · 192.168.1.120
 Ralink RT3090 Wireless 802.11n 1T/1R PCIe
-- Bajando: 0 B/s (ninguno descartado)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (ninguno descartado)
+- Subida: 0 B/s
 - Recibido: 150 MB (107 238 paquetes)
 - Enviado: 2.0 MB (21 166 paquetes)
 
@@ -355,7 +355,7 @@ Ralink RT3090 Wireless 802.11n 1T/1R PCIe
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan0 | 0 B/s | 0 B/s | 150 MB | 2.0 MB | 128 404 | 0 |
 | eth0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -386,7 +386,7 @@ Ralink RT3090 Wireless 802.11n 1T/1R PCIe
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 7.0 kB | 7.0 kB | 96 | 0 |
 

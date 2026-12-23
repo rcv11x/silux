@@ -31,7 +31,7 @@ Intercambio: 2.2 GiB de 32.6 GiB
 
 ### Almacenamiento
 
-lee 4.1 kB/s escribe 159.7 kB/s
+lectura 4.1 kB/s escritura 159.7 kB/s
 1.6 TB libres · 136 GB sin montar · 2.5 TB en 2 unidades
 Discos hasta 40.0 °C
 
@@ -388,14 +388,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 4.1 kB/s (suma de 2 unidades)
-- Escribiendo: 159.7 kB/s (suma de 2 unidades)
+- Lectura: 4.1 kB/s (suma de 2 unidades)
+- Escritura: 159.7 kB/s (suma de 2 unidades)
 - Espacio libre: 1.6 TB (en 4 particiones)
 - Más caliente: 40.0 °C (sdb)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | Crucial_CT525MX300SSD1 | SSD | 525 GB | 44.9 GB | 36.0 °C | 4.1 kB/s | 0 B/s |
 | sdb | TOSHIBA DT01ACA200 | HDD | 2.0 TB | 568 GB | 40.0 °C | 0 B/s | 159.7 kB/s |
@@ -460,8 +460,8 @@ Ocupado 568 GB · Libre 1.2 TB · Reservado 125 GB · Sin montar 136 GB
 
 enp4s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajando: 2.9 kB/s (211 paquetes descartados)
-- Subiendo: 1.3 kB/s
+- Bajada: 2.9 kB/s (211 paquetes descartados)
+- Subida: 1.3 kB/s
 - Recibido: 8.8 GB (7 895 483 paquetes)
 - Enviado: 2.2 GB (2 822 475 paquetes)
 
@@ -469,7 +469,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp4s0 | 2.9 kB/s | 1.3 kB/s | 8.8 GB | 2.2 GB | 10 717 958 | 211 |
 | wlp3s0 | 0 B/s | 0 B/s | 31.0 MB | 4.8 MB | 171 206 | 279 |
@@ -505,7 +505,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 203 MB | 203 MB | 131 146 | 0 |
 

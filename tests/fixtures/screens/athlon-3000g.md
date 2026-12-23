@@ -30,7 +30,7 @@ Sin intercambio
 
 ### Almacenamiento
 
-lee 0 B/s escribe 8.4 MB/s
+lectura 0 B/s escritura 8.4 MB/s
 518 GB libres · 624 GB en 2 unidades
 
 ### Red
@@ -353,14 +353,14 @@ El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y l
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 8.4 MB/s (suma de 2 unidades)
+- Lectura: 0 B/s (suma de 2 unidades)
+- Escritura: 8.4 MB/s (suma de 2 unidades)
 - Espacio libre: 518 GB (en 3 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | sda | WDC WD5000LPVX-0 | HDD | 500 GB | 8.3 GB | (necesita permisos) | 0 B/s | 8.4 MB/s |
 | sdb | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — | 0 B/s | 0 B/s |
@@ -421,8 +421,8 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 enp37s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajando: 0 B/s (7 paquetes descartados)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (7 paquetes descartados)
+- Subida: 0 B/s
 - Recibido: 231 kB (621 paquetes)
 - Enviado: 74.0 kB (454 paquetes)
 
@@ -430,7 +430,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp37s0 | 0 B/s | 0 B/s | 231 kB | 74.0 kB | 1075 | 7 |
 
@@ -451,7 +451,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 3.6 kB | 3.6 kB | 64 | 0 |
 

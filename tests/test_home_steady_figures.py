@@ -85,7 +85,7 @@ def _label(width=340, size=18) -> SteadyFigures:
 
 def _columns(first: str, second: str) -> list[Figure]:
     widest = tuple(_rates(False))
-    return [Figure(first, widest, caption="Lee"), Figure(second, widest, caption="Escribe")]
+    return [Figure(first, widest, caption="Lectura"), Figure(second, widest, caption="Escritura")]
 
 
 class TestTheWidget(unittest.TestCase):
@@ -99,7 +99,8 @@ class TestTheWidget(unittest.TestCase):
                 label.set_figures(_columns(render.rate(first), render.rate(second)))
                 shown = painted(label)
                 self.assertEqual([text for text, *_at in shown],
-                                 ["Lee", render.rate(first), "Escribe", render.rate(second)])
+                                 ["Lectura", render.rate(first), "Escritura",
+                                  render.rate(second)])
                 # A digit narrower than its room starts in the middle of it.
                 starts.add(tuple(round(start) // 3 for _t, start, _e, _f in shown))
         self.assertEqual(len(starts), 1, starts)
@@ -196,7 +197,7 @@ class TestOnHome(unittest.TestCase):
     def test_the_names_and_the_rates_never_move(self):
         window, snapshot = self._window()
         home = window.home_page
-        names = {"discos": ("Lee", "Escribe"), "red": ("Baja", "Sube")}
+        names = {"discos": ("Lectura", "Escritura"), "red": ("Bajada", "Subida")}
         for card, (first, second) in names.items():
             label, places = getattr(home, card).nombre, set()
             for n, rate in enumerate(RATES):
@@ -271,7 +272,7 @@ class TestOnHome(unittest.TestCase):
         self.assertEqual(painted(home.discos.nombre)[1][0], render.DASH)
         self.assertEqual(painted(home.red.nombre)[3][0], render.DASH)
         # Only what is read is said in words.
-        self.assertEqual(home.discos.nombre.text(), "escribe 5.0 MB/s")
+        self.assertEqual(home.discos.nombre.text(), "escritura 5.0 MB/s")
         window._on_sample(moving(snapshot, None, None, None, None, 2))
         self.assertEqual(home.discos.nombre._figures, ())
         self.assertIn("libres", home.discos.nombre.text())
@@ -300,7 +301,7 @@ class TestOnHome(unittest.TestCase):
         geometry.settle(qt.app())
         home = window.home_page
         said = "\n".join(full_report._lineas(home.widget(), home.widget()))
-        self.assertIn("lee 8.1 MB/s escribe 6.3 MB/s", said)
+        self.assertIn("lectura 8.1 MB/s escritura 6.3 MB/s", said)
         self.assertIn("↓ 1.4 MB/s ↑ 213.1 kB/s", said)
 
     def _processor(self, window, snapshot, usage, clock, temp, second):

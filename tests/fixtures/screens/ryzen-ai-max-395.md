@@ -30,7 +30,7 @@ Intercambio: 212 KiB de 8.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 2.7 TB libres · 12.0 TB en 3 unidades
 Discos hasta 46.9 °C
 
@@ -383,14 +383,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
+- Lectura: 0 B/s (suma de 3 unidades)
+- Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 2.7 TB (en 6 particiones)
 - Más caliente: 46.9 °C (nvme1n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN850X 4000GB | NVMe | 4.0 TB | 1.9 TB | 39.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | WD_BLACK SN850X 8000GB | NVMe | 8.0 TB | 6.7 TB | 46.9 °C | 0 B/s | 0 B/s |
@@ -484,8 +484,8 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 wlp192s0 · 192.168.1.120
 MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
-- Bajando: 0 B/s (ninguno descartado)
-- Subiendo: 0 B/s
+- Bajada: 0 B/s (ninguno descartado)
+- Subida: 0 B/s
 - Recibido: 4.5 GB (3 678 603 paquetes)
 - Enviado: 292 MB (2 134 880 paquetes)
 
@@ -493,7 +493,7 @@ MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp192s0 | 0 B/s | 0 B/s | 4.5 GB | 292 MB | 5 813 483 | 0 |
 | enp191s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -523,7 +523,7 @@ MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | br-6b2aac3d15c3 | 0 B/s | 0 B/s | 91.7 kB | 5.6 MB | 39 191 | 6 |
 | interfaz1 | 0 B/s | 0 B/s | 308 kB | 6.6 MB | 47 106 | 5 |

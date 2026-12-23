@@ -35,7 +35,7 @@ Intercambio: 374.1 MiB de 8.0 GiB
 
 ### Almacenamiento
 
-lee 0 B/s escribe 0 B/s
+lectura 0 B/s escritura 0 B/s
 452 GB libres · 512 GB en 1 unidad
 Disco 38.9 °C
 
@@ -468,14 +468,14 @@ Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante de Silux pide a cada disco su diagnóstico, sin escribir en él, y lee otros datos que el sistema reserva al administrador. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
 Unidad Todas las unidades
-- Leyendo: 0 B/s (nvme0n1)
-- Escribiendo: 0 B/s (nvme0n1)
+- Lectura: 0 B/s (nvme0n1)
+- Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 452 GB (en 2 particiones)
 - Más caliente: 38.9 °C (nvme0n1)
 
 ### Unidades
 
-| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Lectura | Escritura |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | SKHynix_HFS512GEJ4X112N | NVMe | 512 GB | 25.4 GB | 38.9 °C | 0 B/s | 0 B/s |
 
@@ -515,8 +515,8 @@ Ocupado 25.4 GB · Libre 452 GB · Reservado 34.8 GB
 
 wlp0s20f3 · 192.168.1.120
 Intel Alder Lake-P PCH CNVi WiFi
-- Bajando: 166 B/s (9 paquetes descartados)
-- Subiendo: 575 B/s
+- Bajada: 166 B/s (9 paquetes descartados)
+- Subida: 575 B/s
 - Recibido: 979 MB (918 826 paquetes)
 - Enviado: 102 MB (341 450 paquetes)
 
@@ -524,7 +524,7 @@ Intel Alder Lake-P PCH CNVi WiFi
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp0s20f3 | 166 B/s | 575 B/s | 979 MB | 102 MB | 1 260 276 | 9 |
 | enp7s0 | 0 B/s | 0 B/s | 24.0 GB | 205 MB | 18 556 857 | 105 |
@@ -555,7 +555,7 @@ Intel Alder Lake-P PCH CNVi WiFi
 
 ### Interfaces virtuales
 
-| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
+| Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 1.3 MB | 1.3 MB | 17 250 | 0 |
 
