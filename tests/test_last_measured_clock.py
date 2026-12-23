@@ -578,7 +578,7 @@ class TestCopiedFromTheClocksCard(OnAPage):
         from silux.ui import theme
         from silux.ui.pages.cpu import TypeSection
         theme.apply(self.app, "dark", "normal")
-        kind =shared_snapshot(EQUIPOS / "5800x3d").cpu.types[0]
+        kind = shared_snapshot(EQUIPOS / "5800x3d").cpu.types[0]
         self.kind = dataclasses.replace(kind, clocks=dataclasses.replace(
             kind.clocks, bus_hz=100_000_000, **clocks))
         section = TypeSection(self.palette, Preferences().normalized(), "")
