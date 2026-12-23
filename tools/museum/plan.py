@@ -102,8 +102,9 @@ CASE = (0.92, 0.66, 1.34)
 CASES = (
     (20, "crank calculator", (3.0, 10.3), "x"),
     (21, "giant relay", (9.2, 12.3), "y"),
-    (22, "paper tape", (9.1, 21.3), "y"),
-    (23, "magnetic drum", (3.0, 21.4), "y"),
+    # Both by the way to the tapes and running: the guard walks between them.
+    (22, "paper tape", (7.3, 24.3), "y"),
+    (23, "magnetic drum", (5.2, 21.6), "y"),
     (24, "transistor", (8.4, 35.1), "x"),
     (25, "open disc", (11.8, 35.1), "x"),
     (26, "wooden mouse", (15.6, 30.0), "x"),

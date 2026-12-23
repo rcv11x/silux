@@ -12,7 +12,7 @@ import sys
 
 from plan import LAST_CASE, clearance
 
-LENGTH = 120.0
+LENGTH = 122.5
 EYES = 1.62
 STEP = 0.72
 # How long it takes to get going, or to stand still.
@@ -65,8 +65,8 @@ WAY = (
     (22.60, 17.05),
     (22.75, 18.20),
     (22.45, 19.20),
-    (110.0, 113.4, 21.90, 19.90, EYES),
-    (119.4, 120.0, 21.42, 19.42, 1.55),
+    (110.0, 115.9, 21.90, 19.90, EYES),
+    (121.9, 122.5, 21.42, 19.42, 1.55),
 )
 
 # From, to, and what is looked at in the meantime.
@@ -80,8 +80,10 @@ LOOKS = (
     (19.0, 19.8, (6.4, 16.0, 1.55)),
     (21.0, 22.0, (8.8, 18.0, 1.30)),
     (24.4, 31.0, (1.35, 16.40, 1.42)),
-    (32.6, 33.3, (1.6, 23.8, 1.05)),
-    (36.6, 37.6, (9.8, 24.85, 1.40)),
+    (32.4, 32.8, (1.6, 23.8, 1.05)),
+    # The drum at one side, the paper tape at the other.
+    (33.7, 34.5, (5.2, 21.6, 1.10)),
+    (36.6, 37.0, (7.3, 24.3, 1.10)),
     # The boxes of cards, and then what makes them.
     (40.4, 41.2, (2.6, 36.0, 0.80)),
     (43.8, 47.4, (1.7, 32.0, 1.15)),
@@ -99,7 +101,7 @@ LOOKS = (
     # The lanterns, which go out one after another towards the last case.
     (97.4, 98.2, (27.0, 22.0, 2.55)),
     (99.7, 99.9, (22.6, 25.7, 2.50)),
-    (101.8, 120.0, S),
+    (101.8, LENGTH, S),
 )
 
 # The lens at some moments; between them it changes too slowly to be noticed.
@@ -114,8 +116,8 @@ LENSES = (
     (21.0, 26),
     (92.0, 26),
     (104.0, 28),
-    (113.0, 28),
-    (120.0, 34),
+    (115.5, 28),
+    (LENGTH, 34),
 )
 
 ENDING = 95.0
