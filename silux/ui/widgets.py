@@ -75,14 +75,13 @@ from PySide6.QtWidgets import (
 
 from .. import render
 from ..charts import (
-    GUIDED_SHRINK,
-    LEAST_TOP,
     ChartHistory,
     Guides,
     Series,
     Shown,
     guide_top,
     guided_ends,
+    home_end,
 )
 from ..i18n import _
 from ..model import Need
@@ -2044,14 +2043,16 @@ class Sparkline(QWidget):
         series, figure = self.series, self._guide_figure
         if figure is None or series is None:
             return None
-        history, chart = self._history, self._chart
-        shown = self._guide_shown or (lambda: (1.0, 0.0))
+        history, chart, shown = self._history, self._chart, self._guide_shown
 
         def ends(low: float, high: float, before: Optional[float]):
             now = history.shown(chart)
             limits = now.limits if now is not None and now.series == series else None
-            return guided_ends(series.unit, low, high, limits[1] if limits else None,
-                               before, shown())
+            limit = limits[1] if limits else None
+            if shown is not None:
+                return guided_ends(series.unit, low, high, limit, before, shown())
+            # Home's. A stretch of before can have gone past its end of now.
+            return 0.0, max(home_end(series.unit, high, limit, before), guide_top(high))
         return Guides(ends, lambda value: figure(value, series.unit))
 
     def _fit_the_guides(self) -> None:
@@ -2075,15 +2076,9 @@ class Sparkline(QWidget):
         return ui_font(max(7, theme.METRICS.small_pt - 2))
 
     def _guided_top(self, values: list[float]) -> float:
-        """Where the axis of one of Home's charts ends, always a round figure:
-        the range's own end when the page gave one, or what its points ask."""
-        if self._ceiling is not None:
-            return guide_top(self._ceiling)
-        need = max(LEAST_TOP.get(self.series.unit, 0.0), *values)
-        before = self._escala[1] if self._escala is not None else 0.0
-        if need <= before and guide_top(need) > before * GUIDED_SHRINK:
-            return before
-        return guide_top(need)
+        """Where the axis of one of Home's charts ends (`charts.home_end`)."""
+        return home_end(self.series.unit, max(values), self._ceiling,
+                        self._escala[1] if self._escala is not None else None)
 
     def _guided_scale(self, values: list[float]) -> Optional[tuple[float, float]]:
         """The axis of a chart with guides, or None where its points can't

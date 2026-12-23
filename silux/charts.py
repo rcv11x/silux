@@ -103,6 +103,19 @@ def guided_ends(unit: str, low: float, high: float, limit: Optional[float] = Non
     return zero, (top - plus) / factor
 
 
+def home_end(unit: str, high: float, ceiling: Optional[float] = None,
+             before: Optional[float] = None) -> float:
+    """Where the axis of one of Home's two big charts ends, from zero: a round
+    figure over the range's own end when its card gives one (a usage's 100 %,
+    a clock's maximum), or over its points, kept as in `guided_ends`."""
+    if ceiling is not None:
+        return guide_top(ceiling)
+    need = max(LEAST_TOP.get(unit, 0.0), high)
+    if before is not None and need <= before and guide_top(need) > before * GUIDED_SHRINK:
+        return before
+    return guide_top(need)
+
+
 class Guides(NamedTuple):
     """A chart's scale for whoever draws the same thing bigger: `ends(low,
     high, before)`, as `guided_ends` gives them, and `figure(value)`, how one

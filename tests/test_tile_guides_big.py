@@ -56,8 +56,16 @@ class TestTheSameScale(_Opened):
                 self.assertEqual(said(plot), figures(chart)[::-1])
 
     def test_homes_too(self):
-        _window, chart, plot = self.opened("5800x3d", "Inicio", lambda w: w.home_page.gpu.grafica)
-        self.assertEqual(said(plot), ["0 %", "50 %", "100 %"])
+        """A usage, an Arc's power, and an Intel's clock, which ended at its
+        maximum in the small one and at what it had measured in the big one."""
+        for dump, figures_said in (("5800x3d", ["0 %", "50 %", "100 %"]),
+                                   ("ryzen7-5800x-arc-a770", ["0 W", "25 W", "50 W"]),
+                                   ("i5-10400", ["0 MHz", "600 MHz", "1.2 GHz"])):
+            with self.subTest(dump=dump):
+                _window, chart, plot = self.opened(
+                    dump, "Inicio", lambda w: w.home_page.gpu.grafica)
+                self.assertEqual(said(plot), figures_said)
+                self.assertEqual(said(plot), figures(chart)[::-1])
 
     def test_a_networks_as_it_was(self):
         window = self.window()
