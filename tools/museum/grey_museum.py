@@ -13,7 +13,7 @@ import bpy
 import numpy as np
 import plan
 import room as display
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 from plan import at
 from shapes import add, aim, box, emission, lamp, lathe, material, rod, text, tube
 from walk import ENDING, eased
@@ -116,7 +116,7 @@ class Museum:
     def __init__(self):
         self.rng = np.random.default_rng(74589)
         self.chance = random.Random(74589)
-        self.labels, self.moves = [], []
+        self.labels, self.turning = [], []
         self.mats = {
             "wall": material("grey wall", 0.30, 0.85),
             "floor": material("grey floor", 0.11, 0.30),
@@ -288,10 +288,89 @@ class Museum:
             self.put((0.012, 0.63, 0.012), *there(px * 0.445, 0), tall - 0.006, "metal", 0.0, turn)
         self.put((0.88, 0.62, 0.49), x, y, 0.842, "pane", 0.0, turn).visible_shadow = False
         sizes = ((0.42, 0.30, 0.26), (0.30, 0.30, 0.34), (0.50, 0.34, 0.16), (0.36, 0.26, 0.30))
-        self.put(sizes[number % 4], *there(0, 0.04), 0.845, "thing", 0.012, turn)
+        running = {22: self._paper_tape, 23: self._drum}.get(number)
+        if running:
+            running(there, turn)
+        else:
+            self.put(sizes[number % 4], *there(0, 0.04), 0.845, "thing", 0.012, turn)
         self.put((0.15, 0.10, 0.006), *there(-0.30, -0.22), 0.86, "paper", 0.0, turn)
         self.light("SPOT", 14, WARM, x, y, 2.9, (x, y, 0.9), spot_size=0.72, spot_blend=0.8)
         self.number(number, x, y, 1.52)
+
+    def turns(self, obj, axis, speed):
+        """From now on it goes round `axis`, through its own middle, at that
+        many radians a second: see `show`."""
+        base = obj.rotation_euler.to_quaternion()
+        obj.rotation_mode = "QUATERNION"
+        self.turning.append((obj, Vector(axis).normalized(), speed, base))
+
+    def _paper_tape(self, there, turn):
+        """Two reels, what reads the tape between them and the tape itself."""
+        c, s = math.cos(turn), math.sin(turn)
+        self.put((0.70, 0.20, 0.05), *there(0, 0.05), 0.845, "dark", 0.006, turn)
+        self.put((0.70, 0.02, 0.30), *there(0, 0.13), 0.895, "thing", 0.004, turn)
+        for side in (-1, 1):
+            x, y = there(side * 0.215, 0.075)
+            for off, r, thick, mat in ((0, 0.085, 0.020, "paper"), (0, 0.022, 0.034, "metal")):
+                reel = rod("tape reel", r, thick, at(x, y, 1.055 + off), self.mats[mat], "Z")
+                reel.rotation_euler = (math.pi / 2, 0, turn)
+                self.turns(reel, (s, -c, 0), 2.1)
+            # Off its middle, for one to see it turn.
+            for k in range(3):
+                a = 2 * math.pi * k / 3
+                hole = rod("tape hole", 0.010, 0.024, (0, 0, 0), self.mats["dark"], "Z", steps=16)
+                for vert in hole.data.vertices:
+                    vert.co.x += 0.050 * math.cos(a)
+                    vert.co.y += 0.050 * math.sin(a)
+                hole.location, hole.rotation_euler = at(x, y, 1.055), (math.pi / 2, 0, turn)
+                self.turns(hole, (s, -c, 0), 2.1)
+        self.put((0.14, 0.10, 0.11), *there(0, 0.065), 0.915, "metal", 0.008, turn)
+        self.put((0.030, 0.012, 0.012), *there(0, 0.012), 1.000, "green", 0.0, turn)
+        # From the bottom of one reel, through it, to the bottom of the other.
+        self.put((0.44, 0.022, 0.0015), *there(0, 0.075), 0.970, "paper", 0.0, turn)
+        for k in range(4):
+            self.put((0.010, 0.010, 0.010), *there(0.28 + k * 0.018, -0.052), 0.868, "pilot", 0.0)
+        x, y = there(0, -0.05)
+        self.light("POINT", 0.35, (0.35, 1.0, 0.55), x, y, 1.02, shadow=False)
+
+    def _drum(self, there, turn):
+        """A cylinder that never stops, and the heads that read it going by."""
+        c, s = math.cos(turn), math.sin(turn)
+        self.put((0.66, 0.30, 0.04), *there(0, 0.04), 0.845, "dark", 0.006, turn)
+        for side in (-1, 1):
+            self.put((0.030, 0.24, 0.27), *there(side * 0.275, 0.04), 0.885, "thing", 0.006, turn)
+        x, y = there(0, 0.04)
+        drum = rod("drum", 0.105, 0.50, at(x, y, 1.030), self.mats["metal"], "Z")
+        axle = rod("axle", 0.016, 0.62, at(x, y, 1.030), self.mats["dark"], "Z")
+        parts = [drum, axle]
+        for k in range(23):
+            track = rod("track", 0.1058, 0.010, (0, 0, 0), self.mats["dark"], "Z", 0.0002)
+            for vert in track.data.vertices:
+                vert.co.z += -0.231 + k * 0.021
+            parts.append(track)
+        # Where each turn starts.
+        mark = box("mark", (0.004, 0.020, 0.49), (0, 0, 0), self.mats["pilot"], 0.0)
+        for vert in mark.data.vertices:
+            vert.co.x += 0.1055
+        parts.append(mark)
+        for part in parts:
+            part.location = at(x, y, 1.030)
+            part.rotation_euler = (0, math.pi / 2, turn)
+            self.turns(part, (c, s, 0), 9.0)
+        for k in range(12):
+            self.put(
+                (0.018, 0.050, 0.030),
+                *there(-0.231 + k * 0.042, -0.095),
+                1.016,
+                "thing",
+                0.002,
+                turn,
+            )
+        self.put((0.54, 0.014, 0.014), *there(0, -0.115), 1.024, "metal", 0.0, turn)
+        for k in range(6):
+            self.put((0.010, 0.010, 0.010), *there(0.18 + k * 0.018, -0.115), 0.865, "pilot", 0.0)
+        x, y = there(0, -0.18)
+        self.light("POINT", 0.5, ORANGE, x, y, 0.98, shadow=False)
 
     # -- the rooms ------------------------------------------------------------
 
@@ -773,6 +852,8 @@ class Museum:
         for tag in self.labels:
             way = Vector(eye) - tag.location
             tag.rotation_euler = (math.pi / 2, 0, math.atan2(way.y, way.x) + math.pi / 2)
+        for obj, axis, speed, base in self.turning:
+            obj.rotation_quaternion = Quaternion(axis, speed * t) @ base
         self._valves_at(t)
         self._tapes_at(t)
         self._fly_cards(t)
