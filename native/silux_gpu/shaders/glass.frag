@@ -144,7 +144,8 @@ void main() {
         }
         vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
         vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
-        vec3 reflected = around(at, reflect(-v, n), 0.02 + 0.2 * amount);
+        // So flat a mirror would show that what is near was drawn from elsewhere.
+        vec3 reflected = windows(at, reflect(-v, n), 0.02 + 0.2 * amount);
         light = vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
         return;
     }

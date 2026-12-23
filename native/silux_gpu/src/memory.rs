@@ -31,6 +31,8 @@ pub struct Like {
     pub format: vk::Format,
     pub size: vk::Extent3D,
     pub levels: u32,
+    /// One, or six to each place something is seen all round from.
+    pub layers: u32,
     pub samples: vk::SampleCountFlags,
     pub usage: vk::ImageUsageFlags,
     pub aspect: vk::ImageAspectFlags,
@@ -46,6 +48,7 @@ impl Like {
                 depth: 1,
             },
             levels: 1,
+            layers: 1,
             samples: vk::SampleCountFlags::TYPE_1,
             usage,
             aspect: vk::ImageAspectFlags::COLOR,
@@ -96,7 +99,13 @@ impl Memory {
 
     pub fn image(&mut self, gpu: &Gpu, name: &str, like: Like) -> Result<Image, Error> {
         let deep = like.size.depth > 1;
+        let round = like.layers >= 6;
         let asked = vk::ImageCreateInfo::default()
+            .flags(if round {
+                vk::ImageCreateFlags::CUBE_COMPATIBLE
+            } else {
+                vk::ImageCreateFlags::empty()
+            })
             .image_type(if deep {
                 vk::ImageType::TYPE_3D
             } else {
@@ -105,7 +114,7 @@ impl Memory {
             .format(like.format)
             .extent(like.size)
             .mip_levels(like.levels)
-            .array_layers(1)
+            .array_layers(like.layers)
             .samples(like.samples)
             .tiling(vk::ImageTiling::OPTIMAL)
             .usage(like.usage);
@@ -123,6 +132,8 @@ impl Memory {
                 .bind_image_memory(handle, room.memory(), room.offset())?;
             let kind = if deep {
                 vk::ImageViewType::TYPE_3D
+            } else if round {
+                vk::ImageViewType::CUBE_ARRAY
             } else {
                 vk::ImageViewType::TYPE_2D
             };
@@ -204,98 +215,25 @@ impl Memory {
         let mut way = self.way(gpu, data.len() as u64)?;
         copy_in(&mut way, data)?;
         let made = self.image(gpu, name, like)?;
-        let device = &gpu.device;
         self.at_once(gpu, |commands| {
-            let (copy, blit) = (vk::PipelineStageFlags2::COPY, vk::PipelineStageFlags2::BLIT);
-            let (read, write) = (
-                vk::AccessFlags2::TRANSFER_READ,
-                vk::AccessFlags2::TRANSFER_WRITE,
-            );
+            let to = vk::ImageLayout::TRANSFER_DST_OPTIMAL;
             let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
-            let both = (copy | blit, write);
-            let (new, to, from, seen) = (
-                vk::ImageLayout::UNDEFINED,
-                vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
-                vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL,
-            );
+            let new = (vk::ImageLayout::UNDEFINED, to);
             let all = whole(like.aspect);
-            let one = |level| all.base_mip_level(level).level_count(1);
-            change(gpu, commands, made.handle, all, (new, to), none, both);
-            let layers = vk::ImageSubresourceLayers::default()
-                .aspect_mask(like.aspect)
-                .layer_count(1);
+            change(gpu, commands, made.handle, all, new, none, FILLED);
             let first = [vk::BufferImageCopy::default()
-                .image_subresource(layers)
+                .image_subresource(
+                    vk::ImageSubresourceLayers::default()
+                        .aspect_mask(like.aspect)
+                        .layer_count(1),
+                )
                 .image_extent(like.size)];
             // SAFETY: `way` has every point of the first level.
             unsafe {
-                device.cmd_copy_buffer_to_image(commands, way.handle, made.handle, to, &first)
+                gpu.device
+                    .cmd_copy_buffer_to_image(commands, way.handle, made.handle, to, &first)
             };
-            for level in 1..like.levels {
-                change(
-                    gpu,
-                    commands,
-                    made.handle,
-                    one(level - 1),
-                    (to, from),
-                    both,
-                    (blit, read),
-                );
-                let end = |level: u32| {
-                    let half = |side: u32| (side >> level).max(1) as i32;
-                    [
-                        vk::Offset3D::default(),
-                        vk::Offset3D {
-                            x: half(like.size.width),
-                            y: half(like.size.height),
-                            z: 1,
-                        },
-                    ]
-                };
-                let step = [vk::ImageBlit::default()
-                    .src_subresource(layers.mip_level(level - 1))
-                    .src_offsets(end(level - 1))
-                    .dst_subresource(layers.mip_level(level))
-                    .dst_offsets(end(level))];
-                // SAFETY: one level is only read and the other only written.
-                unsafe {
-                    device.cmd_blit_image(
-                        commands,
-                        made.handle,
-                        from,
-                        made.handle,
-                        to,
-                        &step,
-                        vk::Filter::LINEAR,
-                    );
-                }
-            }
-            let used = (
-                vk::PipelineStageFlags2::FRAGMENT_SHADER,
-                vk::AccessFlags2::SHADER_SAMPLED_READ,
-            );
-            if like.levels > 1 {
-                let done = all.level_count(like.levels - 1);
-                change(
-                    gpu,
-                    commands,
-                    made.handle,
-                    done,
-                    (from, seen),
-                    (blit, read),
-                    used,
-                );
-            }
-            change(
-                gpu,
-                commands,
-                made.handle,
-                one(like.levels - 1),
-                (to, seen),
-                both,
-                used,
-            );
+            halves(gpu, commands, &made, like);
         })?;
         self.forget_buffer(gpu, way)?;
         Ok(made)
@@ -335,6 +273,76 @@ pub fn copy_in(buffer: &mut Buffer, data: &[u8]) -> Result<(), Error> {
 
 type Layouts = (vk::ImageLayout, vk::ImageLayout);
 type Moment = (vk::PipelineStageFlags2, vk::AccessFlags2);
+
+/// How `halves` finds an image: each level about to be copied into.
+pub const FILLED: Moment = (
+    vk::PipelineStageFlags2::from_raw(
+        vk::PipelineStageFlags2::COPY.as_raw() | vk::PipelineStageFlags2::BLIT.as_raw(),
+    ),
+    vk::AccessFlags2::TRANSFER_WRITE,
+);
+
+/// Each level of an image half the one before, out of the first, and all of
+/// them left for the programs to read. They come ready to be copied into.
+pub fn halves(gpu: &Gpu, commands: vk::CommandBuffer, image: &Image, like: Like) {
+    let (to, from, seen) = (
+        vk::ImageLayout::TRANSFER_DST_OPTIMAL,
+        vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+        vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL,
+    );
+    let copied = (
+        vk::PipelineStageFlags2::BLIT,
+        vk::AccessFlags2::TRANSFER_READ,
+    );
+    let used = (
+        vk::PipelineStageFlags2::FRAGMENT_SHADER,
+        vk::AccessFlags2::SHADER_SAMPLED_READ,
+    );
+    let all = whole(like.aspect);
+    let one = |level| all.base_mip_level(level).level_count(1);
+    let turn = |part, layouts, before, after| {
+        change(gpu, commands, image.handle, part, layouts, before, after);
+    };
+    let end = |level: u32| {
+        let half = |side: u32| (side >> level).max(1) as i32;
+        [
+            vk::Offset3D::default(),
+            vk::Offset3D {
+                x: half(like.size.width),
+                y: half(like.size.height),
+                z: 1,
+            },
+        ]
+    };
+    let layers = vk::ImageSubresourceLayers::default()
+        .aspect_mask(like.aspect)
+        .layer_count(like.layers);
+    for level in 1..like.levels {
+        turn(one(level - 1), (to, from), FILLED, copied);
+        let step = [vk::ImageBlit::default()
+            .src_subresource(layers.mip_level(level - 1))
+            .src_offsets(end(level - 1))
+            .dst_subresource(layers.mip_level(level))
+            .dst_offsets(end(level))];
+        let linear = vk::Filter::LINEAR;
+        // SAFETY: one level is only read and the other only written.
+        unsafe {
+            gpu.device.cmd_blit_image(
+                commands,
+                image.handle,
+                from,
+                image.handle,
+                to,
+                &step,
+                linear,
+            );
+        }
+    }
+    if like.levels > 1 {
+        turn(all.level_count(like.levels - 1), (from, seen), copied, used);
+    }
+    turn(one(like.levels - 1), (to, seen), FILLED, used);
+}
 
 /// From one use of an image to the next, waiting for the first to finish.
 pub fn change(

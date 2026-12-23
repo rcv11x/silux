@@ -10,6 +10,7 @@ use glam::Vec3;
 
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Image, Like, Memory};
+use crate::mirrors::MOST;
 
 const MAGIC: &[u8; 16] = b"SILUX CASE 1\0\0\0\0";
 /// Bytes to each corner.
@@ -101,6 +102,8 @@ pub struct Shape {
 
 pub struct Scene {
     pub shots: Vec<Shot>,
+    /// Where to look from for what polished things see round them.
+    pub mirrors: Vec<Vec3>,
     pub shapes: Vec<Shape>,
     pub corners: Buffer,
     pub order: Buffer,
@@ -133,10 +136,17 @@ impl Scene {
         if from.bytes(16)? != MAGIC {
             return Err(format!("{} isn't a display case", path.display()).into());
         }
-        let [corners, used, shapes, sheets, tones, shots, _, _] = from.some::<8>()?;
+        let [corners, used, shapes, sheets, tones, shots, places, _] = from.some::<8>()?;
         let mut views = Vec::new();
         for _ in 0..shots {
             views.push(Shot::read(&from.some::<28>()?.map(f32::from_bits)));
+        }
+        if places as usize > MOST {
+            return Err(format!("{places} mirrors, and {MOST} is all there is room for").into());
+        }
+        let mut mirrors = Vec::new();
+        for _ in 0..places {
+            mirrors.push(Vec3::from_array(from.some::<3>()?.map(f32::from_bits)));
         }
         let mut table = Vec::new();
         for _ in 0..shapes {
@@ -194,6 +204,7 @@ impl Scene {
         }
         Ok(Self {
             shots: views,
+            mirrors,
             shapes: table,
             corners,
             order,

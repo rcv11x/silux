@@ -16,6 +16,7 @@ mod camera;
 mod draw;
 mod gpu;
 mod memory;
+mod mirrors;
 mod pipeline;
 mod scene;
 mod screen;

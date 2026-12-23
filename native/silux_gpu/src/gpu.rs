@@ -239,6 +239,7 @@ impl Vulkan {
         let plain = vk::PhysicalDeviceFeatures::default()
             .sampler_anisotropy(true)
             .independent_blend(true)
+            .image_cube_array(true)
             .texture_compression_bc(true);
         let mut one = vk::PhysicalDeviceVulkan11Features::default().shader_draw_parameters(true);
         let mut two = vk::PhysicalDeviceVulkan12Features::default()

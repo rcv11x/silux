@@ -9,6 +9,7 @@ use gpu_allocator::MemoryLocation;
 
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
+use crate::mirrors::{Mirrors, MOST};
 use crate::pipeline::{pipeline, Plan};
 use crate::scene::{Scene, Shot, Told};
 use crate::screen::AHEAD;
@@ -24,7 +25,7 @@ const PANE: u32 = 32;
 /// Nothing nearer than this is seen, in metres.
 const NEAREST: f32 = 0.02;
 const TEXT: usize = 96;
-const BOTH: vk::ShaderStageFlags = vk::ShaderStageFlags::from_raw(
+pub const BOTH: vk::ShaderStageFlags = vk::ShaderStageFlags::from_raw(
     vk::ShaderStageFlags::VERTEX.as_raw() | vk::ShaderStageFlags::FRAGMENT.as_raw(),
 );
 
@@ -43,6 +44,7 @@ struct Frame {
     torch_cone: Vec4,
     look: Vec4,
     lens: Vec4,
+    mirrors: [Vec4; MOST],
 }
 
 /// The same as `Text` in `show.frag`.
@@ -71,6 +73,8 @@ struct Targets {
 
 struct Pipelines {
     shadow: vk::Pipeline,
+    /// For what is seen in reflections.
+    near: vk::Pipeline,
     case: vk::Pipeline,
     glass: vk::Pipeline,
     pane: vk::Pipeline,
@@ -90,7 +94,11 @@ pub struct Drawing {
     frames: Vec<Buffer>,
     smooth: vk::Sampler,
     compare: vk::Sampler,
+    exact: vk::Sampler,
     shadow: Image,
+    mirrors: Mirrors,
+    /// Where each was drawn from; with the first, how many there are.
+    places: [Vec4; MOST],
     targets: Targets,
     pipelines: Pipelines,
     clocks: vk::QueryPool,
@@ -145,18 +153,18 @@ type Seen = (u32, vk::ImageView);
 
 type Moment = (vk::PipelineStageFlags2, vk::AccessFlags2);
 
-const DRAWN: Moment = (
+pub const DRAWN: Moment = (
     vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT,
     vk::AccessFlags2::from_raw(
         vk::AccessFlags2::COLOR_ATTACHMENT_WRITE.as_raw()
             | vk::AccessFlags2::COLOR_ATTACHMENT_READ.as_raw(),
     ),
 );
-const READ: Moment = (
+pub const READ: Moment = (
     vk::PipelineStageFlags2::FRAGMENT_SHADER,
     vk::AccessFlags2::SHADER_SAMPLED_READ,
 );
-const DEEP: Moment = (
+pub const DEEP: Moment = (
     vk::PipelineStageFlags2::from_raw(
         vk::PipelineStageFlags2::EARLY_FRAGMENT_TESTS.as_raw()
             | vk::PipelineStageFlags2::LATE_FRAGMENT_TESTS.as_raw(),
@@ -169,10 +177,10 @@ const DEEP: Moment = (
 /// The end of several samples becoming one is written as colour, depth too.
 const RESOLVED: Moment = DRAWN;
 
-const NEW: vk::ImageLayout = vk::ImageLayout::UNDEFINED;
-const ON_COLOUR: vk::ImageLayout = vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL;
-const ON_DEPTH: vk::ImageLayout = vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL;
-const SEEN: vk::ImageLayout = vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL;
+pub const NEW: vk::ImageLayout = vk::ImageLayout::UNDEFINED;
+pub const ON_COLOUR: vk::ImageLayout = vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL;
+pub const ON_DEPTH: vk::ImageLayout = vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL;
+pub const SEEN: vk::ImageLayout = vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL;
 
 impl Drawing {
     pub fn new(
@@ -189,8 +197,9 @@ impl Drawing {
             (vk::DescriptorType::SAMPLER, 1),
             (vk::DescriptorType::SAMPLER, 1),
         ];
-        kinds.extend([(sampled, 1); 9]);
+        kinds.extend([(sampled, 1); 11]);
         kinds[6].1 = SHEET_MAPS;
+        kinds.push((vk::DescriptorType::SAMPLER, 1));
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -227,7 +236,7 @@ impl Drawing {
             .address_mode_w(edge)
             .max_lod(vk::LOD_CLAMP_NONE);
         // SAFETY: the device is alive; all of it is destroyed in `close`.
-        let (sets_layout, layout, pool, smooth, compare, clocks) = unsafe {
+        let (sets_layout, layout, pool, smooth, compare, exact, clocks) = unsafe {
             let sets_layout = device.create_descriptor_set_layout(&asked, None)?;
             let layouts = [sets_layout];
             let layout = vk::PipelineLayoutCreateInfo::default()
@@ -240,6 +249,10 @@ impl Drawing {
             let closer = filter
                 .compare_enable(true)
                 .compare_op(vk::CompareOp::GREATER_OR_EQUAL);
+            let nearest = filter
+                .mag_filter(vk::Filter::NEAREST)
+                .min_filter(vk::Filter::NEAREST)
+                .mipmap_mode(vk::SamplerMipmapMode::NEAREST);
             let clocks = vk::QueryPoolCreateInfo::default()
                 .query_type(vk::QueryType::TIMESTAMP)
                 .query_count(2 * AHEAD as u32);
@@ -251,6 +264,7 @@ impl Drawing {
                 device.create_descriptor_pool(&pool, None)?,
                 device.create_sampler(&fine, None)?,
                 device.create_sampler(&closer, None)?,
+                device.create_sampler(&nearest, None)?,
                 clocks,
             )
         };
@@ -277,6 +291,11 @@ impl Drawing {
         let shadow = memory.image(gpu, "shadow", like)?;
         let targets = Targets::new(gpu, memory, size)?;
         let pipelines = Pipelines::new(gpu, layout, shown_as)?;
+        let mirrors = Mirrors::new(gpu, memory, scene.mirrors.len())?;
+        let mut places = [Vec4::ZERO; MOST];
+        for (place, at) in places.iter_mut().zip(&scene.mirrors) {
+            *place = at.extend(scene.mirrors.len() as f32);
+        }
         let made = Self {
             layout,
             sets_layout,
@@ -285,7 +304,10 @@ impl Drawing {
             frames,
             smooth,
             compare,
+            exact,
             shadow,
+            mirrors,
+            places,
             targets,
             pipelines,
             clocks,
@@ -294,6 +316,8 @@ impl Drawing {
             before: Mat4::IDENTITY,
         };
         made.describe(gpu, scene);
+        let (with, set) = (made.pipelines.near, *made.sets.first().ok_or("no turns")?);
+        made.mirrors.draw(gpu, memory, scene, (with, layout, set))?;
         Ok(made)
     }
 
@@ -316,6 +340,7 @@ impl Drawing {
                 .range(vk::WHOLE_SIZE)];
             let smooth = [vk::DescriptorImageInfo::default().sampler(self.smooth)];
             let compare = [vk::DescriptorImageInfo::default().sampler(self.compare)];
+            let exact = [vk::DescriptorImageInfo::default().sampler(self.exact)];
             let mut views: Vec<Seen> = vec![
                 (3, self.shadow.view),
                 (4, scene.tones.view),
@@ -323,6 +348,8 @@ impl Drawing {
                 (7, t.depth.view),
                 (10, t.focused.view),
                 (11, t.blurry.view),
+                (12, self.mirrors.light.view),
+                (13, self.mirrors.depth.view),
             ];
             // With two turns, the past of one is what the other settled.
             views.extend(t.settled.get(now).map(|image| (9, image.view)));
@@ -346,6 +373,7 @@ impl Drawing {
                     .buffer_info(&frame),
                 write(1).descriptor_type(sampler).image_info(&smooth),
                 write(2).descriptor_type(sampler).image_info(&compare),
+                write(14).descriptor_type(sampler).image_info(&exact),
             ];
             all.extend(views.iter().chain(&sheets).map(|(n, element, image)| {
                 write(*n)
@@ -437,6 +465,7 @@ impl Drawing {
                 view.air,
             ),
             lens: Vec4::new(focus, disc, self.number as f32, NEAREST),
+            mirrors: self.places,
         };
         self.before = now;
         self.count += 1;
@@ -844,7 +873,7 @@ impl Drawing {
         let p = self.pipelines;
         // SAFETY: only called with the card idle.
         unsafe {
-            let shapes = [p.shadow, p.case, p.glass, p.pane, p.silver];
+            let shapes = [p.shadow, p.near, p.case, p.glass, p.pane, p.silver];
             for each in shapes
                 .into_iter()
                 .chain([p.air, p.settle, p.focus, p.fill, p.show])
@@ -854,6 +883,7 @@ impl Drawing {
             gpu.device.destroy_query_pool(self.clocks, None);
             gpu.device.destroy_sampler(self.smooth, None);
             gpu.device.destroy_sampler(self.compare, None);
+            gpu.device.destroy_sampler(self.exact, None);
             gpu.device.destroy_descriptor_pool(self.pool, None);
             gpu.device.destroy_pipeline_layout(self.layout, None);
             gpu.device
@@ -863,6 +893,7 @@ impl Drawing {
             memory.forget_buffer(gpu, frame)?;
         }
         memory.forget_image(gpu, self.shadow)?;
+        self.mirrors.close(gpu, memory)?;
         self.targets.close(gpu, memory)
     }
 }
@@ -902,6 +933,12 @@ impl Pipelines {
                 vertex: shader!("shadow.vert"),
                 fragment: None,
                 colour: None,
+                samples: one,
+                ..shape
+            })?,
+            near: make(&Plan {
+                vertex: shader!("near.vert"),
+                fragment: Some(shader!("near.frag")),
                 samples: one,
                 ..shape
             })?,
@@ -1006,7 +1043,7 @@ impl Targets {
     }
 }
 
-unsafe fn view_all(device: &ash::Device, commands: vk::CommandBuffer, size: vk::Extent2D) {
+pub unsafe fn view_all(device: &ash::Device, commands: vk::CommandBuffer, size: vk::Extent2D) {
     let port = [vk::Viewport {
         width: size.width as f32,
         height: size.height as f32,

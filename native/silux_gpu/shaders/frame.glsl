@@ -18,6 +18,7 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 torch_cone;  // spot: cosine of its half, softness; spill: the same
     vec4 look;        // exposure, pictures since the last cut, shadow map's side, air
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
+    vec4 mirrors[12]; // where each was drawn from; with the first, how many there are
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
@@ -32,6 +33,10 @@ layout(set = 0, binding = 8) uniform texture2D past;      // the one before, set
 layout(set = 0, binding = 9) uniform texture2D settled;   // this one, settled
 layout(set = 0, binding = 10) uniform texture2D focused;  // through the lens, with the panes over it
 layout(set = 0, binding = 11) uniform texture2D blurry;   // half way there
+// What is seen all round from each of `mirrors`, and how far it is.
+layout(set = 0, binding = 12) uniform textureCubeArray mirrored;
+layout(set = 0, binding = 13) uniform textureCubeArray mirrored_depth;
+layout(set = 0, binding = 14) uniform sampler exact_sampler;
 
 // Where in the scene a point of the picture is.
 vec3 scene_at(vec2 uv, float depth) {
