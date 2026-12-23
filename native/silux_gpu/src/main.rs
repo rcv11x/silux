@@ -57,8 +57,11 @@ struct Options {
     case: Option<PathBuf>,
     /// Where to leave one picture, instead of opening a window.
     out: Option<PathBuf>,
+    views: Option<PathBuf>,
     share: f32,
     pace: f32,
+    again: usize,
+    drift: f32,
     size: Option<(u32, u32)>,
     window: bool,
     /// Goes there and back once, says how fast and ends.
@@ -84,6 +87,9 @@ fn options() -> Result<Options, Error> {
                 let (wide, high) = both.split_once('x').ok_or("--size is like 2560x1440")?;
                 found.size = Some((wide.parse()?, high.parse()?));
             }
+            "--views" => found.views = Some(value()?.into()),
+            "--again" => found.again = value()?.parse()?,
+            "--drift" => found.drift = value()?.parse()?,
             "--window" => found.window = true,
             "--measure" => found.measure = true,
             "--validate" => found.validate = true,
@@ -530,8 +536,11 @@ fn run() -> Result<(), Error> {
         still::make(&still::Wanted {
             case,
             out,
+            views: wanted.views.as_deref(),
             share: wanted.share,
             pace: wanted.pace,
+            again: wanted.again,
+            drift: wanted.drift,
             size: wanted.size.unwrap_or((2560, 1440)),
             bus: wanted.bus.as_deref(),
             validate: wanted.validate,

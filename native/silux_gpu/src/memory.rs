@@ -56,6 +56,44 @@ impl Like {
     }
 }
 
+const AMD: u32 = 0x1002;
+
+/// Where an image goes. All of the card's own memory, but for one case: on an
+/// RX 9070 XT with RADV 26.3.3, while another program computes with ROCm, now
+/// and then a block of an image with several samples to a point comes out
+/// scrambled (98 pictures in 500; none in 500 beside another one that draws,
+/// at the same watts). It only happens in memory the card compresses, and RADV
+/// compresses all that the processor can't see. So there it asks for the kind
+/// it can see, where there is plenty: a test has to give the same picture
+/// whatever else is running.
+fn place_for(gpu: &Gpu, like: &Like, needs: &vk::MemoryRequirements) -> MemoryLocation {
+    let colour = like.aspect == vk::ImageAspectFlags::COLOR;
+    if gpu.card.vendor != AMD || !colour || like.samples == vk::SampleCountFlags::TYPE_1 {
+        return MemoryLocation::GpuOnly;
+    }
+    // SAFETY: only a question about a card that is there.
+    let memory = unsafe {
+        gpu.instance
+            .get_physical_device_memory_properties(gpu.card.handle)
+    };
+    let seen = vk::MemoryPropertyFlags::DEVICE_LOCAL
+        | vk::MemoryPropertyFlags::HOST_VISIBLE
+        | vk::MemoryPropertyFlags::HOST_COHERENT;
+    let there = memory.memory_types_as_slice().iter().enumerate();
+    let fits = there
+        .filter(|(n, kind)| {
+            needs.memory_type_bits >> n & 1 == 1 && kind.property_flags.contains(seen)
+        })
+        .filter_map(|(_, kind)| memory.memory_heaps.get(kind.heap_index as usize))
+        // Without Resizable BAR there are only 256 MB of it.
+        .any(|heap| heap.size / 4 > needs.size);
+    if fits {
+        MemoryLocation::CpuToGpu
+    } else {
+        MemoryLocation::GpuOnly
+    }
+}
+
 impl Memory {
     pub fn new(gpu: &Gpu) -> Result<Self, Error> {
         let allocator = Allocator::new(&AllocatorCreateDesc {
@@ -121,10 +159,11 @@ impl Memory {
         // SAFETY: made and bound once, before anybody uses it.
         unsafe {
             let handle = gpu.device.create_image(&asked, None)?;
+            let requirements = gpu.device.get_image_memory_requirements(handle);
             let room = self.allocator.allocate(&AllocationCreateDesc {
                 name,
-                requirements: gpu.device.get_image_memory_requirements(handle),
-                location: MemoryLocation::GpuOnly,
+                requirements,
+                location: place_for(gpu, &like, &requirements),
                 linear: false,
                 allocation_scheme: AllocationScheme::GpuAllocatorManaged,
             })?;

@@ -55,6 +55,8 @@ pub struct Card {
     /// Where it is on the bus, which is what tells two of the same kind apart.
     pub bus: Option<String>,
     pub version: u32,
+    /// Its maker, by its number on the PCI bus.
+    pub vendor: u32,
     pub integrated: bool,
 }
 
@@ -195,6 +197,7 @@ impl Vulkan {
                         )
                     }),
                     version: plain.api_version,
+                    vendor: plain.vendor_id,
                     integrated: plain.device_type == vk::PhysicalDeviceType::INTEGRATED_GPU,
                 });
             }

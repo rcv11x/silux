@@ -62,7 +62,8 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
         .collect();
     let mut input = vk::PipelineVertexInputStateCreateInfo::default();
     if plan.shapes {
-        let parts = if plan.fragment.is_some() {
+        // Only for how far it is, where each corner is will do.
+        let parts = if plan.fragment.is_some() && plan.colour.is_some() {
             &parts[..]
         } else {
             &parts[..1]

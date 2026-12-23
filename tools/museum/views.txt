@@ -1,0 +1,27 @@
+# Where the engine is looked at from, besides the two pictures of reference:
+# `silux_gpu --case FILE --views tools/museum/views.txt --out FOLDER`. Anybody
+# walking about can get to all of these. A name, the eye, what it looks at (in
+# metres from the middle of the case) and, if it isn't the usual, the lens.
+
+# Close to each part.
+valves          -0.050 -0.160 1.160   -0.040  0.110 1.110
+valves-left     -0.400 -0.060 1.230   -0.050  0.110 1.110
+paper            0.150 -0.110 1.200    0.195  0.110 1.105
+paper-right      0.400 -0.030 1.180    0.195  0.110 1.100
+paper-foot       0.060 -0.090 1.130    0.150  0.090 1.060
+pilots           0.130 -0.170 1.050    0.165 -0.020 0.995
+lever            0.390 -0.250 1.150    0.320 -0.050 1.060
+keys            -0.160 -0.330 1.080   -0.165 -0.120 0.940
+wheels          -0.150 -0.170 1.060   -0.125 -0.010 1.005
+switches         0.150 -0.330 1.080    0.140 -0.100 0.945
+dial             0.080 -0.190 1.060    0.100 -0.020 1.000
+cables          -0.420 -0.120 1.200   -0.250  0.180 0.980
+
+# From where one stands, and from the sides.
+card            -0.280 -0.780 1.090   -0.360 -0.240 0.910
+right-post       0.260 -0.900 1.180    0.400 -0.060 0.940
+from-left       -0.950 -0.450 1.250   -0.080  0.040 1.000
+from-right       0.950 -0.350 1.250    0.080  0.040 1.000
+from-behind      0.250  1.150 1.350    0.000  0.080 1.030
+from-above       0.050 -0.300 1.800    0.000  0.010 1.000
+from-afar        0.700 -2.500 1.600    0.000  0.000 1.000

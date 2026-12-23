@@ -41,6 +41,8 @@ layout(set = 0, binding = 14) uniform sampler exact_sampler;
 // What the torch falls on sends on: what of it, and the lamps made out of it.
 layout(set = 0, binding = 15) uniform texture2D thrown;
 layout(set = 0, binding = 16) uniform texture2D lamps;
+// This picture's light, before `join.frag` makes one of the samples of a point.
+layout(set = 0, binding = 17) uniform texture2DMS samples;
 
 // Where in the scene a point of the picture is.
 vec3 scene_at(vec2 uv, float depth) {

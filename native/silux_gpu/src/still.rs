@@ -1,125 +1,364 @@
-//! One picture, with no window, to a file: to look at it, and to put it beside
-//! the one of reference.
+//! Pictures with no window, to files: to look at them, to put them beside the
+//! ones of reference, and to check two things nobody should have to notice.
+//! That the same picture comes out the same every time, and that nothing
+//! flickers while the camera moves.
 
 use std::fs::File;
 use std::io::BufWriter;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ash::vk;
+use glam::Vec3;
 use gpu_allocator::MemoryLocation;
 
+use crate::camera;
 use crate::draw::{Drawing, STEPS};
-use crate::gpu::{Error, Vulkan};
-use crate::memory::{Like, Memory};
-use crate::scene::Scene;
+use crate::gpu::{Error, Gpu, Vulkan};
+use crate::memory::{Buffer, Image, Like, Memory};
+use crate::scene::{Scene, Shot};
 use crate::screen::AHEAD;
 
 /// Pictures it takes for the edges to settle.
 const SETTLING: usize = 64;
+/// Pictures in a row that are compared to find what flickers.
+const WATCHED: usize = 24;
+/// Under this, out of 255, nobody sees a point tremble.
+const TREMBLES: i32 = 6;
 
 pub struct Wanted<'a> {
     pub case: &'a Path,
+    /// A file or, with `views`, the folder they go to.
     pub out: &'a Path,
+    /// Where to look from, one to a line: see `read_views`.
+    pub views: Option<&'a Path>,
     /// Along the way from the first picture, 0, to the second, 1.
     pub share: f32,
     /// How much of the way it goes from each picture to the next: nought,
     /// standing still.
     pub pace: f32,
+    /// How many times to make each picture, all from the start, to compare them.
+    pub again: usize,
+    /// Metres the camera moves from each picture to the next while what
+    /// flickers is looked for. Nought, it isn't.
+    pub drift: f32,
     pub size: (u32, u32),
     pub bus: Option<&'a str>,
     pub validate: bool,
 }
 
+/// Where the pictures are made, and what they are read back with.
+struct Easel {
+    gpu: Gpu,
+    memory: Memory,
+    scene: Scene,
+    drawing: Drawing,
+    image: Image,
+    back: Buffer,
+    size: vk::Extent2D,
+}
+
+impl Easel {
+    fn new(wanted: &Wanted) -> Result<Self, Error> {
+        let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, false)?;
+        let mut memory = Memory::new(&gpu)?;
+        let scene = Scene::load(&gpu, &mut memory, wanted.case)?;
+        let size = vk::Extent2D {
+            width: wanted.size.0,
+            height: wanted.size.1,
+        };
+        let format = vk::Format::R8G8B8A8_UNORM;
+        let drawing = Drawing::new(&gpu, &mut memory, &scene, format, size)?;
+        let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::TRANSFER_SRC;
+        let like = Like::flat(format, size.width, size.height, usage);
+        let image = memory.image(&gpu, "shown", like)?;
+        let bytes = size.width as u64 * size.height as u64 * 4;
+        let to = vk::BufferUsageFlags::TRANSFER_DST;
+        let back = memory.buffer(&gpu, "back", bytes, to, MemoryLocation::GpuToCpu)?;
+        Ok(Self {
+            gpu,
+            memory,
+            scene,
+            drawing,
+            image,
+            back,
+            size,
+        })
+    }
+
+    /// The next picture in turn. With `kept`, it can be read afterwards.
+    fn draw(&mut self, turn: usize, view: &Shot, kept: bool) -> Result<(), Error> {
+        let from = vk::ImageLayout::TRANSFER_SRC_OPTIMAL;
+        let target = (self.image.handle, self.image.view);
+        let (gpu, drawing, scene) = (&self.gpu, &mut self.drawing, &self.scene);
+        let mut drawn = Ok(());
+        self.memory.at_once(gpu, |commands| {
+            drawn = drawing.picture(gpu, commands, turn % AHEAD, scene, view, target, from, "");
+            if !kept {
+                return;
+            }
+            let all = [vk::BufferImageCopy::default()
+                .image_subresource(
+                    vk::ImageSubresourceLayers::default()
+                        .aspect_mask(vk::ImageAspectFlags::COLOR)
+                        .layer_count(1),
+                )
+                .image_extent(self.size.into())];
+            let seen = [vk::MemoryBarrier2::default()
+                .src_stage_mask(vk::PipelineStageFlags2::COPY)
+                .src_access_mask(vk::AccessFlags2::TRANSFER_WRITE)
+                .dst_stage_mask(vk::PipelineStageFlags2::HOST)
+                .dst_access_mask(vk::AccessFlags2::HOST_READ)];
+            let seen = vk::DependencyInfo::default().memory_barriers(&seen);
+            // SAFETY: the buffer has room for every point of the image.
+            unsafe {
+                gpu.device.cmd_copy_image_to_buffer(
+                    commands,
+                    self.image.handle,
+                    from,
+                    self.back.handle,
+                    &all,
+                );
+                gpu.device.cmd_pipeline_barrier2(commands, &seen);
+            }
+        })?;
+        drawn
+    }
+
+    /// The last picture that was kept, four bytes to a point.
+    fn points(&self) -> Result<&[u8], Error> {
+        let bytes = self.size.width as usize * self.size.height as usize * 4;
+        self.back
+            .room
+            .mapped_slice()
+            .and_then(|room| room.get(..bytes))
+            .ok_or_else(|| "the picture can't be read back".into())
+    }
+
+    fn save(&self, path: &Path, points: &[u8]) -> Result<(), Error> {
+        let file = BufWriter::new(File::create(path)?);
+        let mut png = png::Encoder::new(file, self.size.width, self.size.height);
+        png.set_color(png::ColorType::Rgba);
+        png.set_depth(png::BitDepth::Eight);
+        png.write_header()?.write_image_data(points)?;
+        Ok(())
+    }
+
+    /// One picture from nothing: the ones it is joined with come before it, as
+    /// `way` says, by how many are left.
+    fn settled(&mut self, way: impl Fn(usize) -> Shot) -> Result<(), Error> {
+        self.drawing.start_again();
+        for left in (0..SETTLING).rev() {
+            self.draw(left + 1, &way(left), left == 0)?;
+        }
+        Ok(())
+    }
+
+    fn close(self) -> Result<(), Error> {
+        let Self {
+            gpu,
+            mut memory,
+            scene,
+            drawing,
+            image,
+            back,
+            ..
+        } = self;
+        memory.forget_buffer(&gpu, back)?;
+        memory.forget_image(&gpu, image)?;
+        drawing.close(&gpu, &mut memory)?;
+        scene.close(&gpu, &mut memory)?;
+        memory.close(&gpu);
+        gpu.close();
+        Ok(())
+    }
+}
+
+/// Where to look from: a name, the eye, what it looks at and, if the lens isn't
+/// the usual one, its millimetres. The torch goes in the hand, as when one
+/// walks about. What follows a `#` is for whoever reads it.
+fn read_views(path: &Path, like: &Shot) -> Result<Vec<(String, Shot)>, Error> {
+    let mut found = Vec::new();
+    for line in std::fs::read_to_string(path)?.lines() {
+        let mut words = line
+            .split('#')
+            .next()
+            .unwrap_or_default()
+            .split_whitespace();
+        let Some(name) = words.next() else {
+            continue;
+        };
+        let numbers = words.map(str::parse).collect::<Result<Vec<f32>, _>>()?;
+        let (eye, target, lens) = match numbers[..] {
+            [a, b, c, d, e, f] => (Vec3::new(a, b, c), Vec3::new(d, e, f), like.lens),
+            [a, b, c, d, e, f, lens] => (Vec3::new(a, b, c), Vec3::new(d, e, f), lens),
+            _ => return Err(format!("{name}: six numbers, or seven with the lens").into()),
+        };
+        let mut view = *like;
+        (view.at, view.target, view.lens) = (eye, target, lens);
+        camera::in_hand(&mut view);
+        found.push((name.to_owned(), view));
+    }
+    Ok(found)
+}
+
+/// How two pictures differ: in how many points, the most by how much, and the
+/// box they are all in.
+fn compared(a: &[u8], b: &[u8], wide: usize) -> (usize, u8, [usize; 4]) {
+    let (mut many, mut most, mut place) = (0, 0, [usize::MAX, usize::MAX, 0, 0]);
+    for (n, (a, b)) in a.chunks_exact(4).zip(b.chunks_exact(4)).enumerate() {
+        let off = a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max();
+        let off = off.unwrap_or(0);
+        if off > 0 {
+            let (x, y) = (n % wide, n / wide);
+            (many, most) = (many + 1, most.max(off));
+            place = [
+                place[0].min(x),
+                place[1].min(y),
+                place[2].max(x),
+                place[3].max(y),
+            ];
+        }
+    }
+    (many, most, place)
+}
+
+/// What flickers in some pictures in a row: how far each point is from the
+/// middle of the one before and the one after. What changes evenly, because
+/// the camera moves, isn't counted.
+struct Tremor {
+    before: Vec<Vec<u8>>,
+    most: Vec<u8>,
+    sum: Vec<u16>,
+}
+
+impl Tremor {
+    fn new(points: usize) -> Self {
+        Self {
+            before: Vec::new(),
+            most: vec![0; points],
+            sum: vec![0; points],
+        }
+    }
+
+    fn count(&mut self, picture: &[u8]) {
+        if let [a, b] = &self.before[..] {
+            let three = a.chunks_exact(4).zip(b.chunks_exact(4));
+            let three = three.zip(picture.chunks_exact(4));
+            let totals = self.most.iter_mut().zip(self.sum.iter_mut());
+            for (((a, b), c), (most, sum)) in three.zip(totals) {
+                let mut off = 0;
+                for ((a, b), c) in a.iter().zip(b).zip(c).take(3) {
+                    off = off.max((2 * *b as i32 - *a as i32 - *c as i32).abs() / 2);
+                }
+                *most = (*most).max(off.min(255) as u8);
+                *sum = sum.saturating_add(off as u16);
+            }
+            self.before.remove(0);
+        }
+        self.before.push(picture.to_vec());
+    }
+
+    /// Of every million points, how many tremble, and a map of them.
+    fn result(&self) -> (f32, Vec<u8>) {
+        let many = self.most.iter().filter(|most| **most as i32 >= TREMBLES);
+        let share = many.count() as f32 / self.most.len() as f32 * 1e6;
+        let map = self.most.iter().zip(&self.sum).flat_map(|(most, sum)| {
+            let usual = *sum as f32 / (WATCHED - 2) as f32;
+            [
+                (*most as f32 * 8.0).min(255.0) as u8,
+                (usual * 32.0).min(255.0) as u8,
+                0,
+                255,
+            ]
+        });
+        (share, map.collect())
+    }
+}
+
 pub fn make(wanted: &Wanted) -> Result<(), Error> {
-    let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, false)?;
-    let mut memory = Memory::new(&gpu)?;
-    let scene = Scene::load(&gpu, &mut memory, wanted.case)?;
-    let size = vk::Extent2D {
-        width: wanted.size.0,
-        height: wanted.size.1,
-    };
-    let format = vk::Format::R8G8B8A8_UNORM;
-    let mut drawing = Drawing::new(&gpu, &mut memory, &scene, format, size)?;
-    let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::TRANSFER_SRC;
-    let image = memory.image(
-        &gpu,
-        "shown",
-        Like::flat(format, size.width, size.height, usage),
-    )?;
-    let bytes = size.width as u64 * size.height as u64 * 4;
-    let to = vk::BufferUsageFlags::TRANSFER_DST;
-    let back = memory.buffer(&gpu, "back", bytes, to, MemoryLocation::GpuToCpu)?;
-    let (first, last) = match scene.shots[..] {
+    let mut easel = Easel::new(wanted)?;
+    let made = all(&mut easel, wanted);
+    easel.close()?;
+    made
+}
+
+fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
+    let (first, last) = match easel.scene.shots[..] {
         [first, last, ..] => (first, last),
         _ => return Err("the display case has no pictures to go between".into()),
     };
-    let mut drawn = Ok(());
-    let from = vk::ImageLayout::TRANSFER_SRC_OPTIMAL;
-    let target = (image.handle, image.view);
-    // The ones before it, which it is joined with: standing still, or coming
-    // from a little behind.
-    let share = |left: usize| (wanted.share - left as f32 * wanted.pace).clamp(0.0, 1.0);
-    for left in (1..SETTLING).rev() {
-        let (now, view) = ((left + 1) % AHEAD, first.between(&last, share(left)));
-        memory.at_once(&gpu, |commands| {
-            drawn = drawing.picture(&gpu, commands, now, &scene, &view, target, from, "");
-        })?;
-        std::mem::replace(&mut drawn, Ok(()))?;
+    let Some(views) = wanted.views else {
+        // Standing still, or coming from a little behind.
+        let way = |left: usize| {
+            let share = wanted.share - left as f32 * wanted.pace;
+            first.between(&last, share.clamp(0.0, 1.0))
+        };
+        return one(easel, wanted, wanted.out.to_owned(), way);
+    };
+    std::fs::create_dir_all(wanted.out)?;
+    for (name, view) in read_views(views, &first)? {
+        // Aside and a little up, as one does looking for the best place.
+        let ahead = (view.target - view.at).normalize_or(Vec3::Y);
+        let aside = (ahead.cross(Vec3::Z).normalize_or(Vec3::X) + Vec3::Z * 0.3) * wanted.drift;
+        let way = |left: usize| {
+            let mut view = view;
+            view.at -= aside * left as f32;
+            camera::in_hand(&mut view);
+            view
+        };
+        one(easel, wanted, wanted.out.join(format!("{name}.png")), way)?;
     }
-    let view = first.between(&last, share(0));
-    memory.at_once(&gpu, |commands| {
-        drawn = drawing.picture(&gpu, commands, 1, &scene, &view, target, from, "");
-        let layers = vk::ImageSubresourceLayers::default()
-            .aspect_mask(vk::ImageAspectFlags::COLOR)
-            .layer_count(1);
-        let all = [vk::BufferImageCopy::default()
-            .image_subresource(layers)
-            .image_extent(vk::Extent3D {
-                width: size.width,
-                height: size.height,
-                depth: 1,
-            })];
-        let seen = [vk::MemoryBarrier2::default()
-            .src_stage_mask(vk::PipelineStageFlags2::COPY)
-            .src_access_mask(vk::AccessFlags2::TRANSFER_WRITE)
-            .dst_stage_mask(vk::PipelineStageFlags2::HOST)
-            .dst_access_mask(vk::AccessFlags2::HOST_READ)];
-        let seen = vk::DependencyInfo::default().memory_barriers(&seen);
-        // SAFETY: the buffer has room for every point of the image.
-        unsafe {
-            gpu.device
-                .cmd_copy_image_to_buffer(commands, image.handle, from, back.handle, &all);
-            gpu.device.cmd_pipeline_barrier2(commands, &seen);
-        }
-    })?;
-    drawn?;
-    let points = back
-        .room
-        .mapped_slice()
-        .ok_or("the picture can't be read back")?;
-    let points = points
-        .get(..bytes as usize)
-        .ok_or("the picture came back short")?;
-    let file = BufWriter::new(File::create(wanted.out)?);
-    let mut png = png::Encoder::new(file, size.width, size.height);
-    png.set_color(png::ColorType::Rgba);
-    png.set_depth(png::BitDepth::Eight);
-    png.write_header()?.write_image_data(points)?;
-    let steps = drawing.steps(&gpu, 1).unwrap_or_default();
-    println!(
-        "{}: {:.2} ms on {}",
-        wanted.out.display(),
-        steps.iter().sum::<f32>(),
-        gpu.card.name
-    );
-    let each = STEPS.iter().zip(steps);
+    Ok(())
+}
+
+/// A picture, as many times as it is wanted, and what flickers on the way to it.
+fn one(
+    easel: &mut Easel,
+    wanted: &Wanted,
+    out: PathBuf,
+    way: impl Fn(usize) -> Shot,
+) -> Result<(), Error> {
+    easel.settled(&way)?;
+    let picture = easel.points()?.to_vec();
+    easel.save(&out, &picture)?;
+    let steps = easel.drawing.steps(&easel.gpu, 1).unwrap_or_default();
+    let (total, each) = (steps.iter().sum::<f32>(), STEPS.iter().zip(steps));
     let each: Vec<_> = each.map(|(name, ms)| format!("{name} {ms:.2}")).collect();
+    println!(
+        "{}: {total:.2} ms on {}",
+        out.display(),
+        easel.gpu.card.name
+    );
     println!("  {}", each.join(", "));
-    memory.forget_buffer(&gpu, back)?;
-    memory.forget_image(&gpu, image)?;
-    drawing.close(&gpu, &mut memory)?;
-    scene.close(&gpu, &mut memory)?;
-    memory.close(&gpu);
-    gpu.close();
+    let wide = easel.size.width as usize;
+    let mut other = 0;
+    for turn in 1..wanted.again.max(1) {
+        easel.settled(&way)?;
+        let (many, most, place) = compared(&picture, easel.points()?, wide);
+        if many > 0 {
+            other += 1;
+            println!("  time {turn}: {many} points differ, the most by {most}, within {place:?}");
+            if other == 1 {
+                easel.save(&out.with_extension("other.png"), easel.points()?)?;
+            }
+        }
+    }
+    if wanted.again > 1 {
+        println!("  made {} times, {other} of them different", wanted.again);
+    }
+    if wanted.drift != 0.0 {
+        let mut tremor = Tremor::new(picture.len() / 4);
+        easel.drawing.start_again();
+        let watched = SETTLING / 2 + WATCHED;
+        for left in (0..watched).rev() {
+            easel.draw(left + 1, &way(left), left < WATCHED)?;
+            if left < WATCHED {
+                tremor.count(easel.points()?);
+            }
+        }
+        let (share, map) = tremor.result();
+        easel.save(&out.with_extension("tremor.png"), &map)?;
+        println!("  {share:.0} points in a million tremble");
+    }
     Ok(())
 }

@@ -107,11 +107,16 @@ impl Camera {
         );
         self.view.at = self.view.target + way * self.far;
         self.view.at.z = self.view.at.z.max(0.05);
-        // The torch goes in the left hand, over the shoulder.
-        let ahead = (self.view.target - self.view.at).normalize_or(Vec3::Y);
-        let left = Vec3::Z.cross(ahead).normalize_or(Vec3::X);
-        self.view.torch_at = self.view.at + left * 0.45 + Vec3::Z * 0.28;
-        self.view.torch_to = self.view.target;
-        (self.view.focus, self.view.stop) = (self.view.target, 8.0);
+        in_hand(&mut self.view);
     }
+}
+
+/// The torch, in the left hand and over the shoulder, points where one looks,
+/// and the eye is on it.
+pub fn in_hand(view: &mut Shot) {
+    let ahead = (view.target - view.at).normalize_or(Vec3::Y);
+    let left = Vec3::Z.cross(ahead).normalize_or(Vec3::X);
+    view.torch_at = view.at + left * 0.45 + Vec3::Z * 0.28;
+    view.torch_to = view.target;
+    (view.focus, view.stop) = (view.target, 8.0);
 }

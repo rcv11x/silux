@@ -92,6 +92,7 @@ struct Pipelines {
     glass: vk::Pipeline,
     pane: vk::Pipeline,
     silver: vk::Pipeline,
+    join: vk::Pipeline,
     air: vk::Pipeline,
     settle: vk::Pipeline,
     focus: vk::Pipeline,
@@ -214,7 +215,7 @@ impl Drawing {
         kinds.extend([(sampled, 1); 11]);
         kinds[6].1 = SHEET_MAPS;
         kinds.push((vk::DescriptorType::SAMPLER, 1));
-        kinds.extend([(sampled, 1); 2]);
+        kinds.extend([(sampled, 1); 3]);
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -371,6 +372,7 @@ impl Drawing {
                 (13, self.mirrors.depth.view),
                 (15, self.bounce.thrown.view),
                 (16, self.bounce.lamps.view),
+                (17, t.rough.view),
             ];
             // With two turns, the past of one is what the other settled.
             views.extend(t.settled.get(now).map(|image| (9, image.view)));
@@ -428,6 +430,12 @@ impl Drawing {
     /// What was drawn until now has nothing to do with what comes next.
     pub fn cut(&mut self) {
         self.count = 0;
+    }
+
+    /// As when nothing had been drawn yet: from here on, the same views give
+    /// the same pictures.
+    pub fn start_again(&mut self) {
+        (self.count, self.number, self.before) = (0, 0, Mat4::IDENTITY);
     }
 
     /// How long the card took with each of the `STEPS` of the last picture made
@@ -706,7 +714,6 @@ impl Drawing {
         );
         // The picture before this one draws on the same images, and has to
         // have finished with them.
-        let wrote = (DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
         let sunk = (DEEP.0, vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE);
         let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
         change(
@@ -715,7 +722,7 @@ impl Drawing {
             t.rough.handle,
             flat,
             (NEW, ON_COLOUR),
-            wrote,
+            used,
             DRAWN,
         );
         change(
@@ -749,10 +756,7 @@ impl Drawing {
             .image_view(t.rough.view)
             .image_layout(ON_COLOUR)
             .load_op(vk::AttachmentLoadOp::CLEAR)
-            .store_op(vk::AttachmentStoreOp::DONT_CARE)
-            .resolve_mode(vk::ResolveModeFlags::AVERAGE)
-            .resolve_image_view(t.picture.view)
-            .resolve_image_layout(ON_COLOUR)];
+            .store_op(vk::AttachmentStoreOp::STORE)];
         let depth = vk::RenderingAttachmentInfo::default()
             .image_view(t.rough_depth.view)
             .image_layout(ON_DEPTH)
@@ -816,6 +820,18 @@ impl Drawing {
             RESOLVED,
             READ,
         );
+        change(
+            gpu,
+            commands,
+            t.rough.handle,
+            flat,
+            (ON_COLOUR, SEEN),
+            DRAWN,
+            READ,
+        );
+        let onto = (t.picture.view, t.size);
+        let new = vk::AttachmentLoadOp::DONT_CARE;
+        self.step(gpu, commands, self.pipelines.join, onto, new, &[]);
         // The haze goes on top of it.
         change(
             gpu,
@@ -936,7 +952,7 @@ impl Drawing {
         // SAFETY: only called with the card idle.
         unsafe {
             let first = [p.shadow, p.near, p.throw, p.gather, p.first];
-            let shapes = [p.case, p.glass, p.pane, p.silver];
+            let shapes = [p.case, p.glass, p.pane, p.silver, p.join];
             for each in first
                 .into_iter()
                 .chain(shapes)
@@ -998,7 +1014,7 @@ impl Pipelines {
         Ok(Self {
             shadow: make(&Plan {
                 vertex: shader!("shadow.vert"),
-                fragment: None,
+                fragment: Some(shader!("shadow.frag")),
                 colour: None,
                 samples: one,
                 further: true,
@@ -1047,6 +1063,10 @@ impl Pipelines {
                 ..shape
             })?,
             case: make(&shape)?,
+            join: make(&Plan {
+                fragment: Some(shader!("join.frag")),
+                ..step
+            })?,
             air: make(&Plan {
                 fragment: Some(shader!("air.frag")),
                 over: true,
@@ -1088,7 +1108,7 @@ impl Targets {
             vk::ImageUsageFlags::SAMPLED,
         );
         let sunk = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
-        let mut rough = Like::flat(LIGHT, w, h, colour);
+        let mut rough = Like::flat(LIGHT, w, h, colour | read);
         rough.samples = SAMPLES;
         let mut rough_depth = Like::flat(DEPTH, w, h, sunk);
         rough_depth.samples = SAMPLES;
