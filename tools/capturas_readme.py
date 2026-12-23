@@ -32,6 +32,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import signal
 import subprocess
@@ -174,18 +175,88 @@ def mark(path: pathlib.Path, folder: pathlib.Path) -> None:
 
 
 def cut_at_the_foot(page) -> bool:
-    """Whether the page's lower edge goes through a line of text or a bar."""
+    """Whether the page's lower edge goes through a line of text or a bar, or
+    through a row of a tree as tall as all its rows (Sensors')."""
     from PySide6.QtCore import QPoint
-    from PySide6.QtWidgets import QWidget
+    from PySide6.QtWidgets import QTreeWidget, QWidget
 
     view = page.viewport()
+
+    def crossed(top: int, height: int) -> bool:
+        return top < view.height() < top + height
+
+    trees = [tree for tree in page.widget().findChildren(QTreeWidget) if tree.isVisible()]
     for widget in page.widget().findChildren(QWidget):
         if not widget.isVisible() or widget.findChildren(QWidget) or not widget.height():
             continue
-        top = widget.mapTo(view, QPoint(0, 0)).y()
-        if top < view.height() < top + widget.height():
+        if any(tree.isAncestorOf(widget) for tree in trees):
+            continue
+        if crossed(widget.mapTo(view, QPoint(0, 0)).y(), widget.height()):
             return True
+    for tree in trees:
+        top = tree.viewport().mapTo(view, QPoint(0, 0)).y()
+        row = tree.topLevelItem(0)
+        while row is not None:
+            rect = tree.visualItemRect(row)
+            if crossed(top + rect.top(), rect.height()):
+                return True
+            row = tree.itemBelow(row)
     return False
+
+
+def put_away_the_permissions(application, page) -> None:
+    """The line that asks for them, wherever the page has it: it says nothing
+    of the machine."""
+    from PySide6.QtWidgets import QPushButton
+
+    from silux.i18n import _
+    from silux.ui.widgets import FoldingNotice, Notice
+
+    for button in page.findChildren(QPushButton):
+        if button.text() != _("perm.read.button"):
+            continue
+        line = button.parentWidget()
+        while line is not None and not isinstance(line, (FoldingNotice, Notice)):
+            line = line.parentWidget()
+        if line is not None:
+            line.hide()
+    application.processEvents()
+
+
+def a_reading_is_alone(page) -> bool:
+    """Whether some sensor's reading is outside its own minimum and maximum: a
+    board chip's stray one, which Silux leaves out of them (`lone_readings`)
+    and shows until the next."""
+    from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItemIterator
+
+    def figure(text: str) -> float | None:
+        found = re.match(r"-?\d+(?:\.\d+)?", text.replace("\u2009", "").replace("\u202f", ""))
+        return float(found.group()) if found else None
+
+    for tree in page.findChildren(QTreeWidget):
+        rows = QTreeWidgetItemIterator(tree)
+        while (row := rows.value()) is not None:
+            now, least, most = (figure(row.text(column)) for column in (1, 2, 3))
+            if None not in (now, least, most) and not least <= now <= most:
+                return True
+            rows += 1
+    return False
+
+
+def fold_the_clocks(application, page) -> None:
+    """Sensors' sixteen clocks, closed as a click closes them: the picture has
+    room for more than one kind of sensor."""
+    from PySide6.QtWidgets import QTreeWidget
+
+    from silux.i18n import _
+
+    for tree in page.findChildren(QTreeWidget):
+        for number in range(tree.topLevelItemCount()):
+            device = tree.topLevelItem(number)
+            for branch in map(device.child, range(device.childCount())):
+                if branch.text(0).startswith(_("cat.clock")):
+                    branch.setExpanded(False)
+    application.processEvents()
 
 
 def leave_nothing_cut(application, page) -> None:
@@ -233,6 +304,16 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
     def save(name: str) -> None:
         window._blocked.hide()
         page = window.stack.currentWidget()
+        if page is window.benchmarks_page:
+            page = page.stack.currentWidget()
+        if page is window.monitor_page:
+            for _n in range(20):
+                if not a_reading_is_alone(page):
+                    break
+                settle(1.1)
+        put_away_the_permissions(application, page)
+        if page is window.monitor_page:
+            fold_the_clocks(application, page)
         if isinstance(page, QScrollArea):
             leave_nothing_cut(application, page)
         image = window.grab().toImage()
