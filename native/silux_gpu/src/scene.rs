@@ -92,6 +92,8 @@ pub struct Told {
     pub kind: u32,
     pub flags: u32,
     pub silver: [f32; 2],
+    /// From the way its normals are painted to the scene, by columns.
+    pub turn: [[f32; 3]; 3],
 }
 
 pub struct Shape {
@@ -152,6 +154,10 @@ impl Scene {
         for _ in 0..shapes {
             let [first, count, kind, sheet, flags, low, high, _] = from.some::<8>()?;
             let silver = [f32::from_bits(low), f32::from_bits(high)];
+            let rows = from.some::<9>()?.map(f32::from_bits);
+            let turn = std::array::from_fn(|column| {
+                std::array::from_fn(|row| rows.get(row * 3 + column).copied().unwrap_or(0.0))
+            });
             table.push(Shape {
                 first,
                 count,
@@ -161,6 +167,7 @@ impl Scene {
                     kind,
                     flags,
                     silver,
+                    turn,
                 },
             });
         }

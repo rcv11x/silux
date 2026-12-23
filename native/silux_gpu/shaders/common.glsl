@@ -6,8 +6,9 @@ layout(push_constant, scalar) uniform Shape {
     uint sheet;
     uint maps;      // which of the four are there
     uint kind;      // 0 has a sheet, 1 carries it in its corners, 2 is glass
-    uint flags;     // 1 its own normals, 2 a valve, 4 its inside, 8 mica, 16 smoked, 32 a pane
+    uint flags;     // 2 a valve, 4 its inside, 8 mica, 16 smoked, 32 a pane, 64 a lit pilot
     vec2 silver;    // between which heights a valve's mirror starts
+    mat3 turn;      // from the way its normals are painted to the scene
     mat4 through;   // only for `near.vert`: what it is seen through
 } shape;
 

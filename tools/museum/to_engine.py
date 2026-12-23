@@ -278,6 +278,8 @@ def shapes(made, folder):
             uv = uv.reshape(-1, 2)
             found[f"{n}-place"] = np.stack([uv[:, 0], 1 - uv[:, 1]], axis=1)
         about.append({"name": name, "sheet": sheet, "triangles": len(mesh.loop_triangles)})
+        # Its normals are painted as if it stood straight: how it really does.
+        about[-1]["turn"] = np.linalg.inv(turn[:3, :3]).T.round(6).ravel().tolist()
         full = mesh.materials[0].name
         if full.startswith(("valve glass", "valve inside")):
             # Where its mirror starts and where it is whole, as `valve.py` has it.
@@ -412,7 +414,11 @@ def main():
         began = time.monotonic()
         lay_out(objects, side // args.smaller)
         print(f"{sheet}: {len(objects)} laid out, {time.monotonic() - began:.0f} s", flush=True)
-    shapes(made, folder)
+    # The light of the tiny ones goes corner by corner, and Blender doesn't join
+    # the mica in the same order every time: the shapes stay those of the run
+    # that lit them. What has a sheet comes out the same in all of them.
+    if args.sheet in (None, "tiny") or not (folder / "tiny.npz").exists():
+        shapes(made, folder)
     beside(folder)
     if args.only_shapes:
         return

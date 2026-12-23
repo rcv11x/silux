@@ -31,11 +31,6 @@ MIRRORS = (
     # The rest of the case, and outside it.
     (0.0, -0.040, 1.270), (0.0, -0.700, 1.150), (0.0, 1.300, 1.500), (-1.5, 5.6, 1.500),
 )  # fmt: skip
-# Those whose normals were worked out leaning with their object.
-LEANING = {
-    "round light", "wide dark", "wide light", "accent key", "key ink", "key chalk", "cloth cable",
-    "dark cable",
-}  # fmt: skip
 
 
 def cleaned(light, diffuse=None):
@@ -129,10 +124,11 @@ def corners(folder, about, sheets):
         sheet = sheets.index(shape["sheet"]) if kind == 0 else 0
         silver = shape.get("silver", (0.0, 0.0))
         inner = shape["name"].startswith("valve inside")
-        flags = int(shape["name"] in LEANING) | 2 * ("silver" in shape) | 4 * inner
+        flags = 2 * ("silver" in shape) | 4 * inner
         flags |= 8 * (shape["name"] == "mica") | 16 * (shape["name"] == "smoked")
-        flags |= 32 * (shape["name"] == "pane")
-        table.append(struct.pack("<5I3f", first, len(used), kind, sheet, flags, *silver, 0.0))
+        flags |= 32 * (shape["name"] == "pane") | 64 * (shape["name"] == "amber lens")
+        what = (first, len(used), kind, sheet, flags, *silver, 0.0, *shape["turn"])
+        table.append(struct.pack("<5I12f", *what))
         first, base = first + len(used), base + len(kept)
     return b"".join(vertices), b"".join(indices), b"".join(table), base, first
 

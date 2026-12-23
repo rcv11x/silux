@@ -31,9 +31,9 @@ void main() {
     bool sheet = shape.kind == 0u;
     if (sheet && (shape.maps & 2u) != 0u) diffuse = map(1u).rgb;
     if (sheet && (shape.maps & 4u) != 0u) shine = map(2u);
-    if (sheet && (shape.maps & 8u) != 0u && (shape.flags & 1u) == 0u) {
+    if (sheet && (shape.maps & 8u) != 0u) {
         vec3 painted = map(3u).xyz;
-        if (dot(painted, painted) > 0.25) n = normalize(painted);
+        if (dot(painted, painted) > 0.25) n = normalize(shape.turn * painted);
     }
     // Without its light worked out yet, a little of the night's from above.
     if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
@@ -41,6 +41,15 @@ void main() {
 
     if (dot(n, v) < 0.0) n = reflect(n, v);
     float seen = max(dot(n, v), 1e-3), rough = clamp(shine.a, 0.045, 1.0);
+    if ((shape.flags & 64u) != 0u) {
+        // The lamp behind a pilot's glass is hot in the middle and dies away
+        // towards the rim, as `surfaces.pilot_lens` has it. Its sheet was
+        // worked out looking straight at every point of it.
+        const vec3 HOT = vec3(1.0, 0.34, 0.045) * 1.15;
+        float rim = smoothstep(0.02, 0.62, 1.0 - seen);
+        still = max(still - HOT, 0.0)
+            + mix(vec3(1.0, 0.34, 0.045), vec3(0.75, 0.075, 0.004), rim) * mix(1.15, 0.20, rim);
+    }
 
     vec3 l;
     float far;
