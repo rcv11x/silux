@@ -11,6 +11,7 @@ JSON, `--get`, the CSV, the report).
 import csv
 import dataclasses
 import io
+import math
 import os
 import pathlib
 import re
@@ -184,7 +185,7 @@ class TestWhereAProgramReads(unittest.TestCase):
 
 class TestTheTracker(unittest.TestCase):
 
-    def test_the_rest_is_a_gap_and_counts_for_nothing(self):
+    def test_the_rest_counts_for_nothing_and_the_curve_goes_on(self):
         machine, tracker = Machine(), Tracker()
         # At rest before anything is measured: nothing to keep.
         for khz in (REST, 4400000, REST, REST, 4300000, REST):
@@ -192,7 +193,19 @@ class TestTheTracker(unittest.TestCase):
         kept = tracker.get("clock/cpu3")
         self.assertEqual((kept.minimum, kept.maximum, kept.average, kept.samples),
                          (4300, 4400, 4350, 2))
-        self.assertEqual(list(kept.history), [4400, None, None, 4300, None])
+        self.assertEqual(list(kept.history), [4400, 4400, 4400, 4300, 4300])
+        self.assertEqual(list(kept.rested), [False, True, True, False, True])
+
+    def test_an_hour_of_rest_holds_the_last_one(self):
+        machine, tracker = Machine(), Tracker()
+        tracker.update_sensors(machine.sample(BUSY, BUSY, BUSY, 4400000).sensors)
+        resting = machine.sample(BUSY, BUSY, BUSY, REST).sensors
+        for _second in range(200):
+            tracker.update_sensors(resting)
+        kept = tracker.get("clock/cpu3")
+        self.assertEqual((set(kept.history), set(kept.rested)), ({4400}, {True}))
+        self.assertEqual(len(kept.rested), len(kept.history))
+        self.assertEqual((kept.samples, kept.last), (1, 4400))
 
 
 class OnAPage(unittest.TestCase):
@@ -373,35 +386,90 @@ class TestSensors(OnAPage):
                     seen.add(tuple(page.tree.columnWidth(c) for c in range(1, 5)))
                 self.assertEqual(len(seen), 1, seen)
 
-    def test_the_curve_has_a_gap_where_it_rested(self):
-        """Joined across, or with the older points moved up to the edge, it
-        would say it was measured all the while."""
-        from PySide6.QtGui import QPainter, QPixmap
+    @staticmethod
+    def _painted(palette, series, rested):
+        """A row's curve in a cell of 300 pixels, column by column: the
+        colour of its most marked pixel, None where there is no line."""
         from PySide6.QtCore import QRect
+        from PySide6.QtGui import QPainter, QPixmap
         from silux.ui.sensortree import SparklineDelegate
-        curves = SparklineDelegate(self.palette)
+        curves, ground = SparklineDelegate(palette), palette.q("surface")
+        image = QPixmap(300, 30)
+        image.fill(ground)
+        painter = QPainter(image)
+        curves.paint_row(painter, 0, series, curves.placing(QRect(0, 0, 300, 30), 1.0), rested)
+        painter.end()
+        picture = image.toImage()
 
-        def inked(series) -> set[int]:
-            image = QPixmap(300, 30)
-            image.fill(self.palette.q("surface"))
-            painter = QPainter(image)
-            curves.paint_row(painter, 0, series, curves.placing(QRect(0, 0, 300, 30), 1.0))
-            painter.end()
-            picture, ground = image.toImage(), self.palette.q("surface").name()
-            return {x for x in range(300) for y in range(30)
-                    if picture.pixelColor(x, y).name() != ground}
+        def far(one, other):
+            return sum(abs(a - b) for a, b in zip(one.getRgb()[:3], other.getRgb()[:3]))
+        found = []
+        for x in range(300):
+            marked = max((picture.pixelColor(x, y) for y in range(30)),
+                         key=lambda colour: far(colour, ground))
+            found.append(marked if far(marked, ground) > 30 else None)
 
-        full = tuple(4000.0 + n % 7 for n in range(60))
-        self.assertGreater(len(inked(full)), 280)
-        rested = full[:20] + (None,) * 20 + full[40:]
-        columns = inked(rested)
-        self.assertFalse(columns & set(range(115, 180)))
-        self.assertTrue(columns & set(range(20, 90)))
-        self.assertTrue(columns & set(range(280, 300)))
-        # Resting now, no dot at the edge; one reading alone still shows.
-        self.assertFalse(inked(full[:40] + (None,) * 20) & set(range(220, 300)))
-        self.assertTrue(inked((None,) * 30 + (4000.0,) + (None,) * 29))
-        self.assertFalse(inked((None,) * 60))
+        def like(one, other):
+            """How much a pixel over the ground is of a colour, from 0 to 1,
+            however thin the line left it."""
+            one, other = ([a - b for a, b in zip(c.getRgb()[:3], ground.getRgb()[:3])]
+                          for c in (one, other))
+            return sum(a * b for a, b in zip(one, other)) / (
+                math.hypot(*one) * math.hypot(*other))
+        return found, like
+
+    def test_the_curve_is_one_line_with_rests_in_between(self):
+        """A processor with little to do rests every other second: broken at
+        each rest, sixteen clocks were rows of loose dots nobody could read."""
+        from silux.ui.sensortree import ROL_SERIE, ROLE_RESTED
+        page, machine = self.sensors_page(), Machine()
+        for n in range(140):
+            page.apply(machine.sample(BUSY, BUSY, BUSY, REST if n % 2 else 4000000 + n * 1000))
+        tree = page.tree
+        row = tree._rows["clock/cpu3"]
+        # At rest now: greyed, and its curve still there.
+        self.assertEqual(row.foreground(1).color(), self.palette.q("muted"))
+        series, rested = (row.data(tree.TREND_COLUMN, role) for role in (ROL_SERIE, ROLE_RESTED))
+        self.assertEqual(series[-3:], (4136.0, 4138.0, 4138.0))
+        self.assertEqual(rested[-3:], (True, False, True))
+        found, _like = self._painted(self.palette, series, rested)
+        self.assertEqual([x for x in range(12, 298) if found[x] is None], [])
+        # A sensor that never rests carries nothing more.
+        busy = tree._rows["clock/cpu0"]
+        self.assertIsNone(busy.data(tree.TREND_COLUMN, ROLE_RESTED))
+
+    def test_grey_where_it_rested_and_its_colour_where_it_worked(self):
+        """In both themes and with every accent, told apart at a glance."""
+        from silux.ui import theme
+        work = [4000.0 + 40 * (n % 5) for n in range(20)]
+        series = (*work, *[work[-1]] * 20, *work)
+        rested = (*[False] * 20, *[True] * 20, *[False] * 20)
+        for side in ("dark", "light"):
+            for accent in theme.ACCENTS:
+                palette = theme.palette_for(self.app, side, accent)
+                grey, colour = palette.q("muted"), palette.q("accent")
+                with self.subTest(theme=side, accent=accent):
+                    found, like = self._painted(palette, series, rested)
+                    self.assertNotIn(None, found[12:298])
+                    # Away from where one ends and the other starts.
+                    for x in (*range(20, 95), *range(215, 290)):
+                        self.assertGreater(like(found[x], colour), like(found[x], grey), x)
+                    for x in range(115, 195):
+                        self.assertGreater(like(found[x], grey), like(found[x], colour), x)
+                    # Resting now, the dot at the end is grey too.
+                    found, like = self._painted(palette, series[:40], rested[:40])
+                    self.assertGreater(like(found[297], grey), like(found[297], colour))
+
+    def test_a_reset_takes_a_resting_ones_curve_with_the_rest(self):
+        from silux.ui.sensortree import ROL_SERIE, ROLE_RESTED
+        page, machine = self.sensors_page(), Machine()
+        for khz in (4400000, 4300000, REST):
+            page.apply(machine.sample(BUSY, BUSY, BUSY, khz))
+        page._reset_extremes()
+        page.apply(machine.sample(BUSY, BUSY, BUSY, REST))
+        row = page.tree._rows["clock/cpu3"]
+        self.assertFalse(row.data(page.tree.TREND_COLUMN, ROL_SERIE))
+        self.assertIsNone(row.data(page.tree.TREND_COLUMN, ROLE_RESTED))
 
 
 class TestTheFiguresOfTheTraffic(unittest.TestCase):

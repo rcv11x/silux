@@ -318,8 +318,7 @@ class MonitorPage(ScrollPage):
         # A reading that cannot be of its kind (a raw counter) gets neither in
         # its history nor in its minimum, maximum or mean; nor does a board
         # chip's lone reading (`lone_readings`), nor an idle thread's clock.
-        self._tracker.update_sensors(s for s in snapshot.sensors
-                                     if s.at_rest or s.plausible)
+        self._tracker.update_sensors(s for s in snapshot.sensors if s.plausible)
         self._registrar(snapshot)
 
     def _apply_absent(self, snapshot: Snapshot) -> None:
@@ -439,8 +438,9 @@ class MonitorPage(ScrollPage):
             self.tree.update_row(
                 sensor.key, self._values(sensor), self._tooltip(sensor, snapshot.sensors),
                 sensor.alarm_level,
-                seguimiento.history if seguimiento else None,
+                seguimiento.history if seguimiento else (),
                 self._peak_level(sensor, seguimiento),
+                rested=seguimiento.rested if seguimiento else (),
                 apagada=sensor.placeholder,
                 resting=render.last_clock_why(sensor.last_value) if sensor.at_rest else "",
             )

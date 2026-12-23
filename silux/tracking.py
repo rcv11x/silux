@@ -32,9 +32,15 @@ class Extremes:
     last: float = 0.0
     # The recent series: the extremes say where the sensor has been, this
     # says where it is heading. One point more than the minute it shows: the
-    # one going out by the left while a curve glides. None where the sensor
-    # was at rest and there was nothing to measure: a gap.
+    # one going out by the left while a curve glides.
     history: deque = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH + 1))
+    # Point by point, whether the sensor rested: that one is the last value
+    # measured, held so that the curve goes on, and no reading of then.
+    rested: deque = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH + 1))
+
+    def add_point(self, value: float, rested: bool = False) -> None:
+        self.history.append(value)
+        self.rested.append(rested)
 
     @property
     def average(self) -> float:
@@ -62,16 +68,16 @@ class Tracker:
 
     def update_sensors(self, sensors: Iterable[Sensor]) -> None:
         """A sample's sensors, a board chip's lone readings left out
-        (`lone_readings`). An idle thread's clock counts for nothing: its
-        curve has a gap there."""
+        (`lone_readings`). An idle thread's clock counts for nothing: only
+        its curve goes on, at the last one measured and marked so."""
         if self.frozen:
             return
         sensors = list(sensors)
         matched = siblings_matched(sensors)
         for sensor in sensors:
             if sensor.at_rest:
-                if (kept := self._values.get(sensor.key)) is not None:
-                    kept.history.append(None)
+                if (entry := self._values.get(sensor.key)) is not None:
+                    entry.add_point(entry.last, rested=True)
                 continue
             if not applies(sensor):
                 self.update(sensor.key, sensor.value)
@@ -100,7 +106,7 @@ class Tracker:
         if entry is None:
             entry = Extremes(minimum=value, maximum=value,
                              total=value, samples=1, last=value)
-            entry.history.append(value)
+            entry.add_point(value)
             self._values[key] = entry
             return
         entry.minimum = min(entry.minimum, value)
@@ -108,7 +114,7 @@ class Tracker:
         entry.total += value
         entry.samples += 1
         entry.last = value
-        entry.history.append(value)
+        entry.add_point(value)
 
     def get(self, key: str) -> Optional[Extremes]:
         return self._values.get(key)

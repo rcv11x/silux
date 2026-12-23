@@ -78,6 +78,9 @@ ROLE_GREY_TAIL = int(Qt.ItemDataRole.UserRole) + 3
 # A thread's clock at rest (`Sensor.at_rest`): the figure is the last one
 # measured, greyed here, and the report says it rests instead.
 ROLE_RESTING = int(Qt.ItemDataRole.UserRole) + 4
+# Which points of its series are that figure held while the thread rested
+# (`tracking.Extremes.rested`); none kept for a sensor that never rests.
+ROLE_RESTED = int(Qt.ItemDataRole.UserRole) + 5
 
 
 def without_note(text: str) -> str:
@@ -174,6 +177,9 @@ class SparklineDelegate(QStyledItemDelegate):
     ALTO = 0.62          # fracción de la celda que ocupa la curva
     MARGEN = 12          # aire entre la última cifra y el arranque de la curva
     PLANO = 1e-9
+    # How strong the line is where the sensor rested, in the palette's grey:
+    # there to be followed, and quieter than any reading.
+    RESTED_ALPHA = 0.7
     # Room around the curve in its image: the line's width and the last dot.
     PAD = 3
 
@@ -245,33 +251,29 @@ class SparklineDelegate(QStyledItemDelegate):
                             whole + fraction, step)
 
     def paint_row(self, painter: QPainter, top: int, series: tuple,
-                  placing: CurvePlacing) -> None:
+                  placing: CurvePlacing, rested: tuple = ()) -> None:
         """The curve of the row that starts at `top`, and the dot where it
-        ends on the right edge. Nothing if it rested all along."""
-        if all(value is None for value in series):
-            return
-
+        ends on the right edge. `rested`, point by point, those that hold the
+        last value measured (`ROLE_RESTED`), or none."""
         def draw(image_painter: QPainter) -> None:
             image_painter.translate(-placing.origin + placing.fraction, 0)
-            self._draw_curve(image_painter, series, placing.box)
+            self._draw_curve(image_painter, series, placing.box, rested)
 
         # Drawn relative to its row, so an image is the same wherever the row
         # is, and two rows with the same series share it.
-        image = self._layers.image((series, placing.size, placing.fraction), placing.size, draw)
+        image = self._layers.image((series, rested, placing.size, placing.fraction),
+                                   placing.size, draw)
         painter.drawPixmap(QPointF(placing.x, top), image, placing.source)
-        self._draw_end(painter, top, series, placing)
+        self._draw_end(painter, top, series, placing, bool(rested) and rested[-1])
 
     def _draw_end(self, painter: QPainter, top: int, series: tuple,
-                  placing: CurvePlacing) -> None:
+                  placing: CurvePlacing, resting: bool = False) -> None:
         """The dot where the line ends: with a hundred rows alike, it is what
         lets the eye follow a row without slipping to the next. On the
         newest reading at rest; while that one comes in from beyond the edge,
-        where the line crosses it. None where nothing was measured now."""
-        if series[-1] is None:
-            return
+        where the line crosses it. As grey as the line if the sensor rests."""
         coming = placing.offset / placing.step
-        before = series[-1] if series[-2] is None else series[-2]
-        value = series[-1] - (series[-1] - before) * coming
+        value = series[-1] - (series[-1] - series[-2]) * coming
         low, high = self._heights(series)
         box = placing.box
         if high - low < self.PLANO:
@@ -279,7 +281,8 @@ class SparklineDelegate(QStyledItemDelegate):
         else:
             height = box.bottom() - (value - low) / (high - low) * box.height()
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QBrush(self._p.q("accent")))
+        painter.setBrush(QBrush(self._p.q("muted", self.RESTED_ALPHA) if resting
+                                else self._p.q("accent")))
         painter.drawEllipse(QPointF(box.right(), top + height), 1.8, 1.8)
 
     @classmethod
@@ -287,44 +290,46 @@ class SparklineDelegate(QStyledItemDelegate):
         """The two ends of a curve's scale: its own minimum and maximum, on
         round values. Fitted to the last decimal, the whole curve moved each
         time one of them came or went."""
-        measured = [value for value in series if value is not None]
-        low, high = min(measured), max(measured)
+        low, high = min(series), max(series)
         return (low, high) if high - low < cls.PLANO else _rango_redondo(low, high)
 
-    def _draw_curve(self, painter: QPainter, series: tuple, box: QRectF) -> None:
-        """The line, broken where the sensor was at rest: nothing was
-        measured there, and joined across it would say it was."""
+    def _draw_curve(self, painter: QPainter, series: tuple, box: QRectF,
+                    rested: tuple = ()) -> None:
+        """One line from end to end, grey where the sensor rested: flat
+        there, on the last value measured."""
         low, high = self._heights(series)
         span = high - low
         start, step = from_the_right(box.left(), box.width(), HISTORY_LENGTH, len(series))
-
-        def height(value: float) -> float:
+        if span < self.PLANO:
             # A sensor standing still is a line through the middle, not an
             # empty series: "it hasn't moved for a minute" is news too.
-            if span < self.PLANO:
-                return box.center().y()
-            return box.bottom() - (value - low) / span * box.height()
+            points = [QPointF(start + n * step, box.center().y())
+                      for n in range(len(series))]
+        else:
+            points = [
+                QPointF(start + n * step,
+                        box.bottom() - (value - low) / span * box.height())
+                for n, value in enumerate(series)
+            ]
 
-        path, drawing = QPainterPath(), False
-        for n, value in enumerate(series):
-            if value is None:
-                drawing = False
-                continue
-            point = QPointF(start + n * step, height(value))
-            if drawing:
-                path.lineTo(point)
-            else:
-                path.moveTo(point)
-                if n + 1 == len(series) or series[n + 1] is None:
-                    # A reading between two rests: a dash as short as a dot.
-                    path.lineTo(point + QPointF(1.0, 0.0))
-            drawing = True
+        # A stretch is what its right end is: the one that wakes the thread
+        # up already goes to a reading.
+        measured, held, before = QPainterPath(), QPainterPath(), None
+        for n in range(1, len(points)):
+            path = held if rested and rested[n] else measured
+            if path is not before:
+                path.moveTo(points[n - 1])
+                before = path
+            path.lineTo(points[n])
 
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(self._p.q("accent", 0.85), 1.4))
-        painter.drawPath(path)
+        for path, colour in ((held, self._p.q("muted", self.RESTED_ALPHA)),
+                             (measured, self._p.q("accent", 0.85))):
+            if not path.isEmpty():
+                painter.setPen(QPen(colour, 1.4))
+                painter.drawPath(path)
         painter.restore()
 
 
@@ -367,9 +372,11 @@ class TrendCurves(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         try:
             while index.isValid() and top <= area.bottom():
-                series = index.siblingAtColumn(column).data(ROL_SERIE)
+                trend = index.siblingAtColumn(column)
+                series = trend.data(ROL_SERIE)
                 if series and len(series) >= 2:
-                    self._curves.paint_row(painter, top, series, placing)
+                    self._curves.paint_row(painter, top, series, placing,
+                                           trend.data(ROLE_RESTED) or ())
                 index = tree.indexBelow(index)
                 top += height
         finally:
@@ -1389,17 +1396,20 @@ class SensorTree(QTreeWidget):
 
     def update_row(self, key: str, values: list[str], tooltip: str = "",
                    alarm: str = "ok", history=None, alarm_max: str = "ok",
-                   apagada: bool = False, resting: str = "") -> None:
+                   apagada: bool = False, resting: str = "", rested=()) -> None:
         """`resting`: what the reading of a thread at rest is, for its
-        tooltip and a screen reader; "" for any other sensor."""
+        tooltip and a screen reader; "" for any other sensor. `rested`:
+        which points of `history` are of a rest (`ROLE_RESTED`)."""
+        rests = tuple(rested) if any(rested) else None
         for rows in (self._rows, self._pinned_rows):
             item = rows.get(key)
             if item is not None:
                 self._paint_row(item, values, tooltip, alarm, history, alarm_max, apagada,
-                                resting)
+                                resting, rests)
 
     def _paint_row(self, item, values: list[str], tooltip: str, alarm: str, history,
-                   alarm_max: str, apagada: bool, resting: str) -> None:
+                   alarm_max: str, apagada: bool, resting: str,
+                   rests: Optional[tuple]) -> None:
         for column, text in enumerate(values, start=1):
             if item.text(column) != text:
                 item.setText(column, text)
@@ -1409,6 +1419,8 @@ class SensorTree(QTreeWidget):
         # seguidor para que la vista no dependa de algo que muta bajo sus pies.
         if history is not None:
             item.setData(self.TREND_COLUMN, ROL_SERIE, tuple(history))
+            if item.data(self.TREND_COLUMN, ROLE_RESTED) != rests:
+                item.setData(self.TREND_COLUMN, ROLE_RESTED, rests)
         # Tres estados y no dos: «alto» es donde el fabricante empieza a
         # incomodarse y «crítico» donde el equipo se protege solo. Pintarlos
         # igual deja sin saber si hay que hacer algo ahora o solo mirarlo. Sin
