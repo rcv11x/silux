@@ -1838,6 +1838,7 @@ class Sparkline(QWidget):
         # the one of a part's page (`charts.guided_ends`); None on Home.
         self._guide_shown: Optional[Callable[[], tuple[float, float]]] = None
         self._guide_room = 0.0
+        self._guide_under = 0
         self._guides: Optional[tuple[tuple, list]] = None
         self._guide_image: Optional[QPixmap] = None
         # Whether the scale of now is one with guides (`_guided_scale`).
@@ -2056,13 +2057,18 @@ class Sparkline(QWidget):
         """The figures' column, for this unit and size. Worked out when one
         of them changes: every frame asks for it (`_geometria`)."""
         self._guides = self._guide_image = None
-        self._guide_room = 0.0
-        if self._guide_figure is None or self.series is None:
+        self._guide_room, self._guide_under = 0.0, 0
+        if self._guide_figure is None:
             return
         metrics = QFontMetrics(self._guide_font())
         tall = self.height() - self.around_the_guides()
         if tall / 2 < self.GUIDE_LEAST_GAP * metrics.height():
             # Too low for the three (a tile on a laptop's screen): none.
+            return
+        # Also with no figures of its own (nothing read, too narrow for
+        # them): its axis goes level with the tiles' beside it.
+        self._guide_under = self._under_the_guides()
+        if self.series is None:
             return
         room = self.GUIDE_AIR + max((metrics.horizontalAdvance(text) for text
                                      in self._guide_widest(self.series.unit)), default=0)
@@ -2523,11 +2529,10 @@ class Sparkline(QWidget):
     def _recuadro(self) -> QRectF:
         # A marked chart leaves room above for the peak's halo, and one with
         # guides for the upper figure and the zero, each level with its line.
-        top, under = self.PEAK_HALO + 0.5 if self._marked or self._guide_room else 3.5, 0
+        top = self.PEAK_HALO + 0.5 if self._marked or self._guide_room else 3.5
         if self._guide_room:
             top += self.air_above
-            under = self._under_the_guides()
-        return QRectF(self.rect()).adjusted(0.5, top, -0.5, -0.5 - under)
+        return QRectF(self.rect()).adjusted(0.5, top, -0.5, -0.5 - self._guide_under)
 
     def _dibujar_eje(self, painter: QPainter, rect: QRectF) -> None:
         """La línea de base, de lado a lado, haya las muestras que haya.

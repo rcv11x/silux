@@ -415,6 +415,21 @@ class TestTheirHeight(_Windows):
                      + place.y() + metrics.ascent() - metrics.capHeight())
             self.assertGreaterEqual(above, 5 + widgets.GUIDED_TILE_AIR)
 
+    def test_the_four_axes_are_level(self):
+        """Also of the one with nothing read: an Intel's usage, which asks for
+        permissions, had its own five pixels under the others'."""
+        for size in ((1920, 1080), (1600, 900), (1366, 768)):
+            with self.subTest(size=size):
+                window = self.window(size)
+                shown = self.shown(window, "i5-10400")
+                section = window.graphics_page._sections[0]
+                self.assertEqual(shown["tile_usage"], [])
+                tiles = [tile for tile in section.tiles if tile.isVisibleTo(window)]
+                self.assertEqual(len(tiles), 4)
+                self.assertEqual(len({
+                    tile.chart.mapTo(section, tile.chart._recuadro().bottomLeft().toPoint()).y()
+                    for tile in tiles}), 1)
+
     def test_three_or_none(self):
         for size, letter in (((1366, 768), "normal"), ((900, 680), "normal"),
                              ((640, 1000), "normal"), ((1000, 1000), "máximo"),
