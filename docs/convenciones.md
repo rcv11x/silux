@@ -279,8 +279,9 @@ CI avisa cuando ya es pública, y no mira qué archivos se adjuntaron.
 
 Las capturas del README se rehacen cuando cambia lo que se ve en ellas, no
 en cada versión. Una versión que no cambia ninguna de esas páginas deja las
-que hay. Cuando toca, después de publicar: `python3 tools/capturas_readme.py`
-desde el commit publicado, **siempre con el equipo en reposo**. La herramienta
+que hay. Cuando toca, después de publicar:
+`python3 tools/capturas_readme.py --appimage silux-x86_64.AppImage`, con la
+AppImage publicada y **siempre con el equipo en reposo**. La herramienta
 se niega si no lo está, pero su límite no lo caza todo: una llamada que
 comparte pantalla lo pasa. Por eso se miran también sus cifras. Saca las de
 `capturas/es/` y `capturas/en/` en WebP, anónimas y con la versión nueva al

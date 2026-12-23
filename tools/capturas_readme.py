@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """The screenshots of `capturas/`: the real window, anonymous.
 
-    python3 tools/capturas_readme.py        # to ~/Imágenes/silux-test/capturas-readme/
+    python3 tools/capturas_readme.py --appimage silux-x86_64.AppImage
+                                   # to ~/Imágenes/silux-test/capturas-readme/
 
 Run after publishing a version that changes what these pages show, not
-after every version (`docs/convenciones.md`), and from the published
-commit, so each picture carries its version. The README and the release
+after every version (`docs/convenciones.md`), with the published AppImage:
+its code, its Qt and its version are the ones in the pictures. Without it,
+this tree's. The README and the release
 announcement take them from `master` by fixed URLs, so renewing them here
 renews them there. Portable Linux Apps keeps a copy of its own, made from
 the address in its `apps/silux`: a picture moved or renamed here stays old
@@ -18,10 +20,11 @@ It refuses if the machine isn't at rest: a game or a build in the
 background shows in every figure. Then it gives it a light load of its own
 while the charts fill, so they aren't flat lines: real readings all the
 same. Nothing asks for a password, and what the pictures leave out is the
-notices (permissions, a missing driver, the ask for a report). Each page in
-Spanish and in English, with this user's settings copied to a folder of its
-own (their language and the default accent, nothing saved), and the CPU
-test last, rendering, because it heats the processor. Each image is a WebP
+notices (permissions, a missing driver, the ask for a report) and any IP
+address, the anonymizer's examples too: one there reads as somebody's. Each
+page in Spanish and in English, with this user's settings and tests copied
+to folders of its own (the default accent, nothing of theirs written), and
+the CPU test last, rendering, because it heats the processor. Each image is a WebP
 with `silux-anonimo` in its XMP, which is what `comprobar_privacidad.py`
 looks for.
 """
@@ -29,6 +32,7 @@ looks for.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import pathlib
@@ -51,7 +55,8 @@ CPU_TEST = "prueba-cpu"
 # How long the CPU test renders before it's taken: past the first tiles,
 # with most of the picture in.
 CPU_TEST_S = 35.0
-SIZE = "1280x800"
+# Wide enough for CPU's and Graphics' tiles to have room for their guides.
+SIZE = "1440x900"
 SCALE = 2
 # How much of the picture's foot may be left empty so that no line of text
 # is cut there, in the window's pixels: a table's row and its header.
@@ -154,11 +159,53 @@ def settings_for(language: str, folder: pathlib.Path) -> pathlib.Path:
     mine.update(language=language, accent="amber", theme="dark", welcome_shown=True,
                 nav_folded=False, font_scale="normal", density="normal",
                 last_run_version=__version__, report_pending="",
-                permission_notice_dismissed=True)
+                permission_notice_dismissed=True, check_updates=False)
     config = folder / f"config-{language}"
     (config / "silux").mkdir(parents=True, exist_ok=True)
     (config / "silux" / "settings.json").write_text(json.dumps(mine), encoding="utf-8")
     return config
+
+
+def data_for(language: str, folder: pathlib.Path) -> dict[str, str]:
+    """Data, cache and state folders of its own, with a copy of this user's
+    tests: what a window saves while it is photographed never gets to theirs."""
+    theirs = pathlib.Path(os.environ.get("XDG_DATA_HOME")
+                          or pathlib.Path.home() / ".local" / "share") / "silux"
+    own = {name: folder / f"{name.lower()}-{language}"
+           for name in ("XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME")}
+    for path in own.values():
+        path.mkdir()
+    (own["XDG_DATA_HOME"] / "silux").mkdir(mode=0o700)
+    for tests in theirs.glob("*.json"):
+        shutil.copy(tests, own["XDG_DATA_HOME"] / "silux")
+    return {name: str(path) for name, path in own.items()}
+
+
+def inside_the_appimage(appimage: pathlib.Path, folder: pathlib.Path) -> tuple[str, dict[str, str]]:
+    """Its Python and the environment its AppRun gives it, from its files
+    taken out to `folder`."""
+    # What it prints with its own name: the version in the pictures.
+    said = subprocess.run([str(appimage), "--version"], capture_output=True, text=True, check=True)
+    print(said.stdout.strip().splitlines()[-1], flush=True)
+    subprocess.run([str(appimage), "--appimage-extract"], cwd=folder, check=True,
+                   capture_output=True)
+    root = folder / "squashfs-root"
+    usr = root / "usr"
+    return str(usr / "bin" / "python3"), {
+        "SILUX_APPDIR": str(root), "PYTHONHOME": str(usr),
+        "PYTHONPATH": str(usr / "lib" / "python"), "PYTHONNOUSERSITE": "1",
+        "LD_LIBRARY_PATH": f"{usr / 'lib'}:{usr / 'lib' / 'python' / 'PySide6' / 'Qt' / 'lib'}",
+        "QT_PLUGIN_PATH": str(usr / "lib" / "qt" / "plugins"),
+        "QT_QPA_PLATFORM_PLUGIN_PATH": str(usr / "lib" / "qt" / "plugins" / "platforms")}
+
+
+def to_webp(picture: pathlib.Path) -> pathlib.Path:
+    """The PNG as the WebP that goes to `capturas/`; the PNG goes away."""
+    path = picture.with_suffix(".webp")
+    subprocess.run(["cwebp", "-quiet", "-q", "90", "-sharp_yuv", str(picture), "-o", str(path)],
+                   check=True)
+    picture.unlink()
+    return path
 
 
 def mark(path: pathlib.Path, folder: pathlib.Path) -> None:
@@ -271,12 +318,69 @@ def leave_nothing_cut(application, page) -> None:
     print("  ojo: algo queda cortado por abajo", file=sys.stderr)
 
 
+# What the anonymizer writes in place of a name, in Spanish whatever the
+# window's language: the reports are read with it («/media/unidad1»).
+SUBSTITUTES_IN_ENGLISH = {"unidad": "drive", "volumen": "volume", "interfaz": "interface"}
+_SUBSTITUTE = re.compile(rf"(?<![A-Za-z])({'|'.join(SUBSTITUTES_IN_ENGLISH)})(?=\d+\b)")
+
+
+def in_english(value):
+    """A covered snapshot with those substitutes in English, for the pictures
+    in English."""
+    if isinstance(value, str):
+        return _SUBSTITUTE.sub(lambda found: SUBSTITUTES_IN_ENGLISH[found[1]], value)
+    if isinstance(value, tuple) and not hasattr(value, "_fields"):
+        return tuple(map(in_english, value))
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        changed = {field.name: new for field in dataclasses.fields(value) if field.init
+                   and (new := in_english(old := getattr(value, field.name))) != old}
+        return dataclasses.replace(value, **changed) if changed else value
+    return value
+
+
+def without_addresses(snapshot):
+    """The sample with no IP address at all."""
+    return dataclasses.replace(snapshot, network=tuple(
+        dataclasses.replace(interface, ipv4=None, netmask=None, ipv6=(), gateway=None)
+        for interface in snapshot.network))
+
+
+def in_spanish(texts, spanish: dict[str, str], english: dict[str, str]) -> list[str]:
+    """Which of an English window's texts are its Spanish: a language file's,
+    or a name the anonymizer gave."""
+    own = {text for key, text in spanish.items() if english.get(key) != text}
+    own -= set(english.values())
+    return [text for text in texts if text in own or _SUBSTITUTE.search(text)]
+
+
+def what_is_wrong(page, language: str) -> list[str]:
+    """What the author doesn't want in a picture, to take it again: a chart
+    without its guides, or Spanish in the English ones."""
+    from PySide6.QtWidgets import QLabel
+
+    from silux import i18n
+    from silux.ui.widgets import Sparkline
+
+    wrong = ["una gráfica sin sus guías" for chart in page.findChildren(Sparkline)
+             if chart.isVisibleTo(page) and chart._guide_shown is not None
+             and chart._values and not chart._guide_room]
+    if language == "en":
+        folder = pathlib.Path(i18n.__file__).parent / "db" / "lang"
+        files = [json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+                 for name in ("es", "en")]
+        shown = [label.text() for label in page.findChildren(QLabel) if label.isVisibleTo(page)]
+        wrong += [f"en español: «{text}»" for text in in_spanish(shown, *files)]
+    return wrong
+
+
 def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -> None:
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     os.environ["QT_SCALE_FACTOR"] = str(SCALE)
-    sys.path.insert(0, str(ROOT))
+    if "SILUX_APPDIR" not in os.environ:
+        sys.path.insert(0, str(ROOT))
     from PySide6.QtWidgets import QApplication, QScrollArea
 
+    from silux import i18n
     from silux.collector import Collector
     from silux.privacidad import anonymize
     from silux.ui import app as appmod
@@ -288,7 +392,8 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
     collector = Collector()
 
     def sample() -> None:
-        window._on_sample(anonymize(collector.snapshot()))
+        covered = without_addresses(anonymize(collector.snapshot()))
+        window._on_sample(in_english(covered) if i18n.current() == "en" else covered)
         application.processEvents()
 
     def settle(seconds: float) -> None:
@@ -316,10 +421,14 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
             fold_the_clocks(application, page)
         if isinstance(page, QScrollArea):
             leave_nothing_cut(application, page)
+        for wrong in what_is_wrong(page, i18n.current()):
+            print(f"  ojo, {i18n.current()}/{name}: {wrong}", file=sys.stderr, flush=True)
         image = window.grab().toImage()
-        path = destination / f"{name}.webp"
-        image.save(str(path), "WEBP", 90)
-        print(path, flush=True)
+        # A PNG: the AppImage's Qt writes no WebP.
+        path = destination / f"{name}.png"
+        if not image.save(str(path), "PNG"):
+            raise SystemExit(f"{path}: no se ha podido guardar")
+        print(f"{destination.name}/{name}", flush=True)
 
     for _n in range(max(2, seconds)):
         sample()
@@ -353,6 +462,8 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--appimage", type=pathlib.Path, default=None,
+                        help="la AppImage publicada, de la que salen las fotos")
     parser.add_argument("--destino", type=pathlib.Path, default=None)
     parser.add_argument("--segundos", type=int, default=100,
                         help="cuánto se dejan llenar las gráficas antes de capturar")
@@ -368,10 +479,11 @@ def main() -> int:
         return 0
 
     sys.path.insert(0, str(ROOT))
-    if shutil.which("webpmux") is None:
-        print("Falta webpmux (en el paquete webp o libwebp-tools): pone la marca de "
-              "anónima en cada WebP.", file=sys.stderr)
-        return 1
+    for program in ("cwebp", "webpmux"):
+        if shutil.which(program) is None:
+            print(f"Falta {program} (en el paquete webp, libwebp o libwebp-tools): hace los "
+                  "WebP y les pone la marca de anónima.", file=sys.stderr)
+            return 1
     if not args.sin_comprobar and (why := at_rest()):
         print(why, file=sys.stderr)
         return 1
@@ -382,15 +494,20 @@ def main() -> int:
     # in the memory, and reading a file there reads no disk.
     with tempfile.TemporaryDirectory(dir=destination) as folder:
         folder = pathlib.Path(folder)
+        python, its_own = sys.executable, {}
+        if args.appimage:
+            python, its_own = inside_the_appimage(args.appimage.resolve(), folder)
+        homes = {language: dict(XDG_CONFIG_HOME=str(settings_for(language, folder)),
+                                **data_for(language, folder)) for language in LANGUAGES}
 
         def children(what: str) -> list[subprocess.Popen]:
             started = []
             for language in LANGUAGES:
                 out = destination / language
                 out.mkdir(parents=True, exist_ok=True)
-                env = dict(os.environ, XDG_CONFIG_HOME=str(settings_for(language, folder)))
+                env = dict(os.environ, **homes[language], **its_own)
                 started.append(subprocess.Popen(
-                    [sys.executable, __file__, "--segundos", str(args.segundos),
+                    [python, __file__, "--segundos", str(args.segundos),
                      "--child", what, str(out), size], env=env))
                 if what == "cputest":
                     # Each test wants the whole processor.
@@ -411,8 +528,8 @@ def main() -> int:
             failed = [child for child in children("cputest") if child.wait()]
         if failed:
             return 1
-        for path in sorted(destination.glob("*/*.webp")):
-            mark(path, folder)
+        for picture in sorted(destination.glob("*/*.png")):
+            mark(to_webp(picture), folder)
     print(f"Míralas antes de copiarlas a capturas/: {destination}")
     return 0
 
