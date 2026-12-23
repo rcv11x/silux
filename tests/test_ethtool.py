@@ -69,15 +69,18 @@ class TestWhoIsAsked(unittest.TestCase):
     """The provider, on the 5800X3D's dump: enp6s0 with a cable and enp5s0
     without, both awake."""
 
-    def sampled(self, statuses, samples=2, later=False, dump="5800x3d"):
+    def sampled(self, statuses, samples=2, later=False, dump="5800x3d", answers=(), guest=False):
         """What each card says after some samples with these runtime PM
-        states, and who was asked. `later`, with the interfaces listed again."""
-        asked = []
+        states, and who was asked. `later`, with the interfaces listed again;
+        `answers`, other than the dump's; `guest`, as CPUID says it."""
+        asked, answers = [], dict(answers)
         real = sysroot.recorded
 
         def recorded(space, key, *args, **kwargs):
             if space == "ethtool":
                 asked.append(key)
+                if key in answers:
+                    return answers[key]
             return real(space, key, *args, **kwargs)
 
         with volcar_equipo.mounted(EQUIPOS / dump) as root, \
@@ -95,6 +98,8 @@ class TestWhoIsAsked(unittest.TestCase):
             for _sample in range(samples):
                 changes.update()
                 draft = Draft()
+                if guest:
+                    draft.types["single"] = {"in_virtual_machine": True}
                 provider.collect(draft)
                 if later:
                     clock.now += 10.0
@@ -125,6 +130,26 @@ class TestWhoIsAsked(unittest.TestCase):
         said, asked = self.sampled({"enp6s0": "suspended"})
         self.assertIsNone(said["enp6s0"])
         self.assertNotIn("enp6s0", asked)
+
+    def test_one_that_doesnt_answer_is_asked_once(self):
+        """Each question starts again the count for it to sleep."""
+        said, asked = self.sampled({"enp5s0": "active"}, samples=6, later=True,
+                                   answers={"enp5s0": None})
+        self.assertIsNone(said["enp5s0"])
+        self.assertEqual(asked.count("enp5s0"), 1)
+
+    def test_a_virtual_machines_isnt_asked(self):
+        """The hypervisor's figure: e1000 gives 1 Gb/s and vmxnet3, 10."""
+        said, asked = self.sampled({"enp5s0": "active"}, guest=True)
+        self.assertEqual((set(said.values()), asked), ({None}, []))
+
+    def test_a_usb_adapters_isnt_the_cards(self):
+        """aqc111, a 5 Gb/s one, gives 1 Gb/s in a USB 2.0 port."""
+        real = network._device_identity
+        with mock.patch.object(network, "_device_identity", lambda base: {
+                **real(base), **({"usb_port": "1-2"} if base.name == "enp5s0" else {})}):
+            said, asked = self.sampled({"enp5s0": "active"})
+        self.assertEqual((said["enp6s0"], said["enp5s0"], asked), (2500, None, ["enp6s0"]))
 
     def test_what_isnt_a_wired_card(self):
         said, _asked = self.sampled({})

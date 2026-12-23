@@ -24,7 +24,15 @@ from .. import ethtool, pciids, sysroot, usbids
 from ..model import NetworkInterface, NetworkTraffic
 from ..pci_address import PCI_NAME
 from ..uevents import DeviceChanges, Discovery
-from .base import Draft, Provider, is_suspended, read_hex, read_int, read_text
+from .base import (
+    Draft,
+    Provider,
+    is_suspended,
+    is_virtual_machine,
+    read_hex,
+    read_int,
+    read_text,
+)
 from .counters import rate
 
 SYS_NET = "/sys/class/net"
@@ -80,10 +88,12 @@ class NetworkInterfaces(Provider):
         # network and container; with forty interfaces, rereading everything
         # was about a thousand calls per sample.
         self._fixed: dict[tuple[str, Optional[int]], tuple[str, Optional[str], dict]] = {}
-        # The fastest each wired card can go, asked once, and the listing in
-        # which one that hasn't answered was last tried.
-        self._maximums: dict[tuple[str, Optional[int]], int] = {}
+        # The fastest each wired card can go, asked once (None if it doesn't
+        # say), and the listing in which one asleep was last looked at.
+        self._maximums: dict[tuple[str, Optional[int]], Optional[int]] = {}
         self._tried: dict[str, _Seen] = {}
+        # Whether this is a virtual machine.
+        self._guest = False
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_NET))
@@ -96,6 +106,7 @@ class NetworkInterfaces(Provider):
 
         draft.capabilities.add("network")
         self._wired = None
+        self._guest = is_virtual_machine(draft)
         routes = _default_routes()
         addresses = _Addresses()
         ipv6 = _ipv6_by_interface()
@@ -170,8 +181,12 @@ class NetworkInterfaces(Provider):
             # A down interface reports -1 as its `speed`.
             speed_mbps=speed if speed and speed > 0 else None,
             duplex=None if virtual else read_text(str(base / "duplex")) or None,
+            # Not a virtual machine's, whose figure is the hypervisor's (e1000,
+            # vmxnet3), nor a USB adapter's, which gives less in a slower port
+            # (aqc111).
             card_max_mbps=(self._card_maximum(name, base, seen, up)
-                           if kind == "ethernet" else None),
+                           if kind == "ethernet" and not self._guest
+                           and "usb_port" not in identity else None),
             mtu=seen.mtu,
             driver=driver,
             traffic=self._traffic(name, base, counters),
@@ -198,9 +213,10 @@ class NetworkInterfaces(Provider):
                  else read_text(str(device / "power" / "runtime_status")) == "active")
         if not awake:
             return None
+        # Kept also when it doesn't say: each question starts again the count
+        # for the card to sleep.
         maximum = sysroot.recorded("ethtool", name, ethtool.card_maximum, name)
-        if maximum:
-            self._maximums[key] = maximum
+        self._maximums[key] = maximum
         return maximum
 
     def _traffic(self, name: str, base: pathlib.Path,

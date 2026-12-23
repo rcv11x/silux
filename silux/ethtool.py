@@ -71,8 +71,8 @@ def decode(reply: bytes) -> Optional[int]:
 
     None for what isn't a fixed RJ45 socket. In a cage the modes are its
     module's, not the card's (`ixgbe_get_link_capabilities_82599`), and a
-    copper module passes for an RJ45, but does a single speed: a card's own
-    socket does the slower ones too."""
+    copper module passes for an RJ45. Most do a single speed, and a card's own
+    socket does the slower ones too; one that does several can't be told."""
     header = _HEADER.unpack_from(reply)
     words = header[_WORDS]
     if words <= 0 or header[_PORT] != PORT_TP or len(reply) < _HEADER.size + 4 * words:
