@@ -488,6 +488,8 @@
   "cpu.clocks.nodriver.msr": "Without a frequency driver there is no governor, energy preference, or kernel minimum or maximum. The frequency above is the P-state the processor is in; each thread's is the effective one the processor itself measures (APERF/MPERF) while it works, and an idle thread gives the nominal one.",
   "cpu.clocks.noepp": "{driver} offers no energy preference: intel_pstate in active mode with HWP and amd-pstate in active mode do.",
   "cpu.clocks.noturbo": "This processor has no turbo: its highest frequency is the base.",
+  "cpu.address.tip": "How many bits the system has to number memory, and how far they reach. If memory encryption is turned on in the BIOS, it takes some of them. It isn't the RAM your computer supports: that depends on the memory controller and the motherboard, and is usually much lower.",
+  "cpu.field.address": "Physical addresses",
   "cpu.field.arch": "Architecture",
   "cpu.field.codename": "Codename",
   "cpu.field.cores": "Cores",

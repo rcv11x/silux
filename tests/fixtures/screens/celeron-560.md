@@ -88,6 +88,7 @@ Intel Celeron 560
 - Stepping: 1
 - Firma CPUID: 0x00010661
 - Microcódigo: 0x33
+- Direcciones físicas: 36 bits (64 GiB)
 
 ### Relojes
 

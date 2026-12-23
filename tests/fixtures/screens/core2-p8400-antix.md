@@ -86,6 +86,7 @@ Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 - Stepping: 6
 - Firma CPUID: 0x00010676
 - Microcódigo: 0x610
+- Direcciones físicas: 36 bits (64 GiB)
 
 ### Relojes
 

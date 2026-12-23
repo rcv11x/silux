@@ -488,6 +488,8 @@
   "cpu.clocks.nodriver.msr": "Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima o máxima del kernel. La frecuencia de arriba es la del P-state en que está el procesador; la de cada hilo, la efectiva que mide el propio procesador (APERF/MPERF) mientras trabaja, y un hilo en reposo da la nominal.",
   "cpu.clocks.noepp": "{driver} no ofrece preferencia de energía: la dan intel_pstate en modo activo con HWP y amd-pstate en modo activo.",
   "cpu.clocks.noturbo": "Este procesador no tiene turbo: su frecuencia más alta es la base.",
+  "cpu.address.tip": "Cuántos bits tiene el sistema para numerar la memoria, y hasta dónde llegan. Si la BIOS tiene puesto el cifrado de la memoria, se queda con algunos. No es la RAM que admite el equipo: esa la ponen el controlador de memoria y la placa, y suele ser mucho menor.",
+  "cpu.field.address": "Direcciones físicas",
   "cpu.field.arch": "Arquitectura",
   "cpu.field.codename": "Nombre en clave",
   "cpu.field.cores": "Núcleos",

@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import pathlib
+import re
 from typing import Optional
 
 from .. import features, kernel, sysroot
@@ -183,11 +184,13 @@ class SysfsTopology(Provider):
                        "", detail=disagreement, key="prov.cpu.lowpower.disagree")
         draft.hybrid = len(by_type) > 1
 
+        address_bits = physical_address_bits()
         level = features.x86_64_level(common_flags())
         packages: set[int] = set()
         for key, members in by_type.items():
             entry = draft.type_for(key)
             entry["x86_64_level"] = level
+            entry["physical_address_bits"] = address_bits
             entry["cpus"] = list(members)
             entry["threads"] = len(members)
 
@@ -412,6 +415,20 @@ def common_flags() -> frozenset[str]:
             flags = set(value.split())
             common = flags if common is None else common & flags
     return frozenset(common or ())
+
+
+_ADDRESS_SIZES = re.compile(r"^address sizes\s*:\s*(\d+) bits physical", re.M)
+
+
+def physical_address_bits() -> Optional[int]:
+    """From «address sizes : 48 bits physical, 48 bits virtual», x86's: CPUID
+    0x80000008, less the bits memory encryption takes where the BIOS turned
+    it on (`early_detect_mem_encrypt` on AMD, `detect_tme_early` on Intel).
+    A guest's is its hypervisor's, not the processor's: None."""
+    if "hypervisor" in common_flags():
+        return None
+    found = _ADDRESS_SIZES.search(read_text(CPUINFO) or "")
+    return int(found.group(1)) if found else None
 
 
 def cpuinfo_mhz() -> dict[int, float]:

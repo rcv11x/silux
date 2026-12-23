@@ -102,6 +102,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Stepping: 3
 - Firma CPUID: 0x000906A3
 - Microcódigo: 0x43b
+- Direcciones físicas: 39 bits (512 GiB)
 
 #### Relojes
 
@@ -153,6 +154,7 @@ HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · 
 - Stepping: 3
 - Firma CPUID: 0x000906A3
 - Microcódigo: 0x43b
+- Direcciones físicas: 39 bits (512 GiB)
 
 #### Relojes
 

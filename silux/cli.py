@@ -133,6 +133,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.field.stepping"), render.dec(cpu_type.stepping)))
         lines.append(_row(style, _("cpu.field.signature"), render.signature(cpu_type.signature)))
         lines.append(_row(style, _("cpu.field.microcode"), render.microcode(cpu_type)))
+        if address := render.physical_addresses(cpu_type):
+            lines.append(_row(style, _("cpu.field.address"), address))
         if virtualization := render.virtualization(snapshot.platform):
             lines.append(_row(style, _("cpu.field.virt"), virtualization))
             # There is no hovering here: why, under it.

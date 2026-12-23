@@ -88,6 +88,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Stepping: 0
 - Firma CPUID: 0x00B60F80
 - Microcódigo: 0xb608038
+- Direcciones físicas: 48 bits (256 TiB)
 
 #### Relojes
 
@@ -139,6 +140,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 - Stepping: 0
 - Firma CPUID: 0x00B60F80
 - Microcódigo: 0xb608038
+- Direcciones físicas: 48 bits (256 TiB)
 
 #### Relojes
 

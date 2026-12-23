@@ -80,6 +80,7 @@ AMD Athlon II X2 250u
 - Stepping: 2
 - Firma CPUID: 0x00100F62
 - Microcódigo: 0x10000c7
+- Direcciones físicas: 48 bits (256 TiB)
 
 ### Relojes
 

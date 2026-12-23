@@ -84,6 +84,7 @@ Intel Atom N470
 - Stepping: 10
 - Firma CPUID: 0x000106CA
 - Microcódigo: 0x107
+- Direcciones físicas: 32 bits (4 GiB)
 
 ### Relojes
 

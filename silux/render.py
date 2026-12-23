@@ -376,7 +376,8 @@ def size(value: Optional[int]) -> str:
     if _none(value):
         return DASH
     value = int(value)
-    for unit, factor in (("TiB", 1024**4), ("GiB", 1024**3), ("MiB", 1024**2), ("KiB", 1024)):
+    for unit, factor in (("PiB", 1024**5), ("TiB", 1024**4), ("GiB", 1024**3),
+                         ("MiB", 1024**2), ("KiB", 1024)):
         if value >= factor:
             scaled = value / factor
             return f"{int(scaled)} {unit}" if scaled.is_integer() else f"{scaled:.1f} {unit}"
@@ -3029,6 +3030,13 @@ def iommu(platform) -> str:
     if not platform.iommu_groups:
         return _("plat.iommu.off")
     return counted("plat.iommu.on", platform.iommu_groups)
+
+
+def physical_addresses(cpu_type: CpuType) -> Optional[str]:
+    """«39 bits (512 GiB)»: how wide the processor's physical addresses are,
+    and what they reach; None where it isn't said."""
+    bits = cpu_type.physical_address_bits
+    return f"{bits} bits ({size(2 ** bits)})" if bits else None
 
 
 def microcode(cpu_type: CpuType, translate_key=None) -> str:

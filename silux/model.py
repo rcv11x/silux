@@ -353,6 +353,10 @@ class CpuType:
     disp_family: Optional[int] = None
     disp_model: Optional[int] = None
     signature: Optional[int] = None
+    # How many bits the system has left for physical addresses: memory
+    # encryption, turned on in the BIOS, takes some. What they reach isn't
+    # the memory its machine takes. None in a virtual machine.
+    physical_address_bits: Optional[int] = None
 
     # "VT-x", "AMD-V" or nothing: what CPUID declares. Whether it can be
     # used is `Platform.virtualization`.
