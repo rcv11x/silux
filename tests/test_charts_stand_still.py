@@ -905,8 +905,10 @@ class TestTheWheelsStretches(ClockedTest):
                     self.wheel(chart)
                 self.assertLess(chart._span_width, MINUTE)
                 points = chart._base()["points"]
-                self.assertLess(points[0].x(), chart.width() * 0.1)
-                index = chart._index_at(chart.width() / 3)
+                # Of what the scale's figures leave it.
+                left = chart._guide_room
+                self.assertLess(points[0].x(), left + (chart.width() - left) * 0.1)
+                index = chart._index_at(left + (chart.width() - left) / 3)
                 self.assertEqual(chart._hover_text(50.0, index), _("chart.ago.min").format(
                     cifra=render.percent(50.0), n="10"))
                 # A minute takes as many places as it lasts.
@@ -923,7 +925,8 @@ class TestTheWheelsStretches(ClockedTest):
                 for _notch in range(3):
                     self.wheel(chart)
                 last = chart._base()["points"][-1].x()
-                self.assertAlmostEqual(last, chart.width() * 2 / 3, delta=8)
+                left = chart._guide_room
+                self.assertAlmostEqual(last, left + (chart.width() - left) * 2 / 3, delta=8)
                 self.assertIsNone(chart._index_at(chart.width() - 3))
                 QApplication.sendEvent(chart, QEvent(QEvent.Type.Leave))
                 self.assertIsNone(chart.span_s)

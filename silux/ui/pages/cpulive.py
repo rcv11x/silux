@@ -31,6 +31,7 @@ from ..widgets import (
     ResponsiveRow,
     StatTile,
     follow_charts,
+    guide_the_tiles,
     once_per_snapshot,
     paint_level,
 )
@@ -149,7 +150,9 @@ class CpuLiveSection(QWidget):
         self.tile_temp.chart.set_formatter(
             lambda v: render.temperature(v, self._prefs.fahrenheit), intervalo)
         self.tile_power.chart.set_formatter(render.watts, intervalo)
-        for tile in (self.tile_freq, self.tile_usage, self.tile_temp, self.tile_power):
+        self.tiles = (self.tile_freq, self.tile_usage, self.tile_temp, self.tile_power)
+        guide_the_tiles(self.tiles, lambda: self._prefs.fahrenheit)
+        for tile in self.tiles:
             row.add(tile)
             tile.locked_clicked.connect(self.locked_clicked)
         return row
@@ -169,14 +172,13 @@ class CpuLiveSection(QWidget):
         clocks = cpu.types[0].clocks
         at = snapshot.monotonic_ns
         if clocks.current_hz:
-            # Up to the silicon's ceiling, not the one the kernel applies: with
-            # the `performance` governor the clock lives at that ceiling, and
-            # the curve stuck to the top filled the whole height, a vertical
-            # bar while the chart filled. And as the kernel moves it when turbo
-            # goes off and on, samples at 4.0 GHz were drawn at 2.9's height.
-            floor, ceiling = self._clock_range(clocks)
+            # From zero to a round figure over what is measured
+            # (`charts.guided_ends`). Not from the kernel's floor, or half of
+            # the height wasn't half of anything; nor to its ceiling, which
+            # it moves when turbo goes off and on: samples at 4.0 GHz were
+            # drawn at 2.9's height.
             self.tile_freq.chart.add(Series("cpu/clock", "Hz"), clocks.current_hz,
-                                     (floor or 0, ceiling or None), at)
+                                     (0.0, None), at)
         if cpu.usage_percent is not None:
             self.tile_usage.chart.add(Series("cpu/usage", "%"), cpu.usage_percent,
                                       (0.0, 100.0), at)
@@ -226,9 +228,8 @@ class CpuLiveSection(QWidget):
         if hz := clocks.current_hz or old_hz:
             self.tile_freq.update_value(render.figure(hz / 1e9, 2), old=bool(old_hz))
             suelo, techo = self._clock_range(clocks)
-            # El mismo rango que dibuja la gráfica de debajo, para que la cifra
-            # y el trazo digan lo mismo. Con base y máximo se leía «2.60 – 2.60
-            # GHz» en un Xeon con el turbo apagado: cierto y sin información.
+            # Its floor and its ceiling. With base and maximum it read «2.60 –
+            # 2.60 GHz» on a Xeon with turbo off: true, and said nothing.
             if techo and clocks.current_from != "cpufreq":
                 # Without a frequency driver its floor is unknown: not fixed.
                 self.tile_freq.set_detail(_("cpu.tile.upto").format(valor=render.hz(techo)))

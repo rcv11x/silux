@@ -78,26 +78,25 @@ class TestLaGraficaDeFrecuencia(unittest.TestCase):
         suelo, techo = escalas[-1]
         self.assertGreaterEqual(techo, max(ficha.chart._values))
 
-    def test_la_cifra_del_rango_es_la_del_eje(self):
+    def test_the_range_is_read_and_the_axis_is_round(self):
+        """The figure under the clock is what the part gives; the chart goes
+        from zero to a round figure that isn't it."""
         from silux import render
 
+        # Without leaf 0x16, an AMD's ceiling is the one amd-pstate works out
+        # from CPPC: the 5800X3D's 4.55 GHz, not the 4.96 of its ranking.
+        self.assertEqual(self.fotos[AMD].cpu.types[0].clocks.max_turbo_hz, 4_552_952_000)
         for nombre in (APAGADO, AMD):
             with self.subTest(equipo=nombre):
+                clocks = self.fotos[nombre].cpu.types[0].clocks
                 ficha, escalas = self._ficha([nombre] * 3)
-                suelo, techo = escalas[-1]
                 self.assertEqual(ficha.detail.full_text(),
-                                 f"{render.hz(suelo)} – {render.hz(techo)}")
-
-    def test_en_amd_el_eje_va_de_la_minima_al_techo_de_cppc(self):
-        # Sin hoja 0x16, el techo es el que amd-pstate calcula de CPPC: los
-        # 4,55 GHz del 5800X3D, no los 4,96 que saldrían del ranking.
-        relojes = self.fotos[AMD].cpu.types[0].clocks
-        self.assertEqual(relojes.max_turbo_hz, 4_552_952_000)
-        ficha, escalas = self._ficha([AMD] * 3)
-        suelo, techo = escalas[-1]
-        self.assertAlmostEqual(suelo, relojes.min_hz, delta=5e5)
-        self.assertAlmostEqual(techo, 4_552_952_000, delta=5e5)
-        self.assertGreaterEqual(techo, max(ficha.chart._values))
+                                 f"{render.hz(clocks.min_hz)} – {render.hz(clocks.highest_hz)}")
+                floor, top = escalas[-1]
+                self.assertEqual(floor, 0.0)
+                self.assertEqual(top, 4e9 if nombre == APAGADO else 5e9)
+                self.assertNotIn(top, (clocks.max_hz, clocks.highest_hz))
+                self.assertGreater(top, max(ficha.chart._values))
 
 
 if __name__ == "__main__":

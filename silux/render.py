@@ -658,23 +658,35 @@ def whole_percent(value: Optional[float]) -> str:
     return DASH if _none(value) else f"{float(value):.0f} %"
 
 
-def axis_figure(value: float, unit: str) -> str:
-    """A chart's guide: «50 %», «7.5 W», «1.2 GHz». Always a round figure
-    (`charts.guide_top`), so with no decimal it doesn't need."""
-    if unit == "Hz" and value:
+def axis_figure(value: float, unit: str, fahrenheit: bool = False) -> str:
+    """A chart's guide: «50 %», «7.5 W», «1.2 GHz», «100 °F». A round figure
+    (`charts.guide_top`), so with no decimal it doesn't need; of a power, the
+    limit too and its half: «253 W» and «126 W», «32.5 W»."""
+    if unit == "°C":
+        value, unit = in_temperature_unit(value, fahrenheit), temperature_unit(fahrenheit)
+    elif unit == "Hz" and value:
         value, unit = (value / 1e9, "GHz") if value >= 1e9 else (value / 1e6, "MHz")
     elif unit == "Hz":
         unit = "MHz"
-    return f"{value:g} {unit}"
+    elif unit == "W" and value >= 100:
+        value = float(f"{value:.0f}")
+    # A zero worked out from another unit comes with a hair of it.
+    return f"{round(value, 6) + 0.0:.3g} {unit}" if value < 1000 else f"{value:.0f} {unit}"
 
 
-def axis_figures(unit: str) -> list[str]:
+def axis_figures(unit: str, fahrenheit: bool = False) -> list[str]:
     """What `axis_figure` writes along the axes a unit has, for the room the
-    guides keep: a percentage ends at 100; watts and clocks, wherever the
-    part's do."""
-    tops = {"%": (100.0,), "W": (1.0, 10.0, 100.0), "Hz": (100e6, 1e9)}.get(unit, ())
+    guides keep: a percentage ends at 100, a temperature a little further;
+    watts and clocks, wherever the part's do."""
+    if unit in ("%", "°C"):
+        kept = shown_unit(unit, fahrenheit)
+        tops = (100.0,) if unit == "%" else (200.0, 240.0) if fahrenheit else (100.0, 120.0)
+        return [axis_figure((top * share - kept[1]) / kept[0], unit, fahrenheit)
+                for top in tops for share in (1.0, 0.5, 0.0)]
+    tops = {"W": (1.0, 10.0, 100.0), "Hz": (100e6, 1e9)}.get(unit, ())
     return [axis_figure(top * step * share, unit) for top in tops
-            for step in (GUIDE_STEPS if unit != "%" else (1.0,)) for share in (1.0, 0.5)]
+            for step in GUIDE_STEPS for share in (1.0, 0.5)] + (
+                [axis_figure(32.5, unit)] if unit == "W" else [])
 
 
 # The drivers whose usage Silux works out, from how long the kernel counts
