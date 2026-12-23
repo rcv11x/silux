@@ -47,7 +47,6 @@ versions in Spanish.
 - CPU: with the base clock raised by hand, "Maximum (silicon)" shows AMD's figure, as the terminal already did
 - CPU: the thread grid uses a single tone, your accent color, stronger the busier each thread is, instead of blue, ochre and red, which looked like an alarm and didn't say whether they meant load or temperature. On hover, each thread says what its background means
 - The bottom bar says "4 readings missing in total": it counts the whole app's, not just the open page's
-- Values with an explanation on hover (where they come from, or why they're missing) have a dotted underline
 - Graphics: worked-out figures (TFLOPS, fill rates, units) no longer say "(calculated)" one by one: a line under the card says which they are and at what clock
 - Graphics: notices about the graphics libraries go under the card's name, not above it. "Right now" doesn't show when the card has no bar to show
 - Report: what the window explains on hover is in the report too, in brackets after its "—" or under its card's title

@@ -192,9 +192,9 @@ Vale para todas las páginas, para la terminal y para el informe.
    desenchufarlo. La pregunta que decide los dudosos: **¿le sirve a alguien
    saber que no hay?** Si sí, es un dato y se queda (punto 3): «Turbo: no
    tiene», «TPM: no detectado».
-2. **Lo que existe pero no se puede leer**: «—», subrayado de puntos (solo
-   los «—» llevan subrayado) y, al pasar el ratón, por qué. El informe, que
-   no tiene ratón, lo escribe entre paréntesis detrás.
+2. **Lo que existe pero no se puede leer**: «—» y, al pasar el ratón, por
+   qué, con el cursor de ayuda (solo en los «—»). Sin subrayado: parecía un
+   error. El informe, que no tiene ratón, lo escribe entre paréntesis detrás.
 3. **Cuando el «nada» es el resultado de una medida, se queda**, porque es
    el dato: frenos por temperatura, servicios con fallos, vulnerabilidades
    sin mitigar, arranque seguro desactivado. Un estado va como estado en la

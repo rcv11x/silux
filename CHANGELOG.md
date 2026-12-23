@@ -55,7 +55,6 @@ que hace falta.
 - CPU: con la base subida a mano, «Máxima (silicio)» enseña la de AMD, como ya hacía la terminal
 - CPU: la rejilla de hilos va en un solo tono, el color de acento, más intenso cuanto más ocupado está cada hilo, en vez de azul, ocre y rojo, que parecían una alarma y no decían si era carga o temperatura. Al pasar el ratón, cada hilo dice qué indica su fondo
 - La barra de abajo dice «Faltan 4 datos en total»: cuenta los de toda la app, no solo los de la página abierta
-- Los datos que tienen una explicación al pasar el ratón (de dónde salen o por qué faltan) van subrayados con puntos
 - Gráficos: las cifras calculadas (TFLOPS, rellenos, unidades) ya no llevan «(calculado)» en cada valor: una línea debajo de la ficha dice cuáles son y con qué reloj
 - Gráficos: los avisos de las bibliotecas gráficas van debajo del nombre de la gráfica y no encima. «Ahora mismo» no sale si la gráfica no tiene ninguna barra que enseñar
 - Informe: lo que la ventana explica al pasar el ratón también está en el informe, entre paréntesis detrás de su «—» o debajo del título de su ficha

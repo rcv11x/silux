@@ -368,7 +368,7 @@ class TestOnThePages(unittest.TestCase):
         with _page("i7-12700kf", "nav.storage") as page:
             cells = [row[0] for row in page.disks._cells]
             self.assertTrue(any(c.kind for c in cells) and not all(c.kind for c in cells))
-            starts = {c.x() + round(c._text_lines()[0][0]) - cells[0].x() for c in cells}
+            starts = {c.x() + c.contentsRect().left() - cells[0].x() for c in cells}
             self.assertEqual(starts, {cells[0].lead})
             for cell in cells:
                 self.assertEqual(cell.text(), cell.full_text())
