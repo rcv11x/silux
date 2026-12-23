@@ -221,15 +221,31 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertIsInstance(page.pci_unread, Plegable)
             self.assertEqual(page.pci_unread.objectName(), "UnreadLine")
 
+    def _named(self, name):
+        return dataclasses.replace(self.foto, pci_devices=tuple(
+            dataclasses.replace(d, slot_name=name) if d.kind == "gpu" else d
+            for d in DISPOSITIVOS))
+
     def test_a_slot_name_with_the_firmwares_separators(self):
         """A laptop's table names its Wi-Fi slot «J98;M.2 WLAN slot;»: the
-        board's reference and the slot, joined as the firmware keeps them."""
-        con = dataclasses.replace(self.foto, pci_devices=tuple(
-            dataclasses.replace(d, slot_name="J98;M.2 WLAN slot;") if d.kind == "gpu" else d
-            for d in DISPOSITIVOS))
-        with pantalla.Ventana(con) as ventana:
+        board's reference, which says nothing to anybody, and the slot."""
+        with pantalla.Ventana(self._named("J98;M.2 WLAN slot;")) as ventana:
             pagina = self._pagina(ventana)
-            self.assertEqual(self._filas(pagina)[0][-1], "J98 · M.2 WLAN slot")
+            self.assertEqual(self._filas(pagina)[0][-1], "M.2 WLAN slot")
+
+    def test_a_reference_on_the_boards_plans_is_no_name(self):
+        for raw, shown in (("J10", ""), ("J6B2", ""), ("J98;", ""), ("J6B2: x16 Slot", "x16 Slot"),
+                           ("PCIe x4 (J5)", "PCIe x4"), ("PCIEX16(G5)", "PCIEX16(G5)"),
+                           ("PCIEX1_1", "PCIEX1_1"), ("M2A_CPU", "M2A_CPU"), ("JPCIE1", "JPCIE1"),
+                           ("Slot-J1", "Slot-J1"), ("PCI-E x16;Slot 1", "PCI-E x16 · Slot 1"),
+                           (None, "")):
+            with self.subTest(raw=raw):
+                self.assertEqual(render.pci_slot_name(raw), shown)
+        # And a table with nothing else has no column for it.
+        with pantalla.Ventana(self._named("J10")) as window:
+            page = self._pagina(window)
+            self.assertNotIn(_("board.pci.slot"), page.pci._headers)
+            self.assertNotIn("J10", str(self._filas(page)))
 
     def test_la_plataforma(self):
         with pantalla.Ventana(self.foto) as ventana:

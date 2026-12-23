@@ -5068,10 +5068,21 @@ def cpu_short_name(brand: Optional[str]) -> str:
     return brand if clean == short_brand(None) else clean
 
 
+# A connector's reference on the board's plans, «J10», «J98» or «J6B2»: it is
+# in no manual, and names no slot to whoever looks at the board.
+_BOARD_REFERENCE = re.compile(r"(?<![\w-])J\d[0-9A-Z]{0,3}(?![\w-])")
+
+
 def pci_slot_name(raw: Optional[str]) -> str:
-    """A slot's name from the firmware's table, «J98 · M.2 WLAN slot» for
-    «J98;M.2 WLAN slot;»: some firmware separates its parts with semicolons."""
-    return " · ".join(part.strip() for part in (raw or "").split(";") if part.strip())
+    """A slot's name from the firmware's table, «M.2 WLAN slot» for «J98;M.2
+    WLAN slot;»: some firmware separates its parts with semicolons, and gives
+    the board's own reference too, which isn't shown. Empty if that is all."""
+    names = []
+    for part in (raw or "").split(";"):
+        name = _BOARD_REFERENCE.sub("", part)
+        # What joined the reference to the rest goes with it.
+        names.append(name.strip(" :-/()") if name != part else part.strip())
+    return " · ".join(name for name in names if name)
 
 
 # What a file name drops from the processor's short name: the maker, the

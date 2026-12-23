@@ -299,7 +299,7 @@ class BoardPage(ScrollPage):
         # La columna «Ranura» solo existe cuando hay algún nombre que poner:
         # sale de la tabla del firmware, que pide permisos. Sin ellos, una
         # línea al pie en vez de una columna de guiones o de candados.
-        con_ranura = any(d.slot_name for d in dispositivos)
+        con_ranura = any(render.pci_slot_name(d.slot_name) for d in dispositivos)
         if con_ranura != self._pci_con_ranura:
             self._pci_con_ranura = con_ranura
             cabeceras = PCI_HEADERS + (("board.pci.slot",) if con_ranura else ())
