@@ -43,6 +43,16 @@ layout(set = 0, binding = 15) uniform texture2D thrown;
 layout(set = 0, binding = 16) uniform texture2D lamps;
 // This picture's light, before `join.frag` makes one of the samples of a point.
 layout(set = 0, binding = 17) uniform texture2DMS samples;
+// At half the size, light and how far it is: see `halve.frag`.
+layout(set = 0, binding = 18) uniform texture2D halved;
+// What the things in `mirrored` are like: their colour and which way they face.
+layout(set = 0, binding = 19) uniform textureCubeArray mirrored_colour;
+layout(set = 0, binding = 20) uniform textureCubeArray mirrored_way;
+// And what they send back of the torch's light, half as fine: see `relight.comp`.
+layout(set = 0, binding = 22) uniform textureCubeArray relit;
+
+// Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
+const float MIRROR_NEAREST = 0.004;
 
 // Where in the scene a point of the picture is.
 vec3 scene_at(vec2 uv, float depth) {
@@ -54,12 +64,6 @@ vec3 scene_at(vec2 uv, float depth) {
 // lens counts it.
 float away_at(ivec2 at) {
     return frame.lens.w / max(texelFetch(depths, clamp(at, ivec2(0), textureSize(depths, 0) - 1), 0).r, 1e-5);
-}
-
-// The same for a point of the picture at half its size: the nearest of four.
-float half_away(ivec2 at) {
-    at *= 2;
-    return min(min(away_at(at), away_at(at + ivec2(1, 0))), min(away_at(at + ivec2(0, 1)), away_at(at + 1)));
 }
 
 // Half as wide as the disc something that far spreads into, in points.
@@ -131,6 +135,39 @@ float in_cone(float ahead, float aside, vec2 cone) {
     return 1.0 - smoothstep(middle - half_wide, middle + half_wide, aside);
 }
 
+// What the two faces of a pane send back between them, for glass.
+float two_faces(float seen) {
+    float inside = sqrt(1.0 - (1.0 - seen * seen) / 2.25);
+    float across = (seen - 1.5 * inside) / (seen + 1.5 * inside), along = (inside - 1.5 * seen) / (inside + 1.5 * seen);
+    float one = 0.5 * (across * across + along * along);
+    return 2.0 * one / (1.0 + one);
+}
+
+// How much of the torch's light gets through the glass of the case, which
+// stands from CASE_LOW to CASE_HIGH as `room.case` has it: from in front, nine
+// tenths, and much less the more it comes aslant. `way` goes to the torch.
+const vec3 CASE_LOW = vec3(-0.4485, -0.318, 0.84), CASE_HIGH = vec3(0.4485, 0.318, 1.343);
+
+float through_glass(vec3 at, vec3 way) {
+    vec3 l = normalize(way);
+    way = mix(way, vec3(1e-6), lessThan(abs(way), vec3(1e-6)));
+    vec3 one = (CASE_LOW - at) / way, other = (CASE_HIGH - at) / way;
+    vec3 near = min(one, other), far = max(one, other);
+    float enter = max(near.x, max(near.y, near.z)), leave = min(far.x, min(far.y, far.z));
+    if (enter >= leave) return 1.0;
+    float passed = 1.0;
+    // A pane right at the point is the one the light falls on.
+    if (enter > 0.02 && enter < 1.0) {
+        float along = near.x == enter ? l.x : near.y == enter ? l.y : l.z;
+        passed *= (1.0 - two_faces(abs(along))) * 0.96;
+    }
+    if (leave > 0.02 && leave < 1.0) {
+        float along = far.x == leave ? l.x : far.y == leave ? l.y : l.z;
+        passed *= (1.0 - two_faces(abs(along))) * 0.96;
+    }
+    return passed;
+}
+
 // The torch's light that gets to a point, before it falls on anything. `shown`,
 // how much of it a polished thing reflects: its spot does; of what spills round
 // it, only the little its lens shows, as `room.torch` has it.
@@ -146,5 +183,6 @@ vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far, out fl
     float share = spot + in_cone(ahead, aside, frame.torch_cone.zw) * frame.torch_way.w;
     if (share <= 0.0) return vec3(0.0);
     shown = min((spot + 0.0011) / share, 1.0);
-    return vec3(1.0, 0.80, 0.56) * frame.torch_at.w * share / (far * far) * in_the_torch(at, chance);
+    float strength = frame.torch_at.w * share / (far * far) * through_glass(at, way);
+    return vec3(1.0, 0.80, 0.56) * strength * in_the_torch(at, chance);
 }

@@ -205,7 +205,8 @@ fn read_views(path: &Path, like: &Shot) -> Result<Vec<(String, Shot)>, Error> {
 /// box they are all in.
 fn compared(a: &[u8], b: &[u8], wide: usize) -> (usize, u8, [usize; 4]) {
     let (mut many, mut most, mut place) = (0, 0, [usize::MAX, usize::MAX, 0, 0]);
-    for (n, (a, b)) in a.chunks_exact(4).zip(b.chunks_exact(4)).enumerate() {
+    let points = a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0);
+    for (n, (a, b)) in points.enumerate() {
         let off = a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max();
         let off = off.unwrap_or(0);
         if off > 0 {
@@ -242,8 +243,8 @@ impl Tremor {
 
     fn count(&mut self, picture: &[u8]) {
         if let [a, b] = &self.before[..] {
-            let three = a.chunks_exact(4).zip(b.chunks_exact(4));
-            let three = three.zip(picture.chunks_exact(4));
+            let three = a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0);
+            let three = three.zip(picture.as_chunks::<4>().0);
             let totals = self.most.iter_mut().zip(self.sum.iter_mut());
             for (((a, b), c), (most, sum)) in three.zip(totals) {
                 let mut off = 0;

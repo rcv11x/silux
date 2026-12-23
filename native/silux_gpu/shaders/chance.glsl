@@ -1,0 +1,50 @@
+// Stains, dust and all that has no two places alike, worked out from where it
+// is, as `surfaces.py` does.
+
+// Chance out of whole numbers (PCG in three dimensions: Jarzynski and Olano,
+// 2020): with fractions, neighbours come out alike and the dust falls in rows.
+vec3 hash(vec3 p) {
+    uvec3 v = uvec3(ivec3(floor(p))) * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3(v) / 4294967295.0;
+}
+
+// Soft lumps from 0 to 1, about one to each unit.
+float lumps(vec3 p) {
+    vec3 cell = floor(p), f = p - cell;
+    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float found = 0.0;
+    for (int k = 0; k < 8; k++) {
+        vec3 c = vec3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+        vec3 w = mix(1.0 - f, f, c);
+        vec3 slope = hash(cell + c) * 2.0 - 1.0;
+        found += w.x * w.y * w.z * dot(slope, p - cell - c);
+    }
+    return found * 0.95 + 0.5;
+}
+
+float cloud(vec3 p, int detail) {
+    float found = 0.0, share = 1.0, total = 0.0;
+    for (int k = 0; k < detail; k++) {
+        found += share * lumps(p);
+        total += share;
+        share *= 0.55;
+        p *= 2.0;
+    }
+    return found / total;
+}
+
+// The mirror inside a valve's top: how much of the glass it covers, brown where
+// it is `thin`, and how much of it is silver already.
+void silvered(vec3 at, out float thin, out float thick) {
+    float tall = shape.silver.y - shape.silver.x;
+    float ragged = at.z + (cloud(at / 0.009, 4) - 0.5) * tall * 0.80;
+    thin = smoothstep(0.0, 0.6, (ragged - shape.silver.x) / tall);
+    thick = smoothstep(0.4, 1.0, (ragged - shape.silver.x) / tall);
+}

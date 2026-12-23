@@ -71,6 +71,10 @@ pub struct Gpu {
     pub queue: vk::Queue,
     /// Nanoseconds in each tick of the card's clock.
     pub tick: f32,
+    /// How the depth of several samples becomes one: the nearest, for a point
+    /// on an edge to be as far as the thing in front, or the first where the
+    /// card can't.
+    pub nearest: vk::ResolveModeFlags,
 }
 
 /// Vulkan itself, with the validation layers if asked for.
@@ -225,6 +229,20 @@ impl Vulkan {
                 self.instance.get_physical_device_properties(card.handle),
             )
         };
+        let mut more = vk::PhysicalDeviceVulkan12Properties::default();
+        let mut all = vk::PhysicalDeviceProperties2::default().push_next(&mut more);
+        // SAFETY: as above.
+        unsafe {
+            self.instance
+                .get_physical_device_properties2(card.handle, &mut all)
+        };
+        // Depth is reversed here: the most is the nearest.
+        let nearest = vk::ResolveModeFlags::MAX;
+        let nearest = if more.supported_depth_resolve_modes.contains(nearest) {
+            nearest
+        } else {
+            vk::ResolveModeFlags::SAMPLE_ZERO
+        };
         let both = vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE;
         let family = families
             .iter()
@@ -279,6 +297,7 @@ impl Vulkan {
             family,
             queue,
             tick: properties.limits.timestamp_period,
+            nearest,
         })
     }
 }

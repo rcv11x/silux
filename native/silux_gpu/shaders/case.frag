@@ -29,7 +29,13 @@ void main() {
     vec4 shine = of_corner_shine;
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
     bool sheet = shape.kind == 0u;
-    if (sheet && (shape.maps & 2u) != 0u) diffuse = map(1u).rgb;
+    // Of what is worn, how much is left: all the rest comes with it taken out.
+    float left = 1.0;
+    if (sheet && (shape.maps & 2u) != 0u) {
+        vec4 found = map(1u);
+        diffuse = found.rgb;
+        if ((shape.flags & 512u) != 0u) left = found.a;
+    }
     if (sheet && (shape.maps & 4u) != 0u) shine = map(2u);
     float bumpy = 0.0;
     if (sheet && (shape.maps & 8u) != 0u) {
@@ -67,19 +73,12 @@ void main() {
     float lit = max(dot(n, l), 0.0);
     vec3 of_torch = vec3(0.0);
     if (lit > 0.0 && got.r > 0.0) {
-        vec3 h = normalize(l + v);
-        float nh = max(dot(n, h), 0.0), vh = max(dot(v, h), 0.0);
-        // A bulb and its mirror have a size: the shine is never a point.
-        float a = rough * rough, wide = clamp(a + 0.021 / (3.0 * far), 0.0, 1.0);
-        float d = nh * nh * (wide * wide - 1.0) + 1.0;
-        float spread = wide * wide / (PI * d * d) * pow(a / wide, 2.0);
-        float k = a * 0.5;
-        float hidden = 0.25 / ((seen * (1.0 - k) + k) * (lit * (1.0 - k) + k));
+        float vh = max(dot(v, normalize(l + v)), 0.0);
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
-        of_torch = (diffuse / PI + spread * hidden * fresnel * shown) * lit * got;
+        of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown) * got;
     }
     vec3 reflected = around(at, reflect(-v, n), n, rough) * of_around(shine.rgb, rough, seen);
     // Off a metal it comes back too, the more evenly the rougher it is.
     vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
-    light = vec4(still + of_torch + again + reflected, 1.0);
+    light = vec4(still + of_torch + again + reflected * left, left);
 }

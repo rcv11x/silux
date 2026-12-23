@@ -24,11 +24,11 @@ void main() {
             vec2 near = max(1.0 - abs(vec2(there) + 0.5 - at) / wide, 0.0);
             if (near.x * near.y <= 0.0) continue;
             there = clamp(there, ivec2(0), last);
-            float w = near.x * near.y * exp(-8.0 * abs(log2(half_away(there) / far))) + 1e-5;
+            float w = near.x * near.y * exp(-8.0 * abs(log2(texelFetch(halved, there, 0).a / far))) + 1e-5;
             sum += texelFetch(blurry, there, 0) * w;
             weight += w;
         }
     sum /= weight;
-    float share = max(smoothstep(0.6, 2.4, mine_wide), smoothstep(0.05, 0.50, sum.a));
+    float share = max(smoothstep(0.6, 2.4, mine_wide), smoothstep(0.0, 0.25, sum.a));
     light = vec4(mix(mine, sum.rgb, share), 1.0);
 }

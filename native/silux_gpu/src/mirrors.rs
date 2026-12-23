@@ -1,12 +1,13 @@
-//! What polished things see round them: the light that never changes, drawn
-//! once, when the scene is loaded, from a few places of it and all round each.
+//! What polished things see round them, drawn once, when the scene is loaded,
+//! from a few places of it and all round each: the light that never changes,
+//! and what each thing is like, for the torch's to be worked out on it.
 
 use ash::vk;
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec3, Vec4};
 
 use crate::draw::{
-    view_all, BOTH, DEEP, DEPTH, DRAWN, LIGHT, NEW, ON_COLOUR, ON_DEPTH, READ, SEEN,
+    view_all, Moment, BOTH, DEEP, DEPTH, DRAWN, LIGHT, NEW, ON_COLOUR, ON_DEPTH, READ, SEEN,
 };
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, halves, Image, Like, Memory, FILLED};
@@ -15,6 +16,9 @@ use crate::whole;
 
 /// As many places as `frame.glsl` has room for.
 pub const MOST: usize = 16;
+/// What is kept of what is seen from them: its light, its colour and which way
+/// it faces. The same as `near.frag` writes.
+pub const KEPT: [vk::Format; 3] = [LIGHT, vk::Format::R8G8B8A8_SRGB, vk::Format::R8G8B8A8_UNORM];
 /// What the scene marks the room with: see `common.glsl`.
 const ROOM: u32 = 128;
 /// Points to a side of what is kept, and of what is drawn: twice as many,
@@ -25,9 +29,22 @@ const DRAWN_SIDE: u32 = 2 * SIDE;
 /// as in `common.glsl`.
 const NEAREST: f32 = 0.004;
 
+/// What they send back of the torch's light: its points to a side, and in how
+/// small squares `relight.comp` goes over it.
+const RELIT_SIDE: u32 = SIDE / 2;
+const SQUARE: u32 = 8;
+pub const WORKED: Moment = (
+    vk::PipelineStageFlags2::COMPUTE_SHADER,
+    vk::AccessFlags2::SHADER_STORAGE_WRITE,
+);
+
 pub struct Mirrors {
-    pub light: Image,
+    pub kept: [Image; KEPT.len()],
     pub depth: Image,
+    /// What the torch does to it, made again for every picture, and the first
+    /// of its levels as `relight.comp` writes it.
+    pub relit: Image,
+    pub to_relight: vk::ImageView,
     /// Six to each place.
     layers: u32,
 }
@@ -65,6 +82,12 @@ fn through(at: Vec3, side: &[Vec3; 3]) -> [[f32; 4]; 4] {
     std::array::from_fn(|column| rows.map(|row| row[column]))
 }
 
+/// The same for each of what is kept.
+fn each<T>(mut make: impl FnMut(vk::Format) -> Result<T, Error>) -> Result<[T; 3], Error> {
+    let [light, colour, way] = KEPT;
+    Ok([make(light)?, make(colour)?, make(way)?])
+}
+
 impl Mirrors {
     /// Empty: `draw` fills them.
     pub fn new(gpu: &Gpu, memory: &mut Memory, places: usize) -> Result<Self, Error> {
@@ -76,11 +99,56 @@ impl Mirrors {
             vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED,
         );
         (depth.aspect, depth.layers) = (vk::ImageAspectFlags::DEPTH, layers);
+        let relit = memory.image(gpu, "mirrors under the torch", relit(layers))?;
+        let first = whole(vk::ImageAspectFlags::COLOR).level_count(1);
+        let asked = vk::ImageViewCreateInfo::default()
+            .image(relit.handle)
+            .view_type(vk::ImageViewType::TYPE_2D_ARRAY)
+            .format(LIGHT)
+            .subresource_range(first);
         Ok(Self {
-            light: memory.image(gpu, "mirrors", kept(layers))?,
+            kept: each(|format| memory.image(gpu, "mirrors", kept(format, layers)))?,
             depth: memory.image(gpu, "mirrors' depth", depth)?,
+            // SAFETY: the image is alive, and `close` destroys the view first.
+            to_relight: unsafe { gpu.device.create_image_view(&asked, None)? },
+            relit,
             layers,
         })
+    }
+
+    /// Works out what the torch does to what they see. The shadow map has to be
+    /// ready to be read, and `with` and what it reads, bound.
+    pub fn relight(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline) {
+        let flat = whole(vk::ImageAspectFlags::COLOR);
+        let turn = |layouts, before, after| {
+            change(
+                gpu,
+                commands,
+                self.relit.handle,
+                flat,
+                layouts,
+                before,
+                after,
+            );
+        };
+        let working = vk::ImageLayout::GENERAL;
+        // The picture before this one may still be reading it.
+        turn((NEW, working), (READ.0, vk::AccessFlags2::NONE), WORKED);
+        let squares = RELIT_SIDE / SQUARE;
+        // SAFETY: the caller is recording these commands, with what they read
+        // bound and alive until they are carried out.
+        unsafe {
+            let device = &gpu.device;
+            device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::COMPUTE, with);
+            device.cmd_dispatch(commands, squares, squares, self.layers);
+        }
+        let to = vk::ImageLayout::TRANSFER_DST_OPTIMAL;
+        let copied = (
+            vk::PipelineStageFlags2::BLIT,
+            vk::AccessFlags2::TRANSFER_READ | vk::AccessFlags2::TRANSFER_WRITE,
+        );
+        turn((working, to), WORKED, copied);
+        halves(gpu, commands, &self.relit, relit(self.layers));
     }
 
     /// Draws the scene from each of its places.
@@ -91,13 +159,11 @@ impl Mirrors {
         scene: &Scene,
         with: With,
     ) -> Result<(), Error> {
-        let drawn = Like::flat(
-            LIGHT,
-            DRAWN_SIDE,
-            DRAWN_SIDE,
-            vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::TRANSFER_SRC,
-        );
-        let drawn = memory.image(gpu, "one side of a mirror", drawn)?;
+        let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::TRANSFER_SRC;
+        let drawn = each(|format| {
+            let like = Like::flat(format, DRAWN_SIDE, DRAWN_SIDE, usage);
+            memory.image(gpu, "one side of a mirror", like)
+        })?;
         let depths = (0..self.layers)
             .map(|layer| self.deep(gpu, layer))
             .collect::<Result<Vec<_>, _>>()?;
@@ -116,11 +182,15 @@ impl Mirrors {
             let turn = |image: &Image, part, layouts, before, after| {
                 change(gpu, commands, image.handle, part, layouts, before, after);
             };
-            turn(&self.light, flat, (NEW, to), none, FILLED);
+            for image in &self.kept {
+                turn(image, flat, (NEW, to), none, FILLED);
+            }
             turn(&self.depth, part, (NEW, ON_DEPTH), none, DEEP);
             for (n, depth) in depths.iter().enumerate() {
                 let start = (copied.0, vk::AccessFlags2::NONE);
-                turn(&drawn, flat, (NEW, ON_COLOUR), start, DRAWN);
+                for image in &drawn {
+                    turn(image, flat, (NEW, ON_COLOUR), start, DRAWN);
+                }
                 let at = scene.mirrors.get(n / 6).copied().unwrap_or_default();
                 let look = through(at, &SIDES[n % 6]);
                 // The last ones only see the room.
@@ -129,25 +199,26 @@ impl Mirrors {
                 } else {
                     0
                 };
-                one(
-                    gpu,
-                    commands,
-                    scene,
-                    with,
-                    (drawn.view, *depth),
-                    (look, only),
-                );
-                turn(&drawn, flat, (ON_COLOUR, from), DRAWN, copied);
-                self.keep(gpu, commands, &drawn, n as u32);
+                let onto = [drawn[0].view, drawn[1].view, drawn[2].view];
+                one(gpu, commands, scene, with, (onto, *depth), (look, only));
+                for (drawn, kept) in drawn.iter().zip(&self.kept) {
+                    turn(drawn, flat, (ON_COLOUR, from), DRAWN, copied);
+                    keep(gpu, commands, drawn, kept, n as u32);
+                }
             }
-            halves(gpu, commands, &self.light, kept(self.layers));
+            for (image, format) in self.kept.iter().zip(KEPT) {
+                halves(gpu, commands, image, kept(format, self.layers));
+            }
             turn(&self.depth, part, (ON_DEPTH, SEEN), DEEP, READ);
         })?;
         for view in depths {
             // SAFETY: `at_once` has waited for the card.
             unsafe { gpu.device.destroy_image_view(view, None) };
         }
-        memory.forget_image(gpu, drawn)
+        for image in drawn {
+            memory.forget_image(gpu, image)?;
+        }
+        Ok(())
     }
 
     /// One layer of the depth, to draw on.
@@ -164,47 +235,62 @@ impl Mirrors {
         Ok(unsafe { gpu.device.create_image_view(&asked, None)? })
     }
 
-    /// Puts a side that has just been drawn in its layer, at half its size.
-    fn keep(&self, gpu: &Gpu, commands: vk::CommandBuffer, drawn: &Image, layer: u32) {
-        let layers = vk::ImageSubresourceLayers::default()
-            .aspect_mask(vk::ImageAspectFlags::COLOR)
-            .layer_count(1);
-        let end = |side: u32| {
-            let (x, z) = (side as i32, 1);
-            [vk::Offset3D::default(), vk::Offset3D { x, y: x, z }]
-        };
-        let step = [vk::ImageBlit::default()
-            .src_subresource(layers)
-            .src_offsets(end(DRAWN_SIDE))
-            .dst_subresource(layers.base_array_layer(layer))
-            .dst_offsets(end(SIDE))];
-        // SAFETY: `draw` has just left one to be read and the other written.
-        unsafe {
-            gpu.device.cmd_blit_image(
-                commands,
-                drawn.handle,
-                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
-                self.light.handle,
-                vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-                &step,
-                vk::Filter::LINEAR,
-            );
-        }
-    }
-
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
-        memory.forget_image(gpu, self.light)?;
+        for image in self.kept {
+            memory.forget_image(gpu, image)?;
+        }
+        // SAFETY: only called with the card idle.
+        unsafe { gpu.device.destroy_image_view(self.to_relight, None) };
+        memory.forget_image(gpu, self.relit)?;
         memory.forget_image(gpu, self.depth)
     }
 }
 
-/// What is kept of the light, each level more blurred than the one before.
-fn kept(layers: u32) -> Like {
+/// Puts a side that has just been drawn in its layer, at half its size.
+fn keep(gpu: &Gpu, commands: vk::CommandBuffer, drawn: &Image, kept: &Image, layer: u32) {
+    let layers = vk::ImageSubresourceLayers::default()
+        .aspect_mask(vk::ImageAspectFlags::COLOR)
+        .layer_count(1);
+    let end = |side: u32| {
+        let (x, z) = (side as i32, 1);
+        [vk::Offset3D::default(), vk::Offset3D { x, y: x, z }]
+    };
+    let step = [vk::ImageBlit::default()
+        .src_subresource(layers)
+        .src_offsets(end(DRAWN_SIDE))
+        .dst_subresource(layers.base_array_layer(layer))
+        .dst_offsets(end(SIDE))];
+    // SAFETY: `draw` has just left one to be read and the other written.
+    unsafe {
+        gpu.device.cmd_blit_image(
+            commands,
+            drawn.handle,
+            vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+            kept.handle,
+            vk::ImageLayout::TRANSFER_DST_OPTIMAL,
+            &step,
+            vk::Filter::LINEAR,
+        );
+    }
+}
+
+/// What is kept of each, every level more blurred than the one before.
+fn kept(format: vk::Format, layers: u32) -> Like {
     let usage = vk::ImageUsageFlags::SAMPLED
         | vk::ImageUsageFlags::TRANSFER_SRC
         | vk::ImageUsageFlags::TRANSFER_DST;
-    let mut like = Like::flat(LIGHT, SIDE, SIDE, usage);
+    let mut like = Like::flat(format, SIDE, SIDE, usage);
     (like.layers, like.levels) = (layers, SIDE.ilog2() + 1);
+    like
+}
+
+fn relit(layers: u32) -> Like {
+    let usage = vk::ImageUsageFlags::STORAGE
+        | vk::ImageUsageFlags::SAMPLED
+        | vk::ImageUsageFlags::TRANSFER_SRC
+        | vk::ImageUsageFlags::TRANSFER_DST;
+    let mut like = Like::flat(LIGHT, RELIT_SIDE, RELIT_SIDE, usage);
+    (like.layers, like.levels) = (layers, RELIT_SIDE.ilog2() + 1);
     like
 }
 
@@ -214,7 +300,7 @@ fn one(
     commands: vk::CommandBuffer,
     scene: &Scene,
     with: With,
-    onto: (vk::ImageView, vk::ImageView),
+    (colours, depth): ([vk::ImageView; KEPT.len()], vk::ImageView),
     (through, only): ([[f32; 4]; 4], u32),
 ) {
     let on = |view, layout| {
@@ -224,7 +310,7 @@ fn one(
             .load_op(vk::AttachmentLoadOp::CLEAR)
             .store_op(vk::AttachmentStoreOp::STORE)
     };
-    let (colours, depth) = ([on(onto.0, ON_COLOUR)], on(onto.1, ON_DEPTH));
+    let (colours, depth) = (colours.map(|view| on(view, ON_COLOUR)), on(depth, ON_DEPTH));
     let size = vk::Extent2D {
         width: DRAWN_SIDE,
         height: DRAWN_SIDE,
@@ -244,7 +330,7 @@ fn one(
         device.cmd_bind_descriptor_sets(commands, graphics, layout, 0, &[set], &[]);
         device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
         device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
-        let solid = scene.shapes.iter().filter(|shape| shape.told.kind != 2);
+        let solid = scene.shapes.iter().filter(|shape| shape.solid());
         for shape in solid.filter(|shape| shape.told.flags & only == only) {
             let look = Look {
                 told: shape.told,

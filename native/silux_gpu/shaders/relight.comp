@@ -1,0 +1,38 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "frame.glsl"
+
+// What the torch does to everything the mirrors see, worked out at each of
+// their points: they know where it is, what colour and which way it faces.
+// Asked for where a reflection ends, it would come out in shreds, since that
+// place is only known more or less.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 21, rgba16f) uniform writeonly image2DArray lit_now;
+
+// The same as in `mirrors.rs`.
+const vec3 SIDES[18] = vec3[](
+    vec3(0, 0, -1), vec3(0, -1, 0), vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, -1, 0), vec3(-1, 0, 0),
+    vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, 1, 0), vec3(1, 0, 0), vec3(0, 0, -1), vec3(0, -1, 0),
+    vec3(1, 0, 0), vec3(0, -1, 0), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(0, -1, 0), vec3(0, 0, -1));
+
+void main() {
+    ivec3 which = ivec3(gl_GlobalInvocationID);
+    vec2 on = (vec2(which.xy) + 0.5) / vec2(imageSize(lit_now).xy) * 2.0 - 1.0;
+    int side = which.z % 6;
+    vec4 way = vec4(SIDES[side * 3] * on.x + SIDES[side * 3 + 1] * on.y + SIDES[side * 3 + 2], which.z / 6);
+    vec3 found = vec3(0.0);
+    // Four of what was drawn to each of these.
+    float depth = textureLod(samplerCubeArray(mirrored_depth, exact_sampler), way, 0.0).r;
+    vec4 facing = textureLod(samplerCubeArray(mirrored_way, exact_sampler), way, 1.0);
+    vec3 n = facing.xyz * 2.0 - facing.w;
+    if (depth > 0.0 && dot(n, n) > 1e-3) {
+        n = normalize(n);
+        vec3 at = frame.mirrors[which.z / 6].xyz + way.xyz * (MIRROR_NEAREST / depth), l;
+        float far, shown;
+        vec3 got = torch_light(at + n * 0.002, -1.0, l, far, shown);
+        found = textureLod(samplerCubeArray(mirrored_colour, exact_sampler), way, 1.0).rgb * got * max(dot(n, l), 0.0) / PI;
+    }
+    imageStore(lit_now, which, vec4(found, 1.0));
+}

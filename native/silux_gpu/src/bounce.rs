@@ -90,7 +90,7 @@ impl Bounce {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, size);
             device.cmd_bind_pipeline(commands, graphics, throw);
-            for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
+            for shape in scene.shapes.iter().filter(|shape| shape.solid()) {
                 let told = bytemuck::bytes_of(&shape.told);
                 device.cmd_push_constants(commands, layout, BOTH, 0, told);
                 device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);

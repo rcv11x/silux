@@ -102,6 +102,42 @@ pub struct Shape {
     pub told: Told,
 }
 
+impl Shape {
+    fn is(&self, flag: u32) -> bool {
+        self.told.flags & flag != 0
+    }
+
+    pub fn glass(&self) -> bool {
+        self.told.kind == 2
+    }
+
+    /// Printed on something, and gone where it is worn.
+    pub fn worn(&self) -> bool {
+        self.is(512)
+    }
+
+    /// What hides all that is behind it.
+    pub fn solid(&self) -> bool {
+        !self.glass() && !self.worn()
+    }
+
+    /// The outside of a valve with a mirror in its top.
+    pub fn silvered(&self) -> bool {
+        self.glass() && self.is(2) && !self.is(4)
+    }
+
+    /// A leaf of mica.
+    pub fn leaf(&self) -> bool {
+        self.is(8)
+    }
+
+    /// Glass that is drawn as such. The inner skins of the valves can wait:
+    /// their outside is enough.
+    pub fn clear(&self) -> bool {
+        self.glass() && !self.is(4) && !self.leaf()
+    }
+}
+
 pub struct Scene {
     pub shots: Vec<Shot>,
     /// Where to look from for what polished things see round them.

@@ -10,8 +10,8 @@ use gpu_allocator::MemoryLocation;
 use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
-use crate::mirrors::{Mirrors, MOST};
-use crate::pipeline::{pipeline, Plan};
+use crate::mirrors::{Mirrors, KEPT, MOST};
+use crate::pipeline::{pipeline, working, Plan};
 use crate::scene::{Scene, Shot, Told};
 use crate::screen::AHEAD;
 use crate::whole;
@@ -21,10 +21,12 @@ pub const DEPTH: vk::Format = vk::Format::D32_SFLOAT;
 const SAMPLES: vk::SampleCountFlags = vk::SampleCountFlags::TYPE_4;
 const SHADOW_SIDE: u32 = 4096;
 const SHEET_MAPS: u32 = 16;
-/// What the scene marks a case's panes with: see `common.glsl`.
-const PANE: u32 = 32;
-/// And what tells those that are drawn after the lens's blur, being in focus.
+/// What tells the glass that is drawn after the lens's blur, being in focus:
+/// see `common.glsl`.
 const AFTER: u32 = 256;
+/// Things are taken a little further than they are, so that nothing shades
+/// itself.
+const BEHIND: Option<(f32, f32)> = Some((-2.0, -1.5));
 /// What a picture goes through, each timed on the card.
 pub const STEPS: [&str; 9] = [
     "shadows", "bounce", "scene", "haze", "lens", "gaps", "panes", "edges", "tones",
@@ -75,6 +77,8 @@ struct Targets {
     depth: Image,
     /// Each turn's, joined with those before it.
     settled: Vec<Image>,
+    /// At half the size: as it is, and through the lens.
+    halved: Image,
     blurry: Image,
     focused: Image,
 }
@@ -89,12 +93,20 @@ struct Pipelines {
     /// How far everything is, and then what it is like.
     first: vk::Pipeline,
     case: vk::Pipeline,
+    /// The same, over what is under it where it is worn.
+    worn: vk::Pipeline,
+    /// For what the mirrors see: see `relight.comp`.
+    relight: vk::Pipeline,
     glass: vk::Pipeline,
     pane: vk::Pipeline,
     silver: vk::Pipeline,
+    mica: vk::Pipeline,
+    /// The shadow of these two.
+    shade: vk::Pipeline,
     join: vk::Pipeline,
     air: vk::Pipeline,
     settle: vk::Pipeline,
+    halve: vk::Pipeline,
     focus: vk::Pipeline,
     fill: vk::Pipeline,
     show: vk::Pipeline,
@@ -166,7 +178,7 @@ fn spread(mut n: u32, base: u32) -> f32 {
 /// Which image goes where in the programs' list.
 type Seen = (u32, vk::ImageView);
 
-type Moment = (vk::PipelineStageFlags2, vk::AccessFlags2);
+pub type Moment = (vk::PipelineStageFlags2, vk::AccessFlags2);
 
 pub const DRAWN: Moment = (
     vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT,
@@ -176,7 +188,10 @@ pub const DRAWN: Moment = (
     ),
 );
 pub const READ: Moment = (
-    vk::PipelineStageFlags2::FRAGMENT_SHADER,
+    vk::PipelineStageFlags2::from_raw(
+        vk::PipelineStageFlags2::FRAGMENT_SHADER.as_raw()
+            | vk::PipelineStageFlags2::COMPUTE_SHADER.as_raw(),
+    ),
     vk::AccessFlags2::SHADER_SAMPLED_READ,
 );
 pub const DEEP: Moment = (
@@ -215,7 +230,9 @@ impl Drawing {
         kinds.extend([(sampled, 1); 11]);
         kinds[6].1 = SHEET_MAPS;
         kinds.push((vk::DescriptorType::SAMPLER, 1));
-        kinds.extend([(sampled, 1); 3]);
+        kinds.extend([(sampled, 1); 6]);
+        kinds.push((vk::DescriptorType::STORAGE_IMAGE, 1));
+        kinds.push((sampled, 1));
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -223,7 +240,7 @@ impl Drawing {
                     .binding(n)
                     .descriptor_type(*kind)
                     .descriptor_count(*count)
-                    .stage_flags(BOTH)
+                    .stage_flags(BOTH | vk::ShaderStageFlags::COMPUTE)
             })
             .collect();
         // The sheets that aren't painted yet have nothing in their place.
@@ -368,12 +385,19 @@ impl Drawing {
                 (7, t.depth.view),
                 (10, t.focused.view),
                 (11, t.blurry.view),
-                (12, self.mirrors.light.view),
+                (12, self.mirrors.kept[0].view),
                 (13, self.mirrors.depth.view),
                 (15, self.bounce.thrown.view),
                 (16, self.bounce.lamps.view),
                 (17, t.rough.view),
+                (18, t.halved.view),
+                (19, self.mirrors.kept[1].view),
+                (20, self.mirrors.kept[2].view),
+                (22, self.mirrors.relit.view),
             ];
+            let to_relight = [vk::DescriptorImageInfo::default()
+                .image_view(self.mirrors.to_relight)
+                .image_layout(vk::ImageLayout::GENERAL)];
             // With two turns, the past of one is what the other settled.
             views.extend(t.settled.get(now).map(|image| (9, image.view)));
             views.extend(
@@ -397,6 +421,9 @@ impl Drawing {
                 write(1).descriptor_type(sampler).image_info(&smooth),
                 write(2).descriptor_type(sampler).image_info(&compare),
                 write(14).descriptor_type(sampler).image_info(&exact),
+                write(21)
+                    .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                    .image_info(&to_relight),
             ];
             all.extend(views.iter().chain(&sheets).map(|(n, element, image)| {
                 write(*n)
@@ -539,7 +566,9 @@ impl Drawing {
             device.reset_query_pool(self.clocks, MARKS * now as u32, MARKS);
             let top = vk::PipelineStageFlags2::TOP_OF_PIPE;
             device.cmd_write_timestamp2(commands, top, self.clocks, MARKS * now as u32);
-            device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &set, &[]);
+            for what in [graphics, vk::PipelineBindPoint::COMPUTE] {
+                device.cmd_bind_descriptor_sets(commands, what, self.layout, 0, &set, &[]);
+            }
             device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
             device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
         }
@@ -553,6 +582,7 @@ impl Drawing {
         mark(1);
         self.bounce
             .draw(gpu, commands, scene, self.layout, (p.throw, p.gather));
+        self.mirrors.relight(gpu, commands, p.relight);
         mark(2);
         self.scene(gpu, commands, scene);
         mark(3);
@@ -596,17 +626,12 @@ impl Drawing {
         };
         mark(4);
         read(&t.picture);
-        drawn_on(&t.blurry);
-        let half = halved(t.size);
-        self.step(
-            gpu,
-            commands,
-            p.focus,
-            (t.blurry.view, half),
-            whole_new,
-            &[],
-        );
-        read(&t.blurry);
+        for (with, image) in [(p.halve, &t.halved), (p.focus, &t.blurry)] {
+            drawn_on(image);
+            let onto = (image.view, halved(t.size));
+            self.step(gpu, commands, with, onto, whole_new, &[]);
+            read(image);
+        }
         mark(5);
         // The panes go over what the lens has blurred: what is on them is
         // much nearer than what is seen through them.
@@ -688,7 +713,14 @@ impl Drawing {
             view_all(device, commands, size);
             let graphics = vk::PipelineBindPoint::GRAPHICS;
             device.cmd_bind_pipeline(commands, graphics, self.pipelines.shadow);
-            for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
+            for shape in scene.shapes.iter().filter(|shape| shape.solid()) {
+                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+            }
+            // Of the glass, only what the torch doesn't go through.
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.shade);
+            for shape in scene.shapes.iter().filter(|s| s.silvered() || s.leaf()) {
+                let told = bytemuck::bytes_of(&shape.told);
+                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
                 device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
             }
             device.cmd_end_rendering(commands);
@@ -762,7 +794,7 @@ impl Drawing {
             .image_layout(ON_DEPTH)
             .load_op(vk::AttachmentLoadOp::CLEAR)
             .store_op(vk::AttachmentStoreOp::DONT_CARE)
-            .resolve_mode(vk::ResolveModeFlags::SAMPLE_ZERO)
+            .resolve_mode(gpu.nearest)
             .resolve_image_view(t.depth.view)
             .resolve_image_layout(ON_DEPTH);
         let pass = vk::RenderingInfo::default()
@@ -786,27 +818,27 @@ impl Drawing {
             // Painting is dear, and half of what there is hides behind the rest.
             for with in [self.pipelines.first, self.pipelines.case] {
                 device.cmd_bind_pipeline(commands, graphics, with);
-                for shape in scene.shapes.iter().filter(|shape| shape.told.kind != 2) {
+                for shape in scene.shapes.iter().filter(|shape| shape.solid()) {
                     draw(&shape.told, shape.count, shape.first);
                 }
+            }
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.worn);
+            for shape in scene.shapes.iter().filter(|shape| shape.worn()) {
+                draw(&shape.told, shape.count, shape.first);
+            }
+            // The leaves inside the valves, under their glass.
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.mica);
+            for shape in scene.shapes.iter().filter(|shape| shape.leaf()) {
+                draw(&shape.told, shape.count, shape.first);
             }
             // The silvered tops first, by how far they are: through them neither
             // their own far side nor what is behind can be seen.
             device.cmd_bind_pipeline(commands, graphics, self.pipelines.silver);
-            for shape in scene
-                .shapes
-                .iter()
-                .filter(|s| s.told.kind == 2 && s.told.flags & 6 == 2)
-            {
+            for shape in scene.shapes.iter().filter(|shape| shape.silvered()) {
                 draw(&shape.told, shape.count, shape.first);
             }
             device.cmd_bind_pipeline(commands, graphics, self.pipelines.glass);
-            // The inner skins of the valves can wait: their outside is enough.
-            for shape in scene
-                .shapes
-                .iter()
-                .filter(|s| s.told.kind == 2 && s.told.flags & 4 == 0)
-            {
+            for shape in scene.shapes.iter().filter(|shape| shape.clear()) {
                 draw(&shape.told, shape.count, shape.first);
             }
             device.cmd_end_rendering(commands);
@@ -844,8 +876,8 @@ impl Drawing {
         );
     }
 
-    /// The panes of the cases that are in focus, over what the lens has already
-    /// blurred: what is seen through them is much further than they are.
+    /// The glass that is in focus, over what the lens has already blurred: what
+    /// is seen through it is often much further than it is.
     fn panes(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
         let (device, t) = (&gpu.device, &self.targets);
         let part = whole(vk::ImageAspectFlags::DEPTH);
@@ -890,11 +922,7 @@ impl Drawing {
             view_all(device, commands, t.size);
             let graphics = vk::PipelineBindPoint::GRAPHICS;
             device.cmd_bind_pipeline(commands, graphics, self.pipelines.pane);
-            for shape in scene
-                .shapes
-                .iter()
-                .filter(|shape| shape.told.flags & PANE != 0)
-            {
+            for shape in scene.shapes.iter().filter(|shape| shape.clear()) {
                 let mut told = shape.told;
                 told.flags |= AFTER;
                 let told = bytemuck::bytes_of(&told);
@@ -952,11 +980,13 @@ impl Drawing {
         // SAFETY: only called with the card idle.
         unsafe {
             let first = [p.shadow, p.near, p.throw, p.gather, p.first];
-            let shapes = [p.case, p.glass, p.pane, p.silver, p.join];
+            let shapes = [
+                p.case, p.worn, p.relight, p.glass, p.pane, p.silver, p.mica, p.shade, p.join,
+            ];
             for each in first
                 .into_iter()
                 .chain(shapes)
-                .chain([p.air, p.settle, p.focus, p.fill, p.show])
+                .chain([p.air, p.settle, p.halve, p.focus, p.fill, p.show])
             {
                 gpu.device.destroy_pipeline(each, None);
             }
@@ -993,23 +1023,25 @@ impl Pipelines {
             vertex: shader!("case.vert"),
             fragment: Some(shader!("case.frag")),
             colour: Some(LIGHT),
+            more: &[],
             samples: SAMPLES,
             depth: Some(true),
             over: false,
             shapes: true,
             unseen: false,
-            further: false,
+            nearer: None,
         };
         let step = Plan {
             vertex: shader!("show.vert"),
             fragment: None,
             colour: Some(LIGHT),
+            more: &[],
             samples: one,
             depth: None,
             over: false,
             shapes: false,
             unseen: false,
-            further: false,
+            nearer: None,
         };
         Ok(Self {
             shadow: make(&Plan {
@@ -1017,7 +1049,7 @@ impl Pipelines {
                 fragment: Some(shader!("shadow.frag")),
                 colour: None,
                 samples: one,
-                further: true,
+                nearer: BEHIND,
                 ..shape
             })?,
             first: make(&Plan {
@@ -1041,6 +1073,7 @@ impl Pipelines {
             near: make(&Plan {
                 vertex: shader!("near.vert"),
                 fragment: Some(shader!("near.frag")),
+                more: &KEPT[1..],
                 samples: one,
                 ..shape
             })?,
@@ -1055,6 +1088,22 @@ impl Pipelines {
                 samples: one,
                 depth: Some(false),
                 over: true,
+                // What it is tested against is the nearest of each point's four
+                // samples, and a valve's mirror is there too.
+                nearer: Some((4.0, 1.0)),
+                ..shape
+            })?,
+            shade: make(&Plan {
+                vertex: shader!("shade.vert"),
+                fragment: Some(shader!("shade.frag")),
+                colour: None,
+                samples: one,
+                nearer: BEHIND,
+                ..shape
+            })?,
+            mica: make(&Plan {
+                fragment: Some(shader!("mica.frag")),
+                over: true,
                 ..shape
             })?,
             silver: make(&Plan {
@@ -1063,6 +1112,12 @@ impl Pipelines {
                 ..shape
             })?,
             case: make(&shape)?,
+            worn: make(&Plan {
+                depth: Some(false),
+                over: true,
+                ..shape
+            })?,
+            relight: working(gpu, layout, shader!("relight.comp"))?,
             join: make(&Plan {
                 fragment: Some(shader!("join.frag")),
                 ..step
@@ -1074,6 +1129,10 @@ impl Pipelines {
             })?,
             settle: make(&Plan {
                 fragment: Some(shader!("settle.frag")),
+                ..step
+            })?,
+            halve: make(&Plan {
+                fragment: Some(shader!("halve.frag")),
                 ..step
             })?,
             focus: make(&Plan {
@@ -1116,6 +1175,8 @@ impl Targets {
         (rough_depth.aspect, depth.aspect) =
             (vk::ImageAspectFlags::DEPTH, vk::ImageAspectFlags::DEPTH);
         let light = Like::flat(LIGHT, w, h, colour | read);
+        let half = halved(size);
+        let half = Like::flat(LIGHT, half.width, half.height, colour | read);
         let settled = (0..AHEAD)
             .map(|_| memory.image(gpu, "settled", light))
             .collect::<Result<Vec<_>, _>>()?;
@@ -1138,16 +1199,14 @@ impl Targets {
             picture: memory.image(gpu, "light", light)?,
             depth: memory.image(gpu, "depth", depth)?,
             settled,
-            blurry: memory.image(gpu, "blurry", {
-                let half = halved(size);
-                Like::flat(LIGHT, half.width, half.height, colour | read)
-            })?,
+            halved: memory.image(gpu, "halved", half)?,
+            blurry: memory.image(gpu, "blurry", half)?,
             focused: memory.image(gpu, "focused", light)?,
         })
     }
 
     fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
-        let through = [self.blurry, self.focused];
+        let through = [self.halved, self.blurry, self.focused];
         let all = [self.rough, self.rough_depth, self.picture, self.depth];
         for image in through {
             memory.forget_image(gpu, image)?;

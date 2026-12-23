@@ -1,6 +1,7 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
 #include "common.glsl"
+#include "chance.glsl"
 
 // Glass over what is already drawn: what it reflects is added, and only what
 // it covers is taken away. What is on it (dust, fingers, the even film every
@@ -12,45 +13,6 @@ layout(location = 1) in vec3 facing;
 layout(location = 5) in vec3 still;
 
 layout(location = 0) out vec4 light;
-
-// Chance out of whole numbers (PCG in three dimensions: Jarzynski and Olano,
-// 2020): with fractions, neighbours come out alike and the dust falls in rows.
-vec3 hash(vec3 p) {
-    uvec3 v = uvec3(ivec3(floor(p))) * 1664525u + 1013904223u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    v ^= v >> 16u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    return vec3(v) / 4294967295.0;
-}
-
-// Soft lumps from 0 to 1, about one to each unit.
-float lumps(vec3 p) {
-    vec3 cell = floor(p), f = p - cell;
-    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    float found = 0.0;
-    for (int k = 0; k < 8; k++) {
-        vec3 c = vec3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
-        vec3 w = mix(1.0 - f, f, c);
-        vec3 slope = hash(cell + c) * 2.0 - 1.0;
-        found += w.x * w.y * w.z * dot(slope, p - cell - c);
-    }
-    return found * 0.95 + 0.5;
-}
-
-float cloud(vec3 p, int detail) {
-    float found = 0.0, share = 1.0, total = 0.0;
-    for (int k = 0; k < detail; k++) {
-        found += share * lumps(p);
-        total += share;
-        share *= 0.55;
-        p *= 2.0;
-    }
-    return found / total;
-}
 
 // Dust that has settled: specks of every size, most of them tiny.
 float specks(vec2 on, float cell, float biggest, float blur) {
@@ -115,72 +77,74 @@ float prints(vec3 p, float point) {
     return total;
 }
 
+// A pane of the case.
+vec4 pane(vec3 v, vec3 n, float blur, float back) {
+    vec3 l;
+    float far, shown;
+    vec3 got = torch_light(at, noise_at(gl_FragCoord.xy), l, far, shown);
+    // Dust takes light from either side and sends it to both.
+    float point = max(length(dFdx(at)), length(dFdy(at)));
+    vec2 on = abs(n.y) > 0.5 ? at.xz : abs(n.x) > 0.5 ? at.yz : at.xy;
+    float sharp = 1.0 - smoothstep(2.5, 5.0, blur);
+    float amount = 0.0140;
+    if (sharp > 0.0) {
+        // Each face of a pane has its own.
+        on += dot(facing, vec3(1.0, 2.0, 3.0)) * 17.0;
+        amount += sharp * 0.17 * max(specks(on, 0.0016, 0.20, point / 0.0016 * 0.6),
+                                     specks(on, 0.0050, 0.13, point / 0.0050 * 0.6));
+        // Blender has the prints on both faces: here, on one and twice as thick.
+        if (abs(at.y + 0.318) < 0.002) amount += sharp * 0.60 * prints(at, point);
+    }
+    vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
+    vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
+    vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount);
+    return vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
+}
+
+// A dark door, of one face: `surfaces.smoked_glass`.
+vec4 door(vec3 v, vec3 n, float back) {
+    float share = 0.11 + 0.8 * back / (2.0 - back);
+    return vec4(around(at, reflect(-v, n), n, 0.06) * share, 1.0 - 0.62 * (1.0 - share));
+}
+
+// A valve, or anything else that is blown.
+vec4 blown(vec3 v, vec3 n, float seen, float back) {
+    vec3 l;
+    float far, shown;
+    vec3 got = torch_light(at + n * 0.0009, noise_at(gl_FragCoord.xy), l, far, shown) * shown;
+    float edge = pow(1.0 - seen, 5.0) * 0.45, passed = (1.0 - back) * (1.0 - edge);
+    float thin = 0.0, thick = 0.0;
+    if ((shape.flags & 2u) != 0u) silvered(at, thin, thick);
+    vec3 clear = vec3(0.0), mirror = vec3(0.0);
+    if (thin < 1.0) clear = (around(at, reflect(-v, n), n, 0.02) + got * torch_shine(n, v, l, far, 0.02)) * back;
+    if (thin > 0.0) {
+        // Brown where it is thin, then silver.
+        vec3 tone = mix(vec3(0.24, 0.14, 0.075), vec3(0.80, 0.775, 0.74), thick);
+        float dull = 0.10 + 0.16 * (0.5 + 0.7 * (cloud(at / 0.004, 3) - 0.5));
+        mirror = (around(at, reflect(-v, n), n, dull) + got * torch_shine(n, v, l, far, dull)) * tone;
+    }
+    return vec4(mix(clear, mirror, thin) + still, mix(1.0 - passed, mix(0.62, 1.0, thick), thin));
+}
+
 void main() {
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
+    bool flat_pane = (shape.flags & 32u) != 0u;
+    // Its far face is counted in the near one.
+    if (flat_pane && dot(n, v) < 0.0) discard;
+    // Out of focus it is drawn before the lens blurs the picture; in focus,
+    // after it (see `Drawing::panes`), and in between, some of each.
     float away = frame.lens.w / gl_FragCoord.z;
     float blur = abs(away - frame.lens.x) / away * frame.lens.y;
-    if ((shape.flags & 32u) != 0u) {
-        // Its far face is counted in the near one. And out of focus, a pane is
-        // drawn before the lens blurs the picture; in focus, after it: see
-        // `Drawing::panes`.
-        if (dot(n, v) < 0.0 || (blur < 5.0) != ((shape.flags & 256u) != 0u)) discard;
-    }
+    float sharp = 1.0 - smoothstep(2.0, 6.0, blur);
+    bool after = (shape.flags & 256u) != 0u;
+    if (after ? sharp <= 0.0 : sharp >= 1.0) discard;
+
     if (dot(n, v) < 0.0) n = -n;
     float seen = clamp(dot(n, v), 0.0, 1.0);
-    vec3 l;
-    float far;
-    float shown;
-    vec3 got = torch_light(at, noise_at(gl_FragCoord.xy), l, far, shown);
-    vec3 h = normalize(l + v);
     float back = two_faces(seen);
-
-    if ((shape.flags & 32u) != 0u) {
-        // Dust takes light from either side and sends it to both.
-        float point = max(length(dFdx(at)), length(dFdy(at)));
-        vec2 on = abs(n.y) > 0.5 ? at.xz : abs(n.x) > 0.5 ? at.yz : at.xy;
-        float sharp = 1.0 - smoothstep(2.5, 5.0, blur);
-        float amount = 0.0140;
-        if (sharp > 0.0) {
-            // Each face of a pane has its own.
-            on += dot(facing, vec3(1.0, 2.0, 3.0)) * 17.0;
-            amount += sharp * 0.17 * max(specks(on, 0.0016, 0.20, point / 0.0016 * 0.6),
-                                         specks(on, 0.0050, 0.13, point / 0.0050 * 0.6));
-            // Blender has the prints on both faces: here, on one and twice as thick.
-            if (abs(at.y + 0.318) < 0.002) amount += sharp * 0.60 * prints(at, point);
-        }
-        vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
-        vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
-        vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount);
-        light = vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
-        return;
-    }
-    if ((shape.flags & 8u) != 0u) {
-        // Mica: a cloudy leaf that lets the valve's own light through.
-        light = vec4(got * vec3(0.60, 0.54, 0.44) * 0.30 / PI + still, 0.32);
-        return;
-    }
-    if ((shape.flags & 16u) != 0u) {
-        // A dark door, of one face: `surfaces.smoked_glass`.
-        float share = 0.11 + 0.8 * back / (2.0 - back);
-        light = vec4(around(at, reflect(-v, n), n, 0.06) * share, 1.0 - 0.62 * (1.0 - share));
-        return;
-    }
-    float glint = pow(max(dot(n, h), 0.0), 2200.0) * 60.0;
-    // From here on, only what is reflected.
-    got *= shown;
-    vec3 clear = (around(at, reflect(-v, n), n, 0.02) + got * glint) * back;
-    float edge = pow(1.0 - seen, 5.0) * 0.45;
-    if ((shape.flags & 2u) == 0u) {
-        light = vec4(clear + still, 1.0 - (1.0 - back) * (1.0 - edge));
-        return;
-    }
-    // The mirror inside a valve's top: brown where it is thin, then silver.
-    float ragged = at.z + (cloud(at / 0.009, 4) - 0.5) * (shape.silver.y - shape.silver.x) * 1.1;
-    float thin = smoothstep(shape.silver.x, mix(shape.silver.x, shape.silver.y, 0.6), ragged);
-    float thick = smoothstep(mix(shape.silver.x, shape.silver.y, 0.4), shape.silver.y, ragged);
-    vec3 tone = mix(vec3(0.24, 0.14, 0.075), vec3(0.80, 0.775, 0.74), thick);
-    float dull = 0.10 + 0.16 * cloud(at / 0.004, 3);
-    vec3 mirror = around(at, reflect(-v, n), n, dull) + got * pow(max(dot(n, h), 0.0), 2.0 / (dull * dull)) * 0.4 / dull;
-    float covered = mix(1.0 - (1.0 - back) * (1.0 - edge), mix(0.62, 1.0, thick), thin);
-    light = vec4(mix(clear, mirror * tone, thin) + still, covered);
+    if (flat_pane) light = pane(v, n, blur, back);
+    else if ((shape.flags & 16u) != 0u) light = door(v, n, back);
+    else light = blown(v, n, seen, back);
+    // So that one over the other covers as much as the whole of it would.
+    light *= after ? sharp : (1.0 - sharp) / (1.0 - sharp * light.a);
 }
