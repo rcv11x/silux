@@ -5078,10 +5078,15 @@ def pci_slot_name(raw: Optional[str]) -> str:
     WLAN slot;»: some firmware separates its parts with semicolons, and gives
     the board's own reference too, which isn't shown. Empty if that is all."""
     names = []
-    for part in (raw or "").split(";"):
+    for part in map(str.strip, (raw or "").split(";")):
         name = _BOARD_REFERENCE.sub("", part)
-        # What joined the reference to the rest goes with it.
-        names.append(name.strip(" :-/()") if name != part else part.strip())
+        if name != part:
+            # What joined the reference to the rest goes with it, and what is
+            # left when it was all there was to say.
+            name = " ".join(re.sub(r"\(\s*\)|\[\s*\]", " ", name).split()).strip(" :-/,&")
+            if name.lower() == "slot":
+                continue
+        names.append(name)
     return " · ".join(name for name in names if name)
 
 

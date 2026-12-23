@@ -238,7 +238,9 @@ class TestEnLaPagina(unittest.TestCase):
                            ("PCIe x4 (J5)", "PCIe x4"), ("PCIEX16(G5)", "PCIEX16(G5)"),
                            ("PCIEX1_1", "PCIEX1_1"), ("M2A_CPU", "M2A_CPU"), ("JPCIE1", "JPCIE1"),
                            ("Slot-J1", "Slot-J1"), ("PCI-E x16;Slot 1", "PCI-E x16 · Slot 1"),
-                           (None, "")):
+                           ("J10, J11", ""), ("J10 & J11", ""), ("[J10] PCIe x16", "PCIe x16"),
+                           ("Mini PCIe J24 (WLAN)", "Mini PCIe (WLAN)"), ("SLOT J10", ""),
+                           ("Slot 1 (J10)", "Slot 1"), (None, "")):
             with self.subTest(raw=raw):
                 self.assertEqual(render.pci_slot_name(raw), shown)
         # And a table with nothing else has no column for it.
