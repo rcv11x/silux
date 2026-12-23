@@ -1630,7 +1630,7 @@
   "memory.card.traffic": "Memory traffic",
   "memory.chip.cpumax": "at the processor's maximum",
   "memory.chip.rated": "rated for {mts} MT/s",
-  "memory.chip.underclocked":"below its rated speed",
+  "memory.chip.underclocked": "below its rated speed",
   "memory.detail.needsroot": "Per-module detail needs administrator permissions",
   "memory.detail.unlisted": "The firmware doesn't say which modules there are: it leaves every slot empty",
   "memory.detail.virtual": "A virtual machine's memory: there are no modules to read",
