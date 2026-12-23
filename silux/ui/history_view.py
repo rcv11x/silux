@@ -12,7 +12,8 @@ A click on a chart opens it over the window (`MainWindow.open_history`):
 - **The past stays still**: the stretches are fixed to the clock
   (`history_store.fixed_width`), so from one refresh to the next only the
   last one changes and the curve just slides.
-- **The scale stays too** (`next_scale`), on round values.
+- **The scale stays too** (`next_scale`), on round values; of a chart that
+  starts at zero, it is that chart's (`charts.guided_ends`).
 - **A gap cuts the line** (Silux closed, the machine asleep) and is shaded,
   with «sin datos» where it fits: nothing is filled in nor drawn across it.
 
@@ -51,7 +52,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import render
-from ..charts import POINTS_KEPT, ChartHistory, Series
+from ..charts import POINTS_KEPT, ChartHistory, Guides, Series
 from ..history_store import Bucket, HistoryStore, runs, silence_allowed
 from ..i18n import _
 from ..model import PLAUSIBLE
@@ -220,10 +221,15 @@ class HistoryPlot(QWidget):
     def __init__(self, palette: Palette, formatter: Callable[[float], str],
                  bounds: Optional[tuple[float, float]] = None,
                  parent: Optional[QWidget] = None, unit: str = "",
-                 shown: Callable[[], tuple[float, float]] = lambda: (1.0, 0.0)) -> None:
+                 shown: Callable[[], tuple[float, float]] = lambda: (1.0, 0.0),
+                 guides: Optional[Guides] = None) -> None:
         super().__init__(parent)
         self._p = palette
         self._formatter = formatter
+        # The scale of the chart it was opened from, where that one starts at
+        # zero (`widgets.Sparkline.big_guides`), and whether it is in use.
+        self._guides = guides
+        self._guided = False
         # What the unit can hold (`model.PLAUSIBLE`): the room around the
         # curve stays inside it, so no edge reads «108 %».
         self._bounds = bounds
@@ -269,6 +275,13 @@ class HistoryPlot(QWidget):
         if not self._buckets:
             return
         low, high = self._extremes()
+        before = self._scale.high if self._guided and self._scale is not None else None
+        ends = self._guides.ends(low, high, before) if self._guides is not None else None
+        if self._guided != (ends is not None):
+            self._guided, self._scale = ends is not None, None
+        if ends is not None:
+            self._scale = Scale(*ends, (ends[0], sum(ends) / 2, ends[1]))
+            return
         if self._unit == "%" and PERCENT_SCALE.low <= low and high <= PERCENT_SCALE.high:
             self._scale = PERCENT_SCALE
             return
@@ -478,6 +491,8 @@ class HistoryPlot(QWidget):
     SHADE = 0.10
 
     def _figure_on_scale(self, value: float) -> str:
+        if self._guided:
+            return self._guides.figure(value)
         # A clock's own formatter says «0 MHz (en reposo)»: true of a
         # reading, not of the scale.
         return render.hz(value) if self._unit == "Hz" else self._formatter(value)
@@ -660,7 +675,8 @@ class HistoryView(QDialog):
     def __init__(self, store: HistoryStore, charts: ChartHistory, series: Series, title: str,
                  formatter: Optional[Callable[[float], str]], palette: Palette,
                  interval_s: float = 1.0, parent: Optional[QWidget] = None,
-                 shown: Callable[[], tuple[float, float]] = lambda: (1.0, 0.0)) -> None:
+                 shown: Callable[[], tuple[float, float]] = lambda: (1.0, 0.0),
+                 guides: Optional[Guides] = None) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(title)
@@ -704,7 +720,8 @@ class HistoryView(QDialog):
         bounds = PLAUSIBLE.get(series.unit)
         if bounds is not None and series.ceiling is not None:
             bounds = (bounds[0], min(bounds[1], series.ceiling))
-        self.plot = HistoryPlot(palette, self._formatter, bounds, unit=series.unit, shown=shown)
+        self.plot = HistoryPlot(palette, self._formatter, bounds, unit=series.unit, shown=shown,
+                                guides=guides)
         self.plot.dragged = self._drag
         self.plot.zoomed = self._zoom
         layout.addWidget(self.plot, 1)

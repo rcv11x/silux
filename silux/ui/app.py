@@ -1289,7 +1289,8 @@ class MainWindow(QMainWindow):
                            shown=lambda: render.shown_unit(
                                series.unit, self.prefs.fahrenheit,
                                bits=series.key.startswith("net:")
-                               and self.prefs.network_unit == "bits"))
+                               and self.prefs.network_unit == "bits"),
+                           guides=chart.big_guides())
         view.show()
         self._history_view = view
         self._history_views[(series.key, series.unit)] = view
