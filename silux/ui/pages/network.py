@@ -46,7 +46,7 @@ from ..widgets import (
 INTERFACE_FIELDS = (
     "gpu.sensor.state", "memory.field.type", "net.field.ipv4",
     "net.field.mask", "net.field.gateway", "net.field.ipv6",
-    "net.field.mac", "net.field.speed", "MTU", "gpu.field.driver",
+    "net.field.mac", "net.field.speed", "net.field.cardmax", "MTU", "gpu.field.driver",
     "storage.col.model", "net.field.slot", "net.field.usbport",
 )
 
@@ -500,6 +500,9 @@ class NetworkPage(ScrollPage):
                                  ("net.field.ipv6", interfaz.ipv6),
                                  ("net.field.speed", render.link_summary(interfaz))):
                 grid.set_visible(_(clave), bool(valor))
+            card_maximum = render.network_speed(interfaz.card_max_mbps)
+            f(_("net.field.cardmax"), card_maximum or d)
+            grid.set_visible(_("net.field.cardmax"), card_maximum is not None)
             f("MTU", str(interfaz.mtu) if interfaz.mtu else d)
             f(_("gpu.field.driver"), interfaz.driver or d)
             f(_("storage.col.model"), render.with_maker(interfaz.vendor, interfaz.model) or d)

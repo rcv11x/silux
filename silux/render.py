@@ -1291,11 +1291,14 @@ DUPLEX = {"full": "net.duplex.full", "half": "net.duplex.half"}
 
 def link_speed(interface) -> Optional[str]:
     """«2.5 Gb/s»: the speed the link was negotiated at."""
-    if not interface.speed_mbps:
+    return network_speed(interface.speed_mbps)
+
+
+def network_speed(mbps: Optional[int]) -> Optional[str]:
+    """«2.5 Gb/s» or «100 Mb/s», or None without one."""
+    if not mbps:
         return None
-    if interface.speed_mbps >= 1000:
-        return f"{interface.speed_mbps / 1000:g} Gb/s"
-    return f"{interface.speed_mbps} Mb/s"
+    return f"{mbps / 1000:g} Gb/s" if mbps >= 1000 else f"{mbps} Mb/s"
 
 
 def link_summary(interface) -> Optional[str]:

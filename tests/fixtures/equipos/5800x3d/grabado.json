@@ -83,6 +83,10 @@
  "drm_modes": {
   "card1": {}
  },
+ "ethtool": {
+  "enp5s0": 1000,
+  "enp6s0": 2500
+ },
  "gpuapi": {
   "consultar": {
    "failed": {},

@@ -1916,6 +1916,7 @@
   "net.duplex.half": "half duplex",
   "net.errors": "{n} with errors",
   "net.errors.short": "(+{n} with errors)",
+  "net.field.cardmax": "Card's maximum",
   "net.field.gateway": "Gateway",
   "net.field.ipv4": "IPv4 address",
   "net.field.ipv6": "IPv6 address",

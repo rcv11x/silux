@@ -1916,6 +1916,7 @@
   "net.duplex.half": "semidúplex",
   "net.errors": "{n} con error",
   "net.errors.short": "(+{n} con error)",
+  "net.field.cardmax": "Máximo de la tarjeta",
   "net.field.gateway": "Puerta de enlace",
   "net.field.ipv4": "Dirección IPv4",
   "net.field.ipv6": "Dirección IPv6",

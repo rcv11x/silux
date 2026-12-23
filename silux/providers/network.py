@@ -20,11 +20,11 @@ import struct
 import time
 from typing import NamedTuple, Optional
 
-from .. import pciids, sysroot, usbids
+from .. import ethtool, pciids, sysroot, usbids
 from ..model import NetworkInterface, NetworkTraffic
 from ..pci_address import PCI_NAME
 from ..uevents import DeviceChanges, Discovery
-from .base import Draft, Provider, read_hex, read_int, read_text
+from .base import Draft, Provider, is_suspended, read_hex, read_int, read_text
 from .counters import rate
 
 SYS_NET = "/sys/class/net"
@@ -80,6 +80,10 @@ class NetworkInterfaces(Provider):
         # network and container; with forty interfaces, rereading everything
         # was about a thousand calls per sample.
         self._fixed: dict[tuple[str, Optional[int]], tuple[str, Optional[str], dict]] = {}
+        # The fastest each wired card can go, asked once, and the listing in
+        # which one that hasn't answered was last tried.
+        self._maximums: dict[tuple[str, Optional[int]], int] = {}
+        self._tried: dict[str, _Seen] = {}
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_NET))
@@ -150,11 +154,12 @@ class NetworkInterfaces(Provider):
         # it was «65.535 Gb/s» on a Dell Inspiron 1525.
         if carrier is False:
             speed = None
+        up = _is_up(read_text(str(base / "operstate")), base)
 
         return NetworkInterface(
             name=name,
             kind=kind,
-            up=_is_up(read_text(str(base / "operstate")), base),
+            up=up,
             carrier=carrier,
             mac=seen.mac,
             ipv4=addresses.ip(name),
@@ -165,11 +170,38 @@ class NetworkInterfaces(Provider):
             # A down interface reports -1 as its `speed`.
             speed_mbps=speed if speed and speed > 0 else None,
             duplex=None if virtual else read_text(str(base / "duplex")) or None,
+            card_max_mbps=(self._card_maximum(name, base, seen, up)
+                           if kind == "ethernet" else None),
             mtu=seen.mtu,
             driver=driver,
             traffic=self._traffic(name, base, counters),
             **identity,
         )
+
+    def _card_maximum(self, name: str, base: pathlib.Path, seen: _Seen,
+                      up: bool) -> Optional[int]:
+        """The fastest the card can go, asked once: it doesn't change.
+
+        Never of a sleeping card: the kernel would resume it to answer
+        (`ethtool`), and one with no cable may sleep. Without a link, only if
+        its runtime PM says «active», which is looked at without waking it
+        (`base.is_suspended`); while it doesn't, again when the interfaces
+        are listed."""
+        key = (name, seen.ifindex)
+        if key in self._maximums:
+            return self._maximums[key]
+        if self._tried.get(name) is seen:
+            return None
+        self._tried[name] = seen
+        device = base / "device"
+        awake = (not is_suspended(device) if up
+                 else read_text(str(device / "power" / "runtime_status")) == "active")
+        if not awake:
+            return None
+        maximum = sysroot.recorded("ethtool", name, ethtool.card_maximum, name)
+        if maximum:
+            self._maximums[key] = maximum
+        return maximum
 
     def _traffic(self, name: str, base: pathlib.Path,
                  counters: Optional[dict[str, int]] = None) -> NetworkTraffic:

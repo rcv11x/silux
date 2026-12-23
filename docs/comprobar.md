@@ -145,6 +145,7 @@ frecuencia de un modo emulado: la del kernel puede diferir en décimas.
 | Interfaces y estado | `/sys/class/net/*/operstate` y `carrier` | `ip -br link` | no |
 | Dirección física | `/sys/class/net/IF/address` | `ip -br link` | no |
 | Velocidad y dúplex | `/sys/class/net/IF/speed` y `duplex` | `ethtool IF \| grep -E 'Speed\|Duplex'` | no |
+| Máximo de la tarjeta | un ioctl (`ETHTOOL_GLINKSETTINGS`), una vez y solo si está despierta | `ethtool IF \| grep -A3 'Supported link modes'` | no |
 | MTU | `/sys/class/net/IF/mtu` | `ip link show IF` | no |
 | IPv4 y máscara | un ioctl sobre la interfaz | `ip -4 -br addr` | no |
 | IPv6 | `/proc/net/if_inet6` | `ip -6 -br addr` | no |

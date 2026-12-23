@@ -553,6 +553,8 @@ def _network(snapshot: Snapshot, anonymous: bool) -> str:
             f"{render.interface_state(interface)} · {render.link_summary(interface) or '—'} · "
             f"{render.with_maker(interface.vendor, interface.model) or interface.driver or '—'} · IP {address} · MAC {mac}"
         )
+        if maximum := render.network_speed(interface.card_max_mbps):
+            lines.append(f"  - {in_spanish('net.field.cardmax')}: {maximum}")
     return "\n".join(lines)
 
 

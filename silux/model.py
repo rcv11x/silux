@@ -2196,6 +2196,8 @@ class NetworkInterface:
     default_route: bool = False
     speed_mbps: Optional[int] = None
     duplex: Optional[str] = None
+    # The fastest a card with an RJ45 socket can go, where its driver says.
+    card_max_mbps: Optional[int] = None
     mtu: Optional[int] = None
     driver: Optional[str] = None
     model: Optional[str] = None
