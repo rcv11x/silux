@@ -67,6 +67,8 @@ pub struct Gpu {
     pub device: ash::Device,
     pub family: u32,
     pub queue: vk::Queue,
+    /// Nanoseconds in each tick of the card's clock.
+    pub tick: f32,
 }
 
 /// Vulkan itself, with the validation layers if asked for.
@@ -213,9 +215,12 @@ impl Vulkan {
         }
         .ok_or("no graphics card here reaches Vulkan 1.3")?;
         // SAFETY: only questions, to an instance that is alive.
-        let families = unsafe {
-            self.instance
-                .get_physical_device_queue_family_properties(card.handle)
+        let (families, properties) = unsafe {
+            (
+                self.instance
+                    .get_physical_device_queue_family_properties(card.handle),
+                self.instance.get_physical_device_properties(card.handle),
+            )
         };
         let both = vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE;
         let family = families
@@ -268,6 +273,7 @@ impl Vulkan {
             device,
             family,
             queue,
+            tick: properties.limits.timestamp_period,
         })
     }
 }

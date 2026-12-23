@@ -112,9 +112,10 @@ CASES = (
     (29, "suitcase computer", (13.0, 21.4), "y"),
     (30, "compact disc", (13.0, 16.4), "y"),
     (31, "modem", (15.8, 11.1), "x"),
-    (32, "old graphics card", (19.6, 11.1), "x"),
-    (33, "memory stick", (23.4, 11.1), "x"),
-    (34, "pocket telephone", (27.0, 17.6), "y"),
+    # In line with the door and the last case: the one everybody looks for.
+    (34, "the first message of Linux", (20.0, 11.1), "x"),
+    (32, "old graphics card", (24.2, 11.1), "x"),
+    (33, "memory stick", (27.0, 17.6), "y"),
     (35, "wafer", (27.0, 21.6), "y"),
 )
 LAST_CASE = (20.0, 18.0)

@@ -1,0 +1,64 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_scalar_block_layout : require
+#include "common.glsl"
+
+layout(location = 0) in vec3 at;
+layout(location = 1) in vec3 facing;
+layout(location = 2) in vec2 on_sheet;
+layout(location = 3) in vec3 of_corner_diffuse;
+layout(location = 4) in vec4 of_corner_shine;
+layout(location = 5) in vec3 of_corner_still;
+
+layout(location = 0) out vec4 light;
+
+vec4 map(uint which) {
+    return texture(sampler2D(sheets[shape.sheet * 4 + which], smooth_sampler), on_sheet);
+}
+
+// How much a surface sends back of what is all round it (Karis, 2014).
+vec3 of_around(vec3 shine, float rough, float seen) {
+    vec4 r = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+    float a = min(r.x * r.x, exp2(-9.28 * seen)) * r.x + r.y;
+    vec2 both = vec2(-1.04, 1.04) * a + r.zw;
+    return shine * both.x + both.y;
+}
+
+void main() {
+    vec3 diffuse = of_corner_diffuse, still = of_corner_still;
+    vec4 shine = of_corner_shine;
+    vec3 n = normalize(facing), v = normalize(frame.eye.xyz - at);
+    bool sheet = shape.kind == 0u;
+    if (sheet && (shape.maps & 2u) != 0u) diffuse = map(1u).rgb;
+    if (sheet && (shape.maps & 4u) != 0u) shine = map(2u);
+    if (sheet && (shape.maps & 8u) != 0u && (shape.flags & 1u) == 0u) {
+        vec3 painted = map(3u).xyz;
+        if (dot(painted, painted) > 0.25) n = normalize(painted);
+    }
+    // Without its light worked out yet, a little of the night's from above.
+    if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
+    else still += diffuse * mix(vec3(0.004, 0.005, 0.008), vec3(0.022, 0.030, 0.050), 0.5 + 0.5 * n.z);
+
+    if (dot(n, v) < 0.0) n = reflect(n, v);
+    float seen = max(dot(n, v), 1e-3), rough = clamp(shine.a, 0.045, 1.0);
+
+    vec3 l;
+    float far;
+    vec3 got = torch_light(at + n * 0.0006, l, far);
+    float lit = max(dot(n, l), 0.0);
+    vec3 of_torch = vec3(0.0);
+    if (lit > 0.0 && got.r > 0.0) {
+        vec3 h = normalize(l + v);
+        float nh = max(dot(n, h), 0.0), vh = max(dot(v, h), 0.0);
+        // A bulb and its mirror have a size: the shine is never a point.
+        float a = rough * rough, wide = clamp(a + 0.021 / (3.0 * far), 0.0, 1.0);
+        float d = nh * nh * (wide * wide - 1.0) + 1.0;
+        float spread = wide * wide / (PI * d * d) * pow(a / wide, 2.0);
+        float k = a * 0.5;
+        float hidden = 0.25 / ((seen * (1.0 - k) + k) * (lit * (1.0 - k) + k));
+        vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
+        of_torch = (diffuse / PI + spread * hidden * fresnel) * lit * got;
+    }
+    vec3 reflected = around(at, reflect(-v, n), rough) * of_around(shine.rgb, rough, seen);
+    light = vec4(still + of_torch + reflected, 1.0);
+}

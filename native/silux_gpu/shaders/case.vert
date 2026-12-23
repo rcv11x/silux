@@ -1,0 +1,32 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_scalar_block_layout : require
+#include "common.glsl"
+
+layout(location = 0) in vec3 point;
+layout(location = 1) in vec4 normal;
+layout(location = 2) in vec2 place;
+layout(location = 3) in vec4 diffuse;
+layout(location = 4) in vec4 shine;
+layout(location = 5) in vec4 still;
+
+layout(location = 0) out vec3 at;
+layout(location = 1) out vec3 facing;
+layout(location = 2) out vec2 on_sheet;
+layout(location = 3) out vec3 of_corner_diffuse;
+layout(location = 4) out vec4 of_corner_shine;
+layout(location = 5) out vec3 of_corner_still;
+
+vec3 linear(vec3 curved) {
+    return mix(curved / 12.92, pow((curved + 0.055) / 1.055, vec3(2.4)), greaterThan(curved, vec3(0.04045)));
+}
+
+void main() {
+    at = point;
+    facing = normal.xyz;
+    on_sheet = place;
+    of_corner_diffuse = linear(diffuse.rgb);
+    of_corner_shine = vec4(linear(shine.rgb), shine.a);
+    of_corner_still = still.rgb;
+    gl_Position = frame.seen * vec4(point, 1.0);
+}

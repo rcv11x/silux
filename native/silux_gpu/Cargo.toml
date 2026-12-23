@@ -10,6 +10,10 @@ publish = false
 [dependencies]
 # Straight to Vulkan, with nothing in between: what is measured is the card.
 ash = { version = "0.38", default-features = false, features = ["debug", "loaded", "std"] }
+gpu-allocator = { version = "0.28", default-features = false, features = ["std", "vulkan"] }
+glam = { version = "0.34", features = ["bytemuck"] }
+bytemuck = { version = "1", features = ["derive"] }
+png = "0.18"
 ash-window = "0.13"
 raw-window-handle = "0.6"
 winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }

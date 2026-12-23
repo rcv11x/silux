@@ -1,0 +1,203 @@
+//! What is drawn: the file `tools/museum/pack_engine.py` writes, read and sent
+//! to the card.
+
+use std::fs::File;
+use std::io::{BufReader, Read};
+use std::path::Path;
+
+use ash::vk;
+use glam::Vec3;
+
+use crate::gpu::{Error, Gpu};
+use crate::memory::{Buffer, Image, Like, Memory};
+
+const MAGIC: &[u8; 16] = b"SILUX CASE 1\0\0\0\0";
+/// Bytes to each corner.
+pub const CORNER: u32 = 40;
+
+/// One of the pictures of reference: its camera and its torch.
+#[derive(Clone, Copy, Debug)]
+pub struct Shot {
+    pub at: Vec3,
+    pub target: Vec3,
+    pub lens: f32,
+    pub torch_at: Vec3,
+    pub torch_to: Vec3,
+    pub watts: f32,
+    /// Degrees across and softness, of the spot and of what spills round it.
+    pub spot: (f32, f32),
+    pub spill: (f32, f32),
+    pub share: f32,
+    pub exposure: f32,
+}
+
+impl Shot {
+    fn read(values: &[f32; 24]) -> Self {
+        let v = |k: usize| Vec3::new(values[k], values[k + 1], values[k + 2]);
+        Self {
+            at: v(0),
+            target: v(3),
+            lens: values[6],
+            // 7 to 10 are the focus, for when there is a blur.
+            torch_at: v(11),
+            torch_to: v(14),
+            watts: values[17],
+            spot: (values[18], values[19]),
+            share: values[20],
+            spill: (values[21], values[22]),
+            exposure: values[23],
+        }
+    }
+
+    pub fn between(&self, other: &Self, share: f32) -> Self {
+        let mix = |a: f32, b: f32| a + (b - a) * share;
+        Self {
+            at: self.at.lerp(other.at, share),
+            target: self.target.lerp(other.target, share),
+            lens: mix(self.lens, other.lens),
+            torch_at: self.torch_at.lerp(other.torch_at, share),
+            torch_to: self.torch_to.lerp(other.torch_to, share),
+            watts: mix(self.watts, other.watts),
+            spot: (
+                mix(self.spot.0, other.spot.0),
+                mix(self.spot.1, other.spot.1),
+            ),
+            spill: (
+                mix(self.spill.0, other.spill.0),
+                mix(self.spill.1, other.spill.1),
+            ),
+            share: mix(self.share, other.share),
+            exposure: mix(self.exposure, other.exposure),
+        }
+    }
+}
+
+/// What the programs are told of each shape, as `common.glsl` has it.
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct Told {
+    pub sheet: u32,
+    pub maps: u32,
+    pub kind: u32,
+    pub flags: u32,
+    pub silver: [f32; 2],
+}
+
+pub struct Shape {
+    pub first: u32,
+    pub count: u32,
+    pub told: Told,
+}
+
+pub struct Scene {
+    pub shots: Vec<Shot>,
+    pub shapes: Vec<Shape>,
+    pub corners: Buffer,
+    pub order: Buffer,
+    pub tones: Image,
+    /// Four to a sheet; the ones that aren't painted yet are missing.
+    pub sheets: Vec<Option<Image>>,
+    pub triangles: u32,
+}
+
+struct Reader(BufReader<File>);
+
+impl Reader {
+    fn some<const N: usize>(&mut self) -> Result<[u32; N], Error> {
+        let mut raw = [0u32; N];
+        self.0.read_exact(bytemuck::cast_slice_mut(&mut raw))?;
+        Ok(raw)
+    }
+
+    fn bytes(&mut self, size: usize) -> Result<Vec<u8>, Error> {
+        let mut raw = vec![0; size];
+        self.0.read_exact(&mut raw)?;
+        Ok(raw)
+    }
+}
+
+impl Scene {
+    pub fn load(gpu: &Gpu, memory: &mut Memory, path: &Path) -> Result<Self, Error> {
+        let file = File::open(path).map_err(|wrong| format!("{}: {wrong}", path.display()))?;
+        let mut from = Reader(BufReader::with_capacity(1 << 20, file));
+        if from.bytes(16)? != MAGIC {
+            return Err(format!("{} isn't a display case", path.display()).into());
+        }
+        let [corners, used, shapes, sheets, tones, shots, _, _] = from.some::<8>()?;
+        let mut views = Vec::new();
+        for _ in 0..shots {
+            views.push(Shot::read(&from.some::<24>()?.map(f32::from_bits)));
+        }
+        let mut table = Vec::new();
+        for _ in 0..shapes {
+            let [first, count, kind, sheet, flags, low, high, _] = from.some::<8>()?;
+            let silver = [f32::from_bits(low), f32::from_bits(high)];
+            table.push(Shape {
+                first,
+                count,
+                told: Told {
+                    sheet,
+                    maps: 0,
+                    kind,
+                    flags,
+                    silver,
+                },
+            });
+        }
+        let data = from.bytes(corners as usize * CORNER as usize)?;
+        let corners = memory.filled(gpu, "corners", &data, vk::BufferUsageFlags::VERTEX_BUFFER)?;
+        let data = from.bytes(used as usize * 4)?;
+        let order = memory.filled(gpu, "order", &data, vk::BufferUsageFlags::INDEX_BUFFER)?;
+        let data = from.bytes((tones as usize).pow(3) * 8)?;
+        let mut like = Like::flat(
+            vk::Format::R16G16B16A16_UNORM,
+            tones,
+            tones,
+            vk::ImageUsageFlags::empty(),
+        );
+        like.size.depth = tones;
+        let tones = memory.painted(gpu, "tones", like, &data)?;
+        let mut painted = Vec::new();
+        for sheet in 0..sheets {
+            let [maps, side] = from.some::<2>()?;
+            let kinds = [
+                (vk::Format::R16G16B16A16_SFLOAT, 8),
+                (vk::Format::R8G8B8A8_SRGB, 4),
+                (vk::Format::R8G8B8A8_SRGB, 4),
+                (vk::Format::R16G16B16A16_SFLOAT, 8),
+            ];
+            for (n, (format, bytes)) in kinds.into_iter().enumerate() {
+                if maps & (1 << n) == 0 {
+                    painted.push(None);
+                    continue;
+                }
+                let data = from.bytes((side as usize).pow(2) * bytes)?;
+                let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
+                like.levels = side.ilog2() + 1;
+                painted.push(Some(memory.painted(gpu, "sheet", like, &data)?));
+            }
+            for shape in table.iter_mut().filter(|shape| shape.told.sheet == sheet) {
+                shape.told.maps = maps;
+            }
+        }
+        Ok(Self {
+            shots: views,
+            shapes: table,
+            corners,
+            order,
+            tones,
+            sheets: painted,
+            triangles: used / 3,
+        })
+    }
+
+    pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
+        memory.forget_buffer(gpu, self.corners)?;
+        memory.forget_buffer(gpu, self.order)?;
+        memory.forget_image(gpu, self.tones)?;
+        for sheet in self.sheets.into_iter().flatten() {
+            memory.forget_image(gpu, sheet)?;
+        }
+        Ok(())
+    }
+}

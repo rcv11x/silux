@@ -1,25 +1,40 @@
 //! Silux's graphics test: a night round of a computer museum. For now, the
-//! engine by itself, in a window of its own.
+//! engine by itself, with the first display case in a window of its own.
 //!
+//!     cargo run --release -- --case ../../../museo/motor/case.bin
+//!     cargo run --release -- --case case.bin --window --pictures 600 --validate
+//!     cargo run --release -- --case case.bin --out a.png --share 0
 //!     cargo run --release -- --list
-//!     cargo run --release -- --window --pictures 240 --validate
 //!
-//! It ends with an error if the validation layers complain even once.
+//! Dragging with the mouse goes round it and the wheel gets closer; 1 and 2 are
+//! the two pictures of reference, the space bar goes back to walking between
+//! them and Esc leaves. It ends with an error if the validation layers complain
+//! even once.
 
+mod camera;
+mod draw;
 mod gpu;
+mod memory;
+mod scene;
 mod screen;
+mod still;
 
+use std::path::PathBuf;
 use std::time::Instant;
 
 use ash::{khr, vk};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
+use camera::Camera;
+use draw::Drawing;
 use gpu::{Error, Gpu, Vulkan};
+use memory::Memory;
+use scene::Scene;
 use screen::{Screen, AHEAD};
 
 /// All of an image, for the many calls that ask which part.
@@ -33,9 +48,13 @@ pub fn whole(aspect: vk::ImageAspectFlags) -> vk::ImageSubresourceRange {
 #[derive(Clone, Default)]
 struct Options {
     list: bool,
+    case: Option<PathBuf>,
+    /// Where to leave one picture, instead of opening a window.
+    out: Option<PathBuf>,
+    share: f32,
+    size: Option<(u32, u32)>,
     window: bool,
     validate: bool,
-    fullscreen: bool,
     pictures: Option<u32>,
     bus: Option<String>,
 }
@@ -47,8 +66,15 @@ fn options() -> Result<Options, Error> {
         let mut value = || words.next().ok_or(format!("{word} needs a value"));
         match word.as_str() {
             "--list" => found.list = true,
+            "--case" => found.case = Some(value()?.into()),
+            "--out" => found.out = Some(value()?.into()),
+            "--share" => found.share = value()?.parse()?,
+            "--size" => {
+                let both = value()?;
+                let (wide, high) = both.split_once('x').ok_or("--size is like 2560x1440")?;
+                found.size = Some((wide.parse()?, high.parse()?));
+            }
             "--window" => found.window = true,
-            "--fullscreen" => (found.window, found.fullscreen) = (true, true),
             "--validate" => found.validate = true,
             "--pictures" => found.pictures = Some(value()?.parse()?),
             "--card" => found.bus = Some(value()?),
@@ -93,21 +119,53 @@ impl Ahead {
     }
 }
 
+/// How fast it goes, read twice a second: faster than that can't be read.
+struct Pace {
+    since: Instant,
+    pictures: u32,
+    on_card: f32,
+    shown: String,
+}
+
+impl Pace {
+    fn count(&mut self, on_card: Option<f32>) {
+        self.pictures += 1;
+        self.on_card += on_card.unwrap_or(0.0);
+        let seconds = self.since.elapsed().as_secs_f32();
+        if seconds >= 0.5 {
+            let (each, card) = (
+                seconds * 1000.0 / self.pictures as f32,
+                self.on_card / self.pictures as f32,
+            );
+            self.shown = format!("{:.0} FPS  {each:.2} ms", 1000.0 / each).replace('.', ",");
+            println!("{}  ({card:.2} ms on the card)", self.shown);
+            (self.since, self.pictures, self.on_card) = (Instant::now(), 0, 0.0);
+        }
+    }
+}
+
 struct Running {
     window: Window,
     gpu: Gpu,
+    memory: Memory,
+    scene: Scene,
+    drawing: Drawing,
     screen: Screen,
     ahead: Vec<Ahead>,
+    camera: Camera,
+    pace: Pace,
+    last: Instant,
     made: u32,
-    began: Instant,
+    dragging: bool,
+    mouse: Option<(f64, f64)>,
 }
 
 impl Running {
     fn new(events: &ActiveEventLoop, wanted: &Options) -> Result<Self, Error> {
         let mut about = Window::default_attributes()
             .with_title("Silux")
-            .with_inner_size(winit::dpi::LogicalSize::new(1280, 720));
-        if wanted.fullscreen {
+            .with_inner_size(winit::dpi::PhysicalSize::new(1600, 900));
+        if !wanted.window {
             about = about.with_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         let window = events.create_window(about)?;
@@ -136,130 +194,144 @@ impl Running {
             "{} ({}), {}x{}, {:?}",
             gpu.card.name, gpu.card.driver, screen.size.width, screen.size.height, screen.mode
         );
+        let mut memory = Memory::new(&gpu)?;
+        let began = Instant::now();
+        let path = wanted
+            .case
+            .as_deref()
+            .ok_or("--case says which display case to show")?;
+        let scene = Scene::load(&gpu, &mut memory, path)?;
+        println!(
+            "{} triangles, loaded in {:.1?}",
+            scene.triangles,
+            began.elapsed()
+        );
+        let drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, screen.size)?;
         let ahead = (0..AHEAD)
             .map(|_| Ahead::new(&gpu))
             .collect::<Result<_, _>>()?;
+        let (first, last) = match scene.shots[..] {
+            [first, last, ..] => (first, last),
+            _ => return Err("the display case has no pictures to go between".into()),
+        };
+        let pace = Pace {
+            since: Instant::now(),
+            pictures: 0,
+            on_card: 0.0,
+            shown: String::new(),
+        };
         Ok(Self {
             window,
             gpu,
+            memory,
+            scene,
+            drawing,
             screen,
             ahead,
+            camera: Camera::new(first, last),
+            pace,
+            last: Instant::now(),
             made: 0,
-            began: Instant::now(),
+            dragging: false,
+            mouse: None,
         })
     }
 
+    fn resize(&mut self) -> Result<(), Error> {
+        let size = self.window.inner_size();
+        let size = vk::Extent2D {
+            width: size.width,
+            height: size.height,
+        };
+        self.screen.resize(&self.gpu, size)?;
+        self.drawing
+            .resize(&self.gpu, &mut self.memory, &self.scene, self.screen.size)
+    }
+
     fn picture(&mut self) -> Result<(), Error> {
+        self.camera
+            .go_on(self.last.elapsed().as_secs_f32().min(0.1));
+        self.last = Instant::now();
         let now = self.made as usize % AHEAD;
         let ahead = &self.ahead[now];
         let device = &self.gpu.device;
-        // SAFETY: everything used here is alive, and what the card may still
-        // be using is waited for before it is touched.
+        // SAFETY: the fence is this turn's own.
+        unsafe { device.wait_for_fences(&[ahead.done], true, u64::MAX)? };
+        let took = if self.made >= AHEAD as u32 {
+            self.drawing.took(&self.gpu, now)
+        } else {
+            None
+        };
+        let Some(image) = self.screen.next(now)? else {
+            return self.resize();
+        };
+        let which = image as usize;
+        let target = (self.screen.images[which], self.screen.views[which]);
+        // SAFETY: what the card may still be using was waited for just above.
         unsafe {
-            device.wait_for_fences(&[ahead.done], true, u64::MAX)?;
-            let Some(image) = self.screen.next(now)? else {
-                let size = self.window.inner_size();
-                let size = vk::Extent2D {
-                    width: size.width,
-                    height: size.height,
-                };
-                return self.screen.resize(&self.gpu, size);
-            };
             device.reset_fences(&[ahead.done])?;
             device.reset_command_pool(ahead.pool, vk::CommandPoolResetFlags::empty())?;
             let once = vk::CommandBufferBeginInfo::default()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
             device.begin_command_buffer(ahead.commands, &once)?;
-            let picture = self.screen.images[image as usize];
-            let colour = vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
-            let write = vk::AccessFlags2::COLOR_ATTACHMENT_WRITE;
-            let change = |from, to, before: (_, _), after: (_, _)| {
-                [vk::ImageMemoryBarrier2::default()
-                    .image(picture)
-                    .old_layout(from)
-                    .new_layout(to)
-                    .src_stage_mask(before.0)
-                    .src_access_mask(before.1)
-                    .dst_stage_mask(after.0)
-                    .dst_access_mask(after.1)
-                    .subresource_range(whole(vk::ImageAspectFlags::COLOR))]
-            };
-            let nothing = vk::AccessFlags2::NONE;
-            let (drawn, shown) = (
-                vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL,
-                vk::ImageLayout::PRESENT_SRC_KHR,
-            );
-            let first = change(
-                vk::ImageLayout::UNDEFINED,
-                drawn,
-                (colour, nothing),
-                (colour, write),
-            );
-            let wait = vk::DependencyInfo::default().image_memory_barriers(&first);
-            device.cmd_pipeline_barrier2(ahead.commands, &wait);
-            let slow = (self.made as f32 / 240.0 * std::f32::consts::TAU).sin() * 0.5 + 0.5;
-            let clear = vk::ClearValue {
-                color: vk::ClearColorValue {
-                    float32: [0.02, 0.05 + 0.05 * slow, 0.07, 1.0],
-                },
-            };
-            let targets = [vk::RenderingAttachmentInfo::default()
-                .image_view(self.screen.views[image as usize])
-                .image_layout(drawn)
-                .load_op(vk::AttachmentLoadOp::CLEAR)
-                .store_op(vk::AttachmentStoreOp::STORE)
-                .clear_value(clear)];
-            let drawing = vk::RenderingInfo::default()
-                .render_area(vk::Rect2D {
-                    extent: self.screen.size,
-                    ..Default::default()
-                })
-                .layer_count(1)
-                .color_attachments(&targets);
-            device.cmd_begin_rendering(ahead.commands, &drawing);
-            device.cmd_end_rendering(ahead.commands);
-            // Up to the same stage that says it is ready: otherwise nothing
-            // makes showing it wait for this change to finish.
-            let last = change(drawn, shown, (colour, write), (colour, nothing));
-            let wait = vk::DependencyInfo::default().image_memory_barriers(&last);
-            device.cmd_pipeline_barrier2(ahead.commands, &wait);
+        }
+        self.drawing.picture(
+            &self.gpu,
+            ahead.commands,
+            now,
+            &self.scene,
+            &self.camera.view(),
+            target,
+            vk::ImageLayout::PRESENT_SRC_KHR,
+            &self.pace.shown,
+        )?;
+        let colour = vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
+        let commands = [vk::CommandBufferSubmitInfo::default().command_buffer(ahead.commands)];
+        let free = [vk::SemaphoreSubmitInfo::default()
+            .semaphore(self.screen.free[now])
+            .stage_mask(colour)];
+        let ready = [vk::SemaphoreSubmitInfo::default()
+            .semaphore(self.screen.ready[which])
+            .stage_mask(colour)];
+        let work = [vk::SubmitInfo2::default()
+            .command_buffer_infos(&commands)
+            .wait_semaphore_infos(&free)
+            .signal_semaphore_infos(&ready)];
+        // SAFETY: the commands are whole and what they use is alive.
+        unsafe {
             device.end_command_buffer(ahead.commands)?;
-            let commands = [vk::CommandBufferSubmitInfo::default().command_buffer(ahead.commands)];
-            let free = [vk::SemaphoreSubmitInfo::default()
-                .semaphore(self.screen.free[now])
-                .stage_mask(colour)];
-            let ready = [vk::SemaphoreSubmitInfo::default()
-                .semaphore(self.screen.ready[image as usize])
-                .stage_mask(colour)];
-            let work = [vk::SubmitInfo2::default()
-                .command_buffer_infos(&commands)
-                .wait_semaphore_infos(&free)
-                .signal_semaphore_infos(&ready)];
             device.queue_submit2(self.gpu.queue, &work, ahead.done)?;
-            if !self.screen.show(&self.gpu, image)? {
-                let size = self.window.inner_size();
-                let size = vk::Extent2D {
-                    width: size.width,
-                    height: size.height,
-                };
-                self.screen.resize(&self.gpu, size)?;
-            }
         }
         self.made += 1;
+        self.pace.count(took);
+        if !self.screen.show(&self.gpu, image)? {
+            self.resize()?;
+        }
         Ok(())
     }
 
-    fn close(self) {
-        let seconds = self.began.elapsed().as_secs_f32();
-        let pace = self.made as f32 / seconds;
-        println!("{} pictures in {seconds:.2} s: {pace:.0} FPS", self.made);
-        self.gpu.wait();
-        for ahead in self.ahead {
-            ahead.close(&self.gpu);
+    fn close(self) -> Result<(), Error> {
+        let Self {
+            window,
+            gpu,
+            mut memory,
+            scene,
+            drawing,
+            screen,
+            ahead,
+            ..
+        } = self;
+        gpu.wait();
+        for each in ahead {
+            each.close(&gpu);
         }
-        self.screen.close(&self.gpu);
-        self.gpu.close();
-        drop(self.window);
+        drawing.close(&gpu, &mut memory)?;
+        scene.close(&gpu, &mut memory)?;
+        memory.close(&gpu);
+        screen.close(&gpu);
+        gpu.close();
+        drop(window);
+        Ok(())
     }
 }
 
@@ -271,10 +343,11 @@ struct App {
 
 impl App {
     fn stop(&mut self, events: &ActiveEventLoop, wrong: Option<Error>) {
-        if let Some(running) = self.running.take() {
-            running.close();
-        }
-        self.wrong = self.wrong.take().or(wrong);
+        let closing = self
+            .running
+            .take()
+            .and_then(|running| running.close().err());
+        self.wrong = self.wrong.take().or(wrong).or(closing);
         events.exit();
     }
 }
@@ -293,21 +366,46 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _window: WindowId, event: WindowEvent) {
+        let Some(running) = self.running.as_mut() else {
+            return;
+        };
         match event {
             WindowEvent::CloseRequested => self.stop(events, None),
             WindowEvent::KeyboardInput {
                 event:
                     KeyEvent {
-                        logical_key: Key::Named(NamedKey::Escape),
+                        logical_key,
                         state: ElementState::Pressed,
                         ..
                     },
                 ..
-            } => self.stop(events, None),
+            } => match logical_key.as_ref() {
+                Key::Named(NamedKey::Escape) => self.stop(events, None),
+                Key::Named(NamedKey::Space) => running.camera.walk(),
+                Key::Character("1") => running.camera.stand(false),
+                Key::Character("2") => running.camera.stand(true),
+                _ => {}
+            },
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => {
+                running.dragging = state == ElementState::Pressed;
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                if let (true, Some((x, y))) = (running.dragging, running.mouse) {
+                    running
+                        .camera
+                        .turn((position.x - x) as f32, (position.y - y) as f32);
+                }
+                running.mouse = Some((position.x, position.y));
+            }
+            WindowEvent::MouseWheel { delta, .. } => running.camera.nearer(match delta {
+                MouseScrollDelta::LineDelta(_, lines) => lines,
+                MouseScrollDelta::PixelDelta(moved) => moved.y as f32 / 60.0,
+            }),
             WindowEvent::RedrawRequested => {
-                let Some(running) = self.running.as_mut() else {
-                    return;
-                };
                 if let Err(wrong) = running.picture() {
                     self.stop(events, Some(wrong));
                 } else if self
@@ -328,7 +426,16 @@ impl ApplicationHandler for App {
 fn run() -> Result<(), Error> {
     gpu::keep_others_out();
     let wanted = options()?;
-    if wanted.window {
+    if let (Some(case), Some(out)) = (&wanted.case, &wanted.out) {
+        still::make(&still::Wanted {
+            case,
+            out,
+            share: wanted.share,
+            size: wanted.size.unwrap_or((2560, 1440)),
+            bus: wanted.bus.as_deref(),
+            validate: wanted.validate,
+        })?;
+    } else if wanted.case.is_some() {
         let events = EventLoop::new()?;
         let mut app = App {
             wanted,
@@ -339,9 +446,8 @@ fn run() -> Result<(), Error> {
         if let Some(wrong) = app.wrong {
             return Err(wrong);
         }
-    } else {
-        let vulkan = Vulkan::open(&[], wanted.validate)?;
-        for card in vulkan.cards()? {
+    } else if wanted.list {
+        for card in Vulkan::open(&[], wanted.validate)?.cards()? {
             let (major, minor) = (
                 vk::api_version_major(card.version),
                 vk::api_version_minor(card.version),
@@ -352,9 +458,10 @@ fn run() -> Result<(), Error> {
                 card.name, card.driver
             );
         }
-        if !wanted.list {
-            vulkan.device(wanted.bus.as_deref(), false)?.close();
-        }
+    } else {
+        return Err(
+            "--case says which display case to show, and --list which cards there are".into(),
+        );
     }
     match gpu::complaints() {
         0 => Ok(()),
