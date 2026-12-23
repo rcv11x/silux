@@ -2020,6 +2020,9 @@ class Sparkline(QWidget):
     GUIDE_MOST_ROOM = 0.25
     # The least from a guide to the next, in lines of its figures' letter.
     GUIDE_LEAST_GAP = 1.4
+    # Over the upper guide, inside the chart: a tile's «de 340 W» and the
+    # scale's «340 W» under it read as one text (`fit_the_tiles`).
+    air_above = 0
 
     def set_guides(self, figure, widest,
                    shown: Optional[Callable[[], tuple[float, float]]] = None) -> None:
@@ -2063,7 +2066,8 @@ class Sparkline(QWidget):
         if self._guide_figure is None or self.series is None:
             return
         metrics = QFontMetrics(self._guide_font())
-        if (self.height() - self.PEAK_HALO - 1) / 2 < self.GUIDE_LEAST_GAP * metrics.height():
+        tall = self.height() - self.air_above - self.PEAK_HALO - 1
+        if tall / 2 < self.GUIDE_LEAST_GAP * metrics.height():
             # Too low for the three (a tile on a laptop's screen): none.
             return
         room = self.GUIDE_AIR + max((metrics.horizontalAdvance(text) for text
@@ -2520,6 +2524,8 @@ class Sparkline(QWidget):
         # A marked chart leaves room above for the peak's halo, and one with
         # guides for the upper figure, level with its line.
         top = self.PEAK_HALO + 0.5 if self._marked or self._guide_room else 3.5
+        if self._guide_room:
+            top += self.air_above
         return QRectF(self.rect()).adjusted(0.5, top, -0.5, -0.5)
 
     def _dibujar_eje(self, painter: QPainter, rect: QRectF) -> None:
@@ -2983,6 +2989,8 @@ TILE_SAMPLES = 45
 # a laptop's screen, as everywhere, and from that page's height (in pixels) up
 # this share of what is left over, to so many of a tile's chart.
 GUIDED_TILE_FROM, GUIDED_TILE_SHARE, GUIDED_TILE_MOST = 740, 0.11, 2.2
+# Between the line under a tile's name and its scale's upper figure, in pixels.
+GUIDED_TILE_AIR = 5
 
 
 def guide_the_tiles(tiles: Iterable["StatTile"], fahrenheit: Callable[[], bool]) -> None:
@@ -3000,8 +3008,11 @@ def fit_the_tiles(tiles: Iterable["StatTile"], page_height: int) -> None:
     """Their four charts as tall as the page lets them, all alike."""
     one = theme.METRICS.chart_height
     over = max(0, page_height - GUIDED_TILE_FROM) * GUIDED_TILE_SHARE
+    # Besides that height, and none where they are as low as everywhere.
+    air = min(GUIDED_TILE_AIR, round(over))
     for tile in tiles:
-        tile.chart.setMinimumHeight(round(min(GUIDED_TILE_MOST * one, one + over)))
+        tile.chart.air_above = air
+        tile.chart.setMinimumHeight(round(min(GUIDED_TILE_MOST * one, one + over)) + air)
 
 
 class StatTile(Card):

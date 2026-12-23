@@ -17,8 +17,8 @@ import unittest
 from collections import deque
 from unittest import mock
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QFontMetrics, QImage
 
 from silux import render
 from silux.charts import Series, guided_ends
@@ -313,7 +313,35 @@ class TestTheirHeight(_Windows):
         self.assertEqual(self._heights((1366, 768)), one)
         tall = self._heights((1920, 1080))
         self.assertGreater(tall, 1.5 * one)
-        self.assertLessEqual(self._heights((2560, 1440)), round(2.2 * one))
+        self.assertLessEqual(self._heights((2560, 1440)), round(2.2 * one) + 5)
+
+    def test_a_card_that_comes_later_is_as_tall(self):
+        """An external one plugged in with the page open."""
+        window = self.window()
+        two = shared_snapshot(EQUIPOS / "ryzen5-5600g-rx5500xt")
+        window.select_section("Gráficos")
+        window._on_sample(later(dataclasses.replace(two, gpus=two.gpus[:1]), 1))
+        geometry.settle(qt.app(), 4)
+        window._on_sample(later(two, 2))
+        geometry.settle(qt.app(), 4)
+        first, second = window.graphics_page._sections
+        heights = {tile.chart.minimumHeight() for tile in (*first.tiles, *second.tiles)}
+        self.assertEqual(len(heights), 1)
+        self.assertGreater(heights.pop(), theme.NORMAL.chart_height)
+
+    def test_the_upper_figure_is_level_with_its_line_and_off_the_text_above(self):
+        window = self.window()
+        self.shown(window, "5800x3d")
+        for tile in window.graphics_page._sections[0].tiles:
+            chart = tile.chart
+            (line, _text, place), *_rest = chart._guides_of(chart._base())
+            metrics = QFontMetrics(chart._guide_font())
+            middle = place.y() + metrics.ascent() - metrics.capHeight() / 2
+            self.assertAlmostEqual(middle, line, delta=1.0)
+            # From the foot of the line above to the top of its digits.
+            above = (chart.mapTo(tile, QPoint(0, 0)).y() - tile.detail.geometry().bottom()
+                     + place.y() + metrics.ascent() - metrics.capHeight())
+            self.assertGreaterEqual(above, 5 + widgets.GUIDED_TILE_AIR)
 
     def test_three_or_none(self):
         for size, letter in (((1366, 768), "normal"), ((900, 680), "normal"),
