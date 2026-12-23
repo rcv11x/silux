@@ -86,7 +86,8 @@ float in_the_torch(vec3 at, float chance) {
             count += 1.0;
         }
     }
-    float least = 1.2 / frame.look.z, wide = least;
+    // Never finer than the map can tell: its points would show as teeth.
+    float least = 2.2 / frame.look.z, wide = least;
     if (count > 0.0) {
         float ahead = sum / count;
         wide = max(BULB * (here - ahead) / (here * ahead) * metre, least);
