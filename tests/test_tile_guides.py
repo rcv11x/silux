@@ -228,6 +228,49 @@ class TestThePages(_Windows):
             self.assertTrue(all(tile.chart._guide_figure is None for tile in tiles))
 
 
+class TestUnderZeroAndBack(unittest.TestCase):
+    def test_no_guides_while_it_is_and_the_usual_scale_after(self):
+        """A card in the frost: under zero, the axis of its own points and
+        nothing written; above it again, the usual one, not one kept from
+        there."""
+        chart = Sparkline(theme.palette_for(qt.app(), "dark"), widgets.TILE_SAMPLES)
+        self.addCleanup(qt.close_and_delete, chart)
+        chart.set_guides(render.axis_figure, render.axis_figures, lambda: (1.0, 0.0))
+        chart.setMinimumHeight(1)
+        chart.resize(320, 69)
+        series = Series("card/temp", "°C")
+
+        def after(*values):
+            for value in values:
+                chart.add(series, value)
+            return chart._base()["escala"], figures(chart)
+        self.assertEqual(after(5.0, 12.0), ((0.0, 100.0), DEGREES))
+        room = chart._guide_room
+        (low, high), said = after(-8.0, -7.0)
+        self.assertLess(low, -8.0)
+        self.assertLess(high, 50.0)
+        self.assertEqual(said, [])
+        self.assertEqual(after(*[4.0] * 46), ((0.0, 100.0), DEGREES))
+        self.assertEqual(chart._guide_room, room)
+
+    def test_a_scale_of_before_the_frost_isnt_taken_up_again(self):
+        """Both ways, each kind of axis starts afresh."""
+        chart = Sparkline(theme.palette_for(qt.app(), "dark"), 5)
+        self.addCleanup(qt.close_and_delete, chart)
+        chart.set_guides(render.axis_figure, render.axis_figures, lambda: (1.0, 0.0))
+        seen = []
+        with mock.patch.object(widgets, "guided_ends", side_effect=lambda *a: (
+                seen.append(a[4]), guided_ends(*a))[1]):
+            for value in (110.0, 111.0, -8.0, *[20.0] * 7):
+                chart.add(Series("card/temp", "°C"), value)
+                chart._base()
+        # 120 °C while it was, and nothing on the first sample back.
+        self.assertIn(120.0, seen)
+        back = next(n for n, before in enumerate(seen) if n > 3 and before is not None)
+        self.assertIsNone(seen[back - 1])
+        self.assertEqual(seen[back], 100.0)
+
+
 class TestBackInTimeWithTheWheel(_Windows):
     """The curve is of means and the figure at its peak the highest sample."""
 
