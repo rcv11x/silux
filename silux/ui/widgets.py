@@ -2473,10 +2473,16 @@ class Sparkline(QWidget):
             return self._cache[1]
         rect = self._recuadro()
         values = list(self._values)
+        # Back in time with the wheel, the curve is of means and the figure at
+        # its peak the highest sample. Where a scale is written beside it,
+        # that one has its room in it and its mark at its height: «430 W» sat
+        # on a curve of 170, in a scale that ended at 340.
+        peak = (self._span_peak if self._span and self._span_peak is not None
+                and self._guide_figure is not None else None)
         if self._cache is not None and self._cache[0][0] == self._version:
             low, high = self._cache[1]["escala"]       # el mismo dato, otro tamaño
         else:
-            low, high = self._escala_visible(values)
+            low, high = self._escala_visible([*values, peak[1]] if peak else values)
         origen, step = self._geometria()
 
         def point(i: int, v: float) -> QPointF:
@@ -2485,10 +2491,13 @@ class Sparkline(QWidget):
                            max(rect.top(), min(rect.bottom(), y)))
 
         points = [point(i, v) for i, v in enumerate(values)]
+        marked = list(points)
+        if peak:
+            marked[peak[0]] = point(*peak)
         base = {"rect": rect, "points": points, "values": values, "escala": (low, high),
                 "area": curva_suave(points, cerrar_en=rect.bottom()),
                 "linea": curva_suave(points),
-                "pico": self._pico(rect, points, values, (low, high))}
+                "pico": self._pico(rect, marked, values, (low, high))}
         self._cache = (clave, base)
         return base
 
@@ -2583,11 +2592,11 @@ class Sparkline(QWidget):
         painter.restore()
         pico = base["pico"]
         offset = whole + fraction
-        if pico is not None and base["points"][pico["indice"]].x() + offset + self.PEAK_HALO > edge:
+        if pico is not None and pico["punto"].x() + offset + self.PEAK_HALO > edge:
             painter.save()
             painter.setClipRect(QRectF(edge, 0, self.width() - edge, self.height()))
             painter.translate(offset, 0)
-            self._dibujar_pico(painter, base["points"], pico)
+            self._dibujar_pico(painter, pico)
             painter.restore()
 
     def _draw_end(self, painter: QPainter, points: list, offset: float) -> None:
@@ -2628,7 +2637,7 @@ class Sparkline(QWidget):
         return self._layers.image((fraction,), size, draw)
 
     def _draw_curve(self, painter: QPainter, base: dict) -> None:
-        rect, points = base["rect"], base["points"]
+        rect = base["rect"]
         gradient = QLinearGradient(0, rect.top(), 0, rect.bottom())
         gradient.setColorAt(0.0, self._p.q("accent", 0.36 if self._marked else 0.28))
         gradient.setColorAt(1.0, self._p.q("accent", 0.0 if self._marked else 0.02))
@@ -2640,7 +2649,7 @@ class Sparkline(QWidget):
         painter.setPen(pen)
         painter.drawPath(base["linea"])
 
-        self._dibujar_pico(painter, points, base["pico"])
+        self._dibujar_pico(painter, base["pico"])
 
     def hideEvent(self, event) -> None:  # noqa: N802
         # Out of sight its images are only memory; the next paint draws them.
@@ -2674,7 +2683,7 @@ class Sparkline(QWidget):
         indice = self._indice_del_pico(scale)
         if indice is None:
             return None
-        pico = {"indice": indice, "texto": None, "caja": None}
+        pico = {"indice": indice, "punto": points[indice], "texto": None, "caja": None}
         if self._formatter is None or not self._peak_figure:
             return pico
         # Back in time, each point is a stretch's mean: the figure is the
@@ -2693,10 +2702,10 @@ class Sparkline(QWidget):
             pico.update(texto=texto, caja=caja, letra=letra)
         return pico
 
-    def _dibujar_pico(self, painter: QPainter, points: list, pico: Optional[dict]) -> None:
+    def _dibujar_pico(self, painter: QPainter, pico: Optional[dict]) -> None:
         if pico is None:
             return
-        punto = points[pico["indice"]]
+        punto = pico["punto"]
         painter.setPen(Qt.PenStyle.NoPen)
         if self._marked:
             painter.setBrush(QBrush(self._p.q("accent", 0.22)))

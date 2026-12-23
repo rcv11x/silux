@@ -10,7 +10,9 @@ drives' and the network's tiles have none.
 """
 
 import dataclasses
+import pathlib
 import random
+import tempfile
 import unittest
 from collections import deque
 from unittest import mock
@@ -19,7 +21,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 from silux import render
-from silux.charts import guided_ends
+from silux.charts import Series, guided_ends
+from silux.history_store import HistoryStore
 from silux.settings import Preferences
 from silux.ui import theme, widgets
 from silux.ui.widgets import Sparkline, StatTile
@@ -223,6 +226,71 @@ class TestThePages(_Windows):
             tiles = window.stack.currentWidget().findChildren(StatTile)
             self.assertTrue(tiles)
             self.assertTrue(all(tile.chart._guide_figure is None for tile in tiles))
+
+
+class TestBackInTimeWithTheWheel(_Windows):
+    """The curve is of means and the figure at its peak the highest sample."""
+
+    NOW = 1_800_000_000.0
+
+    def _chart(self, guided: bool, watts=150.0, peak=430.0, back_at=120, size=(320, 69)):
+        """Five minutes of a power with one second far over it."""
+        store = HistoryStore(pathlib.Path(tempfile.mkdtemp(prefix="silux-tile-wheel-")),
+                             clock=lambda: self.NOW)
+        self.addCleanup(store.close)
+        series = Series("card/power", "W")
+        for back in range(300, 0, -1):
+            store.record(series.key, series.unit, peak if back == back_at else watts,
+                         self.NOW - back)
+        chart = Sparkline(theme.palette_for(qt.app(), "dark"), widgets.TILE_SAMPLES)
+        self.addCleanup(qt.close_and_delete, chart)
+        chart.set_formatter(render.watts)
+        if guided:
+            chart.set_guides(render.axis_figure, render.axis_figures, lambda: (1.0, 0.0))
+        chart.setMinimumHeight(1)
+        chart.resize(*size)
+        chart.add(series, watts, (0.0, 340.0))
+        for patch in (mock.patch.object(chart, "_store", lambda: store),
+                      mock.patch.object(widgets.time, "time", lambda: self.NOW)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        chart._span = 1
+        chart._escala = None
+        chart._told(new_point=False)
+        return chart
+
+    def test_the_peak_is_where_the_scale_says(self):
+        chart = self._chart(True)
+        base = chart._base()
+        self.assertEqual(figures(chart), ["500 W", "250 W", "0 W"])
+        peak, rect = base["pico"], base["rect"]
+        self.assertEqual(peak["texto"], "430 W")
+        self.assertAlmostEqual((rect.bottom() - peak["punto"].y()) / rect.height(), 430 / 500)
+        # The curve stays the means', and its mark is drawn over it.
+        self.assertGreater(base["points"][peak["indice"]].y(), peak["punto"].y() + 10)
+        circles = []
+        with mock.patch.object(widgets.QPainter, "drawEllipse",
+                               lambda _painter, at, rx, _ry: circles.append(at)):
+            chart.render(QImage(chart.size(), QImage.Format.Format_ARGB32))
+        self.assertIn(peak["punto"], circles)
+        self.assertNotIn(base["points"][peak["indice"]], circles)
+
+    def test_without_a_scale_beside_it_as_it_was(self):
+        chart = self._chart(False)
+        base = chart._base()
+        self.assertEqual(base["escala"], (0.0, 340.0))
+        self.assertEqual(base["pico"]["punto"], base["points"][base["pico"]["indice"]])
+
+    def test_its_figure_stays_out_of_the_scales_column(self):
+        """A peak at the oldest edge, whose figure is centred over it."""
+        for size in ((320, 91), (230, 91)):
+            chart = self._chart(True, peak=200.0, back_at=298, size=size)
+            peak = chart._base()["pico"]
+            self.assertLess(peak["punto"].x() - peak["caja"].width() / 2, chart._guide_room)
+            self.assertLess(peak["caja"].bottom(), peak["punto"].y())
+            self.assertGreater(chart._guide_room, 0)
+            self.assertIsNotNone(peak["caja"])
+            self.assertGreaterEqual(peak["caja"].left(), chart._guide_room)
 
 
 class TestTheirHeight(_Windows):
