@@ -127,7 +127,7 @@ SUPERIO_CHIPS = re.compile(
 # it87's chips count the time a fan takes to go round, in 16 bits, and all of
 # them on is a fan that doesn't turn: `FAN16_FROM_REG` gives 1350000 / (2 ×
 # count), and 0 for 0xffff (drivers/hwmon/it87.c, Linux 6.18, and the driver
-# outside the kernel). A counter read just short of the end gives the least
+# outside the kernel, 385.7acfdb0). A counter read just short of the end gives the least
 # it can say, 10 RPM: on a still fan or an empty header, now and then. With
 # the older 8-bit counters nothing gives 10.
 IT87_CHIPS = re.compile(r"^it8\d")
@@ -1609,8 +1609,13 @@ class HwmonSensors(Provider):
                 and self._module_found("drivetemp")):
             # Disks runs before this provider: a SATA temperature already
             # here came from the SMART diagnosis, which needs permissions.
-            # drivetemp would still give it without them.
-            sata = [disk for disk in disks if disk.transport == "sata"]
+            # drivetemp would still give it without them. Behind a SAS card a
+            # disk's transport isn't known, and the kernel says it is SATA by
+            # its ATA information page: only whether it is there, since its
+            # serial number is inside.
+            sata = [disk for disk in disks if disk.transport == "sata" or (
+                disk.transport is None and os.path.exists(
+                    sysroot.path(f"/sys/block/{disk.name}/device/vpd_pg89")))]
             from_smart = bool(sata) and all(disk.temp_c is not None for disk in sata)
             yield DriverHint(
                 module="drivetemp",

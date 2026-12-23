@@ -27,13 +27,32 @@ DIAGNOSIS = {
 }
 
 
+def add_disk_behind_a_controller(root):
+    """`sdc`, a SATA disk on a SAS card: the kernel says ATA and gives its
+    page 89h, and nothing on its path says SATA."""
+    device = root / ("sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/host9/port-9:0/"
+                     "end_device-9:0/target9:0:0/9:0:0:0")
+    disk = device / "block/sdc"
+    (disk / "queue").mkdir(parents=True)
+    for name, value in (("vendor", "ATA"), ("model", "WDC WD40EFRX-68N"), ("rev", "0A82"),
+                        ("vpd_pg89", ""), ("block/sdc/size", "7814037168"),
+                        ("block/sdc/queue/rotational", "1"), ("block/sdc/removable", "0")):
+        (device / name).write_text(f"{value}\n")
+    (disk / "device").symlink_to(device)
+    for listing in ("sys/class/block", "sys/block"):
+        if (root / listing).is_dir():
+            (root / listing / "sdc").symlink_to(disk)
+
+
 def snapshot(diagnosis=None):
     """The dump's sample; with `diagnosis`, the helper connected and answering
-    each disk's SMART with it."""
+    each disk's SMART with it. With `sdc` in it, that disk too."""
     from silux.collector import Collector
     from silux.providers.storage import Disks
 
-    with volcado.mounted(DUMP):
+    with volcado.mounted(DUMP) as root:
+        if diagnosis is not None and "sdc" in diagnosis:
+            add_disk_behind_a_controller(root)
         collector = Collector()
         try:
             if diagnosis is not None:
@@ -66,6 +85,17 @@ class TestTheHint(unittest.TestCase):
         photo = snapshot({"sda": DIAGNOSIS["sda"], "sdb": DIAGNOSIS["sdb"][:2]})
         self.assertEqual({d.name: d.temp_c for d in photo.disks}, {"sda": 23.0, "sdb": None})
         self.assertEqual(drivetemp(photo).provides, _("prov.hint.drivetemp"))
+
+
+    def test_one_behind_a_controller_without_it_is_missing_too(self):
+        """drivetemp would read it. Its diagnosis brings no temperature: the
+        notice was grey, as if none were missing."""
+        for its, missing in ((DIAGNOSIS["sdb"][:2], True), (DIAGNOSIS["sdb"], False)):
+            with self.subTest(missing=missing):
+                photo = snapshot({**DIAGNOSIS, "sdc": its})
+                disk = next(d for d in photo.disks if d.name == "sdc")
+                self.assertEqual((disk.transport, disk.temp_c is None), (None, missing))
+                self.assertEqual(drivetemp(photo).already_read, not missing)
 
 
 class TestOnTheOpenPage(unittest.TestCase):
