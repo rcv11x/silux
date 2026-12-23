@@ -109,6 +109,13 @@ class TestWhereItCannotBeTold(unittest.TestCase):
             with self.subTest(family=family):
                 self.assertEqual(self.kind(family, (7, 3)), "top_step")
 
+    def test_the_clock_of_now_past_it_is_not_it(self):
+        """As amdgpu writes the table with the card past its last step: the
+        clock of now, between the two steps."""
+        past = "0: 500Mhz\n1: 3315Mhz *\n2: 2250Mhz\n"
+        self.assertEqual(self.kind(NAVI4, (7, 3), sclk=past), "game")
+        self.assertEqual(self.kind(NAVI2, (7, 3), sclk=past), "maximum")
+
     def test_no_table_no_kind(self):
         self.assertIsNone(self.kind(NAVI4, (7, 3), sclk=""))
 

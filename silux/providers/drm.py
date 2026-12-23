@@ -1679,9 +1679,13 @@ def _clocks(device: pathlib.Path,
 def _core_top(levels: tuple[GpuClockLevel, ...], family: Optional[int],
               intel_hz: Optional[int]) -> dict:
     """The highest clock the driver gives for the core and what it is: a
-    Radeon's last step (`amdgpu.core_top_kind`), or an Intel's limit."""
+    Radeon's last step (`amdgpu.core_top_kind`), or an Intel's limit.
+
+    The last and not the highest: a card with two steps gets a line between
+    them with its clock of now, also when that is past the last one
+    (smu_cmn_print_dpm_clk_levels, Linux 7.3)."""
     if levels:
-        return {"core_max_hz": max(level.hz for level in levels),
+        return {"core_max_hz": levels[-1].hz,
                 "core_max_kind": amdgpu.core_top_kind(family, kernel.running())}
     return {"core_max_hz": intel_hz, "core_max_kind": "maximum" if intel_hz else None}
 
