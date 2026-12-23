@@ -33,8 +33,8 @@ import room as museum  # noqa: E402
 import stage  # noqa: E402
 from render_case import SHOTS  # noqa: E402
 
-# How many points each sheet has on a side.
-SHEETS = {"front": 4096, "machine": 4096, "case": 4096, "room": 4096}
+# How many points each sheet has on a side. The room is never in focus.
+SHEETS = {"front": 4096, "machine": 4096, "case": 4096, "room": 2048}
 # What the camera gets closest to: it has a sheet of its own.
 FRONT = {
     "round light", "key plate", "wide dark", "wide light", "accent key", "key ink", "key chalk",
@@ -62,8 +62,8 @@ PASSES = {
     # and cleaned of its noise afterwards; the rest is fine and cheap.
     "still": ("COMBINED", {"DIRECT", "INDIRECT", "DIFFUSE", "TRANSMISSION", "EMIT"}, 1.0, 2),
     "diffuse": ("DIFFUSE", {"COLOR"}, 0.125, 1),
-    "shine": ("GLOSSY", {"COLOR"}, 0.125, 1),
-    "rough": ("ROUGHNESS", set(), 0.125, 1),
+    "shine": ("GLOSSY", {"COLOR"}, 0.0625, 1),
+    "rough": ("ROUGHNESS", set(), 0.0625, 1),
     "normal": ("NORMAL", set(), 0.125, 1),
 }
 
@@ -191,7 +191,7 @@ def paint(objects, sheet, side, name, samples, folder):
         for each in nodes:
             each.select = each == node
         nodes.active = node
-    bake(objects, kind, parts, max(int(samples * share), 16), side)
+    bake(objects, kind, parts, max(int(samples * share), 8), side)
     pixels = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(pixels)
     bpy.data.images.remove(image)

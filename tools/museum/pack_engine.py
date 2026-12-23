@@ -21,6 +21,16 @@ KINDS = {"tiny": 1, "glass": 2}
 MAPS = ("still", "diffuse", "shine", "normal")
 # Drawn over the rest, though its light comes in its corners.
 LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
+# Where the engine looks from, all round, for what the polished things near
+# there reflect: in the air, never inside anything. Twelve at most.
+MIRRORS = (
+    # Between the two rows of valves, and in front of them.
+    (-0.165, 0.107, 1.066), (-0.040, 0.107, 1.066), (0.085, 0.107, 1.066), (-0.110, 0.030, 1.075),
+    # Over the keys, the switches and beside the paper.
+    (-0.160, -0.110, 1.020), (0.050, -0.110, 1.020), (0.210, -0.100, 1.040), (0.270, 0.100, 1.150),
+    # The rest of the case, and outside it.
+    (0.0, -0.040, 1.270), (0.0, -0.700, 1.150), (0.0, 1.300, 1.500), (-1.5, 5.6, 1.500),
+)  # fmt: skip
 # Those whose normals were worked out leaning with their object.
 LEANING = {
     "round light", "wide dark", "wide light", "accent key", "key ink", "key chalk", "cloth cable",
@@ -166,9 +176,11 @@ def main():
     with (folder / "case.part").open("wb") as file:
         file.write(MAGIC)
         head = (corners_made, corners_used, len(about), len(sheets), tones.shape[0], len(shots))
-        file.write(struct.pack("<8I", *head, 0, 0))
+        file.write(struct.pack("<8I", *head, len(MIRRORS), 0))
         for shot in shots:
             file.write(struct.pack("<28f", *shot, *([0.0] * (28 - len(shot)))))
+        for place in MIRRORS:
+            file.write(struct.pack("<3f", *place))
         for part in (table, vertices, indices, tones.astype("<u2").tobytes()):
             file.write(part)
         for sheet in sheets:
