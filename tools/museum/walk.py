@@ -1,0 +1,366 @@
+"""The guard's round: where the eyes are, where they look and where the torch
+points at every moment. Only sums, no Blender: the same moment gives always
+the same picture, and `python3 tools/museum/walk.py` checks the whole round.
+
+Everything is in the metres of `plan.py`. The guard walks from stop to stop at
+an even pace and stands still in each; the looks are given apart, because one
+looks at a thing before reaching it.
+"""
+
+import math
+import sys
+
+from plan import LAST_CASE, clearance
+
+LENGTH = 120.0
+EYES = 1.62
+STEP = 0.72
+# How long it takes to get going, or to stand still.
+START = 1.3
+
+# A stop is (arrive, leave, x, y, how high the eyes are); what is between two
+# only gives the way its shape.
+WAY = (
+    # Sitting at the desk, which looks to the door.
+    (0.0, 2.7, 3.20, 2.22, 1.24),
+    (4.50, 2.70),
+    (4.80, 4.50),
+    (5.15, 6.60),
+    (5.30, 7.90),
+    (6.35, 8.55),
+    # The first display case: from the whole of it to its keys.
+    (10.6, 12.2, 7.570, 8.780, 1.205),
+    (16.2, 17.0, 7.085, 9.530, 1.095),
+    (6.55, 9.25),
+    (6.15, 10.10),
+    (6.65, 11.70),
+    (7.75, 13.60),
+    # As far from the great machine as the room lets, to see all of it.
+    (24.2, 31.2, 8.55, 16.10, EYES),
+    (7.85, 18.40),
+    (6.70, 21.60),
+    (5.45, 25.20),
+    (5.20, 27.60),
+    (5.30, 29.40),
+    # The card punch.
+    (43.6, 49.4, 5.90, 31.30, EYES),
+    (7.50, 32.70),
+    (10.20, 33.20),
+    (13.80, 32.70),
+    # The home computer, by the door with the neon under it.
+    (60.4, 64.3, 18.20, 31.70, EYES),
+    (19.70, 30.70),
+    (20.20, 28.80),
+    # The courtyard, from its door.
+    (70.4, 73.2, 20.20, 26.30, EYES),
+    (19.60, 24.60),
+    (17.30, 23.40),
+    (15.70, 21.40),
+    (15.30, 18.40),
+    (16.10, 15.80),
+    (18.00, 14.45),
+    (20.30, 14.55),
+    # The last case: here until it breaks, then a quarter turn round it.
+    (94.4, 104.2, 21.95, 16.05, EYES),
+    (22.60, 17.05),
+    (22.75, 18.20),
+    (22.45, 19.20),
+    (110.0, 113.4, 21.90, 19.90, EYES),
+    (119.4, 120.0, 21.42, 19.42, 1.55),
+)
+
+# From, to, and what is looked at in the meantime.
+S = (*LAST_CASE, 1.50)
+LOOKS = (
+    (0.0, 2.2, (3.12, 3.12, 0.88)),
+    (4.6, 6.4, (5.6, 9.5, 1.45)),
+    (8.6, 9.2, (7.4, 10.0, 1.12)),
+    (10.6, 12.2, (7.412, 10.000, 1.068)),
+    (16.2, 17.0, (7.400, 10.060, 1.028)),
+    (19.0, 19.8, (6.4, 16.0, 1.55)),
+    (21.0, 22.0, (8.8, 18.0, 1.30)),
+    (24.4, 31.0, (1.35, 16.40, 1.42)),
+    (32.6, 33.3, (1.6, 23.8, 1.05)),
+    (36.6, 37.6, (9.8, 24.85, 1.40)),
+    # The boxes of cards, and then what makes them.
+    (40.4, 41.2, (2.6, 36.0, 0.80)),
+    (43.8, 47.4, (1.7, 32.0, 1.15)),
+    (49.0, 49.6, (4.6, 36.4, 1.70)),
+    (51.2, 52.4, (10.6, 36.5, 1.35)),
+    (55.2, 56.4, (16.8, 36.5, 1.35)),
+    (60.2, 64.4, (26.7, 31.2, 1.10)),
+    (67.2, 68.2, (20.2, 24.0, 1.60)),
+    (70.2, 73.0, (20.0, 18.0, 2.10)),
+    (75.4, 77.0, (18.6, 16.5, 5.20)),
+    (79.6, 81.2, (18.6, 17.6, 0.30)),
+    # The door with the blue light under it, across the water.
+    (83.0, 84.0, (27.6, 14.6, 1.10)),
+    (86.4, 94.8, S),
+    # The lanterns, which go out one after another towards the last case.
+    (97.4, 98.2, (27.0, 22.0, 2.55)),
+    (99.7, 99.9, (22.6, 25.7, 2.50)),
+    (101.8, 120.0, S),
+)
+
+# The lens at some moments; between them it changes too slowly to be noticed.
+LENSES = (
+    (0.0, 35),
+    (2.6, 35),
+    (7.0, 28),
+    (10.6, 35),
+    (12.2, 35),
+    (16.2, 32),
+    (17.0, 32),
+    (21.0, 26),
+    (92.0, 26),
+    (104.0, 28),
+    (113.0, 28),
+    (120.0, 34),
+)
+
+ENDING = 95.0
+
+
+def eased(share):
+    share = min(max(share, 0.0), 1.0)
+    return share**3 * (share * (share * 6 - 15) + 10)
+
+
+def keyed(keys, t):
+    """A value given at some moments, softly between them."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (t0, a), (t1, b) in zip(keys, keys[1:]):
+        if t <= t1:
+            return a + (b - a) * eased((t - t0) / (t1 - t0))
+    return keys[-1][1]
+
+
+class Way:
+    """The line on the floor and the pace along it."""
+
+    def __init__(self, way=WAY, fine=24):
+        points = [p[2:4] if len(p) == 5 else p for p in way]
+        self.line, self.far, marks = [points[0]], [0.0], [0.0]
+        for i in range(len(points) - 1):
+            before = points[max(i - 1, 0)]
+            after = points[min(i + 2, len(points) - 1)]
+            for k in range(1, fine + 1):
+                p = _between(before, points[i], points[i + 1], after, k / fine)
+                self.far.append(self.far[-1] + math.dist(self.line[-1], p))
+                self.line.append(p)
+            marks.append(self.far[-1])
+        self.stops = [
+            (p[0], p[1], mark, p[4]) for p, mark in zip(way, marks, strict=True) if len(p) == 5
+        ]
+
+    def gone(self, t):
+        """How far along the line at `t`, how fast, and the eyes' height."""
+        for (_a, leave, start, up), (arrive, stay, end, up2) in zip(self.stops, self.stops[1:]):
+            if t <= leave:
+                return start, 0.0, up
+            if t < arrive:
+                last, gone = arrive - leave, t - leave
+                ramp = min(START, last * 0.35)
+                pace = (end - start) / (last - ramp)
+                share = min(gone, last - gone) / ramp
+                edge = pace * ramp * (share**3 - share**4 / 2) if share < 1 else None
+                if edge is None:
+                    done, now = pace * (gone - ramp / 2), pace
+                else:
+                    done = edge if gone < last / 2 else end - start - edge
+                    now = pace * (3 * share**2 - 2 * share**3)
+                return start + done, now, up + (up2 - up) * eased(gone / last)
+            if t <= stay:
+                return end, 0.0, up2
+        return self.stops[-1][2], 0.0, self.stops[-1][3]
+
+    def spot(self, far):
+        low, high = 0, len(self.far) - 1
+        while high - low > 1:
+            middle = (low + high) // 2
+            low, high = (middle, high) if self.far[middle] <= far else (low, middle)
+        long = self.far[high] - self.far[low]
+        share = (far - self.far[low]) / long if long else 0.0
+        (x0, y0), (x1, y1) = self.line[low], self.line[high]
+        return x0 + (x1 - x0) * share, y0 + (y1 - y0) * share
+
+
+def _between(p0, p1, p2, p3, share):
+    """A smooth curve from `p1` to `p2` that doesn't loop where the points are
+    unevenly spaced (Catmull-Rom, centripetal)."""
+
+    def after(t, a, b):
+        return t + max(math.dist(a, b), 1e-6) ** 0.5
+
+    t0 = 0.0
+    t1 = after(t0, p0, p1)
+    t2 = after(t1, p1, p2)
+    t3 = after(t2, p2, p3)
+    t = t1 + (t2 - t1) * share
+
+    def mix(a, b, ta, tb):
+        return tuple((tb - t) / (tb - ta) * m + (t - ta) / (tb - ta) * n for m, n in zip(a, b))
+
+    a1, a2, a3 = mix(p0, p1, t0, t1), mix(p1, p2, t1, t2), mix(p2, p3, t2, t3)
+    b1, b2 = mix(a1, a2, t0, t2), mix(a2, a3, t1, t3)
+    return mix(b1, b2, t1, t2)
+
+
+def _towards(eye, target):
+    dx, dy, dz = (b - a for a, b in zip(eye, target))
+    return math.atan2(dy, dx), math.atan2(dz, math.hypot(dx, dy)), math.dist(eye, target)
+
+
+def _look(eye, t):
+    """Heading, tilt and how far, at `t`: turning, one goes from what was being
+    looked at to what comes next, never through what is in the middle."""
+    for i, (start, end, target) in enumerate(LOOKS):
+        if t <= end or i == len(LOOKS) - 1:
+            now = _towards(eye, target)
+            if t >= start or i == 0:
+                return now
+            _s, before, last = LOOKS[i - 1]
+            then = _towards(eye, last)
+            share = eased((t - before) / (start - before))
+            turn = (now[0] - then[0] + math.pi) % (2 * math.pi) - math.pi
+            tilt, away = (a + (b - a) * share for a, b in zip(then[1:], now[1:]))
+            return then[0] + turn * share, tilt, away
+    raise ValueError(t)
+
+
+def _smoothed(values, spread):
+    """Without the small jolts, `spread` pictures wide."""
+    reach = int(spread * 3)
+    weights = [math.exp(-((k / spread) ** 2) / 2) for k in range(-reach, reach + 1)]
+    found = []
+    for i in range(len(values)):
+        total = weight = 0.0
+        for k, w in zip(range(i - reach, i + reach + 1), weights):
+            if 0 <= k < len(values):
+                total, weight = total + values[k] * w, weight + w
+        found.append(total / weight)
+    return found
+
+
+def _unwound(angles):
+    found = [angles[0]]
+    for angle in angles[1:]:
+        found.append(found[-1] + (angle - found[-1] + math.pi) % (2 * math.pi) - math.pi)
+    return found
+
+
+def round_of(fps=24):
+    """Every picture of the round: what `render_walk.py` needs of each."""
+    way, count = Way(), round(LENGTH * fps)
+    eyes, paces, fars = [], [], []
+    for number in range(count):
+        t = number / fps
+        far, pace, up = way.gone(t)
+        x, y = way.spot(far)
+        eyes.append((x, y, up))
+        paces.append(pace)
+        fars.append(far)
+    looks = [_look(eye, n / fps) for n, eye in enumerate(eyes)]
+    # The hand is ahead of the eyes, and less steady.
+    hands = [_look(eye, min(n / fps + 0.30, LENGTH)) for n, eye in enumerate(eyes)]
+    heading = _smoothed(_unwound([look[0] for look in looks]), fps * 0.22)
+    tilt = _smoothed([look[1] for look in looks], fps * 0.22)
+    hand_heading = _smoothed(_unwound([hand[0] for hand in hands]), fps * 0.12)
+    hand_tilt = _smoothed([hand[1] for hand in hands], fps * 0.12)
+    made = []
+    for n in range(count):
+        t, walking = n / fps, min(paces[n] / 1.2, 1.0)
+        beat = 2 * math.pi * fars[n] / STEP
+        x, y, up = eyes[n]
+        side = 0.010 * walking * math.sin(beat / 2)
+        up += 0.011 * walking * math.cos(beat) + 0.0025 * math.sin(t * 1.7)
+        a = heading[n]
+        made.append(
+            {
+                "t": t,
+                "eye": (x - math.sin(a) * side, y + math.cos(a) * side, up),
+                "heading": a,
+                "tilt": tilt[n],
+                "torch": (
+                    hand_heading[n]
+                    + 0.010 * math.sin(t * 2.3)
+                    + 0.012 * walking * math.sin(beat / 2),
+                    hand_tilt[n] + 0.007 * math.sin(t * 3.1) + 0.008 * walking * math.cos(beat),
+                    hands[n][2],
+                ),
+                "lens": keyed(LENSES, t),
+                "pace": paces[n],
+                "room": room_at(t, x, y),
+            }
+        )
+    return made
+
+
+def room_at(t, x, y):
+    if t >= ENDING:
+        return "ending"
+    if y < 8.0:
+        return "guard"
+    if y < 28.0 and x < 10.0:
+        return "valves"
+    return "tapes" if y >= 27.0 else "courtyard"
+
+
+# What the video says in its corner. It is for the author, so in Spanish.
+CAPTIONS = {
+    "guard": "Mesa del vigilante",
+    "valves": "1. Las válvulas",
+    "tapes": "2. Las cintas",
+    "courtyard": "3. El patio",
+    "ending": "El final",
+}
+
+
+def main():
+    """The round in figures, and what is wrong with it. `--count`, how many
+    pictures it has; `--captions`, when each room starts and ends."""
+    fps, wrong = 24, []
+    if "--count" in sys.argv:
+        print(round(LENGTH * fps))
+        return 0
+    made = round_of(fps)
+    if "--captions" in sys.argv:
+        start = 0.0
+        for a, b in zip(made, [*made[1:], {"room": None, "t": LENGTH}]):
+            if a["room"] != b["room"]:
+                print(f"{start:.3f}\t{b['t']:.3f}\t{CAPTIONS[a['room']]}")
+                start = b["t"]
+        return 0
+    way = Way()
+    print(f"{way.far[-1]:.1f} m in {LENGTH:.0f} s")
+    for a, b in zip(way.stops, way.stops[1:]):
+        last = b[0] - a[1]
+        pace = (b[2] - a[2]) / (last - min(START, last * 0.35))
+        print(f"  {a[1]:5.1f} to {b[0]:5.1f} s: {b[2] - a[2]:5.1f} m at {pace:.2f} m/s")
+        if pace > 1.45:
+            wrong.append(f"{pace:.2f} m/s from {a[1]} s: that is running")
+    rooms = {}
+    for picture in made:
+        rooms[picture["room"]] = rooms.get(picture["room"], 0) + 1 / fps
+    print("  " + ", ".join(f"{name} {long:.1f} s" for name, long in rooms.items()))
+    fastest = 0.0, 0.0
+    for a, b in zip(made, made[1:]):
+        fastest = max(fastest, (abs(math.degrees(b["heading"] - a["heading"])) * fps, a["t"]))
+    print(f"  the fastest turn: {fastest[0]:.0f} degrees a second, at {fastest[1]:.1f} s")
+    if fastest[0] > 75:
+        wrong.append(f"a turn of {fastest[0]:.0f} degrees a second at {fastest[1]:.1f} s")
+    near = min((*clearance(*p["eye"][:2]), p["t"]) for p in made)
+    print(f"  the nearest thing: {near[1]}, {near[0]:.2f} m, at {near[2]:.1f} s")
+    for picture in made:
+        away, name = clearance(*picture["eye"][:2])
+        if away < (0.12 if name == "desk computer" else 0.35):
+            wrong.append(f"{away:.2f} m from the {name} at {picture['t']:.1f} s")
+            break
+    for problem in wrong:
+        print("WRONG:", problem, file=sys.stderr)
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

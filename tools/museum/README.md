@@ -9,6 +9,10 @@ used here, to make things: Silux doesn't carry it or need it.
 | `blender.sh` | Runs a script in Blender and leaves two threads and 3 GB of memory for everything else |
 | `render_case.py` | The first display case: its cameras, its light and the render |
 | `video.sh`, `render_video.py` | The video from shot A to shot B, which goes on from where it was cut |
+| `plan.py` | The museum's floor plan in metres: rooms, walls and what is in each |
+| `walk.py` | The guard's round: where the eyes, the look and the torch are at each moment. Run by itself, it checks the pace, the turns and that nothing is bumped into |
+| `grey_museum.py` | The whole museum in grey boxes, with its light and what moves |
+| `walk.sh`, `render_walk.py` | The round as a video, to judge its pace |
 | `render_samples.py` | One picture of each material, under the museum's light |
 | `render_valve.py` | One valve, close up |
 | `machine.py` | The machine in the case, made up from no real model |

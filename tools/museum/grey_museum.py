@@ -1,0 +1,886 @@
+"""The whole museum in grey boxes of the right size, with its light in place,
+to judge the round before anything is modelled. Only the first display case is
+the real one.
+
+What moves is worked out from the time alone, so any picture can be made on
+its own and in any order: `Museum.show(t)` puts everything where it is at `t`.
+"""
+
+import math
+import random
+
+import bpy
+import numpy as np
+import plan
+import room as display
+from mathutils import Vector
+from plan import at
+from shapes import add, aim, box, emission, lamp, lathe, material, rod, text, tube
+from walk import ENDING, eased
+
+NIGHT = display.NIGHT
+WARM, ORANGE = (1.0, 0.80, 0.56), (1.0, 0.30, 0.055)
+G = 9.81
+
+# When things happen, in seconds of the round.
+PASSES_THE_LAMP = 20.0
+MACHINE_STARTS = 25.2
+CARDS_FLY = 44.6
+REELS_START = 49.6
+SCREEN_ON = 61.4
+OVERLOAD, SPARKS, BREAKS, GOES_BACK, WHOLE = 95.4, 101.0, 104.0, 110.4, 113.4
+
+
+def _glow(name, colour, strength):
+    """Light whose strength each object says in the red of its colour."""
+    mat = emission(name, colour, 1.0)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    light = next(node for node in nodes if node.type == "EMISSION")
+    about, split = nodes.new("ShaderNodeObjectInfo"), nodes.new("ShaderNodeSeparateColor")
+    times = nodes.new("ShaderNodeMath")
+    times.operation, times.inputs[1].default_value = "MULTIPLY", strength
+    links.new(about.outputs["Color"], split.inputs[0])
+    links.new(split.outputs[0], times.inputs[0])
+    links.new(times.outputs[0], light.inputs["Strength"])
+    return mat
+
+
+def _glass(name, share, tint=(0.75, 0.90, 0.88)):
+    """A pane for a fast render: mostly not there, with some shine and film."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    nodes.clear()
+    clear, film = nodes.new("ShaderNodeBsdfTransparent"), nodes.new("ShaderNodeBsdfPrincipled")
+    film.inputs["Base Color"].default_value = (*tint, 1.0)
+    film.inputs["Roughness"].default_value = 0.12
+    mix, out = nodes.new("ShaderNodeMixShader"), nodes.new("ShaderNodeOutputMaterial")
+    mix.inputs[0].default_value = share
+    links.new(clear.outputs[0], mix.inputs[1])
+    links.new(film.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], out.inputs["Surface"])
+    mat.surface_render_method = "BLENDED"
+    mat.use_transparent_shadow = True
+    return mat
+
+
+def _water():
+    """Dark and nearly a mirror, with waves that a value moves."""
+    mat = material("water", (0.006, 0.012, 0.014), 0.035)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    waves, bump = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeBump")
+    waves.noise_dimensions = "4D"
+    waves.inputs["Scale"].default_value, waves.inputs["Detail"].default_value = 2.6, 2.0
+    where = nodes.new("ShaderNodeNewGeometry")
+    links.new(where.outputs["Position"], waves.inputs["Vector"])
+    links.new(waves.outputs[0], bump.inputs["Height"])
+    bump.inputs["Distance"].default_value = 0.02
+    shader = nodes["Principled BSDF"]
+    links.new(bump.outputs[0], shader.inputs["Normal"])
+    return mat, waves.inputs["W"], bump.inputs["Strength"]
+
+
+class Flock:
+    """Many small pieces in one mesh, each with its own place and turn:
+    cards, splinters. Moving the points of one object costs next to nothing."""
+
+    def __init__(self, name, pieces, faces, mat):
+        """`pieces`, (how many, points each, 3) round each one's middle."""
+        self.pieces = np.asarray(pieces, dtype=np.float32)
+        count, points = self.pieces.shape[:2]
+        every = [tuple(v + n * points for v in face) for n in range(count) for face in faces]
+        self.mesh = bpy.data.meshes.new(name)
+        self.mesh.from_pydata(self.pieces.reshape(-1, 3).tolist(), [], every)
+        self.mesh.materials.append(mat)
+        self.object = add(name, self.mesh)
+
+    def pose(self, where, axes, angles):
+        """Each piece's middle, and how far it has turned round its axis."""
+        c, s = np.cos(angles)[:, None, None], np.sin(angles)[:, None, None]
+        k, v = axes[:, None, :], self.pieces
+        turned = v * c + np.cross(k, v) * s + k * np.sum(k * v, axis=2, keepdims=True) * (1 - c)
+        placed = turned + where[:, None, :]
+        self.mesh.vertices.foreach_set("co", placed.astype(np.float32).ravel())
+        self.mesh.update()
+
+    def hide(self, hidden):
+        self.object.hide_render = hidden
+
+
+def _directions(rng, count):
+    found = rng.normal(size=(count, 3))
+    return found / np.linalg.norm(found, axis=1, keepdims=True)
+
+
+class Museum:
+    def __init__(self):
+        self.rng = np.random.default_rng(74589)
+        self.chance = random.Random(74589)
+        self.labels, self.moves = [], []
+        self.mats = {
+            "wall": material("grey wall", 0.30, 0.85),
+            "floor": material("grey floor", 0.11, 0.30),
+            "stone": material("stone", 0.34, 0.22),
+            "thing": material("grey thing", 0.34, 0.50),
+            "dark": material("dark grey", 0.060, 0.45),
+            "metal": material("grey metal", 0.45, 0.32, 0.8),
+            "wood": material("grey wood", (0.120, 0.075, 0.048), 0.45),
+            "paper": material("grey card", (0.62, 0.55, 0.40), 0.75),
+            "pane": _glass("grey pane", 0.025),
+            "splinter": _glass("splinter", 0.30, (0.72, 0.92, 0.90)),
+            "tube": _glow("tube", ORANGE, 9.0),
+            "lantern": _glow("lantern", WARM, 5.0),
+            "green": emission("green trace", (0.10, 1.0, 0.32), 5.0),
+            "exit": emission("grey exit", (0.02, 0.80, 0.24), 2.2),
+            "neon": emission("neon", (1.0, 0.10, 0.62), 9.0),
+            "blue": emission("cold blue", (0.12, 0.42, 1.0), 9.0),
+            "pilot": emission("pilot", (1.0, 0.42, 0.07), 6.0),
+            "screen": _glow("screen", (0.42, 0.78, 1.0), 3.5),
+            "chip": _glow("the S", (1.0, 0.36, 0.08), 7.0),
+            "spark": emission("spark", (1.0, 0.72, 0.35), 40.0),
+            "sky": emission("night sky", NIGHT, 0.10),
+            "number": emission("number", (1.0, 1.0, 1.0), 0.9),
+        }
+        self.mats["water"], self.phase, self.ripple = _water()
+        self._shell()
+        self._valves_room()
+        self._tapes_room()
+        self._courtyard()
+        for number, _name, where, along in plan.CASES:
+            self._case(number, where, along)
+
+    # -- helpers --------------------------------------------------------------
+
+    def put(self, size, x, y, z, mat="thing", bevel=0.006, turn=0.0):
+        """A box by the middle of its base, in the plan's metres."""
+        return box("grey", size, at(x, y, z), self.mats[mat], bevel, (0, 0, turn))
+
+    def light(self, kind, watts, colour, x, y, z, target=None, shadow=True, **settings):
+        made = lamp(kind, "grey light", watts, colour, at(x, y, z), **settings)
+        if target:
+            aim(made, at(*target))
+        made.data.use_shadow = shadow
+        return made
+
+    def number(self, number, x, y, z, size=0.20):
+        """Its number over it, which turns to whoever looks."""
+        if number:
+            tag = text("number", str(number), size, self.mats["number"], at(x, y, z), (0, 0, 0))
+            self.labels.append(tag)
+
+    # -- the building ---------------------------------------------------------
+
+    def _shell(self):
+        for axis, across, start, end, high, holes in plan.WALLS:
+            here = start
+            pieces = []
+            for low, far, sill, head in sorted(holes):
+                pieces += [(here, low, 0.0, high), (low, far, 0.0, sill), (low, far, head, high)]
+                here = far
+            for a, b, low, top in [*pieces, (here, end, 0.0, high)]:
+                if b - a < 0.01 or top - low < 0.01:
+                    continue
+                size = (b - a, plan.THICK) if axis == "x" else (plan.THICK, b - a)
+                x, y = ((a + b) / 2, across) if axis == "x" else (across, (a + b) / 2)
+                self.put((*size, top - low), x, y, low, "wall", 0.0)
+            for a, b, sill, head in holes:
+                if sill > 0:
+                    self._bars(axis, across, a, b, sill, head)
+        for name, (left, bottom, right, top, high) in plan.ROOMS.items():
+            wide, deep, x, y = right - left, top - bottom, (left + right) / 2, (bottom + top) / 2
+            if name != "courtyard":
+                self.put((wide + 0.2, deep + 0.2, 0.1), x, y, -0.1, "floor", 0.0)
+                self.put((wide + 0.2, deep + 0.2, 0.1), x, y, high, "wall", 0.0)
+        # The gaps between rooms: a floor, a roof, and nothing else.
+        for left, bottom, right, top, high in ((10, 8, 12, 28, 4.6), (12, 26, 28, 28, 4.6)):
+            size = (right - left, top - bottom, 0.1)
+            for z, mat in ((-0.1, "floor"), (high, "wall")):
+                self.put(size, (left + right) / 2, (bottom + top) / 2, z, mat, 0.0)
+        # The moon, the same for every room.
+        down, side = math.radians(38), math.radians(20)
+        self.moon = lamp("SUN", "moon", 2.6, NIGHT, (0, 0, 0), angle=math.radians(0.6))
+        way = (
+            math.cos(down) * math.cos(side),
+            math.cos(down) * math.sin(side),
+            -math.sin(down),
+        )
+        aim(self.moon, way)
+        self._sky()
+        self._doors()
+
+    def _sky(self):
+        """The night behind the windows and over the skylight: it is seen, and
+        lights nothing."""
+        for size, x, y, z in (
+            ((0.02, 44.0, 9.0), -1.5, 19.0, -1.0),
+            ((34.0, 0.02, 9.0), 14.0, 39.2, -1.0),
+            ((20.0, 20.0, 0.02), 20.0, 18.0, 10.5),
+        ):
+            pane = self.put(size, x, y, z, "sky", 0.0)
+            pane.visible_shadow = pane.visible_diffuse = pane.visible_volume_scatter = False
+
+    def _bars(self, axis, across, a, b, sill, head):
+        """A window's bars, for the moon to draw on the floor."""
+        count = max(round((b - a) / (0.62 if b - a < 3 else 1.6)), 1)
+        for k in range(1, count):
+            along = a + (b - a) * k / count
+            x, y = (along, across) if axis == "x" else (across, along)
+            self.put((0.05, 0.05, head - sill), x, y, sill, "dark", 0.0)
+        rows = max(round((head - sill) / 0.9), 1)
+        for k in range(1, rows):
+            x, y = ((a + b) / 2, across) if axis == "x" else (across, (a + b) / 2)
+            size = (b - a, 0.04, 0.04) if axis == "x" else (0.04, b - a, 0.04)
+            self.put(size, x, y, sill + (head - sill) * k / rows, "dark", 0.0)
+
+    def _doors(self):
+        # The two that wait for the next museum: shut, with light under them.
+        for y, mat, colour in (
+            (32.8, "neon", (1.0, 0.10, 0.62)),
+            (14.4, "blue", (0.12, 0.42, 1.0)),
+        ):
+            for side in (-1, 1):
+                self.put((0.06, 1.18, 2.37), 27.98, y + side * 0.6, 0.03, "dark", 0.004)
+                self.put((0.05, 0.04, 0.30), 27.92, y + side * 0.10, 0.95, "metal")
+            self.put((0.02, 2.36, 0.022), 28.02, y, 0.002, mat, 0.0)
+            self.light(
+                "AREA",
+                14,
+                colour,
+                27.80,
+                y,
+                0.05,
+                (26.0, y, 0.0),
+                shape="RECTANGLE",
+                size=2.3,
+                size_y=0.05,
+            )
+        # The way out, with its green sign, where the first case has it.
+        x, y = 8.85, 28.0 - plan.THICK / 2
+        self.put((0.94, 0.05, 2.06), x, y - 0.02, 0, "dark")
+        for side in (-1, 1):
+            self.put((0.15, 0.02, 0.52), x + side * 0.236, y - 0.05, 1.33, "pilot", 0.0).color = (
+                1,
+                1,
+                1,
+                1,
+            )
+            self.put((0.08, 0.10, 2.15), x + side * 0.52, y - 0.03, 0, "thing")
+        self.put((0.34, 0.05, 0.13), x, y - 0.05, 2.32, "exit", 0.0)
+        self.light("AREA", 9, (0.03, 1.0, 0.30), x, y - 0.45, 2.40, (x, y, 1.2), size=0.3)
+
+    def _case(self, number, where, along):
+        """A cabinet and its glass, with something in it and its card."""
+        x, y = where
+        wide, deep, tall = plan.CASE
+        turn = 0.0 if along == "x" else math.pi / 2
+        c, s = math.cos(turn), math.sin(turn)
+
+        def there(px, py):
+            return x + px * c - py * s, y + px * s + py * c
+
+        self.put((wide, deep, 0.84), x, y, 0, "wood", 0.006, turn)
+        for px in (-1, 1):
+            for py in (-1, 1):
+                self.put((0.014, 0.014, 0.50), *there(px * 0.445, py * 0.315), 0.84, "metal", 0.0)
+        for py in (-1, 1):
+            self.put((0.89, 0.012, 0.012), *there(0, py * 0.315), tall - 0.006, "metal", 0.0, turn)
+        for px in (-1, 1):
+            self.put((0.012, 0.63, 0.012), *there(px * 0.445, 0), tall - 0.006, "metal", 0.0, turn)
+        self.put((0.88, 0.62, 0.49), x, y, 0.842, "pane", 0.0, turn).visible_shadow = False
+        sizes = ((0.42, 0.30, 0.26), (0.30, 0.30, 0.34), (0.50, 0.34, 0.16), (0.36, 0.26, 0.30))
+        self.put(sizes[number % 4], *there(0, 0.04), 0.845, "thing", 0.012, turn)
+        self.put((0.15, 0.10, 0.006), *there(-0.30, -0.22), 0.86, "paper", 0.0, turn)
+        self.light("SPOT", 14, WARM, x, y, 2.9, (x, y, 0.9), spot_size=0.72, spot_blend=0.8)
+        self.number(number, x, y, 1.52)
+
+    # -- the rooms ------------------------------------------------------------
+
+    def _valves_room(self):
+        # The guard's desk, seen from the chair.
+        x, y = plan.thing(1)[2]
+        self.put((1.6, 0.8, 0.05), x, y, 0.70, "wood")
+        for px in (-0.74, 0.74):
+            for py in (-0.34, 0.34):
+                self.put((0.06, 0.06, 0.70), x + px, y + py, 0, "wood")
+        self.put((0.42, 0.22, 0.28), x - 0.08, y + 0.16, 0.75, "wood", 0.02)
+        self.put((0.10, 0.01, 0.10), x + 0.03, y + 0.045, 0.83, "green", 0.0)
+        rod("flask", 0.045, 0.29, at(x + 0.32, y + 0.12, 0.895), self.mats["metal"], "Z")
+        self.put((0.30, 0.38, 0.012), x - 0.50, y - 0.10, 0.75, "paper", 0.0, 0.25)
+        self.put((0.21, 0.28, 0.006), x - 0.05, y - 0.20, 0.75, "paper", 0.0, -0.1)
+        self.put((0.14, 0.10, 0.07), x + 0.34, y - 0.16, 0.75, "paper", 0.02, 0.4)
+        rod("clock", 0.055, 0.04, at(x + 0.12, y - 0.10, 0.772), self.mats["metal"], "Z")
+        self.light("SPOT", 16, WARM, x - 0.62, y + 0.24, 1.28, (x, y - 0.1, 0.75), spot_size=1.5)
+        self.put((0.14, 0.14, 0.12), x - 0.62, y + 0.24, 1.27, "dark", 0.03)
+        self.put((0.02, 0.02, 0.52), x - 0.70, y + 0.32, 0.75, "metal", 0.0)
+        # A lamp over the door, and what hangs by it: something to walk to.
+        self.light("SPOT", 34, WARM, 5.2, 7.2, 2.9, (5.2, 7.7, 0), spot_size=2.0, spot_blend=0.6)
+        self.put((0.70, 0.04, 0.95), 7.6, 7.85, 1.20, "paper", 0.0)
+        self.put((0.50, 0.30, 1.85), 3.1, 7.70, 0, "thing", 0.01)
+        self.number(1, x - 0.08, y + 0.2, 1.22, 0.10)
+        self.number(2, 7.4, 10.0, 1.56)
+
+        # The great machine: eight bays with their valves in rows.
+        _n, _name, (mx, my), (deep, long, tall), _up = plan.thing(3)
+        front, bays = mx + deep / 2, 8
+        wide = long / bays
+        self.tubes, self.banks = [], []
+        self.put((deep - 0.30, long, tall), mx - 0.15, my, 0, "dark")
+        for bay in range(bays):
+            y = my - long / 2 + (bay + 0.5) * wide
+            self.put((0.30, 0.07, tall), front - 0.15, y - wide / 2 + 0.035, 0, "thing")
+            self.put((0.30, wide - 0.07, 0.42), front - 0.15, y + 0.035, 0, "thing")
+            self.put((0.30, wide - 0.07, 0.22), front - 0.15, y + 0.035, tall - 0.22, "thing")
+            for row in range(6):
+                self.put(
+                    (0.26, wide - 0.08, 0.02),
+                    front - 0.16,
+                    y + 0.035,
+                    0.44 + row * 0.335,
+                    "metal",
+                    0.0,
+                )
+                bank = self._bank(front - 0.10, y + 0.035, 0.46 + row * 0.335, wide - 0.20)
+                self.tubes.append((bank, bay, row))
+            glow = self.light(
+                "AREA", 0.0, ORANGE, front + 0.06, y, 1.45, (front + 3, y, 1.2),
+                shadow=bay % 2 == 0, shape="RECTANGLE", size=0.8, size_y=1.9,
+            )  # fmt: skip
+            self.banks.append(glow)
+        self.number(3, front + 0.05, my, tall + 0.18, 0.34)
+
+        self._scope()
+        # Core memory, the telephone and the lamp.
+        x, y = plan.thing(5)[2]
+        self.put((0.60, 0.50, 0.90), x, y, 0, "wood")
+        self.put((0.44, 0.36, 0.05), x, y, 0.90, "metal")
+        self.light("SPOT", 4, WARM, x, y, 2.2, (x, y, 0.9), spot_size=0.6)
+        self.number(5, x, y, 1.35)
+        x, y = plan.thing(6)[2]
+        self.put((0.14, 0.20, 0.28), x, y, 1.36, "dark", 0.02)
+        self.handset = self.put((0.05, 0.06, 0.22), 0, 0, 0, "dark", 0.02)
+        self.handset.location = at(x - 0.10, y, 0.62)
+        self.hook = (x - 0.10, y, 1.38)
+        self.light("SPOT", 5, WARM, x - 0.7, y, 3.0, (x, y, 1.3), spot_size=0.7)
+        self.number(6, x - 0.12, y, 1.82)
+        x, y = plan.thing(7)[2]
+        self.nail = (x, y, 4.55)
+        self.shade = lathe(
+            "shade", [(0.21, 0.0), (0.07, 0.14), (0.03, 0.22)], self.mats["dark"], at(x, y, 2.8)
+        )
+        self.bulb = self.light(
+            "SPOT", 90, WARM, x, y, 2.86, (x, y, 0), spot_size=1.9, spot_blend=0.4
+        )
+        self.bulb.data.shadow_soft_size = 0.03
+
+    def _bank(self, x, y, z, wide):
+        """Six valves of a row, in one mesh."""
+        verts, faces, sides, r = [], [], 8, 0.021
+        for k in range(6):
+            cy, base = (k - 2.5) * wide / 6, len(verts)
+            for up in (0.0, 0.17):
+                for a in range(sides):
+                    angle = 2 * math.pi * a / sides
+                    verts.append((r * math.cos(angle), cy + r * math.sin(angle), up))
+            for a in range(sides):
+                b = (a + 1) % sides
+                faces.append((base + a, base + b, base + sides + b, base + sides + a))
+        mesh = bpy.data.meshes.new("bank")
+        mesh.from_pydata(verts, [], faces)
+        return add("bank", mesh, self.mats["tube"], at(x, y, z))
+
+    def _scope(self):
+        """A round screen at the end of a tube, on a foot."""
+        x, y = plan.thing(4)[2]
+        self.put((0.50, 0.50, 0.95), x, y, 0, "wood")
+        way = Vector((-0.55, -0.83, 0.10)).normalized()
+        body = rod("scope", 0.085, 0.42, at(x, y, 1.28), self.mats["dark"], "Z")
+        body.rotation_euler = way.to_track_quat("Z", "Y").to_euler()
+        face = rod(
+            "trace", 0.068, 0.004, Vector(at(x, y, 1.28)) + way * 0.212, self.mats["green"], "Z"
+        )
+        face.rotation_euler = body.rotation_euler
+        rod("foot", 0.02, 0.26, at(x, y, 1.07), self.mats["metal"], "Z")
+        self.light(
+            "POINT", 1.6, (0.10, 1.0, 0.32), x + way.x * 0.4, y + way.y * 0.4, 1.32, shadow=False
+        )
+        self.number(4, x, y, 1.62)
+
+    def _tapes_room(self):
+        _n, _name, (cx, cy), (long, deep, tall), _up = plan.thing(8)
+        self.reels = []
+        flange = display._reel(self.mats["metal"])
+        for k in range(16):
+            x = cx - long / 2 + (k + 0.5) * long / 16
+            self.put((0.68, deep, tall), x, cy, 0, "thing", 0.01)
+            self.put((0.56, 0.02, 0.88), x, cy - deep / 2 - 0.004, 0.80, "dark", 0.0)
+            for side in (-1, 1):
+                where = at(x + side * 0.137, cy - deep / 2 - 0.022, 1.50)
+                reel = add("reel", flange, None, where, (math.pi / 2, 0, 0))
+                reel.rotation_mode = "ZYX"
+                self.reels.append((reel, k, side))
+            for light in range(3):
+                self.put(
+                    (0.012, 0.012, 0.012),
+                    x - 0.1 + light * 0.05,
+                    cy - deep / 2 - 0.01,
+                    1.76,
+                    "pilot",
+                    0.0,
+                )
+            if k % 3 == 1:
+                self.light(
+                    "AREA", 5, (1.0, 0.86, 0.66), x, cy - deep / 2 - 0.10, 1.80,
+                    (x, cy - deep / 2, 1.2), shadow=False, size=0.5,
+                )  # fmt: skip
+        self.number(8, cx - 3.2, cy - 0.3, tall + 0.22, 0.30)
+
+        # The punch, and what comes out of it.
+        x, y = plan.thing(9)[2]
+        self.put((0.80, 1.20, 0.80), x, y, 0, "thing", 0.02)
+        self.put((0.50, 0.70, 0.25), x - 0.08, y, 0.80, "dark", 0.02)
+        self.light("SPOT", 12, WARM, x + 0.3, y, 3.4, (x, y, 0.8), spot_size=0.9)
+        self.number(9, x, y, 1.36, 0.26)
+        self._cards(x + 0.25, y, 1.06)
+
+        x, y = plan.thing(10)[2]
+        for k, (dx, dz) in enumerate(((-0.22, 0), (0.22, 0), (-0.22, 0.40), (0.20, 0.40))):
+            self.put((0.40, 0.55, 0.38), x + dx, y, dz, "paper", 0.006, 0.03 * k)
+        self.number(10, x, y, 1.05)
+        x, y = plan.thing(11)[2]
+        self.put((2.20, 0.90, 0.74), x, y, 0, "thing", 0.02)
+        self.put((2.20, 0.30, 0.50), x, y - 0.28, 0.74, "thing", 0.02)
+        for k in range(100):
+            if self.chance.random() < 0.6:
+                px, pz = x - 0.95 + (k % 20) * 0.10, 0.84 + (k // 20) * 0.075
+                self.put((0.018, 0.012, 0.018), px, y - 0.125, pz, "pilot", 0.0)
+        self.number(11, x, y, 1.48)
+        x, y = plan.thing(12)[2]
+        self.put((0.60, 0.65, 0.95), x, y, 0, "thing", 0.03)
+        self.put((0.24, 0.02, 0.30), x, y + 0.10, 0.95, "paper", 0.0)
+        self.light("SPOT", 7, WARM, x, y, 3.2, (x, y, 0.8), spot_size=0.7)
+        self.number(12, x, y, 1.46)
+        x, y = plan.thing(13)[2]
+        for k in range(8):
+            rod("disc", 0.36, 0.012, at(x, y, 0.30 + k * 0.10), self.mats["metal"], "Z")
+        rod("axle", 0.06, 1.05, at(x, y, 0.55), self.mats["dark"], "Z")
+        self.light("SPOT", 7, WARM, x, y - 1.2, 3.2, (x, y, 0.7), spot_size=0.6)
+        self.number(13, x, y, 1.32)
+        x, y = plan.thing(14)[2]
+        self.put((0.60, 0.60, 0.006), x, y, 0.0, "dark", 0.0)
+        self.put((0.60, 0.60, 0.035), x + 0.75, y + 0.12, 0, "floor", 0.0, 0.35)
+        self.number(14, x, y, 0.32, 0.14)
+        self._fan()
+        self._home_computer()
+        x, y = plan.thing(0)[2]
+        self.put((1.70, 1.20, 4.2), x, y, 0, "wall", 0.0)
+
+    def _fan(self):
+        x, y = plan.thing(15)[2]
+        rod("stand", 0.018, 1.0, at(x, y, 0.5), self.mats["metal"], "Z")
+        rod("foot", 0.20, 0.03, at(x, y, 0.015), self.mats["dark"], "Z")
+        rod("hub", 0.04, 0.10, at(x, y, 1.15), self.mats["dark"], "Y")
+        self.blades = [self.put((0.13, 0.012, 0.20), 0, 0, 0, "metal", 0.0) for _k in range(4)]
+        self.fan = (x, y + 0.06, 1.15)
+        # Low and close, to throw the blades' shadow on the wall.
+        self.light("SPOT", 26, WARM, x + 0.5, y + 1.0, 0.35, (x, y, 1.2), spot_size=0.9)
+        self.number(15, x, y, 1.62)
+
+    def _home_computer(self):
+        x, y = plan.thing(16)[2]
+        self.put((0.70, 1.20, 0.70), x, y, 0, "wood")
+        self.put((0.40, 0.48, 0.40), x + 0.10, y, 0.70, "dark", 0.03)
+        self.screen = self.put((0.01, 0.38, 0.29), x - 0.105, y, 0.755, "screen", 0.0)
+        self.put((0.24, 0.42, 0.05), x - 0.24, y, 0.70, "thing", 0.01)
+        self.tv = self.light(
+            "AREA", 0.0, (0.42, 0.78, 1.0), x - 0.14, y, 0.90, (x - 2, y + 0.6, 0.6), size=0.34
+        )
+        self.number(16, x, y, 1.32)
+
+    def _courtyard(self):
+        left, bottom, right, top = plan.WATER
+        low = -0.16
+        # A frame of stone round the water, and the water.
+        for a, b, c, d in (
+            (12, 10, 28, bottom),
+            (12, top, 28, 26),
+            (12, bottom, left, top),
+            (right, bottom, 28, top),
+        ):
+            self.put((c - a, d - b, 0.30), (a + c) / 2, (b + d) / 2, -0.30, "stone", 0.0)
+        size = (right - left, top - bottom, 0.02)
+        self.put(size, (left + right) / 2, (bottom + top) / 2, low - 0.02, "water", 0.0)
+        self._path()
+        # The roof with its panes, and the balcony that is only made out.
+        a, b, c, d = plan.SKYLIGHT
+        for x0, y0, x1, y1 in ((12, 10, 28, b), (12, d, 28, 26), (12, b, a, d), (c, b, 28, d)):
+            self.put((x1 - x0, y1 - y0, 0.2), (x0 + x1) / 2, (y0 + y1) / 2, 8.0, "wall", 0.0)
+        for k in range(1, 6):
+            self.put((0.08, d - b, 0.12), a + (c - a) * k / 6, (b + d) / 2, 8.0, "dark", 0.0)
+            self.put((c - a, 0.08, 0.12), (a + c) / 2, b + (d - b) * k / 6, 8.0, "dark", 0.0)
+        a, b, c, d, up = plan.BALCONY
+        for x0, y0, x1, y1 in ((12, 10, 28, b), (12, d, 28, 26), (12, b, a, d), (c, b, 28, d)):
+            self.put((x1 - x0, y1 - y0, 0.22), (x0 + x1) / 2, (y0 + y1) / 2, up, "stone", 0.0)
+        for across in (b, d):
+            self.put((c - a, 0.05, 0.05), (a + c) / 2, across, up + 1.15, "metal", 0.0)
+            for k in range(47):
+                self.put((0.02, 0.02, 0.95), a + (c - a) * k / 46, across, up + 0.2, "metal", 0.0)
+        for across in (a, c):
+            self.put((0.05, d - b, 0.05), across, (b + d) / 2, up + 1.15, "metal", 0.0)
+            for k in range(47):
+                self.put((0.02, 0.02, 0.95), across, b + (d - b) * k / 46, up + 0.2, "metal", 0.0)
+        for x in (15.0, 25.0):
+            self.put((0.92, 0.6, 1.34), x, 25.4, up + 0.22, "dark")
+        # The leak, the chips' wall and the bucket.
+        x, y = plan.thing(19)[2]
+        self.drop = rod("drop", 0.012, 0.03, at(x, y, 4), self.mats["pane"], "Z", steps=12)
+        self.number(19, x, y, 0.35, 0.14)
+        x, y = plan.thing(17)[2]
+        self.put((1.80, 0.12, 1.60), x, y, 0.9, "dark")
+        for k in range(24):
+            px, pz = x - 0.75 + (k % 8) * 0.21, 1.12 + (k // 8) * 0.48
+            self.put((0.13, 0.02, 0.13), px, y - 0.07, pz, "metal", 0.0)
+        self.light("SPOT", 8, WARM, x - 0.4, y - 1.6, 3.6, (x, y, 1.6), spot_size=0.8)
+        self.number(17, x, y - 0.1, 2.75)
+        x, y = plan.thing(18)[2]
+        rod("bucket", 0.16, 0.30, at(x, y, 0.15), self.mats["metal"], "Z")
+        self.put((0.03, 0.03, 1.3), x + 0.12, y, 0.1, "wood", 0.0)
+        self.number(18, x, y, 1.62, 0.14)
+        # Lanterns on the walls: what is overloaded at the end.
+        spots = [(12.3, y) for y in (12.2, 24.2)] + [(27.7, y) for y in (12.0, 19.6, 24.0)]
+        spots += [(x, 10.3) for x in (14.0, 17.7, 21.5, 25.4)] + [(x, 25.7) for x in (18.2, 23.0)]
+        self.lanterns = []
+        for x, y in spots:
+            face = self.put((0.16, 0.16, 0.30), x, y, 2.45, "lantern", 0.03)
+            nx, ny = 20.0 - x, 18.0 - y
+            long = math.hypot(nx, ny)
+            light = self.light(
+                "POINT", 9, WARM, x + nx / long * 0.3, y + ny / long * 0.3, 2.55, shadow=False
+            )
+            self.lanterns.append((face, light, self.chance.random()))
+        # They go out round the walls, towards the last case as it is seen from
+        # where one stands: whoever looks at them ends up looking at it.
+        eye = Vector(at(21.95, 16.05, 2.5))
+
+        def heading(each):
+            way = each[0].location - eye
+            return (math.degrees(math.atan2(way.y, way.x)) - 142) % 360
+
+        self.lanterns.sort(key=heading)
+        self._last_case()
+
+    def _path(self):
+        """The stone way over the water, under the feet of the round."""
+        from walk import Way
+
+        way = Way()
+        far = next(stop[2] for stop in way.stops if stop[0] > 70)
+        steps = np.arange(far + 0.5, way.stops[-2][2] + 0.4, 0.16)
+        for k, along in enumerate(steps):
+            (x, y), (x1, y1) = way.spot(along), way.spot(min(along + 0.05, way.far[-1]))
+            turn = math.atan2(y1 - y, x1 - x)
+            self.put((0.26, 1.30, 0.20), x, y, -0.20 - 0.0004 * (k % 3), "stone", 0.0, turn)
+        # The island reaches the way, which goes half round it.
+        rod("island", 2.20, 0.20, at(*plan.LAST_CASE, -0.099), self.mats["stone"], "Z", steps=96)
+        # And a way to the door that is still shut.
+        self.put((7.7, 1.20, 0.20), 24.15, 14.45, -0.203, "stone", 0.0)
+
+    def _last_case(self):
+        """The processor with its S under a glass box, whole and in pieces."""
+        x, y = plan.LAST_CASE
+        half, low, high = 0.60, 0.84, 2.04
+        turn = plan.LAST_CASE_TURN
+        c, s = math.cos(turn), math.sin(turn)
+
+        def frame(size, px, py, z):
+            self.put(size, x + px * c - py * s, y + px * s + py * c, z, "metal", 0.0, turn)
+
+        self.put((1.30, 1.30, low), x, y, 0, "stone", 0.01, turn)
+        for a in (-half, half):
+            for b in (-half, half):
+                frame((0.016, 0.016, high - low), a, b, low)
+            frame((2 * half, 0.016, 0.016), 0, a, high)
+            frame((0.016, 2 * half, 0.016), a, 0, high)
+        rod("stem", 0.02, 0.40, at(x, y, low + 0.20), self.mats["metal"], "Z")
+        self.chip = self.put((0.42, 0.05, 0.42), 0, 0, 0, "dark", 0.012)
+        self.mark = text(
+            "S", "S", 0.36, self.mats["chip"], (0, 0, 0), (math.pi / 2, 0, 0), bold=0.012
+        )
+        self.back = text(
+            "S", "S", 0.36, self.mats["chip"], (0, 0, 0), (math.pi / 2, 0, math.pi), bold=0.012
+        )
+        self.middle = Vector(at(x, y, low + 0.62))
+        self.heart = self.light("POINT", 14, WARM, x, y, low + 1.05, shadow=False)
+        self.halo = self.light(
+            "SPOT", 60, WARM, x, y, 7.6, (x, y, 1), spot_size=0.42, spot_blend=0.6
+        )
+        self.whole = self.put((2 * half, 2 * half, high - low), x, y, low, "pane", 0.0, turn)
+        self.whole.visible_shadow = False
+        self._splinters(at(x, y, (low + high) / 2), half, (high - low) / 2, turn)
+        # The cable the sparks run along, over the way, and the spark.
+        # From the wall behind it, so that they are seen coming.
+        self.cable = [
+            at(18.2, 25.8, 2.30), at(18.2, 25.6, 0.60), at(18.3, 24.6, 0.03), at(18.6, 22.6, 0.03),
+            at(19.6, 21.0, 0.02), at(20.6, 19.9, 0.02), at(20.75, 19.0, 0.03), at(20.68, 18.68, 0.82),
+        ]  # fmt: skip
+        tube("cable", self.cable, 0.014, self.mats["dark"])
+        self.sparks = [
+            rod("spark", 0.016, 0.030, at(0, 0, -5), self.mats["spark"], "Z", steps=8)
+            for _k in range(26)
+        ]
+        self.flash = self.light("POINT", 0.0, (1.0, 0.66, 0.30), x, y, 0.3, shadow=False)
+
+    # -- what flies -----------------------------------------------------------
+
+    def _cards(self, x, y, z):
+        """Cards of 187 by 83 mm, thrown up and slowed by the air."""
+        count, rng = 700, self.rng
+        long, wide = 0.0935, 0.0415
+        card = [(-long, -wide, 0), (long, -wide, 0), (long, wide, 0), (-long, wide, 0)]
+        self.cards = Flock(
+            "cards", np.tile(card, (count, 1, 1)), [(0, 1, 2, 3)], self.mats["paper"]
+        )
+        self.card_from = np.array(at(x, y, z)) + rng.uniform(-0.08, 0.08, (count, 3))
+        heading = rng.normal(-0.10, 0.62, count)
+        speed = rng.uniform(3.0, 11.0, count)
+        self.card_speed = np.stack(
+            [np.cos(heading) * speed, np.sin(heading) * speed, rng.uniform(3.5, 9.5, count)], axis=1
+        )
+        self.card_start = CARDS_FLY + np.sort(rng.uniform(0, 1, count)) ** 1.4 * 3.2
+        self.card_axis, self.card_spin = _directions(rng, count), rng.uniform(3, 11, count)
+
+    def _fly_cards(self, t):
+        self.cards.hide(t < CARDS_FLY or t > 74)
+        if t < CARDS_FLY or t > 74:
+            return
+        gone = np.maximum(t - self.card_start, 0.0)[:, None]
+        # Air slows a card down so much that it falls at 1.9 m/s and no more.
+        k = G / 1.9
+        slowed = 1 - np.exp(-k * gone)
+        where = self.card_from + self.card_speed * slowed / k * np.array([2.4, 2.4, 1.6])
+        where[:, 2] += (G / k**2) * slowed[:, 0] - G / k * gone[:, 0]
+        floor = 0.004 + 0.012 * (np.arange(len(where)) % 7) / 7
+        landed = where[:, 2] <= floor
+        where[:, 2] = np.maximum(where[:, 2], floor)
+        turned = self.card_spin * np.minimum(gone[:, 0], 2.2)
+        turned = np.where(landed, self.card_spin * 0.3, turned)
+        axes = np.where(landed[:, None], np.array([[0.0, 0.0, 1.0]]), self.card_axis)
+        # Not thrown yet: under the floor.
+        where[gone[:, 0] <= 0] = (0, 0, -3)
+        self.cards.pose(where, axes, turned)
+
+    def _splinters(self, middle, half, tall, turn):
+        """The five panes cut in long splinters that fit each other, of very
+        different sizes. The box is worked out straight and turned at the end."""
+        rng, thick, columns, cells = self.rng, 0.003, 17, 6
+
+        def cuts(count, least, most):
+            """From -1 to 1 in uneven steps."""
+            steps = np.concatenate([[0.0], np.cumsum(rng.uniform(least, most, count))])
+            return 2 * steps / steps[-1] - 1
+
+        pieces, centres, normals = [], [], []
+        faces = [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
+        sides = (
+            ((1, 0, 0), (0, 1, 0), (0, 0, 1), half, tall),
+            ((-1, 0, 0), (0, -1, 0), (0, 0, 1), half, tall),
+            ((0, 1, 0), (-1, 0, 0), (0, 0, 1), half, tall),
+            ((0, -1, 0), (1, 0, 0), (0, 0, 1), half, tall),
+            ((0, 0, 1), (1, 0, 0), (0, 1, 0), half, half),
+        )
+        for normal, across, up, wide, long in sides:
+            normal, across, up = (np.array(v, dtype=float) for v in (normal, across, up))
+            out = tall if normal[2] else half
+            grid = np.zeros((columns + 1, cells + 1, 2))
+            over, along = cuts(columns, 0.35, 1.9), cuts(cells, 0.6, 1.5)
+            for i in range(columns + 1):
+                for j in range(cells + 1):
+                    a, b = over[i], along[j]
+                    if 0 < i < columns:
+                        a += rng.uniform(-0.32, 0.32) * min(a - over[i - 1], over[i + 1] - a)
+                    if 0 < j < cells:
+                        b += rng.uniform(-0.42, 0.42) * min(b - along[j - 1], along[j + 1] - b)
+                    grid[i, j] = a * wide, b * long
+            for i in range(columns):
+                for j in range(cells):
+                    c = [grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1]]
+                    cut = ((0, 1, 2), (0, 2, 3)) if rng.random() < 0.5 else ((0, 1, 3), (1, 2, 3))
+                    for corners in cut:
+                        flat = np.array([c[n] for n in corners])
+                        points = flat[:, :1] * across + flat[:, 1:] * up + normal * out
+                        centre = points.mean(axis=0)
+                        both = np.concatenate([points + normal * thick, points - normal * thick])
+                        pieces.append(both - centre)
+                        centres.append(centre)
+                        normals.append(normal)
+        centres, normals = np.array(centres), np.array(normals)
+        count = len(centres)
+        # It gives way at the foot, where the sparks come in.
+        away = np.linalg.norm(centres - np.array([0, 0, -tall]), axis=1)
+        speed = (1.2 + 2.9 * np.exp(-((away / 0.95) ** 2))) * rng.uniform(0.5, 1.4, count)
+        burst = centres + np.array([0, 0, 0.1])
+        burst /= np.linalg.norm(burst, axis=1, keepdims=True)
+        way = normals * 0.55 + burst * 0.6 + _directions(rng, count) * 0.28
+        # The frame never lets go of all of them.
+        offs = np.abs(centres)
+        held = (np.maximum(offs[:, 0], offs[:, 1]) > half * 0.9) & (offs[:, 2] > tall * 0.80)
+        c, s = math.cos(turn), math.sin(turn)
+        turned = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+        self.splinters = Flock("splinters", np.array(pieces) @ turned, faces, self.mats["splinter"])
+        centres, way = centres @ turned + np.array(middle), way @ turned
+        self.glass_from, self.glass_speed = centres, way * speed[:, None]
+        # Towards where one stands, before and after, only the slow ones go.
+        way /= np.linalg.norm(way, axis=1, keepdims=True)
+        for x, y in ((21.95, 16.05), (22.75, 18.20), (21.90, 19.90)):
+            ahead = np.array(at(x, y, 1.6)) - centres
+            ahead /= np.linalg.norm(ahead, axis=1, keepdims=True)
+            self.glass_speed[np.sum(way * ahead, axis=1) > 0.86] *= 0.50
+        self.glass_speed[held & (rng.random(count) < 0.6)] = 0
+        still = np.linalg.norm(self.glass_speed, axis=1) == 0
+        self.glass_axis = _directions(rng, count)
+        self.glass_spin = np.where(still, 0, rng.uniform(2, 13, count))
+
+    @staticmethod
+    def slowed(t):
+        """How much time has really gone by since the glass broke: at its own
+        pace for a moment, then almost still, and back again."""
+        gone = t - BREAKS
+        if gone <= 0 or t >= WHOLE:
+            return 0.0
+        if gone < 0.06:
+            return gone
+        if gone < 0.26:
+            share = (gone - 0.06) / 0.20
+            return 0.06 + 0.20 * (share - 0.97 * share**2 / 2)
+        at_slow = 0.06 + 0.20 * (1 - 0.97 / 2)
+        last = at_slow + (GOES_BACK - BREAKS - 0.26) * 0.03
+        if t < GOES_BACK:
+            return at_slow + (gone - 0.26) * 0.03
+        return last * (1 - eased((t - GOES_BACK) / (WHOLE - GOES_BACK)))
+
+    def _fly_glass(self, t):
+        real = self.slowed(t)
+        self.whole.hide_render = real > 0
+        self.splinters.hide(real <= 0)
+        if real > 0:
+            where = self.glass_from + self.glass_speed * real
+            where[:, 2] -= G * real**2 / 2 * (np.linalg.norm(self.glass_speed, axis=1) > 0)
+            self.splinters.pose(where, self.glass_axis, self.glass_spin * real)
+
+    # -- every picture --------------------------------------------------------
+
+    def show(self, t, eye):
+        """Everything where it is at `t`, seen from `eye`."""
+        for tag in self.labels:
+            way = Vector(eye) - tag.location
+            tag.rotation_euler = (math.pi / 2, 0, math.atan2(way.y, way.x) + math.pi / 2)
+        self._valves_at(t)
+        self._tapes_at(t)
+        self._fly_cards(t)
+        self._courtyard_at(t)
+        self._fly_glass(t)
+
+    def _valves_at(self, t):
+        # A pendulum that dies away: from 1.75 m of cord, 2.65 s each way back.
+        gone, long = t - PASSES_THE_LAMP, 1.72
+        swing = (
+            0.34 * math.exp(-gone / 13) * math.sin(math.sqrt(G / long) * gone) if gone > 0 else 0
+        )
+        x, y, z = self.nail
+        where = at(
+            x + long * math.sin(swing), y + 0.3 * long * math.sin(swing), z - long * math.cos(swing)
+        )
+        self.shade.location, self.shade.rotation_euler = where, (0.3 * swing, -swing, 0)
+        self.bulb.location, self.bulb.rotation_euler = where, (0.3 * swing, -swing, 0)
+        # Starting the machine pulls everything else down for a moment.
+        dip = 1 - 0.70 * eased((t - MACHINE_STARTS) / 0.5) * (
+            1 - eased((t - MACHINE_STARTS - 1.2) / 2.5)
+        )
+        self.bulb.data.energy = 90 * dip
+        warm = []
+        for bay in range(len(self.banks)):
+            since = t - MACHINE_STARTS - 0.5 - bay * 0.42
+            warm.append(1 - math.exp(-max(since, 0) / 0.9))
+            self.banks[bay].data.energy = 13 * warm[bay]
+        for bank, bay, row in self.tubes:
+            late = max(t - MACHINE_STARTS - 0.5 - bay * 0.42 - row * 0.13, 0)
+            bank.color = (0.002 + (1 - math.exp(-late / 0.8)), 0, 0, 1)
+        x, y, z = self.hook
+        swing = 0.20 * math.sin(math.sqrt(G / 0.75) * t) * (0.6 + 0.4 * math.sin(t * 0.21))
+        self.handset.location = at(x, y + 0.75 * math.sin(swing), z - 0.75 * math.cos(swing))
+        self.handset.rotation_euler = (swing, 0, 0)
+
+    def _tapes_at(self, t):
+        for reel, k, side in self.reels:
+            gone = max(t - REELS_START - k * 0.55, 0.0)
+            # One second to reach its pace, and never two at the same one.
+            turned = (3.4 + (k * 7 % 5) * 0.35) * (gone - min(gone, 1) + min(gone, 1) ** 2 / 2)
+            reel.rotation_euler = (math.pi / 2, 0, turned + side * 0.7 + k)
+        x, y, z = self.fan
+        for k, blade in enumerate(self.blades):
+            angle = t * 2.4 + k * math.pi / 2
+            blade.location = at(x + math.sin(angle) * 0.03, y, z + math.cos(angle) * 0.03)
+            blade.rotation_euler = (0, angle, 0)
+        lit = eased((t - SCREEN_ON) / 0.7)
+        self.screen.color = (lit, 0, 0, 1)
+        # First a line across it, which opens.
+        self.screen.scale = (1, 1, 0.02 + 0.98 * eased((t - SCREEN_ON - 0.25) / 0.45))
+        self.tv.data.energy = 16 * lit
+
+    def _courtyard_at(self, t):
+        self.phase.default_value = t * 0.35
+        shaken = 1 - eased((t - BREAKS) / 5) if t > BREAKS else 0.0
+        self.ripple.default_value = (
+            0.16 + 0.8 * shaken + 0.25 * eased((t - OVERLOAD) / 5) * (t < BREAKS)
+        )
+        fall = (t % 3.6) / 3.6 * 3.0
+        self.drop.location = at(*plan.thing(19)[2], max(7.9 - G / 2 * fall**2 * 0.55, -1))
+        # The lanterns: at rest, too bright, out one by one, and back.
+        for n, (face, light, chance) in enumerate(self.lanterns):
+            power = 1.0
+            if OVERLOAD <= t < WHOLE:
+                dies = OVERLOAD + 0.5 + n * 0.46 + chance * 0.1
+                power = 1 + 3.2 * eased((t - OVERLOAD) / (dies - OVERLOAD))
+                power *= 1 - eased((t - dies) / 0.35)
+            elif t >= WHOLE:
+                power = 1.7 * eased((t - WHOLE - n * 0.10) / 1.8)
+            face.color, light.data.energy = (power, 0, 0, 1), 9 * power
+        self.moon.data.energy = 2.6 + 1.4 * eased((t - OVERLOAD - 4) / 3) * (
+            1 - eased((t - WHOLE) / 3)
+        )
+        turn = 0.5 + 0.10 * t if t < BREAKS else 0.5 + 0.10 * (BREAKS + self.slowed(t))
+        turn = turn if t < WHOLE else 0.5 + 0.10 * (BREAKS + t - WHOLE)
+        for part, out, about in (
+            (self.chip, 0.0, 0.0),
+            (self.mark, 0.032, 0.0),
+            (self.back, 0.032, math.pi),
+        ):
+            a = turn + about
+            part.location = self.middle + Vector((math.sin(a) * out, -math.cos(a) * out, 0))
+        self.chip.location.z -= 0.21
+        self.chip.rotation_euler = (0, 0, turn)
+        self.mark.rotation_euler = (math.pi / 2, 0, turn)
+        self.back.rotation_euler = (math.pi / 2, 0, turn + math.pi)
+        lit = 0.55 + 0.45 * eased((t - ENDING) / 4) + 0.8 * eased((t - WHOLE) / 3)
+        self.mark.color = self.back.color = (lit, 0, 0, 1)
+        self.heart.data.energy, self.halo.data.energy = 14 * lit, 60 * lit
+        self._sparks_at(t)
+
+    def _sparks_at(self, t):
+        share = (t - SPARKS) / (BREAKS - SPARKS)
+        running = 0 < share < 1
+        self.flash.data.energy = 22.0 if running else 0.0
+        for spark in self.sparks:
+            spark.hide_render = not running
+        if not running:
+            return
+        place = share * (len(self.cable) - 1)
+        k = min(int(place), len(self.cable) - 2)
+        here = Vector(self.cable[k]).lerp(Vector(self.cable[k + 1]), place - k)
+        self.flash.location = here + Vector((0, 0, 0.12))
+        for n, spark in enumerate(self.sparks):
+            # Each one flies for a third of a second, over and over.
+            life = (t * 3 + n / len(self.sparks)) % 1.0
+            a, up = n * 2.4 + int(t * 3 + n / len(self.sparks)) * 1.7, 0.6 + (n * 7 % 5) * 0.25
+            out = 0.55 * life
+            height = up * life - 1.1 * life**2
+            spark.location = here + Vector((math.cos(a) * out, math.sin(a) * out, max(height, 0.0)))
