@@ -1431,17 +1431,6 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     V-Cache»); y el modo del driver `amd_x3d_vcache` (Linux 6.13,
     `amd_x3d_mode`: `frequency` o `cache`) donde exista. Es la base del
     mapa de núcleos dibujado.
-  - La virtualización activa de verdad, no solo la bandera de CPUID: la
-    BIOS puede apagarla. El kernel quita la bandera de `/proc/cpuinfo` si
-    la BIOS la desactiva (VMX desde siempre en el mínimo; SVM desde 6.7),
-    así que CPUID con ella y `/proc/cpuinfo` sin ella es «desactivada en la
-    BIOS», con cómo activarla. Caso real de Intel: el volcado
-    `celeron-g3900-kernel7` (VMX en CPUID, sin `vmx` en `/proc/cpuinfo` y
-    «VMX (outside TXT) disabled by BIOS» en los errores del kernel),
-    `i5-8600k` e `i5-2450m` (un IdeaPad Z470, con el kernel 6.18 LTS),
-    igual. Caso de AMD: `ryzen3-4100-acpi-cpufreq` (SVM en CPUID, sin `svm`
-    en `/proc/cpuinfo` con el kernel 7.2, y `npt`, `svm_lock` y `avic` sí),
-    que dice «AMD-V (soportada)». Falta el texto.
   - La latencia de caché en ciclos y en curva (latencia según el tamaño de
     los datos), que enseñe dónde acaba cada nivel, como AIDA64.
   - El ancho de banda de la memoria con instrucciones vectoriales: lectura,

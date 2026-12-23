@@ -354,7 +354,9 @@ class CpuType:
     disp_model: Optional[int] = None
     signature: Optional[int] = None
 
-    virtualization: Optional[str] = None       # "VT-x", "AMD-V" or nothing
+    # "VT-x", "AMD-V" or nothing: what CPUID declares. Whether it can be
+    # used is `Platform.virtualization`.
+    virtualization: Optional[str] = None
     in_virtual_machine: bool = False
     hypervisor: Optional[str] = None           # "VMware", "KVM"…: who's underneath
 
@@ -606,8 +608,11 @@ class Platform:
     """What the board and its firmware have enabled."""
 
     iommu_groups: Optional[int] = None       # None: no active IOMMU
-    # "active": in use (/dev/kvm exists). "present": the processor has it and
-    # it's not in use; the BIOS or a missing module. None: there's none.
+    # `pci.virtualization_state` decides it. "active": KVM is loaded
+    # (/dev/kvm exists). "present": the processor has it and KVM isn't
+    # there. "off": it has it and the kernel can't use it. "guest": a virtual
+    # machine, up to its hypervisor. "unsupported": it has none. None: not
+    # known.
     virtualization: Optional[str] = None
     virtualization_kind: Optional[str] = None      # "AMD-V" | "VT-x"
     # How many devices have memory mapped above 4 GB. One is enough to say

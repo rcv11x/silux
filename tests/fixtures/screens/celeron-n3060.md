@@ -82,7 +82,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Nivel de x86-64: x86-64-v2
 - Núcleos: 2
 - Hilos: 2
-- Virtualización: VT-x (soportada)
+- Virtualización: activa (VT-x), con el módulo KVM cargado
 - Voltaje: (necesita permisos)
 
 #### Identificación (CPUID)

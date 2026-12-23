@@ -389,8 +389,9 @@ class BoardPage(ScrollPage):
             ("board.plat.sensors", chip),
             ("board.plat.codec", plataforma.audio_codec),
         )
+        tips = {"board.plat.virt": render.virtualization_tip(plataforma)}
         for clave, valor in filas:
-            self.platform.set(_(clave), valor or render.DASH)
+            self.platform.set(_(clave), valor or render.DASH, tooltip=tips.get(clave))
             self.platform.set_visible(_(clave), bool(valor))
 
     @staticmethod

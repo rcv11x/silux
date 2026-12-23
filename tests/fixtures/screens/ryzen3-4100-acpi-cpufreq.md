@@ -76,7 +76,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Nivel de x86-64: x86-64-v3
 - Núcleos: 4
 - Hilos: 8 (SMT activo)
-- Virtualización: AMD-V (soportada)
+- Virtualización: desactivada (AMD-V)
 - Voltaje: (necesita permisos)
 
 #### Identificación (CPUID)
@@ -171,6 +171,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 ### Plataforma
 
 - IOMMU: activa · 21 grupos
+- Virtualización: desactivada (AMD-V)
 - Códec de sonido: Realtek ALC897
 
 ### Dispositivos PCIe

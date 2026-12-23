@@ -133,8 +133,11 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.field.stepping"), render.dec(cpu_type.stepping)))
         lines.append(_row(style, _("cpu.field.signature"), render.signature(cpu_type.signature)))
         lines.append(_row(style, _("cpu.field.microcode"), cpu_type.microcode or render.DASH))
-        lines.append(_row(style, _("cpu.field.virt"),
-                          cpu_type.virtualization or _("cli.dump.virt.none")))
+        if virtualization := render.virtualization(snapshot.platform):
+            lines.append(_row(style, _("cpu.field.virt"), virtualization))
+            # There is no hovering here: why, under it.
+            if why := render.virtualization_tip(snapshot.platform):
+                lines.append(_row(style, "", style.dim(why)))
         lines.append(_row(style, _("cli.dump.instructions"), render.instructions(cpu_type)))
         lines.append("")
 

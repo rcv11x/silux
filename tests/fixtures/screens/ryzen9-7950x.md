@@ -102,7 +102,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Nivel de x86-64: x86-64-v4
 - Núcleos: 16
 - Hilos: 32 (SMT activo)
-- Virtualización: AMD-V (soportada)
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Voltaje: (necesita permisos)
 
 #### Identificación (CPUID)

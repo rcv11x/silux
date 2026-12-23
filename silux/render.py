@@ -3031,20 +3031,30 @@ def iommu(platform) -> str:
     return counted("plat.iommu.on", platform.iommu_groups)
 
 
-def virtualization(platform) -> Optional[str]:
-    """«active (AMD-V), with the KVM module loaded», or that the processor
-    has it.
+# What is said of `Platform.virtualization`, and what its tooltip adds.
+VIRTUALIZATION = {"active": "plat.virt.active", "present": "plat.virt.present",
+                  "off": "plat.virt.off", "guest": "plat.virt.guest",
+                  "unsupported": "plat.virt.none"}
+VIRTUALIZATION_TIPS = {"present": "plat.virt.present.tip", "off": "plat.virt.off.tip"}
 
-    The flag being there doesn't say the BIOS left it on; `/dev/kvm`
-    existing does, as KVM's module only loads with it on. It says the module
-    is loaded, not that a virtual machine is running: «in use» read as one in
-    every machine. Without it there's no telling whether it's the BIOS or a
-    missing module, and that's exactly what's said.
+
+def virtualization(platform, translate_key=None) -> Optional[str]:
+    """«active (AMD-V), with the KVM module loaded», «turned off (VT-x)»: the
+    same on CPU and on Motherboard. None where it isn't known.
+
+    «Active» says the module is loaded, not that a virtual machine is
+    running: «in use» read as one in every machine.
     """
-    if not platform.virtualization:
-        return None
-    key = "plat.virt.active" if platform.virtualization == "active" else "plat.virt.present"
-    return _(key).format(tipo=platform.virtualization_kind or "")
+    key = VIRTUALIZATION.get(platform.virtualization or "")
+    if key == "plat.virt.guest" and not platform.virtualization_kind:
+        key = "plat.virt.guest.none"
+    return (translate_key or _)(key).format(tipo=platform.virtualization_kind) if key else None
+
+
+def virtualization_tip(platform) -> str:
+    """Why it is as `virtualization` says, where there is more to say."""
+    key = VIRTUALIZATION_TIPS.get(platform.virtualization or "")
+    return _(key) if key else ""
 
 
 def above_4g(platform) -> Optional[str]:

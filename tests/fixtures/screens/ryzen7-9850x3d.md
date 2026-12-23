@@ -86,7 +86,7 @@ AMD Ryzen 7 9850X3D
 - Núcleos: 8
 - Hilos: 16 (SMT activo)
 - 3D V-Cache: sí, 96 MiB de L3
-- Virtualización: AMD-V (soportada)
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Voltaje: 1.344 V
 
 #### Identificación (CPUID)

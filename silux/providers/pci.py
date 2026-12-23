@@ -22,8 +22,16 @@ from ..model import PciDevice, PcieLink, Platform
 from ..pci_address import PCI_NAME
 from ..uevents import DeviceChanges, Discovery
 from . import hdaudio
-from .base import Draft, Provider, is_suspended, read_hex, read_text
+from .base import (
+    Draft,
+    Provider,
+    is_suspended,
+    is_virtual_machine,
+    read_hex,
+    read_text,
+)
 from .drm import VENDORS, _link, _pcie_chain
+from .sysfs_cpu import common_flags
 
 DEVICES = "/sys/bus/pci/devices"
 
@@ -231,6 +239,39 @@ def _bare_name(raw: dict) -> Optional[str]:
     return pciids.split_name(name)[1] if name else None
 
 
+VIRTUALIZATION_FLAGS = {"VT-x": "vmx", "AMD-V": "svm"}
+
+
+def virtualization_state(declared: Optional[str], cpuid_read: bool, flags: frozenset[str],
+                         kvm: bool, guest: bool,
+                         xen: bool = False) -> tuple[Optional[str], Optional[str]]:
+    """The kind of virtualization and how it is (`Platform.virtualization`):
+    decided here only, for every page and the report.
+
+    `declared` is what CPUID says («VT-x», «AMD-V»), `flags` what the kernel
+    lists in /proc/cpuinfo and `kvm` whether /dev/kvm exists: KVM's module
+    only loads with it on. The kernel takes the flag off when it can't be
+    used: on AMD, turned off by the BIOS (`init_amd`, since Linux 6.7); on
+    Intel, that or left off by a kernel built without KVM
+    (`init_ia32_feat_ctl`, since 5.6). An older kernel lists it either way.
+    Under `xen`, the system that manages its guests isn't shown the flag,
+    which Xen itself is using: nothing is said.
+    """
+    kind = declared or next((k for k, flag in VIRTUALIZATION_FLAGS.items() if flag in flags), None)
+    listed = kind is not None and (not flags or VIRTUALIZATION_FLAGS[kind] in flags)
+    if listed and kvm:
+        return kind, "active"
+    if guest:
+        # What a guest has is up to its hypervisor, not to a BIOS.
+        return kind, "guest"
+    if xen and not listed:
+        return None, None
+    if kind is None:
+        # Not read isn't «not supported»: an ARM has no CPUID to ask.
+        return None, "unsupported" if cpuid_read else None
+    return kind, "present" if listed else "off"
+
+
 class PlatformInfo(Provider):
     """IOMMU, virtualization, above-4G decoding and the board's chips, once."""
 
@@ -239,7 +280,7 @@ class PlatformInfo(Provider):
     static = True
 
     def collect(self, draft: Draft) -> None:
-        kind, state = self._virtualization()
+        kind, state = self._virtualization(draft)
         draft.platform = Platform(
             iommu_groups=self._iommu(),
             virtualization=state, virtualization_kind=kind,
@@ -254,20 +295,14 @@ class PlatformInfo(Provider):
         return len(groups) or None
 
     @staticmethod
-    def _virtualization() -> tuple[Optional[str], Optional[str]]:
-        flags = ""
-        for line in (read_text("/proc/cpuinfo") or "").splitlines():
-            if line.startswith("flags"):
-                flags = line.partition(":")[2]
-                break
-        words = flags.split()
-        kind = "AMD-V" if "svm" in words else "VT-x" if "vmx" in words else None
-        if kind is None:
-            return None, None
+    def _virtualization(draft: Draft) -> tuple[Optional[str], Optional[str]]:
         # `/dev/kvm` isn't under /sys or /proc: asked through `recorded` so a
         # dump keeps its machine's answer.
-        in_use = sysroot.recorded("plataforma", "kvm", lambda: os.path.exists("/dev/kvm"))
-        return kind, "active" if in_use else "present"
+        kvm = sysroot.recorded("plataforma", "kvm", lambda: os.path.exists("/dev/kvm"))
+        cpu = next(iter(draft.types.values()), {})
+        return virtualization_state(cpu.get("virtualization"), cpu.get("signature") is not None,
+                                    common_flags(), bool(kvm), is_virtual_machine(draft),
+                                    xen=read_text("/sys/hypervisor/type") == "xen")
 
     @staticmethod
     def _above_4g() -> int:

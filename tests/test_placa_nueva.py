@@ -100,9 +100,6 @@ class TestLoQueDiceLaPlataforma(unittest.TestCase):
         self.assertIsNone(render.virtualization(nada))
         # Ninguna dirección por encima de 4 GB no demuestra que esté apagado.
         self.assertIsNone(render.above_4g(nada))
-        sin_usar = Platform(virtualization="present", virtualization_kind="VT-x")
-        self.assertEqual(render.virtualization(sin_usar),
-                         "el procesador la tiene (VT-x), sin el módulo KVM cargado")
 
 
 @unittest.skipIf(QApplication is None, "sin PySide6")
