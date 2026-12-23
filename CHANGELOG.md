@@ -16,109 +16,73 @@ que hace falta.
 
 ## Sin publicar
 
+### 🚀 Destacado
+
+- **Inicio nuevo**: tu equipo de un vistazo, qué hace cada pieza y si algo va mal
+- **Gráficas con escala** en Inicio, CPU y Gráficos: ahora sabes si vas al 20 o al 80 % sin adivinar
+- **Logos e iconos**: el fabricante del procesador, la gráfica y la placa, tu distribución y un icono en cada sección
+- **Ventanas grandes**: el contenido aprovecha el espacio y, con «Automático», la letra se ajusta sola
+- **«Acerca de Silux»** tiene su propia página, con las novedades, las licencias y los créditos
+- **Informe más privado**: ya no lleva los nombres de tus discos ni nada tuyo en los errores del kernel
+- **Registro de fallos**: si Silux falla, queda apuntado en tu equipo. No se envía a nadie
+
 ### ✨ Mejoras
 
-- **Registro de fallos**: lo que falla en Silux, caídas incluidas, queda apuntado en tu equipo. Se abre en «Acerca de Silux» y no se envía
-- Desde una terminal, la ventana dice solo su versión y los errores. Con `--verbose`, todo lo demás
-- Si falta una biblioteca del sistema para abrir la ventana, Silux dice cuál y qué paquete instalar
-- **Inicio, nuevo**: arriba, tu equipo de un vistazo: procesador, gráficas, memoria y sistema, con el logo de tu distribución. Debajo, una línea que dice si algo va mal (un sensor por encima de su límite, un disco que pide atención, un servicio con fallos, un error de hardware) y te lleva a su página con un clic. Después, lo que está haciendo cada pieza, en grande y con su gráfica. Las fichas de Temperaturas y de Placa base ya no están: cada temperatura va en la ficha de su pieza, y el resto, en Sensores y en Placa base
-- El uso de una gráfica AMD o NVIDIA sale sin decimal («83 %»), porque su driver lo cuenta en puntos enteros; el de una Intel lo conserva
-- Sistema: el logo de tu distribución junto a su nombre, con el icono que ya trae el sistema, en la versión que mejor se ve en cada tema. Si no trae ninguno, no sale nada
-- CPU y Gráficos: el logo del fabricante (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sale a la izquierda del nombre del procesador y de cada gráfica. Una máquina virtual y una gráfica emulada llevan el icono de la sección, porque el fabricante que declaran no tiene por qué ser el del equipo
-- Placa base: el logo de quien fabrica la placa (Gigabyte, ASUS, ASRock, MSI…) o el equipo, si es de marca (Lenovo, HP, Dell, Acer, Framework, la Steam Deck de Valve…), junto a su nombre, igual que en CPU y Gráficos. En una máquina virtual, o si lo que dice el firmware no deja claro quién lo hizo, sale el icono de la sección
-- Almacenamiento, Red y Dispositivos: un icono delante de cada unidad, de cada tarjeta de red y de cada dispositivo USB, para reconocerlos de un vistazo. También en los dispositivos PCIe de Placa base y en los monitores de Gráficos. Solo sale cuando se sabe qué es
-- Gráficos: «0.0 % en reposo» bajo la frecuencia de una integrada, en vez de «en reposo el 0.0 % del tiempo», que se cortaba con la ventana estrecha. El tiempo en reposo se escribe igual en todas las páginas: primero la cifra, con un decimal
-- Gráficos: la cabecera de una integrada es una línea completa, como la de una tarjeta: en qué procesador está, cuántas unidades tiene y que usa la RAM del sistema, solo con lo que se lee, en vez de «en el procesador» a secas. La memoria de una tarjeta sale sin «.0» cuando es redonda, y con su tipo (GDDR6…) si se lee
-- CPU: un hilo en reposo conserva en gris su última frecuencia medida, y lo dice al pasar el ratón, porque la que publica el kernel mientras duerme es un valor de relleno. Igual en Inicio y en Sensores, cuyas columnas ya no se mueven; la terminal lo marca con un asterisco, y el informe dice «— en reposo»
-- Sensores: lo que ha pasado por la red y la memoria de la gráfica salen sin decimal, y la velocidad de red y de memoria, desde 1000 («118000 kB/s»)
-- Gráficos: una gráfica parada enseña «0 MHz (en reposo)», porque esos 0 MHz los da el driver, y la ficha de la frecuencia sigue enseñando el reloj de la memoria. Igual en Inicio, Sensores y el informe
-- Gráficos, en una Intel: los ROPs salen con «—» y, al pasar el ratón, por qué no se leen (su driver no los cuenta), en vez de no salir
-- Gráficos, en una Intel: sin permisos, «Ahora mismo» ya no es una lista de barras vacías con un candado cada una. Salen solo las que tienen dato, y la línea de la cabecera dice lo que añaden los permisos
-- Gráficos: no tener OpenCL ya no es un aviso. Se dice en una línea gris plegada, «Por qué faltan algunos datos». Tampoco avisa de que falta VA-API con el driver de NVIDIA, que no la incluye, ni de lo que no ofrece una gráfica emulada o la que solo da imagen en un servidor. Para quien lea el JSON: esas notas pasan de `gpus.apis.failed` a `gpus.apis.opencl`, `gpus.apis.vaapi` y `gpus.apis.vulkan`
-- Sistema: dentro de un contenedor (Docker, Podman, Toolbx, Distrobox, LXC…) dice en cuál, porque la distribución es la del contenedor, y el kernel, el hardware y los sensores, los del equipo. También lo dicen la cabecera del informe, la terminal y el JSON
-- Inicio: en vez de «Sin gráfica detectada», la ficha no sale si el equipo no tiene ninguna, como una máquina virtual sin gráfica emulada. Si la tiene y no se puede ver, dice por qué, y una con el driver sin cargar sale con su nombre
-- Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal
-- Gráficos, en una Intel dedicada (Arc): la memoria de vídeo sale aunque no tengas instalado el driver de Vulkan, porque se le pregunta al driver del kernel
-- Gráficos: Vulkan y OpenGL dicen qué driver responde también en las Intel, con el nombre que se da el propio driver
-- Avisos: en todas las páginas van arriba, como mucho tres a la vista y primero los que piden algo. Cada uno dice en una línea corta qué pasa, con su botón al lado; el porqué, la orden para copiar y «Ahora no» están en «Más información»
-- Cabeceras y leyendas sin pastillas: la cabecera de cada página es una línea de texto con lo que distingue a tu equipo («8 núcleos · 16 hilos · AM4»), y las leyendas de las barras, con su cuadrado de color, su nombre y su cifra
-- Ventanas grandes: el contenido crece con la ventana. «Tamaño de la letra» tiene una opción nueva, «Automático», que viene puesta al instalar: a pantalla completa en un monitor 1440p, o en uno 4K que no esté escalado al doble, crecen la letra, las cifras, las gráficas y los logos. Si ya usabas Silux, sigues con el tamaño que tenías
-- «Acerca de Silux» tiene su propia página, la última de la barra lateral: la versión y la copia exacta, las novedades, quién lo hace, a quién le doy las gracias, la comunidad y las licencias. Ajustes se queda solo con los ajustes. Si hay una versión nueva, la barra lo dice con el botón «Nueva versión»
-- Todo más alineado: las gráficas de una fila de fichas empiezan a la misma altura, y las líneas plegadas y las notas, en la misma vertical que el resto de la página. Con un solo disco, las fichas de Almacenamiento dicen cuál es en vez de «suma de 1 unidad»
-- Las cabeceras de las tablas ya no son más pequeñas que su texto
-- «Avisos de licencia», en «Acerca de Silux», dice también qué lleva dentro cada AppImage (Qt, Python y las demás bibliotecas), con qué licencia y dónde está su código fuente
-- Gráficos: «Consumo y temperaturas» empieza por la temperatura de la tarjeta, con el nombre de dónde la mide según su driver: el borde en AMD, el paquete en las Intel dedicadas, el chip en NVIDIA. Igual en Sensores, la terminal, el informe y el JSON. En una integrada de AMD que mide el procesador entero pone «Paquete», y no «Borde» o «Temperatura 1»
-- Lo mismo se escribe igual en toda la ventana: las cabeceras de las tablas con mayúscula solo al principio, la temperatura con un decimal en todas las páginas, los relojes de Sensores en megahercios sin decimales, «Gb/s» en vez de «Gbps», los números de hasta cuatro cifras sin separar («4096») y la barra de abajo «Se actualiza cada segundo». Sensores ya no lleva título, como las demás páginas, y en Dispositivos la velocidad USB es la cifra, con su nombre en el tooltip
-- Terminal: ninguna cifra se sale de su columna. El nombre de un dispositivo o de un sensor que no cabe va entero en su línea, con su valor debajo. Algunos nombres son más cortos, también en la ventana: «Ventilador de la CPU», «RAM del sistema (GTT)» y, en la Steam Deck, «Batería», «Voltaje acordado» y «Corriente acordada»
-- Lo que falta se dice igual en todas las páginas, y sin párrafos debajo de las fichas. Lo que tu equipo tiene y no se puede leer sale con «—», y al pasar el ratón ves por qué; lo que no tiene, no sale. Lo demás se explica en el título de la ficha o en una línea gris plegada, como «5 datos de este procesador no se pueden leer en este equipo»
-- Lo que tu equipo no tiene ya no ocupa sitio: sin cámaras o sin Bluetooth no hay sección ni «sin Bluetooth» en la cabecera, y aparecen en cuanto los enchufas. Tampoco salen la vida restante de un disco de platos, el consumo de una gráfica sin sensor ni «En reposo» en una Intel antigua sin ese estado
-- CPU: con la base subida a mano, «Máxima (silicio)» enseña la de AMD, como ya hacía la terminal
-- CPU: la rejilla de hilos va en un solo tono, el color de acento, más intenso cuanto más ocupado está cada hilo, en vez de azul, ocre y rojo, que parecían una alarma y no decían si era carga o temperatura. Al pasar el ratón, cada hilo dice qué indica su fondo
-- La barra de abajo dice «Faltan 4 datos en total»: cuenta los de toda la app, no solo los de la página abierta
-- Gráficos: las cifras calculadas (TFLOPS, rellenos, unidades) ya no llevan «(calculado)» en cada valor: una línea debajo de la ficha dice cuáles son y con qué reloj
-- Gráficos: los avisos de las bibliotecas gráficas van debajo del nombre de la gráfica y no encima. «Ahora mismo» no sale si la gráfica no tiene ninguna barra que enseñar
-- Informe: lo que la ventana explica al pasar el ratón también está en el informe, entre paréntesis detrás de su «—» o debajo del título de su ficha
-- Sistema: el tiempo total del arranque solo sale si se conocen todas las fases
-- Almacenamiento: el modelo de una eMMC o de una tarjeta SD ya sale; antes salía «—»
-- Gráficas grandes: lo que ya pasó se queda quieto y la curva solo se desliza, con la media como línea y una banda del mínimo al máximo donde se ven los picos cortos. La escala va en cifras redondas y no cambia con cada lectura. Lo que no se midió, con Silux cerrado o el equipo suspendido, sale sombreado y con «sin datos», y al pasar el ratón se lee de qué hora a qué hora es cada cifra
+- Avisos más cortos, con su botón y como mucho tres a la vez
+- Lo que no se puede leer sale con «—» y te dice por qué al pasar el ratón
+- Gráficas grandes: se mueven más suaves, con una escala que no baila y marcado lo que no se midió
+- CPU: un hilo en reposo enseña su última frecuencia medida, en gris
+- CPU: los hilos van en un solo color, más fuerte cuanto más ocupados están
+- CPU: nivel x86-64 de tu procesador (de v1 a v4), que algunas distribuciones piden
+- CPU y Placa base: si la virtualización está activa, desactivada o no soportada
+- CPU: en Intel, con Linux 7.1 o posterior, dice si hay un microcódigo más nuevo
+- Gráficos: más datos en las Intel Arc: consumo, límite, voltaje, memoria y enlace PCIe
+- Gráficos: en las Radeon RX 7000 y 9000, el reloj de juego ya no aparece como máximo
+- Gráficos: dice en qué punto de la tarjeta se mide la temperatura
+- Gráficos: que falte OpenCL ya no sale como un aviso
+- Red: velocidad máxima de tu tarjeta de red, aunque no tenga el cable enchufado (solo las de cable)
+- Almacenamiento: ya sale el modelo de las eMMC y las tarjetas SD
+- Sensores: las columnas ya no se mueven al cambiar las cifras
+- Sistema: los mensajes del kernel que parecen errores y no lo son van aparte, explicados
+- Sistema: detecta si estás dentro de un contenedor (Docker, Distrobox…)
+- Sistema: los kernels candidatos se ven como tales («7.4.0-rc5»)
+- Terminal: al abrir Silux solo salen la versión y los errores. Con `--verbose`, todo
+- Si falta una biblioteca para abrir la ventana, te dice cuál y qué paquete instalar
+- JSON: que falte OpenCL, VA-API o Vulkan pasa de `gpus.apis.failed` a `gpus.apis.opencl`, `.vaapi` y `.vulkan`
 
 ### 🐛 Arreglos
 
-- Los demás usuarios del equipo ya no pueden leer la carpeta donde Silux guarda sus datos
-- Con la ventana a su tamaño de fábrica, las tablas caben: en Dispositivos, «Qué es» salía cortado y la velocidad quedaba fuera de la vista, y pasaba también en monitores, discos y tráfico. Si falta sitio, se recorta el texto más largo, que sale entero al pasar el ratón
-- Sensores: a ese tamaño, el máximo y la media se ven sin desplazar la tabla. Si no caben, se acorta el nombre y después se quita la curva, que vuelve al ensanchar la ventana. El nombre de cada dispositivo ya no se corta
-- La rueda del ratón ya no cambia una lista ni un número al pasar por encima: solo mueve la página. En Ajustes era fácil cambiar el tema o el intervalo sin querer. Una lista abierta sí se mueve con la rueda
-- Ajustes: al borrar el historial se borran también las copias de historiales anteriores, incluida la de uno estropeado, y «Lo que ocupa» dice cuánto suman
-- Sistema: una aplicación que se cierra por un fallo ya no cuenta como un servicio con fallos
-- Dispositivos: el controlador de luces de una placa ya no sale como «teclado», sino como «iluminación»
-- CPU: el uso lleva un decimal, como en Inicio («9.0 %» y no «9 %»). El de una gráfica Intel, también en Gráficos
-- Almacenamiento: si la temperatura de un disco SATA falta por permisos, la tabla lo dice con un candado, igual que su ficha, y no con «—»
-- Si cerrabas Silux nada más abrirlo por primera vez, la bienvenida podía quedarse abierta sola y el programa no terminaba
-- Al cerrar Silux mientras una lectura tardaba (nada más abrirlo con el equipo cargado, o con la ventana de la contraseña abierta), el programa podía fallar y perder el tamaño de la ventana, los últimos minutos del historial y el final de una grabación. Ahora cierra bien y lo guarda todo
-- Mientras se bajaba una versión nueva, plegar la barra lateral o cambiar el tema, el idioma o la letra volvía a activar «Actualizar», y se podía bajar dos veces. Ahora sigue en «Bajando…» hasta que termina
-- Al actualizar, «Reiniciar ahora» guarda lo mismo que al cerrar Silux: el tamaño de la ventana, la barra plegada y los últimos minutos del historial, que se perdían
-- Al actualizar, si la versión nueva no arranca en tu equipo, Silux sigue abierto y te dice qué ha fallado y de dónde bajar la anterior
-- Con el teclado se llega también a los enlaces de «Acerca de Silux»: el tabulador va directo a cada uno e Intro lo abre
-- «Acerca de Silux» cuenta mejor qué lee el ayudante que corre como administrador, de quién son los logos que lleva Silux y cuándo sale a la red, también para bajar una versión nueva cuando se lo pides
-- Con la ventana muy baja, la sección abierta ya no queda cortada ni fuera de la vista en la barra lateral
-- Al cambiar de idioma cambian también los avisos. Algunos seguían en el idioma anterior hasta cerrar Silux
-- Inicio: al pasar el ratón por una ficha cuyo clic abre el historial, ya no dice «Ir a CPU», sino lo que hace
-- Rendimiento: al agrandar la ventana, o al cambiar el tema o el idioma, lo que elegiste para las pruebas (hilos, duración, carpeta, perfil, tamaño, si escribe o no…) se queda como estaba. Antes volvía a los valores de fábrica, y se lanzaba otra prueba distinta
-- Prueba de CPU: con el render abierto en grande, cerrar la ventana de Silux lo cierra también. Antes el programa seguía en marcha sin medir nada
-- Sensores: con la ventana congelada (tecla Espacio), los mínimos, los máximos y la grabación a CSV siguen contando. Antes se perdía lo que pasara mientras tanto. Las gráficas sí se paran
-- Almacenamiento: en algunos SSD sanos (los OCZ Vertex y Vector, entre otros), Silux tomaba por errores los gigabytes leídos y escritos y pedía hacer una copia de seguridad. Ya no
-- Terminal e informe corto: de cada monitor sale el refresco al que va («300 Hz»), como en la ventana, y no el que el monitor prefiere o el rango que admite. Si no se sabe, lo dice
-- La imagen de tu equipo para compartir y el informe corto dicen a qué velocidad va la memoria (6000 MT/s con un perfil XMP o EXPO), y no la de catálogo (4800)
-- Terminal: `--json --anonymous` ya no deja, en la lista de sensores, el nombre de una interfaz de red con nombre propio (el de una VPN, por ejemplo) ni la dirección física que lleva el de un adaptador USB
-- `silux --anonymous` abría la ventana sin tapar nada. Ahora dice que solo vale para una captura (`--screenshot`) o para lo que sale en la terminal, y no la abre
-- Informe: si el disco está lleno o en solo lectura, el motivo de que falten los datos en crudo ya no lleva el nombre de tu carpeta personal
-- Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
-- Gráficos: si una pantalla conectada está en reposo o desactivada, la nota lo dice así. Antes decía que el sistema «no le manda imagen», y parecía un fallo
-- Una cifra ya no se queda al final de una línea con su unidad en la siguiente («33.0» y, debajo, «°C»)
-- Sensores: grabando a CSV, cambiar el tema, la densidad o el tamaño de la letra cortaba la grabación sin avisar. Ahora sigue en el mismo archivo, y la página conserva lo que buscabas y por dónde ibas
-- Batería: si el firmware da un voltaje que ninguna batería de un equipo puede tener (más de 60 V, como 114.54 V), ya no se enseña: sale «—», y al pasar el ratón se ve el valor que dio
-- Privacidad: en el informe, en los datos en crudo que lleva al final y en `--anonymous`, los discos, particiones y volúmenes salen sin la etiqueta, el UUID ni el nombre que les hayas puesto: tapados o con un número («unidad1», «volumen2»). También en los servicios que fallan y en la línea de arranque, si Silux reconoce el parámetro. Se queda lo que nombra el sistema o un instalador («cryptroot», «boot-efi.mount») y el nombre de cada servicio, aunque lo hayas escrito tú
-- Privacidad: de los errores del kernel, el informe y `--anonymous` solo llevan lo que se sabe seguro: el texto de los mensajes conocidos y, de los demás, el driver, el dispositivo y cuántas veces. En la ventana los sigues viendo enteros
-- Privacidad, en una Raspberry Pi o en otra placa ARM: el informe ya no lleva el número de serie de la placa ni la dirección física de su Ethernet. Y en cualquier equipo, Silux tapa los números de serie y las direcciones físicas que lleve la línea de órdenes del kernel
-- Ajustes: cambiar un ajuste ya no deshace lo que se guarda solo (la barra lateral plegada, la vista de Sensores, el disco elegido en Almacenamiento, lo elegido en la bienvenida) ni hace salir otra vez «Novedades» y la petición del informe
-- Ajustes: «Restablecer» devuelve también a su valor de fábrica el intervalo de muestreo y, al momento, la barra lateral, el disco elegido y la vista de Sensores. Ya no vuelve a sacar la bienvenida, «Novedades» ni la petición del informe
-- Avisos de permisos: «No volver a mostrar» solo esconde el de Inicio, y en Ajustes puedes volver a mostrarlo. Cada página sigue con su botón para leer con permisos; antes, Memoria se quedaba sin él
-- Gráficos, en una Radeon: el consumo es la media de todo el intervalo, y no una lectura suelta del firmware, que bajo carga saltaba por encima del límite de la tarjeta. Sensores y `--watch` enseñan la misma cifra. Si la media pasa del límite, el porcentaje dice cuánto y, al pasar el ratón, por qué
-- Sensores: la energía que cuentan zenergy y amd_energy sale bajo el procesador, no como un dispositivo con el nombre de su driver
-- Placa base: un SSD detrás del VMD de Intel sale en la tabla PCIe, y el VMD con su propio nombre, no con el del disco. Un dispositivo PCI que no se puede identificar ya no sale como «—» en «Sin driver»
-- Placa base: en un Core Ultra 200S, el chipset (Z890, B860) sale con su nombre, aunque esté en otra raíz PCI que el puente del procesador
-- Gráficos, en una Intel dedicada (Arc): salen su consumo, su límite de potencia y el voltaje del núcleo, y el enlace PCIe de verdad (PCIe 4.0 × 16 en una A770), que antes no salía
-- Placa base: una Arc ya no sale «en la placa», ni su sonido: los dos están en la gráfica. En Dispositivos, su HDMI dice de qué gráfica es
-- Una Steam Deck sale con su nombre, «Steam Deck» o «Steam Deck OLED», y no como «Valve Aerith», el nombre en clave que da su firmware. Los que da siguen en Placa base
-- Gráficos: el driver de OpenGL de una Arc ya no sale como «tm»
-- Gráficos, en una NVIDIA con el driver 615 o posterior: si la tarjeta dice que está limitada por la placa o por la política de fiabilidad de NVIDIA, el estado lo dice, en vez de «no está limitada». Al pasar el ratón explica que también sale en tarjetas que están bien
-- Gráficos: lo que el kernel marca en cada motor de una Intel («hevc, sfc») pasa a «Para expertos», con lo que significa. En la tabla parecía la lista de códecs
-- Terminal: los motores de una gráfica Intel salen con su nombre («copia», «vídeo») y no como «engine.copy»
-- Inicio y Sistema: un kernel candidato de Fedora, Debian o Ubuntu se ve como candidato («Linux 7.4.0-rc5») y no como la versión final
-- Sensores: mientras se prepara un informe, Silux ya no lee dos veces a la vez los chips de la placa. En algunas placas Gigabyte, dos lecturas a la vez pueden dar un valor falso
-- Informe: al guardarlo, Silux te manda a la plantilla de GitHub «Enviar tu informe», y no a una que ya no existe
-- Memoria y Almacenamiento: los permisos dicen todo lo que hace el ayudante. Además de leer, puede cargar un módulo del kernel si pulsas «Cargar ahora»; antes ponía que no ejecutaba órdenes
-- Historial de las gráficas: si el reloj del equipo se atrasa mientras Silux está abierto (pasa al arrancar con Windows y Linux en el mismo equipo), ya no se pierde lo que se mide después. Tampoco los últimos minutos antes de suspender el equipo muchas horas. Y al ir atrás con la rueda en una gráfica pequeña, cada punto sale en su hora
+- Actualizar: si la versión nueva no arranca, Silux sigue abierto y te dice qué ha pasado
+- Actualizar: al reiniciar ya no se pierden los últimos minutos del historial
+- Actualizar: ya no se puede bajar la misma versión dos veces a la vez
+- Silux podía fallar si lo cerrabas en mitad de una lectura
+- Si cerrabas Silux nada más instalarlo, la bienvenida podía quedarse abierta
+- La rueda del ratón ya no cambia ajustes sin querer al bajar por la página
+- Al mirar atrás con la rueda en una gráfica pequeña, la página ya no se mueve
+- Al cambiar de idioma, algunos avisos seguían en el anterior
+- Ajustes: «Restablecer» ahora devuelve todos los ajustes a su valor de fábrica
+- Memoria: sin permisos, la velocidad de catálogo ya no parece la real
+- Almacenamiento: algunos SSD sanos (OCZ y otros) salían con errores que no tenían
+- Gráficos: el consumo de las Radeon ya no da saltos: es la media, no una lectura suelta
+- Gráficos: con el driver 615 de NVIDIA o posterior, ya dice qué limita la tarjeta
+- Sensores: con la vista congelada, los mínimos, los máximos y la grabación siguen contando
+- Sensores: cambiar el tema o la letra ya no corta la grabación a CSV
+- Sensores: algunos ventiladores parados salían con un máximo de 10 RPM
+- Historial: ya no se pierden datos si el reloj del equipo se atrasa
+- Rendimiento: lo que eliges ya no se borra al cambiar el tema o el idioma
+- Prueba de CPU: al cerrar Silux con el render en grande, seguía abierto sin medir nada
+- Sistema: una aplicación que se cierra por un fallo ya no cuenta como servicio con fallos
+- Batería: ya no salen voltajes imposibles, como 114 V
+- Dispositivos: las luces de la placa ya no salen como «teclado»
+- Placa base: ya reconoce el chipset de los Core Ultra 200S (Z890, B860)
+- Placa base: las ranuras ya no salen con nombres internos, como «J10»
+- La Steam Deck sale con su nombre
+- Terminal: cada monitor sale con el refresco al que va, no con el que admite
+- Tablas y textos se adaptan mejor a las pantallas pequeñas
+- Privacidad: `--json --anonymous` dejaba ver el nombre de una VPN y la MAC de un adaptador USB
+- Privacidad: `silux --anonymous` abría la ventana sin ocultar nada. Ahora te avisa y no la abre
+- Privacidad: en placas ARM, el informe llevaba el número de serie
+- Privacidad: a veces, otros usuarios del equipo podían abrir la carpeta de datos de Silux
 
 ## 2026.12.19 (2026-12-19)
 

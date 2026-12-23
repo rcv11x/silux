@@ -8,109 +8,73 @@ versions in Spanish.
 
 ## Unreleased
 
+### 🚀 Highlights
+
+- **A new Home**: your computer at a glance, what each part is doing and whether anything is wrong
+- **Charts with a scale** on Home, CPU and Graphics: tell 20% from 80% without guessing
+- **Logos and icons**: the maker of your processor, graphics card and motherboard, your distribution, and an icon for every section
+- **Large windows**: the content uses the space and, on "Automatic", the text size adjusts itself
+- **"About Silux"** has its own page, with what's new, the licenses and the credits
+- **A more private report**: no more drive names, and nothing of yours in the kernel errors
+- **Error log**: if Silux fails, it's logged on your computer. Nothing is sent to anyone
+
 ### ✨ Improved
 
-- **A failure log**: what goes wrong in Silux, crashes included, is kept on your computer. Open it from "About Silux"; it's never sent
-- Opened from a terminal, the window prints only its version and any errors. `--verbose` shows the rest
-- If a system library is missing and the window can't open, Silux says which one and what package to install
-- **A new Home**: at the top, your machine at a glance: processor, graphics, memory and system, with your distribution's logo. Under it, a line that says whether something is wrong (a sensor past its limit, a drive that needs attention, a failed service, a hardware error) and takes you to its page with a click. Then, what each part is doing, in large type with its chart. The Temperatures and Motherboard tiles are gone: each temperature is on its part's tile, and the rest is in Sensors and Motherboard
-- An AMD or NVIDIA card's usage shows without a decimal ("83 %"), since its driver counts it in whole points; an Intel GPU's keeps it
-- System: your distribution's logo beside its name, using the icon your system already has, in whichever version shows best on each theme. If it has none, nothing is shown
-- CPU and Graphics: the maker's logo (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sits to the left of the processor's name and each card's. A virtual machine and an emulated card get the section's icon, since the maker they declare needn't be the machine's
-- Motherboard: the logo of whoever made the board (Gigabyte, ASUS, ASRock, MSI…), or the computer if it's a branded one (Lenovo, HP, Dell, Acer, Framework, Valve's Steam Deck…), next to its name, just like on CPU and Graphics. In a virtual machine, or when the firmware doesn't make it clear who made it, you get the section's icon
-- Storage, Network and Devices: an icon in front of each drive, network card and USB device, so you can tell them apart at a glance. Motherboard's PCIe devices and Graphics' monitors have them too. It only shows when Silux knows what the device is
-- Graphics: "0.0 % at rest" under an integrated GPU's clock, instead of "at rest 0.0 % of the time", which got cut off in a narrow window. Time at rest reads the same on every page: the figure first, with one decimal
-- Graphics: an integrated GPU's header is a full line, like a card's: which processor it's in, how many units it has and that it uses system RAM, with only what can be read, instead of a bare "in the processor". A card's memory drops the ".0" when it's a round figure, and shows its type (GDDR6…) when it can be read
-- CPU: an idle thread keeps its last measured frequency, in gray, and says so on hover, since the one the kernel publishes while it sleeps is a placeholder. The same on Home and in Sensors, whose columns no longer move; the terminal marks it with an asterisk, and the report says "— at rest"
-- Sensors: network totals and graphics memory show without a decimal, and so do network and memory speeds from 1000 up ("118000 kB/s")
-- Graphics: an idle GPU shows "0 MHz (idle)", since those 0 MHz come from the driver, and the frequency tile still shows the memory clock. The same on Home, in Sensors and in the report
-- Graphics, on an Intel GPU: ROPs show "—" and, on hover, why they can't be read (the driver doesn't count them), instead of being left out
-- Graphics, on an Intel GPU: without permissions, "Right now" is no longer a list of empty bars, each with a padlock. Only the bars with a figure show, and the line in the header says what permissions add
-- Graphics: having no OpenCL is no longer a notice. It's in a folded gray line, "Why some data is missing". Missing VA-API on NVIDIA's driver, which doesn't include it, or what an emulated card or a server's display-only one doesn't offer, is no longer a notice either. If you read the JSON: those notes move from `gpus.apis.failed` to `gpus.apis.opencl`, `gpus.apis.vaapi` and `gpus.apis.vulkan`
-- System: inside a container (Docker, Podman, Toolbx, Distrobox, LXC…) it says which one, since the distribution is the container's, and the kernel, the hardware and the sensors the machine's. The report's header, the terminal and the JSON say it too
-- Home: instead of "No graphics card detected", the tile isn't shown on a machine that has none, like a virtual machine with no emulated graphics. If it has one that can't be seen, it says why, and one whose driver isn't loaded shows by its name
-- Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
-- Graphics, on a dedicated Intel card (Arc): its video memory shows even without the Vulkan driver installed, since it's asked of the kernel driver
-- Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
-- Notices: on every page they sit at the top, with at most three in view and those that ask you to do something first. Each one says what's happening in one short line, with its button beside it; the why, the command to copy and "Not now" are under "More information"
-- Headers and legends without pills: each page's header is one line of text with what sets your machine apart ("8 cores · 16 threads · AM4"), and the bars' legends show their color square, name and figure
-- Large windows: the content grows with the window. "Text size" has a new option, "Automatic", the default on a new install: full screen on a 1440p monitor, or a 4K one scaled below 200 %, text, figures, charts and logos get bigger. If you already use Silux, your text size stays as it was
-- "About Silux" has a page of its own, last in the sidebar: the version and the exact build, what's new, who makes it, who I thank, the community and the licenses. Settings keeps only the settings. When there's a new version, the sidebar says so with a "New version" button
-- Tidier lines: the charts in a row of tiles start at the same height, and folded lines and notes line up with the rest of the page. With a single drive, Storage's tiles name it instead of saying "on 1 drive"
-- Table headers are no longer smaller than the text under them
-- "License notices", in "About Silux", also says what each AppImage carries inside (Qt, Python and the other libraries), under which license and where its source code is
-- Graphics: "Power and temperatures" starts with the card's temperature, named after where its driver says it's measured: the edge on AMD, the package on dedicated Intel cards, the die on NVIDIA. The same goes for Sensors, the terminal, the report and the JSON. AMD integrated graphics that read the whole processor say "Package", not "Edge" or "Temperature 1"
-- Consistent formatting across the window: table headers with a capital only at the start, temperatures with one decimal on every page, clocks in Sensors in whole megahertz, "Gb/s" instead of "Gbps", numbers up to four figures without a separator ("4096") and the bottom bar's "Refreshing every second". Sensors no longer has a title, like every other page, and on Devices a USB speed is its figure, with its name in the tooltip
-- Terminal: no figure leaves its column. A device or sensor name that doesn't fit goes whole on its own line, with its value below. A few names are shorter, in the window too: on a Steam Deck, "Battery", "Negotiated voltage" and "Negotiated current"
-- What's missing is said the same way on every page, with no paragraphs under the cards. What your machine has but can't be read shows "—", and hovering tells you why; what it doesn't have isn't shown. Anything else is explained on the card's title or in a folded gray line, such as "5 details of this processor can't be read on this machine"
-- What your machine doesn't have no longer takes up room: without cameras or Bluetooth there's no section for them and no "no Bluetooth" in the header, and they appear as soon as you plug them in. Nor do you see a spinning disk's remaining life, the power of a GPU with no power sensor, or "Idle" on an old Intel GPU without that state
-- CPU: with the base clock raised by hand, "Maximum (silicon)" shows AMD's figure, as the terminal already did
-- CPU: the thread grid uses a single tone, your accent color, stronger the busier each thread is, instead of blue, ochre and red, which looked like an alarm and didn't say whether they meant load or temperature. On hover, each thread says what its background means
-- The bottom bar says "4 readings missing in total": it counts the whole app's, not just the open page's
-- Graphics: worked-out figures (TFLOPS, fill rates, units) no longer say "(calculated)" one by one: a line under the card says which they are and at what clock
-- Graphics: notices about the graphics libraries go under the card's name, not above it. "Right now" doesn't show when the card has no bar to show
-- Report: what the window explains on hover is in the report too, in brackets after its "—" or under its card's title
-- System: the boot's total time only shows when every phase is known
-- Storage: the model of an eMMC or an SD card now shows; it used to show "—"
-- Large charts: the past stays put and the curve just slides, with the average as a line and a band from minimum to maximum that shows the short spikes. The scale uses round figures and doesn't change with every reading. Whatever wasn't measured, with Silux closed or the machine asleep, is shaded and marked "no data", and hovering tells you what time span each figure covers
+- Shorter notices, each with its button, and three at most at a time
+- What can't be read shows "—", and hovering tells you why
+- Large charts: smoother, with a steady scale, and gaps marked where nothing was measured
+- CPU: an idle thread shows its last measured clock, in gray
+- CPU: threads use a single color, stronger the busier they are
+- CPU: your processor's x86-64 level (v1 to v4), which some distributions require
+- CPU and Motherboard: whether virtualization is on, off or not supported
+- CPU: on Intel, with Linux 7.1 or later, it says if there is newer microcode
+- Graphics: more data on Intel Arc: power, limit, voltage, memory and PCIe link
+- Graphics: on Radeon RX 7000 and 9000, the game clock is no longer shown as the maximum
+- Graphics: it says where on the card the temperature is measured
+- Graphics: missing OpenCL is no longer a notice
+- Network: the top speed of your wired network card, even with no cable plugged in
+- Storage: eMMC and SD cards now show their model
+- Sensors: columns no longer move when the figures change
+- System: kernel messages that look like errors but aren't are listed separately and explained
+- System: it detects when you are inside a container (Docker, Distrobox…)
+- System: release candidate kernels are shown as such ("7.4.0-rc5")
+- Terminal: opening Silux only prints the version and any errors. `--verbose` prints everything
+- If a library needed to open the window is missing, it tells you which one and what package to install
+- JSON: missing OpenCL, VA-API or Vulkan moves from `gpus.apis.failed` to `gpus.apis.opencl`, `.vaapi` and `.vulkan`
 
 ### 🐛 Fixed
 
-- The computer's other users can no longer read the folder where Silux keeps its data
-- At the window's default size, tables now fit: on Devices, the type was cut off and the speed was out of sight, and the same went for monitors, drives and traffic. When room runs short, the longest text gets cut, and shows whole on hover
-- Sensors: at that size, the maximum and the average are in view without scrolling the table. When they don't fit, the name gets shorter and then the curve goes, and comes back once the window is wider. Each device's name is no longer cut off
-- The mouse wheel no longer changes a list or a number as you scroll past it: it only moves the page. In Settings it was easy to change the theme or the interval by accident. An open list still scrolls
-- Settings: clearing the history also deletes the copies of earlier histories, a damaged one included, and "Space used" says how much they add up to
-- System: an application that crashed no longer counts as a failed service
-- Devices: a motherboard's light controller no longer shows as "keyboard", but as "lighting"
-- CPU: usage has one decimal, as on Home ("9.0 %", not "9 %"). So does an Intel GPU's on Graphics
-- Storage: when a SATA drive's temperature is missing because it needs permissions, the table shows a padlock, like the drive's card, not "—"
-- If you closed Silux right after opening it for the first time, the welcome could stay open on its own and the program never quit
-- If you closed Silux while a reading was taking its time (right after opening it on a busy computer, or with the password window open), it could crash and lose the window's size, the last few minutes of the history and the end of a recording. Now it closes cleanly and saves everything
-- While a new version was downloading, folding the sidebar or changing the theme, the language or the text size made "Update" available again, and it could be downloaded twice. Now it stays on "Downloading…" until it's done
-- After an update, "Restart now" saves what closing Silux saves: the window's size, the folded sidebar and the last few minutes of the history, which used to be lost
-- After an update, if the new version doesn't start on your computer, Silux stays open and tells you what went wrong and where to get the previous one
-- The links on "About Silux" can be reached with the keyboard too: Tab goes straight to each one and Enter opens it
-- "About Silux" is clearer about what the helper that runs as administrator reads, whose logos Silux carries and when it goes on the network, including to download a new version when you ask for one
-- In a very low window, the open section is no longer cut off or out of sight in the sidebar
-- Changing the language changes the notices too. Some stayed in the previous one until you closed Silux
-- Home: hovering a tile whose click opens the history no longer says "Go to CPU", but what the click does
-- Performance: when the window gets bigger, or you change the theme or the language, what you chose for the tests (threads, length, folder, profile, size, whether it writes…) stays as it was. It used to go back to the defaults, so a different test was run
-- CPU test: with the render open in its own large window, closing Silux closes that one too. The program used to keep running without measuring anything
-- Sensors: with the window frozen (the space bar), minimums, maximums and the CSV recording keep going. Whatever happened in the meantime used to be lost. The charts do stop
-- Storage: on some healthy SSDs (OCZ's Vertex and Vector, among others), Silux took the gigabytes read and written for errors and told you to make a backup. It no longer does
-- Terminal and short report: each monitor shows the refresh rate it runs at ("300 Hz"), as the window does, not the one it prefers or the range it supports. When that isn't known, it says so
-- The picture of your machine for sharing and the short report give the speed your memory runs at (6000 MT/s with an XMP or EXPO profile), not the listed one (4800)
-- Terminal: `--json --anonymous` no longer leaves, in the list of sensors, the name someone gave a network interface (a VPN's, for one) or the physical address in a USB adapter's name
-- `silux --anonymous` opened the window with nothing hidden. Now it says the option only works for a screenshot (`--screenshot`) or for what the terminal prints, and doesn't open it
-- Report: with the disk full or read-only, the reason why the raw data is missing no longer includes your home folder's name
-- The text under the big figures is no longer cut short ("no drive reports its tem…") on a small or scaled screen: it goes on two lines. On Graphics, the bars' names stay on one line when there's room
-- Graphics: if a connected display is asleep or turned off, the note now says so. It used to say the system "sends it no picture", which looked like a fault
-- A figure no longer ends a line with its unit on the next one ("33.0" and, below, "°C")
-- Sensors: while recording to CSV, changing the theme, the density or the text size stopped the recording without a word. It now goes on in the same file, and the page keeps your search and your place
-- Battery: a voltage no computer's battery can have (over 60 V, like 114.54 V) is no longer shown: it reads "—", and hovering shows the value the firmware gave
-- Privacy: in the report, the raw data at its end and `--anonymous`, disks, partitions and volumes no longer carry the label, UUID or name you gave them: each is hidden or goes by a number ("unidad1", "volumen2"). The same goes for the services that failed and for the kernel's command line, where Silux knows the parameter. What the system or an installer names stays ("cryptroot", "boot-efi.mount"), and so does each service's name, even one you wrote yourself
-- Privacy: of the kernel's errors, the report and `--anonymous` only carry what is known for certain: the text of the messages Silux knows and, for the rest, the driver, the device and how many times. The window still shows them whole
-- Privacy, on a Raspberry Pi or another ARM board: the report no longer carries the board's serial number or its Ethernet's MAC address. On any machine, serial numbers and MAC addresses on the kernel's command line are now hidden too
-- Settings: changing a setting no longer undoes what is saved on its own (the folded sidebar, the Sensors view, the drive chosen in Storage, the choices made in the welcome), nor does it bring "What's new" and the report request back
-- Settings: "Reset" also puts the sampling interval back to its default and, at once, the sidebar, the drive picked and the Sensors view. It no longer shows the welcome, "What's new" or the report request again
-- Permission notices: "Do not show again" hides only Home's, and Settings can bring it back. Each page keeps its button to read with permissions; Memory used to be left without one
-- Graphics, on a Radeon: power is the mean over the whole interval, not a single firmware reading, which under load jumped above the card's limit. Sensors and `--watch` show the same figure. If the mean goes past the limit, the percentage says by how much and hovering says why
-- Sensors: the energy zenergy and amd_energy count shows under the processor, not as a device named after its driver
-- Motherboard: an SSD behind Intel's VMD shows in the PCIe table, and the VMD under its own name, not the drive's. A PCI device that can't be identified no longer shows as "—" under "No driver"
-- Motherboard: on a Core Ultra 200S, the chipset (Z890, B860) shows by its name, even on a different PCI root from the processor's bridge
-- Graphics, on a dedicated Intel card (Arc): its power, power limit and core voltage show, and so does its real PCIe link (PCIe 4.0 × 16 on an A770), which didn't show before
-- Motherboard: an Arc is no longer "on the board", and neither is its sound: both are on the card. On Devices, its HDMI says which card it is
-- A Steam Deck shows under its own name, "Steam Deck" or "Steam Deck OLED", not as "Valve Aerith", the codename its firmware gives. The firmware's names are still on Motherboard
-- Graphics: an Arc's OpenGL driver no longer shows as "tm"
-- Graphics, on an NVIDIA card with driver 615 or later: if the card says it's held back by the board's limit or by NVIDIA's reliability policy, its state says so instead of "not held back". Hovering over it explains that healthy cards show it too
-- Graphics: what the kernel flags on each engine of an Intel card ("hevc, sfc") moves to "For experts", with what it means. In the table it looked like the list of codecs
-- Terminal: an Intel card's engines show by their name ("copy", "video"), not as "engine.copy"
-- Home and System: a release candidate kernel from Fedora, Debian or Ubuntu shows as one ("Linux 7.4.0-rc5"), not as the final release
-- Sensors: while a report is being made, Silux no longer reads the board's chips twice at once. On some Gigabyte boards, two readings at the same time can give a false value
-- Report: once you save it, Silux points you to GitHub's "Send your report" template, not to one that no longer exists
-- Memory and Storage: the text about permissions now says everything the helper does. Besides reading, it can load a kernel module if you press "Load now"; it used to say it ran no commands
-- Chart history: if your computer's clock is set back while Silux is open (it happens when Windows and Linux share a machine), what's measured afterwards is no longer lost. Nor are the last few minutes before putting the computer to sleep for many hours. And when you scroll back in a small chart, each point sits at its own time
+- Updating: if the new version doesn't start, Silux stays open and tells you what happened
+- Updating: restarting no longer loses the last few minutes of history
+- Updating: the same version can no longer be downloaded twice at once
+- Silux could crash if you closed it in the middle of a reading
+- If you closed Silux right after installing it, the welcome window could stay open
+- The mouse wheel no longer changes settings by accident as you scroll down the page
+- Looking back with the wheel on a small chart no longer scrolls the page
+- After changing the language, some notices stayed in the old one
+- Settings: "Reset" now returns every setting to its default
+- Memory: without permissions, the rated speed no longer looks like the actual one
+- Storage: some healthy SSDs (OCZ and others) showed errors they didn't have
+- Graphics: Radeon power no longer jumps around: it's the average, not a single reading
+- Graphics: with NVIDIA driver 615 or later, it now says what is limiting the card
+- Sensors: with the view frozen, minimums, maximums and recording keep going
+- Sensors: changing the theme or text size no longer stops a CSV recording
+- Sensors: some stopped fans showed a maximum of 10 RPM
+- History: no more lost data if the computer's clock goes back
+- Benchmark: your choices are no longer lost when you change the theme or language
+- CPU test: closing Silux with the large render open left it running, measuring nothing
+- System: an application that crashes no longer counts as a failed service
+- Battery: no more impossible voltages, such as 114 V
+- Devices: motherboard lighting is no longer listed as a "keyboard"
+- Motherboard: it now recognizes the Core Ultra 200S chipsets (Z890, B860)
+- Motherboard: slots no longer show internal names such as "J10"
+- The Steam Deck shows its own name
+- Terminal: each monitor shows the refresh rate it's running at, not the one it supports
+- Tables and text fit small screens better
+- Privacy: `--json --anonymous` showed a VPN's name and a USB adapter's MAC address
+- Privacy: `silux --anonymous` opened the window with nothing hidden. Now it tells you and doesn't open it
+- Privacy: on ARM boards, the report included the serial number
+- Privacy: in some cases, other users of the computer could open Silux's data folder
 
 ## 2026.12.19 (2026-12-19)
 
