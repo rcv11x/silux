@@ -8,6 +8,7 @@ What isn't there yet is left out, and the engine does without it. This is the
 workshop's format, for tonight: what is shipped will be glTF and KTX2.
 """
 
+import ctypes
 import json
 import pathlib
 import struct
@@ -18,11 +19,49 @@ import numpy as np
 MAGIC = b"SILUX CASE 1\0\0\0\0"
 KINDS = {"tiny": 1, "glass": 2}
 MAPS = ("still", "diffuse", "shine", "normal")
+# Drawn over the rest, though its light comes in its corners.
+LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
 # Those whose normals were worked out leaning with their object.
 LEANING = {
     "round light", "wide dark", "wide light", "accent key", "key ink", "key chalk", "cloth cable",
     "dark cable",
 }  # fmt: skip
+
+
+def cleaned(light, diffuse=None):
+    """Light without its grain, by the Open Image Denoise Blender carries. The
+    colours it fell on tell it what is an edge and what is noise."""
+    where = pathlib.Path(sys.executable).resolve().parents[3] / "lib" / "libOpenImageDenoise.so.2"
+    lib = ctypes.CDLL(str(where))
+    lib.oidnNewDevice.restype = lib.oidnNewFilter.restype = ctypes.c_void_p
+    high, wide = light.shape[:2]
+    noisy = np.ascontiguousarray(np.nan_to_num(light[:, :, :3]), dtype=np.float32)
+    images = {b"color": noisy, b"output": np.empty_like(noisy)}
+    if diffuse is not None:
+        step = diffuse.shape[0] // high
+        small = diffuse[:, :, :3].astype(np.float32)
+        small = small.reshape(high, step, wide, step, 3).mean(axis=(1, 3))
+        images[b"albedo"] = np.ascontiguousarray(np.clip(small, 0, 1), dtype=np.float32)
+    device = ctypes.c_void_p(lib.oidnNewDevice(1))  # the processor
+    lib.oidnCommitDevice(device)
+    work = ctypes.c_void_p(lib.oidnNewFilter(device, b"RT"))
+    for name, image in images.items():
+        lib.oidnSetSharedFilterImage(
+            work,
+            name,
+            image.ctypes.data_as(ctypes.c_void_p),
+            3,  # three numbers to a point
+            *(ctypes.c_size_t(n) for n in (wide, high, 0, 0, 0)),
+        )
+    lib.oidnSetFilterBool(work, b"hdr", ctypes.c_bool(True))
+    lib.oidnCommitFilter(work)
+    lib.oidnExecuteFilter(work)
+    said = ctypes.c_char_p()
+    if lib.oidnGetDeviceError(device, ctypes.byref(said)):
+        raise RuntimeError(f"the light can't be cleaned: {said.value}")
+    lib.oidnReleaseFilter(work)
+    lib.oidnReleaseDevice(device)
+    return np.concatenate([images[b"output"], np.ones((high, wide, 1), np.float32)], axis=2)
 
 
 def curved(linear):
@@ -75,12 +114,14 @@ def corners(folder, about, sheets):
         )
         vertices.append(kept.tobytes())
         indices.append((where.ravel() + base).astype("<u4").tobytes())
-        kind = KINDS.get(shape["sheet"], 0)
+        glass = shape["name"].startswith(LIT_GLASS)
+        kind = 2 if glass else KINDS.get(shape["sheet"], 0)
         sheet = sheets.index(shape["sheet"]) if kind == 0 else 0
         silver = shape.get("silver", (0.0, 0.0))
         inner = shape["name"].startswith("valve inside")
         flags = int(shape["name"] in LEANING) | 2 * ("silver" in shape) | 4 * inner
         flags |= 8 * (shape["name"] == "mica") | 16 * (shape["name"] == "smoked")
+        flags |= 32 * (shape["name"] == "pane")
         table.append(struct.pack("<5I3f", first, len(used), kind, sheet, flags, *silver, 0.0))
         first, base = first + len(used), base + len(kept)
     return b"".join(vertices), b"".join(indices), b"".join(table), base, first
@@ -99,7 +140,7 @@ def painted(folder, sheet):
     shine, rough, normal = load("shine"), load("rough"), load("normal")
     if still is not None:
         sides[0] = still.shape[0]
-        found.append(np.nan_to_num(still.astype("<f2")).tobytes())
+        found.append(cleaned(still, diffuse).astype("<f2").tobytes())
     if diffuse is not None:
         sides[1] = diffuse.shape[0]
         found.append(bytes_of(curved(diffuse.astype(np.float32))).tobytes())

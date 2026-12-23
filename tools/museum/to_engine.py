@@ -16,7 +16,6 @@ What is done isn't done again: delete a file to have it made anew.
 """
 
 import argparse
-import ctypes
 import json
 import pathlib
 import sys
@@ -47,7 +46,9 @@ TINY = {
     "carbon plate", "grid wire", "nickel", "getter ring", "heater", "cathode", "cement", "print",
     "card ink", "valve pins",
 }  # fmt: skip
-GLASS = ("pane", "smoked", "valve glass", "valve inside", "foot glass", "big glass", "mica")
+GLASS = ("pane", "smoked")
+# Glass too, but with a light of its own to carry: that of what burns in it.
+LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
 # Only seen in reflections, which go apart.
 UNSEEN = {"roof", "high window", "torch mirror", "torch bulb"}
 # These ask which object they are on, so theirs can't be made one.
@@ -77,7 +78,7 @@ def kind_of(name):
         return None
     if name.startswith(GLASS):
         return "glass"
-    return "tiny" if name in TINY else "sheet"
+    return "tiny" if name in TINY or name.startswith(LIT_GLASS) else "sheet"
 
 
 def build():
@@ -164,7 +165,7 @@ def lay_out(objects, side):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(
-        rotate=True, margin_method="FRACTION", margin=3.0 / side, shape_method="AABB"
+        rotate=True, margin_method="FRACTION", margin=11.0 / side, shape_method="AABB"
     )
     bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -194,41 +195,9 @@ def paint(objects, sheet, side, name, samples, folder):
     pixels = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(pixels)
     bpy.data.images.remove(image)
-    pixels = pixels.reshape(side, side, 4)[::-1].copy()
-    if name == "still":
-        pixels = cleaned(pixels)
-    np.save(target, pixels.astype(np.float16))
+    # As it comes, grain and all: `pack_engine.py` cleans it.
+    np.save(target, pixels.reshape(side, side, 4)[::-1].astype(np.float16))
     print(f"{target.name}: {time.monotonic() - began:.0f} s", flush=True)
-
-
-def cleaned(pixels):
-    """Light without its grain, by Open Image Denoise's own filter for light
-    painted on surfaces. It is the library Blender carries for its pictures."""
-    where = pathlib.Path(bpy.app.binary_path).parent / "lib" / "libOpenImageDenoise.so.2"
-    lib = ctypes.CDLL(str(where))
-    lib.oidnNewDevice.restype = lib.oidnNewFilter.restype = ctypes.c_void_p
-    high, wide = pixels.shape[:2]
-    light = np.ascontiguousarray(pixels[:, :, :3], dtype=np.float32)
-    clean = np.empty_like(light)
-    device = ctypes.c_void_p(lib.oidnNewDevice(1))  # the processor
-    lib.oidnCommitDevice(device)
-    work = ctypes.c_void_p(lib.oidnNewFilter(device, b"RTLightmap"))
-    for name, image in ((b"color", light), (b"output", clean)):
-        lib.oidnSetSharedFilterImage(
-            work,
-            name,
-            image.ctypes.data_as(ctypes.c_void_p),
-            3,  # three numbers to a point
-            *(ctypes.c_size_t(n) for n in (wide, high, 0, 0, 0)),
-        )
-    lib.oidnCommitFilter(work)
-    lib.oidnExecuteFilter(work)
-    said = ctypes.c_char_p()
-    if lib.oidnGetDeviceError(device, ctypes.byref(said)):
-        raise RuntimeError(f"the light can't be cleaned: {said.value}")
-    lib.oidnReleaseFilter(work)
-    lib.oidnReleaseDevice(device)
-    return np.concatenate([clean, pixels[:, :, 3:]], axis=2)
 
 
 def bake(objects, kind, parts, samples, side=0):
@@ -257,13 +226,22 @@ def corners(objects, samples, folder):
     began, found = time.monotonic(), {}
     for obj in objects:
         obj.hide_render = False
+    clear = [obj for obj in objects if plain(obj.name).startswith(LIT_GLASS)]
+    solid_ones = [obj for obj in objects if obj not in clear]
     for name, (kind, parts, share, _smaller) in PASSES.items():
         if name == "normal":
             continue
         for obj in objects:
             layers = obj.data.color_attributes
             layers.active_color = layers.new(name=name, type="FLOAT_COLOR", domain="CORNER")
-        bake(objects, kind, parts, max(int(samples * share), 16))
+        each = max(int(samples * share), 16)
+        bake(solid_ones, kind, parts, each)
+        if clear and name == "still":
+            # What is seen straight through isn't the glass's own light, and the
+            # engine already draws it: only what its dust sends back and on.
+            bake(clear, "DIFFUSE", {"DIRECT", "INDIRECT", "COLOR"}, each)
+        elif clear:
+            bake(clear, kind, parts, each)
         for n, obj in enumerate(objects):
             values = np.empty(len(obj.data.loops) * 4, dtype=np.float32)
             obj.data.color_attributes[name].data.foreach_get("color", values)
