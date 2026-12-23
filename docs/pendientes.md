@@ -1066,6 +1066,16 @@ lo necesita.
   resultado, pero se ve como «Fatal Python error» al final del registro.
   Pasó en las dos vueltas de la suite del compat hechas aquí, con y sin
   `qt.flush_deletes`.
+* `ui/full_report.py`, `tests/` · media · con Python 3.14 y PySide6 6.12.0,
+  borrar una ventana entera revienta muy de vez en cuando: tres veces en los
+  tests del 22 y 23 de diciembre de 2026, y una de ellas en `build`, que
+  borra la ventana con la que escribe el informe. En los tres volcados de
+  memoria la pila acaba en `Shiboken::BindingManager::unregisterWrapper`, y
+  el objeto (dos `QVBoxLayout` y un `Label`) tiene cero referencias y su
+  puntero a C++ a nulo: PySide aún tenía apuntado un envoltorio de Python ya
+  liberado. No se repite a mano: 389 informes seguidos sin fallar, y 477 con
+  la 2026.12.19. Mirar si un PySide6 posterior lo arregla, o buscar cómo
+  provocarlo para informarlo.
 * `tools/probar_en_minimo.py` · media · pasa la suite como root dentro del
   contenedor y sin `.git`, y el CI como usuario normal y con el repositorio:
   en `master` da 147 fallos que el CI no tiene (avisos y candados de

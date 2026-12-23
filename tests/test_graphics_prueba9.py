@@ -51,7 +51,7 @@ class TestTheRadeon(unittest.TestCase):
             self.assertIn(_("gpu.tip.fan.zerorpm"), fan.toolTip())
             self.assertTrue(section.clocks._values[_("gpu.clock.memavg")].isHidden())
             limit = section.sensors._values[_("gpu.sensor.powercap")].full_text()
-            self.assertTrue(limit.startswith("340 W · "), limit)
+            self.assertTrue(limit.startswith("340 W ("), limit)
             # For experts: every DPM table with its step in use, the power
             # profile and OverDrive off, with how to turn it on.
             expert = section.expert._values
