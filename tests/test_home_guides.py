@@ -62,10 +62,21 @@ class TestRoundFigures(unittest.TestCase):
             self.assertEqual(guide_top(high), 1.0)
 
     def test_written_with_no_decimal_they_dont_need(self):
-        for value, unit, text in ((100.0, "%", "100 %"), (0.0, "%", "0 %"), (7.5, "W", "7.5 W"),
-                                  (20.0, "W", "20 W"), (1.2e9, "Hz", "1.2 GHz"),
-                                  (600e6, "Hz", "600 MHz"), (0.0, "Hz", "0 MHz")):
-            self.assertEqual(render.axis_figure(value, unit), text)
+        for value, unit, top, text in (
+                (100.0, "%", 100.0, "100 %"), (0.0, "%", 100.0, "0 %"), (7.5, "W", 15.0, "7.5 W"),
+                (20.0, "W", 20.0, "20 W"), (1.2e9, "Hz", 1.2e9, "1.2 GHz"),
+                (600e6, "Hz", 600e6, "600 MHz"), (0.0, "Hz", 600e6, "0 MHz")):
+            self.assertEqual(render.axis_figure(value, unit, top), text)
+
+    def test_the_three_of_an_axis_in_one_unit(self):
+        """«1.5 GHz» over «750 MHz» over «0 MHz» made the eye convert."""
+        for top, said in ((1.5e9, ["1.5 GHz", "0.75 GHz", "0 GHz"]),
+                          (1e9, ["1 GHz", "0.5 GHz", "0 GHz"]), (5e9, ["5 GHz", "2.5 GHz", "0 GHz"]),
+                          (800e6, ["800 MHz", "400 MHz", "0 MHz"]), (100e6, ["100 MHz", "50 MHz", "0 MHz"])):
+            self.assertEqual([render.axis_figure(top * share, "Hz", top) for share in (1, .5, 0)],
+                             said)
+            # What the figures' column keeps room for.
+            self.assertLessEqual(set(said[:2]), set(render.axis_figures("Hz")))
 
 
 class TestWhereTheyAre(unittest.TestCase):
@@ -90,7 +101,7 @@ class TestWhereTheyAre(unittest.TestCase):
 
     def test_a_clock_with_its_own_maximum_and_without_one(self):
         self.assertEqual(figures(_chart(CLOCK, (350e6, 600e6), (0.0, 1.15e9))),
-                         ["1.2 GHz", "600 MHz", "0 MHz"])
+                         ["1.2 GHz", "0.6 GHz", "0 GHz"])
         self.assertEqual(figures(_chart(CLOCK, (350e6, 600e6), FROM_ZERO)),
                          ["600 MHz", "300 MHz", "0 MHz"])
 
@@ -294,7 +305,7 @@ class TestOnHome(unittest.TestCase):
 
     def test_an_intel_that_draws_its_clock(self):
         self.assertEqual(self._figures_on("i5-10400")["gpu"],
-                         ["1.2 GHz", "600 MHz", "0 MHz"])
+                         ["1.2 GHz", "0.6 GHz", "0 GHz"])
 
 
 if __name__ == "__main__":

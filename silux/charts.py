@@ -103,15 +103,6 @@ def guided_ends(unit: str, low: float, high: float, limit: Optional[float] = Non
     return zero, (top - plus) / factor
 
 
-class Guides(NamedTuple):
-    """A chart's scale for whoever draws the same thing bigger: `ends(low,
-    high, before)`, as `guided_ends` gives them, and `figure(value)`, how one
-    of its values is written."""
-
-    ends: Callable[[float, float, Optional[float]], Optional[tuple[float, float]]]
-    figure: Callable[[float], str]
-
-
 class Series(NamedTuple):
     """What a chart draws: one quantity, of one thing, in one unit.
 

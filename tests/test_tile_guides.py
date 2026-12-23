@@ -1,5 +1,5 @@
 """CPU's and Graphics' four charts start at zero and have three guides. The big
-view a click opens, in `test_tile_guides_big.py`.
+view a click opens keeps the scale of its own that it had.
 
 The cases: a usage; a temperature in °C and in °F, over 100 °C and under zero;
 a power with a limit, over it and without one (AMD's processors, an APU's
@@ -56,7 +56,7 @@ class TestTheScale(unittest.TestCase):
             low, end = ends("°C", 20.0, high, shown=FAHRENHEIT)
             for value, read in ((low, 0.0), ((low + end) / 2, top / 2), (end, top)):
                 self.assertAlmostEqual(render.in_temperature_unit(value, True), read)
-                self.assertEqual(render.axis_figure(value, "°C", True), f"{read:.0f} °F")
+                self.assertEqual(render.axis_figure(value, "°C", end, True), f"{read:.0f} °F")
 
     def test_under_zero_there_are_none(self):
         self.assertIsNone(ends("°C", -5.0, 20.0))
@@ -126,8 +126,8 @@ class TestTheScale(unittest.TestCase):
     def test_a_limits_figures(self):
         for limit, said in ((340.0, ["340 W", "170 W", "0 W"]), (65.0, ["65 W", "32.5 W", "0 W"]),
                             (253.0, ["253 W", "126 W", "0 W"]), (2.5, ["2.5 W", "1.25 W", "0 W"])):
-            self.assertEqual([render.axis_figure(limit * share, "W") for share in (1, .5, 0)],
-                             said)
+            self.assertEqual([render.axis_figure(limit * share, "W", limit)
+                              for share in (1, .5, 0)], said)
 
 
 class _Windows(unittest.TestCase):
@@ -167,7 +167,7 @@ DEGREES = ["100 °C", "50 °C", "0 °C"]
 class TestThePages(_Windows):
     def test_a_processor_with_no_limit_read(self):
         shown = self.shown(self.window(), "5800x3d", "CPU")
-        self.assertEqual(shown["tile_freq"], ["5 GHz", "2.5 GHz", "0 MHz"])
+        self.assertEqual(shown["tile_freq"], ["5 GHz", "2.5 GHz", "0 GHz"])
         self.assertEqual(shown["tile_temp"], DEGREES)
         self.assertEqual(shown["tile_power"], ["30 W", "15 W", "0 W"])
 
@@ -194,7 +194,7 @@ class TestThePages(_Windows):
     def _clock(self, dump):
         clock = shared_snapshot(EQUIPOS / dump).gpus[0].clocks.core_hz
         top = guided_ends("Hz", clock, clock)[1]
-        return [render.axis_figure(top * share, "Hz") for share in (1, .5, 0)]
+        return [render.axis_figure(top * share, "Hz", top) for share in (1, .5, 0)]
 
     def test_an_apus_own_graphics_power_has_no_limit(self):
         shown = self.shown(self.window(), "ryzen-ai9-hx370")
@@ -355,8 +355,30 @@ class TestTheirHeight(_Windows):
         one = theme.NORMAL.chart_height
         self.assertEqual(self._heights((1366, 768)), one)
         tall = self._heights((1920, 1080))
-        self.assertGreater(tall, 1.5 * one)
-        self.assertLessEqual(self._heights((2560, 1440)), round(2.2 * one) + 5)
+        self.assertGreater(tall, 2.5 * one)
+        # A 1080p screen's window maximised, with its bar and its title.
+        self.assertEqual(self._heights((1920, 1000)), tall)
+        self.assertEqual(self._heights((2560, 1440)), tall)
+
+    def test_the_scale_grows_with_the_letter_and_the_density(self):
+        def scale(size=(1920, 1000), letter="normal", density="normal"):
+            from silux.ui.app import MainWindow
+            prefs = Preferences(density=density, font_scale=letter).normalized()
+            theme.apply(qt.app(), "dark", prefs.density, theme.letter_size(letter, *size))
+            window = MainWindow(prefs)
+            window.resize(*size)
+            window.show()
+            self.addCleanup(qt.close_and_delete, window)
+            self.shown(window, "5800x3d", "CPU")
+            found = {round(tile.chart._recuadro().height()) for tile in window.cpu_page.live.tiles
+                     if tile.isVisibleTo(window)}
+            self.assertEqual(len(found), 1)
+            return found.pop()
+        self.addCleanup(qt.reset_theme)
+        self.assertEqual(scale(), 68)
+        self.assertLess(scale(density="compact"), 68)
+        self.assertGreater(scale(density="spacious"), 68)
+        self.assertGreater(scale(letter="grande"), 68)
 
     def test_a_card_that_comes_later_is_as_tall(self):
         """An external one plugged in with the page open."""
@@ -377,10 +399,17 @@ class TestTheirHeight(_Windows):
         self.shown(window, "5800x3d")
         for tile in window.graphics_page._sections[0].tiles:
             chart = tile.chart
-            (line, _text, place), *_rest = chart._guides_of(chart._base())
+            guides = chart._guides_of(chart._base())
             metrics = QFontMetrics(chart._guide_font())
-            middle = place.y() + metrics.ascent() - metrics.capHeight() / 2
-            self.assertAlmostEqual(middle, line, delta=1.0)
+            # The three, the zero too: it sat four pixels over its own.
+            for line, text, place in guides:
+                middle = place.y() + metrics.ascent() - metrics.capHeight() / 2
+                self.assertAlmostEqual(middle, line, delta=0.1, msg=text)
+                # Whole inside the chart.
+                self.assertLess(place.y() + metrics.ascent(), chart.height())
+            first, second, third = (line for line, _text, _place in guides)
+            self.assertAlmostEqual(second - first, third - second)
+            place = guides[0][2]
             # From the foot of the line above to the top of its digits.
             above = (chart.mapTo(tile, QPoint(0, 0)).y() - tile.detail.geometry().bottom()
                      + place.y() + metrics.ascent() - metrics.capHeight())
