@@ -14,7 +14,7 @@ from unittest import mock
 
 from PySide6.QtCore import QEvent, QObject, Qt
 
-from silux.ui import widgets
+from silux.ui import theme, widgets
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -125,6 +125,9 @@ class TestTheBarsRoom(unittest.TestCase):
                 self.assertLess(turns.times, 20, height)
 
     def test_it_is_kept_and_empty_while_nothing_scrolls(self):
+        # With Silux's theme, as it always is: Qt's own bar draws its edges.
+        self.addCleanup(qt.reset_theme)
+        theme.apply(self.app, "dark", "normal")
         page = widgets.ScrollPage()
         self.addCleanup(page.deleteLater)
         page.setWidgetResizable(True)

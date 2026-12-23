@@ -20,12 +20,10 @@ from PySide6.QtCore import QBuffer, QByteArray, QEvent, QPoint, QPointF, QRect, 
 from PySide6.QtGui import QFontMetrics, QImage, QImageReader, QPainter
 from PySide6.QtWidgets import QLabel, QWidget
 
-from .icons import ASSETS
+from .icons import ASSETS, DRAWN_ACCENT, DRAWN_GREY
 from .theme import Palette, ui_font
 
 DRAWING = "home-circuit.svg"
-# The colours the file is drawn in, for the theme's grey and its accent.
-DRAWN_GREY, DRAWN_ACCENT = "#8792A2", "#F2994A"
 # How strong the traces are: the share of their colours' own opacity.
 STRENGTH = 0.30
 # The drawing's own size, and how tall it is in lines of the page's letter.

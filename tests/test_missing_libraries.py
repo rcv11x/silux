@@ -199,6 +199,8 @@ class TestQtWithoutAScreen(unittest.TestCase):
         done, log, left = self.run_window(DISPLAY=":nowhere", QT_QPA_PLATFORM="xcb")
         self.assertEqual(done.returncode, 1, done.stderr)
         self.assertIn("Silux can't open its window: ", done.stderr)
+        if "a system library is missing" in done.stderr:
+            self.skipTest("this machine lacks one of the libraries of Qt's xcb plugin")
         self.assertIn("could not connect to display :nowhere", done.stderr)
         self.assertNotIn("Fatal Python error", done.stderr)
         self.assertIn("ERROR start: ", log)

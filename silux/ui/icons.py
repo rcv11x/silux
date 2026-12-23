@@ -22,6 +22,9 @@ from PySide6.QtCore import QBuffer, QByteArray, QPointF, QRectF, QSize
 from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap
 
 ASSETS = pathlib.Path(__file__).parent / "assets"
+# The colours Home's circuit is drawn in, in its file: they are changed for
+# the theme's grey and its accent (`circuit`).
+DRAWN_GREY, DRAWN_ACCENT = "#8792A2", "#F2994A"
 
 # Cada uno en una caja de 20 × 20, con trazo de 1,5 y extremos redondos. La
 # clave es la de la sección (`SECTIONS` en `ui/app.py`).
