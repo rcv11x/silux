@@ -210,16 +210,33 @@ vec4 mirror_far(float n, vec3 at, vec3 way, float rough, out float gone, out flo
 vec4 mirror_felt(float n, vec3 at, vec3 way, float rough, out float gone, out float sure) {
     vec3 from = at - frame.mirrors[int(n)].xyz;
     float along = dot(from, way), away = dot(from, from), reach = 0.0;
+    // On a whole wall, any less blurred, where a thing ends would draw a line.
+    float blurred = mix(5.0, 7.0, smoothstep(0.55, 0.80, rough));
     vec3 there = way;
     // Any more tries, and two points side by side end up in different places.
     for (int k = 0; k < 2; k++) {
-        reach = 1.0 / max(textureLod(samplerCubeArray(mirrored, smooth_sampler), vec4(there, n), 5.0).a, 0.12);
+        reach = 1.0 / max(textureLod(samplerCubeArray(mirrored, smooth_sampler), vec4(there, n), blurred).a, 0.12);
         gone = max(sqrt(max(along * along - away + reach * reach, 0.0)) - along, 0.004);
         there = from + way * gone;
     }
     float missed = abs(reach - length(there));
     sure = 1.0 - smoothstep(0.05, 0.50, missed / (gone + 0.02));
     return mirror_there(vec4(there, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.008), sure);
+}
+
+// Which room of the museum a place is in, or the nearest.
+float room_at(vec2 at) {
+    float best = 0.0, least = 1e9;
+    for (int k = 0; k < 4; k++) {
+        vec4 room = frame.rooms[k];
+        vec2 out_of = max(max(room.xy - at, at - room.zw), 0.0);
+        float away = dot(out_of, out_of);
+        if (away < least) {
+            least = away;
+            best = float(k);
+        }
+    }
+    return best;
 }
 
 // What a polished thing sees round it, out of the mirrors nearest to it. For the
@@ -233,18 +250,22 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
     High high = High(vec3(0.0), 1e9, vec3(0.0));
     if ((shape.flags & 1024u) == 0u) high = high_windows(at, way, n, rough);
     if (end == first) return NIGHT_SKY + high.straight + high.aside;
-    float nearest = 1e9;
-    for (int k = first; k < end; k++) nearest = min(nearest, distance(at, frame.mirrors[k].xyz));
+    // In the museum, only those of the same room: there are walls between.
+    bool apart = far && frame.moon_way.w > 0.0;
+    float mine = apart ? room_at(at.xy + n.xy * 0.4) : 0.0, nearest = 1e9;
+    for (int k = first; k < end; k++)
+        if (!apart || frame.mirrors[k].w == mine) nearest = min(nearest, distance(at, frame.mirrors[k].xyz));
     vec3 found = vec3(0.0);
     float total = 0.0;
     for (int k = first; k < end; k++) {
+        if (apart && frame.mirrors[k].w != mine) continue;
         float share = max(1.0 - distance(at, frame.mirrors[k].xyz) / (nearest * 1.6 + 0.01), 0.0);
         if (share <= 0.0) continue;
         // From a hair over the surface: seen aslant, it would find itself.
         vec3 from = at + n * 0.003;
         float gone, sure;
         vec4 seen;
-        if (shape.kind != 2u && !far) seen = mirror_felt(float(k), from, way, rough, gone, sure);
+        if (shape.kind != 2u && (!far || rough > 0.3)) seen = mirror_felt(float(k), from, way, rough, gone, sure);
 #ifndef TURNED
         // Step by step is dear: only for the glass that is in focus.
         else if (!far && (shape.flags & 256u) != 0u) seen = mirror_seen(float(k), from, way, rough, gone, sure);

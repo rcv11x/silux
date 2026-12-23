@@ -57,10 +57,11 @@ pub struct Frame {
     torch_cone: Vec4,
     look: Vec4,
     pub lens: Vec4,
-    panes: Vec4,
+    pub panes: Vec4,
     moon: Mat4,
     moon_way: Vec4,
     moon_light: Vec4,
+    rooms: [Vec4; 4],
     mirrors: [Vec4; MOST],
 }
 
@@ -270,7 +271,7 @@ impl Drawing {
         kinds.push((vk::DescriptorType::STORAGE_IMAGE, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, panes::COUNT as u32));
-        kinds.push((sampled, 1));
+        kinds.extend([(sampled, 1); 2]);
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -365,10 +366,18 @@ impl Drawing {
         let bounce = Bounce::new(gpu, memory)?;
         let mirrors = Mirrors::new(gpu, memory, scene.mirrors.len())?;
         let mut places = [Vec4::ZERO; MOST];
-        let counts = [scene.mirrors.len().saturating_sub(scene.far), scene.far];
-        let counts = counts.into_iter().chain(std::iter::repeat(0));
-        for ((place, at), count) in places.iter_mut().zip(&scene.mirrors).zip(counts) {
-            *place = at.extend(count as f32);
+        let near = scene.mirrors.len().saturating_sub(scene.far);
+        if near < 2 && scene.museum.is_some() {
+            return Err("the first case has too few mirrors to go in the museum".into());
+        }
+        for (n, (place, at)) in places.iter_mut().zip(&scene.mirrors).enumerate() {
+            let told = match (n, &scene.museum) {
+                (0, _) => near,
+                (1, _) => scene.far,
+                (_, Some(museum)) if n >= near => museum.room(*at),
+                _ => 0,
+            };
+            *place = at.extend(told as f32);
         }
         let moon = Moon::new(gpu, memory, scene)?;
         let mut made = Self {
@@ -444,6 +453,7 @@ impl Drawing {
                 (20, self.mirrors.kept[2].view),
                 (22, self.mirrors.relit.view),
                 (24, self.moon.map.view),
+                (25, t.panes_depth.view),
             ];
             let to_relight = [vk::DescriptorImageInfo::default()
                 .image_view(self.mirrors.to_relight)
@@ -589,6 +599,7 @@ impl Drawing {
             moon: self.moon.through,
             moon_way: self.moon.way,
             moon_light: self.moon.light.with_w(view.time),
+            rooms: self.moon.rooms,
             mirrors: self.places,
         };
         self.before = now;
@@ -617,9 +628,9 @@ impl Drawing {
             self.moon.now = view.time;
         }
         let half = self.targets.panes.size;
-        let water = scene.museum.as_ref().map(Museum::water);
+        let ground = scene.museum.as_ref().map(Museum::ground);
         let seen: Vec<_> = (0..panes::COUNT)
-            .filter_map(|n| Some((n, panes::seen_in(n, &frame, half, water)?)))
+            .filter_map(|n| Some((n, panes::seen_in(n, &frame, half, ground)?)))
             .collect();
         frame.panes.x = seen.iter().map(|(n, _)| 1 << n).sum::<i32>() as f32;
         let mut told = vec![0u8; FRAME * (1 + panes::COUNT)];
@@ -837,7 +848,8 @@ impl Drawing {
         // The picture before this one, or the pane before, may still be at it.
         let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
         turn(image, flat, (NEW, ON_COLOUR), used, DRAWN);
-        turn(&t.panes_depth, deep, (NEW, ON_DEPTH), DEEP, DEEP);
+        let old = (READ.0 | DEEP.0, DEEP.1);
+        turn(&t.panes_depth, deep, (NEW, ON_DEPTH), old, DEEP);
         let on = |view, layout, end| {
             vk::RenderingAttachmentInfo::default()
                 .image_view(view)
@@ -847,8 +859,7 @@ impl Drawing {
         };
         let keep = vk::AttachmentStoreOp::STORE;
         let colours = [on(image.view, ON_COLOUR, keep)];
-        let drop = vk::AttachmentStoreOp::DONT_CARE;
-        let depth = on(t.panes_depth.view, ON_DEPTH, drop);
+        let depth = on(t.panes_depth.view, ON_DEPTH, keep);
         let pass = vk::RenderingInfo::default()
             .render_area(part)
             .layer_count(1)
@@ -864,11 +875,11 @@ impl Drawing {
             view_all(device, commands, t.panes.size);
             device.cmd_set_scissor(commands, 0, &[part]);
             let [solid, leaf, silver, glass] = self.pipelines.turned;
-            // In the water, all of the museum but the water itself.
-            let has = |shape: &Shape| {
-                let wet = n == panes::WATER && !shape.flat() && !shape.water();
-                wet || shape.in_the_case()
-            };
+            // In the water and the floor, all of the museum but its glass, that
+            // is hardly seen there, and the water itself.
+            let ground = n >= panes::WATER;
+            let has =
+                |shape: &Shape| (ground && !shape.flat() && !shape.water()) || shape.in_the_case();
             for (with, which) in [solid, leaf, silver].into_iter().zip(whiches) {
                 let inside = there.iter().filter(|s| has(s) && which(s));
                 self.shapes(gpu, commands, with, inside, AFTER);
@@ -881,6 +892,7 @@ impl Drawing {
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &[set], &[0]);
         }
         turn(image, flat, (ON_COLOUR, SEEN), DRAWN, READ);
+        turn(&t.panes_depth, deep, (ON_DEPTH, SEEN), DEEP, READ);
     }
 
     /// What the torch reaches.
@@ -1480,7 +1492,7 @@ impl Targets {
             (vk::ImageAspectFlags::DEPTH, vk::ImageAspectFlags::DEPTH);
         let light = Like::flat(LIGHT, w, h, colour | read);
         let half = halved(size);
-        let mut half_depth = Like::flat(DEPTH, half.width, half.height, sunk);
+        let mut half_depth = Like::flat(DEPTH, half.width, half.height, sunk | read);
         half_depth.aspect = vk::ImageAspectFlags::DEPTH;
         let half = Like::flat(LIGHT, half.width, half.height, colour | read);
         let settled = (0..AHEAD)
@@ -1488,12 +1500,16 @@ impl Targets {
             .collect::<Result<Vec<_>, _>>()?;
         // The first picture finds something, though it won't use it, where the
         // one before it should be.
+        let panes_depth = memory.image(gpu, "how far that is", half_depth)?;
         memory.at_once(gpu, |commands| {
+            let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
             for image in &settled {
                 let all = whole(vk::ImageAspectFlags::COLOR);
-                let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
                 change(gpu, commands, image.handle, all, (NEW, SEEN), none, READ);
             }
+            let all = whole(vk::ImageAspectFlags::DEPTH);
+            let image = panes_depth.handle;
+            change(gpu, commands, image, all, (NEW, SEEN), none, READ);
         })?;
         Ok(Self {
             size: vk::Extent2D {
@@ -1509,7 +1525,7 @@ impl Targets {
             blurry: memory.image(gpu, "blurry", half)?,
             focused: memory.image(gpu, "focused", light)?,
             panes: Panes::new(gpu, memory, halved(size))?,
-            panes_depth: memory.image(gpu, "how far that is", half_depth)?,
+            panes_depth,
         })
     }
 

@@ -18,12 +18,15 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 torch_cone;  // spot: cosine of its half, softness; spill: the same
     vec4 look;        // exposure, pictures since the last cut, shadow map's side, air
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
-    vec4 panes;       // which of the case's panes have what they reflect drawn, one bit each
+    vec4 panes;       // which of `panes.rs` have what they reflect drawn, one bit each; drawing that, under
+                      // which height there is nothing to be seen
     mat4 moon;        // from the museum to the moon's shadow map
     vec4 moon_way;    // towards it, and whether there is a museum
     vec4 moon_light;  // in watts per square metre, and the seconds of the round
+    vec4 rooms[4];    // the museum's: two corners of each
     vec4 mirrors[32]; // where each was drawn from; with the first, how many see it all, and with
-                      // the second, how many come after them and only see the room
+                      // the second, how many come after them and only see the room: with
+                      // those, which room of the museum they are in
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
@@ -55,9 +58,11 @@ layout(set = 0, binding = 20) uniform textureCubeArray mirrored_way;
 // And what they send back of the torch's light, half as fine: see `relight.comp`.
 layout(set = 0, binding = 22) uniform textureCubeArray relit;
 // What each pane of the case reflects of what is inside: see `panes.rs`.
-layout(set = 0, binding = 23) uniform texture2D in_pane[6];
+layout(set = 0, binding = 23) uniform texture2D in_pane[7];
 // What the moon reaches of the museum, drawn once: it doesn't move.
 layout(set = 0, binding = 24) uniform texture2D moon_map;
+// How far what the floor reflects is, from the eye's other self.
+layout(set = 0, binding = 25) uniform texture2D in_floor_depth;
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;

@@ -77,6 +77,24 @@ fn all_out(corners: &[Vec4]) -> bool {
         || corners.iter().all(|corner| corner.w < NEAREST)
 }
 
+/// What there is before the eye of something flat, by its corners in order: what
+/// one stands on goes on behind.
+pub fn before(corners: &[Vec4]) -> Vec<Vec4> {
+    // A hair more than is asked for later, or what is cut would be out again.
+    let least = NEAREST * 1.01;
+    let mut found = Vec::new();
+    let next = corners.iter().cycle().skip(1);
+    for (one, other) in corners.iter().zip(next) {
+        if one.w >= least {
+            found.push(*one);
+        }
+        if (one.w >= least) != (other.w >= least) {
+            found.push(one.lerp(*other, (least - one.w) / (other.w - one.w)));
+        }
+    }
+    found
+}
+
 /// The part of a picture some corners, already seen, are in; nothing if they are
 /// all out of it by the same side.
 pub fn part_of(corners: &[Vec4], size: vk::Extent2D) -> Option<vk::Rect2D> {
@@ -157,6 +175,26 @@ mod tests {
         };
         let all = round(Vec3::ZERO).part(&view(), size);
         assert_eq!(all.map(|part| part.extent.width), Some(100));
+    }
+
+    #[test]
+    fn a_floor_under_ones_feet_is_only_below_the_horizon() {
+        let size = vk::Extent2D {
+            width: 100,
+            height: 100,
+        };
+        let corner = |x: f32, z: f32| view() * Vec3::new(x, -1.0, z).extend(1.0);
+        let floor = [
+            corner(-9.0, 9.0),
+            corner(9.0, 9.0),
+            corner(9.0, -9.0),
+            corner(-9.0, -9.0),
+        ];
+        let part = part_of(&before(&floor), size).expect("it is in front");
+        assert!(part.offset.y > 50 && part.offset.y + part.extent.height as i32 == 100);
+        assert!(before(&floor.map(|corner| corner * -1.0)).len() >= 3);
+        let behind = [corner(-1.0, 1.0), corner(1.0, 1.0), corner(1.0, 2.0)];
+        assert!(part_of(&before(&behind), size).is_none());
     }
 
     #[test]

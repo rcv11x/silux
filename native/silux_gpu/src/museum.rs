@@ -129,9 +129,15 @@ impl Museum {
         (!made.round.is_empty()).then_some((made, mirrors))
     }
 
-    /// Two corners of the courtyard's water.
-    pub fn water(&self) -> (Vec2, Vec2) {
-        (self.water.low, self.water.high)
+    /// Two corners of the courtyard's water, and of all the floor there is.
+    pub fn ground(&self) -> [(Vec2, Vec2); 2] {
+        let low = self.rooms.iter().map(|room| room.low);
+        let high = self.rooms.iter().map(|room| room.high);
+        let floor = (
+            low.fold(Vec2::INFINITY, Vec2::min),
+            high.fold(Vec2::NEG_INFINITY, Vec2::max),
+        );
+        [(self.water.low, self.water.high), floor]
     }
 
     /// How long the round lasts.
@@ -170,6 +176,12 @@ impl Museum {
     fn carried(&self, shot: &mut Shot) {
         (shot.spot, shot.spill, shot.share) = ((21.0, 0.16), (66.0, 0.30), 0.09);
         (shot.focus, shot.stop, shot.air) = (shot.target, 8.0, 0.010);
+    }
+
+    /// Two corners of each room.
+    pub fn corners(&self) -> [Vec4; 4] {
+        self.rooms
+            .map(|r| Vec4::new(r.low.x, r.low.y, r.high.x, r.high.y))
     }
 
     pub fn room(&self, at: Vec3) -> usize {

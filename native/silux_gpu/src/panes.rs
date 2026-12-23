@@ -5,19 +5,20 @@
 use ash::vk;
 use glam::{Mat4, Vec2, Vec3};
 
-use crate::bounds::part_of;
+use crate::bounds::{before, part_of};
 use crate::draw::{Frame, LIGHT, NEW, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
 use crate::whole;
 
 /// The back one, the left, the right, the top and the front one, in the same
-/// order as in `glass.frag`; and one that isn't a pane, but is as flat: the
-/// water of the museum's courtyard.
-pub const COUNT: usize = 6;
+/// order as in `glass.frag`; and two that aren't panes, but are as flat: the
+/// water of the museum's courtyard and its floor, which goes last, because how
+/// far what it reflects is has to be kept.
+pub const COUNT: usize = 7;
 pub const WATER: usize = 5;
-/// How low the water is, as `grey_museum.py` has it.
-const LEVEL: f32 = -0.16;
+/// How high the water and the floor are, as `grey_museum.py` has them.
+const LEVELS: [f32; 2] = [-0.16, 0.0];
 
 /// From where to where the glass goes, inside: `room.case`.
 const LOW: Vec3 = Vec3::new(-0.4385, -0.308, 0.84);
@@ -30,6 +31,7 @@ const FACES: [Vec3; COUNT] = [
     Vec3::NEG_X,
     Vec3::NEG_Z,
     Vec3::Y,
+    Vec3::Z,
     Vec3::Z,
 ];
 /// Further from the case than this, nobody tells what its panes reflect.
@@ -90,24 +92,28 @@ fn corners(faces: Vec3) -> [Vec3; 4] {
 
 /// What the programs are told to draw what the `n`th pane reflects, and which
 /// part of a picture of that `size` it takes up. Nothing, if it isn't seen from
-/// inside. With no museum there is no `water`, by two of its corners.
+/// inside. With no museum there is no `ground`: its water and its floor, by two
+/// corners of each.
 pub fn seen_in(
     n: usize,
     frame: &Frame,
     size: vk::Extent2D,
-    water: Option<(Vec2, Vec2)>,
+    ground: Option<[(Vec2, Vec2); 2]>,
 ) -> Option<(Frame, vk::Rect2D)> {
     let faces = *FACES.get(n)?;
     let eye = frame.eye.truncate();
-    let corners = if n == WATER {
-        let (low, high) = water?;
+    // What is behind the pane isn't seen in it. In the case there is nothing.
+    let mut level = f32::NEG_INFINITY;
+    let corners = if let Some(which) = n.checked_sub(WATER) {
+        let (low, high) = *ground.as_ref()?.get(which)?;
+        level = *LEVELS.get(which)?;
         [
             low,
             Vec2::new(high.x, low.y),
             high,
             Vec2::new(low.x, high.y),
         ]
-        .map(|corner| corner.extend(LEVEL))
+        .map(|corner| corner.extend(level))
     } else if eye.distance(Vec3::Z) > FAR {
         return None;
     } else {
@@ -117,7 +123,8 @@ pub fn seen_in(
     if away <= 0.0 {
         return None;
     }
-    let part = part_of(&corners.map(|corner| frame.now * corner.extend(1.0)), size)?;
+    let seen = corners.map(|corner| frame.now * corner.extend(1.0));
+    let part = part_of(&before(&seen), size)?;
     let turned = Mat4::from_cols(
         (Vec3::X - 2.0 * faces.x * faces).extend(0.0),
         (Vec3::Y - 2.0 * faces.y * faces).extend(0.0),
@@ -129,5 +136,6 @@ pub fn seen_in(
     told.eye = (eye - 2.0 * away * faces).extend(1.0);
     // The pane's own blur comes later.
     told.lens.y = 0.0;
+    told.panes.y = level;
     Some((told, part))
 }

@@ -20,6 +20,8 @@ pub struct Moon {
     /// Towards it, and whether there is a museum.
     pub way: Vec4,
     pub light: Vec4,
+    /// Two corners of each room it is over.
+    pub rooms: [Vec4; 4],
     taken: f32,
     pub now: f32,
 }
@@ -38,6 +40,7 @@ impl Moon {
             through: Mat4::IDENTITY,
             way: Vec4::ZERO,
             light: Vec4::ZERO,
+            rooms: [Vec4::ZERO; 4],
             taken: 0.0,
             now: 0.0,
         };
@@ -45,6 +48,7 @@ impl Moon {
             made.through = museum.seen_by_the_moon();
             made.way = museum.moon_way.extend(1.0);
             made.light = museum.moon_light.extend(0.0);
+            made.rooms = museum.corners();
             (made.taken, made.now) = (museum.taken, museum.taken);
         }
         Ok(made)

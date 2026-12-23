@@ -37,9 +37,44 @@ vec2 slope(vec2 on, float now) {
         found += WAVES[k].xy / length(WAVES[k].xy) * WAVES[k].w * cos(dot(WAVES[k].xy, on) + WAVES[k].z * now);
     return found;
 }
+
+// What a polished floor shows: the museum as it is seen from under it, looked at
+// where each of the tiny faces it has turns what is seen. The further from the
+// floor what is reflected is, the more blurred.
+vec3 in_the_floor(vec3 v, vec3 n, float rough, float chance) {
+    const int LOOKS = 8;
+    vec2 size = vec2(textureSize(depths, 0));
+    float here = frame.lens.w / gl_FragCoord.z, aslant = distance(at, frame.eye.xyz) / here;
+    float a = rough * rough;
+    vec3 side = normalize(cross(n, vec3(0.0, 1.0, 0.0))), other = cross(n, side), found = vec3(0.0);
+    vec2 uv = gl_FragCoord.xy / size;
+    float gone = 0.0;
+    for (int k = 0; k < LOOKS; k++) {
+        // How far it is where the last look ended: the first, straight down.
+        float depth = textureLod(sampler2D(in_floor_depth, exact_sampler), uv, 0.0).r;
+        float away = min((frame.lens.w / max(depth, 1e-4) - here) * aslant, 25.0);
+        gone = k == 0 ? max(away, 0.0) : mix(gone, max(away, 0.0), 0.3);
+        float share = (float(k) + fract(chance * 7.0 + 0.5)) / float(LOOKS) * 0.92;
+        float angle = (float(k) + chance * 5.0) * 2.39996323;
+        float lean = a * sqrt(share / (1.0 - share));
+        vec3 h = normalize(n + (side * cos(angle) + other * sin(angle)) * lean);
+        vec3 way = reflect(-v, h);
+        way.z = max(way.z, 0.01);
+        // The other self of where it ends is where the picture has it.
+        vec3 there = at + way * gone;
+        vec4 on = frame.now * vec4(there.xy, 2.0 * at.z - there.z, 1.0);
+        uv = clamp(on.xy / max(on.w, 1e-3) * 0.5 + 0.5, vec2(0.002), vec2(0.998));
+        found += min(textureLod(sampler2D(in_pane[6], smooth_sampler), uv, 0.0).rgb, vec3(3.0));
+    }
+    return found / float(LOOKS);
+}
 #endif
 
 void main() {
+#ifdef TURNED
+    // Neither the floor nor what is under it is seen in it.
+    if (at.z < frame.panes.y + 0.002) discard;
+#endif
     vec3 diffuse = of_corner_diffuse, still = of_corner_still;
     vec4 shine = of_corner_shine;
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
@@ -125,6 +160,9 @@ void main() {
         vec2 uv = gl_FragCoord.xy / size + clamp(aside, -0.05, 0.05);
         reflected = min(textureLod(sampler2D(in_pane[5], smooth_sampler), uv, 0.0).rgb, vec3(3.0))
             * mix(0.02, 1.0, pow(1.0 - seen, 5.0));
+    } else if ((shape.flags & 1024u) != 0u && abs(at.z) < 0.002 && smooth_way.z > 0.99
+               && (int(frame.panes.x) >> 6 & 1) == 1) {
+        reflected = in_the_floor(v, n, rough, chance) * of_around(shine.rgb, rough, seen);
     } else
 #endif
     reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);
