@@ -30,7 +30,7 @@ layout(set = 0, binding = 6) uniform texture2D sheets[16];
 layout(set = 0, binding = 7) uniform texture2D depths;
 layout(set = 0, binding = 8) uniform texture2D past;      // the one before, settled
 layout(set = 0, binding = 9) uniform texture2D settled;   // this one, settled
-layout(set = 0, binding = 10) uniform texture2D focused;  // and through the lens
+layout(set = 0, binding = 10) uniform texture2D focused;  // through the lens, with the panes over it
 layout(set = 0, binding = 11) uniform texture2D blurry;   // half way there
 
 // Where in the scene a point of the picture is.

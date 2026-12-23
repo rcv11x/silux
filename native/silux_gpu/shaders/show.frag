@@ -46,8 +46,8 @@ bool inked(vec2 at) {
 }
 
 vec3 on_screen(ivec2 at) {
-    ivec2 last = textureSize(focused, 0) - 1;
-    vec3 light = texelFetch(focused, clamp(at, ivec2(0), last), 0).rgb;
+    ivec2 last = textureSize(settled, 0) - 1;
+    vec3 light = texelFetch(settled, clamp(at, ivec2(0), last), 0).rgb;
     vec3 stops = (log2(max(light * text.exposure, 1e-9) / 0.18) + 10.0) / 16.5;
     float side = float(textureSize(tones, 0).x);
     vec3 where = (clamp(stops, 0.0, 1.0) * (side - 1.0) + 0.5) / side;

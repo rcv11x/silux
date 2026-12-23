@@ -19,6 +19,8 @@ pub const DEPTH: vk::Format = vk::Format::D32_SFLOAT;
 const SAMPLES: vk::SampleCountFlags = vk::SampleCountFlags::TYPE_4;
 const SHADOW_SIDE: u32 = 4096;
 const SHEET_MAPS: u32 = 16;
+/// What the scene marks a case's panes with: see `common.glsl`.
+const PANE: u32 = 32;
 /// Nothing nearer than this is seen, in metres.
 const NEAREST: f32 = 0.02;
 const TEXT: usize = 96;
@@ -71,6 +73,7 @@ struct Pipelines {
     shadow: vk::Pipeline,
     case: vk::Pipeline,
     glass: vk::Pipeline,
+    pane: vk::Pipeline,
     silver: vk::Pipeline,
     air: vk::Pipeline,
     settle: vk::Pipeline,
@@ -490,56 +493,42 @@ impl Drawing {
                 &[],
             );
         }
-        change(
-            gpu,
-            commands,
-            t.picture.handle,
-            flat,
-            (ON_COLOUR, SEEN),
-            DRAWN,
-            READ,
-        );
         let whole_new = vk::AttachmentLoadOp::DONT_CARE;
-        change(
-            gpu,
-            commands,
-            settled.handle,
-            flat,
-            (NEW, ON_COLOUR),
-            wrote,
-            DRAWN,
-        );
-        self.step(gpu, commands, p.settle, settled.view, whole_new, &[]);
-        change(
-            gpu,
-            commands,
-            settled.handle,
-            flat,
-            (ON_COLOUR, SEEN),
-            DRAWN,
-            READ,
-        );
-        for (with, target) in [(p.focus, &t.blurry), (p.fill, &t.focused)] {
+        let drawn_on = |image: &Image| {
             change(
                 gpu,
                 commands,
-                target.handle,
+                image.handle,
                 flat,
                 (NEW, ON_COLOUR),
                 wrote,
                 DRAWN,
             );
-            self.step(gpu, commands, with, target.view, whole_new, &[]);
+        };
+        let read = |image: &Image| {
             change(
                 gpu,
                 commands,
-                target.handle,
+                image.handle,
                 flat,
                 (ON_COLOUR, SEEN),
                 DRAWN,
                 READ,
             );
-        }
+        };
+        read(&t.picture);
+        drawn_on(&t.blurry);
+        self.step(gpu, commands, p.focus, t.blurry.view, whole_new, &[]);
+        read(&t.blurry);
+        // The panes go over what the lens has blurred: what is on them is
+        // much nearer than what is seen through them.
+        drawn_on(&t.focused);
+        self.step(gpu, commands, p.fill, t.focused.view, whole_new, &[]);
+        self.panes(gpu, commands, scene);
+        read(&t.focused);
+        drawn_on(settled);
+        self.step(gpu, commands, p.settle, settled.view, whole_new, &[]);
+        read(settled);
         // Shown on a screen it waits for its semaphore; copied, for this.
         let start = (DRAWN.0, vk::AccessFlags2::NONE);
         let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
@@ -716,7 +705,7 @@ impl Drawing {
             for shape in scene
                 .shapes
                 .iter()
-                .filter(|s| s.told.kind == 2 && s.told.flags & 4 == 0)
+                .filter(|s| s.told.kind == 2 && s.told.flags & (4 | PANE) == 0)
             {
                 draw(&shape.told, shape.count, shape.first);
             }
@@ -748,6 +737,73 @@ impl Drawing {
             (ON_COLOUR, ON_COLOUR),
             DRAWN,
             DRAWN,
+        );
+    }
+
+    /// The panes of the cases, over what the lens has already blurred.
+    fn panes(&self, gpu: &Gpu, commands: vk::CommandBuffer, scene: &Scene) {
+        let (device, t) = (&gpu.device, &self.targets);
+        let part = whole(vk::ImageAspectFlags::DEPTH);
+        let only_read = vk::ImageLayout::DEPTH_READ_ONLY_OPTIMAL;
+        let looked = (DEEP.0, vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_READ);
+        change(
+            gpu,
+            commands,
+            t.depth.handle,
+            part,
+            (SEEN, only_read),
+            READ,
+            looked,
+        );
+        let colours = [vk::RenderingAttachmentInfo::default()
+            .image_view(t.focused.view)
+            .image_layout(ON_COLOUR)
+            .load_op(vk::AttachmentLoadOp::LOAD)
+            .store_op(vk::AttachmentStoreOp::STORE)];
+        let depth = vk::RenderingAttachmentInfo::default()
+            .image_view(t.depth.view)
+            .image_layout(only_read)
+            .load_op(vk::AttachmentLoadOp::LOAD)
+            .store_op(vk::AttachmentStoreOp::NONE);
+        let pass = vk::RenderingInfo::default()
+            .render_area(t.size.into())
+            .layer_count(1)
+            .color_attachments(&colours)
+            .depth_attachment(&depth);
+        change(
+            gpu,
+            commands,
+            t.focused.handle,
+            whole(vk::ImageAspectFlags::COLOR),
+            (ON_COLOUR, ON_COLOUR),
+            DRAWN,
+            DRAWN,
+        );
+        // SAFETY: see `picture`.
+        unsafe {
+            device.cmd_begin_rendering(commands, &pass);
+            view_all(device, commands, t.size);
+            let graphics = vk::PipelineBindPoint::GRAPHICS;
+            device.cmd_bind_pipeline(commands, graphics, self.pipelines.pane);
+            for shape in scene
+                .shapes
+                .iter()
+                .filter(|shape| shape.told.flags & PANE != 0)
+            {
+                let told = bytemuck::bytes_of(&shape.told);
+                device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
+                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+            }
+            device.cmd_end_rendering(commands);
+        }
+        change(
+            gpu,
+            commands,
+            t.depth.handle,
+            part,
+            (only_read, SEEN),
+            looked,
+            READ,
         );
     }
 
@@ -788,7 +844,7 @@ impl Drawing {
         let p = self.pipelines;
         // SAFETY: only called with the card idle.
         unsafe {
-            let shapes = [p.shadow, p.case, p.glass, p.silver];
+            let shapes = [p.shadow, p.case, p.glass, p.pane, p.silver];
             for each in shapes
                 .into_iter()
                 .chain([p.air, p.settle, p.focus, p.fill, p.show])
@@ -851,6 +907,13 @@ impl Pipelines {
             })?,
             glass: make(&Plan {
                 fragment: Some(shader!("glass.frag")),
+                depth: Some(false),
+                over: true,
+                ..shape
+            })?,
+            pane: make(&Plan {
+                fragment: Some(shader!("glass.frag")),
+                samples: one,
                 depth: Some(false),
                 over: true,
                 ..shape

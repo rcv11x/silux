@@ -39,7 +39,7 @@ vec3 of_past(vec2 uv, vec2 size) {
 }
 
 void main() {
-    ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(picture, 0) - 1;
+    ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(focused, 0) - 1;
     vec2 size = vec2(last + 1), uv = gl_FragCoord.xy / size;
 
     // Follows whatever is nearest of what touches this point: an edge takes
@@ -53,7 +53,7 @@ void main() {
             ivec2 there = clamp(here + ivec2(x, y), ivec2(0), last);
             float d = texelFetch(depths, there, 0).r;
             if (d > depth) { depth = d; at = there; }
-            vec3 c = apart(squeezed(texelFetch(picture, there, 0).rgb));
+            vec3 c = apart(squeezed(texelFetch(focused, there, 0).rgb));
             mean += c;
             square += c * c;
             least = min(least, c);
@@ -64,7 +64,7 @@ void main() {
         }
     mean /= 9.0;
     vec3 wide = sqrt(max(square / 9.0 - mean * mean, vec3(0.0)));
-    vec3 fresh = apart(squeezed(texelFetch(picture, here, 0).rgb));
+    vec3 fresh = apart(squeezed(texelFetch(focused, here, 0).rgb));
 
     vec3 place = scene_at((vec2(at) + 0.5) / size, depth);
     vec4 a = frame.now * vec4(place, 1.0), b = frame.before * vec4(place, 1.0);

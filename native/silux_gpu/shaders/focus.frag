@@ -22,10 +22,11 @@ float disc(float far) {
 }
 
 void main() {
-    vec2 step = 1.0 / vec2(textureSize(settled, 0)), uv = gl_FragCoord.xy * step;
+    vec2 step = 1.0 / vec2(textureSize(picture, 0)), uv = gl_FragCoord.xy * step;
     float far = away(uv), size = disc(far);
-    vec3 sum = textureLod(sampler2D(settled, smooth_sampler), uv, 0.0).rgb;
-    float count = 1.0, angle = 0.0, widest = max(frame.lens.y, 1.0);
+    vec3 sum = textureLod(sampler2D(picture, smooth_sampler), uv, 0.0).rgb;
+    // Turned another way at each point and picture: joined, no gap is left.
+    float count = 1.0, angle = noise_at(gl_FragCoord.xy) * 2.0 * PI, widest = max(frame.lens.y, 1.0);
     // The disc of something nearer can reach here though this point is sharp.
     float reach = min(widest * 1.05, 34.0);
     if (frame.lens.y < 0.35) { light = vec4(sum, 1.0); return; }
@@ -33,7 +34,7 @@ void main() {
     for (float radius = grain; radius < reach; radius += grain / radius) {
         angle += GOLDEN;
         vec2 there = uv + vec2(cos(angle), sin(angle)) * radius * step;
-        vec3 c = textureLod(sampler2D(settled, smooth_sampler), there, 0.0).rgb;
+        vec3 c = textureLod(sampler2D(picture, smooth_sampler), there, 0.0).rgb;
         float f = away(there), s = disc(f);
         if (f > far) s = min(s, size * 2.0);
         sum += mix(sum / count, c, smoothstep(radius - 0.5, radius + 0.5, s));
