@@ -110,8 +110,10 @@ class TestInTime(_Opened):
         self.assertEqual(self._draw(plot, 20.0, 150.0).high, 200.0)
         # The chart shows another card now, and its limit isn't this one's:
         # with none known, the scale stays on a round figure.
-        history.add("graphics/0/power", Series("other/power", "W"), 9.0, (0.0, 60.0))
+        history.add("graphics/0/power", Series("other/power", "W"), 9.0, (0.0, 170.0))
         self.assertEqual(self._draw(plot, 20.0, 150.0).high, 200.0)
+        history.add("graphics/0/power", series, 150.0, (0.0, 170.0))
+        self.assertEqual(self._draw(plot, 20.0, 150.0).high, 170.0)
 
     def test_below_zero_it_has_the_scale_it_had(self):
         from silux import render
@@ -125,6 +127,26 @@ class TestInTime(_Opened):
         self.assertLessEqual(cold.low, -8.0)
         self.assertNotIn("guide", said(plot))
         self.assertEqual(self._draw(plot, 5.0, 12.0).marks, (0.0, 50.0, 100.0))
+
+    def test_each_kind_of_scale_starts_afresh(self):
+        """The end of an axis without guides isn't one to keep, nor the other
+        way round."""
+        from silux import render
+        from silux.charts import Guides
+
+        asked = []
+
+        def ends(low, high, before):
+            asked.append(before)
+            return None if low < 0 else (0.0, 100.0)
+        plot = HistoryPlot(theme.palette_for(qt.app(), "dark"), render.temperature, unit="°C",
+                           guides=Guides(ends, str))
+        for low in (5.0, 5.0, -8.0, -8.0, 5.0, 5.0):
+            scale = self._draw(plot, low, 12.0)
+            if low < 0:
+                # Not the 0 to 100 of before, where 12 fits too.
+                self.assertLess(scale.high, 50.0)
+        self.assertEqual(asked, [None, 100.0, 100.0, None, None, 100.0])
 
 
 if __name__ == "__main__":

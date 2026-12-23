@@ -277,8 +277,7 @@ class HistoryPlot(QWidget):
         low, high = self._extremes()
         before = self._scale.high if self._guided and self._scale is not None else None
         ends = self._guides.ends(low, high, before) if self._guides is not None else None
-        if self._guided != (ends is not None):
-            self._guided, self._scale = ends is not None, None
+        self._guided = ends is not None
         if ends is not None:
             self._scale = Scale(*ends, (ends[0], sum(ends) / 2, ends[1]))
             return
