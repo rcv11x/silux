@@ -55,7 +55,7 @@ def _aged():
         "wood": surfaces.varnished_wood("wood", dark=0.62),
         "plinth": surfaces.varnished_wood("plinth", dark=0.20),
         "edge": surfaces.brass("edge"),
-        "board": surfaces.lining("board", (0.062, 0.013, 0.015)),
+        "board": surfaces.lining("board", (0.080, 0.009, 0.015)),
         "card": surfaces.old_paper("card", (0.74, 0.69, 0.57)),
         "pane": surfaces.used_glass(
             "pane", dust=0.28, wiped=0.03, placed=FINGERS, plane=-(CASE_D - 0.030) / 2
@@ -64,6 +64,8 @@ def _aged():
         "floor": surfaces.scanned("floor", "terrazzo_tiles", 0.55, -0.12),
         "reel": surfaces.spun_metal("reel"),
         "smoked": surfaces.smoked_glass("smoked"),
+        "door": surfaces.painted_metal("door", (0.050, 0.054, 0.052), wear=0.40, dust=0.15),
+        "stairs": surfaces.lit_stairs("stairs", DOOR, 1.33),
     }
 
 
@@ -304,6 +306,38 @@ def tape_unit(mats, x, y, turns):
         )
 
 
+def _way_out(mats):
+    """A fire door of two leaves, with what every one of them has: a bar to
+    push, a plate where it is kicked, its hinges and the arm that shuts it."""
+
+    def put(name, size, x, out, z, mat, bevel=0.003, turn=0.0):
+        """`out`, how far its middle is from the wall."""
+        return box(name, size, (DOOR + x, BACK - out, z), mats[mat], bevel, (0, turn, 0))
+
+    for s in (-1, 1):
+        middle = s * 0.236
+        put("leaf", (0.468, 0.045, 2.06), middle, 0.020, 0.005, "door", 0.004)
+        # The stairs' light, through a pane of wired glass in its frame.
+        put("door window", (0.150, 0.004, 0.520), middle, 0.0435, 1.33, "stairs", 0.0)
+        for side in (-1, 1):
+            put("glazing", (0.018, 0.014, 0.556), middle + side * 0.084, 0.0465, 1.312, "reel")
+        for z in (1.312, 1.850):
+            put("glazing", (0.149, 0.013, 0.018), middle, 0.0465, z, "reel")
+        put("kick plate", (0.410, 0.003, 0.240), middle, 0.0436, 0.030, "reel", 0.001)
+        put("door bar", (0.330, 0.026, 0.040), middle, 0.084, 1.022, "reel", 0.010)
+        for side in (-1, 1):
+            put(
+                "bar end", (0.046, 0.066, 0.064), middle + side * 0.180, 0.072, 1.010, "door", 0.006
+            )
+        for z in (0.22, 1.00, 1.78):
+            rod("hinge", 0.0090, 0.105, (DOOR + s * 0.4735, BACK - 0.048, z), mats["reel"], "Z")
+        put("closer", (0.230, 0.044, 0.056), s * 0.330, 0.064, 1.975, "reel", 0.006)
+        put("closer arm", (0.200, 0.008, 0.016), s * 0.250, 0.094, 2.052, "reel", 0.002, s * 0.16)
+        put("jamb", (0.085, 0.085, 2.170), s * 0.520, 0.030, 0, "frame", 0.006)
+    put("meeting strip", (0.030, 0.007, 2.030), 0, 0.0455, 0.020, "door", 0.002)
+    put("lintel", (0.953, 0.075, 0.095), 0, 0.028, 2.072, "frame", 0.006)
+
+
 def room(mats):
     wide, deep = RIGHT - LEFT, BACK - FRONT
     cx, cy = (LEFT + RIGHT) / 2, (BACK + FRONT) / 2
@@ -346,34 +380,7 @@ def room(mats):
     for x, y in ((-2.75, 5.2), (3.6, 5.2)):
         box("column", (0.42, 0.42, CEILING), (x, y, 0), wall, 0.02)
         box("column base", (0.50, 0.50, 0.16), (x, y, 0), plinth, 0.008)
-    # The way out: a door of two leaves with its bar, and the sign over it.
-    for s in (-1, 1):
-        box(
-            "leaf",
-            (0.468, 0.045, 2.06),
-            (DOOR + s * 0.236, BACK - 0.020, 0.005),
-            mats["door"],
-            0.004,
-        )
-        # The stairs' light, through a pane of wired glass.
-        box(
-            "door window",
-            (0.150, 0.004, 0.520),
-            (DOOR + s * 0.236, BACK - 0.0435, 1.33),
-            mats["stairs"],
-            0.0,
-        )
-        box(
-            "door bar",
-            (0.36, 0.030, 0.045),
-            (DOOR + s * 0.236, BACK - 0.066, 1.02),
-            mats["reel"],
-            0.008,
-        )
-        box(
-            "jamb", (0.085, 0.085, 2.170), (DOOR + s * 0.520, BACK - 0.030, 0), mats["frame"], 0.006
-        )
-    box("lintel", (0.953, 0.075, 0.095), (DOOR, BACK - 0.028, 2.072), mats["frame"], 0.006)
+    _way_out(mats)
     box("sign box", (0.36, 0.055, 0.155), (DOOR, BACK - 0.028, 2.285), mats["sign box"], 0.006)
     box("sign", (0.325, 0.004, 0.120), (DOOR, BACK - 0.0575, 2.3025), mats["exit"], 0.0)
     # An arrow to a doorway, in no language.

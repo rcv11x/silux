@@ -1,8 +1,8 @@
 """The machine in the first display case: a desk computer with valves, from a
 1950s that never was. No real model was followed.
 
-Seen from the front, it faces -Y: a sloping desk with the numbers' keys in
-columns, a panel over it with the figures, a needle and the lamps, and an
+Seen from the front, it faces -Y: a sloping desk with the ten figures' keys
+in a fan, a panel over it with the number, a needle and the lamps, and an
 open deck behind with the valves. `at` is where its feet stand.
 """
 
@@ -71,8 +71,9 @@ def _aged():
             wear=0.62,
             rubbed=(((0.297, -0.020, 1.050), (0.030, 0.060, 0.020)),),
         ),
+        # Black, like the name plate, for the brass rims to stand out on it.
         "key plate": surfaces.painted_metal(
-            "key plate", (0.052, 0.056, 0.050), wear=0.25, reach=0.0016
+            "key plate", (0.0125, 0.0135, 0.0150), wear=0.25, dust=0.12, reach=0.0016
         ),
         "cheek": surfaces.varnished_wood("cheek", dark=0.62, along="Y"),
         "accent key": surfaces.worn_key("accent key", (0.46, 0.105, 0.012), 0.0110),
@@ -87,6 +88,9 @@ def _aged():
         "dark key": surfaces.bakelite("dark key", (0.014, 0.012, 0.011)),
         "light key": surfaces.bakelite("light key", (0.46, 0.40, 0.28)),
         "bakelite": surfaces.bakelite("bakelite"),
+        # Behind the figures' wheels: as scratched as the rest, it looked like
+        # broken glass.
+        "well": surfaces.bakelite("well", dust=0.25, touched=0.12),
         "ball": surfaces.bakelite("ball", (0.115, 0.012, 0.008)),
         "dial": surfaces.lit_card(),
         "amber": surfaces.pilot_lens("amber lens", True),
@@ -118,6 +122,7 @@ def _in_grey():
         "key ink": material("key ink", 0.02, 0.5),
         "key chalk": material("key chalk", 0.72, 0.5),
         "bakelite": material("bakelite", 0.030, 0.22),
+        "well": material("well", 0.030, 0.22),
         "paper": material("paper", 0.72, 0.75),
         "ball": material("ball", 0.22, 0.20),
         "ink": material("ink", 0.02, 0.5),
@@ -393,8 +398,43 @@ def _sign(sign, mat, here, x, along):
     return [text("order", sign, 0.0125, mat, _on_desk(here, x, along, top), turn)]
 
 
+def _arch(half, low, outer=0.1400, inner=0.0500, corner=0.0070):
+    """The outline of the figures' plate, (x, y) from the middle of its arcs:
+    an arch `half` as wide as it is, cut straight at `low`, with a bite out of
+    it for the hand. Its corners are rounded."""
+    top = math.asin(half / outer)
+    bite = math.acos(low / inner)
+    right = [(outer * math.sin(top * k / 24), outer * math.cos(top * k / 24)) for k in range(25)]
+    right += [(half, low), (inner * math.sin(bite), low)]
+    right += [
+        (inner * math.sin(bite * (1 - k / 24)), inner * math.cos(bite * (1 - k / 24)))
+        for k in range(1, 25)
+    ]
+    # The three corners: the shoulder, the foot and where the bite begins.
+    sharp, rounded = {24, 25, 26}, []
+    for i, (x, y) in enumerate(right):
+        if i not in sharp:
+            if all(math.dist((x, y), right[j]) > corner for j in sharp):
+                rounded.append((x, y))
+            continue
+        ends = []
+        for step in (-1, 1):
+            # Along the outline until it is `corner` away.
+            j = i + step
+            while math.dist((x, y), right[j]) < corner:
+                j += step
+            share = corner / math.dist((x, y), right[j])
+            ends.append((x + (right[j][0] - x) * share, y + (right[j][1] - y) * share))
+        for k in range(9):
+            t = k / 8
+            a, b, c = (1 - t) ** 2, 2 * t * (1 - t), t * t
+            rounded.append(tuple(a * ends[0][n] + b * (x, y)[n] + c * ends[1][n] for n in range(2)))
+    return [*rounded, *((-x, y) for x, y in reversed(rounded[1:-1]))]
+
+
 def _keyboard(mats, here):
-    """Eight columns of nine: a figure for each place of the number."""
+    """The ten figures in two arcs round the hand, what to do with the number
+    beside them, and the knobs, the switches and the lever."""
     chance = random.Random(1954)
 
     def cap(name, r):
@@ -423,15 +463,11 @@ def _keyboard(mats, here):
         mats["brass"],
         48,
     )
-    # A fan round the hand: a plate of two arcs, and the ten figures on it.
-    cx, start = -0.160, 0.006
+    # A fan round the hand: an arched plate, and the ten figures on it. It
+    # ends before the cheek at its left and before the orders at its right.
+    cx, start = -0.163, 0.006
     shape = bmesh.new()
-    edge = [(0.0500, a) for a in range(-66, 67, 3)] + [(0.1480, a) for a in range(66, -67, -3)]
-    ring = [
-        shape.verts.new((radius * math.sin(math.radians(a)), radius * math.cos(math.radians(a)), 0))
-        for radius, a in edge
-    ]
-    face = shape.faces.new(ring)
+    face = shape.faces.new([shape.verts.new((x, y, 0)) for x, y in _arch(0.110, 0.022)])
     raised = bmesh.ops.extrude_face_region(shape, geom=[face])["geom"]
     tops = [part for part in raised if isinstance(part, bmesh.types.BMVert)]
     bmesh.ops.translate(shape, vec=(0, 0, 0.0016), verts=tops)
@@ -460,7 +496,7 @@ def _keyboard(mats, here):
     # What to do with the number: two columns of wide keys and the bar.
     for col in range(2):
         for row in range(4):
-            x, along = -0.046 + col * 0.030, 0.034 + row * 0.0325
+            x, along = -0.038 + col * 0.030, 0.034 + row * 0.0325
             sign, use = ORDERS[row][col]
             key = box(
                 "order key",
@@ -659,7 +695,7 @@ def _panel(mats, here):
         "window",
         (0.268, 0.003, 0.034),
         on_panel(-0.128, 0.040, 0.0005),
-        mats["bakelite"],
+        mats["well"],
         0.0010,
         upright,
     )

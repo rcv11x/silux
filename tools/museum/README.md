@@ -51,9 +51,13 @@ tools/museum/blender.sh tools/museum/render_case.py --shot A --out a.png        
 tools/museum/blender.sh tools/museum/render_case.py --shot A --out a.png --device HIP   # on a Radeon
 tools/museum/blender.sh tools/museum/render_case.py --shot B --out b.png --crop 0.3 0.2 0.7 0.6   # a part of it
 tools/museum/blender.sh tools/museum/render_case.py --shot A --out a.png --aged         # with the real materials
+tools/museum/blender.sh tools/museum/render_case.py --shot A --out a.png --aged --width 2560 --samples 512 --noise 0.01   # to be judged
 tools/museum/blender.sh tools/museum/render_samples.py --material brass --out brass.png
 tools/museum/blender.sh tools/museum/render_valve.py --out valve.png --width 2560
 ```
+
+With more `--noise` than 0.01, the dark and blurred parts of a big picture
+are given up too soon, and the denoiser draws little worms in them.
 
 A Radeon needs ROCm's HIP runtime from the system; without it, or on another
 card, it renders on the processor. `THREADS` and `CAP` set how many threads

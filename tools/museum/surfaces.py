@@ -362,13 +362,14 @@ def brass(name="brass", dust=0.35):
     return g.done(g.dusted(shader, dust))
 
 
-def bakelite(name="bakelite", colour=(0.016, 0.0095, 0.0065), dust=0.45):
+def bakelite(name="bakelite", colour=(0.016, 0.0095, 0.0065), dust=0.45, touched=1.0):
     """Pressed resin: nearly black, with a brown cloud in it, polished by
-    fingers and scratched by rings."""
+    fingers and scratched by rings; `touched`, how much: little, where no hand
+    gets to."""
     g = Graph(name)
-    handled = g.scan("Fingerprints002", "Opacity")
+    handled = g.times(g.scan("Fingerprints002", "Opacity"), touched)
     grime = g.scan("SurfaceImperfections015", "Opacity")
-    marks = g.scan("Scratches003", "Opacity")
+    marks = g.times(g.scan("Scratches003", "Opacity"), touched)
     cloud = g.between(g.noise(0.022, 5.0, 0.6, g.moved((1, 1, 0.45))), 0.42, 0.78)
     base = g.blend(g.times(cloud, 0.8), colour, tuple(c * 2.1 for c in colour))
     base = g.blend(g.times(g.between(marks, 0.20, 0.7), 0.18), base, (0.10, 0.085, 0.070))
@@ -694,6 +695,37 @@ def lit_card(name="dial", tone=(0.62, 0.56, 0.42), glow=0.16):
     return g.done(both.outputs[0])
 
 
+def lit_stairs(name, x, sill, warm=(1.0, 0.74, 0.44), glow=0.11):
+    """What is seen through a door's wired glass: a lamp up on the landing and
+    the dark side of the flight that climbs to it. `x`, the door's middle, and
+    `sill`, the height the glass begins at. Even all over, it looked like a
+    sticker."""
+    g = Graph(name)
+    axes = g.node("SeparateXYZ")
+    g.put(axes.inputs[0], g.at)
+    aside, up = g.less(axes.outputs["X"], x), g.less(axes.outputs["Z"], sill)
+    light = g.between(g.plus(up, g.times(aside, 0.35)), 0.02, 0.62, (0.16, 1.0))
+    # The flight, its handrail over it, and the glass's own cloudiness.
+    over = g.less(up, g.plus(g.times(aside, 0.62), 0.17))
+    flight = g.between(over, -0.010, 0.012, (0.30, 1.0))
+    rail = g.between(g.math("ABSOLUTE", g.less(over, 0.135)), 0.008, 0.016, (0.42, 1.0))
+    light = g.times(light, g.times(flight, rail))
+    light = g.times(light, g.between(g.noise(0.060, 3.0), 0.25, 0.75, (0.80, 1.10)))
+    for turn in (1.0, -1.0):
+        slant = g.times(
+            g.plus(axes.outputs["Z"], g.times(axes.outputs["X"], turn)), math.pi / 0.026
+        )
+        wire = g.between(g.math("ABSOLUTE", g.math("SINE", slant)), 0.03, 0.07, (0.45, 1.0))
+        light = g.times(light, wire)
+    lamp = g.node("Emission")
+    g.put(lamp.inputs["Color"], warm)
+    g.put(lamp.inputs["Strength"], g.times(light, glow))
+    # The pane still shines like glass.
+    shine = g.node("BsdfGlossy")
+    shine.inputs["Roughness"].default_value = 0.08
+    return g.done(g.layer(0.05, lamp.outputs[0], shine.outputs[0]))
+
+
 def pilot_lens(name, lit):
     """A pilot's coloured glass: the lamp behind shows hot in the middle and
     the rim stays dark. Unlit, only its shine."""
@@ -795,8 +827,9 @@ def braided_cloth(name="cloth", light=(0.36, 0.24, 0.11), dark=(0.060, 0.034, 0.
     return g.done(g.dusted(shader, 0.35))
 
 
-def lining(name="lining", tone=(0.022, 0.040, 0.034)):
-    """The linen the case's board is covered with, dyed."""
+def lining(name="lining", tone=(0.022, 0.040, 0.034), dust=0.10):
+    """The linen the case's board is covered with, dyed. Little `dust`: it is
+    under glass, and on a dark cloth it is all that would be seen."""
     g = Graph(name)
     weave = g.scan("rough_linen", "diff", colour=True)
     grey = g.node("RGBToBW")
@@ -809,10 +842,14 @@ def lining(name="lining", tone=(0.022, 0.040, 0.034)):
     shader = g.principled(
         base_color=colour,
         roughness=0.95,
-        normal=g.normals_of("rough_linen", "nor_gl", 1.0),
-        sheen_weight=0.3,
+        normal=g.normals_of("rough_linen", "nor_gl", 0.8),
+        # The nap shines in the cloth's own colour: in white, seen from so
+        # low, it was all there was.
+        sheen_weight=0.25,
+        sheen_tint=tuple(min(c * 7.0, 1.0) for c in tone),
+        specular_ior_level=0.12,
     )
-    return g.done(g.dusted(shader, 0.45))
+    return g.done(g.dusted(shader, dust))
 
 
 def scanned(name, source, tone=1.0, rough=0.0, dust=0.0):

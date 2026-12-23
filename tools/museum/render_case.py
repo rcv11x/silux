@@ -27,8 +27,9 @@ SHOTS = {
         focus=(0.0, -0.13, 1.0),
         stop=11.0,
         # Held near the camera and wide enough for the whole machine, so that
-        # its round edge crosses the glass over it and not beside it.
-        torch=((-0.50, -1.12, 1.46), (-0.045, 0.0, 0.990), 105, 18, 62),
+        # its round edge crosses the glass over it and not beside it. And high
+        # enough for no pane to show its lens: lower, the brass cut it in half.
+        torch=((-0.50, -1.12, 1.50), (-0.045, 0.0, 0.990), 105, 18, 62),
         spill=0.075,
         valves=0.110,
         moon=2.2,
