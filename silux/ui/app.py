@@ -1892,7 +1892,7 @@ class MainWindow(QMainWindow):
                              stderr=subprocess.DEVNULL)
         except OSError as error:
             from PySide6.QtWidgets import QMessageBox
-            QMessageBox.warning(None, _("settings.shortcut.move.title"),
+            QMessageBox.warning(None, _("settings.shortcut.create.title"),
                                 _("settings.shortcut.reopen.failed").format(
                                     ruta=render.home_path(path), error=error))
 

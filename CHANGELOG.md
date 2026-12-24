@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejoras
+
+- Al crear un acceso directo eliges la ubicación definitiva de Silux: `~/AppImages`, otra carpeta o la actual
+
 ## 2026.12.23 «Xmas» (2026-12-23)
 
 ### 🚀 Destacado

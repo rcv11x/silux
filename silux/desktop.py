@@ -672,22 +672,14 @@ def appimages_dir() -> pathlib.Path:
     return pathlib.Path.home() / "AppImages"
 
 
-def in_appimages(path) -> bool:
-    """Whether the file is in ~/AppImages, as a link or not: the folder is
+def _is_in(path, folder: pathlib.Path) -> bool:
+    """Whether the file is in the folder, as a link or not: the folder is
     resolved, the file itself is not followed."""
-    return pathlib.Path(os.path.abspath(path)).parent.resolve() == appimages_dir().resolve()
+    return pathlib.Path(os.path.abspath(path)).parent.resolve() == folder.resolve()
 
 
-def points_here(launcher: Optional[Launcher] = None) -> bool:
-    """Whether a shortcut the user sees opens this copy."""
-    launcher = launcher or current_launcher()
-    app_id = launcher.app_id
-    for visible, ruta in ((in_menu(app_id), desktop_path(app_id)),
-                          (on_desktop(app_id), shortcut_path(app_id))):
-        texto = _read(ruta) if visible else None
-        if texto is not None and _installed_command(texto) == (launcher.command, launcher.working_dir):
-            return True
-    return False
+def in_appimages(path) -> bool:
+    return _is_in(path, appimages_dir())
 
 
 @dataclass(frozen=True)
@@ -710,8 +702,17 @@ def _free_name(carpeta: pathlib.Path, nombre: str) -> pathlib.Path:
     return destino
 
 
-def move_to_appimages(path) -> Moved:
-    """Moves the AppImage into ~/AppImages without overwriting anything.
+def destination(path, folder: pathlib.Path) -> pathlib.Path:
+    """Where `move_appimage` would leave the file; `path` itself if it is in
+    that folder already. Nothing is created."""
+    if _is_in(path, folder):
+        return pathlib.Path(path)
+    return _free_name(folder, pathlib.Path(path).name)
+
+
+def move_appimage(path, folder: pathlib.Path) -> Moved:
+    """Moves the AppImage into `folder`, made if it is not there, without
+    overwriting anything.
 
     A hard link and then removing the old name: the link fails if the name is
     taken, so another file can never be overwritten, and it is a move when
@@ -719,7 +720,7 @@ def move_to_appimages(path) -> Moved:
     permission to remove the old one, it is copied, and the old one stays.
     """
     origen = pathlib.Path(path)
-    carpeta = appimages_dir()
+    carpeta = pathlib.Path(folder)
     carpeta.mkdir(parents=True, exist_ok=True)
     while True:
         destino = _free_name(carpeta, origen.name)

@@ -804,6 +804,21 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QCheckBox::indicator:hover {{ border-color: {p.ink_dim}; }}
     QCheckBox::indicator:checked {{ background: {p.accent}; border-color: {p.accent}; }}
 
+    QRadioButton {{ color: {p.ink}; spacing: 8px; }}
+    QRadioButton::indicator {{
+        width: {m.indicator_px}px; height: {m.indicator_px}px;
+        border: 1px solid {p.muted};
+        border-radius: {m.indicator_px // 2 + 1}px;
+        background: {p.surface_alt};
+    }}
+    QRadioButton::indicator:hover {{ border-color: {p.ink_dim}; }}
+    QRadioButton::indicator:checked {{
+        border-color: {p.accent};
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+            stop:0 {p.accent}, stop:0.55 {p.accent},
+            stop:0.65 {p.surface_alt}, stop:1 {p.surface_alt});
+    }}
+
     QPushButton {{
         background: {p.surface_alt};
         color: {p.ink_dim};

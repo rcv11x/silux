@@ -149,8 +149,7 @@ class TestElContraste(unittest.TestCase):
                 insignia.deleteLater()
 
     def test_the_small_warning_text_reads_on_the_card(self):
-        """The one under «Accesos directos» when the AppImage is not in
-        ~/AppImages: small text, so 4.5:1 like any other."""
+        """Small text, so 4.5:1 like any other."""
         from PySide6.QtGui import QColor
 
         from silux.ui import theme
