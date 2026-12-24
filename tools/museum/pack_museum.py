@@ -13,7 +13,7 @@ import sys
 import blocks
 import numpy as np
 from blocks import shared
-from finishes import FINISHES, LINEN, OF_LINEN, SHEETS
+from finishes import FINISHES, LINEN, OF_LINEN, OF_WALNUT, SHEETS, WALNUT
 from pack_engine import bytes_of, curved, evened, settled
 from plan import at
 
@@ -33,6 +33,8 @@ WRITTEN_ON = "amber phosphor"
 # With a grain finer than its corners are apart: as one colour, it doesn't come
 # out in streaks. What hands left on it, the engine puts back.
 GRAINED = ("suitcase hide", " brass")
+# Two cheeks, each with its grain from front to back.
+ACROSS = ("modem wood",)
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -109,8 +111,9 @@ def corners(shapes, about):
         elif shape["name"] == "water":
             flags |= WATER
         finish, sheet, told = FINISHES.get(shape["name"]), 0, [0.0] * 9
+        walnut = shape["name"] in OF_WALNUT
         if shape["piece"]:
-            finish = LINEN if shape["name"] in OF_LINEN else None
+            finish = WALNUT if walnut else LINEN if shape["name"] in OF_LINEN else None
         if "typed" in shape:
             split, told[:5] = shape["typed"], (*WRITTEN, EACH, letters)
         elif split:
@@ -126,6 +129,12 @@ def corners(shapes, about):
                 1 / MIDDLE,
                 float(finish.upright),
             )
+            if walnut:
+                # Its grain goes along it, and there are hands on it too.
+                wide, deep, _ = np.ptp(points, axis=0)
+                along_y = (deep > wide) != (shape["name"] in ACROSS)
+                told[4:6] = 2.0 if along_y else 0.0, SHEETS.index("handled")
+                flags |= HANDLED
         elif shape["piece"] and not shape["glow"] and not shape["spin"]:
             # On what turns it would stay behind.
             flags, sheet = flags | HANDLED, SHEETS.index("handled")
@@ -138,6 +147,10 @@ def corners(shapes, about):
                 for what in ("diffuse", "shine", "rough")
             )
             rough = rough[:, 0]
+            if walnut:
+                # Only where it is worn and where it is dirty: not its grain.
+                diffuse = settled(diffuse, group, points, order, 12)
+                rough = np.full_like(rough, WALNUT.rough)
             shine = straight(shine)
         made["diffuse"][:, :3] = bytes_of(curved(diffuse))
         made["shine"][:, :3] = bytes_of(curved(shine))

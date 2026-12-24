@@ -37,7 +37,8 @@ void finished(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
     bool flat_one = across.z > max(across.x, across.y);
     if (flat_one) other = vec3(0.0, 1.0, 0.0);
     else if (across.x > across.y) one = vec3(0.0, 1.0, 0.0);
-    if (!flat_one && shape.turn[1].y > 0.5) {
+    // Its grain goes up what stands, or along Y on what lies.
+    if (flat_one ? shape.turn[1].y > 1.5 : shape.turn[1].y == 1.0) {
         vec3 along = one;
         one = other;
         other = along;
@@ -65,7 +66,7 @@ void finished(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
 // axes, as `sheets_to_engine.handled` made it and as much as `surfaces.py` does.
 void handled(vec3 face, inout vec3 diffuse, inout vec4 shine) {
     const float PER_METRE = 1.0 / 0.24;
-    uint which = shape.sheet * 2u + 1u;
+    uint which = ((shape.flags & 16384u) != 0u ? uint(shape.turn[1].z) : shape.sheet) * 2u + 1u;
     vec3 share = pow(abs(face), vec3(8.0));
     share /= share.x + share.y + share.z;
     vec3 found = share.x * texture(sampler2D(finishes[which], again_sampler), at.yz * PER_METRE).rgb

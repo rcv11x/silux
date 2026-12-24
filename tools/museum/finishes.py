@@ -40,6 +40,22 @@ SHEETS = (
 # What the boards of the cases are covered with, and what else has the same
 # cloth. Each has its own colour.
 LINEN = Finish("linen", 0.27, (1.0, 1.0, 1.0), 0.95, 0.8, 0.0)
+# And their stands, whose grain is finer than their corners are apart. As rough
+# as the varnish and not as the wood under it, which is what Blender tells.
+WALNUT = Finish("black_walnut_veneer_02", 1.0, (1.0, 1.0, 1.0), 0.24, 0.3, 0.0)
+OF_WALNUT = tuple(
+    f"{piece} wood"
+    for piece in (
+        "calculator",
+        "calculator dark",
+        "chip",
+        "floppy",
+        "modem",
+        "relay",
+        "transistor",
+        "wafer",
+    )
+)
 OF_LINEN = (*(f"board {n}" for n in range(20, 40)), "floppy cloth", "velvet", "chip velvet")
 
 FINISHES = {
