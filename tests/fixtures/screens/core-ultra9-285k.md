@@ -617,7 +617,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
       - Sun USB Keyboard · Fujitsu Component · teclado · 12 Mb/s
     - USB Optical Mouse · Sunplus Innovation Technology · ratón · 1.5 Mb/s
     - Logitech Webcam C925e · Logitech · vídeo · 480 Mb/s
-  - HID Device · Realtek · mando o dispositivo de entrada · 480 Mb/s
+  - HID Device · Realtek · dispositivo HID · 480 Mb/s
 - ROCCAT Vulcan Pro · ROCCAT · teclado · 12 Mb/s
 
 ### Sonido

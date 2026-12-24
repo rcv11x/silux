@@ -654,19 +654,19 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
     - USB3.2 Hub · concentrador · 5 Gb/s
 - Razer Goliathus Extended Chroma · Razer · teclado y ratón · 12 Mb/s
 - USB2.0 Hub · concentrador · 480 Mb/s
-  - Commander PRO · Corsair · mando o dispositivo de entrada · 12 Mb/s
+  - Commander PRO · Corsair · dispositivo HID · 12 Mb/s
   - USB2.0 Hub · concentrador · 480 Mb/s
-    - Commander PRO · Corsair · mando o dispositivo de entrada · 12 Mb/s
+    - Commander PRO · Corsair · dispositivo HID · 12 Mb/s
     - USB2.0 Hub · concentrador · 480 Mb/s
-  - LCD Cap for Elite Capellix coolers · Corsair · mando o dispositivo de entrada · 480 Mb/s
-- 1000D · Corsair · mando o dispositivo de entrada · 12 Mb/s
+  - LCD Cap for Elite Capellix coolers · Corsair · dispositivo HID · 480 Mb/s
+- 1000D · Corsair · dispositivo HID · 12 Mb/s
 - 8BitDo Ultimate 2 Controller · 8BitDo · teclado · 12 Mb/s
 - Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
   - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
 - AURA LED Controller · ASUS · iluminación · 12 Mb/s
-- Dispositivo USB 1b1c:1c0d · mando o dispositivo de entrada · 12 Mb/s
-- CORSAIR iCUE COMMANDER Core · Corsair · mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo USB 1b1c:1c0d · dispositivo HID · 12 Mb/s
+- CORSAIR iCUE COMMANDER Core · Corsair · dispositivo HID · 12 Mb/s
 - USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
   - USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
 

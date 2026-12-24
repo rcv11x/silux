@@ -736,13 +736,13 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - JBL Quantum Stream Studio · C-Media Electronics · audio · 480 Mb/s
-- IDLE · 8BitDo · mando o dispositivo de entrada · 12 Mb/s
+- IDLE · 8BitDo · dispositivo HID · 12 Mb/s
 - CORSAIR SLIPSTREAM WIRELESS USB Receiver · Corsair · teclado y ratón · 12 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
   - Gaming Keyboard · BY Tech · teclado · 12 Mb/s
   - Creative Live! Cam Sync 4K · Creative Technology · vídeo · 480 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
-- GIGABYTE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- GIGABYTE Device · ITE Tech · dispositivo HID · 12 Mb/s
 - Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB3 Video · MACROSILICON · vídeo · 5 Gb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s

@@ -541,7 +541,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - HL-L2400DWE · Brother · impresora · 480 Mb/s
   - EasyCam 502 · Image+ · vídeo · 480 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
-    - T.Flight Hotas X · Thrustmaster · mando o dispositivo de entrada · 12 Mb/s
+    - T.Flight Hotas X · Thrustmaster · dispositivo HID · 12 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 

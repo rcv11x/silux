@@ -480,7 +480,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- ITE Device · ITE Tech · dispositivo HID · 12 Mb/s
 - Creative Stage SE · Creative Technology · audio · 12 Mb/s
 - HyperX Alloy Origins Core · HP · teclado · 12 Mb/s
 - Razer Naga Trinity · Razer · teclado y ratón · 12 Mb/s

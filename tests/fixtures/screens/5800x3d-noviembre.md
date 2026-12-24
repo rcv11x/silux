@@ -649,9 +649,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Hub · Genesys Logic · concentrador · 480 Mb/s
-  - Dispositivo USB 2dc8:6013 · mando o dispositivo de entrada · 12 Mb/s
+  - Dispositivo USB 2dc8:6013 · dispositivo HID · 12 Mb/s
   - RTS5411 Hub · Realtek · concentrador · 480 Mb/s
-    - Dispositivo USB 0bda:1100 · mando o dispositivo de entrada · 480 Mb/s
+    - Dispositivo USB 0bda:1100 · dispositivo HID · 480 Mb/s
   - Dispositivo USB 8968:4e4b · teclado · 12 Mb/s
 - IT8297 RGB LED Controller · Integrated Technology Express · iluminación · 12 Mb/s
 - Dispositivo USB 19f7:004a · audio · 12 Mb/s

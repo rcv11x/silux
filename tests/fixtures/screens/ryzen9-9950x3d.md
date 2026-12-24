@@ -706,16 +706,16 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- TouchScreen · wch.cn · mando o dispositivo de entrada · 12 Mb/s
-- YubiKey FIDO · Yubico · mando o dispositivo de entrada · 12 Mb/s
+- TouchScreen · wch.cn · dispositivo HID · 12 Mb/s
+- YubiKey FIDO · Yubico · dispositivo HID · 12 Mb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
   - FiiO USB DAC-E10 · GuangZhou FiiO Electronics · audio · 12 Mb/s
-- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · 12 Mb/s
-- iCUE LINK System Hub · Corsair · mando o dispositivo de entrada · 480 Mb/s
+- MYSTIC LIGHT · MSI · dispositivo HID · 12 Mb/s
+- iCUE LINK System Hub · Corsair · dispositivo HID · 480 Mb/s
 - USB3.1 Hub · VIA Labs · concentrador · 5 Gb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - USB2.0 HUB · concentrador · 480 Mb/s
-    - HyperX QuadCast S · Kingston · mando o dispositivo de entrada · 12 Mb/s
+    - HyperX QuadCast S · Kingston · dispositivo HID · 12 Mb/s
     - HyperX QuadCast S · Kingston · audio · 12 Mb/s
   - UGREEN Camera 4K · Image+ · vídeo · 480 Mb/s
   - Webcam C310 · Logitech · vídeo · 480 Mb/s
@@ -723,7 +723,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - Dispositivo USB 0489:e10a · Bluetooth · 12 Mb/s
 - 8BitDo Retro 87 Keyboard X · 8BitDo · teclado y ratón · 12 Mb/s
 - 8BitDo Retro R8 Mouse Adapter · ratón · 480 Mb/s
-- Stream Deck · Elgato · mando o dispositivo de entrada · 480 Mb/s
+- Stream Deck · Elgato · dispositivo HID · 480 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 
 ### Sonido

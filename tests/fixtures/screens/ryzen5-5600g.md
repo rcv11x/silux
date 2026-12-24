@@ -537,7 +537,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Velocidad*
-- Mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo HID · 12 Mb/s
 - Teclado · 12 Mb/s
 - Ratón · 12 Mb/s
 

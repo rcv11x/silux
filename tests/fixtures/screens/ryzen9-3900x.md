@@ -640,12 +640,12 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
     - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
     - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
       - Blue Snowball · BLUE MICROPHONE · audio · 12 Mb/s
-      - iWit USB Controller · http://iWit.me · mando o dispositivo de entrada · 12 Mb/s
+      - iWit USB Controller · http://iWit.me · dispositivo HID · 12 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
     - FiiO K3 · GuangZhou FiiO Electronics · audio · 480 Mb/s
     - Dell Webcam WB3023 · Wistron Tech · vídeo · 480 Mb/s
     - USB2734 · Microchip Tech · concentrador · 480 Mb/s
-      - Hub Controller · Microchip Tech · mando o dispositivo de entrada · 480 Mb/s
+      - Hub Controller · Microchip Tech · dispositivo HID · 480 Mb/s
     - Corne · foostan · teclado · 12 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s

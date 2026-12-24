@@ -335,7 +335,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- QEMU USB Tablet · QEMU · mando o dispositivo de entrada · 480 Mb/s
+- QEMU USB Tablet · QEMU · dispositivo HID · 480 Mb/s
 
 ### Sonido
 

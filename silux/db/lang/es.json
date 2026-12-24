@@ -3183,7 +3183,7 @@
   "usb.kind.bluetooth": "Bluetooth",
   "usb.kind.comm": "comunicaciones",
   "usb.kind.hub": "concentrador",
-  "usb.kind.input": "mando o dispositivo de entrada",
+  "usb.kind.input": "dispositivo HID",
   "usb.kind.keyboard": "teclado",
   "usb.kind.keyboardmouse": "teclado y ratón",
   "usb.kind.lights": "iluminación",

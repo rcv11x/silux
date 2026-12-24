@@ -647,14 +647,14 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Terra Nova 2.4G · Terra Nova · teclado y ratón · 12 Mb/s
-- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · 12 Mb/s
-- Nollie8 · nollie.cn · mando o dispositivo de entrada · 12 Mb/s
+- MYSTIC LIGHT · MSI · dispositivo HID · 12 Mb/s
+- Nollie8 · nollie.cn · dispositivo HID · 12 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - Razer Basilisk V3 Pro · Razer · teclado y ratón · 12 Mb/s
 - Dispositivo USB 0489:e10a · Hon Hai · Bluetooth · 12 Mb/s
 - E30 II Lite · Topping · audio · 480 Mb/s
 - Elgato Wave:3 · Elgato Systems · audio · 12 Mb/s
-- CP1600EPFCLCD · CPS · mando o dispositivo de entrada · 12 Mb/s
+- CP1600EPFCLCD · CPS · dispositivo HID · 12 Mb/s
 - Vaydeer Multimedia Console · Vaydeer · teclado · 12 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 - Razer Basilisk V3 Pro · Razer USA · teclado y ratón · 12 Mb/s

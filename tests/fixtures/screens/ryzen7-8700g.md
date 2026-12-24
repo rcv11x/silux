@@ -695,7 +695,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - DT 101 II · Kingston · almacenamiento · 480 Mb/s
 - AULA-G7 · THI Headphone · audio · 12 Mb/s
 - G502 HERO Gaming Mouse · Logitech · ratón · 12 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- ITE Device · ITE Tech · dispositivo HID · 12 Mb/s
 
 ### Sonido
 

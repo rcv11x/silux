@@ -478,9 +478,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB Keyboard · ZXZK YSX-68 · teclado · 1.5 Mb/s
-- Android GamePad · shanwan · mando o dispositivo de entrada · 12 Mb/s
+- Android GamePad · shanwan · dispositivo HID · 12 Mb/s
 - DataTraveler 3.0 · Kingston · almacenamiento · 480 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- ITE Device · ITE Tech · dispositivo HID · 12 Mb/s
 - Razer Basilisk V3 X HyperSpeed · Razer · teclado y ratón · 12 Mb/s
 - TONOR TD510 Dynamic Mic · TONOR · audio · 12 Mb/s
 

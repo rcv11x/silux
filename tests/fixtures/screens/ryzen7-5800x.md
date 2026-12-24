@@ -587,7 +587,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - USB OPTICAL MOUSE · teclado y ratón · 1.5 Mb/s
 - Wireless-AC 9260 Bluetooth Adapter · Intel · Bluetooth · 12 Mb/s
 - AURA LED Controller · ASUS · iluminación · 12 Mb/s
-- CP1500PFCLCDa · CPS · mando o dispositivo de entrada · 12 Mb/s
+- CP1500PFCLCDa · CPS · dispositivo HID · 12 Mb/s
 
 ### Sonido
 
