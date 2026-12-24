@@ -1,0 +1,67 @@
+"""A picture of one of the pieces in its case, in the room the first one was
+lit in and by the same torch, to be judged beside it.
+
+    tools/museum/blender.sh tools/museum/render_piece.py --piece disc --out disc.png --device HIP
+    tools/museum/blender.sh tools/museum/render_piece.py --piece disc --out disc.png --width 2560 --samples 1024 --noise 0.01
+
+`--eye x y z --look x y z --lens 50` looks from somewhere else.
+"""
+
+import argparse
+import importlib
+import os
+import sys
+import warnings
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+import room as museum  # noqa: E402
+import stage  # noqa: E402
+import surfaces  # noqa: E402
+
+PIECES = (
+    "disc",
+    "compact_disc",
+    "wafer",
+    "relay",
+    "transistor",
+    "mouse",
+    "floppies",
+    "paper_tape",
+    "memory_stick",
+    "calculator",
+)
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--piece", choices=PIECES, required=True)
+    parser.add_argument("--eye", type=float, nargs=3)
+    parser.add_argument("--look", type=float, nargs=3)
+    parser.add_argument("--lens", type=float)
+    stage.add_arguments(parser)
+    args = parser.parse_args(argv)
+    piece = importlib.import_module(f"pieces.{args.piece}")
+    shot = piece.SHOT
+
+    stage.new_scene(args)
+    of_room = museum.materials(aged=True)
+    if "board" in shot:
+        of_room["board"] = surfaces.lining("piece board", shot["board"])
+    museum.room(of_room)
+    museum.neighbours(of_room)
+    museum.case(of_room, card=False)
+    piece.build((0.0, 0.0, museum.SHELF))
+    museum.moon(shot["moon"])
+    museum.night_sky()
+    museum.torch(*shot["torch"], share=shot.get("spill", 0.05), lens=shot.get("lens", True))
+    eye, look, lens = shot["cam"]
+    focus = args.look or shot["focus"]
+    stage.camera(args.eye or eye, args.look or look, args.lens or lens, focus, shot["stop"])
+    stage.render(args, shot["exposure"])
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,210 @@
+"""What several of the pieces have: screws, gears, springs and plates with holes."""
+
+import math
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from shapes import _mesh, add, lathe, smooth
+
+
+def turned(way, up="Y"):
+    """The rotation that takes +Z to `way`."""
+    return Vector(way).to_track_quat("Z", up).to_euler()
+
+
+class Facing:
+    """Everything made inside goes round, by `angle`, the upright line through
+    `centre`: it is easier to put a thing together square on."""
+
+    def __init__(self, centre, angle):
+        self.centre, self.turn = Vector(centre), Matrix.Rotation(angle, 3, "Z")
+
+    def __enter__(self):
+        self.before = set(bpy.data.objects)
+
+    def __exit__(self, *_wrong):
+        for obj in set(bpy.data.objects) - self.before:
+            if obj.parent:
+                # It goes with what it hangs from.
+                continue
+            obj.location = self.centre + self.turn @ (Vector(obj.location) - self.centre)
+            if obj.rotation_mode == "QUATERNION":
+                obj.rotation_quaternion = self.turn.to_quaternion() @ obj.rotation_quaternion
+            else:
+                obj.rotation_euler = (self.turn @ obj.rotation_euler.to_matrix()).to_euler()
+
+
+def screw(mat, at, r=0.0030, way=(0, 0, 1), spin=0.4, high=None):
+    """A cheese head with its slot, turned as whoever drove it left it."""
+    high = high or r * 0.62
+    slot, deep, steps = r * 0.20, high * 0.55, 40
+    e = r * 0.14
+    body = lathe(
+        "screw",
+        [(r, 0), (r, high - e), (r - e, high), (0, high)],
+        mat,
+        at,
+        steps=steps,
+    )
+    body.rotation_euler = (Vector(way).to_track_quat("Z", "Y") @ _about_z(spin)).to_euler()
+    cut = bpy.data.meshes.new("slot")
+    shape = bmesh.new()
+    bmesh.ops.create_cube(shape, size=1.0)
+    bmesh.ops.scale(shape, vec=(r * 2.4, slot, deep * 2), verts=shape.verts)
+    bmesh.ops.translate(shape, vec=(0, 0, high), verts=shape.verts)
+    shape.to_mesh(cut)
+    shape.free()
+    _cut(body, cut)
+    return body
+
+
+def _about_z(angle):
+    return Matrix.Rotation(angle, 3, "Z").to_quaternion()
+
+
+def _cut(obj, mesh):
+    """Takes `mesh`, which stands where `obj` does, out of it."""
+    tool = bpy.data.objects.new("cut", mesh)
+    tool.matrix_world = obj.matrix_world.copy()
+    tool.location, tool.rotation_euler = obj.location, obj.rotation_euler
+    tool.hide_render = True
+    bpy.context.collection.objects.link(tool)
+    made = obj.modifiers.new("Cut", "BOOLEAN")
+    made.object, made.operation, made.solver = tool, "DIFFERENCE", "EXACT"
+    return tool
+
+
+def outline_plate(name, outline, holes, thick, mat, at, rot=(0, 0, 0), bevel=0.0006):
+    """A plate cut to `outline`, points in X and Y, with round `holes`: (x, y,
+    radius). From nought up to `thick`."""
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions, curve.fill_mode = "2D", "BOTH"
+    curve.extrude, curve.bevel_depth = thick / 2 - bevel, bevel
+    curve.bevel_resolution, curve.offset = 2, -bevel
+
+    def loop(points):
+        line = curve.splines.new("POLY")
+        line.points.add(len(points) - 1)
+        for point, (x, y) in zip(line.points, points):
+            point.co = (x, y, 0, 1)
+        line.use_cyclic_u = True
+
+    loop(outline)
+    for x, y, r in holes:
+        steps = max(24, min(int(r * 6000), 96))
+        loop(
+            [
+                (
+                    x + r * math.cos(2 * math.pi * k / steps),
+                    y - r * math.sin(2 * math.pi * k / steps),
+                )
+                for k in range(steps)
+            ]
+        )
+    flat = bpy.data.objects.new(name, curve)
+    mesh = bpy.data.meshes.new_from_object(flat)
+    bpy.data.objects.remove(flat)
+    mesh.transform(Matrix.Translation((0, 0, thick / 2)))
+    mesh.materials.clear()
+    mesh.materials.append(mat)
+    return add(name, smooth(mesh, 35), None, at, rot)
+
+
+def rounded(wide, deep, corner, steps=8):
+    """The outline of a rectangle with round corners, round its middle."""
+    found = []
+    for sx, sy, start in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for k in range(steps + 1):
+            a = math.radians(start + 90 * k / steps)
+            found.append(
+                (
+                    sx * (wide / 2 - corner) + corner * math.cos(a),
+                    sy * (deep / 2 - corner) + corner * math.sin(a),
+                )
+            )
+    return found
+
+
+def gear(name, radius, teeth, thick, mat, at, rot=(0, 0, 0), bore=0.0, holes=0):
+    """A spur gear, its teeth as tall as they are wide."""
+    deep = 2 * math.pi * radius / teeth * 0.62
+    outline = []
+    for k in range(teeth):
+        for share, r in ((0.0, -0.5), (0.20, 0.5), (0.45, 0.5), (0.65, -0.5)):
+            a = 2 * math.pi * (k + share) / teeth
+            outline.append(((radius + r * deep) * math.cos(a), (radius + r * deep) * math.sin(a)))
+    cut = [(0, 0, bore)] if bore else []
+    for k in range(holes):
+        a = 2 * math.pi * k / holes
+        cut.append((radius * 0.60 * math.cos(a), radius * 0.60 * math.sin(a), radius * 0.17))
+    return outline_plate(name, outline, cut, thick, mat, at, rot, min(0.0003, deep * 0.12))
+
+
+def rack(name, long, pitch, wide, tall, mat, at, rot=(0, 0, 0)):
+    """A straight bar with teeth on top, along X from its middle."""
+    count = int(long / pitch)
+    outline = [(-long / 2, -tall), (long / 2, -tall)]
+    for k in reversed(range(count)):
+        left = -long / 2 + k * pitch
+        for share, up in ((0.90, 0.0), (0.68, 1.0), (0.42, 1.0), (0.20, 0.0)):
+            outline.append((left + share * pitch, up * pitch * 0.62))
+    turn = Matrix.Rotation(math.pi / 2, 4, "X")
+    made = outline_plate(name, outline, [], wide, mat, at, rot, pitch * 0.06)
+    made.data.transform(turn)
+    made.data.transform(Matrix.Translation((0, wide / 2, 0)))
+    return made
+
+
+def helix(name, radius, turns, tall, wire, mat, at, rot=(0, 0, 0), steps=20, ends=0.0):
+    """A coil spring along Z, or a winding if its wire has no gaps; `ends`, how
+    much of a turn lies flat at each end."""
+    points, count = [], int(turns * steps)
+    for k in range(count + 1):
+        a = 2 * math.pi * k / steps
+        share = k / count
+        if ends:
+            flat = ends / turns
+            share = min(max((share - flat) / (1 - 2 * flat), 0.0), 1.0)
+        points.append((radius * math.cos(a), radius * math.sin(a), share * tall))
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions, curve.bevel_depth, curve.bevel_resolution = "3D", wire, 3
+    line = curve.splines.new("POLY")
+    line.points.add(len(points) - 1)
+    for point, place in zip(line.points, points):
+        point.co = (*place, 1)
+    curve.use_fill_caps = True
+    curve.materials.append(mat)
+    obj = bpy.data.objects.new(name, curve)
+    obj.location, obj.rotation_euler = at, rot
+    bpy.context.collection.objects.link(obj)
+    for spline in curve.splines:
+        spline.use_smooth = True
+    return obj
+
+
+def swept(name, outline, path, mat, closed=False):
+    """An `outline` (across, up) carried along `path`, flat on the ground."""
+    verts, faces, count = [], [], len(outline)
+    points = [Vector(p) for p in path]
+    for k, here in enumerate(points):
+        before = points[k - 1] if k or closed else here
+        after = points[(k + 1) % len(points)] if k + 1 < len(points) or closed else here
+        ahead = (after - before).normalized()
+        aside = Vector((ahead.y, -ahead.x, 0)).normalized()
+        verts += [here + aside * a + Vector((0, 0, up)) for a, up in outline]
+    last = len(points) if closed else len(points) - 1
+    for k in range(last):
+        n = (k + 1) % len(points)
+        for j in range(count):
+            i = (j + 1) % count
+            faces.append((k * count + j, k * count + i, n * count + i, n * count + j))
+    if not closed:
+        faces += [tuple(range(count)), tuple(reversed(range((last) * count, (last + 1) * count)))]
+    mesh = _mesh(name, verts, faces)
+    shape = bmesh.new()
+    shape.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(shape, faces=shape.faces)
+    shape.to_mesh(mesh)
+    shape.free()
+    return add(name, smooth(mesh, 35), mat)
