@@ -425,7 +425,7 @@ Ocupado 177 MB · Libre 895 MB · En un pool ZFS 499 GB
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 4.0 × 4.)
 - Capacidad: 500 GB
 - Temperatura: 37.9 °C
 - Límites: crítica 85 °C
@@ -450,7 +450,7 @@ Ocupado 177 MB · Libre 895 MB · En un pool ZFS 499 GB
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 4.0 × 4.)
 - Capacidad: 500 GB
 - Temperatura: 34.9 °C
 - Límites: crítica 85 °C

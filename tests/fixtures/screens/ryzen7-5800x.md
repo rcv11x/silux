@@ -448,7 +448,7 @@ Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 - Fabricante: Corsair
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4 (el disco admite PCIe 5.0 × 4)
+- Enlace: PCIe 4.0 × 4 (Lo limita el puerto: el disco admite PCIe 5.0 × 4, y el puerto donde va, PCIe 4.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 41.9 °C
 - Límites: aviso 83 °C · crítica 85 °C

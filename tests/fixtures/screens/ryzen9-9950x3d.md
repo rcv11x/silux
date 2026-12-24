@@ -586,7 +586,7 @@ Ocupado 1.6 TB · Libre 429 GB
 - Fabricante: Crucial
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4
+- Enlace: PCIe 4.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 2.0 TB
 - Temperatura: 38.9 °C
 - Límites: aviso 75 °C · crítica 80 °C

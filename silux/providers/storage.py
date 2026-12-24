@@ -141,7 +141,7 @@ class Disks(Provider):
                        for name, identity in identities.items()]
         # A virtual machine's port is one its hypervisor made up.
         if not is_virtual_machine(draft):
-            draft.disks = [dataclasses.replace(disk, port_link=_port_link(disk.pci_slot))
+            draft.disks = [dataclasses.replace(disk, port_link=_port_link(disk.pci_slot, disk.link))
                            if disk.link else disk for disk in draft.disks]
         self._diagnosis(draft)
 
@@ -792,28 +792,38 @@ def _link(slot: Optional[str]) -> Optional[PcieLink]:
         match = re.search(r"([\d.]+)\s*GT/s", raw or "")
         return float(match.group(1)) if match else None
 
+    def width(field: str) -> Optional[int]:
+        lanes = read_int(str(node / field))
+        return lanes if lanes in PCIE_WIDTHS else None
+
     current = speed("current_link_speed")
     if current is None:
         return None
     return PcieLink(
         current_speed_gts=current,
-        current_width=read_int(str(node / "current_link_width")),
+        current_width=width("current_link_width"),
         max_speed_gts=speed("max_link_speed"),
-        max_width=read_int(str(node / "max_link_width")),
+        max_width=width("max_link_width"),
     )
 
 
-def _port_link(slot: Optional[str]) -> Optional[PcieLink]:
+# Whose ports are a hypervisor's, made up with its own figures: Red Hat's
+# (QEMU, on ARM too, where nothing else says it is a guest), VMware's and
+# Parallels's, as pci.ids (2026.12.03) names them.
+_VIRTUAL_PORTS = frozenset({"0x1b36", "0x15ad", "0x1ab8"})
+
+
+def _port_link(slot: str, own: PcieLink) -> Optional[PcieLink]:
     """The link of the port an NVMe goes in: the bridge right above it, a
     root port or a chipset's, which is the other end of the disk's own link.
     What runs further up is another link and says nothing of this one.
 
-    None when it isn't clear that it is that end: it isn't a PCI bridge, it
-    doesn't publish the four figures, or they don't fit the disk's. The two
-    ends of a link run at the same speed and with the same lanes.
+    None when it isn't clear that it is that end: it isn't a PCI bridge or is
+    a hypervisor's, one of the two doesn't publish its four figures, or they
+    don't fit. The two ends of a link run at the same speed and with the same
+    lanes.
     """
-    own = _link(slot)
-    if own is None:
+    if None in (own.current_width, own.max_speed_gts, own.max_width):
         return None
     try:
         above = (pathlib.Path(sysroot.path("/sys/bus/pci/devices")) / slot).resolve().parent
@@ -821,11 +831,11 @@ def _port_link(slot: Optional[str]) -> Optional[PcieLink]:
         return None
     # Class 0604: a PCI-to-PCI bridge.
     bridge = (read_text(str(above / "class")) or "").startswith("0x0604")
-    if not is_pci_name(above.name) or not bridge:
+    if (not is_pci_name(above.name) or not bridge
+            or (read_text(str(above / "vendor")) or "").lower() in _VIRTUAL_PORTS):
         return None
     port = _link(above.name)
-    if (port is None or port.max_speed_gts is None or port.max_width not in PCIE_WIDTHS
-            or own.current_width not in PCIE_WIDTHS
+    if (port is None or port.max_speed_gts is None or port.max_width is None
             or (port.current_speed_gts, port.current_width)
             != (own.current_speed_gts, own.current_width)
             or port.max_speed_gts < own.current_speed_gts or port.max_width < own.current_width):

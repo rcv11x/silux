@@ -519,7 +519,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Fabricante: Western Digital
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4 (el disco admite PCIe 4.0 × 4)
+- Enlace: PCIe 3.0 × 4 (Lo limita el puerto: el disco admite PCIe 4.0 × 4, y el puerto donde va, PCIe 3.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 25.9 °C
 - Límites: aviso 90 °C · crítica 94 °C

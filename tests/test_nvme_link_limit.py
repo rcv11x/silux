@@ -18,6 +18,7 @@ from silux.i18n import _
 from silux.model import Disk, PcieLink, to_jsonable
 from silux.providers import storage
 from silux.providers.base import Draft
+from tests import screens
 from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
 
 GEN3, GEN4, GEN5 = 8.0, 16.0, 32.0
@@ -123,6 +124,13 @@ class TestEachCase(unittest.TestCase):
         self.assertEqual(render.disk_link_note(fewer), _("storage.pcie.lanes").format(
             now="PCIe 4.0 × 2", both="PCIe 4.0 × 4"))
 
+    def test_slower_and_with_fewer_lanes_doesnt_say_it_rises(self):
+        # Under load it may get its speed back; its lanes, no.
+        disk = nvme((GEN3, 2, GEN4, 4), (GEN3, 2, GEN4, 4))
+        self.assertEqual(disk.link_limit, "lanes")
+        self.assertEqual(render.disk_link_note(disk), _("storage.pcie.lanes").format(
+            now="PCIe 3.0 × 2", both="PCIe 4.0 × 4"))
+
     def test_without_the_port_nobody_is_blamed(self):
         for port in (None, (GEN3, 4, None, 4), (GEN3, 4, GEN3, None)):
             with self.subTest(port=port):
@@ -143,15 +151,27 @@ class TestEachCase(unittest.TestCase):
         [disk] = [d for d in to_jsonable(snapshot)["disks"] if d["link"]]
         self.assertEqual(disk["link_limit"], "port")
         self.assertEqual(disk["port_link"]["max_generation"], 4)
-        self.assertIn(_("storage.link.supports").format(max="PCIe 5.0 × 4"),
+        self.assertIn(_("storage.pcie.port").format(disk="PCIe 5.0 × 4", port="PCIe 4.0 × 4"),
                       " ".join(cli.dump(snapshot, cli.Style(False)).split()))
+        # The slow end being the disk, too.
+        self.assertIn(_("storage.pcie.disk").format(port="PCIe 4.0 × 4"), " ".join(cli.dump(
+            shared_snapshot(EQUIPOS / "i9-12900k"), cli.Style(False)).split()))
+
+    def test_in_the_report(self):
+        for dump, now, why in (
+                ("ryzen7-5800x", "PCIe 4.0 × 4", _("storage.pcie.port").format(
+                    disk="PCIe 5.0 × 4", port="PCIe 4.0 × 4")),
+                ("i9-12900k", "PCIe 3.0 × 4", _("storage.pcie.disk").format(port="PCIe 4.0 × 4"))):
+            with self.subTest(dump=dump):
+                self.assertIn(f"- {_('gpu.clock.link')}: {now} ({why})\n",
+                              screens.section(dump, _("nav.storage")))
 
 
 class TestThePortIsRead(unittest.TestCase):
     """A disk at 02:00.0 under a port at 00:01.1, in a sysfs made for it:
     the cases no dump has."""
 
-    def read(self, port: dict):
+    def read(self, port: dict, disk: dict | None = None):
         figures = {"current_link_speed": "16.0 GT/s PCIe", "current_link_width": "4",
                    "max_link_speed": "32.0 GT/s PCIe", "max_link_width": "4"}
         with tempfile.TemporaryDirectory() as folder:
@@ -159,9 +179,9 @@ class TestThePortIsRead(unittest.TestCase):
             above = root / "sys/devices/pci0000:00/0000:00:01.1"
             node = above / "0000:02:00.0"
             node.mkdir(parents=True)
-            for where, own in ((above, {"class": "0x060400", **figures, **port}),
-                               (node, {"class": "0x010802", **figures})):
-                for name, text in own.items():
+            for where, files in ((above, {"class": "0x060400", **figures, **port}),
+                                 (node, {"class": "0x010802", **figures, **(disk or {})})):
+                for name, text in files.items():
                     if text is not None:
                         (where / name).write_text(text + "\n")
             listed = root / "sys/bus/pci/devices"
@@ -169,7 +189,7 @@ class TestThePortIsRead(unittest.TestCase):
             for where in (above, node):
                 (listed / where.name).symlink_to(where)
             with mock.patch.dict(os.environ, {sysroot.VARIABLE: str(root)}):
-                return storage._port_link("0000:02:00.0")
+                return storage._port_link("0000:02:00.0", storage._link("0000:02:00.0"))
 
     def test_the_other_end_of_the_link(self):
         self.assertEqual(self.read({"max_link_speed": "16.0 GT/s PCIe"}),
@@ -188,9 +208,17 @@ class TestThePortIsRead(unittest.TestCase):
                 "no maximum": {"max_link_speed": None},
                 "no lanes known": {"max_link_width": "255"},
                 # Below what it is running at.
-                "impossible": {"max_link_speed": "8.0 GT/s PCIe"}}.items():
+                "impossible": {"max_link_speed": "8.0 GT/s PCIe"},
+                # A hypervisor's, also where CPUID can't say it is one (ARM).
+                "QEMU's": {"vendor": "0x1b36"}, "VMware's": {"vendor": "0x15ad"},
+                "Parallels's": {"vendor": "0x1ab8"}}.items():
             with self.subTest(case=case):
                 self.assertIsNone(self.read(port))
+
+    def test_a_disk_with_no_maximum_of_its_own_blames_nobody(self):
+        for lanes in (None, "0", "255"):
+            with self.subTest(lanes=lanes):
+                self.assertIsNone(self.read({}, {"max_link_width": lanes}))
 
     def test_a_virtual_machine_s_port_is_made_up(self):
         with volcado.mounted(EQUIPOS / "ryzen7-5800x"):

@@ -2554,8 +2554,8 @@ class Disk:
         - «port» or «disk», the end that supports less than the other, with
           the link at all it can do; «both», when each falls short of the
           other in something (a two-lane 4.0 disk in a four-lane 3.0 port);
-        - «below», running slower than both support; «lanes», as fast as they
-          support and with fewer lanes;
+        - «below», running slower than both support; «lanes», with fewer lanes,
+          whatever its speed: that one may rise under load and lanes don't;
         - None: both alike and at their most, or not known.
         """
         link, port = self.link, self.port_link
@@ -2563,10 +2563,10 @@ class Disk:
                 link.current_speed_gts, link.current_width, link.max_speed_gts, link.max_width,
                 port.max_speed_gts, port.max_width)):
             return None
-        if link.current_speed_gts < min(link.max_speed_gts, port.max_speed_gts) - 0.1:
-            return "below"
         if link.current_width < min(link.max_width, port.max_width):
             return "lanes"
+        if link.current_speed_gts < min(link.max_speed_gts, port.max_speed_gts) - 0.1:
+            return "below"
         port_short = (port.max_speed_gts < link.max_speed_gts - 0.1
                       or port.max_width < link.max_width)
         disk_short = (link.max_speed_gts < port.max_speed_gts - 0.1

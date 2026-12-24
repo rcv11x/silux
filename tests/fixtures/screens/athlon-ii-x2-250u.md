@@ -320,7 +320,7 @@ Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 - Fabricante: Hikvision
 - Tipo: SSD
 - Conexión: SATA
-- Enlace: SATA 3 Gb/s (el disco admite 6 Gb/s)
+- Enlace: SATA 3 Gb/s (Va a 3 Gb/s, y el disco admite 6 Gb/s: lo frena el puerto, el cable o la controladora.)
 - Capacidad: 240 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)

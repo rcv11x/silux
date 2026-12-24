@@ -439,7 +439,7 @@ Ocupado 443 GB · Libre 23.3 GB · Reservado 34.0 GB
 - Fabricante: Kingston
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4
+- Enlace: PCIe 4.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 500 GB
 - Temperatura: 34.9 °C
 - Límites: aviso 75 °C · crítica 80 °C

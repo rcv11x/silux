@@ -857,6 +857,8 @@ class StoragePage(ScrollPage):
         note = render.disk_link_note(disco)
         f(_("gpu.clock.link"), render.disk_link_full(disco),
           tooltip=note or render.disk_port_spare(disco))
+        why = render.disk_link_why(disco)
+        grid.set_report_text(_("gpu.clock.link"), f"{link} ({why})" if why else "")
         grid.set_visible(_("gpu.clock.link"), link != d)
         t = card.detail.set
         t(_("storage.field.firmware"), disco.firmware or d)

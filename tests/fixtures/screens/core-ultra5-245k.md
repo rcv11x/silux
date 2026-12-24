@@ -602,7 +602,7 @@ Ocupado 685 GB · Libre 269 GB · Reservado 61.0 GB · Intercambio 8.7 GB
 - Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 39.9 °C
 - Límites: aviso 90 °C · crítica 95 °C

@@ -2878,6 +2878,15 @@ def disk_port_spare(disk) -> Optional[str]:
     return _("storage.pcie.disk").format(port=pcie_link(disk.port_link, maximum=True))
 
 
+def disk_link_why(disk) -> Optional[str]:
+    """Which end keeps a PCIe or SATA link at what it is, for the report and
+    the terminal, which have no hover. Not a USB one's: its card has it in
+    sight."""
+    if disk.transport == "usb":
+        return None
+    return disk_link_note(disk) or disk_port_spare(disk)
+
+
 def _nvme_link_note(disk) -> Optional[str]:
     """Why an NVMe's link runs below what the disk supports, when it does.
     Not a card's note (`pcie_note`): an NVMe in a slower port never reaches

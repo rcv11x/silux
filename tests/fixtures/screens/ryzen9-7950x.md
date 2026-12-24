@@ -506,7 +506,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4
+- Enlace: PCIe 4.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 2.0 TB
 - Temperatura: 51.9 °C
 - Límites: aviso 82 °C · crítica 85 °C

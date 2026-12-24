@@ -437,7 +437,7 @@ Ocupado 939 GB · Libre 928 GB · Reservado 133 GB
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 4.0 × 4.)
 - Capacidad: 2.0 TB
 - Temperatura: 38.9 °C
 - Límites: crítica 85 °C
