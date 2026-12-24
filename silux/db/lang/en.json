@@ -1940,6 +1940,7 @@
   "net.loading": "Reading the network…",
   "net.lost": "{n} packets dropped",
   "net.lost.one": "1 packet dropped",
+  "net.na.cardmax.asleep": "The card is asleep to save power, and asking it would wake it up.",
   "net.na.device": "It has no {fields}, or the system doesn't publish it.",
   "net.na.device.many": "It has no {fields}, or the system doesn't publish them.",
   "net.na.driver": "driver",

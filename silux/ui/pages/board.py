@@ -336,6 +336,9 @@ class BoardPage(ScrollPage):
                 donde = render.built_in(grafica.built_in)
             elif d.kind == "gpu":
                 donde = render.built_in(d.built_in) if d.built_in else _("board.pci.onboard")
+            elif d.asleep:
+                # A network card with no cable: as a card's, not read.
+                donde = _("board.pci.asleep")
             elif (integrated := integrated_by_device.get(d.slot.rsplit(".", 1)[0])) is not None:
                 donde = render.built_in(integrated.built_in)
             elif d.slot.rsplit(".", 1)[0] in de_graficas:

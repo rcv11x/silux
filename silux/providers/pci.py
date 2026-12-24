@@ -19,7 +19,7 @@ from typing import Optional
 
 from .. import pciids, sysroot
 from ..model import PciDevice, PcieLink, Platform
-from ..pci_address import PCI_NAME
+from ..pci_address import PCI_NAME, is_pci_name
 from ..uevents import DeviceChanges, Discovery
 from . import hdaudio
 from .base import (
@@ -138,8 +138,9 @@ class PciDevices(Provider):
             # and their node reports the chipset's internal link, which would
             # read as a slot at half speed. A suspended card isn't asked:
             # reading its link wakes it since Linux 6.18 (`is_suspended`).
+            suspended = fixed["kind"] in IN_A_SLOT and is_suspended(node)
             link = (_link(node, self._links.get(fixed["slot"]))
-                      if fixed["kind"] in IN_A_SLOT and not is_suspended(node) else None)
+                      if fixed["kind"] in IN_A_SLOT and not suspended else None)
             if link is not None:
                 self._links[fixed["slot"]] = link
             # Intel's integrated GPU reports no link because it hangs from
@@ -156,6 +157,9 @@ class PciDevices(Provider):
                 name=own.get(fixed["slot"]) or _bare_name(fixed),
                 vendor=fixed["vendor"], driver=drivers.get(fixed["slot"]),
                 link=link,
+                # One in the processor or the chipset, straight under the
+                # root, has no link to wait for: it says where it is.
+                asleep=suspended and is_pci_name(node.resolve().parent.name),
                 slot_name=self._slot_name(node, draft.pci_slot_names),
                 vendor_id=fixed["ids"][0], device_id=fixed["ids"][1], pci_class=fixed["class_code"],
                 hdmi_audio=fixed.get("hdmi_audio", False), supplier=fixed.get("supplier")))

@@ -592,6 +592,9 @@ class PciDevice:
     # link of the chain up to the root, not what the device's node says.
     # None for what doesn't sit in a slot (USB, SATA, the board's sound).
     link: Optional["PcieLink"] = None
+    # It has a link and it isn't read because the device sleeps: reading it
+    # would wake it.
+    asleep: bool = False
     # What the slot is called on the board, per the firmware's table. Only
     # with permissions, and only if its address matches this device.
     slot_name: Optional[str] = None
@@ -2215,6 +2218,8 @@ class NetworkInterface:
     duplex: Optional[str] = None
     # The fastest a card with an RJ45 socket can go, where its driver says.
     card_max_mbps: Optional[int] = None
+    # That it isn't known because the card sleeps: asking would wake it.
+    asleep: bool = False
     mtu: Optional[int] = None
     driver: Optional[str] = None
     model: Optional[str] = None

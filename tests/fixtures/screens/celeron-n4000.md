@@ -189,7 +189,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | UHD Graphics 600 | en el procesador |  | i915 |
-| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | en la placa |  | r8169 |
+| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | dormida |  | r8169 |
 | Wi-Fi | Intel Dual Band Wireless-AC 3165 Plus Bluetooth | PCIe 1.0 × 1 | PCIe 1.0 × 1 | iwlwifi |
 | SATA | Celeron/Pentium Silver Processor SATA Controller | en la placa |  | ahci |
 | USB | Celeron/Pentium Silver Processor USB 3.0 xHCI Controller | en la placa |  | xhci_hcd |
@@ -450,6 +450,7 @@ Intel Dual Band Wireless-AC 3165 Plus Bluetooth
 - Estado: sin cable
 - Tipo: Ethernet
 - Dirección física: 00:00:5e:00:53:af
+- Máximo de la tarjeta: dormida (La tarjeta está dormida para gastar menos, y preguntárselo la despertaría.)
 - MTU: 1500
 - Driver: r8169
 - Modelo: Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller

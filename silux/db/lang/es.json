@@ -1940,6 +1940,7 @@
   "net.loading": "Leyendo la red…",
   "net.lost": "{n} paquetes descartados",
   "net.lost.one": "1 paquete descartado",
+  "net.na.cardmax.asleep": "La tarjeta está dormida para gastar menos, y preguntárselo la despertaría.",
   "net.na.device": "No tiene {fields}, o el sistema no publica ese dato.",
   "net.na.device.many": "No tiene {fields}, o el sistema no publica esos datos.",
   "net.na.driver": "driver",

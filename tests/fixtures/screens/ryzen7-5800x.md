@@ -194,7 +194,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 |---|---|---|---|---|
 | Gráfica | GeForce RTX 3070 LHR | PCIe 1.0 × 16 | PCIe 4.0 × 16 | nvidia |
 | NVMe | Corsair MP700 ELITE | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
-| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | en la placa |  | r8169 |
+| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | dormida |  | r8169 |
 | Wi-Fi | Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak] | PCIe 2.0 × 1 | PCIe 2.0 × 1 | iwlwifi |
 | SATA | FCH SATA Controller [AHCI mode] | en la placa |  | ahci |
 | SATA | FCH SATA Controller [AHCI mode] | en la placa |  | ahci |
@@ -501,6 +501,7 @@ Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 - Estado: sin cable
 - Tipo: Ethernet
 - Dirección física: 00:00:5e:00:53:b1
+- Máximo de la tarjeta: dormida (La tarjeta está dormida para gastar menos, y preguntárselo la despertaría.)
 - MTU: 1500
 - Driver: r8169
 - Modelo: Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller
