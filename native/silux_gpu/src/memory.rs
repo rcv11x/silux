@@ -6,6 +6,7 @@ use gpu_allocator::vulkan::{
 };
 use gpu_allocator::MemoryLocation;
 
+use crate::draw::{NEW, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::whole;
 
@@ -278,6 +279,59 @@ impl Memory {
         Ok(made)
     }
 
+    /// The same, with every level already worked out, one after another in
+    /// `data`: the card can't make a smaller one out of blocks.
+    pub fn laid(
+        &mut self,
+        gpu: &Gpu,
+        name: &str,
+        mut like: Like,
+        data: &[u8],
+    ) -> Result<Image, Error> {
+        like.usage |= vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_DST;
+        let mut way = self.way(gpu, data.len() as u64)?;
+        copy_in(&mut way, data)?;
+        let made = self.image(gpu, name, like)?;
+        let mut from = 0;
+        let mut levels = Vec::new();
+        for level in 0..like.levels {
+            let side = (like.size.width >> level).max(1);
+            levels.push(
+                vk::BufferImageCopy::default()
+                    .buffer_offset(from)
+                    .image_subresource(
+                        vk::ImageSubresourceLayers::default()
+                            .aspect_mask(like.aspect)
+                            .mip_level(level)
+                            .layer_count(1),
+                    )
+                    .image_extent(vk::Extent3D {
+                        width: side,
+                        height: side,
+                        depth: 1,
+                    }),
+            );
+            from += taken(like.format, side, 1) as u64;
+        }
+        if from > data.len() as u64 {
+            return Err(format!("{name} has fewer levels than it says").into());
+        }
+        self.at_once(gpu, |commands| {
+            let to = vk::ImageLayout::TRANSFER_DST_OPTIMAL;
+            let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
+            let all = whole(like.aspect);
+            change(gpu, commands, made.handle, all, (NEW, to), none, FILLED);
+            // SAFETY: `way` has every point of every level, as just seen.
+            unsafe {
+                gpu.device
+                    .cmd_copy_buffer_to_image(commands, way.handle, made.handle, to, &levels)
+            };
+            change(gpu, commands, made.handle, all, (to, SEEN), FILLED, READ);
+        })?;
+        self.forget_buffer(gpu, way)?;
+        Ok(made)
+    }
+
     pub fn forget_buffer(&mut self, gpu: &Gpu, buffer: Buffer) -> Result<(), Error> {
         // SAFETY: only called once the card has finished with it.
         unsafe { gpu.device.destroy_buffer(buffer.handle, None) };
@@ -297,6 +351,17 @@ impl Memory {
         // SAFETY: nothing of it is in use any more.
         unsafe { gpu.device.destroy_command_pool(self.pool, None) };
     }
+}
+
+/// How many bytes the first `levels` of a square image take up: sixteen for
+/// each four by four points in blocks, and four for each point in the rest.
+pub fn taken(format: vk::Format, side: u32, levels: u32) -> usize {
+    let blocks = [vk::Format::BC7_SRGB_BLOCK, vk::Format::BC7_UNORM_BLOCK].contains(&format);
+    let level = |side: u32| match blocks {
+        true => (side.div_ceil(4) as usize).pow(2) * 16,
+        false => (side as usize).pow(2) * 4,
+    };
+    (0..levels).map(|n| level((side >> n).max(1))).sum()
 }
 
 pub fn copy_in(buffer: &mut Buffer, data: &[u8]) -> Result<(), Error> {
@@ -405,4 +470,23 @@ pub fn change(
     let wait = vk::DependencyInfo::default().image_memory_barriers(&barrier);
     // SAFETY: the image is alive and the layouts are the ones it goes through.
     unsafe { gpu.device.cmd_pipeline_barrier2(commands, &wait) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The same sums as `blocks.py`: the smallest levels still take a block.
+    #[test]
+    fn blocks_take_a_fourth_and_never_less_than_one() {
+        let blocks = |side, levels| taken(vk::Format::BC7_SRGB_BLOCK, side, levels);
+        assert_eq!(blocks(4096, 1), 4096 * 4096);
+        assert_eq!(
+            blocks(4096, 1) * 4,
+            taken(vk::Format::R8G8B8A8_SRGB, 4096, 1)
+        );
+        assert_eq!(blocks(8, 4), 64 + 16 + 16 + 16);
+        let light = taken(vk::Format::E5B9G9R9_UFLOAT_PACK32, 4, 3);
+        assert_eq!(light, 64 + 16 + 4);
+    }
 }

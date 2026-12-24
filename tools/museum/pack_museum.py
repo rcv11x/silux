@@ -10,12 +10,14 @@ import pathlib
 import struct
 import sys
 
+import blocks
 import numpy as np
+from blocks import shared
 from finishes import FINISHES, SHEETS
 from pack_engine import bytes_of, curved, evened, settled
 from plan import at
 
-MAGIC = b"SILUX ROOMS 2\0\0\0"
+MAGIC = b"SILUX ROOMS 3\0\0\0"
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
 FINISHED, SPLITS, PIECE = 16384, 32768, 65536
@@ -55,18 +57,6 @@ LAYOUT = np.dtype(
         ("still", "<f2", 4),
     ]
 )
-
-
-def shared(light):
-    """Three lights that share their exponent, in four bytes (RGB9E5)."""
-    light = np.clip(light, 0, 65408).astype(np.float64)
-    most = light.max(axis=1)
-    power = np.maximum(np.floor(np.log2(np.maximum(most, 1e-12))), -16) + 16
-    step = 2.0 ** (power - 24)
-    over = np.round(most / step) >= 512
-    power, step = np.where(over, power + 1, power), np.where(over, step * 2, step)
-    three = np.minimum(np.round(light / step[:, None]), 511).astype(np.uint32)
-    return three[:, 0] | three[:, 1] << 9 | three[:, 2] << 18 | power.astype(np.uint32) << 27
 
 
 def corners(shapes, about):
@@ -181,8 +171,12 @@ def main():
             for name in SHEETS:
                 for what in ("colour", "touch"):
                     three = sheets[f"{name}-{what}"]
-                    file.write(struct.pack("<I", len(three)))
-                    file.write(np.dstack([three, np.full(three.shape[:2], 255, "u1")]).tobytes())
+                    four = np.dstack([three, np.full(three.shape[:2], 255, "u1")])
+                    if name == "wafer":
+                        # Not colours, but how far apart its lines are: exact.
+                        file.write(blocks.plain(len(four), four.tobytes()))
+                        continue
+                    file.write(blocks.picture(four, 16, colour=what == "colour"))
     (folder / "museum.part").replace(folder / "museum.bin")
     size = (folder / "museum.bin").stat().st_size / 1e6
     print(f"{used // 3} triangles, {made} corners, {size:.0f} MB")

@@ -10,11 +10,11 @@ use glam::Vec3;
 
 use crate::bounds::Bounds;
 use crate::gpu::{Error, Gpu};
-use crate::memory::{Buffer, Image, Like, Memory};
+use crate::memory::{taken, Buffer, Image, Like, Memory};
 use crate::mirrors::MOST;
 use crate::museum::{self, Museum, Spin, FINISHES};
 
-const MAGIC: &[u8; 16] = b"SILUX CASE 1\0\0\0\0";
+const MAGIC: &[u8; 16] = b"SILUX CASE 2\0\0\0\0";
 /// Bytes to each corner, and how many of them, the first ones, say where it is.
 pub const CORNER: u32 = 40;
 pub const POINT: u32 = 12;
@@ -321,16 +321,13 @@ impl Rooms {
         let order = order.map(|four| u32::from_le_bytes(*four)).collect();
         let mut painted = Vec::new();
         for n in 0..finishes * 2 {
-            let [side] = from.some::<1>()?;
             let format = if n % 2 == 0 {
                 vk::Format::R8G8B8A8_SRGB
             } else {
                 vk::Format::R8G8B8A8_UNORM
             };
-            let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
-            like.levels = side.max(1).ilog2() + 1;
-            let data = from.bytes((side as usize).pow(2) * 4)?;
-            painted.push(memory.painted(gpu, "a finish", like, &data)?);
+            let made = from.sheet(gpu, memory, "a finish", format, u32::MAX)?;
+            painted.push(made.ok_or("one of the museum's finishes is missing")?);
         }
         Ok(Self {
             museum,
@@ -355,6 +352,39 @@ impl Reader {
         let mut raw = [0u32; N];
         self.0.read_exact(bytemuck::cast_slice_mut(&mut raw))?;
         Ok(raw)
+    }
+
+    /// A picture, as `blocks.py` keeps it, or nothing if it isn't there: how big
+    /// it is, whether it is as it came, in blocks or, light, with an exponent for
+    /// all its channels, and its points. As it came there is only its first
+    /// level, and the card makes up to `most` of them.
+    fn sheet(
+        &mut self,
+        gpu: &Gpu,
+        memory: &mut Memory,
+        name: &str,
+        format: vk::Format,
+        most: u32,
+    ) -> Result<Option<Image>, Error> {
+        let [side, kept] = self.some::<2>()?;
+        if side == 0 {
+            return Ok(None);
+        }
+        let format = match (kept, format) {
+            (0, format) => format,
+            (1, vk::Format::R8G8B8A8_SRGB) => vk::Format::BC7_SRGB_BLOCK,
+            (1, _) => vk::Format::BC7_UNORM_BLOCK,
+            (2, _) => vk::Format::E5B9G9R9_UFLOAT_PACK32,
+            _ => return Err(format!("{name} is kept in a way that isn't known").into()),
+        };
+        let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
+        like.levels = (side.ilog2() + 1).min(most);
+        let levels = if kept == 0 { 1 } else { like.levels };
+        let data = self.bytes(taken(format, side, levels))?;
+        Ok(Some(match kept {
+            0 => memory.painted(gpu, name, like, &data)?,
+            _ => memory.laid(gpu, name, like, &data)?,
+        }))
     }
 
     fn bytes(&mut self, size: usize) -> Result<Vec<u8>, Error> {
@@ -471,26 +501,19 @@ impl Scene {
         let tones = memory.painted(gpu, "tones", like, &data)?;
         let mut painted = Vec::new();
         for sheet in 0..sheets {
-            let sides = from.some::<4>()?;
             let mut maps = 0;
+            // What is beside a thing in its sheet has nothing to do with it: any
+            // smaller, one's light would get into another.
             let kinds = [
-                (vk::Format::R16G16B16A16_SFLOAT, 8),
+                (vk::Format::E5B9G9R9_UFLOAT_PACK32, 3),
                 (vk::Format::R8G8B8A8_SRGB, 4),
                 (vk::Format::R8G8B8A8_SRGB, 4),
                 (vk::Format::A2B10G10R10_UNORM_PACK32, 4),
             ];
-            for (n, ((format, bytes), side)) in kinds.into_iter().zip(sides).enumerate() {
-                if side == 0 {
-                    painted.push(None);
-                    continue;
-                }
-                maps |= 1 << n;
-                let data = from.bytes((side as usize).pow(2) * bytes)?;
-                let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
-                // What is beside a thing in its sheet has nothing to do with
-                // it: any smaller, one's light would get into another.
-                like.levels = (side.ilog2() + 1).min(if n == 0 { 3 } else { 4 });
-                painted.push(Some(memory.painted(gpu, "sheet", like, &data)?));
+            for (n, (format, levels)) in kinds.into_iter().enumerate() {
+                let made = from.sheet(gpu, memory, "sheet", format, levels)?;
+                maps |= u32::from(made.is_some()) << n;
+                painted.push(made);
             }
             painted_on(&mut table, sheet, maps);
         }

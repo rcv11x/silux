@@ -17,6 +17,7 @@ used here, to make things: Silux doesn't carry it or need it.
 | `walk.sh`, `render_walk.py` | The round as a video, to judge its pace |
 | `to_engine.py`, `pack_engine.py` | The first case for the engine: its shapes, its light and its sheets |
 | `museum_to_engine.py`, `pack_museum.py` | The same for the museum round it, with the guard's round and what one bumps into |
+| `blocks.py` | Keeps the sheets in the blocks a card reads, a fourth of their size, unless it would show |
 | `render_samples.py` | One picture of each material, under the museum's light |
 | `render_valve.py` | One valve, close up |
 | `pieces/` | What the display cases show, one piece to a file, and what several of them share: screws, gears, handwriting and the colours of what splits the light |

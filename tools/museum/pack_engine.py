@@ -14,11 +14,13 @@ import pathlib
 import struct
 import sys
 
+import blocks
 import numpy as np
 
-MAGIC = b"SILUX CASE 1\0\0\0\0"
+MAGIC = b"SILUX CASE 2\0\0\0\0"
 KINDS = {"tiny": 1, "glass": 2}
 MAPS = ("still", "diffuse", "shine", "normal")
+NOTHING = blocks.plain(0, b"")
 # Drawn over the rest, though its light comes in its corners.
 LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
 # What gives light of its own, brighter in some places than in others.
@@ -229,9 +231,9 @@ def corners(folder, about, sheets):
 
 
 def painted(folder, sheet):
-    """The four maps of a sheet: how big each one is, nothing if it isn't there
-    yet, and their bytes."""
-    found, sides = [], [0, 0, 0, 0]
+    """The four maps of a sheet, each as `blocks.py` keeps it, or nothing where
+    one isn't there yet."""
+    found = [NOTHING] * len(MAPS)
 
     def load(name):
         path = folder / f"{sheet}-{name}.npy"
@@ -240,27 +242,23 @@ def painted(folder, sheet):
     still, diffuse = load("still"), load("diffuse")
     shine, rough, normal = load("shine"), load("rough"), load("normal")
     if still is not None:
-        sides[0] = still.shape[0]
-        found.append(cleaned(still, diffuse).astype("<f2").tobytes())
+        found[0] = blocks.glow(cleaned(still, diffuse), 3)
     if diffuse is not None:
-        sides[1] = diffuse.shape[0]
         both, left = curved(diffuse.astype(np.float32)), load("left")
         both[:, :, 3] = 1.0 if left is None else left[:, :, 0]
-        found.append(bytes_of(both).tobytes())
+        found[1] = blocks.picture(bytes_of(both), 4, colour=True)
     if shine is not None and rough is not None:
-        sides[2] = shine.shape[0]
         both = curved(shine.astype(np.float32))
         both[:, :, 3] = rough[:, :, 0]
-        found.append(bytes_of(both).tobytes())
+        found[2] = blocks.picture(bytes_of(both), 4, colour=True)
     if normal is not None:
-        sides[3] = normal.shape[0]
-        # Ten bits for each way: a tenth of a degree, less than paint has.
+        # Ten bits for each way: a tenth of a degree, less than paint has. In
+        # blocks there would be eight, and what shines would show it.
         ten = np.round(np.clip(normal[:, :, :3].astype(np.float32), 0, 1) * 1023).astype("<u4")
         there = (ten.max(axis=2) > 0).astype("<u4") * 3
-        found.append(
-            (ten[:, :, 0] | ten[:, :, 1] << 10 | ten[:, :, 2] << 20 | there << 30).tobytes()
-        )
-    return sides, b"".join(found)
+        whole = ten[:, :, 0] | ten[:, :, 1] << 10 | ten[:, :, 2] << 20 | there << 30
+        found[3] = blocks.plain(len(normal), whole.tobytes())
+    return found
 
 
 def main():
@@ -270,24 +268,30 @@ def main():
     sheets = ["front", "machine", "case", "room"]
     vertices, indices, table, corners_made, corners_used = corners(folder, about, sheets)
     tones = np.load(folder / "tones.npy")
-    with (folder / "case.part").open("wb") as file:
-        file.write(MAGIC)
-        head = (corners_made, corners_used, len(about), len(sheets), tones.shape[0], len(shots))
-        file.write(struct.pack("<8I", *head, len(MIRRORS), len(FAR_MIRRORS)))
-        for shot in shots:
-            file.write(struct.pack("<28f", *shot, *([0.0] * (28 - len(shot)))))
-        for place in (*MIRRORS, *FAR_MIRRORS):
-            file.write(struct.pack("<3f", *place))
-        for part in (table, vertices, indices, tones.astype("<u2").tobytes()):
-            file.write(part)
-        for sheet in sheets:
-            sides, pixels = painted(folder, sheet)
-            file.write(struct.pack("<4I", *sides))
-            file.write(pixels)
-            print(f"{sheet}: {dict(zip(MAPS, sides))}, {len(pixels) / 1e6:.0f} MB")
-    (folder / "case.part").replace(folder / "case.bin")
-    size = (folder / "case.bin").stat().st_size / 1e6
-    print(f"{corners_used // 3} triangles, {corners_made} corners, {size:.0f} MB")
+    pictures = {}
+    for sheet in sheets:
+        pictures[sheet] = painted(folder, sheet)
+        sizes = [f"{what} {len(each) / 1e6:.0f}" for what, each in zip(MAPS, pictures[sheet])]
+        print(f"{sheet}: {', '.join(sizes)} MB", flush=True)
+    print(f"{corners_used // 3} triangles, {corners_made} corners")
+    # By itself, in the room it was lit in, and for the museum, which has rooms of
+    # its own.
+    for name, without in (("case", ()), ("case-museum", ("room",))):
+        with (folder / f"{name}.part").open("wb") as file:
+            file.write(MAGIC)
+            head = (corners_made, corners_used, len(about), len(sheets), tones.shape[0], len(shots))
+            file.write(struct.pack("<8I", *head, len(MIRRORS), len(FAR_MIRRORS)))
+            for shot in shots:
+                file.write(struct.pack("<28f", *shot, *([0.0] * (28 - len(shot)))))
+            for place in (*MIRRORS, *FAR_MIRRORS):
+                file.write(struct.pack("<3f", *place))
+            for part in (table, vertices, indices, tones.astype("<u2").tobytes()):
+                file.write(part)
+            for sheet in sheets:
+                for each in [NOTHING] * len(MAPS) if sheet in without else pictures[sheet]:
+                    file.write(each)
+        (folder / f"{name}.part").replace(folder / f"{name}.bin")
+        print(f"{name}.bin: {(folder / f'{name}.bin').stat().st_size / 1e6:.0f} MB")
 
 
 if __name__ == "__main__":
