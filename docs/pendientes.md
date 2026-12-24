@@ -1587,7 +1587,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   - Thunderbolt y USB4, en Dispositivos: leer sus dominios, dispositivos,
     autorización y versión, sin permisos. Hoy solo se nombra la velocidad
     USB4 de un USB.
-  - Una gráfica en una caja Thunderbolt o USB4: «Enlace» dice PCIe 1.0 × 4,
+  - Una gráfica en una caja Thunderbolt o USB4: «Enlace», y la
+    cabecera de la tarjeta en Gráficos, dicen PCIe 1.0 × 4,
     que es lo que publican siempre los puertos del túnel y no la velocidad
     real. Ya no se dice que llegue solo hasta ahí; falta un volcado de una
     para decidir qué enseñar en su lugar.

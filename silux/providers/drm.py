@@ -1549,10 +1549,11 @@ def _is_display(node: pathlib.Path) -> bool:
 
 
 def _somebody_else_s(device: pathlib.Path, above: list[pathlib.Path]) -> list[pathlib.Path]:
-    """The bridges over a graphics card that may be on the card or on the
-    board: made by neither the card's maker nor the root port's. Cards with
-    two GPUs carry one, and so do some boards, and nothing tells which."""
-    if not _is_display(device):
+    """The bridges over a graphics or Ethernet card that may be on the card or
+    on the board: not of the root port's maker, which the chipset's are. Cards
+    with two GPUs or several ports carry one, and so do some boards, and
+    nothing tells which."""
+    if not (read_text(f"{device}/class") or "").startswith(("0x03", "0x0200")):
         return []
     return [bridge for bridge in above
             if not _is_root_port(bridge) and _vendor(bridge) != _vendor(above[-1])]

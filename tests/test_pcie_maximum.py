@@ -150,6 +150,15 @@ class TestWhereItIsSaid(unittest.TestCase):
         self.assertIn("PCIe 4.0 × 16 (máx PCIe 5.0 × 16)", text)
         self.assertIn(_("pcie.limit").format(card="PCIe 5.0 × 16", reach="PCIe 4.0 × 16"), text)
 
+    def test_the_terminal_gives_it_through_a_tunnel_too(self):
+        # As `drm._link` leaves it there (`test_in_a_thunderbolt_enclosure`).
+        snapshot = shared_snapshot(EQUIPOS / "ryzen5-9600x")
+        link = PcieLink(2.5, 4, device_max_speed_gts=16.0, device_max_width=8)
+        snapshot = dataclasses.replace(
+            snapshot, gpus=(dataclasses.replace(snapshot.gpus[0], link=link),))
+        text = " ".join(cli.dump(snapshot, cli.Style(False)).split())
+        self.assertIn(f"{_('gpu.clock.linkmax')} PCIe 4.0 × 8", text)
+
     def test_only_a_graphics_card_gets_a_graphics_card_s_note(self):
         """A Wi-Fi with one lane of its two was told to look at it «con la
         gráfica trabajando»."""
@@ -273,6 +282,10 @@ class TestWhichHopsAreTheCards(unittest.TestCase):
         self.assertEqual(self.supports(
             above, ("0000:01:00.0", "0x10b5", 8.0, 16), ("0000:02:08.0", "0x10b5", 8.0, 16),
             ("0000:03:00.0", "0x10de", 8.0, 16)), (8.0, 16))
+        # An Ethernet card of several ports carries one too.
+        self.assertEqual(self.supports(
+            above, ("0000:01:00.0", "0x10b5", 2.5, 8), ("0000:02:08.0", "0x10b5", 2.5, 8),
+            ("0000:03:00.0", "0x8086", 5.0, 8), kind="0x020000"), (None, None))
         # Behind the chipset, the bridges are the board's.
         self.assertEqual(self.supports(
             ("0000:00:01.2", "0x1022", 16.0, 4), ("0000:01:00.2", "0x1022", 8.0, 4),
