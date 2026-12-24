@@ -33,6 +33,9 @@ WRITTEN_ON = "amber phosphor"
 # With a grain finer than its corners are apart: as one colour, it doesn't come
 # out in streaks. What hands left on it, the engine puts back.
 GRAINED = ("suitcase hide", " brass")
+# With stains smaller than that, which come out as creases: each corner takes
+# some of its neighbours'. Not what has a mark that tells something, as the disk.
+PAINTED = (" panel", " paint", " shell")
 # Two cheeks, each with its grain from front to back.
 ACROSS = ("modem wood",)
 # Where the engine looks from, all round, for what is reflected in the rooms.
@@ -151,6 +154,10 @@ def corners(shapes, about):
                 # Only where it is worn and where it is dirty: not its grain.
                 diffuse = settled(diffuse, group, points, order, 12)
                 rough = np.full_like(rough, WALNUT.rough)
+            elif shape["name"].endswith(PAINTED):
+                diffuse, shine = (
+                    settled(values, group, points, order, 3) for values in (diffuse, shine)
+                )
             shine = straight(shine)
         made["diffuse"][:, :3] = bytes_of(curved(diffuse))
         made["shine"][:, :3] = bytes_of(curved(shine))
