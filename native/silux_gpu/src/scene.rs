@@ -252,6 +252,15 @@ fn only_the_case(shape: &mut Shape, points: &[u8], order: &mut [u8]) -> Option<(
     Some(())
 }
 
+/// Tells the shapes of one of the case's sheets which of its maps there are. The
+/// museum's have sheets of their own, and say something else there.
+fn painted_on(table: &mut [Shape], sheet: u32, maps: u32) {
+    let of_the_case = table.iter_mut().filter(|shape| !shape.of_the_museum());
+    for shape in of_the_case.filter(|shape| shape.told.sheet == sheet) {
+        shape.told.maps = maps;
+    }
+}
+
 /// What a museum's file adds to a case's: its shapes, their corners and the
 /// order they go in, and where to look from for its reflections.
 struct Rooms {
@@ -483,9 +492,7 @@ impl Scene {
                 like.levels = (side.ilog2() + 1).min(if n == 0 { 3 } else { 4 });
                 painted.push(Some(memory.painted(gpu, "sheet", like, &data)?));
             }
-            for shape in table.iter_mut().filter(|shape| shape.told.sheet == sheet) {
-                shape.told.maps = maps;
-            }
+            painted_on(&mut table, sheet, maps);
         }
         Ok(Self {
             shots: views,
@@ -518,6 +525,27 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A lamp of the museum has the number of the case's first sheet, and none
+    /// of its maps: with them it took itself for a message, and went out.
+    #[test]
+    fn the_museums_lamps_stay_lit() {
+        let made = |flags| Shape {
+            first: 0,
+            count: 6,
+            told: Told {
+                flags,
+                ..bytemuck::Zeroable::zeroed()
+            },
+            bounds: Bounds::EMPTY,
+            switch: 0,
+            spin: None,
+        };
+        let mut table = [made(0), made(1024 | 4096)];
+        painted_on(&mut table, 0, 15);
+        assert_eq!(table.each_ref().map(|shape| shape.told.maps), [15, 0]);
+        assert_eq!(table[1].shown(1.0), 6);
+    }
 
     /// Ten letters of six corners, two a second from the fifth second on, and
     /// again every twenty.
