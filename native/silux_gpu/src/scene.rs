@@ -15,8 +15,9 @@ use crate::mirrors::MOST;
 use crate::museum::{self, Museum, Spin, FINISHES};
 
 const MAGIC: &[u8; 16] = b"SILUX CASE 1\0\0\0\0";
-/// Bytes to each corner.
+/// Bytes to each corner, and how many of them, the first ones, say where it is.
 pub const CORNER: u32 = 40;
+pub const POINT: u32 = 12;
 
 /// One of the pictures of reference: its camera and its torch.
 #[derive(Clone, Copy, Debug)]
@@ -181,6 +182,8 @@ pub struct Scene {
     /// How many of them, the last ones, only see the room.
     pub far: usize,
     pub shapes: Vec<Shape>,
+    /// Where each corner is, and what else it carries.
+    pub points: Buffer,
     pub corners: Buffer,
     pub order: Buffer,
     pub tones: Image,
@@ -387,7 +390,15 @@ impl Scene {
         }
         let used = data.len() as u32 / 4;
         let usage = vk::BufferUsageFlags::VERTEX_BUFFER;
-        let corners = memory.filled(gpu, "corners", &points, usage)?;
+        let (mut where_at, mut others) = (Vec::new(), Vec::new());
+        for corner in points.as_chunks::<{ CORNER as usize }>().0 {
+            let (point, other) = corner.split_at(POINT as usize);
+            where_at.extend_from_slice(point);
+            others.extend_from_slice(other);
+        }
+        let corners = memory.filled(gpu, "corners", &others, usage)?;
+        drop(others);
+        let at = memory.filled(gpu, "points", &where_at, usage)?;
         for shape in &mut table {
             shape.bounds = bounds(shape, &points, &data).ok_or("a shape has corners it lacks")?;
             if let Some(spin) = &shape.spin {
@@ -436,6 +447,7 @@ impl Scene {
             mirrors,
             far: far as usize,
             shapes: table,
+            points: at,
             corners,
             order,
             tones,
@@ -447,6 +459,7 @@ impl Scene {
     }
 
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
+        memory.forget_buffer(gpu, self.points)?;
         memory.forget_buffer(gpu, self.corners)?;
         memory.forget_buffer(gpu, self.order)?;
         memory.forget_image(gpu, self.tones)?;

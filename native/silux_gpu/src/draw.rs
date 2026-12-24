@@ -675,7 +675,8 @@ impl Drawing {
             for what in [graphics, vk::PipelineBindPoint::COMPUTE] {
                 device.cmd_bind_descriptor_sets(commands, what, self.layout, 0, &set, &[0]);
             }
-            device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
+            let corners = [scene.points.handle, scene.corners.handle];
+            device.cmd_bind_vertex_buffers(commands, 0, &corners, &[0, 0]);
             device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
         }
         let mark = |step: u32| {

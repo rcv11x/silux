@@ -328,7 +328,8 @@ fn one(
         view_all(device, commands, size);
         device.cmd_bind_pipeline(commands, graphics, with);
         device.cmd_bind_descriptor_sets(commands, graphics, layout, 0, &[set], &[0]);
-        device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
+        let corners = [scene.points.handle, scene.corners.handle];
+        device.cmd_bind_vertex_buffers(commands, 0, &corners, &[0, 0]);
         device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
         let solid = scene.shapes.iter().filter(|shape| shape.solid());
         for shape in solid.filter(|shape| shape.told.flags & only == only) {

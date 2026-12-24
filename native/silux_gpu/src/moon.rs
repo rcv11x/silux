@@ -92,7 +92,7 @@ impl Moon {
                 view_all(device, commands, size);
                 device.cmd_bind_pipeline(commands, graphics, with);
                 device.cmd_bind_descriptor_sets(commands, graphics, layout, 0, &[set], &[0]);
-                device.cmd_bind_vertex_buffers(commands, 0, &[scene.corners.handle], &[0]);
+                device.cmd_bind_vertex_buffers(commands, 0, &[scene.points.handle], &[0]);
                 let kind = vk::IndexType::UINT32;
                 device.cmd_bind_index_buffer(commands, scene.order.handle, 0, kind);
                 let solid = scene.shapes.iter().filter(|shape| shape.solid());

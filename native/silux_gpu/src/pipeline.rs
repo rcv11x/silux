@@ -4,7 +4,7 @@ use ash::vk;
 
 use crate::draw::DEPTH;
 use crate::gpu::{Error, Gpu};
-use crate::scene::CORNER;
+use crate::scene::{CORNER, POINT};
 
 #[derive(Clone, Copy)]
 pub struct Plan<'a> {
@@ -66,20 +66,28 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
     };
     let mut stages = vec![stage(vk::ShaderStageFlags::VERTEX, vertex)];
     stages.extend(fragment.map(|module| stage(vk::ShaderStageFlags::FRAGMENT, module)));
-    let corners = [vk::VertexInputBindingDescription::default().stride(CORNER)];
+    // Where each corner is goes by itself: half of what is drawn needs no more,
+    // and it is read three times as fast.
+    let corners = [
+        vk::VertexInputBindingDescription::default().stride(POINT),
+        vk::VertexInputBindingDescription::default()
+            .binding(1)
+            .stride(CORNER - POINT),
+    ];
     let formats = [
-        (vk::Format::R32G32B32_SFLOAT, 0),
-        (vk::Format::R16G16B16A16_SNORM, 12),
-        (vk::Format::R16G16_UNORM, 20),
-        (vk::Format::R8G8B8A8_UNORM, 24),
-        (vk::Format::R8G8B8A8_UNORM, 28),
-        (vk::Format::R16G16B16A16_SFLOAT, 32),
+        (vk::Format::R32G32B32_SFLOAT, 0, 0),
+        (vk::Format::R16G16B16A16_SNORM, 1, 0),
+        (vk::Format::R16G16_UNORM, 1, 8),
+        (vk::Format::R8G8B8A8_UNORM, 1, 12),
+        (vk::Format::R8G8B8A8_UNORM, 1, 16),
+        (vk::Format::R16G16B16A16_SFLOAT, 1, 20),
     ];
     let parts: Vec<_> = (0..)
         .zip(formats)
-        .map(|(n, (format, offset))| {
+        .map(|(n, (format, binding, offset))| {
             vk::VertexInputAttributeDescription::default()
                 .location(n)
+                .binding(binding)
                 .format(format)
                 .offset(offset)
         })
@@ -87,13 +95,13 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
     let mut input = vk::PipelineVertexInputStateCreateInfo::default();
     if plan.shapes {
         // Only for how far it is, where each corner is will do.
-        let parts = if plan.fragment.is_some() && plan.colour.is_some() {
-            &parts[..]
+        let (corners, parts) = if plan.fragment.is_some() && plan.colour.is_some() {
+            (&corners[..], &parts[..])
         } else {
-            &parts[..1]
+            (&corners[..1], &parts[..1])
         };
         input = input
-            .vertex_binding_descriptions(&corners)
+            .vertex_binding_descriptions(corners)
             .vertex_attribute_descriptions(parts);
     }
     let triangles = vk::PipelineInputAssemblyStateCreateInfo::default()
