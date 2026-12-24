@@ -66,8 +66,9 @@ OF_A_PIECE = 0.007
 # Those with a grain worth seeing, finer.
 GRAINED = {"mouse wood": 0.0016, "other mouse wood": 0.0016, "calculator wood": 0.0035}
 GRAINED |= {"relay wood": 0.0040, "transistor wood": 0.0040, "polished brass": 0.0035}
+GRAINED |= {"chip wood": 0.0040, "modem wood": 0.0040, "suitcase leather": 0.0035}
 # And cloth, whose threads are thinner than all of that, all of one colour.
-EVEN = ("board ", "floppy cloth", "velvet")
+EVEN = ("board ", "floppy cloth", "velvet", "chip velvet")
 # Clear things in them, and how much of the light stays on each.
 CLOUDY = {"lucite": 0.12}
 # What splits the light: how the engine tells one from another.
@@ -271,6 +272,23 @@ class Whole:
             obj.hide_render = False
 
 
+def _painted_over(mesh):
+    """Blender only tells the light that falls on what scatters it, and a metal
+    scatters none: its brass and its steel would come out in the dark. While the
+    light is worked out they are paint of the same colour."""
+    for k, mat in enumerate(mesh.materials):
+        if not any(node.type == "BSDF_PRINCIPLED" for node in mat.node_tree.nodes):
+            continue
+        mat = mat.copy()
+        for node in mat.node_tree.nodes:
+            if node.type == "BSDF_PRINCIPLED":
+                metal = node.inputs["Metallic"]
+                for link in list(metal.links):
+                    mat.node_tree.links.remove(link)
+                metal.default_value = 0.0
+        mesh.materials[k] = mat
+
+
 def light(museum, found, samples):
     """What falls on everything: of the lamps that are always lit and of what
     the moon bounces, and apart, of what is switched on."""
@@ -297,6 +315,7 @@ def light(museum, found, samples):
     began = time.monotonic()
     always = {lamp for lamp in lamps if lamp not in switched and lamp is not museum.moon}
     whole = Whole(objects)
+    _painted_over(whole.whole.data)
     print(f"put together: {time.monotonic() - began:.0f} s", flush=True)
     only(always, False, sky)
     steady = whole.bake(samples, {"DIRECT", "INDIRECT"})

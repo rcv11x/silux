@@ -173,8 +173,10 @@ SIZE, LETTERS = 0.0124, 41
 
 def materials():
     return {
-        "enamel": material("card enamel", (0.640, 0.600, 0.500), 0.45),
-        "print": material("card print", (0.022, 0.020, 0.018), 0.55),
+        # Matt: whoever reads has the torch in their hand, and its shine would
+        # wipe the letters out right where it points.
+        "enamel": material("card enamel", (0.560, 0.520, 0.430), 0.85),
+        "print": material("card print", (0.016, 0.014, 0.013), 0.95),
         "accent": material("card accent", (0.300, 0.040, 0.026), 0.55),
         "edge": material("card edge", (0.420, 0.300, 0.140), 0.34, 0.8),
     }

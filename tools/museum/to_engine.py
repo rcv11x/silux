@@ -50,6 +50,9 @@ TINY = {
     "carbon plate", "grid wire", "nickel", "getter ring", "heater", "cathode", "cement", "print",
     "card ink", "valve pins",
 }  # fmt: skip
+# Of the room, with pieces smaller than a point of its sheet: on it, their light
+# would mix with the dark round them.
+CORNERED = {"reel"}
 GLASS = ("pane", "smoked")
 # Glass too, but with a light of its own to carry: that of what burns in it.
 LIT_GLASS = ("valve glass", "valve inside", "foot glass", "big glass", "mica")
@@ -273,14 +276,49 @@ def bake(objects, kind, parts, samples, side=0):
     bpy.ops.object.bake(type=kind, use_clear=False, **more)
 
 
-def corners(objects, samples, folder):
+def looking_out(mesh):
+    """Turns round the faces of a solid that look into it: a picture doesn't
+    tell, but no light gets to them when it is worked out. Gives where each
+    corner's place was before, and which ones were turned."""
+
+    def corner_keys():
+        corner, vertex = np.empty((2, len(mesh.loops)), dtype=np.int64)
+        mesh.loops.foreach_get("vertex_index", vertex)
+        counts = np.empty(len(mesh.polygons), dtype=np.int64)
+        mesh.polygons.foreach_get("loop_total", counts)
+        corner = np.repeat(np.arange(len(counts)), counts)
+        return corner * (len(mesh.vertices) + 1) + vertex, counts
+
+    def ways():
+        found = np.empty(len(mesh.polygons) * 3, dtype=np.float32)
+        mesh.polygons.foreach_get("normal", found)
+        return found.reshape(-1, 3)
+
+    before, counts = corner_keys()
+    looked = ways().copy()
+    shape = bmesh.new()
+    shape.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(shape, faces=shape.faces)
+    shape.to_mesh(mesh)
+    shape.free()
+    after, _counts = corner_keys()
+    turned = (looked * ways()).sum(axis=1) < 0
+    where = np.empty(len(before), dtype=np.int64)
+    where[np.argsort(before, kind="stable")] = np.argsort(after, kind="stable")
+    return where, np.repeat(turned, counts)
+
+
+def corners(objects, samples, folder, sheet="tiny"):
     """The same `PASSES` for the tiny ones, at each corner."""
-    target = folder / "tiny.npz"
+    target = folder / f"{sheet}.npz"
     if target.exists():
         return
-    began, found = time.monotonic(), {}
-    for obj in objects:
+    began, found = time.monotonic(), {"names": [plain(obj.name) for obj in objects]}
+    where = {}
+    for n, obj in enumerate(objects):
         obj.hide_render = False
+        if sheet == "cornered":
+            where[n], found[f"{n}-turned"] = looking_out(obj.data)
     clear = [obj for obj in objects if plain(obj.name).startswith(LIT_GLASS)]
     solid_ones = [obj for obj in objects if obj not in clear]
     for name, (kind, parts, share, _smaller) in PASSES.items():
@@ -300,7 +338,8 @@ def corners(objects, samples, folder):
         for n, obj in enumerate(objects):
             values = np.empty(len(obj.data.loops) * 4, dtype=np.float32)
             obj.data.color_attributes[name].data.foreach_get("color", values)
-            found[f"{n}-{name}"] = values.reshape(-1, 4)[:, :3].astype(np.float16)
+            values = values.reshape(-1, 4)[:, :3].astype(np.float16)
+            found[f"{n}-{name}"] = values[where[n]] if n in where else values
     np.savez(target, **found)
     print(f"{target.name}: {time.monotonic() - began:.0f} s", flush=True)
 
@@ -462,7 +501,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     stage.add_arguments(parser, samples=128)
     parser.add_argument("--only-shapes", action="store_true", help="and work out no light")
-    parser.add_argument("--sheet", choices=(*SHEETS, "tiny"), help="only this one")
+    parser.add_argument("--sheet", choices=(*SHEETS, "tiny", "cornered"), help="only this one")
     parser.add_argument("--smaller", type=int, default=1, help="sheets this many times smaller")
     args = parser.parse_args(argv)
     folder = pathlib.Path(args.out).resolve()
@@ -473,6 +512,11 @@ def main():
     stage.prepare(args, 0.0)
     bpy.context.scene.cycles.use_denoising = False
     print(f"{len(made)} shapes joined: {time.monotonic() - began:.0f} s", flush=True)
+    if args.sheet in (None, "cornered"):
+        those = [obj for obj, where, name in made if where == "room" and name in CORNERED]
+        corners(those, args.samples, folder, "cornered")
+    if args.sheet == "cornered":
+        return
     for sheet, side in SHEETS.items():
         objects = [obj for obj, where, _name in made if where == sheet]
         began = time.monotonic()

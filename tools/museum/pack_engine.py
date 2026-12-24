@@ -149,6 +149,10 @@ def corners(folder, about, sheets):
         order = [shape["name"] for shape in about if shape["sheet"] == "tiny"]
         light = tiny[f"{order.index('mica')}-still"]
         leaves = (shapes[f"{leaves}-point"], shapes[f"{leaves}-normal"], light)
+    cornered, theirs = None, []
+    if (folder / "cornered.npz").exists():
+        cornered = np.load(folder / "cornered.npz")
+        theirs = cornered["names"].tolist()
     colours = json.loads((folder / "colours.json").read_text(encoding="utf-8"))
     vertices, indices, table, first, base, small = [], [], [], 0, 0, 0
     layout = np.dtype(
@@ -173,14 +177,18 @@ def corners(folder, about, sheets):
         shine = np.tile(np.array(plain.get("shine", (0.04, 0.04, 0.04))), (count, 1))
         rough = np.full(count, plain.get("rough", 0.5))
         still = np.tile(np.array(plain.get("glow", (0.0, 0.0, 0.0))), (count, 1))
-        if shape["sheet"] == "tiny" and tiny is not None:
+        lit = (tiny, small) if shape["sheet"] == "tiny" and tiny is not None else None
+        if shape["sheet"] == "room" and shape["name"] in theirs:
+            lit = (cornered, theirs.index(shape["name"]))
+            made["normal"][cornered[f"{lit[1]}-turned"]] *= -1
+        if lit:
             # Corners that are the same one were lit apart: joined, less grain.
             # Nothing is brighter than a filament: a corner that is, is a stray
             # ray, and through the lens it would be a hole.
             same = np.concatenate([made["point"].round(6), made["normal"][:, :3] // 64], axis=1)
             _, group = np.unique(same, axis=0, return_inverse=True)
             diffuse, shine, still, rough = (
-                evened(np.minimum(tiny[f"{small}-{name}"], 20.0), group.ravel())
+                evened(np.minimum(lit[0][f"{lit[1]}-{name}"], 20.0), group.ravel())
                 for name in ("diffuse", "shine", "still", "rough")
             )
             rough = rough[:, 0]
@@ -199,11 +207,11 @@ def corners(folder, about, sheets):
         glass = shape["name"].startswith(LIT_GLASS)
         kind = 2 if glass else KINDS.get(shape["sheet"], 0)
         lamp = shape["name"] in LAMPS
-        kind = 1 if lamp else kind
+        kind = 1 if lamp or (lit and not glass) else kind
         sheet = sheets.index(shape["sheet"]) if kind == 0 else 0
         silver = shape.get("silver", (0.0, 0.0))
         inner = shape["name"].startswith("valve inside")
-        flags = int(lamp or (shape["sheet"] == "tiny" and tiny is not None))
+        flags = int(lamp or lit is not None)
         flags |= 2 * ("silver" in shape) | 4 * inner
         flags |= 8 * (shape["name"] == "mica") | 16 * (shape["name"] == "smoked")
         flags |= 32 * (shape["name"] == "pane") | 64 * (shape["name"] == "amber lens")
