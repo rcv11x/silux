@@ -226,8 +226,9 @@ vec4 mirror_felt(float n, vec3 at, vec3 way, float rough, out float gone, out fl
     }
     float missed = abs(reach - length(there));
     sure = 1.0 - smoothstep(0.05, 0.50, missed / (gone + 0.02));
-    // A clean pane shows things sharp, though not quite where they are.
-    if (shape.kind == 2u) missed *= 0.1;
+    // A clean pane shows things sharp, though not quite where they are. As blurred
+    // as the rest, a lamp far away would cross it as a big square of light.
+    if (shape.kind == 2u) return mirror_there(vec4(there, n), reach, 0.0, 0.0025, sure);
     return mirror_there(vec4(there, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.008), sure);
 }
 
