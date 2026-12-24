@@ -19,7 +19,8 @@ be in it, and what it is worth if it isn't that:
     {…}       anything: always «…»
 
 They are the messages the machines of the suite and the reports received have
-had, and no more: another one goes by who wrote it. The ones that aren't a
+had, and those that go with one of them in the kernel's code; no more:
+another one goes by who wrote it. The ones that aren't a
 fault are in `harmless_errors`, and stay as they are.
 """
 
@@ -37,6 +38,11 @@ Invalid ELF header magic: != \x7fELF
 sched_ext: Failed to register kfunc sets ({n})
 # drivers/base/dd.c
 {driver} {device}: probe with driver {driver} failed with error {n}
+# lib/devres.c, __devm_ioremap_resource(), of Linux 7.0 and, without the error, up to 6.9
+{driver} {device}: error {error}: can't request region for resource {…}
+{driver} {device}: can't request region for resource {…}
+# drivers/char/tpm/tpm_crb.c, crb_fixup_cmd_size(), of Linux 7.0
+tpm_crb {device}: [Firmware Bug]: ACPI region does not cover the entire command/response buffer. {…}
 # security/integrity: digsig.c, ima/ima_crypto.c
 integrity: Problem loading X.509 certificate {n}
 ima: Error Communicating to TPM chip
