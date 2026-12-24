@@ -17,6 +17,7 @@ versions in Spanish.
 - Devices: a UPS, a security key or a fan controller no longer show up as a "controller or input device"
 - Graphics: on AMD integrated graphics, OverDrive no longer says the voltage can be changed when only the clock can
 - Home: video memory also shows when the graphics card doesn't give its usage or its power
+- Motherboard and Graphics: the PCIe link's maximum is what the device supports; if it can't reach it where it's installed, hovering tells you why
 - Memory: with XMP, the voltage the BIOS gives is no longer shown as confirmed
 - Network: packets dropped while sending show under "Upload", not "Download"
 - Network and Motherboard: if the network card is asleep, it says so, and doesn't wake it up to ask

@@ -25,6 +25,7 @@ que hace falta.
 - Dispositivos: un SAI, una llave de seguridad o un controlador de ventiladores ya no salen como «mando»
 - Gráficos: en las integradas de AMD, OverDrive ya no dice que se puede cambiar el voltaje si solo deja cambiar el reloj
 - Inicio: la memoria de vídeo sale también cuando la gráfica no da su uso ni su consumo
+- Placa base y Gráficos: el máximo del enlace PCIe es lo que admite el aparato; si donde está puesto no llega, lo explica al pasar el ratón
 - Memoria: con XMP, el voltaje que da la BIOS ya no aparece como confirmado
 - Red: los paquetes descartados al enviar salen en «Subida», no en «Bajada»
 - Red y Placa base: si la tarjeta de red está dormida, lo dice, y no la despierta para preguntarle
