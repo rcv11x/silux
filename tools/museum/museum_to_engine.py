@@ -277,7 +277,9 @@ def _painted_over(mesh):
     scatters none: its brass and its steel would come out in the dark. While the
     light is worked out they are paint of the same colour."""
     for k, mat in enumerate(mesh.materials):
-        if not any(node.type == "BSDF_PRINCIPLED" for node in mat.node_tree.nodes):
+        # Joining can leave a place with no material.
+        nodes = mat.node_tree.nodes if mat else ()
+        if not any(node.type == "BSDF_PRINCIPLED" for node in nodes):
             continue
         mat = mat.copy()
         for node in mat.node_tree.nodes:
