@@ -265,7 +265,12 @@ def _case(mats, foot):
         tall = 0.0007 + k * 0.00034
         flat(
             "strip",
-            [(m, top - tall), (side - m, top - tall), (side - m, top), (m, top)],
+            [
+                (cx - 0.0402, top - tall),
+                (cx + 0.0402, top - tall),
+                (cx + 0.0402, top),
+                (cx - 0.0402, top),
+            ],
             0.0002,
             "night",
         )

@@ -4,11 +4,13 @@ lit in and by the same torch, to be judged beside it.
     tools/museum/blender.sh tools/museum/render_piece.py --piece disc --out disc.png --device HIP
     tools/museum/blender.sh tools/museum/render_piece.py --piece disc --out disc.png --width 2560 --samples 1024 --noise 0.01
 
-`--eye x y z --look x y z --lens 50` looks from somewhere else.
+`--eye x y z --look x y z --lens 50` looks from somewhere else, and `--turn 180`
+turns the piece round.
 """
 
 import argparse
 import importlib
+import math
 import os
 import sys
 import warnings
@@ -19,6 +21,7 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 import room as museum  # noqa: E402
 import stage  # noqa: E402
 import surfaces  # noqa: E402
+from pieces.parts import Facing  # noqa: E402
 
 PIECES = (
     "disc",
@@ -31,6 +34,7 @@ PIECES = (
     "paper_tape",
     "memory_stick",
     "calculator",
+    "penguins",
 )
 
 
@@ -41,6 +45,7 @@ def main():
     parser.add_argument("--eye", type=float, nargs=3)
     parser.add_argument("--look", type=float, nargs=3)
     parser.add_argument("--lens", type=float)
+    parser.add_argument("--turn", type=float, default=0.0, help="degrees; 180, from behind")
     stage.add_arguments(parser)
     args = parser.parse_args(argv)
     piece = importlib.import_module(f"pieces.{args.piece}")
@@ -53,7 +58,8 @@ def main():
     museum.room(of_room)
     museum.neighbours(of_room)
     museum.case(of_room, card=False)
-    piece.build((0.0, 0.0, museum.SHELF))
+    with Facing((0.0, 0.0, museum.SHELF), math.radians(args.turn)):
+        piece.build((0.0, 0.0, museum.SHELF))
     museum.moon(shot["moon"])
     museum.night_sky()
     museum.torch(*shot["torch"], share=shot.get("spill", 0.05), lens=shot.get("lens", True))
