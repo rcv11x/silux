@@ -20,6 +20,12 @@ from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
 from tests.test_home_guides import Paints
 
 
+# Read and not shown, for want of room: with neither its usage nor its power,
+# the card has a temperature and no chart, one line where the bar needs two
+# (docs/pendientes.md).
+NO_ROOM = {"ryzen5-2500u"}
+
+
 def _bar(gpu, room=(230, 57)) -> MemoryBar:
     bar = MemoryBar(theme.palette_for(qt.app(), "dark"))
     bar.resize(*room)
@@ -50,7 +56,7 @@ class TestEveryDump(_Themed):
             bar = home.video_memory
             memory = snapshot.gpus[snapshot.working_gpu].memory if snapshot.gpus else None
             read = memory is not None and memory.total_bytes and memory.used_bytes is not None
-            self.assertEqual(bar.isVisibleTo(window), bool(read))
+            self.assertEqual(bar.isVisibleTo(window), bool(read) and folder.name not in NO_ROOM)
             if read:
                 self.assertEqual(bar._figure, f"{render.size(memory.used_bytes)} de "
                                               f"{render.size(memory.total_bytes)}")

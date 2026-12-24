@@ -340,6 +340,10 @@ lo necesita.
     montar», y la cabecera no la cuenta.
   - Almacenamiento · baja · «Temperatura: — (ningún disco publica su
     temperatura)» cuando lo que falta son permisos.
+  - Inicio · baja · volcado (`ryzen5-2500u`) · una integrada que no da su uso
+    ni su consumo no enseña su memoria de vídeo, aunque se lee: sin gráfica,
+    la ficha tiene una sola línea y la barra pide dos
+    (`_TarjetaResumen.place_beside`).
   - Pantallas · baja · el panel de un portátil sale con el código del
     fabricante a secas («CMN», «BOE»).
   - Sensores · baja · Sensores da cifras un poco distintas de las de las

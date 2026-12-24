@@ -142,7 +142,10 @@ FILLER = {"5800x3d": True, "5800x3d-noviembre": True, "i5-10400": True, "i5-1040
           # report's 895 samples, with the embedded controller's probes.
           "ryzen-ai-max-395": False,
           # 16.8 °C, the desktops' fixed value, with Tctl at 42.5.
-          "ryzen5-5600g-rx5500xt": True}
+          "ryzen5-5600g-rx5500xt": True,
+          # 55 °C with Tctl at 55, and from 51 to 67 °C with it (51.9 to
+          # 67.9) in its report.
+          "ryzen5-2500u": False}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):

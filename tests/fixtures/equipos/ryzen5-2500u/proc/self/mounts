@@ -1,0 +1,10 @@
+/dev/sda2 / ext4 rw,relatime,errors=remount-ro 0 0
+/dev/loop0 /snap/bare/5 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop1 /snap/core24/2307 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop2 /snap/gnome-46-2404/184 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop3 /snap/core24/2322 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop4 /snap/gnome-46-2404/188 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop6 /snap/gtk-common-themes/1535 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop5 /snap/mesa-2404/1839 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop7 /snap/snapd/28332 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/sda1 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro 0 0

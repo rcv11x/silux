@@ -31,7 +31,8 @@ NBSP = "\u00a0"
 
 # The dumps none of whose temperatures declares a limit, or that have no
 # temperature: nothing can be said of them.
-NO_LIMITS = {"a8-6410", "athlon-3000g", "athlon-ii-x2-250u", "qemu-kvm", "qemu-kvm-virtio"}
+NO_LIMITS = {"a8-6410", "athlon-3000g", "athlon-ii-x2-250u", "qemu-kvm", "qemu-kvm-virtio",
+             "ryzen5-2500u"}
 
 
 def _home(test, snapshot, **preferences):
