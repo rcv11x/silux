@@ -10,12 +10,18 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
-- Storage: an NVMe's link says whether the disk or the port limits it, and only talks of going faster if it can
+- Storage: an NVMe's link says whether the drive or the port limits it, and only talks of going faster if it can
 - Storage: "Hottest" is now "Temperature", with the name of the drive with the highest one below
+- Storage and Memory: usage percentages are no longer rounded twice, which put some of them off by a point
+- Battery: the power reads the same in both of its tiles, not "14 W" in one and "13.9 W" in the other
 - Devices: a UPS, a security key or a fan controller no longer show up as a "controller or input device"
+- Graphics: on AMD integrated graphics, OverDrive no longer says the voltage can be changed when only the clock can
+- Home: video memory also shows when the graphics card doesn't give its usage or its power
 - Memory: with XMP, the voltage the BIOS gives is no longer shown as confirmed
 - Network: packets dropped while sending show under "Upload", not "Download"
+- Network and Motherboard: if the network card is asleep, it says so, and doesn't wake it up to ask
 - System: on AMD, the message from Intel's virtualization module no longer counts as an error
+- Report: two more kernel errors, from when it can't use the TPM, now include their text, without the memory addresses
 
 ## 2026.12.23 "Xmas" (2026-12-23)
 

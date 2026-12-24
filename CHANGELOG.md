@@ -20,10 +20,16 @@ que hace falta.
 
 - Almacenamiento: el enlace de un NVMe dice si lo limita el disco o el puerto, y solo habla de subir si puede
 - Almacenamiento: «Más caliente» se llama ahora «Temperatura», y debajo pone de qué disco es la más alta
+- Almacenamiento y Memoria: los porcentajes de uso ya no se redondean dos veces, que cambiaba alguno en un punto
+- Batería: la potencia sale igual en sus dos recuadros, no «14 W» en uno y «13.9 W» en el otro
 - Dispositivos: un SAI, una llave de seguridad o un controlador de ventiladores ya no salen como «mando»
+- Gráficos: en las integradas de AMD, OverDrive ya no dice que se puede cambiar el voltaje si solo deja cambiar el reloj
+- Inicio: la memoria de vídeo sale también cuando la gráfica no da su uso ni su consumo
 - Memoria: con XMP, el voltaje que da la BIOS ya no aparece como confirmado
 - Red: los paquetes descartados al enviar salen en «Subida», no en «Bajada»
+- Red y Placa base: si la tarjeta de red está dormida, lo dice, y no la despierta para preguntarle
 - Sistema: en un AMD, el aviso del módulo de virtualización de Intel ya no cuenta como error
+- Informe: dos errores más del kernel, de cuando no consigue usar el TPM, salen con su texto y sin las direcciones de memoria
 
 ## 2026.12.23 «Xmas» (2026-12-23)
 
