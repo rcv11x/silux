@@ -4,8 +4,9 @@ import math
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
-from shapes import _mesh, add, lathe, smooth
+import numpy as np
+from mathutils import Euler, Matrix, Vector
+from shapes import _mesh, add, lathe, material, smooth, text
 
 
 def turned(way, up="Y"):
@@ -116,6 +117,24 @@ def outline_plate(name, outline, holes, thick, mat, at, rot=(0, 0, 0), bevel=0.0
     return add(name, smooth(mesh, 35), None, at, rot)
 
 
+def name_plate(size, words, tall, at, rot, brass):
+    """A black field with thick pale letters in a frame of brass: engraved in the
+    brass itself, by a torch nobody reads them."""
+
+    def plain(name, colour, rough):
+        return bpy.data.materials.get(name) or material(name, colour, rough)
+
+    wide, high = size
+    out = Euler(rot).to_matrix() @ Vector((0, 0, 1))
+    outline_plate("plate", rounded(wide, high, high * 0.12), [], 0.0008, brass, at, rot, 0.0002)
+    field = rounded(wide - high * 0.18, high * 0.82, high * 0.06)
+    black = plain("plate black", (0.012, 0.011, 0.010), 0.42)
+    outline_plate("plate field", field, [], 0.0010, black, at, rot, 0.0001)
+    pale = plain("plate letters", (0.66, 0.60, 0.46), 0.55)
+    place = Vector(at) + out * 0.00103
+    text("plate words", words, tall, pale, place, rot, tall * 0.014)
+
+
 def rounded(wide, deep, corner, steps=8):
     """The outline of a rectangle with round corners, round its middle."""
     found = []
@@ -186,6 +205,51 @@ def helix(name, radius, turns, tall, wire, mat, at, rot=(0, 0, 0), steps=20, end
     for spline in curve.splines:
         spline.use_smooth = True
     return obj
+
+
+def coiled(name, path, radius, wire, pitch, mat):
+    """A telephone's cord: a coil that goes along a smooth line through `path`,
+    a little looser here and tighter there."""
+    points = np.array([tuple(p) for p in path])
+    ends = np.vstack([2 * points[0] - points[1], points, 2 * points[-1] - points[-2]])
+    line = []
+    for k in range(1, len(ends) - 2):
+        a, b, c, d = ends[k - 1 : k + 3]
+        for t in np.linspace(0, 1, 60, endpoint=False):
+            line.append(
+                0.5
+                * (
+                    2 * b
+                    + (c - a) * t
+                    + (2 * a - 5 * b + 4 * c - d) * t**2
+                    + (3 * b - a - 3 * c + d) * t**3
+                )
+            )
+    line = np.array(line)
+    far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    steps = 14
+    count = int(far[-1] / pitch * steps)
+    spots = np.linspace(0, far[-1], count)
+    middle = np.stack([np.interp(spots, far, line[:, n]) for n in range(3)], axis=1)
+    ahead = np.gradient(middle, axis=0)
+    ahead /= np.linalg.norm(ahead, axis=1, keepdims=True)
+    side = np.cross(ahead, [0, 0, 1.0])
+    side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6)
+    up = np.cross(side, ahead)
+    loose = 1 + 0.22 * np.sin(spots * 31) + 0.12 * np.sin(spots * 77 + 1)
+    angle = 2 * math.pi * np.cumsum(1 / loose) / steps
+    # It comes out straight at both ends.
+    wound = radius * np.clip(np.minimum(spots, far[-1] - spots) / 0.012, 0.05, 1)[:, None]
+    around = middle + wound * (np.cos(angle)[:, None] * side + np.sin(angle)[:, None] * up)
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions, curve.bevel_depth, curve.bevel_resolution = "3D", wire, 2
+    spline = curve.splines.new("POLY")
+    spline.points.add(count - 1)
+    spline.points.foreach_set("co", np.hstack([around, np.ones((count, 1))]).ravel())
+    spline.use_smooth = True
+    curve.use_fill_caps = True
+    curve.materials.append(mat)
+    bpy.context.collection.objects.link(bpy.data.objects.new(name, curve))
 
 
 def swept(name, outline, path, mat, closed=False):

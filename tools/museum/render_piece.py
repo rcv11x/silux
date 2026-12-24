@@ -34,6 +34,11 @@ PIECES = (
     "paper_tape",
     "memory_stick",
     "calculator",
+    "modem",
+    "microprocessor",
+    "graphics_card",
+    "suitcase",
+    "drum",
     "penguins",
 )
 

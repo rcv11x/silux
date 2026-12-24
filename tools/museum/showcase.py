@@ -21,11 +21,16 @@ PIECES = {
     20: "calculator",
     21: "relay",
     22: "paper_tape",
+    23: "drum",
     24: "transistor",
     25: "disc",
     26: "mouse",
+    27: "microprocessor",
     28: "floppies",
+    29: "suitcase",
     30: "compact_disc",
+    31: "modem",
+    32: "graphics_card",
     33: "memory_stick",
     35: "wafer",
 }
@@ -39,6 +44,11 @@ TURNS = {
         0.55,
     ),
     "paper_tape": (("reel", "rolled"), "rolled", 0.9),
+    "drum": (
+        ("drum", "drum cap", "drum hole", "drum axle", "drum mark", "drum digit", "drum pulley"),
+        "drum",
+        9.0,
+    ),
 }  # fmt: skip
 # The small ones, nearer the eye: how high the block under them is, how wide and
 # how deep.
@@ -47,6 +57,8 @@ RAISED = {
     "mouse": (0.17, 0.56, 0.44),
     "compact_disc": (0.15, 0.46, 0.30),
     "memory_stick": (0.18, 0.50, 0.36),
+    "microprocessor": (0.08, 0.60, 0.32),
+    "graphics_card": (0.10, 0.50, 0.42),
 }
 
 
