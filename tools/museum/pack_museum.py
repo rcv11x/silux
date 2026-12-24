@@ -13,7 +13,7 @@ import sys
 import blocks
 import numpy as np
 from blocks import shared
-from finishes import FINISHES, SHEETS
+from finishes import FINISHES, LINEN, OF_LINEN, SHEETS
 from pack_engine import bytes_of, curved, evened, settled
 from plan import at
 
@@ -109,13 +109,15 @@ def corners(shapes, about):
         elif shape["name"] == "water":
             flags |= WATER
         finish, sheet, told = FINISHES.get(shape["name"]), 0, [0.0] * 9
+        if shape["piece"]:
+            finish = LINEN if shape["name"] in OF_LINEN else None
         if "typed" in shape:
             split, told[:5] = shape["typed"], (*WRITTEN, EACH, letters)
         elif split:
             flags, sheet, told = flags | SPLITS, SHEETS.index("wafer"), shape["frame"]
         elif cloudy is not None:
             told[0] = cloudy
-        elif finish and not shape["piece"]:
+        elif finish:
             flags, sheet = flags | FINISHED, SHEETS.index(finish.sheet)
             told[:5] = (
                 1 / finish.metres,
@@ -194,7 +196,9 @@ def main():
                         # Not colours, but how far apart its lines are: exact.
                         file.write(blocks.plain(len(four), four.tobytes()))
                         continue
-                    file.write(blocks.picture(four, 16, colour=what == "colour"))
+                    # Of a mark that hardly shows, nobody misses a part.
+                    enough = 30.0 if name in ("handled", "linen") else blocks.ENOUGH
+                    file.write(blocks.picture(four, 16, what == "colour", enough))
     (folder / "museum.part").replace(folder / "museum.bin")
     size = (folder / "museum.bin").stat().st_size / 1e6
     print(f"{used // 3} triangles, {made} corners, {size:.0f} MB")

@@ -35,7 +35,12 @@ SHEETS = (
     "wafer",
     # Nor is this: what hands, a cloth and the dust leave on every piece.
     "handled",
+    "linen",
 )
+# What the boards of the cases are covered with, and what else has the same
+# cloth. Each has its own colour.
+LINEN = Finish("linen", 0.27, (1.0, 1.0, 1.0), 0.95, 0.8, 0.0)
+OF_LINEN = (*(f"board {n}" for n in range(20, 40)), "floppy cloth", "velvet", "chip velvet")
 
 FINISHES = {
     # The walls, over the paint and under the moulding.

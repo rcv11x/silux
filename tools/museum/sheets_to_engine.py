@@ -27,6 +27,9 @@ def opened(path, side=SIDE):
     """A picture's numbers as they are written, its first row the lowest."""
     image = bpy.data.images.load(str(path))
     image.colorspace_settings.name = "Non-Color"
+    if image.size[0] != image.size[1]:
+        # Some are a few rows from being square.
+        image.scale(side, side)
     wide, high = image.size
     values = np.empty(wide * high * 4, dtype=np.float32)
     image.pixels.foreach_get(values)
@@ -41,12 +44,13 @@ def linear(values):
     return np.where(values <= 0.04045, values / 12.92, ((values + 0.055) / 1.055) ** 2.4)
 
 
-def scan(name):
+def scan(name, side=SIDE):
     folder = SCANS / name
     (diffuse,), (bumps,), (rough,) = (
         list(folder.glob(f"*{end}*.jpg")) for end in ("_diff_", "_nor_gl_", "_rough_")
     )
-    return linear(opened(diffuse)), opened(bumps)[:, :, :2] * 2 - 1, opened(rough)[:, :, 0]
+    colour, lean, dull = (opened(path, side) for path in (diffuse, bumps, rough))
+    return linear(colour), lean[:, :, :2] * 2 - 1, dull[:, :, 0]
 
 
 def noise(rng, low, high, slope=1.0, stretch=1.0):
@@ -199,7 +203,16 @@ def acoustic_tiles():
     return colour, leaning(height, 2.4), np.where(on_frame, 0.45, 0.95)
 
 
+def linen():
+    """The threads of a dyed cloth: the scan is of a raw one, and the dye takes
+    more in some threads than in others, as in `surfaces.lining`."""
+    colour, lean, rough = scan("rough_linen", SIDE // 2)
+    grey = np.clip((colour @ (0.2126, 0.7152, 0.0722) - 0.15) / 0.65, 0, 1)
+    return np.repeat((0.35 + 1.85 * grey)[:, :, None], 3, axis=2), lean, np.full_like(rough, 0.95)
+
+
 MADE = {
+    "linen": linen,
     "slabs": slabs,
     "terrazzo": terrazzo,
     "computer floor": computer_floor,

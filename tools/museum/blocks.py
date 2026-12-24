@@ -170,7 +170,7 @@ def _head(side, how):
     return np.array([side, how], dtype="<u4").tobytes()
 
 
-def picture(image, many, colour):
+def picture(image, many, colour, enough=ENOUGH):
     """A square picture of four channels and eight bits, for the engine: up to
     `many` levels of it in blocks or, if it would lose too much, only itself."""
     side = len(image)
@@ -178,7 +178,7 @@ def picture(image, many, colour):
     used = image[:, :, :3].max(axis=2) > 0
     wrong = unpacked(first, side, side)[used].astype(np.float32) - image[used]
     worst = float((wrong**2).mean(axis=0).max()) if used.any() else 0.0
-    if worst and 10 * np.log10(255**2 / worst) < ENOUGH:
+    if worst and 10 * np.log10(255**2 / worst) < enough:
         return _head(side, AS_IT_IS) + image.tobytes()
     many = min(many, side.bit_length())
     how = (
