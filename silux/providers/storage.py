@@ -799,8 +799,8 @@ def _link(slot: Optional[str], previous: Optional[PcieLink] = None) -> Optional[
     current = speed("current_link_speed")
     if current is None:
         return None
-    # The maximum doesn't change: once read, it stays.
-    if previous is not None and previous.device_max_speed_gts:
+    # The maximum doesn't change: once both figures are read, they stay.
+    if previous is not None and previous.device_max_speed_gts and previous.device_max_width:
         most, lanes = previous.device_max_speed_gts, previous.device_max_width
     else:
         most, lanes = speed("max_link_speed"), width("max_link_width")
@@ -839,7 +839,8 @@ def _port_link(slot: str, own: PcieLink) -> Optional[PcieLink]:
             != (own.current_speed_gts, own.current_width)
             or port.max_speed_gts < own.current_speed_gts or port.max_width < own.current_width):
         return None
-    return port
+    # A port is no device: its figures are only the link's.
+    return dataclasses.replace(port, device_max_speed_gts=None, device_max_width=None)
 
 
 def disk_temperature(base: pathlib.Path) -> Optional[float]:

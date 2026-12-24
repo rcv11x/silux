@@ -149,7 +149,7 @@ class PciDevices(Provider):
                 # Its own, as on Storage: two pages can't differ on one drive.
                 link = dataclasses.replace(drive_link, **_aer(node))
             else:
-                link = _link(node, previous)
+                link = _link(node, previous, is_virtual_machine(draft))
             if link is not None:
                 self._links[fixed["slot"]] = link
             # Intel's integrated GPU reports no link because it hangs from

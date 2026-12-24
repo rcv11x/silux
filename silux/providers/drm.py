@@ -47,6 +47,7 @@ from .base import (
     Provider,
     hwmon_label,
     is_suspended,
+    is_virtual_machine,
     read_hex,
     read_hwmon_once,
     read_int,
@@ -338,7 +339,7 @@ class DrmGpus(Provider):
             if asleep:
                 _note_asleep(draft, index, gpu)
             else:
-                gpu["link"] = _link(device)
+                gpu["link"] = _link(device, virtual=is_virtual_machine(draft))
                 gpu["memory"] = _total_memory(device)
                 self._ask_the_driver(gpu, device)
             gpu["integrated"] = _is_integrated(gpu, device)
@@ -388,7 +389,7 @@ class DrmGpus(Provider):
             gpu["suspended"] = asleep
             self._identity(gpu, device, draft, asleep)
             if not asleep:
-                gpu["link"] = _link(device)
+                gpu["link"] = _link(device, virtual=is_virtual_machine(draft))
             gpu["integrated"] = _is_integrated(gpu, device)
             card = gpu.get("name") or _("prov.drm.thiscard")
             if gpu["driver"] is None:
@@ -418,7 +419,7 @@ class DrmGpus(Provider):
         # The DRM node is still the framebuffer's; link and memory are read
         # from the real device, which has them.
         if not is_suspended(device):
-            gpu["link"] = _link(device)
+            gpu["link"] = _link(device, virtual=is_virtual_machine(draft))
         gpu["integrated"] = _is_integrated(gpu, device)
         draft.note(f"gpus.{index}", Need.DRIVER,
                    _("prov.drm.nodriver").format(
@@ -915,7 +916,8 @@ class GpuState(Provider):
             if (device / "gpu_busy_percent").exists():
                 with_instants.append(device)
             gpu["memory"] = _used_memory(device, gpu.get("memory") or GpuMemory())
-            gpu["link"] = _link(device, gpu.get("link") or PcieLink())
+            gpu["link"] = _link(device, gpu.get("link") or PcieLink(),
+                                is_virtual_machine(draft))
             gpu["clocks"] = _clocks(device, root, draft.hwmon_reads, self._profile(device),
                                     gpu.get("amd_family"))
             if gpu.get("driver") == "amdgpu" and (sclk := _sclk_file(device)) is not None:
@@ -1525,24 +1527,35 @@ def _card_s_own(chain: list[pathlib.Path]) -> list[pathlib.Path]:
     """The hops of a link that are the card's and not the board's: the
     device, and a Radeon's own switch above it. Its chip may have more lanes
     than the card (an RX 6600's sixteen, on a card of eight), and the
-    switch's outer port says the card's.
-
-    Empty where the card can't be told from what holds it: with no bridge
-    above, or under a hypervisor's port, which leaves the switch outside.
-    """
-    if len(chain) < 2 or (read_text(f"{chain[1]}/vendor") or "").lower() in VIRTUAL_PORTS:
-        return []
+    switch's outer port says the card's."""
     device, *bridges = chain
     own = [device]
-    if ((read_text(f"{device}/vendor") or "").lower() == "0x1002"
-            and (read_text(f"{device}/class") or "").startswith("0x03")):
+    if _vendor(device) == "0x1002" and _is_display(device):
         for bridge in bridges:
             # An old ATI chipset's root port has that maker too, and is the
             # board's.
-            if _is_root_port(bridge) or (read_text(f"{bridge}/vendor") or "").lower() != "0x1002":
+            if _is_root_port(bridge) or _vendor(bridge) != "0x1002":
                 break
             own.append(bridge)
     return own
+
+
+def _vendor(node: pathlib.Path) -> str:
+    return (read_text(f"{node}/vendor") or "").lower()
+
+
+def _is_display(node: pathlib.Path) -> bool:
+    return (read_text(f"{node}/class") or "").startswith("0x03")
+
+
+def _somebody_else_s(device: pathlib.Path, above: list[pathlib.Path]) -> list[pathlib.Path]:
+    """The bridges over a graphics card that may be on the card or on the
+    board: made by neither the card's maker nor the root port's. Cards with
+    two GPUs carry one, and so do some boards, and nothing tells which."""
+    if not _is_display(device):
+        return []
+    return [bridge for bridge in above
+            if not _is_root_port(bridge) and _vendor(bridge) != _vendor(above[-1])]
 
 
 _AER_FILES = (("correctable_errors", "aer_dev_correctable", "TOTAL_ERR_COR"),
@@ -1563,7 +1576,18 @@ def _aer(device: pathlib.Path) -> dict[str, Optional[int]]:
     return errors
 
 
-def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink:
+# What every port a Thunderbolt or USB4 tunnel goes through publishes, by the
+# USB4 specification, whatever the tunnel carries: 2.5 GT/s × 4 (told by the
+# kernel's developers in linux-pci, «Exclude PCIe ports used for virtual links
+# in pcie_bandwidth_available()», v3). So it isn't what a card reaches there.
+# A real slot at those figures, on a board from before PCIe 2.0, can't be told
+# apart, and its card isn't said to be limited by it either.
+_TUNNEL_PORT = (2.5, 4)
+
+
+def _link(device: pathlib.Path, previous: Optional[PcieLink] = None,
+          virtual: bool = False) -> PcieLink:
+    """A card's link. `virtual`: in a virtual machine, whose ports are made up."""
     # Once per call and not once per figure: resolving sysfs links up to the
     # root is the costliest part of reading a link.
     hops = _card_switch_hops(device)
@@ -1592,19 +1616,35 @@ def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink
         """
         amount = read_int(f"{node}/{item_name}")
         return amount if amount in PCIE_WIDTHS else None
-    max_seen = (previous.max_speed_gts if previous else None) or minimum("max_link_speed", speed)
-    max_width = (previous.max_width if previous else None) or minimum("max_link_width", width)
-    # What the card supports doesn't change either.
-    if previous is not None and previous.device_max_speed_gts:
+
+    def most(nodes) -> tuple[Optional[float], Optional[float]]:
+        return minimum("max_link_speed", speed, nodes), minimum("max_link_width", width, nodes)
+
+    # The ceilings don't change: once both figures are read, they stay.
+    if previous is not None and previous.device_max_speed_gts and previous.device_max_width:
+        max_seen, max_width = previous.max_speed_gts, previous.max_width
         device_speed, device_width = previous.device_max_speed_gts, previous.device_max_width
     else:
+        max_seen = (previous.max_speed_gts if previous else None) or minimum("max_link_speed", speed)
+        max_width = (previous.max_width if previous else None) or minimum("max_link_width", width)
         own = _card_s_own(chain)
-        device_speed = minimum("max_link_speed", speed, own)
-        device_width = minimum("max_link_width", width, own)
+        above = chain[len(own):]
+        device_speed, device_width = most(own)
+        tunnel = any(most([bridge]) == _TUNNEL_PORT for bridge in above)
+        if virtual or not above or _vendor(above[0]) in VIRTUAL_PORTS:
+            # With no bridge above, or in a virtual machine, the card's own
+            # switch may have stayed outside.
+            device_speed = device_width = None
+        elif tunnel:
+            max_seen = max_width = None
+        else:
+            speeds, lanes = most(_somebody_else_s(chain[0], above))
+            if (speeds or device_speed or 0) < (device_speed or 0) or (
+                    lanes or device_width or 0) < (device_width or 0):
+                device_speed = device_width = None
     return PcieLink(
         current_speed_gts=minimum("current_link_speed", speed),
         current_width=(lambda v: int(v) if v is not None else None)(minimum("current_link_width", width)),
-        # The ceiling does not change; on resampling the one read stays.
         max_speed_gts=max_seen,
         max_width=int(max_width) if max_width is not None else None,
         device_max_speed_gts=device_speed,

@@ -1779,12 +1779,13 @@ def pcie_device_max(link: PcieLink) -> str:
 
 def pcie_limit_note(link: PcieLink) -> Optional[str]:
     """Why a card doesn't reach what it supports, or that what it supports
-    isn't known; None when it does reach it."""
+    isn't known; None when it does reach it, or when how far it gets isn't
+    known (through a Thunderbolt tunnel)."""
     reach = pcie_link(link, maximum=True)
     if reach == DASH:
         return None
     if not link.device_max_speed_gts:
-        return _("pcie.limit.unknown").format(reach=reach)
+        return _("pcie.limit.unknown")
     if (link.device_max_speed_gts <= link.max_speed_gts + 0.1
             and (link.device_max_width or 0) <= (link.max_width or 0)):
         return None
@@ -1830,6 +1831,17 @@ def pcie_note(link: PcieLink) -> Optional[str]:
                                           max=pcie_link(link, maximum=True))
     return _("pcie.now").format(actual=pcie_link(link),
                                 max=pcie_link(link, maximum=True))
+
+
+def pci_link_why(device, drive) -> Optional[str]:
+    """Why a device of Motherboard's table runs at less than it supports. A
+    drive's (`drive`, its Storage one), as there; without it, who limits it
+    isn't known. The idle note is a graphics card's: that a Wi-Fi's or an
+    Ethernet's link drops at idle isn't known."""
+    if device.kind == "nvme":
+        return disk_link_why(drive) if drive is not None else None
+    idle = pcie_note(device.link) if device.kind == "gpu" else None
+    return " ".join(filter(None, (idle, pcie_limit_note(device.link)))) or None
 
 
 def gpu_memory_summary(memory: GpuMemory) -> str:

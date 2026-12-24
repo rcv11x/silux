@@ -369,11 +369,8 @@ class BoardPage(ScrollPage):
                     render.pcie_device_max(d.link) if has_link else "",
                     d.driver or render.DASH]
             if has_link:
-                # Why it runs at less than it supports: a drive's, as on
-                # Storage; a card's, idle or for where it is.
-                drive = drives.get(d.slot)
-                why = render.disk_link_why(drive) if drive is not None else " ".join(
-                    filter(None, (render.pcie_note(d.link), render.pcie_limit_note(d.link))))
+                # Why it runs at less than it supports.
+                why = render.pci_link_why(d, drives.get(d.slot))
                 if why:
                     explained.update({(len(filas), 2): why, (len(filas), 3): why})
             if con_ranura:

@@ -192,9 +192,8 @@ class TestThePortIsRead(unittest.TestCase):
                 return storage._port_link("0000:02:00.0", storage._link("0000:02:00.0"))
 
     def test_the_other_end_of_the_link(self):
-        port = self.read({"max_link_speed": "16.0 GT/s PCIe"})
-        self.assertEqual((port.current_speed_gts, port.current_width, port.max_speed_gts,
-                          port.max_width), (GEN4, 4, GEN4, 4))
+        self.assertEqual(self.read({"max_link_speed": "16.0 GT/s PCIe"}),
+                         PcieLink(GEN4, 4, GEN4, 4))
 
     def test_what_isnt_clear_is_left_out(self):
         for case, port in {

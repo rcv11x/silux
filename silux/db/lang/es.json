@@ -2010,7 +2010,7 @@
   "pcie.errors.nonfatal.one": "{n} no fatal",
   "pcie.errors.tip": "Los que ha contado el propio enlace PCIe desde el arranque (AER). Los corregidos los arregla el hardware repitiendo el envío; muchos apuntan a una ranura, un riser o un cable con mala señal. Los no fatales y los fatales son fallos de verdad.",
   "pcie.limit": "La tarjeta admite {card}. Donde está puesta, llega hasta {reach}.",
-  "pcie.limit.unknown": "No se sabe cuánto admite la tarjeta. Donde está puesta, llega hasta {reach}.",
+  "pcie.limit.unknown": "No se sabe cuánto admite la tarjeta.",
   "pcie.now": "Ahora a {actual}; la tarjeta y la ranura llegan a {max}. En reposo es lo normal: el enlace baja para gastar menos y sube al trabajar.",
   "pcie.now.lanes": "Ahora a {actual}, a toda velocidad pero con menos líneas de las que admiten la tarjeta y la ranura ({max}). Algunas tarjetas las reducen en reposo; si sigue así con la gráfica trabajando, el enlace se ha negociado con menos líneas: la tarjeta mal encajada o la ranura configurada así en la BIOS.",
   "perm.broken.home": "El ayudante instalado no arranca. Reinstálalo para volver a leer estos datos",

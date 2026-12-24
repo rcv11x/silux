@@ -321,7 +321,8 @@ def _graphics(snapshot: Snapshot, anonymous: bool) -> str:
             f"{render.vram_kind(gpu.memory)} · {render.vram_bus(gpu.memory)} · "
             f"{render.bandwidth(gpu.memory.bandwidth_bytes)}",
             f"- Unidades: {render.compute_units(gpu)} · {gpu.rops or '—'} ROP",
-            f"- Enlace: {render.pcie_link(gpu.link)} (máx {render.pcie_link(gpu.link, True)})",
+            f"- Enlace: {render.pcie_link(gpu.link)} (máx {render.pcie_device_max(gpu.link)})",
+            *([f"- {limit}"] if (limit := render.pcie_limit_note(gpu.link)) else []),
             f"- APIs: {', '.join(f'{a.name} {a.version}' for a in gpu.apis) or '—'}",
         ]
         if not anonymous and render.unique_id(gpu.unique_id):

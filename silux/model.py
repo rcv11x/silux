@@ -1608,8 +1608,10 @@ class PcieLink:
     max_speed_gts: Optional[float] = None
     max_width: Optional[int] = None
     # What the device itself supports, wherever it is: a card's with the
-    # switch it carries. The two above are what it reaches where it is, with
-    # the board's part counted; on a disk's own link, the disk's.
+    # switch it carries; None when it can't be told from the board's. The two
+    # above are what a card reaches where it is, with the board's part counted
+    # (None through a Thunderbolt tunnel, whose ports don't say), and on an
+    # NVMe's link, the drive's own, or the port's on its port's.
     device_max_speed_gts: Optional[float] = None
     device_max_width: Optional[int] = None
     # What the device's own AER counted since boot; None without AER.
@@ -1634,6 +1636,10 @@ class PcieLink:
     @property
     def max_generation(self) -> Optional[int]:
         return self._generation(self.max_speed_gts)
+
+    @property
+    def device_max_generation(self) -> Optional[int]:
+        return self._generation(self.device_max_speed_gts)
 
     @property
     def fewer_lanes_at_full_speed(self) -> bool:
@@ -3232,7 +3238,8 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
                "max_multiplier", "max_turbo_multiplier", "turbo_headroom_hz"),
     "Power": ("load_percent",),
     "GpuMemory": ("used_percent", "resizable_bar"),
-    "PcieLink": ("fewer_lanes_at_full_speed", "generation", "max_generation", "downgraded"),
+    "PcieLink": ("fewer_lanes_at_full_speed", "generation", "max_generation",
+                 "device_max_generation", "downgraded"),
     "Display": ("resolution", "preferred_resolution"),
     "Edid": ("diagonal_inches", "refresh_range",
              "refresh_summary", "best_mode"),
