@@ -30,6 +30,9 @@ SHEETS = (
     "slabs",
     "computer floor",
     "acoustic tiles",
+    # And one that isn't a finish: the processor the wafer repeats, its own
+    # colours and how far apart its lines are.
+    "wafer",
 )
 
 FINISHES = {

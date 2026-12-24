@@ -207,6 +207,30 @@ MADE = {
 }
 
 
+def wafer(side=1024):
+    """The processor `pieces/wafer.py` draws, as it is: what colour each part
+    has, and how far apart its lines are, across and up, with how much light
+    they send."""
+    from pieces.wafer import _plan
+
+    lines, colour = _plan()
+    found = []
+    for image, curved in ((colour, True), (lines, False)):
+        wide, high = image.size
+        values = np.empty(wide * high * 4, dtype=np.float32)
+        image.pixels.foreach_get(values)
+        values = values.reshape(high, wide, 4)[:, :, :3]
+        # The nearest, never one between two kinds.
+        rows = ((np.arange(side) + 0.5) * high / side).astype(int)
+        columns = ((np.arange(side) + 0.5) * wide / side).astype(int)
+        values = np.clip(values[rows][:, columns], 0, 1)
+        if curved:
+            low = values * 12.92
+            values = np.where(values <= 0.0031308, low, 1.055 * values ** (1 / 2.4) - 0.055)
+        found.append(np.round(values * 255).astype(np.uint8))
+    return found
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -215,6 +239,9 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     found = {}
     for name in SHEETS:
+        if name == "wafer":
+            found["wafer-colour"], found["wafer-touch"] = wafer()
+            continue
         colour, lean, rough = MADE[name]() if name in MADE else scan(name)
         # Its middle comes out: each finish has its own.
         middle = colour.mean(axis=(0, 1))

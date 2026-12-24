@@ -114,8 +114,10 @@ def _directions(rng, count):
 
 class Museum:
     def __init__(self, finished=False):
-        """`finished`, in the building `building.py` makes; what is in it is
-        still in grey."""
+        """`finished`, in the building `building.py` makes and with the pieces
+        that are done in their cases; the rest of what is in it is still in
+        grey."""
+        self.finished = finished
         self.rng = np.random.default_rng(74589)
         self.chance = random.Random(74589)
         self.labels, self.turning = [], []
@@ -302,6 +304,19 @@ class Museum:
         for px in (-1, 1):
             self.put((0.012, 0.63, 0.012), *there(px * 0.445, 0), tall - 0.006, "metal", 0.0, turn)
         self.put((0.88, 0.62, 0.49), x, y, 0.842, "pane", 0.0, turn).visible_shadow = False
+        self.light("SPOT", 14, WARM, x, y, 2.9, (x, y, 0.9), spot_size=0.72, spot_blend=0.8)
+        self.number(number, x, y, 1.52)
+        if self.finished:
+            import cards
+            import showcase
+
+            if "card print" not in self.mats:
+                self.mats |= {f"card {name}": mat for name, mat in cards.materials().items()}
+            mats = {name[5:]: mat for name, mat in self.mats.items() if name.startswith("card ")}
+            cards.stand(mats, number, where, showcase.looks_at(x, y, along))
+            if number in showcase.PIECES:
+                showcase.fill(number, where, along)
+                return
         sizes = ((0.42, 0.30, 0.26), (0.30, 0.30, 0.34), (0.50, 0.34, 0.16), (0.36, 0.26, 0.30))
         running = {22: self._paper_tape, 23: self._drum}.get(number)
         if running:
@@ -309,8 +324,6 @@ class Museum:
         else:
             self.put(sizes[number % 4], *there(0, 0.04), 0.845, "thing", 0.012, turn)
         self.put((0.15, 0.10, 0.006), *there(-0.30, -0.22), 0.86, "paper", 0.0, turn)
-        self.light("SPOT", 14, WARM, x, y, 2.9, (x, y, 0.9), spot_size=0.72, spot_blend=0.8)
-        self.number(number, x, y, 1.52)
 
     def turns(self, obj, axis, speed):
         """From now on it goes round `axis`, through its own middle, at that

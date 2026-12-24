@@ -18,7 +18,7 @@ from plan import at
 MAGIC = b"SILUX ROOMS 2\0\0\0"
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
-FINISHED = 16384
+FINISHED, SPLITS, PIECE = 16384, 32768, 65536
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.
 MIDDLE = 0.36
 # Where the engine looks from, all round, for what is reflected in the rooms.
@@ -82,17 +82,23 @@ def corners(shapes, about):
             settled(evened(np.minimum(light, 40.0), group), group, points, order, 2)
             for light in (steady, later)
         )
-        flags = OF_THE_ROOM | OF_THE_MUSEUM
-        kind = 1
+        flags = OF_THE_ROOM | OF_THE_MUSEUM | (PIECE if shape["piece"] else 0)
+        kind, cloudy, split = 1, shape.get("cloudy"), shape.get("split", 0)
         if shape["glow"]:
             flags |= GLOWS
             steady = np.tile(np.array(shape["glow"], dtype=np.float32), (len(points), 1))
         elif shape["name"] == "grey pane":
             flags, kind = flags | PANE, 2
+        elif cloudy is not None:
+            kind = 2
         elif shape["name"] == "water":
             flags |= WATER
         finish, sheet, told = FINISHES.get(shape["name"]), 0, [0.0] * 9
-        if finish:
+        if split:
+            flags, sheet, told = flags | SPLITS, SHEETS.index("wafer"), shape["frame"]
+        elif cloudy is not None:
+            told[0] = cloudy
+        elif finish and not shape["piece"]:
             flags, sheet = flags | FINISHED, SHEETS.index(finish.sheet)
             told[:5] = (
                 1 / finish.metres,
@@ -102,9 +108,21 @@ def corners(shapes, about):
                 float(finish.upright),
             )
         made["later"] = shared(later)
-        made["diffuse"][:, :3] = bytes_of(curved(np.array(shape["diffuse"])))
-        made["shine"][:, :3] = bytes_of(curved(np.array(shape["shine"])))
-        made["shine"][:, 3] = bytes_of(np.array(shape["rough"]))
+        diffuse, shine, rough = (np.array(shape[what]) for what in ("diffuse", "shine", "rough"))
+        if f"{n}-diffuse" in shapes:
+            diffuse, shine, rough = (
+                evened(shapes[f"{n}-{what}"].astype(np.float32), group)
+                for what in ("diffuse", "shine", "rough")
+            )
+            rough = rough[:, 0]
+            # Blender counts all of what a varnish sends back, whichever way it
+            # is seen; the engine, only straight at it.
+            shine = np.where(
+                diffuse.max(axis=1, keepdims=True) > 0.01, np.minimum(shine, 0.05), shine
+            )
+        made["diffuse"][:, :3] = bytes_of(curved(diffuse))
+        made["shine"][:, :3] = bytes_of(curved(shine))
+        made["shine"][:, 3] = bytes_of(rough)
         made["diffuse"][:, 3] = 255
         made["still"][:, :3], made["still"][:, 3] = steady, 1
         used = made[order]
@@ -122,7 +140,7 @@ def corners(shapes, about):
         # What is lit later has its room's number, and so does what gives that
         # light: see `museum_to_engine.SWITCHED`.
         switch = shape["switch"] if shape["glow"] else shape["room"]
-        what = (first, len(used), kind, flags, switch, int(bool(shape["spin"])), sheet, 0)
+        what = (first, len(used), kind, flags, switch, int(bool(shape["spin"])), sheet, split)
         table.append(struct.pack("<8I8f9f", *what, *spin, *told))
         first, base = first + len(used), base + len(begins)
     return b"".join(vertices), b"".join(indices), b"".join(table), base, first

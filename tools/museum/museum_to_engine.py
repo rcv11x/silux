@@ -31,6 +31,7 @@ import grey_museum  # noqa: E402
 import numpy as np  # noqa: E402
 import plan  # noqa: E402
 import room as display  # noqa: E402
+import showcase  # noqa: E402
 import stage  # noqa: E402
 from finishes import FINISHES  # noqa: E402
 from mathutils import Euler, Vector  # noqa: E402
@@ -60,6 +61,17 @@ FINE |= {
     "brass": 0.30,
 }
 USUAL = 0.13
+# The pieces in the cases carry their colours at their corners too.
+OF_A_PIECE = 0.007
+# Those with a grain worth seeing, finer.
+GRAINED = {"mouse wood": 0.0016, "other mouse wood": 0.0016, "calculator wood": 0.0035}
+GRAINED |= {"relay wood": 0.0040, "transistor wood": 0.0040, "polished brass": 0.0035}
+# And cloth, whose threads are thinner than all of that, all of one colour.
+EVEN = ("board ", "floppy cloth", "velvet")
+# Clear things in them, and how much of the light stays on each.
+CLOUDY = {"lucite": 0.12}
+# What splits the light: how the engine tells one from another.
+SPLIT = {"written side": 1, "wafer": 2, "die": 3}
 # What is outside only has the sky's light: as much as this, on something white.
 OUTSIDE = ("bark", "houses")
 OF_THE_SKY = tuple(0.012 * c for c in display.NIGHT)
@@ -125,20 +137,29 @@ def collect(museum):
     room but for what moves."""
     graph = bpy.context.evaluated_depsgraph_get()
     out, moving = left_out(museum), spins(museum)
-    together, found = {}, []
+    together, found, done, asked = {}, [], [], set()
     for obj in list(bpy.data.objects):
         if obj.type not in ("MESH", "CURVE", "FONT") or not obj.material_slots:
+            if obj.type == "MESH":
+                done.append(obj)
             continue
-        name = plain(obj.material_slots[0].material.name)
-        if obj in out or name == "night sky":
-            bpy.data.objects.remove(obj)
+        done.append(obj)
+        mat = obj.material_slots[0].material
+        name, piece = plain(mat.name), obj.get("piece", 0)
+        # What only cuts holes in others isn't seen.
+        if obj in out or name == "night sky" or obj.hide_render:
             continue
         mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
+        if not mesh.vertices:
+            continue
+        if piece:
+            showcase.write_down(mesh, obj.color)
+            asked.add(mat)
         mesh.transform(obj.matrix_world)
         if obj.matrix_world.determinant() < 0:
             mesh.flip_normals()
         new = bpy.data.objects.new(name, mesh)
-        new.color = obj.color
+        new.color, new["piece"] = obj.color, piece
         for flag in ("camera", "diffuse", "glossy", "transmission", "shadow", "volume_scatter"):
             setattr(new, f"visible_{flag}", getattr(obj, f"visible_{flag}"))
         bpy.context.collection.objects.link(new)
@@ -146,18 +167,27 @@ def collect(museum):
             pivot, axis, speed, start = moving[obj]
             found.append((new, name, [*pivot, *axis, speed, start]))
         else:
-            middle = sum((v.co for v in mesh.vertices), Vector()) / max(len(mesh.vertices), 1)
-            together.setdefault((name, room_of(middle.x, middle.y)), []).append(new)
+            middle = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
+            spin = tuple(obj["spin"]) if "spin" in obj else ()
+            key = (name, piece, room_of(middle.x, middle.y), spin)
+            together.setdefault(key, []).append(new)
+    # Not before: some are cut by others.
+    for obj in done:
         bpy.data.objects.remove(obj)
-    for (name, _room), group in sorted(together.items()):
+    for mat in asked:
+        showcase.by_attribute(mat)
+    for (name, _piece, _room, spin), group in sorted(together.items()):
         if len(group) > 1:
             with bpy.context.temp_override(
                 active_object=group[0], selected_editable_objects=group, object=group[0]
             ):
                 bpy.ops.object.join()
-        found.append((group[0], name, None))
+        found.append((group[0], name, list(spin) or None))
     for obj, name, spin in found:
-        if spin is None:
+        if obj.get("piece"):
+            longest = 0.02 if name.startswith(EVEN) else GRAINED.get(name, OF_A_PIECE)
+            _cut_up(obj.data, longest, name)
+        elif spin is None:
             _cut_up(obj.data, FINE.get(name, USUAL), name)
     return found
 
@@ -206,9 +236,10 @@ class Whole:
         layers = self.whole.data.color_attributes
         layers.active_color = layers.new(name="light", type="FLOAT_COLOR", domain="CORNER")
 
-    def bake(self, samples, parts):
+    def bake(self, samples, parts, kind="DIFFUSE"):
         """The light that falls on each corner of each object, before the colour
-        of what it falls on: as much as something white would send back."""
+        of what it falls on: as much as something white would send back. Or, with
+        other `parts` or another `kind`, what each corner is like."""
         scene, mesh = bpy.context.scene, self.whole.data
         scene.cycles.samples, scene.cycles.use_adaptive_sampling = samples, False
         options = scene.render.bake
@@ -218,7 +249,8 @@ class Whole:
         bpy.ops.object.select_all(action="DESELECT")
         self.whole.select_set(True)
         bpy.context.view_layer.objects.active = self.whole
-        bpy.ops.object.bake(type="DIFFUSE", use_clear=False, pass_filter=parts)
+        more = {"pass_filter": parts} if parts else {}
+        bpy.ops.object.bake(type=kind, use_clear=False, **more)
         # Baking can leave the ones there were pointing to nothing.
         mesh = self.whole.data
         values = np.empty(count * 4, dtype=np.float32)
@@ -250,7 +282,7 @@ def light(museum, found, samples):
     objects = [
         obj
         for obj, name, _s in found
-        if name not in apart and look_of(obj.data.materials[0])[3] is None
+        if name not in apart and showcase.kind_of(obj.data.materials[0]) == "solid"
     ]
     world = bpy.context.scene.world.node_tree.nodes["Background"].inputs[1]
     sky = world.default_value
@@ -280,7 +312,40 @@ def light(museum, found, samples):
     return dict(zip([obj.name for obj in objects], zip(steady, later, strict=True), strict=True))
 
 
-def arrays(found, lit):
+def looks(found):
+    """What each corner of the pieces is like: what it scatters, what it
+    reflects and how rough it is, out of materials of forty nodes."""
+    objects = [
+        obj
+        for obj, _name, _s in found
+        if obj.get("piece") and showcase.kind_of(obj.data.materials[0]) == "solid"
+    ]
+    if not objects:
+        return {}
+    began = time.monotonic()
+    whole = Whole(objects)
+    every = [
+        whole.bake(16, {"COLOR"}),
+        whole.bake(16, {"COLOR"}, "GLOSSY"),
+        whole.bake(16, set(), "ROUGHNESS"),
+    ]
+    whole.close()
+    print(f"what the pieces are like: {time.monotonic() - began:.0f} s", flush=True)
+    return dict(zip([obj.name for obj in objects], zip(*every, strict=True), strict=True))
+
+
+def framed(mesh, points):
+    """Where what splits the light has its middle, and which way its own X and Y
+    go: worked out from where its corners were in it and where they are."""
+    own = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.attributes["own"].data.foreach_get("vector", own)
+    own = np.column_stack([own.reshape(-1, 3)[:, :2], np.ones(len(points))])
+    found, *_ = np.linalg.lstsq(own.astype(np.float64), points.astype(np.float64), rcond=None)
+    x, y, middle = found
+    return [*middle.tolist(), *(x / np.linalg.norm(x)).tolist(), *(y / np.linalg.norm(y)).tolist()]
+
+
+def arrays(found, lit, like):
     """Every corner of every triangle, and what is said of each shape."""
     data, about = {}, []
     for n, (obj, name, spin) in enumerate(found):
@@ -306,8 +371,19 @@ def arrays(found, lit):
         data[f"{n}-later"] = later.astype(np.float16)
         middle = points.mean(axis=0)
         room = room_of(float(middle[0]), float(middle[1]))
-        look = look_of(mesh.materials[0]) if name != "grey pane" else ((0,) * 3, (0,) * 3, 0, None)
+        piece = obj.get("piece", 0)
+        kind = "glass" if name == "grey pane" else showcase.kind_of(mesh.materials[0])
+        nothing_at_all = ((0,) * 3, (0,) * 3, 0, None)
+        if kind == "glass" or (piece and kind == "solid"):
+            look = nothing_at_all
+        else:
+            look = look_of(mesh.materials[0])
         diffuse, shine, rough, glow = look
+        if obj.name in like:
+            for what, values in zip(("diffuse", "shine", "rough"), like[obj.name], strict=True):
+                if name.startswith(EVEN):
+                    values = np.tile(values.mean(axis=0), (len(values), 1))
+                data[f"{n}-{what}"] = values.astype(np.float16)
         about.append(
             {
                 "name": name,
@@ -318,8 +394,14 @@ def arrays(found, lit):
                 "glow": glow,
                 "switch": SWITCHED.get(name.replace("the S", "chip"), 0),
                 "spin": spin,
+                "piece": piece,
             }
         )
+        if piece and kind == "glass":
+            about[-1]["cloudy"] = CLOUDY.get(name, 0.02)
+        if piece and name in SPLIT:
+            about[-1]["split"] = SPLIT[name]
+            about[-1]["frame"] = framed(mesh, points)
     return data, about
 
 
@@ -413,8 +495,9 @@ def main():
     print(f"{len(found)} shapes, {corners} corners: {time.monotonic() - began:.0f} s", flush=True)
     stage.prepare(args, 0.0)
     bpy.context.scene.cycles.use_denoising = False
+    like = looks(found)
     lit = light(museum, found, args.samples)
-    data, about = arrays(found, lit)
+    data, about = arrays(found, lit, like)
     np.savez(folder / "museum.npz", **data)
     way = museum.moon.matrix_world.to_quaternion() @ Vector((0, 0, -1))
     told = {
