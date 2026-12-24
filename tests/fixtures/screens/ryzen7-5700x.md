@@ -419,7 +419,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 483.3 kB/s (suma de 2 unidades)
 - Espacio libre: 254 GB (en 4 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 

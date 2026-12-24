@@ -377,7 +377,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 1.1 TB (en 3 particiones)
-- Más caliente: 38.9 °C (nvme0n1)
+- Temperatura: 38.9 °C (nvme0n1)
 
 ### Unidades
 

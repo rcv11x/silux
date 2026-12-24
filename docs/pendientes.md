@@ -338,7 +338,7 @@ lo necesita.
     algunos antiguos.
   - Almacenamiento · media · la partición de intercambio en uso sale «Sin
     montar», y la cabecera no la cuenta.
-  - Almacenamiento · baja · «Más caliente: — (ningún disco publica su
+  - Almacenamiento · baja · «Temperatura: — (ningún disco publica su
     temperatura)» cuando lo que falta son permisos.
   - Pantallas · baja · el panel de un portátil sale con el código del
     fabricante a secas («CMN», «BOE»).

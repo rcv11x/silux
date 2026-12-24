@@ -132,7 +132,7 @@ class TestChoosing(Case):
         geometry.settle(self.app)
         self.assertEqual(page._chosen, ALL_DISKS)
         self.assertIsNone(page.disks.picked)
-        self.assertEqual(page.tile_temp.caption.text(), _("storage.tile.hottest"))
+        self.assertNotIn(page.tile_temp.detail.text(), {d.name for d in page._discos})
 
 
 class TestOneList(Case):

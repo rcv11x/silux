@@ -373,7 +373,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (sda)
 - Escritura: 0 B/s (sda)
 - Espacio libre: 133 GB (en 3 particiones)
-- Más caliente: 19.0 °C (sda)
+- Temperatura: 19.0 °C (sda)
 
 ### Unidades
 

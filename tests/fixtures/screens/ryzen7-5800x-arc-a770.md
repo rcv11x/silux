@@ -391,7 +391,7 @@ Unidad Todas las unidades
 - Lectura: 4.1 kB/s (suma de 2 unidades)
 - Escritura: 159.7 kB/s (suma de 2 unidades)
 - Espacio libre: 1.6 TB (en 4 particiones)
-- Más caliente: 40.0 °C (sdb)
+- Temperatura: 40.0 °C (la más alta: sdb)
 
 ### Unidades
 

@@ -307,7 +307,7 @@ Unidad Todas las unidades
 - Lectura: 12.3 kB/s (sda)
 - Escritura: 0 B/s (sda)
 - Espacio libre: 281 GB (en 1 partición)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 

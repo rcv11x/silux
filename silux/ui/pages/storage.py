@@ -309,7 +309,7 @@ class StoragePage(ScrollPage):
         self.tile_read = StatTile(_("storage.tile.reading"), "", self._p)
         self.tile_write = StatTile(_("storage.tile.writing"), "", self._p)
         self.tile_free = StatTile(_("storage.tile.free"), "", self._p)
-        self.tile_temp = StatTile(_("storage.tile.hottest"), render.temperature_unit(), self._p)
+        self.tile_temp = StatTile(_("storage.tile.temperature"), render.temperature_unit(), self._p)
         for tile in (self.tile_read, self.tile_write, self.tile_free, self.tile_temp):
             fila.add(tile)
         # Lo más ancho que puede escribir cada una: un ritmo hasta lo de un
@@ -651,11 +651,9 @@ class StoragePage(ScrollPage):
             _("storage.tile.inparts.one" if len(free) == 1
               else "storage.tile.inparts").format(n=len(free)) if free else "")
 
-        # The hottest drive's, or the one chosen's.
+        # The highest of the drives', or the one chosen's.
         temperatures = [(disk.temp_c, disk) for disk in ([chosen] if chosen is not None else disks)
                         if disk.temp_c is not None]
-        self.tile_temp.set_label(_("storage.tile.temperature") if chosen is not None
-                                 else _("storage.tile.hottest"))
         # The unit with or without a figure: it kept «°C» in °F when no disk
         # gave its temperature.
         self.tile_temp.set_unit(render.temperature_unit(self._prefs.fahrenheit))
@@ -673,7 +671,11 @@ class StoragePage(ScrollPage):
                 # over from this sample.
                 self._charts.add("storage/temperature", series, None, at=self._sample_at)
             self.tile_temp.update_value(render.temperature_figure(shown))
-            self.tile_temp.set_detail(disk.name)
+            # Under it, whose it is; and with more than one to choose from,
+            # that it is the highest: «Hottest» over 35 °C read as very hot.
+            self.tile_temp.set_detail(
+                disk.name if len(temperatures) == 1
+                else _("storage.tile.highest").format(disk=disk.name))
             paint_level(self.tile_temp.value, disk.temp_level)
         else:
             self.tile_temp.update_value(render.DASH)

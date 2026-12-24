@@ -493,7 +493,7 @@ class TestMemoryAndDisks(unittest.TestCase):
         for dump, said, tip in (
                 ("i5-5200u", "", ""), ("i5-10400", "Disco 25.0 °C", ""),
                 ("i5-10500t", "Disco 37.9 °C", ""),
-                ("5800x3d", "Discos hasta 43.9 °C", "El más caliente de 5 discos")):
+                ("5800x3d", "Discos hasta 43.9 °C", "La más alta de 5 discos")):
             with self.subTest(dump=dump):
                 snapshot = shared_snapshot(EQUIPOS / dump)
                 home = _home(self, snapshot)
