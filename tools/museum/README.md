@@ -13,10 +13,11 @@ used here, to make things: Silux doesn't carry it or need it.
 | `walk.py` | The guard's round: where the eyes, the look and the torch are at each moment. Run by itself, it checks the pace, the turns and that nothing is bumped into |
 | `grey_museum.py` | The whole museum in grey boxes, with its light and what moves |
 | `building.py`, `finishes.py` | The building finished: floors, walls, ceilings, windows, doors, radiators and the night outside |
-| `sheets_to_engine.py` | The sheets its floors and walls repeat, from the scans or put together tile by tile |
+| `sheets_to_engine.py` | The sheets its floors and walls repeat, from the scans or put together tile by tile, and the marks of hands and dust on the pieces |
 | `walk.sh`, `render_walk.py` | The round as a video, to judge its pace |
 | `to_engine.py`, `pack_engine.py` | The first case for the engine: its shapes, its light and its sheets |
 | `museum_to_engine.py`, `pack_museum.py` | The same for the museum round it, with the guard's round and what one bumps into |
+| `check_corners.py` | Checks that cutting a shape up for the engine leaves its rounded edges as they were |
 | `blocks.py` | Keeps the sheets in the blocks a card reads, a fourth of their size, unless it would show |
 | `render_samples.py` | One picture of each material, under the museum's light |
 | `render_valve.py` | One valve, close up |

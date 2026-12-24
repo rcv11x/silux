@@ -197,7 +197,13 @@ def collect(museum):
 
 
 def _cut_up(mesh, longest, name):
-    """Smaller faces, for the light at their corners to say enough."""
+    """Smaller faces, for the light at their corners to say enough. Which way
+    each corner looks is kept as a way in space: a bevel writes its own down
+    against the faces round it, and with other faces that says something else,
+    and every worn edge comes out in scallops."""
+    facing = np.empty(len(mesh.loops) * 3, dtype=np.float32)
+    mesh.corner_normals.foreach_get("vector", facing)
+    mesh.attributes.new("facing", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", facing)
     shape = bmesh.new()
     shape.from_mesh(mesh)
     if name in ("grey floor", "parquet", "terrazzo", "computer floor"):
@@ -212,6 +218,13 @@ def _cut_up(mesh, longest, name):
             bmesh.ops.subdivide_edges(shape, edges=long, cuts=1, use_grid_fill=True)
     shape.to_mesh(mesh)
     shape.free()
+    facing = np.empty(len(mesh.loops) * 3, dtype=np.float32)
+    mesh.attributes["facing"].data.foreach_get("vector", facing)
+    mesh.attributes.remove(mesh.attributes["facing"])
+    facing = facing.reshape(-1, 3)
+    long = np.linalg.norm(facing, axis=1, keepdims=True)
+    # One of no length leaves Blender's own there.
+    mesh.normals_split_custom_set(np.where(long > 0.1, facing / np.maximum(long, 0.1), 0.0))
 
 
 class Whole:
