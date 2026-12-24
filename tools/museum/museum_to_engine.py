@@ -73,6 +73,9 @@ EVEN = ("board ", "floppy cloth", "velvet", "chip velvet")
 CLOUDY = {"lucite": 0.12}
 # What splits the light: how the engine tells one from another.
 SPLIT = {"written side": 1, "wafer": 2, "die": 3}
+# What writes itself, a letter after another, and the cursor that waits at its
+# end.
+TYPED = {"typed letters": 1, "typed cursor": 2}
 # What is outside only has the sky's light: as much as this, on something white.
 OUTSIDE = ("bark", "houses")
 OF_THE_SKY = tuple(0.012 * c for c in display.NIGHT)
@@ -418,6 +421,8 @@ def arrays(found, lit, like):
                 "piece": piece,
             }
         )
+        if name in TYPED:
+            about[-1]["typed"] = TYPED[name]
         if piece and kind == "glass":
             about[-1]["cloudy"] = CLOUDY.get(name, 0.02)
         if piece and name in SPLIT:

@@ -21,6 +21,10 @@ OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
 FINISHED, SPLITS, PIECE = 16384, 32768, 65536
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.
 MIDDLE = 0.36
+# What writes itself: letters a second, when it begins, for the guard to see it
+# on coming into the courtyard, and how long until it begins again: a round. And
+# how many corners each letter has: see `pieces/first_message.DOTS_EACH`.
+WRITTEN, EACH = (3.2, 62.0, 120.0), 24 * 6
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -67,6 +71,9 @@ def shared(light):
 
 def corners(shapes, about):
     vertices, indices, table, first, base = [], [], [], 0, 0
+    # How many letters what writes itself has.
+    typed = [n for n, shape in enumerate(about) if shape.get("typed") == 1]
+    letters = sum(shapes[f"{n}-corner"].size for n in typed) / EACH
     for n, shape in enumerate(about):
         points, normals = shapes[f"{n}-point"], shapes[f"{n}-normal"]
         order = shapes[f"{n}-corner"]
@@ -94,7 +101,9 @@ def corners(shapes, about):
         elif shape["name"] == "water":
             flags |= WATER
         finish, sheet, told = FINISHES.get(shape["name"]), 0, [0.0] * 9
-        if split:
+        if "typed" in shape:
+            split, told[:5] = shape["typed"], (*WRITTEN, EACH, letters)
+        elif split:
             flags, sheet, told = flags | SPLITS, SHEETS.index("wafer"), shape["frame"]
         elif cloudy is not None:
             told[0] = cloudy

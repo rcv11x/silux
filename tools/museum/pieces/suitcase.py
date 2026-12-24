@@ -6,9 +6,10 @@ import math
 
 import surfaces
 from mathutils import Matrix, Vector
-from shapes import _mesh, add, box, emission, lathe, material, rod, smooth, text, tube
+from shapes import box, emission, lathe, material, rod, text, tube
 
-from pieces.parts import coiled, name_plate, outline_plate, rounded, screw
+from pieces.parts import coiled, key_cap, name_plate, outline_plate, rounded, screw
+from pieces.screens import bulging, lettering, tube_face
 
 SHOT = dict(
     cam=((0.130, -0.980, 1.420), (0.004, -0.024, 0.950), 41),
@@ -27,18 +28,6 @@ TILT = math.radians(10)
 KEYS_TILT = math.radians(5)
 PAINT = (0.400, 0.335, 0.220)
 
-# Letters of five dots by seven, by columns, the lowest bit on top: what screens
-# had then.
-DOTS = {
-    "-": "0808080808", ".": "0060600000", "/": "2010080402", ">": "4122140800", ":": "0036360000",
-    "0": "3E5149453E", "1": "00427F4000", "2": "4261514946", "4": "1814127F10", "5": "2745454539",
-    "6": "3C4A494930", "7": "0171090503", "8": "3649494936", "9": "064949291E", "A": "7E1111117E",
-    "B": "7F49494936", "C": "3E41414122", "D": "7F4141221C", "E": "7F49494941", "F": "7F09090901",
-    "G": "3E4149497A", "H": "7F0808087F", "I": "00417F4100", "K": "7F08142241", "L": "7F40404040",
-    "M": "7F020C027F", "N": "7F0408107F", "O": "3E4141413E", "P": "7F09090906", "R": "7F09192946",
-    "S": "4649494931", "T": "01017F0101", "U": "3F4040403F", "V": "1F2040201F", "X": "6314081463",
-    "Y": "0708700807", "Á": "7815161578", "#": "7F7F7F7F7F",
-}  # fmt: skip
 SCREEN = (
     "SLX PORTÁTIL 64K     1982",
     "",
@@ -381,48 +370,11 @@ def _screen(mats, on, face):
         0.0016,
     )
 
-    def bulge(px, py):
-        return 0.0074 - 0.0052 * ((px / (wide / 2)) ** 2 + (py / (high / 2)) ** 2) / 2
-
-    across, up = 40, 30
-    verts, faces = [], []
-    for j in range(up + 1):
-        for i in range(across + 1):
-            px, py = (i / across - 0.5) * wide, (j / up - 0.5) * high
-            verts.append((px, py, bulge(px, py)))
-    for j in range(up):
-        for i in range(across):
-            a = j * (across + 1) + i
-            faces.append((a, a + 1, a + across + 2, a + across + 1))
-    place = on(0, middle, 0.0020)
-    add("tube face", smooth(_mesh("tube face", verts, faces), 60), mats["tube"], place, rot)
-    # What it says, dot by dot.
-    cell_w, cell_h, dot = 0.00365, 0.00660, (0.00054, 0.00068)
-    verts, faces = [], []
-    left, top = -cell_w * 25 / 2, cell_h * len(SCREEN) / 2 - 0.0010
-    for row, line in enumerate(SCREEN):
-        for column, letter in enumerate(line):
-            if letter == " ":
-                continue
-            code = DOTS[letter]
-            for i in range(5):
-                bits = int(code[2 * i : 2 * i + 2], 16)
-                for j in range(7):
-                    if not bits >> j & 1:
-                        continue
-                    px = left + column * cell_w + (i + 0.5) * 0.00062
-                    py = top - row * cell_h - (j + 0.5) * 0.00076
-                    out = bulge(px, py) + 0.00010
-                    n = len(verts)
-                    w, h = dot[0] / 2, dot[1] / 2
-                    verts += [
-                        (px - w, py - h, out),
-                        (px + w, py - h, out),
-                        (px + w, py + h, out),
-                        (px - w, py + h, out),
-                    ]
-                    faces.append((n, n + 1, n + 2, n + 3))
-    add("screen letters", _mesh("screen letters", verts, faces), mats["glow"], place, rot)
+    out, place = bulging(wide, high, 0.0074, 0.0052), on(0, middle, 0.0020)
+    tube_face(wide, high, out, mats["tube"], place, rot)
+    cell = (0.00365, 0.00660)
+    start = (-cell[0] * 25 / 2, cell[1] * len(SCREEN) / 2 - 0.0010)
+    lettering("screen letters", SCREEN, cell, start, out, mats["glow"], place, rot)
 
 
 def _drive(mats, on, face, s):
@@ -589,7 +541,7 @@ def _keyboard(mats, middle):
     def key(px, row, units, word, kind, small=False):
         wide = units * unit - 0.0018
         py = 0.0500 - row * unit
-        _key(mats, on(px, py, top), wide, unit - 0.0018, mats[kind], rot)
+        key_cap(on(px, py, top), wide, unit - 0.0018, mats[kind], rot)
         ink = mats["chalk" if kind == "key" else "ink"]
         if word:
             text(
@@ -631,29 +583,3 @@ def _keyboard(mats, middle):
         mats["brass"],
     )
     return on(0.1960, deep / 2, tall * 0.5)
-
-
-def _key(mats, place, wide, deep, mat, rot):
-    """Wider at its foot, and its top a little hollow where the finger goes."""
-    high, less = 0.0106, 0.0021
-    verts, faces = [], []
-    for low in (
-        (wide / 2, deep / 2, 0.0),
-        (wide / 2 - less * 0.7, deep / 2 - less * 0.7, high * 0.86),
-        (wide / 2 - less, deep / 2 - less, high),
-    ):
-        w, d, z = low
-        verts += [
-            (px, py, z) for px, py in rounded(2 * w, 2 * d, 0.0016 if z < high * 0.5 else 0.0028, 4)
-        ]
-    count = len(verts) // 3
-    for ring in range(2):
-        for k in range(count):
-            j = (k + 1) % count
-            faces.append(
-                (ring * count + k, ring * count + j, (ring + 1) * count + j, (ring + 1) * count + k)
-            )
-    n = len(verts)
-    verts.append((0, 0, high - 0.0004))
-    faces += [(2 * count + k, 2 * count + (k + 1) % count, n) for k in range(count)]
-    add("key", smooth(_mesh("key", verts, faces), 50), mat, place, rot)

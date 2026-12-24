@@ -32,6 +32,7 @@ PIECES = {
     31: "modem",
     32: "graphics_card",
     33: "memory_stick",
+    34: "first_message",
     35: "wafer",
 }
 # What goes round in some of them: which shapes, the one whose middle and axis

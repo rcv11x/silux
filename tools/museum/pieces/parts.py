@@ -150,6 +150,28 @@ def rounded(wide, deep, corner, steps=8):
     return found
 
 
+def key_cap(at, wide, deep, mat, rot, high=0.0106):
+    """A key, wider at its foot, and its top a little hollow where the finger
+    goes."""
+    less = high * 0.20
+    verts, faces = [], []
+    for w, d, z in (
+        (wide, deep, 0.0),
+        (wide - less * 1.4, deep - less * 1.4, high * 0.86),
+        (wide - less * 2, deep - less * 2, high),
+    ):
+        verts += [(px, py, z) for px, py in rounded(w, d, high * (0.26 if z else 0.15), 4)]
+    count = len(verts) // 3
+    for ring in range(2):
+        for k in range(count):
+            a, b = ring * count + k, ring * count + (k + 1) % count
+            faces.append((a, b, b + count, a + count))
+    n = len(verts)
+    verts.append((0, 0, high * 0.96))
+    faces += [(2 * count + k, 2 * count + (k + 1) % count, n) for k in range(count)]
+    return add("key", smooth(_mesh("key", verts, faces), 50), mat, at, rot)
+
+
 def gear(name, radius, teeth, thick, mat, at, rot=(0, 0, 0), bore=0.0, holes=0):
     """A spur gear, its teeth as tall as they are wide."""
     deep = 2 * math.pi * radius / teeth * 0.62

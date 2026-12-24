@@ -39,6 +39,7 @@ PIECES = (
     "graphics_card",
     "suitcase",
     "drum",
+    "first_message",
     "penguins",
 )
 
