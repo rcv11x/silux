@@ -32,7 +32,7 @@ WRITTEN, EACH = (3.2, 62.0, 120.0), 24 * 6
 WRITTEN_ON = "amber phosphor"
 # With a grain finer than its corners are apart: as one colour, it doesn't come
 # out in streaks. What hands left on it, the engine puts back.
-GRAINED = ("suitcase hide", "polished brass")
+GRAINED = ("suitcase hide", " brass")
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -63,6 +63,14 @@ LAYOUT = np.dtype(
         ("still", "<f2", 4),
     ]
 )
+
+
+def straight(shine):
+    """What each corner sends back seen straight on: Blender counts all of what
+    a varnish does, whichever way it is seen. That never gets to a tenth, and a
+    metal, dust and all, is hardly ever under a fifth."""
+    metal = np.clip((shine.max(axis=1, keepdims=True) - 0.1) / 0.1, 0, 1)
+    return np.minimum(shine, 0.05) * (1 - metal) + shine * metal
 
 
 def corners(shapes, about):
@@ -122,17 +130,13 @@ def corners(shapes, about):
         made["later"] = shared(later)
         diffuse, shine, rough = (np.array(shape[what]) for what in ("diffuse", "shine", "rough"))
         if f"{n}-diffuse" in shapes:
-            like = group * 0 if shape["name"] in GRAINED else group
+            like = group * 0 if shape["name"].endswith(GRAINED) else group
             diffuse, shine, rough = (
                 evened(shapes[f"{n}-{what}"].astype(np.float32), like)
                 for what in ("diffuse", "shine", "rough")
             )
             rough = rough[:, 0]
-            # Blender counts all of what a varnish sends back, whichever way it
-            # is seen; the engine, only straight at it.
-            shine = np.where(
-                diffuse.max(axis=1, keepdims=True) > 0.01, np.minimum(shine, 0.05), shine
-            )
+            shine = straight(shine)
         made["diffuse"][:, :3] = bytes_of(curved(diffuse))
         made["shine"][:, :3] = bytes_of(curved(shine))
         made["shine"][:, 3] = bytes_of(rough)

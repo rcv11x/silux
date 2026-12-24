@@ -1,10 +1,11 @@
-"""Checks that cutting a shape up for the engine leaves each corner looking the
-way it did. It needs Blender, so it isn't in the suite:
+"""Checks that the corners of the pieces get to the engine as they were. It
+needs Blender, so it isn't in the suite:
 
     tools/museum/blender.sh tools/museum/check_corners.py
 
 It ends with 1 if the long edges of a board, rounded as those of the pieces
-are, look anywhere along themselves.
+are, look anywhere along themselves once it is cut up, or if a metal with some
+dust on it stops being one.
 """
 
 import pathlib
@@ -18,11 +19,20 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 import bpy  # noqa: E402
 import museum_to_engine  # noqa: E402
 import numpy as np  # noqa: E402
+import pack_museum  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 from shapes import add  # noqa: E402
 
 # As the numbers of a corner are kept in 16 bits, one never comes out as zero.
 ENOUGH = 0.002
+# What Blender says the pieces send back, and how much of it straight on.
+KINDS = {
+    "clean brass": (0.78, 0.78),
+    "dusty brass": (0.54, 0.54),
+    "ground silicon": (0.25, 0.25),
+    "varnished wood": (0.07, 0.05),
+    "bakelite": (0.04, 0.04),
+}
 
 
 def board():
@@ -53,7 +63,12 @@ def main():
     museum_to_engine._cut_up(mesh, 0.004, "relay wood")
     after = along(mesh)
     print(f"{whole} corners: {before:.4f}; cut up in {len(mesh.loops)}: {after:.4f}")
-    if len(mesh.loops) <= whole or max(before, after) > ENOUGH:
+    wrong = len(mesh.loops) <= whole or max(before, after) > ENOUGH
+    for name, (shine, seen) in KINDS.items():
+        found = float(pack_museum.straight(np.array([[shine] * 3])).max())
+        print(f"{name}: {shine:.2f} is {found:.2f}, and should be {seen:.2f}")
+        wrong |= abs(found - seen) > ENOUGH
+    if wrong:
         sys.exit(1)
 
 
