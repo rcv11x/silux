@@ -20,12 +20,6 @@ from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
 from tests.test_home_guides import Paints
 
 
-# Read and not shown, for want of room: with neither its usage nor its power,
-# the card has a temperature and no chart, one line where the bar needs two
-# (docs/pendientes.md).
-NO_ROOM = {"ryzen5-2500u"}
-
-
 def _bar(gpu, room=(230, 57)) -> MemoryBar:
     bar = MemoryBar(theme.palette_for(qt.app(), "dark"))
     bar.resize(*room)
@@ -56,7 +50,7 @@ class TestEveryDump(_Themed):
             bar = home.video_memory
             memory = snapshot.gpus[snapshot.working_gpu].memory if snapshot.gpus else None
             read = memory is not None and memory.total_bytes and memory.used_bytes is not None
-            self.assertEqual(bar.isVisibleTo(window), bool(read) and folder.name not in NO_ROOM)
+            self.assertEqual(bar.isVisibleTo(window), bool(read))
             if read:
                 self.assertEqual(bar._figure, f"{render.size(memory.used_bytes)} de "
                                               f"{render.size(memory.total_bytes)}")
@@ -139,6 +133,38 @@ class TestOnTheCard(_Themed):
                     self.assertLess(place.bottom(), card.grafica.y())
                     self.assertLess(place.right(), card.width())
         self.assertIn(True, seen)
+
+    def test_without_a_chart_it_takes_the_height_that_is_left(self):
+        """A Vega 8 that gives neither its usage nor its power: one line of
+        figures, no chart, and an empty card under it."""
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "ryzen5-2500u")) as window:
+            home = window.home_page
+            card, bar = home.gpu, home.video_memory
+            for size in ((900, 680), (1366, 768), (1920, 1080)):
+                with self.subTest(size=size):
+                    window.resize(*size)
+                    geometry.settle(qt.app(), 6)
+                    self.assertTrue(card.grafica.isHidden())
+                    # At 900 px no card has the width for it, chart or not.
+                    self.assertEqual(bar.isVisibleTo(card), size[0] > 900)
+                    if not bar.isVisibleTo(card):
+                        continue
+                    place = bar.geometry()
+                    self.assertTrue(card.contentsRect().contains(place))
+                    self.assertGreater(place.left(),
+                                       card.nombre.x() + card.nombre.reserved_width)
+                    self.assertEqual(place.top(), card.nombre.y())
+            # With a line at its foot («usage with permissions»), right under
+            # the figure, there is no room, and it isn't painted over it.
+            before = card.geometry()
+            card.pie.setText(_("home.gpu.locked.usage"))
+            card.pie.show()
+            geometry.settle(qt.app(), 6)
+            self.assertFalse(bar.isVisibleTo(card))
+            card.pie.hide()
+            geometry.settle(qt.app(), 6)
+            self.assertTrue(bar.isVisibleTo(card))
+            self.assertEqual(card.geometry(), before)
 
     def test_it_goes_and_the_card_stays_as_it_was(self):
         snapshot = shared_snapshot(EQUIPOS / "5800x3d")
