@@ -853,10 +853,8 @@ class StoragePage(ScrollPage):
         # the row doesn't exist, and doesn't show.
         link = render.disk_link(disco)
         note = render.disk_link_note(disco)
-        if note and disco.sata_max_gbps:
-            supported = _("storage.sata.supports").format(max=f"{disco.sata_max_gbps:g} Gb/s")
-            link += f" ({supported})"
-        f(_("gpu.clock.link"), link, tooltip=note)
+        f(_("gpu.clock.link"), render.disk_link_full(disco),
+          tooltip=note or render.disk_port_spare(disco))
         grid.set_visible(_("gpu.clock.link"), link != d)
         t = card.detail.set
         t(_("storage.field.firmware"), disco.firmware or d)

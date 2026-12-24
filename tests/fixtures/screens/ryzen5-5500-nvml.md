@@ -378,7 +378,7 @@ Ocupado 206 GB · Libre 727 GB · Reservado 66.6 GB
 - Fabricante: Kingston
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (el disco admite PCIe 4.0 × 4)
 - Capacidad: 1.0 TB
 - Temperatura: 27.9 °C
 - Límites: aviso 75 °C · crítica 80 °C

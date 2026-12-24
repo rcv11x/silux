@@ -2857,16 +2857,59 @@ USB_FULL_SPEED = 12.0
 USB_HIGH_SPEED = 480.0
 
 
+def disk_link_full(disk) -> str:
+    """`disk_link`, and what the disk supports when it runs at less: «PCIe
+    4.0 × 4 (el disco admite PCIe 5.0 × 4)». Without a link, a dash."""
+    text = disk_link(disk)
+    supported = None
+    if disk.link:
+        if disk.link.downgraded:
+            supported = pcie_link(disk.link, maximum=True)
+    elif disk.sata_max_gbps and disk_link_note(disk):
+        supported = f"{disk.sata_max_gbps:g} Gb/s"
+    return f"{text} ({_('storage.link.supports').format(max=supported)})" if supported else text
+
+
+def disk_port_spare(disk) -> Optional[str]:
+    """That an NVMe runs at all it can and its port supports more: a faster
+    one would go faster there."""
+    if disk.link_limit != "disk":
+        return None
+    return _("storage.pcie.disk").format(port=pcie_link(disk.port_link, maximum=True))
+
+
+def _nvme_link_note(disk) -> Optional[str]:
+    """Why an NVMe's link runs below what the disk supports, when it does.
+    Not a card's note (`pcie_note`): an NVMe in a slower port never reaches
+    what it supports, idle or not. Who limits it is said only when both ends
+    were read (`Disk.link_limit`)."""
+    link, port = disk.link, disk.port_link
+    if not link.downgraded:
+        return None
+    now, most = pcie_link(link), pcie_link(link, maximum=True)
+    limit = disk.link_limit
+    if limit is None:
+        return _("storage.pcie.unknown").format(now=now, disk=most)
+    if limit == "port":
+        return _("storage.pcie.port").format(disk=most, port=pcie_link(port, maximum=True))
+    if limit == "both":
+        return _("storage.pcie.both").format(disk=most, port=pcie_link(port, maximum=True))
+    shared = pcie_link(PcieLink(max_speed_gts=min(link.max_speed_gts, port.max_speed_gts),
+                                max_width=min(link.max_width, port.max_width)), maximum=True)
+    return _("storage.pcie.below" if limit == "below" else "storage.pcie.lanes").format(
+        now=now, both=shared)
+
+
 def disk_link_note(disk) -> Optional[str]:
     """Why a SATA disk's link runs slower than the disk supports, when it
-    does: the port, the cable or the controller. A PCIe one, as a card's.
+    does: the port, the cable or the controller. An NVMe's, from its two ends.
 
     Over USB, what a slow link is known to be: a bridge that declares 2.0 is
     USB 2; one that declares 2.1 at USB 2's speed may be USB 3 (a USB 3
     device at that speed declares 2.1), so the note says what it would take.
     """
     if disk.link:
-        return pcie_note(disk.link)
+        return _nvme_link_note(disk)
     if disk.sata_gbps and disk.sata_max_gbps and disk.sata_gbps < disk.sata_max_gbps:
         return _("storage.sata.below").format(actual=f"{disk.sata_gbps:g} Gb/s",
                                                max=f"{disk.sata_max_gbps:g} Gb/s")

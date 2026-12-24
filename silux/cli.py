@@ -616,7 +616,7 @@ def _storage(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("storage.field.bridge"), render.maker(disk.usb_bridge) if disk.usb_bridge else None),
             (_("storage.col.size"), render.decimal_size(disk.size_bytes)
              if disk.size_bytes else None),
-            (_("gpu.clock.link"), link if link != render.DASH else None),
+            (_("gpu.clock.link"), render.disk_link_full(disk) if link != render.DASH else None),
             (_("gpu.sensor.temp"), render.temperature(disk.temp_c)
              if disk.temp_c is not None else None),
             (_("storage.field.templimits"),

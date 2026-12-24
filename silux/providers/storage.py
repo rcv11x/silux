@@ -28,7 +28,7 @@ from .. import sysroot, thermal, usbids
 from ..as_root import in_container
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
-from ..pci_address import is_pci_name
+from ..pci_address import PCIE_WIDTHS, is_pci_name
 from ..privileged.client import HelperError, PrivilegedClient, already_root
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -37,6 +37,7 @@ from .base import (
     ata_identify,
     ata_identity,
     ata_port,
+    is_virtual_machine,
     read_hwmon_once,
     read_int,
     read_text,
@@ -138,6 +139,10 @@ class Disks(Provider):
         mounted = _mounted()
         draft.disks = [self._read(name, identity, mounted, draft.hwmon_reads)
                        for name, identity in identities.items()]
+        # A virtual machine's port is one its hypervisor made up.
+        if not is_virtual_machine(draft):
+            draft.disks = [dataclasses.replace(disk, port_link=_port_link(disk.pci_slot))
+                           if disk.link else disk for disk in draft.disks]
         self._diagnosis(draft)
 
     @staticmethod
@@ -796,6 +801,36 @@ def _link(slot: Optional[str]) -> Optional[PcieLink]:
         max_speed_gts=speed("max_link_speed"),
         max_width=read_int(str(node / "max_link_width")),
     )
+
+
+def _port_link(slot: Optional[str]) -> Optional[PcieLink]:
+    """The link of the port an NVMe goes in: the bridge right above it, a
+    root port or a chipset's, which is the other end of the disk's own link.
+    What runs further up is another link and says nothing of this one.
+
+    None when it isn't clear that it is that end: it isn't a PCI bridge, it
+    doesn't publish the four figures, or they don't fit the disk's. The two
+    ends of a link run at the same speed and with the same lanes.
+    """
+    own = _link(slot)
+    if own is None:
+        return None
+    try:
+        above = (pathlib.Path(sysroot.path("/sys/bus/pci/devices")) / slot).resolve().parent
+    except OSError:
+        return None
+    # Class 0604: a PCI-to-PCI bridge.
+    bridge = (read_text(str(above / "class")) or "").startswith("0x0604")
+    if not is_pci_name(above.name) or not bridge:
+        return None
+    port = _link(above.name)
+    if (port is None or port.max_speed_gts is None or port.max_width not in PCIE_WIDTHS
+            or own.current_width not in PCIE_WIDTHS
+            or (port.current_speed_gts, port.current_width)
+            != (own.current_speed_gts, own.current_width)
+            or port.max_speed_gts < own.current_speed_gts or port.max_width < own.current_width):
+        return None
+    return port
 
 
 def disk_temperature(base: pathlib.Path) -> Optional[float]:

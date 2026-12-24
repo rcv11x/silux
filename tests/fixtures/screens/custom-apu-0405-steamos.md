@@ -382,7 +382,7 @@ Ocupado 564 GB · Libre 449 GB
 - Fabricante: Western Digital
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (el disco admite PCIe 4.0 × 4)
 - Capacidad: 1.0 TB
 - Temperatura: 61.9 °C
 - Límites: aviso 84 °C · crítica 88 °C

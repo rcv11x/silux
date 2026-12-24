@@ -11,6 +11,10 @@ import re
 # A 32-bit domain is eight hex digits at most; the function, 0 to 7.
 PCI_NAME = re.compile(r"[0-9a-f]{4,8}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
 
+# The only link widths PCIe has. Any other figure in sysfs is a sentinel,
+# not a value.
+PCIE_WIDTHS = frozenset({1, 2, 4, 8, 12, 16, 32})
+
 
 def is_pci_name(name: str) -> bool:
     """Whether a sysfs folder's name is a PCI device's."""

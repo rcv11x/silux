@@ -39,7 +39,7 @@ from ..model import (
     Need,
     PcieLink,
 )
-from ..pci_address import is_pci_name
+from ..pci_address import PCIE_WIDTHS, is_pci_name
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -1461,11 +1461,6 @@ def _pcie_chain(device: pathlib.Path) -> list[pathlib.Path]:
         hops.append(current)
         current = current.parent
     return hops
-
-
-# The only link widths PCIe has. Any other figure in sysfs is a sentinel,
-# not a value.
-PCIE_WIDTHS = frozenset({1, 2, 4, 8, 12, 16, 32})
 
 
 # The hops of a dedicated Intel card's own switch that say nothing of its

@@ -2504,6 +2504,9 @@ class Disk:
     removable: bool = False
     pci_slot: Optional[str] = None
     link: Optional[PcieLink] = None            # NVMe only
+    # The same link as the port the disk goes in publishes it: what it could
+    # run at. None where it can't be read or isn't clear.
+    port_link: Optional[PcieLink] = None
     # A SATA disk's own link: the speed it negotiated and the fastest its
     # IDENTIFY says it supports, in Gb/s (1.5, 3, 6).
     sata_gbps: Optional[float] = None
@@ -2535,6 +2538,34 @@ class Disk:
     @property
     def display_name(self) -> str:
         return self.model or self.name
+
+    @property
+    def link_limit(self) -> Optional[str]:
+        """What keeps an NVMe's PCIe link from more, by its two ends' figures:
+
+        - «port» or «disk», the end that supports less than the other, with
+          the link at all it can do; «both», when each falls short of the
+          other in something (a two-lane 4.0 disk in a four-lane 3.0 port);
+        - «below», running slower than both support; «lanes», as fast as they
+          support and with fewer lanes;
+        - None: both alike and at their most, or not known.
+        """
+        link, port = self.link, self.port_link
+        if link is None or port is None or not all((
+                link.current_speed_gts, link.current_width, link.max_speed_gts, link.max_width,
+                port.max_speed_gts, port.max_width)):
+            return None
+        if link.current_speed_gts < min(link.max_speed_gts, port.max_speed_gts) - 0.1:
+            return "below"
+        if link.current_width < min(link.max_width, port.max_width):
+            return "lanes"
+        port_short = (port.max_speed_gts < link.max_speed_gts - 0.1
+                      or port.max_width < link.max_width)
+        disk_short = (link.max_speed_gts < port.max_speed_gts - 0.1
+                      or link.max_width < port.max_width)
+        if port_short and disk_short:
+            return "both"
+        return "port" if port_short else "disk" if disk_short else None
 
     @property
     def keeps_smart(self) -> bool:
@@ -3194,7 +3225,7 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
     "Partition": ("used_percent", "mounted"),
     "DiskIo": ("total_rate_bps",),
     "DiskHealth": ("life_left_percent", "healthy"),
-    "Disk": ("display_name", "used_bytes", "mounted_partitions", "temp_level"),
+    "Disk": ("display_name", "used_bytes", "mounted_partitions", "temp_level", "link_limit"),
     "CpuInfo": ("total_cores", "total_threads", "package_power_w", "temperature_c",
                 "cores_temp_c", "in_virtual_machine", "temp_level"),
     "Sensor": ("unit", "plausible", "group", "category", "alarm", "alarm_level",
