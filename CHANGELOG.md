@@ -14,6 +14,17 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### 🐛 Arreglos
+
+- Almacenamiento: el enlace de un NVMe dice si lo limita el disco o el puerto, y solo habla de subir si puede
+- Almacenamiento: «Más caliente» se llama ahora «Temperatura», y debajo pone de qué disco es la más alta
+- Dispositivos: un SAI, una llave de seguridad o un controlador de ventiladores ya no salen como «mando»
+- Memoria: con XMP, el voltaje que da la BIOS ya no aparece como confirmado
+- Red: los paquetes descartados al enviar salen en «Subida», no en «Bajada»
+- Sistema: en un AMD, el aviso del módulo de virtualización de Intel ya no cuenta como error
+
 ## 2026.12.23 «Xmas» (2026-12-23)
 
 ### 🚀 Destacado

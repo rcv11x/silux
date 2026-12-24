@@ -6,6 +6,17 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### 🐛 Fixed
+
+- Storage: an NVMe's link says whether the disk or the port limits it, and only talks of going faster if it can
+- Storage: "Hottest" is now "Temperature", with the name of the drive with the highest one below
+- Devices: a UPS, a security key or a fan controller no longer show up as a "controller or input device"
+- Memory: with XMP, the voltage the BIOS gives is no longer shown as confirmed
+- Network: packets dropped while sending show under "Upload", not "Download"
+- System: on AMD, the message from Intel's virtualization module no longer counts as an error
+
 ## 2026.12.23 "Xmas" (2026-12-23)
 
 ### 🚀 Highlights
