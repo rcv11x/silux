@@ -27,6 +27,12 @@ MIDDLE = 0.36
 # on coming into the courtyard, and how long until it begins again: a round. And
 # how many corners each letter has: see `pieces/first_message.DOTS_EACH`.
 WRITTEN, EACH = (3.2, 62.0, 120.0), 24 * 6
+# The glass it is written on, that was lit by all of it: any light of its own
+# would tell what isn't there yet.
+WRITTEN_ON = "amber phosphor"
+# With a grain finer than its corners are apart: as one colour, it doesn't come
+# out in streaks.
+GRAINED = ("suitcase hide",)
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -71,6 +77,10 @@ def corners(shapes, about):
         made["point"] = points
         made["normal"][:, :3] = np.round(normals * 32767)
         steady, later = (shapes[f"{n}-{what}"].astype(np.float32) for what in ("steady", "later"))
+        if shape["name"] == WRITTEN_ON:
+            steady, later = (
+                np.tile(np.percentile(a, 10, axis=0), (len(a), 1)) for a in (steady, later)
+            )
         # What is one corner was lit once for each of its faces.
         same = np.concatenate([points.round(4), made["normal"][:, :3] // 256], axis=1)
         _, group = np.unique(same, axis=0, return_inverse=True)
@@ -109,8 +119,9 @@ def corners(shapes, about):
         made["later"] = shared(later)
         diffuse, shine, rough = (np.array(shape[what]) for what in ("diffuse", "shine", "rough"))
         if f"{n}-diffuse" in shapes:
+            like = group * 0 if shape["name"] in GRAINED else group
             diffuse, shine, rough = (
-                evened(shapes[f"{n}-{what}"].astype(np.float32), group)
+                evened(shapes[f"{n}-{what}"].astype(np.float32), like)
                 for what in ("diffuse", "shine", "rough")
             )
             rough = rough[:, 0]
