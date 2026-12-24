@@ -3468,6 +3468,16 @@ def power_profile(name: str) -> str:
     return name if text == key else f"{text} ({name})"
 
 
+def overdrive_key(clocks) -> str:
+    """The text for OverDrive on, by what its table lets be changed."""
+    lets = set(clocks.od_lets)
+    if "voltage" in lets and len(lets) > 1:
+        return "gpu.expert.on"
+    return {frozenset({"core"}): "gpu.expert.on.core",
+            frozenset({"core", "memory"}): "gpu.expert.on.clocks"}.get(
+                frozenset(lets), "gpu.expert.on.alone")
+
+
 def overdrive_settings(clocks, memory_scale: int = 1) -> Optional[str]:
     """«core 500–2990 MHz · memory 97–1300 MHz · core voltage −20 mV»: the
     OverDrive table in force, the memory's as its DPM steps are written

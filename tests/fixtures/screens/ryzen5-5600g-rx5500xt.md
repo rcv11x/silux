@@ -432,7 +432,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: ▸1600 MHz
 - Infinity Fabric: ▸1600 MHz
 - Pantalla (DCEFCLK): ▸400 · 464 · 514 · 576 · 626 · 685 · 757 · 847 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 
 ▸ marca el escalón en uso.
 

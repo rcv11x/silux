@@ -1722,13 +1722,33 @@ _OD_MHZ = re.compile(r"^\d+:\s*(\d+)\s*MHz", re.I)
 _OD_MV = re.compile(r"^(-?\d+)\s*mV$", re.I)
 
 
+# The sections of that table with a clock of the GPU's, as they begin: with
+# their colon or without it (Renoir's and Cezanne's), whole or an offset. A
+# Steam Deck's has the processor's too (CCLK), which isn't the GPU's to say.
+_OD_CLOCKS = (("core", "OD_SCLK"), ("memory", "OD_MCLK"))
+# A voltage, wherever it is: a state's own, a curve's or an offset.
+_OD_ANY_MV = re.compile(r"\d\s*mV", re.I)
+
+
+def _overdrive_lets(lines: list[str]) -> tuple[str, ...]:
+    """What the table's lines have to change: an integrated one's, the core's
+    clock alone."""
+    lets = [what for what, section in _OD_CLOCKS
+            if any(line.startswith(section) for line in lines)]
+    if any(_OD_ANY_MV.search(line) for line in lines):
+        lets.append("voltage")
+    return tuple(lets)
+
+
 def _overdrive_table(device: pathlib.Path) -> dict:
     """The clocks and core voltage offset OverDrive has in force, from
-    `pp_od_clk_voltage`: each section's lowest and highest clock. Its
-    OD_RANGE (what may be set) isn't what is set, and isn't read."""
+    `pp_od_clk_voltage`: each section's lowest and highest clock, and what it
+    lets be changed. Its OD_RANGE (what may be set) isn't what is set, and
+    isn't read."""
     section, clocks, offset = None, {}, None
-    for line in (read_text(f"{device}/pp_od_clk_voltage") or "").splitlines():
-        line = line.strip()
+    lines = [line.strip()
+             for line in (read_text(f"{device}/pp_od_clk_voltage") or "").splitlines()]
+    for line in lines:
         if match := _OD_SECTION.match(line):
             section = match.group(1)
         elif section in ("OD_SCLK", "OD_MCLK") and (match := _OD_MHZ.match(line)):
@@ -1737,7 +1757,7 @@ def _overdrive_table(device: pathlib.Path) -> dict:
             offset = int(match.group(1))
     span = lambda values: (min(values), max(values)) if values else None
     return {"od_core_hz": span(clocks.get("OD_SCLK")), "od_memory_hz": span(clocks.get("OD_MCLK")),
-            "od_voltage_offset_mv": offset}
+            "od_voltage_offset_mv": offset, "od_lets": _overdrive_lets(lines)}
 
 
 def _overdrive(device: pathlib.Path) -> Optional[bool]:

@@ -337,7 +337,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 400 · 800 · 1000 MHz · en reposo
 - Infinity Fabric: 400 · 1000 · 1200 · 1400 · 1600 · 1700 · 1850 · 2000 MHz · en reposo
 - SoC: 600 · 736 · 883 · 981 · 1104 · 1261 · 1472 · 1472 MHz · en reposo
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 600–2900 MHz
 
 ▸ marca el escalón en uso.

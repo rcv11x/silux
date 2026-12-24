@@ -1373,7 +1373,7 @@ class GpuSection(QWidget):
         if clocks.power_profile:
             values["gpu.expert.profile"] = render.power_profile(clocks.power_profile)
         if clocks.overdrive is not None:
-            values["gpu.expert.overdrive"] = _("gpu.expert.on" if clocks.overdrive
+            values["gpu.expert.overdrive"] = _(render.overdrive_key(clocks) if clocks.overdrive
                                                else "gpu.expert.off")
         if clocks.overdrive and (settings := render.overdrive_settings(
                 clocks, gpu.memory_clock_scale)):

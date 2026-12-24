@@ -1705,7 +1705,7 @@ class GpuClocks:
     other_levels: tuple[tuple[str, tuple[GpuClockLevel, ...]], ...] = ()
     # The power profile in force, as amdgpu names it: BOOTUP_DEFAULT, COMPUTE…
     power_profile: Optional[str] = None
-    # Whether amdgpu lets clocks and voltages be changed (OverDrive).
+    # Whether amdgpu lets clocks or voltages be changed (OverDrive).
     overdrive: Optional[bool] = None
     # OverDrive's table in force (`pp_od_clk_voltage`): the core's and the
     # memory's lowest and highest clock, and the core voltage's offset. The
@@ -1713,6 +1713,9 @@ class GpuClocks:
     od_core_hz: Optional[tuple[int, int]] = None
     od_memory_hz: Optional[tuple[int, int]] = None
     od_voltage_offset_mv: Optional[int] = None
+    # What that table has, and so what the driver lets be changed: «core» and
+    # «memory», their clocks, and «voltage».
+    od_lets: tuple[str, ...] = ()
 
     @property
     def core_ceiling_hz(self) -> Optional[int]:

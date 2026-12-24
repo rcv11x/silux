@@ -353,7 +353,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Infinity Fabric: 400 · 800 · ▸1200 · 1333 MHz
 - SoC: ▸400 · 445 · 520 · 600 · 678 · 780 · 866 · 975 MHz
 - Pantalla (DCEFCLK): 400 · 464 · 514 · 576 · ▸626 · 685 · 757 · 847 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 
 ▸ marca el escalón en uso.
 
