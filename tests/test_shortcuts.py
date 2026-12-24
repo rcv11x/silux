@@ -613,6 +613,29 @@ class TestTheQuestion(_FakeHome):
         dialog.create_button.click()
         self.assertEqual(dialog.choice, "leave")
 
+    def test_the_folder_chooser_paints_its_own_background(self):
+        from PySide6.QtGui import QColor, QPalette
+        from PySide6.QtWidgets import QFileDialog
+
+        from silux.ui import theme
+
+        app = qt.app()
+        palette, sheet = app.palette(), app.styleSheet()
+        self.addCleanup(app.setPalette, palette)
+        self.addCleanup(app.setStyleSheet, sheet)
+        # A black window colour under the light sheet, as seen in a virtual
+        # machine: the labels in dark ink could not be read.
+        black = QPalette(palette)
+        black.setColor(QPalette.ColorRole.Window, QColor("#000000"))
+        app.setPalette(black)
+        app.setStyleSheet(theme.stylesheet(theme.LIGHT))
+        chooser = QFileDialog(None, "", str(self.home))
+        self.addCleanup(chooser.deleteLater)
+        chooser.setOption(QFileDialog.Option.DontUseNativeDialog)
+        chooser.show()
+        self.assertEqual(chooser.grab().toImage().pixelColor(2, 2),
+                         QColor(theme.LIGHT.bg))
+
     def test_the_radio_buttons_follow_the_theme(self):
         from silux.ui import theme
 
