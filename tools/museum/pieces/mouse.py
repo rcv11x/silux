@@ -113,12 +113,12 @@ def build(at):
         _on_its_back(mats, lambda px, py, pz=0.0: Vector((x + 0.075 + px, y + 0.075 + py, z + pz)))
 
 
-def _body(name, mat, at, rot=(0, 0, 0), hollow=False):
+def _body(name, mat, at, rot=(0, 0, 0)):
     """The block: rounded over its back as a knife and sandpaper leave it, never
-    the same on both sides. `hollow`, its underside dug out for the works."""
+    the same on both sides."""
     mesh = bpy.data.meshes.new(name)
     shape = bmesh.new()
-    across, along, up = 30, 40, 16
+    across, along = 30, 40
     rows = []
 
     def surface(u, v):
@@ -158,9 +158,7 @@ def _body(name, mat, at, rot=(0, 0, 0), hollow=False):
     bmesh.ops.recalc_face_normals(shape, faces=shape.faces)
     shape.to_mesh(mesh)
     shape.free()
-    del up
-    body = add(name, smooth(mesh, 42), mat, at, rot, 0.0016)
-    return body
+    return add(name, smooth(mesh, 42), mat, at, rot, 0.0016)
 
 
 def _dig(body, size, at, corner=0.004):

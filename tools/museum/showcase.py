@@ -40,6 +40,14 @@ TURNS = {
     ),
     "paper_tape": (("reel", "rolled"), "rolled", 0.9),
 }  # fmt: skip
+# The small ones, nearer the eye: how high the block under them is, how wide and
+# how deep.
+RAISED = {
+    "transistor": (0.10, 0.44, 0.34),
+    "mouse": (0.17, 0.56, 0.44),
+    "compact_disc": (0.15, 0.46, 0.30),
+    "memory_stick": (0.18, 0.50, 0.36),
+}
 
 
 def plain(name):
@@ -68,6 +76,10 @@ def fill(number, where, along):
         cloth = surfaces.lining(f"board {number}", piece.SHOT.get("board", (0.080, 0.009, 0.015)))
         size = (plan.CASE[0] - 0.09, plan.CASE[1] - 0.09, BOARD_H)
         box("board", size, at(*where, CABINET_H), cloth, 0.004)
+        if PIECES[number] in RAISED:
+            high, wide, deep = RAISED[PIECES[number]]
+            box("block", (wide, deep, high), foot, cloth, 0.004)
+            foot = foot + Vector((0, 0, high))
         piece.build(foot)
     made = set(bpy.data.objects) - before
     for obj in made:

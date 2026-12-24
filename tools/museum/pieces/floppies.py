@@ -490,15 +490,6 @@ def _three_back(mats, place):
     outline_plate(
         "shell", outline, [round_hole], thick, mats["grey"], place.on(0, 0), place.rot, 0.0005
     )
-    hub = [
-        (0.0, 0.0020),
-        (0.0105, 0.0020),
-        (0.0118, 0.0024),
-        (0.0122, 0.0028),
-        (0.0118, 0.0031),
-        (0.0100, 0.0030),
-    ]
-    del hub
     middle = place.on(0, 0.0010)
     plate = [(0.0121, 0.0018), (0.0121, 0.0024), (0.0112, 0.0030), (0.0, 0.0030)]
     lathe("hub", plate, mats["hub"], middle, place.rot, 96)
