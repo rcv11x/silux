@@ -270,7 +270,7 @@ Ocupado 2.8 GB · Libre 30.9 GB · Reservado 622 MB
 ens4 · 192.168.1.120
 Intel 82540EM Gigabit Ethernet Controller · 1 Gb/s
 - Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Subida: 0 B/s (ninguno descartado)
 - Recibido: 115 MB (79 087 paquetes)
 - Enviado: 903 kB (6177 paquetes)
 

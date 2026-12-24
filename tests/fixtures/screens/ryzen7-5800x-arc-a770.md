@@ -460,8 +460,8 @@ Ocupado 568 GB · Libre 1.2 TB · Reservado 125 GB · Sin montar 136 GB
 
 enp4s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 2.9 kB/s (211 paquetes descartados)
-- Subida: 1.3 kB/s
+- Bajada: 2.9 kB/s (159 paquetes descartados)
+- Subida: 1.3 kB/s (52 paquetes descartados)
 - Recibido: 8.8 GB (7 895 483 paquetes)
 - Enviado: 2.2 GB (2 822 475 paquetes)
 

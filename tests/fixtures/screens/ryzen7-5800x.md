@@ -469,7 +469,7 @@ Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 wlp4s0 · 192.168.1.120
 Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 - Bajada: 0 B/s (ninguno descartado)
-- Subida: 140 B/s
+- Subida: 140 B/s (ninguno descartado)
 - Recibido: 489 MB (388 404 paquetes)
 - Enviado: 15.7 MB (76 164 paquetes)
 

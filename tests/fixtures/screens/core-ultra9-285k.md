@@ -540,8 +540,8 @@ Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 
 eth0 · 192.168.1.120
 Intel Ethernet Connection (19) I219-LM · 1 Gb/s
-- Bajada: 97.7 kB/s (12 paquetes descartados)
-- Subida: 106.8 kB/s
+- Bajada: 97.7 kB/s (11 paquetes descartados)
+- Subida: 106.8 kB/s (1 paquete descartado)
 - Recibido: 33.7 GB (62 381 077 paquetes)
 - Enviado: 35.3 GB (37 436 107 paquetes)
 

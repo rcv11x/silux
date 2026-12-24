@@ -417,7 +417,7 @@ Ocupado 56.4 GB · Libre 195 GB · Reservado 5.2 GB
 wlan0 · 192.168.1.120
 Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
 - Bajada: 1.0 kB/s (ninguno descartado)
-- Subida: 486 B/s
+- Subida: 486 B/s (ninguno descartado)
 - Recibido: 1.1 GB (752 204 paquetes)
 - Enviado: 14.4 MB (64 574 paquetes)
 

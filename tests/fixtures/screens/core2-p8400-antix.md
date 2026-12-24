@@ -381,7 +381,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 wlan1 · 192.168.1.120
 Intel WiFi Link 5100
 - Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Subida: 0 B/s (ninguno descartado)
 - Recibido: 83.8 kB (199 paquetes)
 - Enviado: 4.0 kB (29 paquetes)
 

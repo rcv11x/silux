@@ -5088,12 +5088,14 @@ def packets_misfit(interface) -> Optional[str]:
                          mtu=interface.mtu, maximo=interface.mtu + FRAME_OVERHEAD)
 
 
-def packet_problems(traffic) -> str:
-    """«2506 paquetes descartados», with the damaged ones apart: a discard
-    is the kernel's choice, an error is a fault."""
-    parts = [lost_packets(traffic.dropped)] if traffic.dropped else []
-    if traffic.errors:
-        parts.append(_("net.errors").format(n=thousands(traffic.errors)))
+def packet_problems(traffic, received: bool) -> str:
+    """«2506 paquetes descartados» receiving, or sending, with the damaged
+    ones apart: a discard is the kernel's choice, an error is a fault."""
+    dropped = traffic.rx_dropped if received else traffic.tx_dropped
+    errors = traffic.rx_errors if received else traffic.tx_errors
+    parts = [lost_packets(dropped)] if dropped else []
+    if errors:
+        parts.append(_("net.errors").format(n=thousands(errors)))
     return " · ".join(parts) or _("net.nolost")
 
 

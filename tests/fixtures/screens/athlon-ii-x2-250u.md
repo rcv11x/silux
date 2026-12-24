@@ -339,8 +339,8 @@ Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 
 wlp2s0 · 192.168.1.120
 Ralink RT3090 Wireless 802.11n 1T/1R PCIe
-- Bajada: 1.3 kB/s (5 paquetes descartados)
-- Subida: 580 B/s
+- Bajada: 1.3 kB/s (ninguno descartado)
+- Subida: 580 B/s (5 paquetes descartados)
 - Recibido: 2.2 GB (2 039 989 paquetes)
 - Enviado: 396 MB (793 798 paquetes)
 

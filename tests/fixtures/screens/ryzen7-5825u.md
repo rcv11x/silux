@@ -503,7 +503,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 enp2s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajada: 1.5 MB/s (ninguno descartado)
-- Subida: 17.2 kB/s
+- Subida: 17.2 kB/s (ninguno descartado)
 - Recibido: 43.8 GB (30 009 085 paquetes)
 - Enviado: 321 MB (1 825 944 paquetes)
 

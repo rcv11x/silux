@@ -579,7 +579,7 @@ Ocupado 36.9 kB · Libre 888 GB · Reservado 63.7 GB · Sin montar 1.0 TB
 enp14s0 · 192.168.1.120
 Realtek RTL8126 5GbE Controller · 2.5 Gb/s
 - Bajada: 848.5 kB/s (10 paquetes descartados)
-- Subida: 946 B/s
+- Subida: 946 B/s (ninguno descartado)
 - Recibido: 23.5 GB (16 799 336 paquetes)
 - Enviado: 258 MB (1 747 510 paquetes)
 

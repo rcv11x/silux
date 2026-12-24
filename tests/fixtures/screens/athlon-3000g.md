@@ -422,7 +422,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 enp37s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajada: 0 B/s (7 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ninguno descartado)
 - Recibido: 231 kB (621 paquetes)
 - Enviado: 74.0 kB (454 paquetes)
 

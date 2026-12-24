@@ -575,8 +575,8 @@ Ocupado 105 GB · Libre 392 GB
 
 wlp11s0 · 192.168.1.120
 Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800]
-- Bajada: 628 B/s (180 paquetes descartados)
-- Subida: 570 B/s
+- Bajada: 628 B/s (173 paquetes descartados)
+- Subida: 570 B/s (7 paquetes descartados)
 - Recibido: 102 GB (80 581 975 paquetes)
 - Enviado: 9.3 GB (28 677 787 paquetes)
 

@@ -418,7 +418,7 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 wlp2s0 · 192.168.1.120
 Intel Dual Band Wireless-AC 3165 Plus Bluetooth
 - Bajada: 0 B/s (3 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ninguno descartado)
 - Recibido: 8.5 kB (105 paquetes)
 - Enviado: 8.5 kB (66 paquetes)
 

@@ -514,8 +514,8 @@ Ocupado 49.2 GB · Libre 884 GB · Reservado 66.9 GB
 
 br0 · 192.168.1.120
 1 Gb/s
-- Bajada: 4.2 MB/s (111 paquetes descartados)
-- Subida: 2.7 MB/s
+- Bajada: 4.2 MB/s (109 paquetes descartados)
+- Subida: 2.7 MB/s (2 paquetes descartados)
 - Recibido: 738 GB (1 160 464 709 paquetes)
 - Enviado: 473 GB (1 108 190 091 paquetes)
 

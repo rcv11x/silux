@@ -485,7 +485,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 wlp192s0 · 192.168.1.120
 MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
 - Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Subida: 0 B/s (ninguno descartado)
 - Recibido: 4.5 GB (3 678 603 paquetes)
 - Enviado: 292 MB (2 134 880 paquetes)
 

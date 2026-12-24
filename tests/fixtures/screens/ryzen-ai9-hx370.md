@@ -458,7 +458,7 @@ Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
 eno1 · 192.168.1.120
 Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s
 - Bajada: 279 B/s (388 paquetes descartados)
-- Subida: 437 B/s
+- Subida: 437 B/s (ninguno descartado)
 - Recibido: 332 MB (235 580 paquetes)
 - Enviado: 5.7 MB (53 065 paquetes)
 
