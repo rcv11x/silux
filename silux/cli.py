@@ -801,7 +801,8 @@ def _system(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("sys.kernel.tainted"), render.tainted(system.tainted, render.taint_culprits(snapshot))
          if system.tainted is not None else None),
         (_("sys.act.kernelerrors"),
-         render.kernel_errors(system.kernel_errors, system.kernel_journal_readable))))
+         render.kernel_errors(system.kernel_errors, system.kernel_journal_readable,
+                              system.cpu_vendor_id))))
     lines.append("")
     _kernel_messages(lines, system, style)
 
@@ -810,7 +811,7 @@ def _kernel_messages(lines: "_Marked", system, style: Style) -> None:
     """The kernel's errors, the most repeated first and as many as the page
     lists; then what it wrote as an error and isn't a fault, dimmed, each
     with why."""
-    errors, harmless = harmless_errors.split(system.kernel_errors or ())
+    errors, harmless = harmless_errors.split(system.kernel_errors or (), system.cpu_vendor_id)
     if errors:
         _heading(lines, style, _("sys.card.kernelerrors"))
         for text, times in sorted(errors, key=lambda g: -g[1])[:render.KERNEL_ERRORS_SHOWN]:

@@ -5306,7 +5306,8 @@ def failed_units(units) -> Optional[str]:
 KERNEL_ERRORS_SHOWN = 12
 
 
-def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:
+def kernel_errors(groups, readable: Optional[bool] = None,
+                  cpu_vendor_id: Optional[str] = None) -> Optional[str]:
     """«20, de 8 tipos», or «ninguno»; that it couldn't be read, when the
     system's journal isn't this user's to read. The messages that aren't a
     fault are counted apart: «ninguno · 2 mensajes sin importancia»."""
@@ -5314,7 +5315,7 @@ def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:
         return _("sys.kerr.unreadable")
     if groups is None:
         return None
-    errors, harmless = harmless_errors.split(groups)
+    errors, harmless = harmless_errors.split(groups, cpu_vendor_id)
     total = sum(times for _text, times in errors)
     if not errors:
         said = _("sys.kerr.none")
@@ -5338,4 +5339,5 @@ def harmless_reason(reason: str) -> str:
     `harmless_errors`."""
     return {"tdx": _("sys.kerr.why.tdx"), "sgx": _("sys.kerr.why.sgx"),
             "pcspkr": _("sys.kerr.why.pcspkr"),
-            "kvm_amd": _("sys.kerr.why.kvm_amd")}[reason]
+            "kvm_amd": _("sys.kerr.why.kvm_amd"),
+            "kvm_intel": _("sys.kerr.why.kvm_intel")}[reason]

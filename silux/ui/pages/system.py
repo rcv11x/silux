@@ -323,7 +323,8 @@ class SystemPage(ScrollPage):
                 ("sys.act.load", load, "sys.load.tip"),
                 ("sys.act.failed", render.failed_units(system.failed_units), ""),
                 ("sys.act.kernelerrors", render.kernel_errors(
-                    system.kernel_errors, system.kernel_journal_readable), "")):
+                    system.kernel_errors, system.kernel_journal_readable,
+                    system.cpu_vendor_id), "")):
             a(_(key), value or d, tooltip=_(tip) if tip else "")
             self.activity.set_visible(_(key), value is not None)
         self._apply_kernel_errors(system)
@@ -333,7 +334,7 @@ class SystemPage(ScrollPage):
         self._apply_boot(system)
 
     def _apply_kernel_errors(self, system: System) -> None:
-        errors, harmless = harmless_errors.split(system.kernel_errors or ())
+        errors, harmless = harmless_errors.split(system.kernel_errors or (), system.cpu_vendor_id)
         self.harmless_card.setVisible(bool(harmless))
         self.harmless.set_messages(harmless)
         groups = sorted(errors, key=lambda g: -g[1])

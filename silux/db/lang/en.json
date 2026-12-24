@@ -3049,6 +3049,7 @@
   "sys.kerr.times": "Times",
   "sys.kerr.unreadable": "couldn't be read: the system log is only for the adm and systemd-journal groups",
   "sys.kerr.why.kvm_amd": "Normal: this is AMD's virtualization module, and the processor is from another maker.",
+  "sys.kerr.why.kvm_intel": "Normal: this is Intel's virtualization module, and the processor is from another maker.",
   "sys.kerr.why.pcspkr": "Normal: the system is set to boot without the computer's internal speaker.",
   "sys.kerr.why.sgx": "Normal: SGX is an Intel security feature that the BIOS has turned off or doesn't support. Only a few programs use it.",
   "sys.kerr.why.tdx": "Normal: TDX is an Intel server feature that protects virtual machines. This computer doesn't have it, or it's turned off in the BIOS.",

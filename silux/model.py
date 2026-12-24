@@ -854,6 +854,9 @@ class System:
     # None when the journal couldn't be read. All it wrote at that level,
     # what isn't a fault too: `harmless_kernel_errors` says which.
     kernel_errors: Optional[tuple[tuple[str, int], ...]] = None
+    # The processor's maker as the kernel names it («AuthenticAMD»): one of
+    # those messages is a fault or not depending on it.
+    cpu_vendor_id: Optional[str] = field(default=None, metadata=WINDOW_ONLY)
     # Whether this user can read the system's journal; False is said, as no
     # lines from it mean nothing. None when unknown (no journal on disk).
     kernel_journal_readable: Optional[bool] = None
@@ -864,7 +867,7 @@ class System:
         reason); None, as there, when the journal couldn't be read."""
         if self.kernel_errors is None:
             return None
-        return harmless_errors.split(self.kernel_errors)[1]
+        return harmless_errors.split(self.kernel_errors, self.cpu_vendor_id)[1]
 
     @property
     def fedora_family(self) -> bool:

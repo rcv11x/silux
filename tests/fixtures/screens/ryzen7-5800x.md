@@ -640,16 +640,22 @@ Esta distribución no declara variante.
 - Hilos: 1551
 - Archivos abiertos: 10 603
 - Servicios con fallos: python3-validity.service
-- Errores del kernel: 6 desde el arranque, de 4 tipos
+- Errores del kernel: 3 desde el arranque · 3 mensajes sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
-| kvm_intel: VMX not supported by CPU 12 | 3 |
 | kernel: … | 1 |
 | cpufreq: cpufreq_boost_trigger_state: Cannot enable BOOST | 1 |
 | cpufreq: store_boost: Cannot enable BOOST! | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- kvm_intel: VMX not supported by CPU 12 × 3
+  - Normal: es el módulo de virtualización de Intel, y este procesador es de otra marca.
 
 ### Vulnerabilidades del procesador
 
