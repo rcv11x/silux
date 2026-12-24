@@ -309,7 +309,7 @@ Unidad Todas las unidades
 
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
-| sda1 | ext4 | / | 232 GB | 17.3 GB (8 %) | 198 GB |
+| sda1 | ext4 | / | 232 GB | 17.3 GB (7 %) | 198 GB |
 
 ### sda · HS-SSD-WAVE(S) 240G
 

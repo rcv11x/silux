@@ -529,15 +529,17 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     _heading(lines, style, heading)
     swap = bool(memory.swap_total_bytes)
     _rows(lines, style, (
-        (_("sys.mem.used"), _("sys.value.pct").format(valor=render.size(memory.used_bytes),
-                                                      pct=f"{memory.used_percent:.0f}")
+        (_("sys.mem.used"), _("sys.value.pct").format(
+            valor=render.size(memory.used_bytes),
+            pct=render.whole_share(memory.used_bytes, memory.total_bytes))
          if memory.used_bytes is not None and memory.used_percent is not None else None),
         (_("sys.mem.available"), render.size(memory.available_bytes)),
         (_("sys.mem.apps"), render.size(memory.apps_bytes)),
         (_("sys.mem.cache"), render.size(memory.cache_bytes)),
         (_("sys.mem.swap"), render.size(memory.swap_total_bytes) if swap else _("sys.noswap")),
         (_("sys.mem.swapused"), _("sys.value.pct").format(
-            valor=render.size(memory.swap_used_bytes), pct=f"{memory.swap_used_percent:.0f}")
+            valor=render.size(memory.swap_used_bytes),
+            pct=render.whole_share(memory.swap_used_bytes, memory.swap_total_bytes))
          if swap and memory.swap_used_percent is not None else None)))
     if (traffic := snapshot.memory_traffic) is not None:
         _rows(lines, style, (

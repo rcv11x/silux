@@ -543,7 +543,7 @@ Li-ion · 75.0 Wh
 - Salud: 101 % (75.8 Wh de 75.0 Wh originales)
 - Carga: 23 % (17.4 Wh)
 - Potencia: 53 W (Cargando)
-- Para llenarse: 1 h 06 min (a 53.0 W de ahora)
+- Para llenarse: 1 h 06 min (a 53 W de ahora)
 
 ### La celda
 

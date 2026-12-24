@@ -220,7 +220,7 @@ Disponible 3.2 GiB · intercambio 33.2 MiB de 6.0 GiB
 - Compartida: 45.7 MiB
 - Libre: 1.7 GiB
 - Intercambio: 6.0 GiB
-- Intercambio usado: 33.2 MiB (0 %)
+- Intercambio usado: 33.2 MiB (1 %)
 
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
@@ -495,7 +495,7 @@ Li-ion · 1077 ciclos · 43.0 Wh
 - Salud: 54 % (23.3 Wh de 43.0 Wh originales)
 - Carga: 85 % (19.9 Wh)
 - Potencia: 20 W (Descargando)
-- Autonomía: 1 h 00 min (a 19.8 W de ahora)
+- Autonomía: 1 h 00 min (a 20 W de ahora)
 
 ### La celda
 

@@ -717,7 +717,7 @@ class StoragePage(ScrollPage):
             (p.name, p.filesystem or d, p.mountpoint or d,
              render.decimal_size(p.size_bytes),
              _("sys.value.pct").format(valor=render.decimal_size(p.used_bytes),
-                                       pct=f"{p.used_percent:.0f}")
+                                       pct=render.whole_share(p.used_bytes, p.size_bytes))
              if p.used_percent is not None else d,
              render.decimal_size(p.free_bytes))
             for x in discos for p in x.mounted_partitions

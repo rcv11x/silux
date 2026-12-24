@@ -416,7 +416,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sdb1 | vfat | /boot | 2.1 GB | 110 MB (5 %) | 2.0 GB |
-| sdb2 | btrfs | / | 498 GB | 202 GB (40 %) | 294 GB |
+| sdb2 | btrfs | / | 498 GB | 202 GB (41 %) | 294 GB |
 | sda1 | ext4 | /media/unidad1 | 1.0 TB | 317 GB (32 %) | 667 GB |
 
 ### sdb · WDC WDS500G2B0A-00SM50

@@ -658,6 +658,13 @@ def whole_percent(value: Optional[float]) -> str:
     return DASH if _none(value) else f"{float(value):.0f} %"
 
 
+def whole_share(part: float, whole: float) -> str:
+    """A part's percentage with no decimal and without the «%». From both
+    figures and not from a percentage already rounded: 0.54 % was 0.5 first
+    and then 0."""
+    return f"{100 * part / whole:.0f}" if whole else "0"
+
+
 def axis_figure(value: float, unit: str, top: float, fahrenheit: bool = False) -> str:
     """A chart's guide: «50 %», «7.5 W», «1.2 GHz», «100 °F». A round figure
     (`charts.guide_top`), so with no decimal it doesn't need; of a power, the
@@ -1815,7 +1822,7 @@ def gpu_memory_summary(memory: GpuMemory) -> str:
         return DASH
     return (_("gpu.vram.of").format(usado=size(memory.used_bytes),
                                     total=size(memory.total_bytes))
-            + f"   ({memory.used_percent:.0f} %)")
+            + f"   ({whole_share(memory.used_bytes, memory.total_bytes)} %)")
 
 
 def possible_texts(formatter, top: float) -> list[str]:

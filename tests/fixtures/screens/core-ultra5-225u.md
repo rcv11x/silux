@@ -697,7 +697,7 @@ Li-poly · 13 ciclos · 64.0 Wh
 - Salud: 105 % (67.2 Wh de 64.0 Wh originales)
 - Carga: 62 % (41.5 Wh)
 - Potencia: 16 W (Descargando)
-- Autonomía: 2 h 34 min (a 16.2 W de ahora)
+- Autonomía: 2 h 34 min (a 16 W de ahora)
 
 ### La celda
 

@@ -368,7 +368,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /media/unidad1 | 67.1 MB | 2.9 MB (4 %) | 64.1 MB |
-| nvme0n1p3 | vfat | /efi | 33.6 MB | 846 kB (2 %) | 32.6 MB |
+| nvme0n1p3 | vfat | /efi | 33.6 MB | 846 kB (3 %) | 32.6 MB |
 | nvme0n1p5 | btrfs | / | 5.4 GB | 3.8 GB (70 %) | 877 MB |
 | nvme0n1p7 | ext4 | /var | 268 MB | 43.6 MB (16 %) | 180 MB |
 | nvme0n1p8 | ext4 | /home | 1.0 TB | 560 GB (55 %) | 447 GB |
@@ -481,7 +481,7 @@ Cargando
 - Salud: 96 % (38.5 Wh de 40.0 Wh originales)
 - Carga: 84 % (32.3 Wh)
 - Potencia: 16 W (Cargando)
-- Para llenarse: 22 min (a 16.3 W de ahora)
+- Para llenarse: 22 min (a 16 W de ahora)
 
 ### La celda
 

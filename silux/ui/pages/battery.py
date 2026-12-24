@@ -189,7 +189,7 @@ class _SeccionBateria(QWidget):
         # El ritmo solo cuando hay cuenta atrás. Con la batería llena y a cero
         # vatios salía «— · a 0.0 W de ahora», que no dice nada de nada.
         self.autonomia.set_detail(
-            _("bat.atrate").format(w=f"{bateria.power_w:.1f}")
+            _("bat.atrate").format(w=render.power_figure(bateria.power_w))
             if restante and bateria.power_w else "")
         # A battery the firmware declares and gives nothing of: each figure's
         # «—» says why on hover; with figures, each tile's own explanation.

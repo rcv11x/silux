@@ -521,7 +521,7 @@ Cargando
 - Salud: 100 % (40.5 Wh de 40.6 Wh originales)
 - Carga: 5 % (2.0 Wh)
 - Potencia: 20 W (Cargando)
-- Para llenarse: 1 h 53 min (a 20.4 W de ahora)
+- Para llenarse: 1 h 53 min (a 20 W de ahora)
 
 ### La celda
 

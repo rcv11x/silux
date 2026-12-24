@@ -252,7 +252,7 @@ Unidad Todas las unidades
 
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
-| sda1 | vfat | /boot | 1.1 GB | 48.6 MB (4 %) | 1.0 GB |
+| sda1 | vfat | /boot | 1.1 GB | 48.6 MB (5 %) | 1.0 GB |
 | sda2 | btrfs | / | 106 GB | 7.9 GB (7 %) | 97.4 GB |
 
 ### sda · QEMU HARDDISK

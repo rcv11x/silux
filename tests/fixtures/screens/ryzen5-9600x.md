@@ -428,7 +428,7 @@ Unidad Todas las unidades
 | nvme0n1p1 | vfat | /boot/efi | 315 MB | 7.4 MB (2 %) | 307 MB |
 | nvme0n1p2 | ext4 | / | 500 GB | 443 GB (89 %) | 23.0 GB |
 | nvme1n1p1 | ext4 | /media/unidad1 | 500 GB | 426 GB (85 %) | 40.0 GB |
-| sda1 | ntfs3 | /media/unidad2 | 1.0 TB | 955 GB (96 %) | 45.3 GB |
+| sda1 | ntfs3 | /media/unidad2 | 1.0 TB | 955 GB (95 %) | 45.3 GB |
 
 ### nvme0n1 · KINGSTON SNV3S500G
 

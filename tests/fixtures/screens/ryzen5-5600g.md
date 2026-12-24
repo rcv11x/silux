@@ -428,7 +428,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot | 4.3 GB | 392 MB (9 %) | 3.9 GB |
-| nvme0n1p2 | btrfs | / | 996 GB | 214 GB (22 %) | 780 GB |
+| nvme0n1p2 | btrfs | / | 996 GB | 214 GB (21 %) | 780 GB |
 | sda2 | ntfs3 | /media/unidad1 | 1.0 TB | 13.6 GB (1 %) | 987 GB |
 
 ### nvme0n1 · KINGSTON SNV2S1000G

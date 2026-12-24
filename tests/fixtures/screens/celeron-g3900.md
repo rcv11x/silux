@@ -365,7 +365,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot/efi | 537 MB | 6.4 MB (1 %) | 529 MB |
-| sda2 | ext4 | / | 250 GB | 46.2 GB (18 %) | 186 GB |
+| sda2 | ext4 | / | 250 GB | 46.2 GB (19 %) | 186 GB |
 
 ### sda · CT250MX500SSD1
 
