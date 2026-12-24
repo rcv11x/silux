@@ -238,7 +238,7 @@ impl Rooms {
             .ok_or("the museum's file ends too soon")?;
         let mut table = Vec::new();
         for _ in 0..shapes {
-            let [first, count, kind, flags, switch, spins, sheet, _] = from.some::<8>()?;
+            let [first, count, kind, flags, switch, spins, sheet, maps] = from.some::<8>()?;
             let spin = Spin::read(&from.some::<8>()?.map(f32::from_bits));
             let finish = from.some::<9>()?.map(f32::from_bits);
             if sheet as usize >= finishes.max(1) {
@@ -249,10 +249,11 @@ impl Rooms {
                 count,
                 told: Told {
                     sheet,
-                    maps: 0,
+                    maps,
                     kind,
                     flags,
-                    silver: [1.0, 0.0],
+                    // In glass, how cloudy it is.
+                    silver: [if kind == 2 { finish[0] } else { 1.0 }, 0.0],
                     turn: bytemuck::cast(finish),
                 },
                 bounds: Bounds::EMPTY,

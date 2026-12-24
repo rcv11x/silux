@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_scalar_block_layout : require
 #include "common.glsl"
+#include "waves.glsl"
 
 layout(location = 0) in vec3 at;
 // Read where the triangle does cover the point: on its edge the middle can be out
@@ -141,9 +142,34 @@ void main() {
 #else
     float chance = noise_at(gl_FragCoord.xy);
 #endif
+    // What the wafer has where this is: how far apart its lines are.
+    vec3 fell = vec3(0.0), lines = vec3(1600.0, 0.0, 1.0);
+    if ((shape.flags & 32768u) != 0u && shape.maps >= 2u) {
+        // One processor beside another, or one by itself, as `pieces/wafer.py`
+        // has them; the street between them is bare.
+        const vec2 DIE = vec2(0.02310, 0.01760);
+        vec3 from = at - shape.turn[0];
+        vec2 on = vec2(dot(from, shape.turn[1]), dot(from, shape.turn[2]));
+        vec2 share = on / DIE + 0.5, dx = dFdx(share), dy = dFdy(share);
+        if (shape.maps == 2u) share = fract(share);
+        uint which = shape.sheet * 2u;
+        shine.rgb = textureGrad(sampler2D(finishes[which], again_sampler), share, dx, dy).rgb;
+        lines = textureGrad(sampler2D(finishes[which + 1u], again_sampler), share, dx, dy).rgb * vec3(3000.0, 3000.0, 1.0);
+        vec2 to_street = (0.5 - abs(share - 0.5)) * DIE;
+        float bare = 1.0 - smoothstep(0.00006, 0.00006 + length(fwidth(on)), min(to_street.x, to_street.y));
+        if (shape.maps == 2u) bare = max(bare, smoothstep(0.1468, 0.1472, length(on)));
+        shine = vec4(mix(shine.rgb, vec3(0.34), bare), 0.085);
+        lines.z *= 1.0 - bare;
+        diffuse = vec3(0.0);
+    }
     if ((shape.flags & 4096u) != 0u) still *= shape.silver.x;
-    else if ((shape.flags & 1024u) != 0u)
-        still = diffuse * of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance);
+    else if ((shape.flags & 1024u) != 0u) {
+        fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance);
+        still = diffuse * fell;
+        // The lamps aren't in any mirror: of a metal, about what it would send
+        // of a light that came from all over.
+        if ((shape.flags & 65536u) != 0u) still += shine.rgb * fell * (0.10 + 0.55 * shine.a);
+    }
     else if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
     // Without its light worked out yet, a little of the night's from above.
     else if ((shape.flags & 1u) == 0u)
@@ -177,6 +203,21 @@ void main() {
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
         of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown) * got;
     }
+#ifndef TURNED
+    if ((shape.flags & 32768u) != 0u) {
+        if (shape.maps == 1u) {
+            // Tracks round the middle, from 22,5 to 58,3 mm; past what is
+            // written, only the groove.
+            vec3 out_way = at - shape.turn[0];
+            float away = length(out_way);
+            float much = away > 0.0535 ? 0.45 : 1.0;
+            still += split_all(v, n, out_way / max(away, 1e-4), 1600.0, got, to_torch, fell) * much;
+        } else if (lines.z > 0.01) {
+            still += (split_all(v, n, shape.turn[1], lines.x, got, to_torch, fell)
+                      + split_all(v, n, shape.turn[2], lines.y, got, to_torch, fell)) * lines.z * 1.4;
+        }
+    }
+#endif
     // Off something rough no bump can be told apart, and where one point's
     // reflection ends in the light and the next one's in a shadow, it would show.
     vec3 even = normalize(mix(n, smooth_way, smoothstep(0.12, 0.30, rough)));

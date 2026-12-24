@@ -820,7 +820,7 @@ impl Drawing {
             for shape in shapes {
                 let mut told = shape.told;
                 told.flags |= flags;
-                if shape.of_the_museum() {
+                if shape.of_the_museum() && !shape.glass() {
                     let level = self.levels.get(shape.switch as usize);
                     told.silver[0] = level.copied().unwrap_or(1.0);
                 }
