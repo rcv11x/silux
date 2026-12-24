@@ -1070,12 +1070,17 @@ class MemoryModule:
     def voltage_from_firmware(self) -> bool:
         """Only the firmware says it: many BIOSes leave the configured voltage
         at its stock value while an XMP or EXPO profile raises the real one.
-        The SPD declaring that voltage confirms it."""
+        The SPD declaring that voltage confirms it, up to its JEDEC speed:
+        faster than that it runs on another profile, with its own voltage."""
         if not self.voltage_configured_mv:
             return False
         declared = ()
         if self.spd is not None:
-            declared = self.spd.voltages_v or ((self.spd.jedec.voltage_v,) if self.spd.jedec else ())
+            jedec, running = self.spd.jedec, self.running_mts
+            # Each firmware rounds the speed its own way («2133», «2134»).
+            if jedec is not None and running is not None and running > jedec.speed_mts + 1:
+                return True
+            declared = self.spd.voltages_v or ((jedec.voltage_v,) if jedec else ())
         return not any(v and abs(v * 1000 - self.voltage_configured_mv) < 10 for v in declared)
 
     @property
