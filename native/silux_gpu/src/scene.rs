@@ -196,18 +196,42 @@ pub struct Scene {
     pub finishes: Vec<Image>,
 }
 
+/// Where a corner is.
+fn place(which: [u8; 4], points: &[u8]) -> Option<Vec3> {
+    let at = u32::from_le_bytes(which) as usize * CORNER as usize;
+    let point = points.get(at..at + 12)?.as_chunks::<4>().0;
+    let along = |n: usize| point.get(n).copied().map(f32::from_le_bytes);
+    Some(Vec3::new(along(0)?, along(1)?, along(2)?))
+}
+
 /// The box a shape is in, out of every corner of its triangles. Nothing, if the
 /// file says they are where they can't be.
 fn bounds(shape: &Shape, points: &[u8], order: &[u8]) -> Option<Bounds> {
     let (first, count) = (shape.first as usize * 4, shape.count as usize * 4);
     let mut found = Bounds::EMPTY;
     for which in order.get(first..first + count)?.as_chunks::<4>().0 {
-        let at = u32::from_le_bytes(*which) as usize * CORNER as usize;
-        let point = points.get(at..at + 12)?.as_chunks::<4>().0;
-        let along = |n: usize| point.get(n).copied().map(f32::from_le_bytes);
-        found = found.with(Vec3::new(along(0)?, along(1)?, along(2)?));
+        found = found.with(place(*which, points)?);
     }
     Some(found)
+}
+
+/// Leaves out of a shape what isn't within the case. The room it was lit in had
+/// another one, and the panes of both are the same shape.
+fn only_the_case(shape: &mut Shape, points: &[u8], order: &mut [u8]) -> Option<()> {
+    let (first, count) = (shape.first as usize * 4, shape.count as usize * 4);
+    let all = order.get_mut(first..first + count)?;
+    let within = |which: &[u8; 4]| {
+        place(*which, points).is_some_and(|at| at.x.abs() < 0.5 && at.y.abs() < 0.4)
+    };
+    let mut kept = Vec::with_capacity(count);
+    for triangle in all.as_chunks::<12>().0 {
+        if triangle.as_chunks::<4>().0.iter().all(within) {
+            kept.extend_from_slice(triangle);
+        }
+    }
+    all.get_mut(..kept.len())?.copy_from_slice(&kept);
+    shape.count = kept.len() as u32 / 4;
+    Some(())
 }
 
 /// What a museum's file adds to a case's: its shapes, their corners and the
@@ -372,6 +396,9 @@ impl Scene {
             // The room the case was lit in, with its cabinets' doors, gives way
             // to the museum's.
             table.retain(|shape| shape.told.flags & (16 | 128) == 0);
+            for shape in table.iter_mut().filter(|shape| shape.told.flags & 32 != 0) {
+                only_the_case(shape, &points, &mut data);
+            }
             mirrors.truncate(whole as usize);
             far = rooms.mirrors.len() as u32;
             mirrors.append(&mut rooms.mirrors);
