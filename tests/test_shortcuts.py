@@ -3,8 +3,8 @@
 It was a badge, a switch for the desktop and a separate «Añadir» button, with
 the AppImage's path in the main text. Now each shortcut has its switch and is
 applied at once; the path goes small. And a shortcut to an AppImage in
-Downloads breaks the day that folder is emptied, so turning one on offers to
-move Silux to ~/AppImages first and open it again from there.
+Downloads breaks the day that folder is emptied, so turning one on asks where
+to keep Silux, proposing to move it to ~/AppImages and open it from there.
 """
 
 import errno
@@ -74,7 +74,7 @@ class TestMovingToAppImages(_FakeHome):
 
     def test_moved_when_it_can_be(self):
         old = self.appimage()
-        moved = desktop.move_to_appimages(old)
+        moved = desktop.move_appimage(old, desktop.appimages_dir())
         self.assertEqual(moved.path, self.home / "AppImages" / old.name)
         self.assertFalse(moved.copied)
         self.assertFalse(old.exists())
@@ -82,14 +82,14 @@ class TestMovingToAppImages(_FakeHome):
 
     def test_never_over_another_file(self):
         other = self.appimage("AppImages", content=b"another one")
-        moved = desktop.move_to_appimages(self.appimage())
+        moved = desktop.move_appimage(self.appimage(), desktop.appimages_dir())
         self.assertEqual(moved.path.name, "silux-x86_64-2.AppImage")
         self.assertEqual(other.read_bytes(), b"another one")
 
     def test_copied_across_file_systems(self):
         old = self.appimage()
         with mock.patch.object(desktop.os, "link", side_effect=OSError(errno.EXDEV, "cross-device")):
-            moved = desktop.move_to_appimages(old)
+            moved = desktop.move_appimage(old, desktop.appimages_dir())
         self.assertTrue(moved.copied)
         self.assertTrue(old.exists())
         self.assertEqual(moved.path.read_bytes(), b"silux")
@@ -106,9 +106,27 @@ class TestMovingToAppImages(_FakeHome):
     def test_copied_when_the_old_one_cannot_be_removed(self):
         old = self.appimage()
         with mock.patch.object(pathlib.Path, "unlink", side_effect=PermissionError):
-            moved = desktop.move_to_appimages(old)
+            moved = desktop.move_appimage(old, desktop.appimages_dir())
         self.assertTrue(moved.copied)
         self.assertTrue(old.exists())
+
+
+class TestDestination(_FakeHome):
+
+    def test_where_it_would_land(self):
+        old = self.appimage()
+        folder = self.home / "Programas"
+        self.assertEqual(desktop.destination(old, folder), folder / old.name)
+        self.assertFalse(folder.exists())
+
+    def test_the_folder_it_is_already_in(self):
+        old = self.appimage()
+        self.assertEqual(desktop.destination(old, old.parent), old)
+
+    def test_a_taken_name(self):
+        self.appimage("Programas", content=b"another one")
+        self.assertEqual(desktop.destination(self.appimage(), self.home / "Programas").name,
+                         "silux-x86_64-2.AppImage")
 
 
 class TestOpeningItAgain(unittest.TestCase):
@@ -172,30 +190,24 @@ class TestInSettings(_FakeHome):
         old = self._as_appimage()
         opened = []
         self.page.relaunch_requested.connect(opened.append)
-        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=True):
+        with mock.patch.object(type(self.page), "_preguntar_mover",
+                               return_value=self.home / "Programas"):
             self.page.menu_switch.setChecked(True)
             self._wait()
-        new = self.home / "AppImages" / old.name
+        new = self.home / "Programas" / old.name
         self.assertTrue(new.is_file())
         self.assertFalse(old.exists())
         self.assertIn(f"Exec={new}", desktop.desktop_path().read_text())
         self.assertEqual(opened, [str(new)])
 
-    def test_left_where_it_is_it_says_the_shortcut_is_fragile(self):
+    def test_left_where_it_is_nothing_is_warned_or_created(self):
         old = self._as_appimage()
         with mock.patch.object(type(self.page), "_preguntar_mover", return_value=False):
             self.page.menu_switch.setChecked(True)
             self._wait()
         self.assertIn(f"Exec={old}", desktop.desktop_path().read_text())
-        self.assertTrue(self.page.desktop_fragile.isVisibleTo(self.page))
-
-    def test_no_fragile_warning_when_they_open_another_copy(self):
-        self._as_appimage()
-        other = self.appimage("AppImages")
-        desktop.set_shortcuts(True, False, desktop.current_launcher({"APPIMAGE": str(other)}))
-        self.page.refresh_desktop()
-        self.assertEqual(self.page.desktop_state, "elsewhere")
-        self.assertFalse(self.page.desktop_fragile.isVisibleTo(self.page))
+        self.assertFalse((self.home / "AppImages").exists())
+        self.assertFalse(hasattr(self.page, "desktop_fragile"))
 
     def test_another_appimage_in_the_menu_is_named_by_its_path(self):
         from silux import render
@@ -240,7 +252,8 @@ class TestInSettings(_FakeHome):
         old = self._as_appimage()
         opened = []
         self.page.relaunch_requested.connect(opened.append)
-        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=True), \
+        with mock.patch.object(type(self.page), "_preguntar_mover",
+                               return_value=self.home / "AppImages"), \
              mock.patch.object(desktop, "set_shortcuts", side_effect=OSError("disk full")):
             self.page.menu_switch.setChecked(True)
             self._wait()
@@ -266,7 +279,6 @@ class TestInSettings(_FakeHome):
             self.page.menu_switch.setChecked(True)
             self._wait()
             ask.assert_not_called()
-            self.assertFalse(self.page.desktop_fragile.isVisibleTo(self.page))
 
 
 # What Plasma's menu editor writes when an entry is deleted: the .desktop
@@ -424,7 +436,6 @@ class TestDeletedByHand(_FakeHome):
         self.assertFalse(switch.isChecked())
         self.assertEqual(self.page._error_del_escritorio, "")
         self.assertFalse(self.page._arreglo.isVisibleTo(self.page))
-        self.assertFalse(self.page.desktop_fragile.isVisibleTo(self.page))
 
     def test_from_a_terminal(self):
         desktop.desktop_path().unlink()
@@ -469,28 +480,143 @@ class TestDeletedByHand(_FakeHome):
 
 
 @unittest.skipIf(QApplication is None, "no PySide6")
-class TestTheQuestion(unittest.TestCase):
+class TestTheQuestion(_FakeHome):
 
-    def test_two_answers_in_spanish_and_closing_is_neither(self):
-        from PySide6.QtCore import Qt
-        from PySide6.QtTest import QTest
-        from PySide6.QtWidgets import QPushButton
+    def setUp(self):
+        super().setUp()
+        qt.app()
+        self.old = self.appimage()
 
+    def _dialog(self):
         from silux.ui.dialogs import MoveAppImageDialog
 
-        qt.app()
-        dialog = MoveAppImageDialog(str(pathlib.Path.home() / "Descargas" / "s.AppImage"))
+        dialog = MoveAppImageDialog(str(self.old))
         self.addCleanup(dialog.deleteLater)
-        texts = [b.text() for b in dialog.findChildren(QPushButton)]
-        self.assertEqual(sorted(texts), sorted([_("settings.shortcut.move.yes"),
-                                                _("settings.shortcut.move.no")]))
-        self.assertTrue(dialog.move_button.isDefault())
-        self.assertIn("<nobr>~/AppImages</nobr>", dialog.paragraphs[0].text())
+        return dialog
+
+    @staticmethod
+    def _shown(label):
+        # Without the break points a long path wraps at.
+        return label.text().replace("\u200b", "")
+
+    def test_the_question_its_options_and_full_paths(self):
+        from PySide6.QtWidgets import QLabel, QPushButton
+
+        dialog = self._dialog()
+        self.assertEqual(dialog.windowTitle(), "Crear acceso directo")
+        texts = [w.text() for w in dialog.findChildren(QLabel)]
+        self.assertIn("Elige la ubicación definitiva de Silux", texts)
+        # A sentence to a line.
+        self.assertIn("Los accesos directos abrirán Silux desde la carpeta de destino que elijas.\n"
+                      "Silux se reiniciará para instalarse en la carpeta elegida.", texts)
+        self.assertEqual(dialog.leave_radio.text(), "Carpeta actual")
+        self.assertEqual(dialog.move_radio.text(), "Carpeta AppImages (recomendada)")
+        self.assertTrue(dialog.move_radio.isChecked())
+        # The recommended one goes first.
+        layout = dialog.layout()
+        options = [layout.itemAt(i).layout().itemAt(0).widget() for i in (2, 3)]
+        self.assertEqual(options, [dialog.move_radio, dialog.leave_radio])
+        self.assertEqual(self._shown(dialog.leave_path), str(self.old))
+        self.assertEqual(self._shown(dialog.move_path),
+                         str(self.home / "AppImages" / self.old.name))
+        self.assertEqual(sorted(b.text() for b in dialog.findChildren(QPushButton)),
+                         sorted(["No crear", "Crear", "Cambiar…"]))
+        self.assertTrue(dialog.create_button.isDefault())
+        # No warning: the heading, its line and the two paths.
+        self.assertEqual(len(texts), 4)
+
+    def test_reopening_is_announced_only_when_it_will_move(self):
+        dialog = self._dialog()
+        announced = "se reiniciará"
+        dialog.leave_radio.setChecked(True)
+        self.assertNotIn(announced, dialog.hint.text())
+        dialog.move_radio.setChecked(True)
+        self.assertIn(announced, dialog.hint.text())
+        # The folder it is in already: nothing moves.
+        with mock.patch("silux.ui.dialogs.QFileDialog.getExistingDirectory",
+                        return_value=str(self.old.parent)):
+            dialog.browse_button.click()
+        self.assertNotIn(announced, dialog.hint.text())
+
+    def test_in_english(self):
+        from silux import i18n
+
+        with i18n.speaking("en"):
+            dialog = self._dialog()
+            self.assertEqual(dialog.windowTitle(), "Create shortcut")
+            self.assertEqual(dialog.move_radio.text(), "AppImages folder (recommended)")
+            self.assertEqual(dialog.create_button.text(), "Create")
+            self.assertEqual(dialog.cancel_button.text(), "Don't create")
+
+    def test_cancel_and_esc_change_nothing(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        dialog = self._dialog()
         dialog.show()
         QTest.keyClick(dialog, Qt.Key.Key_Escape)
         self.assertIsNone(dialog.choice)
-        dialog.leave_button.click()
+        dialog.cancel_button.click()
+        self.assertIsNone(dialog.choice)
+        self.assertFalse((self.home / "AppImages").exists())
+        self.assertTrue(self.old.is_file())
+
+    def test_create_with_each_option(self):
+        dialog = self._dialog()
+        dialog.create_button.click()
+        self.assertEqual(dialog.choice, "move")
+        self.assertEqual(dialog.folder, self.home / "AppImages")
+        # The dialog only asks: the folder is made when the file is moved.
+        self.assertFalse((self.home / "AppImages").exists())
+        dialog = self._dialog()
+        dialog.leave_radio.setChecked(True)
+        dialog.create_button.click()
         self.assertEqual(dialog.choice, "leave")
+
+    def test_another_folder_is_chosen(self):
+        dialog = self._dialog()
+        dialog.leave_radio.setChecked(True)
+        other = self.home / "Programas"
+        other.mkdir()
+        with mock.patch("silux.ui.dialogs.QFileDialog.getExistingDirectory",
+                        return_value=str(other)) as ask:
+            dialog.browse_button.click()
+        # ~/AppImages does not exist yet: the chooser starts at home.
+        self.assertEqual(ask.call_args.args[2], str(self.home))
+        self.assertTrue(dialog.move_radio.isChecked())
+        self.assertEqual(dialog.move_radio.text(), "Carpeta elegida")
+        self.assertEqual(self._shown(dialog.move_path), str(other / self.old.name))
+        self.assertFalse((self.home / "AppImages").exists())
+
+    def test_choosing_appimages_again_is_the_recommended_one(self):
+        dialog = self._dialog()
+        folders = [self.home / "Programas", self.home / "AppImages"]
+        for folder in folders:
+            folder.mkdir()
+        with mock.patch("silux.ui.dialogs.QFileDialog.getExistingDirectory",
+                        side_effect=[str(folder) for folder in folders]):
+            dialog.browse_button.click()
+            dialog.browse_button.click()
+        self.assertEqual(dialog.move_radio.text(), "Carpeta AppImages (recomendada)")
+
+    def test_choosing_no_folder_keeps_the_proposed_one(self):
+        dialog = self._dialog()
+        with mock.patch("silux.ui.dialogs.QFileDialog.getExistingDirectory", return_value=""):
+            dialog.browse_button.click()
+        self.assertEqual(dialog.folder, self.home / "AppImages")
+
+    def test_choosing_the_folder_it_is_in_is_leaving_it(self):
+        dialog = self._dialog()
+        with mock.patch("silux.ui.dialogs.QFileDialog.getExistingDirectory",
+                        return_value=str(self.old.parent)):
+            dialog.browse_button.click()
+        dialog.create_button.click()
+        self.assertEqual(dialog.choice, "leave")
+
+    def test_the_radio_buttons_follow_the_theme(self):
+        from silux.ui import theme
+
+        self.assertIn("QRadioButton::indicator:checked", theme.stylesheet(theme.DARK))
 
 
 @unittest.skipIf(QApplication is None, "no PySide6")

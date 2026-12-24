@@ -6,6 +6,12 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### ✨ Improved
+
+- When you create a shortcut, you choose a permanent location for Silux: `~/AppImages`, another folder or the current one
+
 ## 2026.12.26 (2026-12-26)
 
 ### ✨ Improved

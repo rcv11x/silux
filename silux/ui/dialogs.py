@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 import html
+import pathlib
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFontMetrics, QIcon
 from PySide6.QtWidgets import (
     QDialog,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QRadioButton,
     QStyle,
     QVBoxLayout,
     QWidget,
 )
 
-from .. import render
+from .. import desktop, render
 from ..i18n import _
 from . import theme
 from .labels import Label
@@ -192,63 +195,124 @@ class PermissionsDialog(QDialog):
 
 
 class MoveAppImageDialog(QDialog):
-    """Before a shortcut to an AppImage outside ~/AppImages: move it there?
+    """Before a shortcut to an AppImage outside ~/AppImages: its lasting home.
 
-    Two answers, as asked: «Mover y añadir» (the default) and «Dejarlo donde
-    está». Closing it (Esc, the X) changes nothing: `choice` stays None.
+    ~/AppImages is recommended, another folder can be chosen instead, and the
+    current one is the other option. Nothing is touched here: after «Create»,
+    `choice` is "move" (into `folder`) or "leave"; otherwise it stays None.
     """
 
     def __init__(self, path: str, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        import html
-
-        from .. import render
-
+        self._path = path
+        self.folder = desktop.appimages_dir()
         self.choice: Optional[str] = None
-        self.setWindowTitle(_("settings.shortcut.move.title"))
+        self.setWindowTitle(_("settings.shortcut.create.title"))
         self.setModal(True)
         m = theme.METRICS
         layout = QVBoxLayout(self)
         layout.setContentsMargins(m.page_margin + 6, m.page_margin + 4,
                                   m.page_margin + 6, m.page_margin + 2)
         layout.setSpacing(m.card_gap + 4)
-        title = Label(_("settings.shortcut.move.title"))
-        title.setObjectName("Headline")
-        title.setWordWrap(True)
-        layout.addWidget(title)
-        self.paragraphs: list[QLabel] = []
-        for key in ("settings.shortcut.move.text", "settings.shortcut.move.detail"):
-            texto = html.escape(_(key).format(ruta=render.home_path(path)))
-            # «~/AppImages» in one piece: the line broke after the slash.
-            texto = texto.replace("~/AppImages", "<nobr>~/AppImages</nobr>")
-            paragraph = Label(texto)
-            paragraph.setWordWrap(True)
-            paragraph.setTextFormat(Qt.TextFormat.RichText)
-            paragraph.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            layout.addWidget(paragraph)
-            self.paragraphs.append(paragraph)
+        heading = Label(_("settings.shortcut.create.heading"))
+        heading.setObjectName("Headline")
+        heading.setWordWrap(True)
+        layout.addWidget(heading)
+        self.hint = Label("")
+        self.hint.setWordWrap(True)
+        layout.addWidget(self.hint)
 
-        self.leave_button = Button(_("settings.shortcut.move.no"))
-        self.leave_button.clicked.connect(lambda: self._answer("leave"))
-        self.move_button = Button(_("settings.shortcut.move.yes"))
-        self.move_button.setObjectName("Primary")
-        self.move_button.setDefault(True)
-        self.move_button.clicked.connect(lambda: self._answer("move"))
+        self.leave_radio = QRadioButton(_("settings.shortcut.create.leave"))
+        self.leave_path = self._path_label()
+        self._show_path(self.leave_path, path)
+        self.move_radio = QRadioButton(_("settings.shortcut.create.move"))
+        self.move_radio.setChecked(True)
+        self.move_path = self._path_label()
+        self._show_path(self.move_path, desktop.destination(path, self.folder))
+        self.browse_button = Button(_("settings.shortcut.create.browse"))
+        self.browse_button.clicked.connect(self._browse)
+
+        # Each path under its option, lined up with the option's text.
+        indent = m.indicator_px + 10
+        for radio, label, button in ((self.move_radio, self.move_path, self.browse_button),
+                                     (self.leave_radio, self.leave_path, None)):
+            option = QVBoxLayout()
+            option.setSpacing(2)
+            option.addWidget(radio)
+            row = QHBoxLayout()
+            row.setContentsMargins(indent, 0, 0, 0)
+            row.addWidget(label, 1)
+            if button is not None:
+                row.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+            option.addLayout(row)
+            layout.addLayout(option)
+
+        self.cancel_button = Button(_("settings.shortcut.create.cancel"))
+        self.cancel_button.clicked.connect(self.reject)
+        self.create_button = Button(_("settings.shortcut.create.create"))
+        self.create_button.setObjectName("Primary")
+        self.create_button.setDefault(True)
+        self.create_button.clicked.connect(self._create)
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 6, 0, 0)
         buttons.addStretch(1)
-        buttons.addWidget(self.leave_button)
-        buttons.addWidget(self.move_button)
+        buttons.addWidget(self.cancel_button)
+        buttons.addWidget(self.create_button)
         layout.addLayout(buttons)
-        ajustar_tope(self)
+        self.create_button.setFocus()
+        self.move_radio.toggled.connect(self._update_hint)
+        self._update_hint()
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802
         if visible:
             ajustar_tope(self)
         super().setVisible(visible)
 
-    def _answer(self, choice: str) -> None:
-        self.choice = choice
+    @staticmethod
+    def _path_label() -> Label:
+        label = Label("")
+        label.setObjectName("Muted")
+        label.setWordWrap(True)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        return label
+
+    @staticmethod
+    def _show_path(label: Label, path) -> None:
+        # A path has no spaces to wrap at: a break point after each slash, or
+        # a long one would widen the window.
+        label.setText(str(path).replace("/", "/\u200b"))
+
+    def _browse(self) -> None:
+        # The proposed folder is only made on «Create»: start at home until then.
+        start = self.folder if self.folder.is_dir() else pathlib.Path.home()
+        chosen = QFileDialog.getExistingDirectory(
+            self, _("settings.shortcut.create.title"), str(start))
+        if not chosen:
+            return
+        self.folder = pathlib.Path(chosen)
+        self.move_radio.setChecked(True)
+        recommended = self.folder.resolve() == desktop.appimages_dir().resolve()
+        self.move_radio.setText(_("settings.shortcut.create.move" if recommended
+                                  else "settings.shortcut.create.chosen"))
+        self._show_path(self.move_path, desktop.destination(self._path, self.folder))
+        self._update_hint()
+
+    def _moves(self) -> bool:
+        # The folder it is in already: there is nothing to move.
+        return (self.move_radio.isChecked()
+                and desktop.destination(self._path, self.folder) != pathlib.Path(self._path))
+
+    def _update_hint(self) -> None:
+        # Moved, Silux opens again from there: said only when it will, on a
+        # line of its own.
+        text = _("settings.shortcut.create.hint")
+        if self._moves():
+            text = f"{text}\n{_('settings.shortcut.create.reopen')}"
+        self.hint.setText(text)
+        ajustar_tope(self)
+
+    def _create(self) -> None:
+        self.choice = "move" if self._moves() else "leave"
         self.accept()
 
 
