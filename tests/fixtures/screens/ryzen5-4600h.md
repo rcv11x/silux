@@ -195,9 +195,9 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | NVIDIA GeForce GTX 1650 | PCIe 1.0 × 8 | PCIe 3.0 × 8 | nvidia |
+| Gráfica | NVIDIA GeForce GTX 1650 | PCIe 1.0 × 8 | PCIe 3.0 × 16 | nvidia |
 | Gráfica | Radeon Vega Series / Radeon Vega Mobile Series | en el procesador |  | amdgpu |
-| NVMe | WD_BLACK SN7100 1TB | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| NVMe | WD_BLACK SN7100 1TB | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | Wi-Fi | Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter | PCIe 1.0 × 1 | PCIe 1.0 × 1 | rtw88_8822ce |
 | SATA | FCH SATA Controller [AHCI mode] | en la placa |  | ahci |
@@ -347,7 +347,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Memoria (máximo): 6.00 GHz
 - Estado de rendimiento: P5
 - Enlace: PCIe 1.0 × 8
-- Enlace (máximo): PCIe 3.0 × 8
+- Enlace (máximo): PCIe 3.0 × 16 (La tarjeta admite PCIe 3.0 × 16. Donde está puesta, llega hasta PCIe 3.0 × 8.)
 - Errores del enlace: ninguno desde el arranque
 
 #### Consumo y temperaturas

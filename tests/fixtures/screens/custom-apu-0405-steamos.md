@@ -183,7 +183,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Custom GPU 0405 | en el procesador |  | amdgpu |
-| NVMe | WD PC SN740 SDDPTQD-1T00 | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| NVMe | WD PC SN740 SDDPTQD-1T00 | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Wi-Fi | Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter | PCIe 1.0 × 1 | PCIe 1.0 × 1 | rtw88_8822ce |
 | USB | VanGogh USB2 | en el procesador |  | xhci_hcd |
 | USB | VanGogh USB1 | en el procesador |  | xhci_hcd |

@@ -1607,6 +1607,11 @@ class PcieLink:
     current_width: Optional[int] = None
     max_speed_gts: Optional[float] = None
     max_width: Optional[int] = None
+    # What the device itself supports, wherever it is: a card's with the
+    # switch it carries. The two above are what it reaches where it is, with
+    # the board's part counted; on a disk's own link, the disk's.
+    device_max_speed_gts: Optional[float] = None
+    device_max_width: Optional[int] = None
     # What the device's own AER counted since boot; None without AER.
     correctable_errors: Optional[int] = None
     nonfatal_errors: Optional[int] = None

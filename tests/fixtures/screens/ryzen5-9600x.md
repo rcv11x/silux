@@ -184,7 +184,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | RX 9060 XT | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
+| Gráfica | RX 9060 XT | PCIe 4.0 × 16 | PCIe 5.0 × 16 | amdgpu |
 | NVMe | KINGSTON SNV3S500G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | NVMe | KINGSTON SNV3S500G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8125 2.5GbE Controller | PCIe 2.0 × 1 | PCIe 2.0 × 1 | r8169 |
@@ -341,7 +341,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - SoC: 505 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
-- Enlace (máximo): PCIe 4.0 × 16
+- Enlace (máximo): PCIe 5.0 × 16 (La tarjeta admite PCIe 5.0 × 16. Donde está puesta, llega hasta PCIe 4.0 × 16.)
 - Errores del enlace: ninguno desde el arranque
 
 ##### Para expertos

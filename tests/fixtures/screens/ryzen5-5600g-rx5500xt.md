@@ -185,7 +185,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | AMD Radeon RX 5500 XT | PCIe 3.0 × 8 | PCIe 3.0 × 8 | amdgpu |
+| Gráfica | AMD Radeon RX 5500 XT | PCIe 3.0 × 8 | PCIe 4.0 × 8 | amdgpu |
 | Gráfica | AMD Radeon Graphics | en el procesador |  | amdgpu |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
@@ -303,7 +303,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - SoC: 506 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 8
-- Enlace (máximo): PCIe 3.0 × 8
+- Enlace (máximo): PCIe 4.0 × 8 (La tarjeta admite PCIe 4.0 × 8. Donde está puesta, llega hasta PCIe 3.0 × 8.)
 - Errores del enlace: ninguno desde el arranque
 
 ##### Para expertos

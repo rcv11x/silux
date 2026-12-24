@@ -1770,6 +1770,27 @@ def pcie_link(link: PcieLink, maximum: bool = False) -> str:
     return f"{name} × {width}" if width else name
 
 
+def pcie_device_max(link: PcieLink) -> str:
+    """What the device supports, «PCIe 5.0 × 16», and not what it reaches
+    where it is; a dash when that isn't known."""
+    return pcie_link(PcieLink(max_speed_gts=link.device_max_speed_gts,
+                              max_width=link.device_max_width), maximum=True)
+
+
+def pcie_limit_note(link: PcieLink) -> Optional[str]:
+    """Why a card doesn't reach what it supports, or that what it supports
+    isn't known; None when it does reach it."""
+    reach = pcie_link(link, maximum=True)
+    if reach == DASH:
+        return None
+    if not link.device_max_speed_gts:
+        return _("pcie.limit.unknown").format(reach=reach)
+    if (link.device_max_speed_gts <= link.max_speed_gts + 0.1
+            and (link.device_max_width or 0) <= (link.max_width or 0)):
+        return None
+    return _("pcie.limit").format(card=pcie_device_max(link), reach=reach)
+
+
 def gpu_link(gpu) -> str:
     """The link a card reaches, which names it: the maximum, not the one of
     the moment, which drops at idle; the current one when that's all. Fewer

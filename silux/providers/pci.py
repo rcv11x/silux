@@ -11,6 +11,7 @@ Network), so `PciDevices` runs after those three in `collector.py`.
 
 from __future__ import annotations
 
+import dataclasses
 import glob
 import os
 import pathlib
@@ -30,7 +31,8 @@ from .base import (
     read_hex,
     read_text,
 )
-from .drm import VENDORS, _link, _pcie_chain
+from .drm import VENDORS, _aer, _link, _pcie_chain
+from .storage import _link as storage_link
 from .sysfs_cpu import common_flags
 
 DEVICES = "/sys/bus/pci/devices"
@@ -139,8 +141,15 @@ class PciDevices(Provider):
             # read as a slot at half speed. A suspended card isn't asked:
             # reading its link wakes it since Linux 6.18 (`is_suspended`).
             suspended = fixed["kind"] in IN_A_SLOT and is_suspended(node)
-            link = (_link(node, self._links.get(fixed["slot"]))
-                      if fixed["kind"] in IN_A_SLOT and not suspended else None)
+            previous = self._links.get(fixed["slot"])
+            if fixed["kind"] not in IN_A_SLOT or suspended:
+                link = None
+            elif (fixed["kind"] == "nvme"
+                    and (drive_link := storage_link(fixed["slot"], previous)) is not None):
+                # Its own, as on Storage: two pages can't differ on one drive.
+                link = dataclasses.replace(drive_link, **_aer(node))
+            else:
+                link = _link(node, previous)
             if link is not None:
                 self._links[fixed["slot"]] = link
             # Intel's integrated GPU reports no link because it hangs from

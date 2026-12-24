@@ -28,7 +28,7 @@ from .. import sysroot, thermal, usbids
 from ..as_root import in_container
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
-from ..pci_address import PCIE_WIDTHS, is_pci_name
+from ..pci_address import PCIE_WIDTHS, VIRTUAL_PORTS, is_pci_name
 from ..privileged.client import HelperError, PrivilegedClient, already_root
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -773,7 +773,7 @@ def _pci_slot(base: pathlib.Path) -> Optional[str]:
     return None
 
 
-def _link(slot: Optional[str]) -> Optional[PcieLink]:
+def _link(slot: Optional[str], previous: Optional[PcieLink] = None) -> Optional[PcieLink]:
     """An NVMe's PCIe link, worked out as a graphics card's, from its slot
     (`_pci_slot`).
 
@@ -799,18 +799,17 @@ def _link(slot: Optional[str]) -> Optional[PcieLink]:
     current = speed("current_link_speed")
     if current is None:
         return None
+    # The maximum doesn't change: once read, it stays.
+    if previous is not None and previous.device_max_speed_gts:
+        most, lanes = previous.device_max_speed_gts, previous.device_max_width
+    else:
+        most, lanes = speed("max_link_speed"), width("max_link_width")
     return PcieLink(
         current_speed_gts=current,
         current_width=width("current_link_width"),
-        max_speed_gts=speed("max_link_speed"),
-        max_width=width("max_link_width"),
+        max_speed_gts=most, max_width=lanes,
+        device_max_speed_gts=most, device_max_width=lanes,
     )
-
-
-# Whose ports are a hypervisor's, made up with its own figures: Red Hat's
-# (QEMU, on ARM too, where nothing else says it is a guest), VMware's and
-# Parallels's, as pci.ids (2026.12.03) names them.
-_VIRTUAL_PORTS = frozenset({"0x1b36", "0x15ad", "0x1ab8"})
 
 
 def _port_link(slot: str, own: PcieLink) -> Optional[PcieLink]:
@@ -832,7 +831,7 @@ def _port_link(slot: str, own: PcieLink) -> Optional[PcieLink]:
     # Class 0604: a PCI-to-PCI bridge.
     bridge = (read_text(str(above / "class")) or "").startswith("0x0604")
     if (not is_pci_name(above.name) or not bridge
-            or (read_text(str(above / "vendor")) or "").lower() in _VIRTUAL_PORTS):
+            or (read_text(str(above / "vendor")) or "").lower() in VIRTUAL_PORTS):
         return None
     port = _link(above.name)
     if (port is None or port.max_speed_gts is None or port.max_width is None

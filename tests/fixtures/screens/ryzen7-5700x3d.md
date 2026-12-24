@@ -193,7 +193,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | Radeon RX 9060 XT | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
+| Gráfica | Radeon RX 9060 XT | PCIe 4.0 × 16 | PCIe 5.0 × 16 | amdgpu |
 | NVMe | KINGSTON SFYRD2000G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8125 2.5GbE Controller | PCIe 2.0 × 1 | PCIe 2.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
@@ -306,7 +306,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - SoC: 417 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
-- Enlace (máximo): PCIe 4.0 × 16
+- Enlace (máximo): PCIe 5.0 × 16 (La tarjeta admite PCIe 5.0 × 16. Donde está puesta, llega hasta PCIe 4.0 × 16.)
 - Errores del enlace: ninguno desde el arranque
 
 ##### Para expertos

@@ -1019,7 +1019,10 @@ class GpuSection(QWidget):
           tooltip=_("gpu.tip.pstate"))
         k(_("gpu.clock.link"), render.pcie_link(gpu.link),
           tooltip=render.pcie_note(gpu.link) or "")
-        k(_("gpu.clock.linkmax"), render.pcie_link(gpu.link, maximum=True))
+        limit, supports = render.pcie_limit_note(gpu.link), render.pcie_device_max(gpu.link)
+        k(_("gpu.clock.linkmax"), supports, tooltip=limit or "")
+        self.clocks.set_report_text(_("gpu.clock.linkmax"),
+                                    f"{supports} ({limit})" if limit else "")
         k(_("gpu.clock.linkerrors"), render.pcie_errors(gpu.link), tooltip=_("pcie.errors.tip"))
 
         self._apply_now(gpu)

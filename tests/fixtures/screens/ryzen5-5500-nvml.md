@@ -184,8 +184,8 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | GeForce RTX 3060 Ti | PCIe 3.0 × 16 | PCIe 3.0 × 16 | nvidia |
-| NVMe | KINGSTON SNV3S1000G | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| Gráfica | GeForce RTX 3060 Ti | PCIe 3.0 × 16 | PCIe 4.0 × 16 | nvidia |
+| NVMe | KINGSTON SNV3S1000G | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
 | USB | 500 Series Chipset USB 3.1 XHCI Controller | en la placa |  | xhci_hcd |
@@ -290,7 +290,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Memoria (máximo): 7.00 GHz
 - Estado de rendimiento: P0
 - Enlace: PCIe 3.0 × 16
-- Enlace (máximo): PCIe 3.0 × 16
+- Enlace (máximo): PCIe 4.0 × 16 (La tarjeta admite PCIe 4.0 × 16. Donde está puesta, llega hasta PCIe 3.0 × 16.)
 - Errores del enlace: ninguno desde el arranque
 
 #### Consumo y temperaturas

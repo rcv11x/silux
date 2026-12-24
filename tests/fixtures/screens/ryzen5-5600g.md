@@ -183,8 +183,8 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | GeForce RTX 4060 | PCIe 2.0 × 8 | PCIe 3.0 × 8 | nvidia |
-| NVMe | KINGSTON SNV2S1000G | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| Gráfica | GeForce RTX 4060 | PCIe 2.0 × 8 | PCIe 4.0 × 8 | nvidia |
+| NVMe | KINGSTON SNV2S1000G | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
 | USB | A520 Series Chipset USB 3.1 XHCI Controller | en la placa |  | xhci_hcd |
@@ -361,7 +361,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Memoria: 8.50 GHz
 - Memoria (máximo): 8.50 GHz
 - Enlace: PCIe 2.0 × 8
-- Enlace (máximo): PCIe 3.0 × 8
+- Enlace (máximo): PCIe 4.0 × 8 (La tarjeta admite PCIe 4.0 × 8. Donde está puesta, llega hasta PCIe 3.0 × 8.)
 - Errores del enlace: ninguno desde el arranque
 
 #### Consumo y temperaturas

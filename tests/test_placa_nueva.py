@@ -25,8 +25,10 @@ except ImportError:                                    # pragma: no cover
 
 
 def _enlace(gts, ancho, max_gts=None, max_ancho=None):
+    # In a slot that gives all the device supports, as in the machine itself.
     return PcieLink(current_speed_gts=gts, current_width=ancho,
-                    max_speed_gts=max_gts or gts, max_width=max_ancho or ancho)
+                    max_speed_gts=max_gts or gts, max_width=max_ancho or ancho,
+                    device_max_speed_gts=max_gts or gts, device_max_width=max_ancho or ancho)
 
 
 DISPOSITIVOS = (

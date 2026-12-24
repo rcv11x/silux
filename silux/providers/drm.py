@@ -39,7 +39,7 @@ from ..model import (
     Need,
     PcieLink,
 )
-from ..pci_address import PCIE_WIDTHS, is_pci_name
+from ..pci_address import PCIE_WIDTHS, VIRTUAL_PORTS, is_pci_name
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -1521,6 +1521,30 @@ def _card_switch_hops(device: pathlib.Path) -> Optional[int]:
     return CARD_SWITCH_INNER_HOPS
 
 
+def _card_s_own(chain: list[pathlib.Path]) -> list[pathlib.Path]:
+    """The hops of a link that are the card's and not the board's: the
+    device, and a Radeon's own switch above it. Its chip may have more lanes
+    than the card (an RX 6600's sixteen, on a card of eight), and the
+    switch's outer port says the card's.
+
+    Empty where the card can't be told from what holds it: with no bridge
+    above, or under a hypervisor's port, which leaves the switch outside.
+    """
+    if len(chain) < 2 or (read_text(f"{chain[1]}/vendor") or "").lower() in VIRTUAL_PORTS:
+        return []
+    device, *bridges = chain
+    own = [device]
+    if ((read_text(f"{device}/vendor") or "").lower() == "0x1002"
+            and (read_text(f"{device}/class") or "").startswith("0x03")):
+        for bridge in bridges:
+            # An old ATI chipset's root port has that maker too, and is the
+            # board's.
+            if _is_root_port(bridge) or (read_text(f"{bridge}/vendor") or "").lower() != "0x1002":
+                break
+            own.append(bridge)
+    return own
+
+
 _AER_FILES = (("correctable_errors", "aer_dev_correctable", "TOTAL_ERR_COR"),
               ("nonfatal_errors", "aer_dev_nonfatal", "TOTAL_ERR_NONFATAL"),
               ("fatal_errors", "aer_dev_fatal", "TOTAL_ERR_FATAL"))
@@ -1555,8 +1579,8 @@ def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink
         match = _SPEED.search(raw)
         return float(match.group(1)) if match else None
 
-    def minimum(item_name: str, read_one) -> Optional[float]:
-        amounts = [v for node in chain if (v := read_one(node, item_name)) is not None]
+    def minimum(item_name: str, read_one, nodes=chain) -> Optional[float]:
+        amounts = [v for node in nodes if (v := read_one(node, item_name)) is not None]
         return min(amounts) if amounts else None
 
     def width(node: pathlib.Path, item_name: str) -> Optional[int]:
@@ -1570,12 +1594,21 @@ def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink
         return amount if amount in PCIE_WIDTHS else None
     max_seen = (previous.max_speed_gts if previous else None) or minimum("max_link_speed", speed)
     max_width = (previous.max_width if previous else None) or minimum("max_link_width", width)
+    # What the card supports doesn't change either.
+    if previous is not None and previous.device_max_speed_gts:
+        device_speed, device_width = previous.device_max_speed_gts, previous.device_max_width
+    else:
+        own = _card_s_own(chain)
+        device_speed = minimum("max_link_speed", speed, own)
+        device_width = minimum("max_link_width", width, own)
     return PcieLink(
         current_speed_gts=minimum("current_link_speed", speed),
         current_width=(lambda v: int(v) if v is not None else None)(minimum("current_link_width", width)),
         # The ceiling does not change; on resampling the one read stays.
         max_speed_gts=max_seen,
         max_width=int(max_width) if max_width is not None else None,
+        device_max_speed_gts=device_speed,
+        device_max_width=int(device_width) if device_width is not None else None,
         **_aer(device),
     )
 

@@ -247,6 +247,9 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("gpu.clock.link"), render.pcie_link(gpu.link)))
         if link_note := render.pcie_note(gpu.link):
             lines.append(_row(style, "", style.dim(link_note)))
+        if limit := render.pcie_limit_note(gpu.link):
+            lines.append(_row(style, _("gpu.clock.linkmax"), render.pcie_device_max(gpu.link)))
+            _wrapped_row(lines, style, "", limit)
 
         # If how much is used isn't known, at least say how much there is.
         summary = render.gpu_memory_summary(gpu.memory)

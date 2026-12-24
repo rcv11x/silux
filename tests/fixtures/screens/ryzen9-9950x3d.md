@@ -214,7 +214,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 | Gráfica | Radeon 610M | en el procesador |  | amdgpu |
 | NVMe | CT2000E100SSD8 | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8126 5GbE Controller | PCIe 3.0 × 1 | PCIe 3.0 × 1 | r8169 |
-| Wi-Fi | Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800] | PCIe 3.0 × 1 | PCIe 3.0 × 1 | ath12k_wifi7_pci |
+| Wi-Fi | Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800] | PCIe 3.0 × 1 | PCIe 3.0 × 2 | ath12k_wifi7_pci |
 | SATA | 600 Series Chipset SATA Controller | en la placa |  | ahci |
 | SATA | 600 Series Chipset SATA Controller | en la placa |  | ahci |
 | USB | 800 Series Chipset USB 3.x XHCI Controller | en la placa |  | xhci-pci-prom21 |
