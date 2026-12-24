@@ -273,15 +273,18 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
         float gone, sure;
         vec4 seen;
         bool sharp = (shape.flags & 32768u) != 0u;
-        // A pane in the museum has whole rooms before it: looked for exactly,
-        // what it reflects would come out in splinters.
-        bool felt = shape.kind == 2u ? apart : !sharp && (!far || (shape.flags & 1024u) != 0u);
+        // A cabinet's door, or a pane in the museum, has a whole room before it:
+        // looked for exactly, what it reflects would come out in splinters.
+        bool felt = shape.kind == 2u ? apart || (shape.flags & 16u) != 0u : !sharp && (!far || (shape.flags & 1024u) != 0u);
         if (felt) seen = mirror_felt(float(k), from, way, rough, gone, sure);
 #ifndef TURNED
         // Step by step is dear: only for the glass that is in focus.
         else if (!far && (shape.flags & 256u) != 0u) seen = mirror_seen(float(k), from, way, rough, gone, sure);
 #endif
         else seen = mirror_far(float(k), from, way, rough, gone, sure);
+        // In a door, though, whether there is a window behind it all has an edge.
+        float unused;
+        if ((shape.flags & 16u) != 0u) mirror_far(float(k), from, way, rough, gone, unused);
         // Two mirrors seldom miss the same thing.
         share *= share * (0.03 + sure);
         // With another program working on the card, RADV 26.3 now and then

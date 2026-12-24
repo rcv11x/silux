@@ -168,7 +168,7 @@ void main() {
         still = diffuse * fell;
         // The lamps aren't in any mirror: of a metal, about what it would send
         // of a light that came from all over.
-        if ((shape.flags & 65536u) != 0u) still += shine.rgb * fell * (0.10 + 0.55 * shine.a);
+        still += shine.rgb * fell * (0.10 + 0.55 * shine.a);
     }
     else if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
     // Without its light worked out yet, a little of the night's from above.
