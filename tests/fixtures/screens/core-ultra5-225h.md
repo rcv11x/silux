@@ -557,7 +557,7 @@ Ocupado 1.1 TB · Libre 894 GB
 
 eno0 · 192.168.1.120
 Intel Ethernet Connection (18) I219-LM · 100 Mb/s
-- Bajada: 192 B/s (ninguno descartado)
+- Bajada: 192 B/s (ningún paquete descartado)
 - Subida: 0 B/s (6 paquetes descartados)
 - Recibido: 1.9 GB (1 601 429 paquetes)
 - Enviado: 178 MB (656 911 paquetes)

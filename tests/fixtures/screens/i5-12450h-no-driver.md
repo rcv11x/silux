@@ -515,7 +515,7 @@ Ocupado 25.4 GB · Libre 452 GB · Reservado 34.8 GB
 
 wlp0s20f3 · 192.168.1.120
 Intel Alder Lake-P PCH CNVi WiFi
-- Bajada: 166 B/s (ninguno descartado)
+- Bajada: 166 B/s (ningún paquete descartado)
 - Subida: 575 B/s (9 paquetes descartados)
 - Recibido: 979 MB (918 826 paquetes)
 - Enviado: 102 MB (341 450 paquetes)

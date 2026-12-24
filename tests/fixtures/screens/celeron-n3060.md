@@ -387,7 +387,7 @@ Una eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura,
 
 wlp2s0 · 192.168.1.120
 Intel Wireless 7265
-- Bajada: 0 B/s (ninguno descartado)
+- Bajada: 0 B/s (ningún paquete descartado)
 - Subida: 0 B/s (4 paquetes descartados)
 - Recibido: 1.2 GB (876 740 paquetes)
 - Enviado: 23.4 MB (188 413 paquetes)

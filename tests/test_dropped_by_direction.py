@@ -39,7 +39,8 @@ class TestEachInItsPlace(unittest.TestCase):
         self.assertEqual(page.tile_down.detail.text(), _("net.nolost"))
         self.assertEqual(page.tile_up.detail.text(), lost(19))
         self.assertEqual(page.tile_down.toolTip(), "")
-        self.assertEqual(page.tile_up.toolTip(), _("net.tip.dropped"))
+        # Of sending: no «protocol nothing listens to», which is receiving.
+        self.assertEqual(page.tile_up.toolTip(), _("net.tip.dropped.sent"))
         # And back to none: nothing of the sample before stays.
         clean = tuple(dataclasses.replace(i, traffic=dataclasses.replace(i.traffic, tx_dropped=0))
                       for i in snapshot.network)

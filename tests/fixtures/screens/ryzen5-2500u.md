@@ -395,7 +395,7 @@ Ocupado 82.6 GB · Libre 155 GB · Reservado 17.9 GB
 wlp1s0 · 192.168.1.120
 Intel Wireless 8265 / 8275
 - Bajada: 5.2 kB/s (46 626 paquetes descartados)
-- Subida: 8.8 kB/s (ninguno descartado)
+- Subida: 8.8 kB/s (ningún paquete descartado)
 - Recibido: 327 MB (419 835 paquetes)
 - Enviado: 41.8 MB (167 090 paquetes)
 

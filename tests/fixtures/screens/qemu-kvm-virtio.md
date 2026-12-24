@@ -280,8 +280,8 @@ Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 
 ens18 · 192.168.1.120
 Red Hat Virtio network device
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s (ninguno descartado)
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 122 MB (83 739 paquetes)
 - Enviado: 3.4 MB (41 670 paquetes)
 

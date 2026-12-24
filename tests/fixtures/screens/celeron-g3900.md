@@ -414,7 +414,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 wlx00005e0053af · 192.168.1.120
 - Bajada: 0 B/s (35 paquetes descartados)
-- Subida: 0 B/s (ninguno descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 2.1 GB (paquetes: no cuadran)
 - Enviado: 21.8 MB (paquetes: no cuadran)
 

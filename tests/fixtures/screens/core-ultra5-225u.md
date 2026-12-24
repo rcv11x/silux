@@ -565,7 +565,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 wlp0s20f3 · 192.168.1.120
 Intel Arrow Lake CNVi WiFi
-- Bajada: 0 B/s (ninguno descartado)
+- Bajada: 0 B/s (ningún paquete descartado)
 - Subida: 0 B/s (5 paquetes descartados)
 - Recibido: 80.4 MB (61 518 paquetes)
 - Enviado: 2.8 MB (8363 paquetes)

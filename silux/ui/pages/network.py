@@ -393,11 +393,13 @@ class NetworkPage(ScrollPage):
             porque = render.packets_misfit(principal) or ""
             self.tile_rx.setToolTip("" if principal.received_packets_fit else porque)
             self.tile_tx.setToolTip("" if principal.sent_packets_fit else porque)
-            for tile, received, problems in (
-                    (self.tile_down, True, trafico.rx_dropped + trafico.rx_errors),
-                    (self.tile_up, False, trafico.tx_dropped + trafico.tx_errors)):
+            for tile, received, problems, tip in (
+                    (self.tile_down, True, trafico.rx_dropped + trafico.rx_errors,
+                     _("net.tip.dropped")),
+                    (self.tile_up, False, trafico.tx_dropped + trafico.tx_errors,
+                     _("net.tip.dropped.sent"))):
                 tile.set_detail(render.packet_problems(trafico, received))
-                tile.setToolTip(_("net.tip.dropped") if problems else "")
+                tile.setToolTip(tip if problems else "")
 
     def _alternar_virtuales(self) -> None:
         self._virtuales_abiertas = not self._virtuales_abiertas

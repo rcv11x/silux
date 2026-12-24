@@ -489,8 +489,8 @@ Ocupado 410 GB · Libre 37.6 GB · Reservado 32.7 GB
 
 enp1s0f0u8 · 192.168.1.120
 Xiaomi Mi/Redmi series (RNDIS)
-- Bajada: 42.9 kB/s (ninguno descartado)
-- Subida: 13.8 kB/s (ninguno descartado)
+- Bajada: 42.9 kB/s (ningún paquete descartado)
+- Subida: 13.8 kB/s (ningún paquete descartado)
 - Recibido: 30.1 GB (21 302 661 paquetes)
 - Enviado: 1.6 GB (12 144 605 paquetes)
 

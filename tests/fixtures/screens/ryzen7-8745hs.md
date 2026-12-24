@@ -453,7 +453,7 @@ Ocupado 82.1 GB · Libre 829 GB · Sin montar 109 GB
 enp1s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 - Bajada: 180 B/s (20 907 paquetes descartados)
-- Subida: 0 B/s (ninguno descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 943 MB (746 570 paquetes)
 - Enviado: 28.1 MB (267 396 paquetes)
 

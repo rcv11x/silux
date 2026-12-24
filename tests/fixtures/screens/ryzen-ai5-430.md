@@ -458,8 +458,8 @@ Ocupado 12.7 GB · Libre 464 GB · Reservado 35.1 GB
 
 wlan0 · 192.168.1.120
 MediaTek MT7922 802.11ax PCI Express Wireless Network Adapter
-- Bajada: 602 B/s (ninguno descartado)
-- Subida: 144 B/s (ninguno descartado)
+- Bajada: 602 B/s (ningún paquete descartado)
+- Subida: 144 B/s (ningún paquete descartado)
 - Recibido: 370 MB (273 353 paquetes)
 - Enviado: 65.1 MB (104 383 paquetes)
 

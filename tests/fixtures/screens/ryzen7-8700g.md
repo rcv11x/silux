@@ -633,7 +633,7 @@ El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier pu
 enp14s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 - Bajada: 7.9 kB/s (1 paquete descartado)
-- Subida: 2.8 kB/s (ninguno descartado)
+- Subida: 2.8 kB/s (ningún paquete descartado)
 - Recibido: 9.6 GB (7 352 770 paquetes)
 - Enviado: 686 MB (2 928 128 paquetes)
 

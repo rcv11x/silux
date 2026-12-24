@@ -419,7 +419,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 wlx00005e0053b0 · 192.168.1.120
 TP-Link TL-WN822N Version 4 RTL8192EU
 - Bajada: 228 B/s (8 paquetes descartados)
-- Subida: 0 B/s (ninguno descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 138 MB (95 769 paquetes)
 - Enviado: 4.7 MB (43 451 paquetes)
 

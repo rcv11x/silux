@@ -566,7 +566,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 enp5s0f4u1 · 192.168.1.120
 Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s
 - Bajada: 220 B/s (2 paquetes descartados)
-- Subida: 0 B/s (ninguno descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 102 MB (70 894 paquetes)
 - Enviado: 1.1 MB (7422 paquetes)
 

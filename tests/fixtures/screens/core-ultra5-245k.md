@@ -669,7 +669,7 @@ Ocupado 1.3 TB · Libre 1.5 TB · Reservado 198 GB
 wlp129s0 · 192.168.1.120
 MediaTek MT7925 802.11be 160MHz 2x2 PCIe Wireless Network Adapter [Filogic 360]
 - Bajada: 1.5 kB/s (12 035 paquetes descartados)
-- Subida: 1.7 kB/s (ninguno descartado)
+- Subida: 1.7 kB/s (ningún paquete descartado)
 - Recibido: 3.0 GB (2 350 276 paquetes)
 - Enviado: 47.9 MB (333 919 paquetes)
 

@@ -409,7 +409,7 @@ Ocupado 109 GB · Libre 129 GB
 wlp8s0f4u2 · 192.168.1.120
 TP-Link Archer T2U PLUS [RTL8821AU]
 - Bajada: 14.5 kB/s (32 paquetes descartados)
-- Subida: 4.2 kB/s (ninguno descartado)
+- Subida: 4.2 kB/s (ningún paquete descartado)
 - Recibido: 2.7 GB (1 990 138 paquetes)
 - Enviado: 106 MB (678 950 paquetes)
 
