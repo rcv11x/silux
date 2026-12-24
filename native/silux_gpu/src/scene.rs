@@ -496,3 +496,37 @@ impl Scene {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The panes of the case and those of the other one in its room, two
+    /// metres away, as `pack_engine.py` gives them: one shape for them all.
+    #[test]
+    fn the_other_case_goes_with_its_room() {
+        let corner = |x: f32, y: f32| {
+            let mut all = [0u8; CORNER as usize];
+            all[..4].copy_from_slice(&x.to_le_bytes());
+            all[4..8].copy_from_slice(&y.to_le_bytes());
+            all
+        };
+        let points: Vec<u8> = [(-0.4, 0.3), (0.4, 0.3), (0.4, -0.3), (2.0, 0.3)]
+            .into_iter()
+            .flat_map(|(x, y)| corner(x, y))
+            .collect();
+        let whole = [0u32, 1, 3, 0, 1, 2, 3, 3, 3];
+        let mut order: Vec<u8> = whole.iter().flat_map(|n| n.to_le_bytes()).collect();
+        let mut shape = Shape {
+            first: 0,
+            count: 9,
+            told: bytemuck::Zeroable::zeroed(),
+            bounds: Bounds::EMPTY,
+            switch: 0,
+            spin: None,
+        };
+        only_the_case(&mut shape, &points, &mut order).expect("its corners are there");
+        assert_eq!(shape.count, 3);
+        assert_eq!(order[..12], [0u32, 1, 2].map(u32::to_le_bytes).concat());
+    }
+}

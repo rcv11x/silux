@@ -67,7 +67,7 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
     let mut stages = vec![stage(vk::ShaderStageFlags::VERTEX, vertex)];
     stages.extend(fragment.map(|module| stage(vk::ShaderStageFlags::FRAGMENT, module)));
     // Where each corner is goes by itself: half of what is drawn needs no more,
-    // and it is read three times as fast.
+    // and that is a third of what there is to read.
     let corners = [
         vk::VertexInputBindingDescription::default().stride(POINT),
         vk::VertexInputBindingDescription::default()
