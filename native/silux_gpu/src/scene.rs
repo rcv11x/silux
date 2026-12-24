@@ -129,6 +129,24 @@ impl Shape {
         self.told.flags & flag != 0
     }
 
+    /// How many of its corners show, so many seconds into the round: all of
+    /// them, but for what writes itself, a letter after another, and for the
+    /// cursor, that waits for the last one and then comes and goes.
+    pub fn shown(&self, now: f32) -> u32 {
+        if !self.is(4096) || self.told.maps == 0 {
+            return self.count;
+        }
+        let [[rate, starts, again], [each, letters, _], _] = self.told.turn;
+        let written = ((now - starts).rem_euclid(again) * rate).floor();
+        if self.told.maps == 1 {
+            ((written.min(letters) * each) as u32).min(self.count)
+        } else if written > letters && (now * 0.6).fract() < 0.6 {
+            self.count
+        } else {
+            0
+        }
+    }
+
     pub fn glass(&self) -> bool {
         self.told.kind == 2
     }
@@ -500,6 +518,35 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Ten letters of six corners, two a second from the fifth second on, and
+    /// again every twenty.
+    #[test]
+    fn a_message_writes_itself_and_the_cursor_waits_for_it() {
+        let made = |maps| Shape {
+            first: 0,
+            count: 60,
+            told: Told {
+                maps,
+                flags: 4096,
+                turn: [[2.0, 5.0, 20.0], [6.0, 10.0, 0.0], [0.0; 3]],
+                ..bytemuck::Zeroable::zeroed()
+            },
+            bounds: Bounds::EMPTY,
+            switch: 0,
+            spin: None,
+        };
+        let shown = |maps, now| made(maps).shown(now);
+        assert_eq!(
+            [5.0, 5.6, 8.0, 24.0].map(|now| shown(1, now)),
+            [0, 6, 36, 60]
+        );
+        // The one before is still there until it begins again.
+        assert_eq!(shown(1, 4.9), 60);
+        assert_eq!([6.0, 9.0].map(|now| shown(2, now)), [0, 0]);
+        assert_eq!([20.2, 21.5].map(|now| shown(2, now)), [60, 0]);
+        assert_eq!(shown(0, 5.0), 60);
+    }
 
     /// The panes of the case and those of the other one in its room, two
     /// metres away, as `pack_engine.py` gives them: one shape for them all.

@@ -837,7 +837,8 @@ impl Drawing {
                     let told = bytemuck::bytes_of(&told);
                     device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
                 }
-                device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+                let shown = shape.shown(self.moon.now);
+                device.cmd_draw_indexed(commands, shown, 1, shape.first, 0, 0);
             }
         }
     }
