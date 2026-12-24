@@ -76,8 +76,9 @@ def _cut(obj, mesh):
 
 
 def outline_plate(name, outline, holes, thick, mat, at, rot=(0, 0, 0), bevel=0.0006):
-    """A plate cut to `outline`, points in X and Y, with round `holes`: (x, y,
-    radius). From nought up to `thick`."""
+    """A plate cut to `outline`, points in X and Y, with its `holes`: a round one
+    is (x, y, radius), and any other, a list of points. From nought up to
+    `thick`."""
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions, curve.fill_mode = "2D", "BOTH"
     curve.extrude, curve.bevel_depth = thick / 2 - bevel, bevel
@@ -91,7 +92,11 @@ def outline_plate(name, outline, holes, thick, mat, at, rot=(0, 0, 0), bevel=0.0
         line.use_cyclic_u = True
 
     loop(outline)
-    for x, y, r in holes:
+    for hole in holes:
+        if isinstance(hole, list):
+            loop(list(reversed(hole)))
+            continue
+        x, y, r = hole
         steps = max(24, min(int(r * 6000), 96))
         loop(
             [
