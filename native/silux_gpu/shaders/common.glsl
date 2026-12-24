@@ -10,7 +10,8 @@ layout(push_constant, scalar) uniform Shape {
                     // 128 the room's, 256 drawn after the lens's blur, 512 printed and worn, 1024 the museum's,
                     // 2048 it turns, 4096 it gives light, 8192 water, 16384 with one of `finishes`,
                     // 32768 it splits the light (`maps`: 1 a disc, 2 a wafer, 3 one of its dies; `turn`: its
-                    // middle and which way its X and Y go), 65536 a piece in its case
+                    // middle and which way its X and Y go), 65536 a piece in its case, 131072 hands and dust have
+                    // left their mark on it
     vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is; in the
                     // museum, how much what is switched on in its room is
     mat3 turn;      // from the way its normals are painted to the scene; in a valve, by rows: how wide it is, where

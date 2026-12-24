@@ -33,6 +33,8 @@ SHEETS = (
     # And one that isn't a finish: the processor the wafer repeats, its own
     # colours and how far apart its lines are.
     "wafer",
+    # Nor is this: what hands, a cloth and the dust leave on every piece.
+    "handled",
 )
 
 FINISHES = {

@@ -60,6 +60,26 @@ void finished(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
 }
 
 #ifndef TURNED
+// What is too fine for a piece's corners: the hairlines and the grease of fingers
+// that only its shine shows, and the dust on what looks up. Laid from the three
+// axes, as `sheets_to_engine.handled` made it and as much as `surfaces.py` does.
+void handled(vec3 face, inout vec3 diffuse, inout vec4 shine) {
+    const float PER_METRE = 1.0 / 0.24;
+    uint which = shape.sheet * 2u + 1u;
+    vec3 share = pow(abs(face), vec3(8.0));
+    share /= share.x + share.y + share.z;
+    vec3 found = share.x * texture(sampler2D(finishes[which], again_sampler), at.yz * PER_METRE).rgb
+        + share.y * texture(sampler2D(finishes[which], again_sampler), at.xz * PER_METRE + 0.31).rgb
+        + share.z * texture(sampler2D(finishes[which], again_sampler), at.xy * PER_METRE + 0.62).rgb;
+    float polished = 1.0 - smoothstep(0.42, 0.70, shine.a);
+    vec2 more = found.rg * 2.0 - 1.0;
+    shine.a = clamp(shine.a + (more.x * 0.16 + more.y * 0.16) * polished, 0.05, 1.0);
+    // Hardly there: any more, and it would look as if it had snowed in the case.
+    float dust = found.b * found.b * smoothstep(0.45, 0.98, face.z) * mix(0.10, 0.24, polished);
+    diffuse = mix(diffuse, vec3(0.30, 0.27, 0.23), dust);
+    shine = mix(shine, vec4(0.03, 0.03, 0.03, 0.95), dust);
+}
+
 // How the water of the courtyard slopes: slow and barely, as with no wind.
 vec2 slope(vec2 on, float now) {
     const vec4 WAVES[5] = vec4[](vec4(2.1, 0.9, 1.1, 0.0016), vec4(-1.3, 2.7, 1.4, 0.0014), vec4(4.9, -3.1, 2.0, 0.0011),
@@ -121,6 +141,9 @@ void main() {
     }
     if (sheet && (shape.maps & 4u) != 0u) shine = map(2u);
     if ((shape.flags & 16384u) != 0u) finished(smooth_way, diffuse, shine, n);
+#ifndef TURNED
+    if ((shape.flags & 131072u) != 0u) handled(smooth_way, diffuse, shine);
+#endif
     float bumpy = 0.0;
 #ifndef TURNED
     if (sheet && (shape.maps & 8u) != 0u) {

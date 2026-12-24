@@ -20,7 +20,7 @@ from plan import at
 MAGIC = b"SILUX ROOMS 3\0\0\0"
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
-FINISHED, SPLITS, PIECE = 16384, 32768, 65536
+FINISHED, SPLITS, PIECE, HANDLED = 16384, 32768, 65536, 131072
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.
 MIDDLE = 0.36
 # What writes itself: letters a second, when it begins, for the guard to see it
@@ -31,8 +31,8 @@ WRITTEN, EACH = (3.2, 62.0, 120.0), 24 * 6
 # would tell what isn't there yet.
 WRITTEN_ON = "amber phosphor"
 # With a grain finer than its corners are apart: as one colour, it doesn't come
-# out in streaks.
-GRAINED = ("suitcase hide",)
+# out in streaks. What hands left on it, the engine puts back.
+GRAINED = ("suitcase hide", "polished brass")
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -116,6 +116,9 @@ def corners(shapes, about):
                 1 / MIDDLE,
                 float(finish.upright),
             )
+        elif shape["piece"] and not shape["glow"] and not shape["spin"]:
+            # On what turns it would stay behind.
+            flags, sheet = flags | HANDLED, SHEETS.index("handled")
         made["later"] = shared(later)
         diffuse, shine, rough = (np.array(shape[what]) for what in ("diffuse", "shine", "rough"))
         if f"{n}-diffuse" in shapes:

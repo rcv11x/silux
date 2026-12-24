@@ -231,16 +231,57 @@ def wafer(side=1024):
     return found
 
 
+def handled(metres=0.24):
+    """What is on every piece and too fine for its corners to carry: hairlines
+    and the grease of fingers, as much more or less than usual, and dust. The
+    same scans and the same dust as `surfaces.py`, `metres` to a side."""
+    marks = opened(SCANS / "Scratches005" / "Scratches005_2K-JPG_Opacity.jpg")[:, :, 0]
+    grease = opened(SCANS / "Fingerprints002" / "Fingerprints002_4K-JPG_Opacity.jpg")[:, :, 0]
+    rng = np.random.default_rng(24)
+    dust = np.zeros((SIDE, SIDE), dtype=np.float32)
+    point = metres / SIDE
+
+    def speck(x, y, radius, much):
+        reach = int(radius + 2)
+        rows, columns = (int(c) + np.arange(-reach, reach + 1) for c in (y, x))
+        far = np.hypot(columns[None, :] - x, rows[:, None] - y)
+        there = np.ix_(rows % SIDE, columns % SIDE)
+        dust[there] = np.maximum(dust[there], much * np.clip(radius + 0.5 - far, 0, 1))
+
+    for cell, biggest in ((0.0016, 0.20), (0.0050, 0.13)):
+        for _ in range(int((metres / cell) ** 2)):
+            radius = rng.uniform() ** 5 * biggest * cell / point
+            if radius > 0.25:
+                speck(*rng.uniform(0, SIDE, 2), radius, rng.uniform(0.35, 1.0))
+    # A few hairs, none of them straight.
+    for _ in range(16):
+        x, y, way = *rng.uniform(0, SIDE, 2), rng.uniform(0, 2 * np.pi)
+        turn = rng.normal(0, 0.02)
+        for _ in range(int(rng.uniform(0.003, 0.009) / point)):
+            speck(x, y, 0.6, 0.45)
+            way, turn = way + turn, turn + rng.normal(0, 0.004)
+            x, y = x + np.cos(way), y + np.sin(way)
+    told = np.dstack([0.5 + (marks - marks.mean()) / 2, 0.5 + (grease - grease.mean()) / 2, dust])
+    # Of colour it has none.
+    return np.full((4, 4, 3), 128, np.uint8), np.round(np.clip(told, 0, 1) * 255).astype(np.uint8)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", required=True)
-    folder = pathlib.Path(parser.parse_args(argv).out).resolve()
+    parser.add_argument("--only", choices=SHEETS, help="and leave the others as they are")
+    args = parser.parse_args(argv)
+    folder = pathlib.Path(args.out).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     found = {}
-    for name in SHEETS:
-        if name == "wafer":
-            found["wafer-colour"], found["wafer-touch"] = wafer()
+    if args.only:
+        with np.load(folder / "sheets.npz") as before:
+            found = dict(before)
+    for name in [args.only] if args.only else SHEETS:
+        if name in ("wafer", "handled"):
+            made = {"wafer": wafer, "handled": handled}[name]()
+            found[f"{name}-colour"], found[f"{name}-touch"] = made
             continue
         colour, lean, rough = MADE[name]() if name in MADE else scan(name)
         # Its middle comes out: each finish has its own.
