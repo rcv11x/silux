@@ -6,6 +6,14 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### ✨ Improved
+
+- **Uninstall Silux**: at the bottom of Settings, choose what to remove: shortcuts, the program (moved to the trash), your settings and history, and the administrator permissions
+
+---
+
 ## 2026.12.23 "Xmas" (2026-12-23)
 
 ### 🚀 Highlights

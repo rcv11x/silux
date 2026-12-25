@@ -14,6 +14,14 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejorado
+
+- **Desinstalar Silux**: al final de Ajustes, eliges qué quitar: accesos directos, el programa (a la papelera), tus preferencias e historial y los permisos de administrador
+
+---
+
 ## 2026.12.23 «Xmas» (2026-12-23)
 
 ### 🚀 Destacado
