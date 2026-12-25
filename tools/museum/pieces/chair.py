@@ -245,7 +245,7 @@ def _pattern():
         down = LONG * j / (rows - 1)
         # The fronts part at the neck, and nearly meet at the first button.
         gap = 0.010 + 0.070 * max(0.0, 1 - down / 0.190) ** 0.9
-        half = HALF + 0.030 * (down / LONG)
+        half = HALF + 0.030 * (down / LONG) - 0.013 * max(1 - down / 0.050, 0.0)
         for k in range(columns):
             share = k / (columns - 1)
             # A quarter for each front and half for the back.
@@ -282,19 +282,19 @@ def _pattern():
             down = j / (sleeve_rows - 1)
             # Sewn flat to the shoulder, and round from there on.
             open_ = math.sin(min(down / 0.13, 1) * math.pi / 2)
-            deep, thick = 0.080 - 0.024 * down, 0.004 + (0.032 - 0.008 * down) * open_
+            deep = 0.036 + (0.044 - 0.024 * down) * open_
+            thick = 0.004 + (0.032 - 0.008 * down) * open_
             out = 0.006 + 0.044 * open_
             for k in range(around):
                 a = 2 * math.pi * k / around
                 across, along = math.cos(a), math.sin(a)
                 # The top of it is set in the shoulder: higher in the middle.
-                low = (
-                    ARM * down
-                    + 0.085 * along**2 * (1 - down) ** 4
-                    + 0.012 * (1 - across) * (1 - down) ** 6
-                )
+                low = ARM * down + 0.085 * along**2 * (1 - down) ** 4
+                low += 0.012 * (1 - across) * (1 - down) ** 6
+                # Its seam goes round the side, onto the back and the front.
+                onto = 0.052 * along**2 * (1 - open_)
                 spot = (
-                    side * (HALF - 0.018 + out + thick * across),
+                    side * (HALF - 0.018 + out + thick * across - onto),
                     y - 0.004 - 0.020 * down + deep * along,
                     z - low,
                 )
@@ -442,6 +442,10 @@ def _jacket(mats, at):
         high, wide = part.shape[:2]
         for j in range(high - 1):
             for k in range(wide if n else wide - 1):
+                inside = 1 - abs((k + 0.5) / wide - 0.5) / 0.26
+                if n and inside > 0 and j < 6 + 9 * inside:
+                    # Against the body nobody sees it, and its lining would show.
+                    continue
                 a, b = first + j * wide, first + (j + 1) * wide
                 face = (a + k, a + (k + 1) % wide, b + (k + 1) % wide, b + k)
                 faces.append(face if n < 2 else face[::-1])
