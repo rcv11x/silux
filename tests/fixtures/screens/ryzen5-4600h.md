@@ -385,6 +385,12 @@ Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistem
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
+#### Por qué faltan algunos datos
+
+* Memoria y Memoria (máximo): En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».
+* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Ancho de banda y Tasa de datos: Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.
+
 - Uso: 2 % (vídeo 0 %)
 - Frecuencia: 400 MHz
 - Temperatura: 31.0 °C

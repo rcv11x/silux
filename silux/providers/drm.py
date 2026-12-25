@@ -929,7 +929,8 @@ class GpuState(Provider):
                     device, draft.hwmon_reads,
                     gpu.get("power_cap_w") or gpu.get("power_cap_default_w"), draft.interval_s)
             measures = _telemetry(gpu, device, draft, index)
-            if amdgpu.is_renoir(gpu.get("amd_family"), gpu.get("amd_revision")):
+            if gpu.get("driver") == "amdgpu" and amdgpu.is_renoir(
+                    gpu.get("amd_family"), gpu.get("amd_revision"), gpu.get("device_id")):
                 # Neither is what its name says: the clock stays as the
                 # Infinity Fabric's, among the others, and the voltage in
                 # Sensors, with its rail's name.

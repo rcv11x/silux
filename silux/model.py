@@ -2145,7 +2145,8 @@ class Gpu:
         memory's and VDDCR_VDD as its voltage (`amdgpu.is_renoir`)."""
         from .amdgpu import is_renoir
 
-        return is_renoir(self.amd_family, self.amd_revision)
+        return self.driver == "amdgpu" and is_renoir(self.amd_family, self.amd_revision,
+                                                     self.device_id)
 
     @property
     def temp_is_the_chips(self) -> bool:

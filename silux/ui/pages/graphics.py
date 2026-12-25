@@ -505,6 +505,20 @@ def unpublished(gpu: Gpu) -> dict[str, dict[str, str]]:
     return dashes
 
 
+# The «—» whose why says where its datum is: with permissions, or on another
+# page or section under its own name. Said in the folded line too, as a
+# tooltip has to be looked for; the rest only say there is none.
+FOUND_ELSEWHERE = frozenset({"gpu.na.renoir.clocks", "gpu.na.renoir.voltage",
+                             "gpu.na.renoir.memory"})
+
+
+def found_elsewhere(gpu: Gpu) -> list[str]:
+    """«Bandwidth and Data rate: …», one line per reason (`FOUND_ELSEWHERE`)."""
+    return [f"{render.enumeration([_(key) for key in keys])}: {_phrase_text(phrase)}"
+            for rule in _rules(gpu) for keys, phrase in rule.values()
+            if phrase and _phrase_key(phrase) in FOUND_ELSEWHERE]
+
+
 def _unpublished_of(phrase, keys) -> tuple:
     if not phrase or _phrase_key(phrase) not in UNPUBLISHED:
         return ()
@@ -622,6 +636,7 @@ class GpuSection(QWidget):
         self._folded_libraries: tuple = ()
         self._now_gap = ""
         self._temp_gap = ""
+        self._elsewhere: list[str] = []
         self._unread_signature: tuple = ()
         self._unread_line: Optional[Plegable] = None
         layout.addWidget(self._build_tiles())
@@ -1703,6 +1718,7 @@ class GpuSection(QWidget):
         # without hwmon): its tile and row go, and this says why.
         self._temp_gap = (_("gpu.unread.temp").format(driver=gpu.driver)
                           if gpu.temperature_unpublished and gpu.temp_c is None else "")
+        self._elsewhere = found_elsewhere(gpu)
         self._apply_unread()
 
     def _apply_unread(self) -> None:
@@ -1711,8 +1727,8 @@ class GpuSection(QWidget):
         is neither's fault. Under it, what this card's driver doesn't give
         (`FOLDED_NOTES`), the temperature it doesn't publish unless one of
         those says it (nouveau's), what «Ahora mismo» would have said had it
-        any bar, and the libraries nobody expects here. Rebuilt only when
-        what it says changes."""
+        any bar, what is somewhere else (`found_elsewhere`), and the libraries
+        nobody expects here. Rebuilt only when what it says changes."""
         def told(notes) -> list[str]:
             return [" ".join(p for p in (n.message, n.hint) if p) for n in notes]
 
@@ -1721,6 +1737,7 @@ class GpuSection(QWidget):
             whys.append(self._temp_gap)
         if self._now_gap:
             whys.append(self._now_gap)
+        whys += self._elsewhere
         whys += told(self._folded_libraries)
         signature = tuple(whys)
         if signature == self._unread_signature:

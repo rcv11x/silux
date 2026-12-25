@@ -7,8 +7,10 @@ and 43 GB/s, beside a Memory page that said 3200.
 
 import dataclasses
 import unittest
+from unittest import mock
 
-from silux import amdgpu, cli, render
+from silux import amdgpu, cli, render, volcado
+from silux.collector import Collector
 from silux.i18n import _
 from silux.model import MemoryModule, to_jsonable
 from silux.providers.base import Draft, frozen_gpu
@@ -49,6 +51,27 @@ class TestWhichOnesAreThey(unittest.TestCase):
         self.assertFalse(amdgpu.is_renoir(143, 0x91))
         self.assertFalse(amdgpu.is_renoir(None, 0x91))
 
+    def test_without_asking_the_driver(self):
+        """Its render node may not open: a user out of its group, a container."""
+        for device_id, renoir in ((0x15E7, True), (0x1636, True), (0x1638, True), (0x164C, True),
+                                  (0x15DD, False), (0x1681, False), (None, False)):
+            with self.subTest(device_id=device_id):
+                self.assertEqual(amdgpu.is_renoir(None, None, device_id), renoir)
+        # What the driver answers goes first.
+        self.assertFalse(amdgpu.is_renoir(142, 0x41, 0x1636))
+        for dump in sorted(RENOIR):
+            with self.subTest(dump=dump), volcado.mounted(EQUIPOS / dump), \
+                    mock.patch.object(amdgpu, "render_node", return_value=None):
+                gpu = next(g for g in Collector().sample().gpus
+                           if g.device_id in amdgpu.RENOIR_DEVICES)
+                self.assertIsNone(gpu.amd_family)
+                self.assertTrue(gpu.is_renoir)
+                self.assertEqual((gpu.clocks.memory_max_hz, gpu.voltage_v), (None, None))
+
+    def test_another_maker_s_with_that_number(self):
+        gpu = dataclasses.replace(shared_snapshot(EQUIPOS / "i7-10700f").gpus[0], device_id=0x1636)
+        self.assertFalse(gpu.is_renoir)
+
     def test_in_the_dumps(self):
         self.assertEqual({folder.name for folder in volcados()
                           if any(g.is_renoir for g in shared_snapshot(folder).gpus)}, RENOIR)
@@ -88,6 +111,35 @@ class TestTheClock(unittest.TestCase):
         clock = next(line for line in lines if _("cli.dump.memclock") in line)
         self.assertTrue(clock.rstrip().endswith(render.DASH), clock)
         self.assertEqual(clock.count(render.DASH), 1, clock)
+
+
+class TestTheFoldedLine(unittest.TestCase):
+    """«Why some data is missing» listed only the libraries, under five «—»
+    whose datum was a click away."""
+
+    def test_it_says_where_each_one_is(self):
+        said = [f"{_('gpu.clock.memory')} {_('list.and')} {_('gpu.clock.memmax')}: "
+                f"{_('gpu.na.renoir.clocks')}",
+                f"{_('gpu.sensor.voltage')}: {_('gpu.na.renoir.voltage')}",
+                f"{_('gpu.vram.bandwidth')} {_('list.and')} {_('gpu.vram.datarate')}: "
+                f"{_('gpu.na.renoir.memory')}"]
+        for dump in sorted(RENOIR):
+            with self.subTest(dump=dump):
+                self.assertEqual(graphics.found_elsewhere(_renoir(dump)), said)
+                page = section(dump, _("nav.graphics"))
+                self.assertIn(f"#### {_('gpu.unread')}", page)
+                for line in said:
+                    self.assertIn(f"* {line}", page)
+
+    def test_with_the_modules_read_the_rate_goes(self):
+        lines = graphics.found_elsewhere(_with_modules(_module(3200)))
+        self.assertEqual(len(lines), 2)
+        self.assertNotIn(_("gpu.na.renoir.memory"), " ".join(lines))
+
+    def test_other_cards_say_nothing_there(self):
+        for dump in ("athlon-3000g", "i7-10700f", "i5-10400", "ryzen5-2500u"):
+            for gpu in shared_snapshot(EQUIPOS / dump).gpus:
+                self.assertEqual(graphics.found_elsewhere(gpu), [], dump)
 
 
 class TestTheRate(unittest.TestCase):
