@@ -140,11 +140,16 @@ FAMILY_RV, RENOIR_REVISION = 142, 0x91
 
 
 def is_renoir(family: Optional[int], external_rev: Optional[int]) -> bool:
-    """Whether renoir_ppt.c runs this chip's clocks (Linux 7.0), which gives
-    as the memory's, UCLK and MCLK, the Infinity Fabric's
-    (`renoir_get_dpm_clk_limited`, `renoir_emit_clk_levels`: `FClocks`,
-    CLOCK_FCLK), and the ioctl's `max_memory_clock` with it. The two run
-    alike on some machines and not on others."""
+    """Whether renoir_ppt.c runs this chip's clocks and rails (Linux 7.0),
+    which gives two figures under another's name:
+
+    - as the memory's clock, UCLK and MCLK, the Infinity Fabric's
+      (`renoir_get_dpm_clk_limited`, `renoir_emit_clk_levels`: `FClocks`,
+      CLOCK_FCLK), and the ioctl's `max_memory_clock` with it. The two run
+      alike on some machines and not on others;
+    - as the graphics' voltage, `Voltage[0]`, the firmware's VDDCR_VDD
+      (smu12_driver_if.h), not a rail of the graphics' own name.
+    """
     return family == FAMILY_RV and (external_rev or 0) >= RENOIR_REVISION
 
 

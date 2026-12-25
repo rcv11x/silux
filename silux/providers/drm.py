@@ -930,9 +930,12 @@ class GpuState(Provider):
                     gpu.get("power_cap_w") or gpu.get("power_cap_default_w"), draft.interval_s)
             measures = _telemetry(gpu, device, draft, index)
             if amdgpu.is_renoir(gpu.get("amd_family"), gpu.get("amd_revision")):
-                # The Infinity Fabric's, which stays among the other clocks.
+                # Neither is what its name says: the clock stays as the
+                # Infinity Fabric's, among the others, and the voltage in
+                # Sensors, with its rail's name.
                 gpu["clocks"] = dataclasses.replace(gpu["clocks"], memory_hz=None,
                                                     memory_max_hz=None, memory_levels=())
+                gpu["voltage_v"] = None
             if gpu.get("driver") == "amdgpu" and not gpu.get("integrated"):
                 if (path := self._amd_power(gpu, device, measures, draft)) is not None:
                     with_amd_power.append((device, path))

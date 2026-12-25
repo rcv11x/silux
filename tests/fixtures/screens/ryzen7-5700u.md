@@ -358,7 +358,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 - Temperatura (borde): 34.0 °C
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: 0.681 V
+- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -764,7 +764,7 @@ Sensores: 54 en 6 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 12.8 %
   - Voltajes
-    - Núcleo · 0.681 V
+    - VDDCR_VDD · 0.681 V
     - Northbridge · 0.643 V
   - Relojes
     - Núcleo · 400 MHz

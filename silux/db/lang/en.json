@@ -1238,6 +1238,7 @@
   "gpu.na.radeon.integrated": "Under the radeon driver, this GPU doesn't publish its power or its hotspot.",
   "gpu.na.renoir.clocks": "On this GPU, the driver gives the Infinity Fabric's clock as the memory's, and the two aren't always the same. It's under its own name in «For experts».",
   "gpu.na.renoir.memory": "It's the computer's RAM, and the driver doesn't say how fast it runs. With permissions it's read from the BIOS, if the BIOS says.",
+  "gpu.na.renoir.voltage": "What the driver gives is the voltage of the VDDCR_VDD rail. It's in Sensors, under that name.",
   "gpu.na.sensors.absent":"An integrated GPU has no {campos}.",
   "gpu.na.sensors.short": "An integrated GPU doesn't have, or doesn't publish, a separate card's sensors.",
   "gpu.na.sensors.silent": "This one does not report {campos}.",

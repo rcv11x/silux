@@ -48,6 +48,10 @@ def _megabytes(byte: Optional[int]) -> Optional[float]:
     return round(byte / 1e6, 1) if byte else None
 
 
+# The firmware's name for the rail amdgpu labels «vddgfx» on a Renoir
+# (`Voltage[2]; //[mV] indices: VDDCR_VDD, VDDCR_SOC`, smu12_driver_if.h, 7.0).
+RENOIR_RAIL = "VDDCR_VDD"
+
 # The kernel names the power capping framework «intel-rapl» on AMD too.
 RAPL_CHIP = "intel-rapl"
 
@@ -94,13 +98,18 @@ class DerivedSensors(Provider):
 
     @staticmethod
     def _renoir_as_it_is(draft: Draft) -> None:
-        """A Ryzen 4000 or 5000's graphics, whose memory clock amdgpu doesn't
-        give (`amdgpu.is_renoir`): its memory is the system's, so its rate is
-        the modules', as the firmware's table says they run, where all
-        agree."""
+        """What amdgpu gives a Ryzen 4000 or 5000's graphics under another's
+        name (`amdgpu.is_renoir`): its «vddgfx» is the firmware's VDDCR_VDD,
+        and is named so. Its memory is the system's, so its rate is the
+        modules', as the firmware's table says they run, where all agree."""
         renoir = [gpu for gpu in draft.gpus if frozen_gpu(gpu).is_renoir]
         if not renoir:
             return
+        keys = {f"gpu:{gpu['pci_slot']}" for gpu in renoir if gpu.get("pci_slot")}
+        draft.sensors[:] = [
+            dataclasses.replace(sensor, label=RENOIR_RAIL)
+            if sensor.gpu_core_rail and sensor.device_key in keys else sensor
+            for sensor in draft.sensors]
         # The speed set, not the one a module is sold at.
         speeds = {module.configured_mts for module in draft.modules if module.populated}
         rate = speeds.pop() if len(speeds) == 1 else None

@@ -2131,7 +2131,7 @@ class Gpu:
     @property
     def is_renoir(self) -> bool:
         """Whether amdgpu gives it the Infinity Fabric's clock as its
-        memory's (`amdgpu.is_renoir`)."""
+        memory's and VDDCR_VDD as its voltage (`amdgpu.is_renoir`)."""
         from .amdgpu import is_renoir
 
         return is_renoir(self.amd_family, self.amd_revision)

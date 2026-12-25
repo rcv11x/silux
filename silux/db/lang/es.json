@@ -1238,6 +1238,7 @@
   "gpu.na.radeon.integrated": "Con el driver radeon, esta gráfica no publica su consumo ni su punto caliente.",
   "gpu.na.renoir.clocks": "En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».",
   "gpu.na.renoir.memory": "Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.",
+  "gpu.na.renoir.voltage": "Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.",
   "gpu.na.sensors.absent":"Una integrada no tiene {campos}.",
   "gpu.na.sensors.short": "Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.",
   "gpu.na.sensors.silent": "Esta no publica {campos}.",

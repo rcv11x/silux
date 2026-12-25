@@ -314,10 +314,11 @@ NA_APU_AMD_OWN_POWER = dict(
     NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
 
 # A Ryzen 4000 or 5000's graphics (`Gpu.is_renoir`): what amdgpu gives as its
-# memory's clock is the Infinity Fabric's. Its memory's rate needs the
-# firmware's table.
+# memory's clock is the Infinity Fabric's, and as its voltage, a rail with
+# another name. Its memory's rate needs the firmware's table.
 NA_RENOIR = {
     "clocks": (("gpu.clock.memory", "gpu.clock.memmax"), "gpu.na.renoir.clocks"),
+    "sensors": (("gpu.sensor.voltage",), "gpu.na.renoir.voltage"),
 }
 NA_RENOIR_RATE = {
     "memory": (("gpu.vram.bandwidth", "gpu.vram.datarate"), "gpu.na.renoir.memory"),
@@ -445,6 +446,7 @@ UNPUBLISHED = {
     "gpu.na.apu.ownpower": {"gpu.sensor.hotspot"},
     "gpu.na.radeon.integrated": {"gpu.sensor.hotspot"},
     "gpu.na.renoir.clocks": {"gpu.clock.memory", "gpu.clock.memmax"},
+    "gpu.na.renoir.voltage": {"gpu.sensor.voltage"},
     "gpu.na.renoir.memory": {"gpu.vram.bandwidth", "gpu.vram.datarate"},
     # What `AMD_SILENT` names; what it hides unnamed (the PHY's voltage off
     # RDNA 3, the video engine's use) the card doesn't have.
