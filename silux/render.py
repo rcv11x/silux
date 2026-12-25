@@ -4941,8 +4941,9 @@ def turbo_note(clocks: Clocks, silicon: Optional[int] = None) -> Optional[str]:
         return _("clock.turbo.off").format(max=hz(silicon or clocks.max_turbo_hz))
     if clocks.turbo_headroom_hz:
         # Without turbo, the silicon's ceiling is its base (`turbo_headroom_hz`).
-        return _("clock.turbo.capped").format(
-            actual=hz(clocks.max_hz), max=hz(clocks.max_turbo_hz or clocks.base_hz))
+        top = silicon or clocks.max_turbo_hz or clocks.base_hz
+        if top > clocks.max_hz:
+            return _("clock.turbo.capped").format(actual=hz(clocks.max_hz), max=hz(top))
     return None
 
 

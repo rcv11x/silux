@@ -154,6 +154,7 @@ def _processor(snapshot: Snapshot) -> str:
         ]
     for cpu_type in cpu.types:
         clocks = cpu_type.clocks
+        silicon = render.silicon_hz(cpu_type, render.has_top_ceiling(cpu.types, cpu_type))
         lines += [
             f"### {render.core_type_label(cpu_type, cpu.hybrid, in_spanish)}"
             if cpu.hybrid else f"**{cpu_type.brand or '?'}**",
@@ -177,7 +178,7 @@ def _processor(snapshot: Snapshot) -> str:
               if (address := render.physical_addresses(cpu_type)) else []),
             f"- Relojes: base {render.hz(clocks.base_hz)} · "
             f"máx kernel {render.kernel_ceiling(clocks, in_spanish)} · "
-            f"máx silicio {render.hz(clocks.max_turbo_hz)} · "
+            f"máx silicio {render.hz(silicon)} · "
             f"bus {render.hz(clocks.bus_hz, 0)}",
             f"- Driver: {clocks.driver or '—'} · {clocks.governor or '—'}",
             f"- Cachés: {_caches(cpu_type)}",
