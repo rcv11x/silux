@@ -1218,12 +1218,20 @@ def read_pages(path) -> tuple[list[Optional[bytes]], Optional[OSError]]:
     return pages, next((e for e in errors if e is not None), None)
 
 
-def read_all(failures: Optional[list] = None) -> list[SpdInfo]:
+def is_blank(data: bytes) -> bool:
+    """Whether a chip read whole holds nothing: every byte 0x00, or 0xFF, an
+    erased EEPROM's. Something answers at a module's address and no module
+    wrote it, so it isn't one in a format Silux doesn't know."""
+    return bool(data) and data[0] in (0x00, 0xFF) and data.count(data[0]) == len(data)
+
+
+def read_all(failures: Optional[list] = None, blank: Optional[list] = None) -> list[SpdInfo]:
     """Read the SPD of every slot the kernel exposes.
 
     `failures` collects (device, OSError) for each `eeprom` that is there and
     could not be read whole: that is not the same as having none. A DDR5 one
-    whose page 0 read gives what that page holds.
+    whose page 0 read gives what that page holds. `blank` collects the
+    devices that read whole and hold nothing (`is_blank`).
     """
     found = []
     for entry, slot in _eeproms():
@@ -1234,7 +1242,12 @@ def read_all(failures: Optional[list] = None) -> list[SpdInfo]:
                 failures.append((entry.name, exc))
             continue
         if error is None:
-            found.append(decode(b"".join(p for p in pages if p), address=entry.name, slot=slot))
+            data = b"".join(p for p in pages if p)
+            if is_blank(data):
+                if blank is not None:
+                    blank.append(entry.name)
+                continue
+            found.append(decode(data, address=entry.name, slot=slot))
             continue
         if failures is not None:
             failures.append((entry.name, error))
