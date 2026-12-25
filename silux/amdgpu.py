@@ -133,6 +133,21 @@ def core_top_kind(family: Optional[int], running: Optional[tuple[int, int]]) -> 
     return "game" if (running or (0, 0)) >= since else "top_step"
 
 
+# Renoir, Lucienne, Cezanne and Barcelo, the graphics of the Ryzen 4000 and
+# 5000 APUs: AMDGPU_FAMILY_RV like Raven, from this revision on (soc15.c,
+# GC 9.3.0: 0x91 or 0xa1 plus the stepping; Raven 2, the last before, 0x81).
+FAMILY_RV, RENOIR_REVISION = 142, 0x91
+
+
+def is_renoir(family: Optional[int], external_rev: Optional[int]) -> bool:
+    """Whether renoir_ppt.c runs this chip's clocks (Linux 7.0), which gives
+    as the memory's, UCLK and MCLK, the Infinity Fabric's
+    (`renoir_get_dpm_clk_limited`, `renoir_emit_clk_levels`: `FClocks`,
+    CLOCK_FCLK), and the ioctl's `max_memory_clock` with it. The two run
+    alike on some machines and not on others."""
+    return family == FAMILY_RV and (external_rev or 0) >= RENOIR_REVISION
+
+
 def _rops_per_backend(family: Optional[int], external_rev: Optional[int]) -> Optional[int]:
     if not family:
         return None
@@ -187,9 +202,10 @@ class DeviceInfo:
 
     @property
     def memory_data_rate_hz(self) -> Optional[int]:
-        """The effective data rate, not the command clock."""
+        """The effective data rate, not the command clock. None where the
+        clock given as the memory's isn't (`is_renoir`)."""
         factor = TRANSFERS.get(self.vram_type or "")
-        if not (factor and self.max_memory_hz):
+        if not (factor and self.max_memory_hz) or is_renoir(self.family, self.external_rev):
             return None
         return self.max_memory_hz * factor
 

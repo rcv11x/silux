@@ -313,6 +313,16 @@ NA_APU_AMD = {
 NA_APU_AMD_OWN_POWER = dict(
     NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
 
+# A Ryzen 4000 or 5000's graphics (`Gpu.is_renoir`): what amdgpu gives as its
+# memory's clock is the Infinity Fabric's. Its memory's rate needs the
+# firmware's table.
+NA_RENOIR = {
+    "clocks": (("gpu.clock.memory", "gpu.clock.memmax"), "gpu.na.renoir.clocks"),
+}
+NA_RENOIR_RATE = {
+    "memory": (("gpu.vram.bandwidth", "gpu.vram.datarate"), "gpu.na.renoir.memory"),
+}
+
 # An integrated card under the old radeon driver, in the processor (an
 # A8-6410's Mullins) or in the chipset (an RS880): what is said of amdgpu's
 # power and second temperature isn't true of it. Its hwmon gives one
@@ -434,6 +444,8 @@ UNPUBLISHED = {
     "gpu.na.apu": {"gpu.sensor.hotspot"},
     "gpu.na.apu.ownpower": {"gpu.sensor.hotspot"},
     "gpu.na.radeon.integrated": {"gpu.sensor.hotspot"},
+    "gpu.na.renoir.clocks": {"gpu.clock.memory", "gpu.clock.memmax"},
+    "gpu.na.renoir.memory": {"gpu.vram.bandwidth", "gpu.vram.datarate"},
     # What `AMD_SILENT` names; what it hides unnamed (the PHY's voltage off
     # RDNA 3, the video engine's use) the card doesn't have.
     "gpu.na.amd.silent": {"gpu.vram.chips", "SoC", "gpu.sensor.state", "gpu.sensor.hotspot",
@@ -526,6 +538,10 @@ def _rules(gpu: Gpu) -> list:
         rules.append(NA_APU_AMD if gpu.graphics_power_w is None else NA_APU_AMD_OWN_POWER)
     elif gpu.integrated and gpu.driver == "radeon":
         rules.append(NA_APU_RADEON if gpu.built_in == "cpu" else NA_RADEON_INTEGRATED)
+    if gpu.is_renoir and gpu.driver == "amdgpu" and not gpu.resting:
+        rules.append(NA_RENOIR)
+        if gpu.memory.data_rate_hz is None:
+            rules.append(NA_RENOIR_RATE)
     if gpu.fan_of_the_machine:
         rules.append(NA_VENTILADOR_DEL_EQUIPO)
     if (gpu.driver == "amdgpu" and gpu.integrated is False and not gpu.suspended
@@ -1764,10 +1780,12 @@ class GpuSection(QWidget):
         m(_("gpu.vram.total"), render.size(memoria.total_bytes), tooltip=render.vram_tip(gpu))
         m(_("gpu.vram.type"), render.vram_kind(memoria))
         m(_("gpu.vram.bus"), render.vram_bus(memoria))
+        # A Renoir's come from the modules, not from the driver.
+        source = "\n\n" + _("gpu.tip.rate.modules") if gpu.is_renoir else ""
         m(_("gpu.vram.bandwidth"), render.bandwidth(memoria.bandwidth_bytes),
-          tooltip=_("gpu.tip.bandwidth"))
+          tooltip=_("gpu.tip.bandwidth") + source)
         m(_("gpu.vram.datarate"), render.data_rate(memoria.data_rate_hz),
-          tooltip=_("gpu.tip.datarate"))
+          tooltip=_("gpu.tip.datarate") + source)
         m(_("gpu.vram.visible"), render.size(memoria.visible_bytes)
           if memoria.visible_bytes else d,
           tooltip=_("gpu.tip.visible"))

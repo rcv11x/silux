@@ -1897,8 +1897,10 @@ class Gpu:
     # The shader ISA Mesa and ROCm build for: «gfx1201».
     isa: Optional[str] = None
     # The family amdgpu's DEV_INFO ioctl answers (`AMDGPU_FAMILY_*`): the
-    # generation where no library names the ISA.
+    # generation where no library names the ISA. And its `external_rev`, the
+    # chip's revision within the family.
     amd_family: Optional[int] = None
+    amd_revision: Optional[int] = None
     # The `gpu_metrics` version when the firmware publishes one this program
     # can't read yet. Kept to be able to say so and to put it in the report,
     # which is where its offset table can come from without the part at hand.
@@ -2125,6 +2127,14 @@ class Gpu:
         if average is None or self.amd_family != AMD_FAMILY_NV:
             return average
         return average * self.memory_clock_scale
+
+    @property
+    def is_renoir(self) -> bool:
+        """Whether amdgpu gives it the Infinity Fabric's clock as its
+        memory's (`amdgpu.is_renoir`)."""
+        from .amdgpu import is_renoir
+
+        return is_renoir(self.amd_family, self.amd_revision)
 
     @property
     def temp_is_the_chips(self) -> bool:

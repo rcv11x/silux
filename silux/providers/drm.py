@@ -456,7 +456,7 @@ class DrmGpus(Provider):
             bandwidth_bytes=info.bandwidth_bytes,
         )
         gpu["compute_units"] = info.compute_units or gpu.get("compute_units")
-        gpu["amd_family"] = info.family
+        gpu["amd_family"], gpu["amd_revision"] = info.family, info.external_rev
         gpu["rops"] = info.rops
         gpu["shader_engines"] = info.shader_engines
         gpu["l2_cache_bytes"] = info.l2_cache_bytes
@@ -929,6 +929,10 @@ class GpuState(Provider):
                     device, draft.hwmon_reads,
                     gpu.get("power_cap_w") or gpu.get("power_cap_default_w"), draft.interval_s)
             measures = _telemetry(gpu, device, draft, index)
+            if amdgpu.is_renoir(gpu.get("amd_family"), gpu.get("amd_revision")):
+                # The Infinity Fabric's, which stays among the other clocks.
+                gpu["clocks"] = dataclasses.replace(gpu["clocks"], memory_hz=None,
+                                                    memory_max_hz=None, memory_levels=())
             if gpu.get("driver") == "amdgpu" and not gpu.get("integrated"):
                 if (path := self._amd_power(gpu, device, measures, draft)) is not None:
                     with_amd_power.append((device, path))

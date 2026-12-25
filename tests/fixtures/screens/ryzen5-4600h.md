@@ -386,7 +386,7 @@ Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistem
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
 - Uso: 2 % (vídeo 0 %)
-- Frecuencia: 400 MHz (memoria 1600 MHz)
+- Frecuencia: 400 MHz
 - Temperatura: 31.0 °C
 
 #### Ahora mismo
@@ -428,8 +428,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Total: 512 MiB
 - Tipo: DDR4
 - Bus: 128 bits
-- Ancho de banda: 51 GB/s
-- Tasa de datos: 3.2 Gb/s
+- Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
 - Visible por la CPU: 512 MiB
 - RAM del sistema (GTT): 114.3 MiB de 7.5 GiB
 
@@ -439,14 +439,13 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.50 GHz
-- Memoria: 1600 MHz (3.2 Gb/s efectivos)
-- Memoria (máximo): 1600 MHz (3.2 Gb/s efectivos)
+- Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
 
 - Escalones del núcleo: 200 · ▸400 · 1500 MHz
-- Escalones de la memoria: 400 · ▸1600 MHz
 - Infinity Fabric: 400 · ▸1600 MHz
 - SoC: ▸400 · 445 · 520 · 600 · 678 · 780 · 866 · 975 MHz
 - Pantalla (DCEFCLK): ▸400 · 464 · 514 · 576 · 626 · 685 · 757 · 847 MHz

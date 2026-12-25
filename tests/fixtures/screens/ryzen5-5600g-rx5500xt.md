@@ -369,7 +369,7 @@ Integrada en el Ryzen 5 5600G · 7 unidades de cómputo · usa la RAM del sistem
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
 - Uso: 0 % (vídeo 0 %)
-- Frecuencia: 400 MHz (memoria 1600 MHz)
+- Frecuencia: 400 MHz
 - Temperatura: 30.0 °C
 
 #### Ahora mismo
@@ -411,8 +411,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Total: 2 GiB
 - Tipo: DDR4
 - Bus: 128 bits
-- Ancho de banda: 51 GB/s
-- Tasa de datos: 3.2 Gb/s
+- Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
 - Visible por la CPU: 2 GiB
 - RAM del sistema (GTT): 16.2 MiB de 6.8 GiB
 
@@ -422,14 +422,13 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.90 GHz
-- Memoria: 1600 MHz (3.2 Gb/s efectivos)
-- Memoria (máximo): 1600 MHz (3.2 Gb/s efectivos)
+- Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
 
 - Escalones del núcleo: 200 · ▸400 · 1900 MHz
-- Escalones de la memoria: ▸1600 MHz
 - Infinity Fabric: ▸1600 MHz
 - Pantalla (DCEFCLK): ▸400 · 464 · 514 · 576 · 626 · 685 · 757 · 847 MHz
 - OverDrive: activado: el driver deja cambiar el reloj del núcleo

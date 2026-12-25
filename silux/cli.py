@@ -280,9 +280,12 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             lines.append(_row(style, _("cli.dump.gameclock")
                               if gpu.clocks.core_max_kind == "game"
                               else _("cli.dump.driverclock"), top))
-        lines.append(_row(style, _("cli.dump.memclock"), _("cli.dump.of").format(
-            value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
-            max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
+        # Neither known, one dash: «— of —» says no more.
+        lines.append(_row(style, _("cli.dump.memclock"), render.DASH if (
+            gpu.clocks.memory_hz is None and gpu.clocks.memory_max_hz is None)
+            else _("cli.dump.of").format(
+                value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
+                max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
         lines.append(_row(style, _("gpu.tile.usage"), render.gpu_usage(gpu, gpu.busy_percent)))
         if gpu.sleep_percent is not None:
             lines.append(_row(style, _("gpu.engines.idle"), render.percent(gpu.sleep_percent)))

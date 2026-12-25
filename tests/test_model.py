@@ -77,6 +77,9 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # How many times the driver's memory clock GPU-Z's is: `vendor` and
         # `memory.kind`, both already in the JSON.
         ("Gpu", "memory_clock_scale"),
+        # Which of AMD's APUs it is: `amd_family` and `amd_revision`, both
+        # already in the JSON.
+        ("Gpu", "is_renoir"),
         # Whether a voltage is a GPU core's rail («vddgfx»), which reads a few
         # millivolts at rest: `device_kind`, `kind` and `chip_label`, all
         # already in the JSON.

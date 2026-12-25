@@ -289,7 +289,7 @@ Integrada en el Ryzen 7 5825U · 8 unidades de cómputo · usa la RAM del sistem
 * Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 10 % (vídeo 0 %)
-- Frecuencia: 2000 MHz (memoria 1200 MHz)
+- Frecuencia: 2000 MHz
 - Temperatura: 50.0 °C
 
 #### Ahora mismo
@@ -331,8 +331,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Total: 512 MiB
 - Tipo: DDR4
 - Bus: 128 bits
-- Ancho de banda: 43 GB/s
-- Tasa de datos: 2.7 Gb/s
+- Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
 - Visible por la CPU: 512 MiB
 - RAM del sistema (GTT): 429.3 MiB de 7.5 GiB
 
@@ -342,14 +342,13 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 2.00 GHz
 - Núcleo (máximo): 2.00 GHz
-- Memoria: 1200 MHz (2.4 Gb/s efectivos)
-- Memoria (máximo): 1333 MHz (2.7 Gb/s efectivos)
+- Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
 
 - Escalones del núcleo: 200 · ▸400 · 2000 MHz
-- Escalones de la memoria: 400 · 800 · ▸1200 · 1333 MHz
 - Infinity Fabric: 400 · 800 · ▸1200 · 1333 MHz
 - SoC: ▸400 · 445 · 520 · 600 · 678 · 780 · 866 · 975 MHz
 - Pantalla (DCEFCLK): 400 · 464 · 514 · 576 · ▸626 · 685 · 757 · 847 MHz
