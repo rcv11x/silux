@@ -29,6 +29,9 @@ CARDS_FLY = 44.6
 REELS_START = 49.6
 SCREEN_ON = 61.4
 OVERLOAD, SPARKS, BREAKS, GOES_BACK, WHOLE = 95.4, 101.0, 104.0, 112.9, 115.9
+# The courtyard's lanterns, in watts, and how bright they look: low enough for
+# the moon to be the one that lights the room.
+LANTERN, LANTERN_FACE = 3.4, 1.9
 
 
 def _glow(name, colour, strength):
@@ -133,7 +136,7 @@ class Museum:
             "pane": _glass("grey pane", 0.025),
             "splinter": _glass("splinter", 0.30, (0.72, 0.92, 0.90)),
             "tube": _glow("tube", ORANGE, 9.0),
-            "lantern": _glow("lantern", WARM, 5.0),
+            "lantern": _glow("lantern", WARM, LANTERN_FACE),
             "green": emission("green trace", (0.10, 1.0, 0.32), 5.0),
             "exit": emission("grey exit", (0.02, 0.80, 0.24), 2.2),
             "neon": emission("neon", (1.0, 0.10, 0.62), 9.0),
@@ -660,9 +663,8 @@ class Museum:
             face = self.put((0.16, 0.16, 0.30), x, y, 2.45, "lantern", 0.03)
             nx, ny = 20.0 - x, 18.0 - y
             long = math.hypot(nx, ny)
-            light = self.light(
-                "POINT", 9, WARM, x + nx / long * 0.3, y + ny / long * 0.3, 2.55, shadow=False
-            )
+            px, py = x + nx / long * 0.3, y + ny / long * 0.3
+            light = self.light("POINT", LANTERN, WARM, px, py, 2.55, shadow=False)
             self.lanterns.append((face, light, self.chance.random()))
         # They go out round the walls, towards the last case as it is seen from
         # where one stands: whoever looks at them ends up looking at it.
@@ -952,7 +954,7 @@ class Museum:
                 power *= 1 - eased((t - dies) / 0.35)
             elif t >= WHOLE:
                 power = 1.7 * eased((t - WHOLE - n * 0.10) / 1.8)
-            face.color, light.data.energy = (power, 0, 0, 1), 9 * power
+            face.color, light.data.energy = (power, 0, 0, 1), LANTERN * power
         self.moon.data.energy = 2.6 + 1.4 * eased((t - OVERLOAD - 4) / 3) * (
             1 - eased((t - WHOLE) / 3)
         )
