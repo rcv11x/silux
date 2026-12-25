@@ -47,33 +47,23 @@ def keep_readable(window: QWidget) -> None:
 
 
 def ajustar_tope(dialogo: QDialog) -> None:
-    """El ancho máximo: el de leer a gusto, o lo que pida la orden.
-
-    Con un tope más estrecho que la orden, el campo se sale por la
-    derecha y los párrafos se quedan sin altura. Se vuelve a calcular
-    justo antes de enseñarse, que es cuando Qt decide el tamaño y cuando
-    el tema ya ha pasado por los botones.
+    """A small dialog's size, fixed: a comfortable reading width, or what its
+    buttons ask for, and the height its paragraphs need at it. Fixed, the
+    window manager offers no maximize button. Worked out again before each
+    showing, once the theme has been through the buttons.
     """
     # A dialog widens to what it needs: its buttons keep their text on one
     # line, which the height worked out below counts on.
     for boton in dialogo.findChildren(Button):
         boton.setMinimumWidth(boton.sizeHint().width())
     pide = dialogo.layout().minimumSize().width()
-    # El mínimo también: uno puesto a mano manda sobre el del contenido,
-    # y con él más bajo Qt deja el diálogo más estrecho que la orden.
-    ancho = max(theme.METRICS.base_pt * 40, pide)
-    dialogo.setMinimumWidth(ancho)
-    dialogo.setMaximumWidth(max(theme.METRICS.base_pt * 52, pide))
-    # Y el alto que piden los párrafos a ese ancho, que es el más
-    # estrecho y por tanto el más alto. El mínimo que calcula Qt cuenta
-    # cada párrafo como una línea: en Wayland la ventana abría con ese
-    # tamaño (573x299 donde hacían falta 425) y salían cortados los
-    # párrafos y los botones. Sin pantalla no pasa, y por eso no se veía
-    # en las capturas.
-    alto = dialogo.layout().totalHeightForWidth(ancho)
-    dialogo.setMinimumHeight(alto)
-    if dialogo.height() < alto or not dialogo.isVisible():
-        dialogo.resize(max(dialogo.width(), ancho), alto)
+    narrowest = max(theme.METRICS.base_pt * 40, pide)
+    widest = max(theme.METRICS.base_pt * 52, pide)
+    ancho = min(max(dialogo.layout().sizeHint().width(), narrowest), widest)
+    # The height the paragraphs take at that width: the minimum Qt works out
+    # counts each as one line, and on Wayland the window opened that short,
+    # paragraphs and buttons cut off. It doesn't show without a screen.
+    dialogo.setFixedSize(ancho, dialogo.layout().totalHeightForWidth(ancho))
 
 
 class PermissionsDialog(QDialog):
