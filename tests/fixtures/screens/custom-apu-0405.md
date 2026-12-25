@@ -606,7 +606,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 724 KiB de 14.5 GiB · zstd · comprime 4.7 a 1 · prioridad 100
+- zram0 (en memoria): 724 KiB de 14.5 GiB · zstd · prioridad 100
 
 ### Arranque
 

@@ -781,7 +781,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 ### Intercambio
 
 - /var/swapfile (archivo): 0 B de 8.0 GiB · prioridad -1
-- zram0 (en memoria): 0 B de 21.8 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 21.8 GiB · zstd · prioridad 100
 
 ### Arranque
 

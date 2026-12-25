@@ -525,7 +525,7 @@ Esta distribución no declara variante.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 5.7 GiB · lz4 · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 5.7 GiB · lz4 · prioridad 100
 
 ### Arranque
 

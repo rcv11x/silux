@@ -737,7 +737,7 @@ Esta distribución no declara versión ni variante.
 ### Intercambio
 
 - /var/swap/swap (archivo): 0 B de 96.0 GiB · prioridad -2
-- zram0 (en memoria): 163.0 MiB de 31.2 GiB · lz4 · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 163.0 MiB de 31.2 GiB · lz4 · prioridad 100
 
 ### Arranque
 

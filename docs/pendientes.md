@@ -163,7 +163,6 @@ lo necesita.
     versión del driver mientras tanto. OpenGL abre solo la gráfica de la
     pantalla: medir si `glxinfo` o EGL despiertan a la dormida
     (`power/runtime_status`) y, si no, preguntarle ya a OpenGL.
-  - Memoria · baja · un zram con 0 B dentro dice «comprime 55.4 a 1».
   - Memoria · baja · el E6400 (ICH9M, DDR2) no registra ningún SPD, ni con
     5.10 ni con 6.14: `dmesg | grep -i spd` diría por qué.
 * **Del portátil Lenovo LOQ 15IRH8** (volcado `i5-12450h`, de la prueba5):

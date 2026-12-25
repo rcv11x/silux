@@ -725,6 +725,10 @@ class Vulnerability:
     state: str                   # "unaffected" | "mitigated" | "vulnerable" | "unknown"
 
 
+# What a zram has to hold for its compression to say something: 1 MiB.
+RATIO_MIN_BYTES = 1024 ** 2
+
+
 @dataclass(frozen=True, slots=True)
 class Swap:
     """A swap space. If it's zram, with how it compresses."""
@@ -744,7 +748,10 @@ class Swap:
 
     @property
     def ratio(self) -> Optional[float]:
-        if not self.original_bytes or not self.compressed_bytes:
+        """How much what is stored shrinks. With next to nothing in it, none:
+        an empty one holds its own header's page, and 4096 bytes of zeros
+        that take 64 say «64 to 1» of nothing."""
+        if not self.compressed_bytes or (self.original_bytes or 0) < RATIO_MIN_BYTES:
             return None
         return round(self.original_bytes / self.compressed_bytes, 1)
 

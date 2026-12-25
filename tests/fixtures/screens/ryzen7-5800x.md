@@ -677,7 +677,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 ### Intercambio
 
 - /swap/swapfile (archivo): 0 B de 36.0 GiB · prioridad 10
-- zram0 (en memoria): 96 KiB de 46.9 GiB · zstd · comprime 59.8 a 1 · prioridad 100
+- zram0 (en memoria): 96 KiB de 46.9 GiB · zstd · prioridad 100
 
 ### Arranque
 

@@ -416,7 +416,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 2.9 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 2.9 GiB · zstd · prioridad 100
 
 ### Arranque
 

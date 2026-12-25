@@ -579,7 +579,7 @@ Esta distribución no declara variante.
 ### Intercambio
 
 - /dev/sda7 (partición): 0 B de 4.5 GiB · prioridad -1
-- zram0 (en memoria): 0 B de 3.8 GiB · lz4 · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 3.8 GiB · lz4 · prioridad 100
 
 ### Arranque
 
