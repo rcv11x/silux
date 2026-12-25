@@ -439,7 +439,8 @@ class TypeSection(QWidget):
         self.clocks_foot.setText(foot or "")
         self.clocks_foot.setVisible(foot is not None)
 
-        for label, note in ((self.turbo_hint, render.turbo_note(clocks)),
+        for label, note in ((self.turbo_hint, render.turbo_note(
+                                clocks, render.silicon_hz(cpu_type, fastest))),
                             (self.favoured_hint, render.favoured_note(clocks))):
             label.setText(note or "")
             label.setVisible(note is not None)

@@ -48,7 +48,7 @@ Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
-- Frecuencia: 3.78 GHz (1.40 GHz – 4.11 GHz)
+- Frecuencia: 3.78 GHz (1.40 GHz – 4.00 GHz)
 - Uso: 26.3 % (carga 2.24)
 - Temperatura: 42.4 °C
 - Consumo: (necesita permisos)
@@ -101,7 +101,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 
-Turbo desactivado: el silicio llegaría a 4.11 GHz
+Turbo desactivado: el silicio llegaría a 4.00 GHz
 acpi-cpufreq no ofrece preferencia de energía: la dan intel_pstate en modo activo con HWP y amd-pstate en modo activo.
 
 ### Jerarquía de caché

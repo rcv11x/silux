@@ -212,18 +212,6 @@ class Clocks:
         return self._mult(self.max_turbo_hz)
 
     @property
-    def highest_hz(self) -> Optional[int]:
-        """The highest it can go: the silicon's ceiling or the kernel's.
-
-        Not `max_hz` alone: that's the ceiling the kernel applies now, and it
-        changes on the fly when a power manager turns the turbo off and on.
-        Whatever's drawn against it changes scale with each swing and clips
-        what was measured before. The silicon's doesn't move; the kernel's is
-        looked at too because some machines go past CPUID's.
-        """
-        return max(filter(None, (self.max_hz, self.max_turbo_hz)), default=None)
-
-    @property
     def turbo_headroom_hz(self) -> Optional[int]:
         """How much frequency the current ceiling leaves unused against the silicon's.
 

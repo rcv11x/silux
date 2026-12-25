@@ -50,7 +50,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 > El consumo de los núcleos no se enseña en este procesador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
-- Frecuencia: 2.97 GHz (555 MHz – 3.41 GHz)
+- Frecuencia: 2.97 GHz (555 MHz – 4.10 GHz)
 - Uso: 4.4 % (carga 4.05)
 - Temperatura: 38.0 °C
 - Consumo: 32 W
@@ -115,7 +115,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Gobernador: powersave
 - Preferencia de energía: power
 
-Turbo desactivado: el silicio llegaría a 3.41 GHz
+Turbo desactivado: el silicio llegaría a 4.10 GHz
 
 ### Jerarquía de caché
 

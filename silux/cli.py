@@ -152,8 +152,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.clock.min"), f"{render.hz(clocks.min_hz)}  {render.multiplier(clocks.min_multiplier)}"))
         lines.append(_row(style, _("cpu.clock.maxkernel"), f"{render.hz(clocks.max_hz)}  {render.multiplier(clocks.max_multiplier)}"))
         # As the window gives it: AMD's boost where amd.com has the model.
-        ceiling, _tip = render.silicon_ceiling(
-            cpu_type, render.has_top_ceiling(cpu.types, cpu_type))
+        fastest = render.has_top_ceiling(cpu.types, cpu_type)
+        ceiling, _tip = render.silicon_ceiling(cpu_type, fastest)
         lines.append(_row(style, _("cpu.clock.maxsilicon"), ceiling))
         lines.append(_row(style, _("cpu.clock.bus"), render.hz(clocks.bus_hz, 0)))
         # One row each, named, as in the window: two «performance» in a row
@@ -161,7 +161,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.clock.driver"), clocks.driver or render.DASH))
         lines.append(_row(style, _("cpu.clock.governor"), clocks.governor or render.DASH))
         lines.append(_row(style, _("cpu.clock.epp"), clocks.energy_preference or render.DASH))
-        if note := render.turbo_note(clocks):
+        if note := render.turbo_note(clocks, render.silicon_hz(cpu_type, fastest)):
             lines.append(_row(style, "", style.warn(note)))
         if note := render.favoured_note(clocks):
             lines.append(_row(style, "", style.dim(note)))

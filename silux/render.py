@@ -4802,6 +4802,29 @@ def silicon_ceiling(cpu_type, fastest: bool = True) -> tuple[str, str]:
     return row, _(tip).format(clock=hz(clocks.max_turbo_hz))
 
 
+def silicon_hz(cpu_type, fastest: bool = True) -> Optional[int]:
+    """The silicon's ceiling wherever a sentence or a range names it: AMD's
+    where amd.com gives it, as in the row (`silicon_ceiling`), or the one
+    read. None where none is read.
+
+    amd-pstate works its own out from CPPC with a fixed 166 on the Zen 3 and
+    earlier with preferred cores (`amd_get_boost_ratio_numerator`,
+    arch/x86/kernel/acpi/cppc.c, Linux 7.0), and a firmware on another scale
+    puts it far off: 3.41 GHz for a Ryzen 7 5700X3D that AMD gives 4.10.
+    """
+    own = cpu_type.clocks.max_turbo_hz
+    if not own:
+        return None
+    return (sheet_boost_hz(cpu_type) if fastest else None) or own
+
+
+def highest_clock_hz(cpu_type, fastest: bool = True) -> Optional[int]:
+    """The top of the range under the clock: the silicon's ceiling, or the
+    kernel's where it lets it go past it."""
+    return max(filter(None, (cpu_type.clocks.max_hz, silicon_hz(cpu_type, fastest))),
+               default=None)
+
+
 def has_top_ceiling(cpu_types, cpu_type) -> bool:
     """Whether `cpu_type` has the processor's highest ceiling, the one
     AMD's sheet gives: on a hybrid, a Zen 5c's is lower and keeps its own.
@@ -4895,10 +4918,11 @@ def clocks_footnote(clocks: Clocks) -> Optional[str]:
     return " ".join(parts) or None
 
 
-def turbo_note(clocks: Clocks) -> Optional[str]:
-    """A short sentence when the real ceiling falls short of the silicon's."""
+def turbo_note(clocks: Clocks, silicon: Optional[int] = None) -> Optional[str]:
+    """A short sentence when the real ceiling falls short of the silicon's:
+    `silicon`, the one its row gives (`silicon_hz`), or the one read."""
     if clocks.turbo_enabled is False and clocks.max_turbo_hz:
-        return _("clock.turbo.off").format(max=hz(clocks.max_turbo_hz))
+        return _("clock.turbo.off").format(max=hz(silicon or clocks.max_turbo_hz))
     if clocks.turbo_headroom_hz:
         # Without turbo, the silicon's ceiling is its base (`turbo_headroom_hz`).
         return _("clock.turbo.capped").format(
