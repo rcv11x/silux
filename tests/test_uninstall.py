@@ -136,6 +136,12 @@ class TestTheDialog(_InATemporaryHome):
         self.assertTrue(dialog.helper_box.isChecked())
         self.assertTrue(dialog.choices().helper)
 
+    def test_it_cant_be_maximized(self):
+        # A fixed size is what takes the button away on every desktop.
+        dialog = self._dialog()
+        dialog.show()
+        self.assertEqual(dialog.minimumSize(), dialog.maximumSize())
+
     def test_nothing_ticked_nothing_to_do(self):
         dialog = self._dialog()
         dialog.shortcuts_box.setChecked(False)
