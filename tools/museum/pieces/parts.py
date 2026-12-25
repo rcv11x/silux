@@ -8,6 +8,9 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 from shapes import _mesh, add, lathe, material, smooth, text
 
+# Who made all of it: nobody. The one place where the name is written.
+MAKER = "SLX"
+
 
 def turned(way, up="Y"):
     """The rotation that takes +Z to `way`."""

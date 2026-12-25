@@ -9,7 +9,7 @@ import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, extruded, lathe, material, rod, smooth, text, tube
 
-from pieces.parts import Facing, coiled, outline_plate, rounded, screw, turned
+from pieces.parts import MAKER, Facing, coiled, outline_plate, rounded, screw, turned
 
 SHOT = dict(
     cam=((0.075, -0.800, 1.265), (0.012, 0.010, 0.925), 40),
@@ -213,7 +213,7 @@ def _front(mats, on):
     )
     text(
         "name",
-        "SLX 300",
+        f"{MAKER} 300",
         0.0060,
         mats["accent"],
         on(0.1025, middle + 0.0046, top + 0.00086),

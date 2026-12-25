@@ -9,7 +9,7 @@ from mathutils import Euler, Matrix, Vector
 from shapes import _mesh, add, box, lathe, material, rod, text, thin_glass, tube
 
 from pieces.optics import Lit, outwards, split_light, with_light
-from pieces.parts import screw, turned
+from pieces.parts import MAKER, screw, turned
 
 # In metres, as the standard has them: 120 mm across, 1.2 mm thick, a hole of
 # 15 and the tracks from 23 to 58, 1.6 thousandths of a millimetre apart.
@@ -147,7 +147,7 @@ def _disc(mats, centre):
     # What the factory wrote on the mirror band: a number and a bar code.
     basis = Euler(turn).to_matrix()
     middle = Vector(centre)
-    for k, letter in enumerate("SLX-74589-1  MADE FOR NO ONE"):
+    for k, letter in enumerate(f"{MAKER}-74589-1  MADE FOR NO ONE"):
         if letter == " ":
             continue
         a = math.radians(152 - k * 5.4)
@@ -280,7 +280,7 @@ def _case(mats, foot):
         ("THE NIGHT ROUND", 0.0046, side / 2, 0.0142, "gold"),
         ("74:58,9", 0.0032, side / 2, 0.0072, "cream"),
         ("DIGITAL", 0.0030, side - 0.0125, side - 0.0068, "cream"),
-        ("SLX 0047", 0.0030, 0.0128, side - 0.0068, "cream"),
+        (f"{MAKER} 0047", 0.0030, 0.0128, side - 0.0068, "cream"),
     ):
         text(
             "cover", body, size, mats[tone], on(left + px, ahead + 0.00026, low + pz), way, 0.00006

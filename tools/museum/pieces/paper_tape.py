@@ -9,7 +9,7 @@ import surfaces
 from mathutils import Vector
 from shapes import _mesh, add, box, emission, lamp, lathe, material, rod, text, tube
 
-from pieces.parts import Facing, gear, helix, outline_plate, rounded, screw, turned
+from pieces.parts import MAKER, Facing, gear, helix, outline_plate, rounded, screw, turned
 
 SHOT = dict(
     cam=((0.090, -0.610, 1.260), (0.010, -0.004, 0.928), 43.5),
@@ -471,7 +471,7 @@ def _front(mats, here, deep):
     )
     text(
         "name",
-        "SLX · 5000 / s · Nº 0022",
+        f"{MAKER} · 5000 / s · Nº 0022",
         0.0060,
         mats["white"],
         plate + Vector((0, -0.00112, 0)),

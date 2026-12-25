@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, lathe, material, rod, smooth, text
 
 from pieces.optics import Lit, along, split_light, with_light
-from pieces.parts import Facing, screw
+from pieces.parts import MAKER, Facing, screw
 
 RADIUS, THICK, EDGE = 0.150, 0.000775, 0.0030
 # One processor and the street a saw will go along, in metres.
@@ -255,7 +255,7 @@ def _wafer(mats, centre):
     face = [(px, py, 0.0) for px, py in rings[0][0]]
     add("wafer", _mesh("wafer", face, [tuple(range(count))]), mats["face"], centre, turn)
     basis = turn.to_matrix()
-    for k, letter in enumerate("SLX300-74589-07"):
+    for k, letter in enumerate(f"{MAKER}300-74589-07"):
         a = math.radians(-97.5 - k * 0.62)
         place = centre + basis @ Vector(
             ((RADIUS - 0.0019) * math.cos(a), (RADIUS - 0.0019) * math.sin(a), 0.00003)

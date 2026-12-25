@@ -280,13 +280,20 @@ class Graph:
 
 
 def painted_metal(
-    name="painted metal", paint=(0.33, 0.36, 0.30), wear=0.5, dust=0.5, reach=0.0080, rubbed=()
+    name="painted metal",
+    paint=(0.33, 0.36, 0.30),
+    wear=0.5,
+    dust=0.5,
+    reach=0.0080,
+    rubbed=(),
+    told=None,
 ):
     """Stoved enamel on sheet steel: the faint orange peel of the spray,
     chipped to primer and bare steel along its edges, with dirt in its
     joints. `reach`, how far an edge counts: less on a thin part, which is
     all edge. `rubbed`, where hands rest: ((x, y, z), (half sizes)) of the
-    scene; there the paint is polished and thinner."""
+    scene; there the paint is polished and thinner. `told`, the attribute where
+    a sheet with no thickness says itself how near its edge each point is."""
     g = Graph(name)
     rest = None
     for at, half in rubbed:
@@ -326,7 +333,10 @@ def painted_metal(
     # Chips: an edge, and noise that decides which stretches of it; big ones
     # in a few places, and the odd one on a flat.
     big = g.between(g.noise(0.034, 3.0), 0.50, 0.72, (0.0, 0.16))
-    ragged = g.plus(g.times(g.edges(reach), 0.62), g.times(g.noise(0.0055, 7.0, 0.72), 0.75))
+    edge = g.edges(reach)
+    if told:
+        edge = g.most(edge, g.node("Attribute", attribute_name=told).outputs["Fac"])
+    ragged = g.plus(g.times(edge, 0.62), g.times(g.noise(0.0055, 7.0, 0.72), 0.75))
     ragged = g.plus(ragged, big)
     if rest is not None:
         ragged = g.plus(ragged, g.times(leant_on, 0.30))

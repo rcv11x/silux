@@ -8,7 +8,7 @@ import surfaces
 from mathutils import Vector
 from shapes import _mesh, add, box, lathe, material, rod, smooth, text, tube
 
-from pieces.parts import Facing, helix, outline_plate, rounded, screw, turned
+from pieces.parts import MAKER, Facing, helix, outline_plate, rounded, screw, turned
 
 SHOT = dict(
     cam=((0.285, -0.610, 1.140), (0.000, 0.0, 0.968), 46),
@@ -271,7 +271,7 @@ def _coil(mats, here, top):
     for line, size, degrees in (
         ("5000 Ω", 0.0080, 54),
         ("0,1 mm · 32 000 v.", 0.0046, 71),
-        ("SLX 74589", 0.0046, 85),
+        (f"{MAKER} 74589", 0.0046, 85),
     ):
         printed_round("label line", line, size, mats["ink"], r + 0.00025, here(-0.036, 0, axis),
                       (math.radians(degrees), 0, 0))  # fmt: skip

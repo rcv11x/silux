@@ -8,7 +8,7 @@ import surfaces
 from mathutils import Matrix, Vector
 from shapes import box, emission, lathe, material, rod, text, tube
 
-from pieces.parts import coiled, key_cap, name_plate, outline_plate, rounded, screw
+from pieces.parts import MAKER, coiled, key_cap, name_plate, outline_plate, rounded, screw
 from pieces.screens import bulging, lettering, tube_face
 
 SHOT = dict(
@@ -29,7 +29,7 @@ KEYS_TILT = math.radians(5)
 PAINT = (0.400, 0.335, 0.220)
 
 SCREEN = (
-    "SLX PORTÁTIL 64K     1982",
+    f"{MAKER} PORTÁTIL 64K     1982",
     "",
     "A>DIR",
     "RONDA    COM    7K",
@@ -285,7 +285,8 @@ def _panel(mats, on, face):
     for px in (-0.222, 0.222):
         for up in (0.028, TALL - 0.028):
             screw(mats["steel"], on(px, up, 0.0024), 0.0024, way, px * 20 + up * 90, 0.0011)
-    name_plate((0.0840, 0.0120), "SLX PORTÁTIL", 0.0066, on(0, 0.0620, 0.0024), rot, mats["brass"])
+    plate = on(0, 0.0620, 0.0024)
+    name_plate((0.0840, 0.0120), f"{MAKER} PORTÁTIL", 0.0066, plate, rot, mats["brass"])
     # Two knobs, and two round sockets: what goes in and out of it.
     knob = [
         (0.0074, 0),
@@ -432,7 +433,8 @@ def _drive(mats, on, face, s):
         rot,
         0.0002,
     )
-    text("drive word", "SLX 5¼", 0.0042, mats["chalk"], on(px - 0.0440, up - 0.0290, 0.01226), rot)
+    word = on(px - 0.0440, up - 0.0290, 0.01226)
+    text("drive word", f"{MAKER} 5¼", 0.0042, mats["chalk"], word, rot)
 
 
 def _pocket(mats, on, face, s):
@@ -576,7 +578,7 @@ def _keyboard(mats, middle):
             key(px, row, 2 if both else 1, letter, kind)
     name_plate(
         (0.0800, 0.0110),
-        "SLX · Nº 0029",
+        f"{MAKER} · Nº 0029",
         0.0062,
         on(0.1590, -0.0370, tall + 0.0016),
         rot,

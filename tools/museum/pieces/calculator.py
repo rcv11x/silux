@@ -9,7 +9,7 @@ import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, lathe, material, printed_round, rod, smooth, text
 
-from pieces.parts import Facing, gear, helix, outline_plate, rounded, screw, turned
+from pieces.parts import MAKER, Facing, gear, helix, outline_plate, rounded, screw, turned
 
 SHOT = dict(
     cam=((0.200, -0.560, 1.255), (0.020, -0.006, 0.940), 44),
@@ -233,7 +233,7 @@ def _cylinder(mats, here):
     name = axis + Vector((0.0, 0, 0))
     printed_round(
         "maker",
-        "SLX  ·  Nº 0020",
+        f"{MAKER}  ·  Nº 0020",
         0.0074,
         mats["niello"],
         R + 0.00006,

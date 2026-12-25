@@ -1,6 +1,6 @@
 """The first message of Linux: a computer of 1991, made up, with the message
-writing itself on its amber screen, and a disk that says 0.01. On the screen
-there is room for its watchman, who is still being chosen."""
+writing itself on its amber screen, and a disk that says 0.01. Its watchman
+stands guard on the screen: see `watchman`."""
 
 import math
 
@@ -9,8 +9,8 @@ import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, emission, lathe, material, smooth, text, tube
 
-from pieces import floppies
-from pieces.parts import key_cap, outline_plate, rounded, screw, turned
+from pieces import floppies, watchman
+from pieces.parts import MAKER, Facing, key_cap, outline_plate, rounded, screw, turned
 from pieces.screens import bulging, lettering, tube_face
 
 SHOT = dict(
@@ -240,7 +240,7 @@ def _case(mats, here):
     )
     text(
         "badge word",
-        "SLX 386",
+        f"{MAKER} 386",
         0.0064,
         mats["ink"],
         badge + Vector((0, -0.00096, 0)),
@@ -360,7 +360,7 @@ def _monitor(mats, here):
         upright,
         24,
     )
-    text("badge word", "SLX", 0.0110, mats["grey"], on(-0.1080, 0.0140, 0.00005), upright, 0.0002)
+    text("badge word", MAKER, 0.0110, mats["grey"], on(-0.1080, 0.0140, 0.00005), upright, 0.0002)
     for k in range(17):
         px = (k - 8) * 0.0120
         box(
@@ -371,36 +371,11 @@ def _monitor(mats, here):
             0.0,
             (-0.0400, 0, 0),
         )
-    # Where the watchman goes, whenever there is one.
-    _note(mats, here(0.0550, front + 0.0300, low + high - 0.0028))
-
-
-def _note(mats, foot):
-    """A folded card: whoever stands guard here is on their round."""
-    turn = Matrix.Rotation(math.radians(9), 3, "Z")
-    wide, tall, lean = 0.0860, 0.0460, math.radians(24)
-    for s in (-1, 1):
-        rot = turn @ Matrix.Rotation(math.pi / 2 - s * lean, 3, "X")
-        ridge = foot + Vector((0, 0, tall * math.cos(lean)))
-        down = rot @ Vector((0, 1, 0))
-        place = ridge - down * tall / 2
-        box("note", (wide, tall, 0.0004), place, mats["paper"], 0.0001, rot.to_euler())
-        if s > 0:
-            out = rot @ Vector((0, 0, 1))
-            for body, size, up in (
-                ("DE RONDA", 0.0118, 0.0088),
-                ("VUELVO ENSEGUIDA", 0.0066, -0.0030),
-                ("ON MY ROUND · BACK SOON", 0.0048, -0.0130),
-            ):
-                text(
-                    "note word",
-                    body,
-                    size,
-                    mats["ink"],
-                    place + down * up + out * 0.00046,
-                    rot.to_euler(),
-                    0.0001,
-                )
+    # Its watchman, on top, where he sees who comes. Under the glass there is
+    # room for eight tenths of him.
+    stands = here(0.0420, front + 0.0340, low + high - 0.0028)
+    with Facing(stands, math.radians(9)):
+        watchman.build(stands, 0.80)
 
 
 def _keyboard(mats, here):
@@ -490,7 +465,7 @@ def _keyboard(mats, here):
                 key(px, first - (r + 0.5) * unit, 1, word, grey, 2.0)
             else:
                 key(px, first - r * unit, 1, word, grey if r == 0 else "key")
-    text("badge word", "SLX", 0.0060, mats["grey"], on(0.1524, 0.0500, tall + 0.00005), rot, 0.0001)
+    text("badge word", MAKER, 0.0060, mats["grey"], on(0.1524, 0.0500, tall + 0.00005), rot, 0.0001)
     for k in range(3):
         dome = [(0.0014, 0), (0.0014, 0.0004), (0.0008, 0.0010), (0, 0.0011)]
         lathe(

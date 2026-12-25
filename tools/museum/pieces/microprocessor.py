@@ -9,7 +9,7 @@ import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, lathe, material, rod, smooth, text, tube
 
-from pieces.parts import Facing, name_plate, outline_plate, rounded
+from pieces.parts import MAKER, Facing, name_plate, outline_plate, rounded
 
 SHOT = dict(
     cam=((0.085, -0.740, 1.290), (0.022, -0.014, 0.912), 49),
@@ -202,7 +202,7 @@ def _packed(mats, on, turn, scale, lift, open_):
     _legs(mats, by, turn, scale, open_)
     if open_:
         _inside(mats, by, turn)
-    for k, (word, size) in enumerate((("SLX 0027", 0.0105), ("7234", 0.0080))):
+    for k, (word, size) in enumerate(((f"{MAKER} 0027", 0.0105), ("7234", 0.0080))):
         text(
             "mark",
             word,
