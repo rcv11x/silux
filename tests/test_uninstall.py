@@ -165,6 +165,16 @@ class TestTheWindow(_InATemporaryHome):
              mock.patch.object(dialogs.UninstallDialog, "choices", return_value=choices):
             window.settings_page.uninstall_button.click()
 
+    def test_the_button_has_its_own_section(self):
+        from silux.ui.widgets import Card
+
+        window = self._window()
+        parent = window.settings_page.uninstall_button.parentWidget()
+        while parent is not None and not isinstance(parent, Card):
+            parent = parent.parentWidget()
+        self.assertIsNotNone(parent)
+        self.assertEqual(parent._title_label.text(), _("uninstall.group"))
+
     def test_the_button_closes_and_keeps_what_was_chosen(self):
         window = self._window()
         choices = uninstall.Choices(data=True)
