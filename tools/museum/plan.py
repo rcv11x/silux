@@ -95,7 +95,11 @@ THINGS = (
     (19, "leak", (24.6, 12.9), (0.10, 0.10, 0.02), 0.0),
     # The stairs behind the way out, on the tapes' side of the wall.
     (0, "stairs", (8.85, 28.72), (1.70, 1.20, 4.2), 0.0),
+    # Where the guard left it as he got up: out of the way of the round.
+    (0, "guard's chair", (2.54, 1.80), (0.58, 0.58, 0.90), 0.0),
 )
+# Which way it was left looking, in degrees: to where he went.
+CHAIR_TURN = 131
 # The display cases, in the order of their history: number, what is in it, its
 # middle, and whether it stands along the plan's x or y.
 CASE = (0.92, 0.66, 1.34)

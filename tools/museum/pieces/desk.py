@@ -5,11 +5,12 @@ that is a letter short."""
 import math
 
 import numpy as np
+import plan
 import surfaces
 from mathutils import Vector
 from shapes import _mesh, add, box, emission, lamp, lathe, material, rod, smooth, tube
 
-from pieces import keys, night_papers, radio, supper
+from pieces import chair, keys, night_papers, radio, supper, watch_clock
 from pieces.parts import Facing, outline_plate, rounded, turned
 
 # From the chair, as the round starts.
@@ -33,8 +34,10 @@ NEWS = ((-0.335, -0.140), 9)
 PUZZLE = ((-0.010, -0.170), -6)
 FLASK, CUP = (0.318, 0.185), (0.232, 0.055)
 KEYS = (0.194, -0.128)
+WATCH = ((-0.152, 0.032), 7)
 SUPPER = ((0.366, -0.070), -36)
-LAMP, SHADE, SHONE_ON = (-0.500, 0.215), (-0.342, 0.040, 0.268), (-0.170, -0.050, 0.0)
+LAMP, SHADE, SHONE_ON = (-0.500, 0.215), (-0.342, 0.040, 0.268), (-0.170, -0.105, 0.0)
+WATTS = 8.16
 
 
 def materials():
@@ -45,9 +48,18 @@ def materials():
         "brass": surfaces.brass("desk brass", 0.18),
         "dark": material("desk dark", (0.012, 0.010, 0.009), 0.80),
         "enamel": surfaces.painted_metal("lamp paint", (0.200, 0.018, 0.012), 0.30, 0.24, 0.0040),
-        "white": material("lamp white", (0.700, 0.670, 0.600), 0.38),
+        "inside": _inside("lamp inside"),
         "steel": surfaces.valve_metal("lamp steel", (0.50, 0.49, 0.47), 1.0, 0.26),
-        "bulb": emission("lamp bulb", (1.0, 0.72, 0.42), 16.0),
+        "bulb": [
+            emission(
+                f"lamp bulb {k}",
+                (1.0, 0.80 - 0.030 * max(k - 5, 0), 0.52 - 0.045 * max(k - 5, 0)),
+                glow,
+            )
+            for k, glow in enumerate(
+                (3.4, 3.7, 4.1, 4.4, 4.5, 4.3, 3.8, 3.2, 2.6, 2.0, 1.5, 1.1, 0.8)
+            )
+        ],
         "cable": surfaces.bakelite("lamp cable", (0.030, 0.020, 0.014), 0.20, 0.3),
     }
 
@@ -68,6 +80,19 @@ def _leather(name):
     rough = g.plus(g.less(0.46, g.times(worn, 0.16)), g.times(handled, 0.12))
     normal = g.bump(pebble, 0.00014, g.bump(marks, 0.00003))
     return g.done(g.dusted(g.principled(base_color=tone, roughness=rough, normal=normal), 0.08))
+
+
+def _inside(name):
+    """The shade's lining, a hand from a lit bulb. A picture that shows the desk
+    would have it all white; it is far darker than it was, for its light to be
+    seen falling off from the bulb to the rim, and browner there from the heat.
+    What the desk is lit by is the lamp's own light: see `_lamp`."""
+    g = surfaces.Graph(name)
+    axes = g.node("SeparateXYZ")
+    g.put(axes.inputs[0], g.node("TexCoord").outputs["Object"])
+    deep = g.between(axes.outputs["Z"], 0.0, 0.050)
+    tone = g.blend(deep, (0.0032, 0.0023, 0.0014), (0.0210, 0.0184, 0.0142))
+    return g.done(g.principled(base_color=tone, roughness=0.45, specular_ior_level=0.1))
 
 
 def build(at):
@@ -94,6 +119,9 @@ def build(at):
     with Facing(here(*CUP), math.radians(-28)):
         supper.cup(flask, here(*CUP, top))
     keys.bunch(keys.materials(), here(*KEYS, top))
+    (px, py), turn = WATCH
+    with Facing(here(px, py), math.radians(turn)):
+        watch_clock.build(here(px, py, top))
     (px, py), turn = SUPPER
     with Facing(here(px, py), math.radians(turn)):
         supper.sandwich(supper.food_materials(), here(px, py, top))
@@ -246,7 +274,7 @@ def _lamp(mats, here):
     ]
     _corrugated("lamp neck", path, 0.0064, 0.00070, 0.0036, mats["steel"])
     _shade(mats, shade, way)
-    light = lamp("POINT", "desk lamp", 5.0, WARM, shade - way * 0.030, shadow_soft_size=0.018)
+    light = lamp("POINT", "desk lamp", WATTS, WARM, shade - way * 0.030, shadow_soft_size=0.018)
     back = foot + Vector((-0.020, 0.071, 0.0050))
     lead = [back, back + Vector((-0.010, 0.045, 0.0)), back + Vector((0.004, 0.115, -0.0005))]
     lead += [lead[-1] + Vector((0.001, 0.0195, -0.020)), lead[-1] + Vector((0.002, 0.0200, -0.300))]
@@ -263,14 +291,19 @@ def _shade(mats, mouth, way):
     inside = [(0, 0.0660), (0.0200, 0.0660), (0.0275, 0.0625), (0.0400, 0.0548), (0.0528, 0.0410),
               (0.0612, 0.0226), (0.0645, 0.0040), (0.0648, 0.0008), (0.0655, 0.0)]  # fmt: skip
     lathe("lamp shade", outside, mats["enamel"], mouth, rot, 96)
-    lathe("lamp inside", inside, mats["white"], mouth, rot, 96)
-    socket = [(0, 0.0480), (0.0120, 0.0480), (0.0125, 0.0490), (0.0125, 0.0660)]
-    lathe("lamp socket", socket, mats["brass"], mouth, rot, 32)
-    glass = [(0.0190 * math.cos(a), 0.0270 + 0.0190 * math.sin(a)) for a in
-             (math.pi * (k / 14 - 0.5) for k in range(12))]  # fmt: skip
-    bulb = lathe("lamp bulb", [*glass, (0.0095, 0.0480)], mats["bulb"], mouth, rot, 32)
-    # The light is inside it.
-    bulb.visible_shadow = False
+    lathe("lamp inside", inside, mats["inside"], mouth, rot, 96)
+    socket = [(0, 0.0445), (0.0112, 0.0445), (0.0118, 0.0455), (0.0118, 0.0480), (0.0134, 0.0490),
+              (0.0134, 0.0660)]  # fmt: skip
+    lathe("lamp socket", socket, mats["brass"], mouth, rot, 48)
+    # The bulb, opal glass: a ring after another, from its tip to its neck, each
+    # as bright as it is seen, for it to be round and not a disc.
+    glass = [(0.0195 * math.cos(a), 0.0205 + 0.0195 * math.sin(a)) for a in
+             (math.pi * (k / 15 - 0.5) for k in range(12))]  # fmt: skip
+    glass += [(0.0106, 0.0412), (0.0100, 0.0448)]
+    for k, (low, high) in enumerate(zip(glass, glass[1:])):
+        ring = lathe("lamp bulb", [low, high], mats["bulb"][k], mouth, rot, 48)
+        # The light is inside it.
+        ring.visible_shadow = False
 
 
 def _corrugated(name, path, radius, ridge, pitch, mat):
@@ -323,3 +356,11 @@ def around():
     box("floor", (8, 8, 0.1), (0, 1.5, -0.1), floor, 0.0)
     box("wall", (8, 0.2, 1.8), (0, 4.8, 1.24), wall, 0.0)
     box("enamel", (8, 0.22, 1.24), (0, 4.8, 0.0), enamel, 0.0)
+    # And the chair, where the plan has it.
+    middle, place = (
+        next(entry[2] for entry in plan.THINGS if entry[1] == f"guard's {what}")
+        for what in ("desk", "chair")
+    )
+    spot = (place[0] - middle[0], place[1] - middle[1], 0.0)
+    with Facing(spot, math.radians(plan.CHAIR_TURN)):
+        chair.build(spot)

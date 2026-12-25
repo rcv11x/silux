@@ -71,9 +71,14 @@ GRAINED |= {"chip wood": 0.0040, "modem wood": 0.0040, "suitcase leather": 0.003
 # wood comes from its sheet, and what is printed is there on its own.
 GRAINED |= {"desk wood": 0.0280, "desk leather": 0.0088, "desk dark": 0.0300, "desk gilt": 0.0200}
 GRAINED |= {"radio wood": 0.0080, "radio fibre": 0.0200, "radio dark": 0.0300, "newsprint": 0.0160}
-GRAINED |= {"puzzle page": 0.0120}
+GRAINED |= {
+    "puzzle page": 0.0120,
+    "chair wood": 0.0120,
+    "chair steel": 0.0140,
+    "jacket lining": 0.02,
+}
 # And cloth, whose threads are thinner than all of that, all of one colour.
-EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth")
+EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth", "jacket cloth")
 # Clear things in them, and how much of the light stays on each.
 CLOUDY = {"lucite": 0.12}
 # What splits the light: how the engine tells one from another.

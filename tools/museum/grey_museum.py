@@ -409,14 +409,19 @@ class Museum:
         """The guard's, seen from the chair."""
         x, y = plan.thing(1)[2]
         self.number(1, x - 0.08, y + 0.2, 1.22, 0.10)
+        px, py = next(entry[2] for entry in plan.THINGS if entry[1] == "guard's chair")
         if self.finished:
-            from pieces import desk
+            from pieces import chair, desk
+            from pieces.parts import Facing
 
             before = set(bpy.data.objects)
             desk.build(at(x, y))
+            with Facing(at(px, py), math.radians(plan.CHAIR_TURN)):
+                chair.build(at(px, py))
             for obj in set(bpy.data.objects) - before:
                 obj["piece"] = 1
             return
+        self.put((0.44, 0.42, 0.04), px, py, 0.42, "wood", turn=math.radians(plan.CHAIR_TURN))
         self.put((1.6, 0.8, 0.05), x, y, 0.70, "wood")
         for px in (-0.74, 0.74):
             for py in (-0.34, 0.34):

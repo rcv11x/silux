@@ -4,7 +4,7 @@ import math
 
 import surfaces
 from mathutils import Euler, Matrix, Vector
-from shapes import material, rod, text
+from shapes import box, material, rod, text
 
 from pieces.parts import outline_plate, swept, turned
 
@@ -77,6 +77,10 @@ def _key(mats, number, hole, points, dip, long, cuts, metal):
     place = on(middle + 0.0034, 0, thick / 2 + 0.00012)
     made = text("key number", number, 0.0125, mats["mark"], place, flat, 0.00032)
     made.data.resolution_u, made.data.extrude = 4, 0.0
+    if number in "69":
+        # A line under it tells one from the other.
+        line = on(middle + 0.0034 + 0.0058, 0, thick / 2 + 0.00004)
+        box("key number", (0.0011, 0.0066, 0.00010), line, mats["mark"], 0.0, rot)
     start, end = middle + bow * 0.90, long
     shank = rod(
         "key shank", 0.0021, end - start, on((start + end) / 2, 0, 0), metal, "X", 0.0008, 24
