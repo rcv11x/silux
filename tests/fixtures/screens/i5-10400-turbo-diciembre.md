@@ -373,7 +373,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (sda)
 - Escritura: 0 B/s (sda)
 - Espacio libre: 133 GB (en 3 particiones)
-- Más caliente: 19.0 °C (sda)
+- Temperatura: 19.0 °C (sda)
 
 ### Unidades
 
@@ -417,8 +417,8 @@ Ocupado 101 GB · Libre 133 GB · Reservado 6.6 GB
 
 enp1s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 2.1 kB/s (ninguno descartado)
-- Subida: 264 B/s
+- Bajada: 2.1 kB/s (ningún paquete descartado)
+- Subida: 264 B/s (ningún paquete descartado)
 - Recibido: 338 MB (249 511 paquetes)
 - Enviado: 20.7 MB (42 795 paquetes)
 
@@ -452,7 +452,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 | interfaz1 | 0 B/s | 0 B/s | 54.1 kB | 368 kB | 1204 | 29 (+1 con error) |
 | tailscale0 | 0 B/s | 0 B/s | 86 B | 11.6 kB | 75 | 0 |
 | lo | 0 B/s | 0 B/s | 171 kB | 171 kB | 1384 | 0 |
-| br-138b9ec32a8c | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 26 |
+| br-000000000001 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 26 |
 | docker0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 2 |
 
 ### interfaz1
@@ -488,7 +488,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-### br-138b9ec32a8c
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -605,7 +605,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 8.0 GiB · lzo-rle · comprime 51.2 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 8.0 GiB · lzo-rle · prioridad 100
 
 ### Arranque
 
@@ -633,6 +633,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

@@ -435,7 +435,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - SoC: ▸400 · 600 · 720 · 800 · 900 · 1028 · 1028 · 1200 MHz
 - Vídeo (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
 - Vídeo (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 800–2900 MHz
 
 ▸ marca el escalón en uso.
@@ -491,7 +491,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 5 unidades)
 - Escritura: 0 B/s (suma de 5 unidades)
 - Espacio libre: 433 GB (en 3 particiones)
-- Más caliente: 40.9 °C (nvme1n1)
+- Temperatura: 40.9 °C (la más alta: nvme1n1)
 
 ### Unidades
 
@@ -633,7 +633,7 @@ El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier pu
 enp14s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 - Bajada: 7.9 kB/s (1 paquete descartado)
-- Subida: 2.8 kB/s
+- Subida: 2.8 kB/s (ningún paquete descartado)
 - Recibido: 9.6 GB (7 352 770 paquetes)
 - Enviado: 686 MB (2 928 128 paquetes)
 
@@ -695,7 +695,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - DT 101 II · Kingston · almacenamiento · 480 Mb/s
 - AULA-G7 · THI Headphone · audio · 12 Mb/s
 - G502 HERO Gaming Mouse · Logitech · ratón · 12 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- ITE Device · ITE Tech · dispositivo HID · 12 Mb/s
 
 ### Sonido
 
@@ -743,13 +743,7 @@ Esta distribución no declara versión ni variante.
 - Hilos: 1712
 - Archivos abiertos: 12 202
 - Servicios con fallos: waydroid-container.service
-- Errores del kernel: 1 desde el arranque · 1 mensaje sin importancia
-
-### Errores del kernel desde el arranque
-
-| Mensaje | Veces |
-|---|---|
-| kvm_intel: VMX not supported by CPU 1 | 1 |
+- Errores del kernel: ninguno desde el arranque · 2 mensajes sin importancia
 
 ### Mensajes del kernel sin importancia
 
@@ -757,6 +751,8 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 - virt/tdx: TDX not supported by the host platform
   - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales. Este equipo no la tiene o está desactivada en la BIOS.
+- kvm_intel: VMX not supported by CPU 1
+  - Normal: es el módulo de virtualización de Intel, y este procesador es de otra marca.
 
 ### Vulnerabilidades del procesador
 
@@ -804,6 +800,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

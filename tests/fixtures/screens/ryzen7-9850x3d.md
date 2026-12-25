@@ -194,7 +194,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 | NVMe | XPG GAMMIX S70 BLADE | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | NVMe | XPG GAMMIX S70 BLADE | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8126 5GbE Controller | PCIe 3.0 × 1 | PCIe 3.0 × 1 | r8169 |
-| Wi-Fi | Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800] | PCIe 3.0 × 1 | PCIe 3.0 × 1 | ath12k_wifi7_pci |
+| Wi-Fi | Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800] | PCIe 3.0 × 1 | PCIe 3.0 × 2 | ath12k_wifi7_pci |
 | SATA | 600 Series Chipset SATA Controller | en la placa |  | ahci |
 | SATA | 600 Series Chipset SATA Controller | en la placa |  | ahci |
 | USB | uPD720201 USB 3.0 Host Controller | en la placa |  | xhci-pci-renesas |
@@ -406,7 +406,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 6 unidades)
 - Escritura: 0 B/s (suma de 6 unidades)
 - Espacio libre: 3.2 TB (en 6 particiones)
-- Más caliente: 36.9 °C (nvme0n1)
+- Temperatura: 36.9 °C (la más alta: nvme0n1)
 
 ### Unidades
 
@@ -463,7 +463,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 2.0 TB
 - Temperatura: 36.9 °C
 - Límites: aviso 75 °C · crítica 80 °C
@@ -579,7 +579,7 @@ Ocupado 36.9 kB · Libre 888 GB · Reservado 63.7 GB · Sin montar 1.0 TB
 enp14s0 · 192.168.1.120
 Realtek RTL8126 5GbE Controller · 2.5 Gb/s
 - Bajada: 848.5 kB/s (10 paquetes descartados)
-- Subida: 946 B/s
+- Subida: 946 B/s (ningún paquete descartado)
 - Recibido: 23.5 GB (16 799 336 paquetes)
 - Enviado: 258 MB (1 747 510 paquetes)
 
@@ -647,14 +647,14 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Terra Nova 2.4G · Terra Nova · teclado y ratón · 12 Mb/s
-- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · 12 Mb/s
-- Nollie8 · nollie.cn · mando o dispositivo de entrada · 12 Mb/s
+- MYSTIC LIGHT · MSI · dispositivo HID · 12 Mb/s
+- Nollie8 · nollie.cn · dispositivo HID · 12 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - Razer Basilisk V3 Pro · Razer · teclado y ratón · 12 Mb/s
 - Dispositivo USB 0489:e10a · Hon Hai · Bluetooth · 12 Mb/s
 - E30 II Lite · Topping · audio · 480 Mb/s
 - Elgato Wave:3 · Elgato Systems · audio · 12 Mb/s
-- CP1600EPFCLCD · CPS · mando o dispositivo de entrada · 12 Mb/s
+- CP1600EPFCLCD · CPS · dispositivo HID · 12 Mb/s
 - Vaydeer Multimedia Console · Vaydeer · teclado · 12 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 - Razer Basilisk V3 Pro · Razer USA · teclado y ratón · 12 Mb/s
@@ -745,7 +745,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 8.0 GiB · lzo-rle · comprime 51.2 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 8.0 GiB · lzo-rle · prioridad 100
 
 ### Arranque
 
@@ -773,6 +773,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

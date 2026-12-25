@@ -1437,6 +1437,12 @@ class InfoGrid(QWidget):
         if tooltip:
             label.setToolTip(f"{value}\n\n{tooltip}" if value else tooltip)
 
+    def set_report_text(self, name: str, text: str) -> None:
+        """What the report writes for a row's value, where the window leaves
+        part of it for hovering; "" for the same as the window."""
+        if (label := self._values.get(name)) is not None:
+            label.setProperty("report_text", text)
+
     def set_old(self, name: str, copied_as: str = "") -> None:
         """Grey a row's value that isn't of now, a clock at rest, which keeps
         the last one measured, and say so in what is copied of it; "" for one

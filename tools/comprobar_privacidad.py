@@ -400,10 +400,17 @@ def revisar(rutas: list[pathlib.Path], propios: dict[str, str],
 # («12345+name@…») identifies them and still counts.
 _GITHUB_ITSELF = re.compile(r"noreply@github\.com|\d+\+[\w.-]+\[bot\]@users\.noreply\.github\.com")
 
+# Whoever contributed a commit signs it with the address their pull request
+# already shows. Each one in full, added with the author's word: any other
+# still counts, so a second address of somebody's never slips in.
+CONTRIBUTORS = {"31968352+Zarrapo" + "@users.noreply.github.com"}
+
 
 def people_emails(emails) -> set[str]:
-    """The history's author and committer addresses that are a person's."""
-    return {email for email in emails if not _GITHUB_ITSELF.fullmatch(email)}
+    """The history's author and committer addresses that are a person's, out
+    of the contributors'."""
+    return {email for email in emails
+            if email not in CONTRIBUTORS and not _GITHUB_ITSELF.fullmatch(email)}
 
 
 def new_messages(root: pathlib.Path = RAIZ) -> list[tuple[str, str]]:

@@ -306,7 +306,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones del núcleo: 200 · ▸400 · 1100 MHz
 - Escalones de la memoria: 400 · ▸933 · 1067 · 1200 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 200–1100 MHz
 
 ▸ marca el escalón en uso.
@@ -356,7 +356,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 8.4 MB/s (suma de 2 unidades)
 - Espacio libre: 518 GB (en 3 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -422,7 +422,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 enp37s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajada: 0 B/s (7 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 231 kB (621 paquetes)
 - Enviado: 74.0 kB (454 paquetes)
 
@@ -568,6 +568,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

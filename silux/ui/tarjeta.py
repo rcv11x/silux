@@ -60,7 +60,8 @@ def _fila(snapshot: Snapshot) -> list[tuple[str, str, str]]:
 
     if snapshot.cpu.types:
         tipo = snapshot.cpu.types[0]
-        top_hz = tipo.clocks.max_turbo_hz or tipo.clocks.max_hz
+        top_hz = (render.silicon_hz(tipo, render.has_top_ceiling(snapshot.cpu.types, tipo))
+                  or tipo.clocks.max_hz)
         # What is missing goes, not a dash between two data.
         detalle = " · ".join(x for x in (
             render.counted("share.cores", snapshot.cpu.total_cores),

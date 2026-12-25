@@ -325,7 +325,7 @@ Unidad Todas las unidades
 - Lectura: 4.1 kB/s (suma de 2 unidades)
 - Escritura: 24.6 kB/s (suma de 2 unidades)
 - Espacio libre: 453 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -387,8 +387,8 @@ Una eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura,
 
 wlp2s0 · 192.168.1.120
 Intel Wireless 7265
-- Bajada: 0 B/s (4 paquetes descartados)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (4 paquetes descartados)
 - Recibido: 1.2 GB (876 740 paquetes)
 - Enviado: 23.4 MB (188 413 paquetes)
 
@@ -444,7 +444,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
-  - USB Gamepad · Personal Communication Systems · mando o dispositivo de entrada · 1.5 Mb/s
+  - USB Gamepad · Personal Communication Systems · dispositivo HID · 1.5 Mb/s
   - USB Composite Device · XING WEI 2.4G USB · teclado y ratón · 12 Mb/s
 - Bluetooth wireless interface · Intel · Bluetooth · 12 Mb/s
 - Ugreen Storage Device · Ugreen · almacenamiento · 5 Gb/s
@@ -546,6 +546,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

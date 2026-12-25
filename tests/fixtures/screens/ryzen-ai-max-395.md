@@ -337,7 +337,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 400 · 800 · 1000 MHz · en reposo
 - Infinity Fabric: 400 · 1000 · 1200 · 1400 · 1600 · 1700 · 1850 · 2000 MHz · en reposo
 - SoC: 600 · 736 · 883 · 981 · 1104 · 1261 · 1472 · 1472 MHz · en reposo
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 600–2900 MHz
 
 ▸ marca el escalón en uso.
@@ -386,7 +386,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 3 unidades)
 - Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 2.7 TB (en 6 particiones)
-- Más caliente: 46.9 °C (nvme1n1)
+- Temperatura: 46.9 °C (la más alta: nvme1n1)
 
 ### Unidades
 
@@ -484,8 +484,8 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 wlp192s0 · 192.168.1.120
 MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 4.5 GB (3 678 603 paquetes)
 - Enviado: 292 MB (2 134 880 paquetes)
 
@@ -525,16 +525,16 @@ MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
 
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| br-6b2aac3d15c3 | 0 B/s | 0 B/s | 91.7 kB | 5.6 MB | 39 191 | 6 |
+| br-000000000001 | 0 B/s | 0 B/s | 91.7 kB | 5.6 MB | 39 191 | 6 |
 | interfaz1 | 0 B/s | 0 B/s | 308 kB | 6.6 MB | 47 106 | 5 |
 | lo | 0 B/s | 0 B/s | 71.9 MB | 71.9 MB | 1 225 730 | 0 |
 | docker0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 33 549 |
 | interfaz2 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 33 560 |
 | interfaz3 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 33 560 |
 | interfaz4 | 0 B/s | 0 B/s | 378 kB | 6.7 MB | 47 332 | 0 |
-| veth05920e8 | 0 B/s | 0 B/s | 126 B | 5.6 MB | 36 070 | 0 |
+| veth0000001 | 0 B/s | 0 B/s | 126 B | 5.6 MB | 36 070 | 0 |
 
-### br-6b2aac3d15c3
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -609,7 +609,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b5
 - MTU: 1500
 
-### veth05920e8
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -750,6 +750,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
@@ -879,7 +880,7 @@ Sensores: 117 en 13 dispositivos
     - Sensor 1 · 54.9 °C
     - Sensor 2 · 45.9 °C
     - Sensor 3 · 45.9 °C
-- Red (br-6b2aac3d15c3)
+- Red (br-000000000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
@@ -900,7 +901,7 @@ Sensores: 117 en 13 dispositivos
     - Subida · 0.0 kB/s
     - Recibido · 0 MB
     - Enviado · 7 MB
-- Red (veth05920e8)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s

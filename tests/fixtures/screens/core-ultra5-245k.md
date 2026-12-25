@@ -573,7 +573,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 3 unidades)
 - Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 1.9 TB (en 5 particiones)
-- Más caliente: 39.9 °C (nvme0n1)
+- Temperatura: 39.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -602,7 +602,7 @@ Ocupado 685 GB · Libre 269 GB · Reservado 61.0 GB · Intercambio 8.7 GB
 - Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 39.9 °C
 - Límites: aviso 90 °C · crítica 95 °C
@@ -669,7 +669,7 @@ Ocupado 1.3 TB · Libre 1.5 TB · Reservado 198 GB
 wlp129s0 · 192.168.1.120
 MediaTek MT7925 802.11be 160MHz 2x2 PCIe Wireless Network Adapter [Filogic 360]
 - Bajada: 1.5 kB/s (12 035 paquetes descartados)
-- Subida: 1.7 kB/s
+- Subida: 1.7 kB/s (ningún paquete descartado)
 - Recibido: 3.0 GB (2 350 276 paquetes)
 - Enviado: 47.9 MB (333 919 paquetes)
 
@@ -736,13 +736,13 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - JBL Quantum Stream Studio · C-Media Electronics · audio · 480 Mb/s
-- IDLE · 8BitDo · mando o dispositivo de entrada · 12 Mb/s
+- IDLE · 8BitDo · dispositivo HID · 12 Mb/s
 - CORSAIR SLIPSTREAM WIRELESS USB Receiver · Corsair · teclado y ratón · 12 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
   - Gaming Keyboard · BY Tech · teclado · 12 Mb/s
   - Creative Live! Cam Sync 4K · Creative Technology · vídeo · 480 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
-- GIGABYTE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- GIGABYTE Device · ITE Tech · dispositivo HID · 12 Mb/s
 - Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB3 Video · MACROSILICON · vídeo · 5 Gb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
@@ -856,6 +856,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

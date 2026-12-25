@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-7.0.0-56-generic root=… ro quiet splash processor.max_cstate=5 vt.handoff=7

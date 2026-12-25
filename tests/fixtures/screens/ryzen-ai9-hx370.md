@@ -364,7 +364,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - SoC: 600 · 736 · 883 · 981 · 1104 · 1261 · 1261 · 1472 MHz · en reposo
 - Vídeo (VCLK): ▸800 · 800 · 1605 · 1766 · 1962 · 2208 · 2523 · 2944 MHz
 - Vídeo (DCLK): 800 · 800 · 1104 · 1177 · 1358 · 1472 · 1766 · 2208 MHz · en reposo
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 600–2900 MHz
 
 ▸ marca el escalón en uso.
@@ -413,7 +413,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 552 GB (en 2 particiones)
-- Más caliente: 17.9 °C (nvme0n1)
+- Temperatura: 17.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -458,7 +458,7 @@ Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
 eno1 · 192.168.1.120
 Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s
 - Bajada: 279 B/s (388 paquetes descartados)
-- Subida: 437 B/s
+- Subida: 437 B/s (ningún paquete descartado)
 - Recibido: 332 MB (235 580 paquetes)
 - Enviado: 5.7 MB (53 065 paquetes)
 
@@ -681,6 +681,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

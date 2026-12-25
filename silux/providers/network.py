@@ -166,6 +166,11 @@ class NetworkInterfaces(Provider):
         if carrier is False:
             speed = None
         up = _is_up(read_text(str(base / "operstate")), base)
+        # Not a virtual machine's maximum, whose figure is the hypervisor's
+        # (e1000, vmxnet3), nor a USB adapter's, which gives less in a slower
+        # port (aqc111).
+        asks = kind == "ethernet" and not self._guest and "usb_port" not in identity
+        maximum = self._card_maximum(name, base, seen, up) if asks else None
 
         return NetworkInterface(
             name=name,
@@ -181,12 +186,10 @@ class NetworkInterfaces(Provider):
             # A down interface reports -1 as its `speed`.
             speed_mbps=speed if speed and speed > 0 else None,
             duplex=None if virtual else read_text(str(base / "duplex")) or None,
-            # Not a virtual machine's, whose figure is the hypervisor's (e1000,
-            # vmxnet3), nor a USB adapter's, which gives less in a slower port
-            # (aqc111).
-            card_max_mbps=(self._card_maximum(name, base, seen, up)
-                           if kind == "ethernet" and not self._guest
-                           and "usb_port" not in identity else None),
+            card_max_mbps=maximum,
+            # Not one that was asked while awake and didn't say: it isn't
+            # sleeping that keeps it.
+            asleep=asks and key not in self._maximums and is_suspended(base / "device"),
             mtu=seen.mtu,
             driver=driver,
             traffic=self._traffic(name, base, counters),

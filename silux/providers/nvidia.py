@@ -389,12 +389,15 @@ def _fill(gpu: dict, card: nvml.NvidiaGpu) -> None:
     # NVML gives the PCIe generation; the model keeps gigatransfers, which is
     # what sysfs publishes for every other card.
     link: PcieLink = gpu.get("link") or PcieLink()
+    # What the card supports read and not what it reaches: it goes through a
+    # Thunderbolt tunnel, and NVML's maximum counts its made-up ports.
+    tunnel = bool(link.device_max_speed_gts and not link.max_speed_gts)
     gpu["link"] = dataclasses.replace(
         link,
         current_speed_gts=(link.current_speed_gts
                            or SPEEDS_GTS.get(card.link_generation or 0)),
         current_width=link.current_width or card.link_width,
-        max_speed_gts=(link.max_speed_gts
+        max_speed_gts=(None if tunnel else link.max_speed_gts
                        or SPEEDS_GTS.get(card.max_link_generation or 0)),
-        max_width=link.max_width or card.max_link_width,
+        max_width=None if tunnel else link.max_width or card.max_link_width,
     )

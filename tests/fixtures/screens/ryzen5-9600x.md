@@ -184,7 +184,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | RX 9060 XT | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
+| Gráfica | RX 9060 XT | PCIe 4.0 × 16 | PCIe 5.0 × 16 | amdgpu |
 | NVMe | KINGSTON SNV3S500G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | NVMe | KINGSTON SNV3S500G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8125 2.5GbE Controller | PCIe 2.0 × 1 | PCIe 2.0 × 1 | r8169 |
@@ -341,7 +341,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - SoC: 505 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
-- Enlace (máximo): PCIe 4.0 × 16
+- Enlace (máximo): PCIe 5.0 × 16 (La tarjeta admite PCIe 5.0 × 16. Donde está puesta, llega hasta PCIe 4.0 × 16.)
 - Errores del enlace: ninguno desde el arranque
 
 ##### Para expertos
@@ -411,7 +411,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 3 unidades)
 - Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 109 GB (en 4 particiones)
-- Más caliente: 34.9 °C (nvme0n1)
+- Temperatura: 34.9 °C (la más alta: nvme0n1)
 
 ### Unidades
 
@@ -428,7 +428,7 @@ Unidad Todas las unidades
 | nvme0n1p1 | vfat | /boot/efi | 315 MB | 7.4 MB (2 %) | 307 MB |
 | nvme0n1p2 | ext4 | / | 500 GB | 443 GB (89 %) | 23.0 GB |
 | nvme1n1p1 | ext4 | /media/unidad1 | 500 GB | 426 GB (85 %) | 40.0 GB |
-| sda1 | ntfs3 | /media/unidad2 | 1.0 TB | 955 GB (96 %) | 45.3 GB |
+| sda1 | ntfs3 | /media/unidad2 | 1.0 TB | 955 GB (95 %) | 45.3 GB |
 
 ### nvme0n1 · KINGSTON SNV3S500G
 
@@ -439,7 +439,7 @@ Ocupado 443 GB · Libre 23.3 GB · Reservado 34.0 GB
 - Fabricante: Kingston
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4
+- Enlace: PCIe 4.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 500 GB
 - Temperatura: 34.9 °C
 - Límites: aviso 75 °C · crítica 80 °C
@@ -508,8 +508,8 @@ Ocupado 955 GB · Libre 45.3 GB
 
 eno1 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
-- Bajada: 78 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 78 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 718 MB (545 632 paquetes)
 - Enviado: 26.6 MB (236 772 paquetes)
 
@@ -576,7 +576,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Dispositivo USB 4c4a:4155 · audio · 12 Mb/s
-- Dispositivo USB 0b05:19af · mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo USB 0b05:19af · dispositivo HID · 12 Mb/s
 - Keyboard · China Resource Semico · teclado · 1.5 Mb/s
 - ASM1051E SATA 6Gb/s bridge, ASM1053E SATA 6Gb/s bridge, ASM1153 SATA 3Gb/s bridge, ASM1153E SATA 6Gb/s bridge · ASMedia Technology · almacenamiento · 5 Gb/s
 - Dispositivo USB 32c2:0012 · teclado y ratón · 12 Mb/s
@@ -668,6 +668,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

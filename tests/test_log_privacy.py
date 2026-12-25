@@ -65,6 +65,9 @@ CASES = {
     "real name": ("author Ana Ruiz Soto", ["Ana", "Ruiz"]),
     "home": ("/home/aruiz/.config/silux/settings.json", ["aruiz"]),
     "another's home": ("/home/luis/x and /var/home/marta/y", ["luis", "marta"]),
+    "another's home in a deployment": (
+        "/sysroot/ostree/deploy/default/var/home/marta/y, '/ostree/deploy/fedora/var/home/luis'",
+        ["luis", "marta"]),
     "a mount": ("[Errno 5] '/mnt/fotos de ana/2019/a.png'", ["fotos", "de ana"]),
     "a pen drive": ("/run/media/aruiz/PENDRIVE/x: read-only", ["aruiz", "PENDRIVE"]),
     "one no longer mounted": ("/run/media/luis/BODA DE LUIS", ["luis", "BODA"]),

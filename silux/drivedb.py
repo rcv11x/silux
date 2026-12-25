@@ -97,17 +97,19 @@ RAW_COUNTS_USED = {"Crucial/Micron Client SSDs": (202,)}
 # field too, not a figure.
 UNCLEAR_LIFE = (230,)
 # The attributes Silux takes for a fault on any disk: sectors replaced,
-# pending and unreadable, and transfers that arrived wrong.
-FAULT_ATTRIBUTES = (5, 197, 198, 199)
+# errors not corrected, sectors pending and unreadable, and transfers that
+# arrived wrong.
+FAULT_ATTRIBUTES = (5, 187, 197, 198, 199)
 # The names drivedb.h gives them, in r6366, on the families that keep
-# something there that is no fault: what the computer read and wrote, or
-# nothing. An OCZ Vertex 460 in good health had «18 432 sectors it couldn't
-# read», which were the GiB read from it. Its other names for them do count
-# faults («Uncor_Read_Error_Ct», «Read_Failure_Blk_Ct»), and a name not here
-# is taken for one: not to hide a fault for its name.
+# something there that is no fault: what the computer read and wrote,
+# nothing, or what smartmontools itself doesn't know (JMicron's 187). An OCZ
+# Vertex 460 in good health had «18 432 sectors it couldn't read», which were
+# the GiB read from it. Its other names for them do count faults
+# («Uncor_Read_Error_Ct», «Read_Failure_Blk_Ct»), and a name not here is taken
+# for one: not to hide a fault for its name.
 NO_FAULT_NAMES = frozenset({
     "Host_Reads_GiB", "Host_Writes_GiB", "Read_Sectors_Tot_Ct", "Write_Sectors_Tot_Ct",
-    "Not_In_Use",
+    "Not_In_Use", "Unknown_JMF_Attribute",
 })
 # The order a family's life attributes are tried in when it names several:
 # the ones Silux has read the longest first, then the rest by number.

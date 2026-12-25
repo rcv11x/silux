@@ -419,7 +419,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 483.3 kB/s (suma de 2 unidades)
 - Espacio libre: 254 GB (en 4 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -489,8 +489,8 @@ Ocupado 410 GB · Libre 37.6 GB · Reservado 32.7 GB
 
 enp1s0f0u8 · 192.168.1.120
 Xiaomi Mi/Redmi series (RNDIS)
-- Bajada: 42.9 kB/s (ninguno descartado)
-- Subida: 13.8 kB/s
+- Bajada: 42.9 kB/s (ningún paquete descartado)
+- Subida: 13.8 kB/s (ningún paquete descartado)
 - Recibido: 30.1 GB (21 302 661 paquetes)
 - Enviado: 1.6 GB (12 144 605 paquetes)
 
@@ -666,6 +666,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

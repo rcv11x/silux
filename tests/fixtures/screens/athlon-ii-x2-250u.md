@@ -297,7 +297,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (sda)
 - Escritura: 0 B/s (sda)
 - Espacio libre: 198 GB (en 1 partición)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -309,7 +309,7 @@ Unidad Todas las unidades
 
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
-| sda1 | ext4 | / | 232 GB | 17.3 GB (8 %) | 198 GB |
+| sda1 | ext4 | / | 232 GB | 17.3 GB (7 %) | 198 GB |
 
 ### sda · HS-SSD-WAVE(S) 240G
 
@@ -320,7 +320,7 @@ Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 - Fabricante: Hikvision
 - Tipo: SSD
 - Conexión: SATA
-- Enlace: SATA 3 Gb/s (el disco admite 6 Gb/s)
+- Enlace: SATA 3 Gb/s (Va a 3 Gb/s, y el disco admite 6 Gb/s: lo frena el puerto, el cable o la controladora.)
 - Capacidad: 240 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
@@ -339,8 +339,8 @@ Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 
 wlp2s0 · 192.168.1.120
 Ralink RT3090 Wireless 802.11n 1T/1R PCIe
-- Bajada: 1.3 kB/s (5 paquetes descartados)
-- Subida: 580 B/s
+- Bajada: 1.3 kB/s (ningún paquete descartado)
+- Subida: 580 B/s (5 paquetes descartados)
 - Recibido: 2.2 GB (2 039 989 paquetes)
 - Enviado: 396 MB (793 798 paquetes)
 
@@ -508,6 +508,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

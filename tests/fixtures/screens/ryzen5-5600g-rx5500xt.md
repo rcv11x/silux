@@ -185,7 +185,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | AMD Radeon RX 5500 XT | PCIe 3.0 × 8 | PCIe 3.0 × 8 | amdgpu |
+| Gráfica | AMD Radeon RX 5500 XT | PCIe 3.0 × 8 | PCIe 4.0 × 8 | amdgpu |
 | Gráfica | AMD Radeon Graphics | en el procesador |  | amdgpu |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
@@ -303,7 +303,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - SoC: 506 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 8
-- Enlace (máximo): PCIe 3.0 × 8
+- Enlace (máximo): PCIe 4.0 × 8 (La tarjeta admite PCIe 4.0 × 8. Donde está puesta, llega hasta PCIe 3.0 × 8.)
 - Errores del enlace: ninguno desde el arranque
 
 ##### Para expertos
@@ -368,8 +368,14 @@ Integrada en el Ryzen 5 5600G · 7 unidades de cómputo · usa la RAM del sistem
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
+#### Por qué faltan algunos datos
+
+* Memoria y Memoria (máximo): En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».
+* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Ancho de banda y Tasa de datos: Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.
+
 - Uso: 0 % (vídeo 0 %)
-- Frecuencia: 400 MHz (memoria 1600 MHz)
+- Frecuencia: 400 MHz
 - Temperatura: 30.0 °C
 
 #### Ahora mismo
@@ -411,8 +417,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Total: 2 GiB
 - Tipo: DDR4
 - Bus: 128 bits
-- Ancho de banda: 51 GB/s
-- Tasa de datos: 3.2 Gb/s
+- Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
 - Visible por la CPU: 2 GiB
 - RAM del sistema (GTT): 16.2 MiB de 6.8 GiB
 
@@ -422,17 +428,16 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.90 GHz
-- Memoria: 1600 MHz (3.2 Gb/s efectivos)
-- Memoria (máximo): 1600 MHz (3.2 Gb/s efectivos)
+- Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
 
 - Escalones del núcleo: 200 · ▸400 · 1900 MHz
-- Escalones de la memoria: ▸1600 MHz
 - Infinity Fabric: ▸1600 MHz
 - Pantalla (DCEFCLK): ▸400 · 464 · 514 · 576 · 626 · 685 · 757 · 847 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 
 ▸ marca el escalón en uso.
 
@@ -442,7 +447,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 - Temperatura (borde): 30.0 °C
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: 1.193 V
+- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -486,7 +491,7 @@ Unidad Todas las unidades
 - Lectura: 225.3 kB/s (suma de 3 unidades)
 - Escritura: 5.3 MB/s (suma de 3 unidades)
 - Espacio libre: 153 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -577,8 +582,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 enp6s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 143 MB (101 989 paquetes)
 - Enviado: 2.2 MB (16 135 paquetes)
 
@@ -633,7 +638,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- ITE Device · ITE Tech · dispositivo HID · 12 Mb/s
 - TP-Link UB500 Adapter · TP-Link · Bluetooth · 12 Mb/s
 - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
 
@@ -736,6 +741,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
@@ -814,7 +820,7 @@ Sensores: 66 en 6 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 1.6 %
   - Voltajes
-    - Núcleo · 1.193 V
+    - VDDCR_VDD · 1.193 V
     - Northbridge · 0.999 V
   - Relojes
     - Núcleo · 400 MHz

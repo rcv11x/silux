@@ -658,6 +658,13 @@ def whole_percent(value: Optional[float]) -> str:
     return DASH if _none(value) else f"{float(value):.0f} %"
 
 
+def whole_share(part: float, whole: float) -> str:
+    """A part's percentage with no decimal and without the «%». From both
+    figures and not from a percentage already rounded: 0.54 % was 0.5 first
+    and then 0."""
+    return f"{100 * part / whole:.0f}" if whole else "0"
+
+
 def axis_figure(value: float, unit: str, top: float, fahrenheit: bool = False) -> str:
     """A chart's guide: «50 %», «7.5 W», «1.2 GHz», «100 °F». A round figure
     (`charts.guide_top`), so with no decimal it doesn't need; of a power, the
@@ -1763,6 +1770,28 @@ def pcie_link(link: PcieLink, maximum: bool = False) -> str:
     return f"{name} × {width}" if width else name
 
 
+def pcie_device_max(link: PcieLink) -> str:
+    """What the device supports, «PCIe 5.0 × 16», and not what it reaches
+    where it is; a dash when that isn't known."""
+    return pcie_link(PcieLink(max_speed_gts=link.device_max_speed_gts,
+                              max_width=link.device_max_width), maximum=True)
+
+
+def pcie_limit_note(link: PcieLink) -> Optional[str]:
+    """Why a card doesn't reach what it supports, or that what it supports
+    isn't known; None when it does reach it, or when how far it gets isn't
+    known (through a Thunderbolt tunnel)."""
+    reach = pcie_link(link, maximum=True)
+    if reach == DASH:
+        return None
+    if not link.device_max_speed_gts:
+        return _("pcie.limit.unknown")
+    if (link.device_max_speed_gts <= link.max_speed_gts + 0.1
+            and (link.device_max_width or 0) <= (link.max_width or 0)):
+        return None
+    return _("pcie.limit").format(card=pcie_device_max(link), reach=reach)
+
+
 def gpu_link(gpu) -> str:
     """The link a card reaches, which names it: the maximum, not the one of
     the moment, which drops at idle; the current one when that's all. Fewer
@@ -1804,6 +1833,17 @@ def pcie_note(link: PcieLink) -> Optional[str]:
                                 max=pcie_link(link, maximum=True))
 
 
+def pci_link_why(device, drive) -> Optional[str]:
+    """Why a device of Motherboard's table runs at less than it supports. A
+    drive's (`drive`, its Storage one), as there; without it, who limits it
+    isn't known. The idle note is a graphics card's: that a Wi-Fi's or an
+    Ethernet's link drops at idle isn't known."""
+    if device.kind == "nvme":
+        return disk_link_why(drive) if drive is not None else None
+    idle = pcie_note(device.link) if device.kind == "gpu" else None
+    return " ".join(filter(None, (idle, pcie_limit_note(device.link)))) or None
+
+
 def gpu_memory_summary(memory: GpuMemory) -> str:
     """«2.0 GB of 15.9 GB  (12 %)», or nothing if how much is used is unknown.
 
@@ -1815,7 +1855,7 @@ def gpu_memory_summary(memory: GpuMemory) -> str:
         return DASH
     return (_("gpu.vram.of").format(usado=size(memory.used_bytes),
                                     total=size(memory.total_bytes))
-            + f"   ({memory.used_percent:.0f} %)")
+            + f"   ({whole_share(memory.used_bytes, memory.total_bytes)} %)")
 
 
 def possible_texts(formatter, top: float) -> list[str]:
@@ -2791,6 +2831,11 @@ USB_KINDS = {
     "wireless": "usb.kind.wireless", "smartcard": "usb.kind.smartcard",
     "comm": "usb.kind.comm", "printer": "usb.kind.printer", "vendor": "usb.kind.vendor",
     "lights": "usb.kind.lights", "other": "usb.kind.other",
+    # By their HID descriptor (`hid_descriptor`).
+    "gamepad": "usb.kind.gamepad", "security_key": "usb.kind.securitykey",
+    "ups": "usb.kind.ups", "touchscreen": "usb.kind.touchscreen",
+    "touchpad": "usb.kind.touchpad", "tablet": "usb.kind.tablet",
+    "barcode": "usb.kind.barcode",
 }
 
 
@@ -2857,16 +2902,68 @@ USB_FULL_SPEED = 12.0
 USB_HIGH_SPEED = 480.0
 
 
+def disk_link_full(disk) -> str:
+    """`disk_link`, and what the disk supports when it runs at less: «PCIe
+    4.0 × 4 (el disco admite PCIe 5.0 × 4)». Without a link, a dash."""
+    text = disk_link(disk)
+    supported = None
+    if disk.link:
+        if disk.link.downgraded:
+            supported = pcie_link(disk.link, maximum=True)
+    elif disk.sata_max_gbps and disk_link_note(disk):
+        supported = f"{disk.sata_max_gbps:g} Gb/s"
+    return f"{text} ({_('storage.link.supports').format(max=supported)})" if supported else text
+
+
+def disk_port_spare(disk) -> Optional[str]:
+    """That an NVMe runs at all it can and its port supports more: a faster
+    one would go faster there."""
+    if disk.link_limit != "disk":
+        return None
+    return _("storage.pcie.disk").format(port=pcie_link(disk.port_at_its_slot(), maximum=True))
+
+
+def disk_link_why(disk) -> Optional[str]:
+    """Which end keeps a PCIe or SATA link at what it is, for the report and
+    the terminal, which have no hover. Not a USB one's: its card has it in
+    sight."""
+    if disk.transport == "usb":
+        return None
+    return disk_link_note(disk) or disk_port_spare(disk)
+
+
+def _nvme_link_note(disk) -> Optional[str]:
+    """Why an NVMe's link runs below what the disk supports, when it does.
+    Not a card's note (`pcie_note`): an NVMe in a slower port never reaches
+    what it supports, idle or not. Who limits it is said only when both ends
+    were read (`Disk.link_limit`)."""
+    link, port = disk.link, disk.port_at_its_slot()
+    if not link.downgraded:
+        return None
+    now, most = pcie_link(link), pcie_link(link, maximum=True)
+    limit = disk.link_limit
+    if limit is None:
+        return _("storage.pcie.unknown").format(now=now, disk=most)
+    if limit == "port":
+        return _("storage.pcie.port").format(disk=most, port=pcie_link(port, maximum=True))
+    if limit == "both":
+        return _("storage.pcie.both").format(disk=most, port=pcie_link(port, maximum=True))
+    shared = pcie_link(PcieLink(max_speed_gts=min(link.max_speed_gts, port.max_speed_gts),
+                                max_width=min(link.max_width, port.max_width)), maximum=True)
+    return _("storage.pcie.below" if limit == "below" else "storage.pcie.lanes").format(
+        now=now, both=shared)
+
+
 def disk_link_note(disk) -> Optional[str]:
     """Why a SATA disk's link runs slower than the disk supports, when it
-    does: the port, the cable or the controller. A PCIe one, as a card's.
+    does: the port, the cable or the controller. An NVMe's, from its two ends.
 
     Over USB, what a slow link is known to be: a bridge that declares 2.0 is
     USB 2; one that declares 2.1 at USB 2's speed may be USB 3 (a USB 3
     device at that speed declares 2.1), so the note says what it would take.
     """
     if disk.link:
-        return pcie_note(disk.link)
+        return _nvme_link_note(disk)
     if disk.sata_gbps and disk.sata_max_gbps and disk.sata_gbps < disk.sata_max_gbps:
         return _("storage.sata.below").format(actual=f"{disk.sata_gbps:g} Gb/s",
                                                max=f"{disk.sata_max_gbps:g} Gb/s")
@@ -3416,6 +3513,16 @@ def power_profile(name: str) -> str:
     return name if text == key else f"{text} ({name})"
 
 
+def overdrive_key(clocks) -> str:
+    """The text for OverDrive on, by what its table lets be changed."""
+    lets = set(clocks.od_lets)
+    if "voltage" in lets and len(lets) > 1:
+        return "gpu.expert.on"
+    return {frozenset({"core"}): "gpu.expert.on.core",
+            frozenset({"core", "memory"}): "gpu.expert.on.clocks"}.get(
+                frozenset(lets), "gpu.expert.on.alone")
+
+
 def overdrive_settings(clocks, memory_scale: int = 1) -> Optional[str]:
     """«core 500–2990 MHz · memory 97–1300 MHz · core voltage −20 mV»: the
     OverDrive table in force, the memory's as its DPM steps are written
@@ -3912,8 +4019,9 @@ _NVME_REASONS = {
 _SECTOR_KINDS = ("reallocated", "pending", "uncorrectable")
 
 
-def disk_reason(reason) -> str:
-    """A `disk_health.Reason` in words."""
+def disk_reason(reason, usb: bool = False) -> str:
+    """A `disk_health.Reason` in words. `usb`: a drive behind a USB adapter,
+    whose cable errors are between the two and not with the board."""
     if reason.code in _NVME_REASONS:
         return _(_NVME_REASONS[reason.code]).capitalize() + "."
     if reason.code == "nvme.unknown":
@@ -3929,7 +4037,8 @@ def disk_reason(reason) -> str:
     if reason.code == "worn_out":
         return _("disk.warn.worn")
     if reason.code == "cable":
-        return counted("disk.warn.cable", reason.count, n=thousands(reason.count))
+        return counted("disk.warn.cable.usb" if usb else "disk.warn.cable",
+                       reason.count, n=thousands(reason.count))
     return reason.code
 
 
@@ -4006,29 +4115,38 @@ def disk_attention(flagged) -> tuple[str, str]:
     return counted("storage.health.attention", len(flagged), disks=named), more
 
 
-def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:
+def disk_health_text(verdict, virtual: bool = False, mmc: bool = False,
+                     usb: bool = False) -> str:
     """Why a disk is at its level: its reasons, and what to do when it is
     to be watched; or what there is to say without any. `virtual`: a
     virtual machine's disk, which has no diagnosis of its own; `mmc`, an
-    eMMC or an SD card, which keeps none."""
+    eMMC or an SD card, which keeps none; `usb`, one behind an adapter."""
     if not verdict.reasons:
         if virtual and verdict.level == "no_data":
             return _("disk.health.virtual.text")
         if mmc and verdict.level == "no_data":
             return _("disk.health.mmc.text")
+        if verdict.level == "fine" and verdict.uncorrected:
+            # «No errors» over «Uncorrected errors: 1» in its diagnosis.
+            return counted("disk.health.fine.uncorrected", verdict.uncorrected,
+                           n=thousands(verdict.uncorrected))
         return _(_HEALTH_TEXTS.get(verdict.level, "disk.health.no_data.text"))
-    lines = [disk_reason(reason) for reason in verdict.reasons]
-    if verdict.level == "watch":
+    # The cable's says what to do about it itself, so it goes last: what is
+    # said of the others' figure isn't about its own.
+    cable = [disk_reason(r, usb) for r in verdict.reasons if r.code == "cable"]
+    others = [r for r in verdict.reasons if r.code != "cable"]
+    lines = [disk_reason(reason) for reason in others]
+    if verdict.level == "watch" and others:
         # «If the figure goes up» is for a count; the life left only goes
         # down, and an NVMe at 2 % said it all the same.
-        codes = {reason.code for reason in verdict.reasons}
-        if codes & {"media_errors", "sectors", "cable"}:
+        codes = {reason.code for reason in others}
+        if codes & {"media_errors", "sectors"}:
             lines.append(_("disk.health.watch.hint"))
         elif "life_low" in codes:
             lines.append(_("disk.health.watch.life"))
         else:
             lines.append(_("disk.health.watch.other"))
-    return " ".join(lines)
+    return " ".join(lines + cable)
 
 
 def uptime(seconds: float) -> str:
@@ -4700,6 +4818,29 @@ def silicon_ceiling(cpu_type, fastest: bool = True) -> tuple[str, str]:
     return row, _(tip).format(clock=hz(clocks.max_turbo_hz))
 
 
+def silicon_hz(cpu_type, fastest: bool = True) -> Optional[int]:
+    """The silicon's ceiling wherever a sentence or a range names it: AMD's
+    where amd.com gives it, as in the row (`silicon_ceiling`), or the one
+    read. None where none is read.
+
+    amd-pstate works its own out from CPPC with a fixed 166 on the Zen 3 and
+    earlier with preferred cores (`amd_get_boost_ratio_numerator`,
+    arch/x86/kernel/acpi/cppc.c, Linux 7.0), and a firmware on another scale
+    puts it far off: 3.41 GHz for a Ryzen 7 5700X3D that AMD gives 4.10.
+    """
+    own = cpu_type.clocks.max_turbo_hz
+    if not own:
+        return None
+    return (sheet_boost_hz(cpu_type) if fastest else None) or own
+
+
+def highest_clock_hz(cpu_type, fastest: bool = True) -> Optional[int]:
+    """The top of the range under the clock: the silicon's ceiling, or the
+    kernel's where it lets it go past it."""
+    return max(filter(None, (cpu_type.clocks.max_hz, silicon_hz(cpu_type, fastest))),
+               default=None)
+
+
 def has_top_ceiling(cpu_types, cpu_type) -> bool:
     """Whether `cpu_type` has the processor's highest ceiling, the one
     AMD's sheet gives: on a hybrid, a Zen 5c's is lower and keeps its own.
@@ -4793,14 +4934,16 @@ def clocks_footnote(clocks: Clocks) -> Optional[str]:
     return " ".join(parts) or None
 
 
-def turbo_note(clocks: Clocks) -> Optional[str]:
-    """A short sentence when the real ceiling falls short of the silicon's."""
+def turbo_note(clocks: Clocks, silicon: Optional[int] = None) -> Optional[str]:
+    """A short sentence when the real ceiling falls short of the silicon's:
+    `silicon`, the one its row gives (`silicon_hz`), or the one read."""
     if clocks.turbo_enabled is False and clocks.max_turbo_hz:
-        return _("clock.turbo.off").format(max=hz(clocks.max_turbo_hz))
+        return _("clock.turbo.off").format(max=hz(silicon or clocks.max_turbo_hz))
     if clocks.turbo_headroom_hz:
         # Without turbo, the silicon's ceiling is its base (`turbo_headroom_hz`).
-        return _("clock.turbo.capped").format(
-            actual=hz(clocks.max_hz), max=hz(clocks.max_turbo_hz or clocks.base_hz))
+        top = silicon or clocks.max_turbo_hz or clocks.base_hz
+        if top > clocks.max_hz:
+            return _("clock.turbo.capped").format(actual=hz(clocks.max_hz), max=hz(top))
     return None
 
 
@@ -5011,6 +5154,22 @@ def firmware_type(board, translate=_) -> Optional[str]:
     return "UEFI"
 
 
+_TPM_UNUSED = {"unused": "board.tpm.unused", "disabled": "board.tpm.disabled"}
+_TPM_TIPS = {"unused": "board.tpm.unused.tip", "disabled": "board.tpm.disabled.tip"}
+
+
+def tpm(board, translate=None) -> str:
+    """«TPM 2.0», one there that the system doesn't use, or «not detected»."""
+    return board.tpm_version or (translate or _)(
+        _TPM_UNUSED.get(board.tpm_unused or "", "board.notdetected"))
+
+
+def tpm_tip(board) -> str:
+    """What is known of a TPM that isn't in use; nothing of the others."""
+    key = None if board.tpm_version else _TPM_TIPS.get(board.tpm_unused or "")
+    return _(key) if key else ""
+
+
 def board_chipset(board) -> str:
     """«Intel 500 Series (in the processor's package)» when it is there."""
     if not board.chipset:
@@ -5045,12 +5204,14 @@ def packets_misfit(interface) -> Optional[str]:
                          mtu=interface.mtu, maximo=interface.mtu + FRAME_OVERHEAD)
 
 
-def packet_problems(traffic) -> str:
-    """«2506 paquetes descartados», with the damaged ones apart: a discard
-    is the kernel's choice, an error is a fault."""
-    parts = [lost_packets(traffic.dropped)] if traffic.dropped else []
-    if traffic.errors:
-        parts.append(_("net.errors").format(n=thousands(traffic.errors)))
+def packet_problems(traffic, received: bool) -> str:
+    """«2506 paquetes descartados» receiving, or sending, with the damaged
+    ones apart: a discard is the kernel's choice, an error is a fault."""
+    dropped = traffic.rx_dropped if received else traffic.tx_dropped
+    errors = traffic.rx_errors if received else traffic.tx_errors
+    parts = [lost_packets(dropped)] if dropped else []
+    if errors:
+        parts.append(_("net.errors").format(n=thousands(errors)))
     return " · ".join(parts) or _("net.nolost")
 
 
@@ -5261,7 +5422,8 @@ def failed_units(units) -> Optional[str]:
 KERNEL_ERRORS_SHOWN = 12
 
 
-def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:
+def kernel_errors(groups, readable: Optional[bool] = None,
+                  cpu_vendor_id: Optional[str] = None) -> Optional[str]:
     """«20, de 8 tipos», or «ninguno»; that it couldn't be read, when the
     system's journal isn't this user's to read. The messages that aren't a
     fault are counted apart: «ninguno · 2 mensajes sin importancia»."""
@@ -5269,7 +5431,7 @@ def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:
         return _("sys.kerr.unreadable")
     if groups is None:
         return None
-    errors, harmless = harmless_errors.split(groups)
+    errors, harmless = harmless_errors.split(groups, cpu_vendor_id)
     total = sum(times for _text, times in errors)
     if not errors:
         said = _("sys.kerr.none")
@@ -5293,4 +5455,5 @@ def harmless_reason(reason: str) -> str:
     `harmless_errors`."""
     return {"tdx": _("sys.kerr.why.tdx"), "sgx": _("sys.kerr.why.sgx"),
             "pcspkr": _("sys.kerr.why.pcspkr"),
-            "kvm_amd": _("sys.kerr.why.kvm_amd")}[reason]
+            "kvm_amd": _("sys.kerr.why.kvm_amd"),
+            "kvm_intel": _("sys.kerr.why.kvm_intel")}[reason]

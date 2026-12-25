@@ -62,7 +62,8 @@ class SpdModules(Provider):
 
     def collect(self, draft: Draft) -> None:
         failures: list = []
-        readings = spd_module.read_all(failures)
+        blank: list[str] = []
+        readings = spd_module.read_all(failures, blank)
         partial = {r.address for r in readings if r.partial}
         if partial:
             # Page 0 read and the rest didn't: the page switch is a write,
@@ -86,6 +87,10 @@ class SpdModules(Provider):
                                         for device, exc in failures),
                        key="prov.spd.readfailed")
         if not readings:
+            if blank and not failures and not partial:
+                draft.note("spd", Need.HARDWARE, _("prov.spd.blank"),
+                           _("prov.spd.blank.hint"), detail="; ".join(blank),
+                           key="prov.spd.blank")
             return
 
         draft.capabilities.add("spd")

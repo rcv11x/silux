@@ -189,8 +189,10 @@ class CpuLiveSection(QWidget):
                                       (0.0, cpu.power.limit_long_w), at)
 
     @staticmethod
-    def _clock_range(clocks) -> tuple:
-        return clocks.min_hz or clocks.base_hz, clocks.highest_hz
+    def _clock_range(cpu) -> tuple:
+        primary = cpu.types[0]
+        return (primary.clocks.min_hz or primary.clocks.base_hz, render.highest_clock_hz(
+            primary, render.has_top_ceiling(cpu.types, primary)))
 
     def apply(self, snapshot: Snapshot) -> None:
         self.record(snapshot)
@@ -227,7 +229,7 @@ class CpuLiveSection(QWidget):
         self.tile_freq.set_tooltip(render.last_clock_why(old_hz) if old_hz else "")
         if hz := clocks.current_hz or old_hz:
             self.tile_freq.update_value(render.figure(hz / 1e9, 2), old=bool(old_hz))
-            suelo, techo = self._clock_range(clocks)
+            suelo, techo = self._clock_range(cpu)
             # Its floor and its ceiling. With base and maximum it read «2.60 –
             # 2.60 GHz» on a Xeon with turbo off: true, and said nothing.
             if techo and clocks.current_from != "cpufreq":

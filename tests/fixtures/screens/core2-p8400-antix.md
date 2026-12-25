@@ -314,7 +314,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 530 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -380,8 +380,8 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 wlan1 · 192.168.1.120
 Intel WiFi Link 5100
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 83.8 kB (199 paquetes)
 - Enviado: 4.0 kB (29 paquetes)
 
@@ -525,7 +525,7 @@ Esta distribución no declara variante.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 5.7 GiB · lz4 · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 5.7 GiB · lz4 · prioridad 100
 
 ### Arranque
 
@@ -550,6 +550,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

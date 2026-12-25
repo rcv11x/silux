@@ -391,7 +391,7 @@ Unidad Todas las unidades
 - Lectura: 4.1 kB/s (suma de 2 unidades)
 - Escritura: 159.7 kB/s (suma de 2 unidades)
 - Espacio libre: 1.6 TB (en 4 particiones)
-- Más caliente: 40.0 °C (sdb)
+- Temperatura: 40.0 °C (la más alta: sdb)
 
 ### Unidades
 
@@ -460,8 +460,8 @@ Ocupado 568 GB · Libre 1.2 TB · Reservado 125 GB · Sin montar 136 GB
 
 enp4s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 2.9 kB/s (211 paquetes descartados)
-- Subida: 1.3 kB/s
+- Bajada: 2.9 kB/s (159 paquetes descartados)
+- Subida: 1.3 kB/s (52 paquetes descartados)
 - Recibido: 8.8 GB (7 895 483 paquetes)
 - Enviado: 2.2 GB (2 822 475 paquetes)
 
@@ -541,7 +541,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
   - HL-L2400DWE · Brother · impresora · 480 Mb/s
   - EasyCam 502 · Image+ · vídeo · 480 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
-    - T.Flight Hotas X · Thrustmaster · mando o dispositivo de entrada · 12 Mb/s
+    - T.Flight Hotas X · Thrustmaster · dispositivo HID · 12 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 
@@ -648,6 +648,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

@@ -21,6 +21,7 @@ from ..kernel_log import VARYING as _VARYING
 from ..model import Boot, DeviceKind, Memory, Need, Sensor, SensorKind, Swap, System, Vulnerability
 from ..system_env import system_environment
 from .base import Draft, Provider, on_its_own, read_int, read_text
+from .sysfs_cpu import cpu_vendor_id
 
 OS_RELEASE = "/etc/os-release"
 
@@ -801,9 +802,13 @@ class SystemHealth(Provider):
         super().__init__()
         self._read_at: Optional[float] = None
         self._found: tuple = (None, None, None)
+        # It doesn't change: read the first time, and the file is long.
+        self._cpu_vendor_id: Optional[str] = None
 
     def collect(self, draft: Draft) -> None:
         now = time.monotonic()
+        if self._read_at is None:
+            self._cpu_vendor_id = cpu_vendor_id()
         if self._read_at is None or now - self._read_at >= self.EVERY_S:
             self._read_at = now
             units = sysroot.recorded("systemd", "fallidos", failed_units)
@@ -816,4 +821,4 @@ class SystemHealth(Provider):
                            group_errors(lines) if lines is not None else None, readable)
         draft.system = dataclasses.replace(
             draft.system, failed_units=self._found[0], kernel_errors=self._found[1],
-            kernel_journal_readable=self._found[2])
+            kernel_journal_readable=self._found[2], cpu_vendor_id=self._cpu_vendor_id)

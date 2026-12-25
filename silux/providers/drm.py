@@ -39,7 +39,7 @@ from ..model import (
     Need,
     PcieLink,
 )
-from ..pci_address import is_pci_name
+from ..pci_address import PCIE_WIDTHS, VIRTUAL_PORTS, is_pci_name
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -47,6 +47,7 @@ from .base import (
     Provider,
     hwmon_label,
     is_suspended,
+    is_virtual_machine,
     read_hex,
     read_hwmon_once,
     read_int,
@@ -338,7 +339,7 @@ class DrmGpus(Provider):
             if asleep:
                 _note_asleep(draft, index, gpu)
             else:
-                gpu["link"] = _link(device)
+                gpu["link"] = _link(device, virtual=is_virtual_machine(draft))
                 gpu["memory"] = _total_memory(device)
                 self._ask_the_driver(gpu, device)
             gpu["integrated"] = _is_integrated(gpu, device)
@@ -388,7 +389,7 @@ class DrmGpus(Provider):
             gpu["suspended"] = asleep
             self._identity(gpu, device, draft, asleep)
             if not asleep:
-                gpu["link"] = _link(device)
+                gpu["link"] = _link(device, virtual=is_virtual_machine(draft))
             gpu["integrated"] = _is_integrated(gpu, device)
             card = gpu.get("name") or _("prov.drm.thiscard")
             if gpu["driver"] is None:
@@ -418,7 +419,7 @@ class DrmGpus(Provider):
         # The DRM node is still the framebuffer's; link and memory are read
         # from the real device, which has them.
         if not is_suspended(device):
-            gpu["link"] = _link(device)
+            gpu["link"] = _link(device, virtual=is_virtual_machine(draft))
         gpu["integrated"] = _is_integrated(gpu, device)
         draft.note(f"gpus.{index}", Need.DRIVER,
                    _("prov.drm.nodriver").format(
@@ -455,7 +456,7 @@ class DrmGpus(Provider):
             bandwidth_bytes=info.bandwidth_bytes,
         )
         gpu["compute_units"] = info.compute_units or gpu.get("compute_units")
-        gpu["amd_family"] = info.family
+        gpu["amd_family"], gpu["amd_revision"] = info.family, info.external_rev
         gpu["rops"] = info.rops
         gpu["shader_engines"] = info.shader_engines
         gpu["l2_cache_bytes"] = info.l2_cache_bytes
@@ -915,7 +916,8 @@ class GpuState(Provider):
             if (device / "gpu_busy_percent").exists():
                 with_instants.append(device)
             gpu["memory"] = _used_memory(device, gpu.get("memory") or GpuMemory())
-            gpu["link"] = _link(device, gpu.get("link") or PcieLink())
+            gpu["link"] = _link(device, gpu.get("link") or PcieLink(),
+                                is_virtual_machine(draft))
             gpu["clocks"] = _clocks(device, root, draft.hwmon_reads, self._profile(device),
                                     gpu.get("amd_family"))
             if gpu.get("driver") == "amdgpu" and (sclk := _sclk_file(device)) is not None:
@@ -927,6 +929,14 @@ class GpuState(Provider):
                     device, draft.hwmon_reads,
                     gpu.get("power_cap_w") or gpu.get("power_cap_default_w"), draft.interval_s)
             measures = _telemetry(gpu, device, draft, index)
+            if gpu.get("driver") == "amdgpu" and amdgpu.is_renoir(
+                    gpu.get("amd_family"), gpu.get("amd_revision"), gpu.get("device_id")):
+                # Neither is what its name says: the clock stays as the
+                # Infinity Fabric's, among the others, and the voltage in
+                # Sensors, with its rail's name.
+                gpu["clocks"] = dataclasses.replace(gpu["clocks"], memory_hz=None,
+                                                    memory_max_hz=None, memory_levels=())
+                gpu["voltage_v"] = None
             if gpu.get("driver") == "amdgpu" and not gpu.get("integrated"):
                 if (path := self._amd_power(gpu, device, measures, draft)) is not None:
                     with_amd_power.append((device, path))
@@ -1463,11 +1473,6 @@ def _pcie_chain(device: pathlib.Path) -> list[pathlib.Path]:
     return hops
 
 
-# The only link widths PCIe has. Any other figure in sysfs is a sentinel,
-# not a value.
-PCIE_WIDTHS = frozenset({1, 2, 4, 8, 12, 16, 32})
-
-
 # The hops of a dedicated Intel card's own switch that say nothing of its
 # link: the GPU and the downstream port right above it (`_card_switch_hops`).
 CARD_SWITCH_INNER_HOPS = 2
@@ -1526,6 +1531,42 @@ def _card_switch_hops(device: pathlib.Path) -> Optional[int]:
     return CARD_SWITCH_INNER_HOPS
 
 
+def _card_s_own(chain: list[pathlib.Path]) -> list[pathlib.Path]:
+    """The hops of a link that are the card's and not the board's: the
+    device, and a Radeon's own switch above it. Its chip may have more lanes
+    than the card (an RX 6600's sixteen, on a card of eight), and the
+    switch's outer port says the card's."""
+    device, *bridges = chain
+    own = [device]
+    if _vendor(device) == "0x1002" and _is_display(device):
+        for bridge in bridges:
+            # An old ATI chipset's root port has that maker too, and is the
+            # board's.
+            if _is_root_port(bridge) or _vendor(bridge) != "0x1002":
+                break
+            own.append(bridge)
+    return own
+
+
+def _vendor(node: pathlib.Path) -> str:
+    return (read_text(f"{node}/vendor") or "").lower()
+
+
+def _is_display(node: pathlib.Path) -> bool:
+    return (read_text(f"{node}/class") or "").startswith("0x03")
+
+
+def _somebody_else_s(device: pathlib.Path, above: list[pathlib.Path]) -> list[pathlib.Path]:
+    """The bridges over a graphics or Ethernet card that may be on the card or
+    on the board: not of the root port's maker, which the chipset's are. Cards
+    with two GPUs or several ports carry one, and so do some boards, and
+    nothing tells which."""
+    if not (read_text(f"{device}/class") or "").startswith(("0x03", "0x0200")):
+        return []
+    return [bridge for bridge in above
+            if not _is_root_port(bridge) and _vendor(bridge) != _vendor(above[-1])]
+
+
 _AER_FILES = (("correctable_errors", "aer_dev_correctable", "TOTAL_ERR_COR"),
               ("nonfatal_errors", "aer_dev_nonfatal", "TOTAL_ERR_NONFATAL"),
               ("fatal_errors", "aer_dev_fatal", "TOTAL_ERR_FATAL"))
@@ -1544,7 +1585,18 @@ def _aer(device: pathlib.Path) -> dict[str, Optional[int]]:
     return errors
 
 
-def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink:
+# What every port a Thunderbolt or USB4 tunnel goes through publishes, by the
+# USB4 specification, whatever the tunnel carries: 2.5 GT/s × 4 (told by the
+# kernel's developers in linux-pci, «Exclude PCIe ports used for virtual links
+# in pcie_bandwidth_available()», v3). So it isn't what a card reaches there.
+# A real slot at those figures, on a board from before PCIe 2.0, can't be told
+# apart, and its card isn't said to be limited by it either.
+_TUNNEL_PORT = (2.5, 4)
+
+
+def _link(device: pathlib.Path, previous: Optional[PcieLink] = None,
+          virtual: bool = False) -> PcieLink:
+    """A card's link. `virtual`: in a virtual machine, whose ports are made up."""
     # Once per call and not once per figure: resolving sysfs links up to the
     # root is the costliest part of reading a link.
     hops = _card_switch_hops(device)
@@ -1560,8 +1612,8 @@ def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink
         match = _SPEED.search(raw)
         return float(match.group(1)) if match else None
 
-    def minimum(item_name: str, read_one) -> Optional[float]:
-        amounts = [v for node in chain if (v := read_one(node, item_name)) is not None]
+    def minimum(item_name: str, read_one, nodes=chain) -> Optional[float]:
+        amounts = [v for node in nodes if (v := read_one(node, item_name)) is not None]
         return min(amounts) if amounts else None
 
     def width(node: pathlib.Path, item_name: str) -> Optional[int]:
@@ -1573,14 +1625,39 @@ def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink
         """
         amount = read_int(f"{node}/{item_name}")
         return amount if amount in PCIE_WIDTHS else None
-    max_seen = (previous.max_speed_gts if previous else None) or minimum("max_link_speed", speed)
-    max_width = (previous.max_width if previous else None) or minimum("max_link_width", width)
+
+    def most(nodes) -> tuple[Optional[float], Optional[float]]:
+        return minimum("max_link_speed", speed, nodes), minimum("max_link_width", width, nodes)
+
+    # The ceilings don't change: once both figures are read, they stay.
+    if previous is not None and previous.device_max_speed_gts and previous.device_max_width:
+        max_seen, max_width = previous.max_speed_gts, previous.max_width
+        device_speed, device_width = previous.device_max_speed_gts, previous.device_max_width
+    else:
+        max_seen = (previous.max_speed_gts if previous else None) or minimum("max_link_speed", speed)
+        max_width = (previous.max_width if previous else None) or minimum("max_link_width", width)
+        own = _card_s_own(chain)
+        above = chain[len(own):]
+        device_speed, device_width = most(own)
+        tunnel = any(most([bridge]) == _TUNNEL_PORT for bridge in above)
+        if virtual or not above or _vendor(above[0]) in VIRTUAL_PORTS:
+            # With no bridge above, or in a virtual machine, the card's own
+            # switch may have stayed outside.
+            device_speed = device_width = None
+        elif tunnel:
+            max_seen = max_width = None
+        else:
+            speeds, lanes = most(_somebody_else_s(chain[0], above))
+            if (speeds or device_speed or 0) < (device_speed or 0) or (
+                    lanes or device_width or 0) < (device_width or 0):
+                device_speed = device_width = None
     return PcieLink(
         current_speed_gts=minimum("current_link_speed", speed),
         current_width=(lambda v: int(v) if v is not None else None)(minimum("current_link_width", width)),
-        # The ceiling does not change; on resampling the one read stays.
         max_speed_gts=max_seen,
         max_width=int(max_width) if max_width is not None else None,
+        device_max_speed_gts=device_speed,
+        device_max_width=int(device_width) if device_width is not None else None,
         **_aer(device),
     )
 
@@ -1727,13 +1804,33 @@ _OD_MHZ = re.compile(r"^\d+:\s*(\d+)\s*MHz", re.I)
 _OD_MV = re.compile(r"^(-?\d+)\s*mV$", re.I)
 
 
+# The sections of that table with a clock of the GPU's, as they begin: with
+# their colon or without it (Renoir's and Cezanne's), whole or an offset. A
+# Steam Deck's has the processor's too (CCLK), which isn't the GPU's to say.
+_OD_CLOCKS = (("core", "OD_SCLK"), ("memory", "OD_MCLK"))
+# A voltage, wherever it is: a state's own, a curve's or an offset.
+_OD_ANY_MV = re.compile(r"\d\s*mV", re.I)
+
+
+def _overdrive_lets(lines: list[str]) -> tuple[str, ...]:
+    """What the table's lines have to change: an integrated one's, the core's
+    clock alone."""
+    lets = [what for what, section in _OD_CLOCKS
+            if any(line.startswith(section) for line in lines)]
+    if any(_OD_ANY_MV.search(line) for line in lines):
+        lets.append("voltage")
+    return tuple(lets)
+
+
 def _overdrive_table(device: pathlib.Path) -> dict:
     """The clocks and core voltage offset OverDrive has in force, from
-    `pp_od_clk_voltage`: each section's lowest and highest clock. Its
-    OD_RANGE (what may be set) isn't what is set, and isn't read."""
+    `pp_od_clk_voltage`: each section's lowest and highest clock, and what it
+    lets be changed. Its OD_RANGE (what may be set) isn't what is set, and
+    isn't read."""
     section, clocks, offset = None, {}, None
-    for line in (read_text(f"{device}/pp_od_clk_voltage") or "").splitlines():
-        line = line.strip()
+    lines = [line.strip()
+             for line in (read_text(f"{device}/pp_od_clk_voltage") or "").splitlines()]
+    for line in lines:
         if match := _OD_SECTION.match(line):
             section = match.group(1)
         elif section in ("OD_SCLK", "OD_MCLK") and (match := _OD_MHZ.match(line)):
@@ -1742,7 +1839,7 @@ def _overdrive_table(device: pathlib.Path) -> dict:
             offset = int(match.group(1))
     span = lambda values: (min(values), max(values)) if values else None
     return {"od_core_hz": span(clocks.get("OD_SCLK")), "od_memory_hz": span(clocks.get("OD_MCLK")),
-            "od_voltage_offset_mv": offset}
+            "od_voltage_offset_mv": offset, "od_lets": _overdrive_lets(lines)}
 
 
 def _overdrive(device: pathlib.Path) -> Optional[bool]:

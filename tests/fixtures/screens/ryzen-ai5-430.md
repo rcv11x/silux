@@ -364,7 +364,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Infinity Fabric: 400 · 1000 · 1200 · 1400 · 1500 · 1600 · ▸1800 · 2000 MHz
 - SoC: 600 · ▸736 · 883 · 981 · 1104 · 1261 · 1261 · 1472 MHz
 - Pantalla (DCEFCLK): 200 · 400 · 436 · 533 · 600 · 685 · 800 · 960 MHz · en reposo
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 600–2799 MHz
 
 ▸ marca el escalón en uso.
@@ -413,7 +413,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 464 GB (en 3 particiones)
-- Más caliente: 34.9 °C (nvme0n1)
+- Temperatura: 34.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -458,8 +458,8 @@ Ocupado 12.7 GB · Libre 464 GB · Reservado 35.1 GB
 
 wlan0 · 192.168.1.120
 MediaTek MT7922 802.11ax PCI Express Wireless Network Adapter
-- Bajada: 602 B/s (ninguno descartado)
-- Subida: 144 B/s
+- Bajada: 602 B/s (ningún paquete descartado)
+- Subida: 144 B/s (ningún paquete descartado)
 - Recibido: 370 MB (273 353 paquetes)
 - Enviado: 65.1 MB (104 383 paquetes)
 
@@ -543,7 +543,7 @@ Li-ion · 75.0 Wh
 - Salud: 101 % (75.8 Wh de 75.0 Wh originales)
 - Carga: 23 % (17.4 Wh)
 - Potencia: 53 W (Cargando)
-- Para llenarse: 1 h 06 min (a 53.0 W de ahora)
+- Para llenarse: 1 h 06 min (a 53 W de ahora)
 
 ### La celda
 
@@ -634,7 +634,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 4.0 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 4.0 GiB · zstd · prioridad 100
 
 ### Arranque
 
@@ -662,6 +662,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

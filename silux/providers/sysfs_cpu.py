@@ -417,6 +417,16 @@ def common_flags() -> frozenset[str]:
     return frozenset(common or ())
 
 
+_VENDOR_ID = re.compile(r"^vendor_id\s*:\s*(\S+)", re.M)
+
+
+def cpu_vendor_id() -> Optional[str]:
+    """The processor's maker as x86's /proc/cpuinfo names it («AuthenticAMD»);
+    None on the architectures that don't."""
+    found = _VENDOR_ID.search(read_text(CPUINFO) or "")
+    return found.group(1) if found else None
+
+
 _ADDRESS_SIZES = re.compile(r"^address sizes\s*:\s*(\d+) bits physical", re.M)
 
 

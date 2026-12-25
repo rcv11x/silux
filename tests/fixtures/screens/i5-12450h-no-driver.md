@@ -471,7 +471,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 452 GB (en 2 particiones)
-- Más caliente: 38.9 °C (nvme0n1)
+- Temperatura: 38.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -515,8 +515,8 @@ Ocupado 25.4 GB · Libre 452 GB · Reservado 34.8 GB
 
 wlp0s20f3 · 192.168.1.120
 Intel Alder Lake-P PCH CNVi WiFi
-- Bajada: 166 B/s (9 paquetes descartados)
-- Subida: 575 B/s
+- Bajada: 166 B/s (ningún paquete descartado)
+- Subida: 575 B/s (9 paquetes descartados)
 - Recibido: 979 MB (918 826 paquetes)
 - Enviado: 102 MB (341 450 paquetes)
 
@@ -713,6 +713,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

@@ -187,7 +187,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | Radeon RX 9070 XT 16GB | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
+| Gráfica | Radeon RX 9070 XT 16GB | PCIe 4.0 × 16 | PCIe 5.0 × 16 | amdgpu |
 | NVMe | WD_BLACK SN850X HS 1000GB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | NVMe | Samsung SSD 970 EVO Plus 2TB | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
 | Ethernet | Intel I211 Gigabit Network Connection | PCIe 1.0 × 1 | PCIe 1.0 × 1 | igb |
@@ -304,7 +304,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - SoC: 1.28 GHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
-- Enlace (máximo): PCIe 4.0 × 16
+- Enlace (máximo): PCIe 5.0 × 16 (La tarjeta admite PCIe 5.0 × 16. Donde está puesta, llega hasta PCIe 4.0 × 16.)
 - Errores del enlace: ninguno desde el arranque
 
 ##### Para expertos
@@ -382,7 +382,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 5 unidades)
 - Escritura: 0 B/s (suma de 5 unidades)
 - Espacio libre: 4.9 TB (en 4 particiones)
-- Más caliente: 44.9 °C (nvme0n1)
+- Temperatura: 44.9 °C (la más alta: nvme0n1)
 
 ### Unidades
 
@@ -437,7 +437,7 @@ Ocupado 939 GB · Libre 928 GB · Reservado 133 GB
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 4.0 × 4.)
 - Capacidad: 2.0 TB
 - Temperatura: 38.9 °C
 - Límites: crítica 85 °C
@@ -522,7 +522,7 @@ Ocupado 272 GB · Libre 3.5 TB · Reservado 264 GB
 enp6s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s
 - Bajada: 5.8 kB/s (29 399 paquetes descartados)
-- Subida: 36.3 kB/s
+- Subida: 36.3 kB/s (ningún paquete descartado)
 - Recibido: 8.5 GB (8 009 852 paquetes)
 - Enviado: 758 MB (2 459 242 paquetes)
 
@@ -565,9 +565,9 @@ Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | tailscale0 | 0 B/s | 196 B/s | 86 B | 1.6 MB | 4643 | 0 |
-| veth05b00f1 | 0 B/s | 210 B/s | 40.5 MB | 63.0 MB | 316 820 | 0 |
+| veth0000001 | 0 B/s | 210 B/s | 40.5 MB | 63.0 MB | 316 820 | 0 |
 | lo | 0 B/s | 0 B/s | 48.4 MB | 48.4 MB | 853 136 | 0 |
-| br-0e27aa78e95b | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 2 |
+| br-000000000001 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 2 |
 | docker0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 47 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 50 |
 
@@ -582,7 +582,7 @@ No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtu
 - Dirección IPv6: 2001:db8::11
 - MTU: 1280
 
-### veth05b00f1
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -604,7 +604,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-### br-0e27aa78e95b
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -649,9 +649,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Hub · Genesys Logic · concentrador · 480 Mb/s
-  - Dispositivo USB 2dc8:6013 · mando o dispositivo de entrada · 12 Mb/s
+  - Dispositivo USB 2dc8:6013 · dispositivo HID · 12 Mb/s
   - RTS5411 Hub · Realtek · concentrador · 480 Mb/s
-    - Dispositivo USB 0bda:1100 · mando o dispositivo de entrada · 480 Mb/s
+    - Dispositivo USB 0bda:1100 · dispositivo HID · 480 Mb/s
   - Dispositivo USB 8968:4e4b · teclado · 12 Mb/s
 - IT8297 RGB LED Controller · Integrated Technology Express · iluminación · 12 Mb/s
 - Dispositivo USB 19f7:004a · audio · 12 Mb/s
@@ -770,6 +770,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
@@ -910,7 +911,7 @@ Sensores: 99 en 9 dispositivos
     - Subida · 0.2 kB/s
     - Recibido · 0 MB
     - Enviado · 2 MB
-- Red (veth05b00f1)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.2 kB/s

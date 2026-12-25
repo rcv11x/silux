@@ -428,6 +428,8 @@ _SYSTEM_FOLDERS = ("/proc/", "/sys/", "/dev/", "/run/", "/tmp/", "/etc/", "/sysr
                    "/var/lib/", "/var/tmp/", "/nix/")
 # Fedora Atomic's /home. What is mounted inside is someone's, as in /home.
 _ATOMIC_HOME = "/var/home"
+# The same home by its deployment's path, under a folder of the system's.
+_DEPLOYED_HOME = re.compile(r"(?:/sysroot)?/ostree/deploy/[^/]+/var/home/.")
 
 
 def _mounts_someone_chose() -> dict[str, str]:
@@ -444,7 +446,7 @@ def _mounts_someone_chose() -> dict[str, str]:
     for line in table.splitlines():
         fields = line.split()
         point = sysroot.unescape_mount(fields[1]) if len(fields) > 1 else "/"
-        if point.startswith("/run/media/") or not (
+        if point.startswith("/run/media/") or _DEPLOYED_HOME.match(point) or not (
                 privacidad.is_system_mount(point) or point == _ATOMIC_HOME
                 or point in privacidad.person_homes()
                 or (point + "/").startswith(_SYSTEM_FOLDERS)):

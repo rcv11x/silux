@@ -402,7 +402,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 8.2 kB/s (suma de 2 unidades)
 - Espacio libre: 963 GB (en 3 particiones)
-- Más caliente: 34.0 °C (sdb)
+- Temperatura: 34.0 °C (la más alta: sdb)
 
 ### Unidades
 
@@ -416,7 +416,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sdb1 | vfat | /boot | 2.1 GB | 110 MB (5 %) | 2.0 GB |
-| sdb2 | btrfs | / | 498 GB | 202 GB (40 %) | 294 GB |
+| sdb2 | btrfs | / | 498 GB | 202 GB (41 %) | 294 GB |
 | sda1 | ext4 | /media/unidad1 | 1.0 TB | 317 GB (32 %) | 667 GB |
 
 ### sdb · WDC WDS500G2B0A-00SM50
@@ -470,8 +470,8 @@ Ocupado 317 GB · Libre 667 GB · Reservado 16.9 GB
 
 enp4s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 581.3 kB/s (11 paquetes descartados)
-- Subida: 21.7 kB/s
+- Bajada: 581.3 kB/s (7 paquetes descartados)
+- Subida: 21.7 kB/s (4 paquetes descartados)
 - Recibido: 1.1 GB (869 924 paquetes)
 - Enviado: 50.8 MB (452 416 paquetes)
 
@@ -615,7 +615,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 15.6 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 15.6 GiB · zstd · prioridad 100
 
 ### Arranque
 
@@ -645,6 +645,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

@@ -397,7 +397,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 4 unidades)
 - Escritura: 0 B/s (suma de 4 unidades)
 - Espacio libre: 886 GB (en 3 particiones)
-- Más caliente: 37.9 °C (nvme0n1)
+- Temperatura: 37.9 °C (la más alta: nvme0n1)
 
 ### Unidades
 
@@ -425,7 +425,7 @@ Ocupado 177 MB · Libre 895 MB · En un pool ZFS 499 GB
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 4.0 × 4.)
 - Capacidad: 500 GB
 - Temperatura: 37.9 °C
 - Límites: crítica 85 °C
@@ -450,7 +450,7 @@ Ocupado 177 MB · Libre 895 MB · En un pool ZFS 499 GB
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 4.0 × 4.)
 - Capacidad: 500 GB
 - Temperatura: 34.9 °C
 - Límites: crítica 85 °C
@@ -514,8 +514,8 @@ Ocupado 49.2 GB · Libre 884 GB · Reservado 66.9 GB
 
 br0 · 192.168.1.120
 1 Gb/s
-- Bajada: 4.2 MB/s (111 paquetes descartados)
-- Subida: 2.7 MB/s
+- Bajada: 4.2 MB/s (109 paquetes descartados)
+- Subida: 2.7 MB/s (2 paquetes descartados)
 - Recibido: 738 GB (1 160 464 709 paquetes)
 - Enviado: 473 GB (1 108 190 091 paquetes)
 
@@ -543,9 +543,9 @@ br0 · 192.168.1.120
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | br0 | 4.2 MB/s | 2.7 MB/s | 738 GB | 473 GB | 2 268 654 800 | 111 |
-| br-16e622b4a40d | 0 B/s | 3.4 kB/s | 84 B | 1.2 GB | 7 076 842 | 8 |
+| br-000000000001 | 0 B/s | 3.4 kB/s | 84 B | 1.2 GB | 7 076 842 | 8 |
 | docker0 | 0 B/s | 3.4 kB/s | 96.3 MB | 8.8 GB | 8 873 613 | 14 |
-| veth0ee0b9b | 0 B/s | 3.4 kB/s | 4.2 kB | 5.0 MB | 29 733 | 0 |
+| veth0000001 | 0 B/s | 3.4 kB/s | 4.2 kB | 5.0 MB | 29 733 | 0 |
 | lo | 1.4 kB/s | 1.4 kB/s | 16.7 GB | 16.7 GB | 109 104 718 | 0 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 6399 |
 
@@ -563,7 +563,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Velocidad del enlace: 1 Gb/s
 - MTU: 1500
 
-### br-16e622b4a40d
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -587,7 +587,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b1
 - MTU: 1500
 
-### veth0ee0b9b
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -640,12 +640,12 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
     - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
     - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
       - Blue Snowball · BLUE MICROPHONE · audio · 12 Mb/s
-      - iWit USB Controller · http://iWit.me · mando o dispositivo de entrada · 12 Mb/s
+      - iWit USB Controller · http://iWit.me · dispositivo HID · 12 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
     - FiiO K3 · GuangZhou FiiO Electronics · audio · 480 Mb/s
     - Dell Webcam WB3023 · Wistron Tech · vídeo · 480 Mb/s
     - USB2734 · Microchip Tech · concentrador · 480 Mb/s
-      - Hub Controller · Microchip Tech · mando o dispositivo de entrada · 480 Mb/s
+      - Hub Controller · Microchip Tech · dispositivo HID · 480 Mb/s
     - Corne · foostan · teclado · 12 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
@@ -781,6 +781,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
@@ -919,7 +920,7 @@ Sensores: 124 en 11 dispositivos
     - Del disco · 34.9 °C
     - Sensor 1 · 34.9 °C
     - Sensor 2 · 29.9 °C
-- Red (br-16e622b4a40d)
+- Red (br-000000000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 3.4 kB/s
@@ -943,7 +944,7 @@ Sensores: 124 en 11 dispositivos
     - Subida · 2710 kB/s
     - Recibido · 769340 MB
     - Enviado · 479392 MB
-- Red (veth0ee0b9b)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 3.4 kB/s

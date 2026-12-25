@@ -240,7 +240,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (sda)
 - Escritura: 0 B/s (sda)
 - Espacio libre: 98.4 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -252,7 +252,7 @@ Unidad Todas las unidades
 
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
-| sda1 | vfat | /boot | 1.1 GB | 48.6 MB (4 %) | 1.0 GB |
+| sda1 | vfat | /boot | 1.1 GB | 48.6 MB (5 %) | 1.0 GB |
 | sda2 | btrfs | / | 106 GB | 7.9 GB (7 %) | 97.4 GB |
 
 ### sda · QEMU HARDDISK
@@ -280,8 +280,8 @@ Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 
 ens18 · 192.168.1.120
 Red Hat Virtio network device
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 122 MB (83 739 paquetes)
 - Enviado: 3.4 MB (41 670 paquetes)
 
@@ -335,7 +335,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- QEMU USB Tablet · QEMU · mando o dispositivo de entrada · 480 Mb/s
+- QEMU USB Tablet · QEMU · dispositivo HID · 480 Mb/s
 
 ### Sonido
 
@@ -416,7 +416,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 2.9 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 2.9 GiB · zstd · prioridad 100
 
 ### Arranque
 
@@ -443,6 +443,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

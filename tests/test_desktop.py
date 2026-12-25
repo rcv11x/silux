@@ -193,6 +193,14 @@ class TestInstalacion(_EnCasaFalsa):
         self.assertTrue(texto.startswith("[Desktop Entry]"))
         self.assertTrue(os.access(entrada, os.X_OK))
 
+    def test_drawing_the_icons_leaves_the_window_on_screen(self):
+        # The window's own environment is what the copy opened from the new
+        # place inherits: told to draw offscreen, it opened with no window.
+        with mock.patch.dict(os.environ):
+            os.environ.pop("QT_QPA_PLATFORM", None)
+            installer.render_icons()
+            self.assertNotIn("QT_QPA_PLATFORM", os.environ)
+
     def test_desinstalar_lo_deja_limpio(self):
         installer.install(DEL_APPIMAGE)
         installer.uninstall(DEL_APPIMAGE)

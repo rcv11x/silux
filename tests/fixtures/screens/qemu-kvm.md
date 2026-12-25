@@ -230,7 +230,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (sda)
 - Escritura: 0 B/s (sda)
 - Espacio libre: 30.9 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -269,8 +269,8 @@ Ocupado 2.8 GB · Libre 30.9 GB · Reservado 622 MB
 
 ens4 · 192.168.1.120
 Intel 82540EM Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 115 MB (79 087 paquetes)
 - Enviado: 903 kB (6177 paquetes)
 
@@ -324,7 +324,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Velocidad*
-- Mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo HID · 12 Mb/s
 
 ## Sistema
 
@@ -406,6 +406,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

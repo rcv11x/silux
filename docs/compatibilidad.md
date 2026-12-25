@@ -35,7 +35,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | Intel de bajo consumo | Celeron N3060, Celeron N4000, N100 | ✅ | |
 | Intel Core 2, y Celeron y Atom de la misma época | Core 2 Duo T5550, Core 2 Duo P8400, Core 2 Duo E7400, Celeron 560, Atom N470 | ✅ | Con el AppImage compatible. Sin consumo ni voltaje: no los publican. |
 | Otros Intel: Core de 1.ª y 14.ª generación, Core Ultra 100, 200V y 300 | — | ❔ | |
-| AMD Ryzen, de Zen a Zen 3 | Athlon 3000G, Ryzen 3 3100, Ryzen 9 3900X, Ryzen 3 4100, Ryzen 5 4600H, Ryzen 5 5500, Ryzen 5 5600G, Ryzen 7 5700X, Ryzen 7 5700X3D, Ryzen 7 5800X, Ryzen 7 5800X3D, Ryzen 7 5825U, Steam Deck LCD | ✅ | |
+| AMD Ryzen, de Zen a Zen 3 | Athlon 3000G, Ryzen 5 2500U, Ryzen 3 3100, Ryzen 9 3900X, Ryzen 3 4100, Ryzen 5 4600H, Ryzen 5 5500, Ryzen 5 5600G, Ryzen 7 5700X, Ryzen 7 5700X3D, Ryzen 7 5800X, Ryzen 7 5800X3D, Ryzen 7 5700U, Ryzen 7 5825U, Steam Deck LCD | ✅ | |
 | AMD Ryzen con Zen 3+, los 6000 de portátil | — | ❔ | |
 | AMD Ryzen con Zen 4 | Ryzen 7 155, Ryzen 7 7800X3D, Ryzen 9 7900, Ryzen 9 7950X, Ryzen 7 8700G, Ryzen 7 8745HS | ✅ | |
 | AMD Ryzen con Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
@@ -48,7 +48,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | Gráficas | Probado en | | Notas |
 |---|---|---|---|
 | AMD dedicadas, con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 7900 GRE, RX 7800 XT, RX 7600, RX 6900 XT, RX 6600, RX 5500 XT, RX 580, RX 570, RX 550 | ✅ | |
-| AMD integradas, con `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M y 610M, Vega 3, las Vega de los Ryzen 4000 y 5000, Steam Deck LCD | ✅ | La telemetría del firmware, en las versiones 2.1 y 3.0. Las demás se reconocen y no se leen, así que en unas cuantas faltan datos. |
+| AMD integradas, con `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M y 610M, Vega 3, Vega 8, las Vega de los Ryzen 4000 y 5000, Steam Deck LCD | ✅ | La telemetría del firmware, en las versiones 2.1 y 3.0. Las demás se reconocen y no se leen, así que en unas cuantas faltan datos. |
 | AMD con `radeon` | Radeon R4/R5, Radeon HD 4250 | ⚠️ | Menos datos que con `amdgpu`. |
 | Intel integradas, con `i915` | UHD 770, 630, 620, 615, 600 y G4, Iris Xe, HD 5500, 4600, 4000, 3000, 2500, 510 y 400, las de Arrow Lake y del N100, GM965, GMA 3150 | ⚠️ | Sin permisos, el nombre, los relojes y el reposo. El uso de cada motor y el consumo piden permisos, y todavía no se han comparado con `intel_gpu_top`. No tienen temperatura propia. En las del chipset (GM965), tampoco reloj ni consumo. |
 | Intel Arc dedicadas, con `i915` | Arc A770 | ⚠️ | Con temperatura, consumo y memoria. El uso no se lee todavía. |

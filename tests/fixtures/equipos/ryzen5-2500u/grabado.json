@@ -1,0 +1,449 @@
+{
+ "amdgpu": {
+  "/dev/dri/renderD128": {
+   "arrays_per_engine": 1,
+   "compute_units": 8,
+   "device_id": 5597,
+   "enabled_rb_mask": 3,
+   "external_rev": 33,
+   "family": 142,
+   "infinity_cache_bytes": null,
+   "is_apu": true,
+   "l2_cache_bytes": null,
+   "max_engine_hz": 1100000000,
+   "max_memory_hz": 1200000000,
+   "render_backends": 2,
+   "shader_engines": 1,
+   "vram_bits": 64,
+   "vram_type": "DDR4"
+  }
+ },
+ "amdgpu_vbios": {
+  "/dev/dri/renderD128": {
+   "date": "2018-01-19",
+   "version": "016.002.000.006.000000"
+  }
+ },
+ "cpuid": {
+  "*:0:0": [
+   13,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "*:2147483648:0": [
+   2147483679,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "0:1:0": [
+   8458000,
+   526336,
+   2128097803,
+   395049983
+  ],
+  "0:2147483649:0": [
+   8458000,
+   0,
+   901919743,
+   802421759
+  ],
+  "0:2147483650:0": [
+   541347137,
+   1702525266,
+   540352622,
+   808465714
+  ],
+  "0:2147483651:0": [
+   1769414741,
+   1377855604,
+   1868915809,
+   1700143214
+  ],
+  "0:2147483652:0": [
+   1293967719,
+   1818845807,
+   1715937381,
+   2105464
+  ],
+  "0:7:0": [
+   0,
+   547094953,
+   0,
+   0
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "eDP-1": {
+    "height": 768,
+    "refresh_hz": 60.0,
+    "width": 1366
+   }
+  }
+ },
+ "ethtool": {
+  "enp2s0": 1000
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms"
+   },
+   "failed_said": {},
+   "opencl": [],
+   "opengl": {
+    "egl_driver": "radeonsi",
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "AMD Radeon Vega 8 Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-56-generic)",
+    "vendor": "AMD",
+    "version": "4.6 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 2"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VC-1",
+       "profiles": [
+        "Simple",
+        "Main",
+        "Advanced"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "Mesa Gallium driver 25.2.8-0ubuntu0.24.04.5 for AMD Radeon Vega 8 Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-56-generic)",
+     "node": "renderD128",
+     "version": "1.20"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.318",
+     "device_id": 5597,
+     "device_memory_bytes": 3119464448,
+     "driver_name": "radv",
+     "driver_version": 104865800,
+     "instance_version": "1.3.275",
+     "kind": "integrada",
+     "name": "AMD Radeon Vega 8 Graphics (RADV RAVEN)",
+     "vendor_id": 4098
+    },
+    {
+     "api_version": "1.4.318",
+     "device_id": 0,
+     "device_memory_bytes": 7210909696,
+     "driver_name": "llvmpipe",
+     "driver_version": 104865800,
+     "instance_version": "1.3.275",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enp2s0:0x8915": null,
+  "enp2s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlp1s0:0x8915": "192.168.1.120",
+  "wlp1s0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "tpm_crb MSFT0101:00: …",
+   "tpm_crb MSFT0101:00: …",
+   "tpm_crb MSFT0101:00: probe with driver tpm_crb failed with error -16",
+   "Bluetooth: hci0: …"
+  ]
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:15dd|1002:15dd:1043:1091": {
+   "1002:15dd": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Raven Ridge [Radeon Vega Series / Radeon Vega Mobile Series]"
+   ]
+  },
+  "1002:15dd|1002:15de|1022:15e0|1022:15e1|1022:15e3|1022:7901|10ec:8168|8086:24fd": {
+   "1002:15dd": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Raven Ridge [Radeon Vega Series / Radeon Vega Mobile Series]"
+   ],
+   "1002:15de": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Raven/Raven2/Fenghuang HDMI/DP Audio Controller"
+   ],
+   "1022:15e0": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Raven USB 3.1"
+   ],
+   "1022:15e1": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Raven USB 3.1"
+   ],
+   "1022:15e3": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Family 17h/19h HD Audio Controller"
+   ],
+   "1022:7901": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH SATA Controller [AHCI mode]"
+   ],
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ],
+   "8086:24fd": [
+    "Intel Corporation",
+    "Wireless 8265 / 8275"
+   ]
+  },
+  "1022:15d0|1022:790e": {
+   "1022:15d0": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Raven/Raven2 Root Complex"
+   ],
+   "1022:790e": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH LPC Bridge"
+   ]
+  },
+  "10ec:8168": {
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ]
+  },
+  "8086:24fd": {
+   "8086:24fd": [
+    "Intel Corporation",
+    "Wireless 8265 / 8275"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1043": "ASUSTeK Computer Inc."
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "zorin-os-lite",
+   "DISPLAY": ":0.0",
+   "GDMSESSION": "zorin-os-lite",
+   "LANG": "es_PE.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": null,
+   "XDG_CURRENT_DESKTOP": "XFCE",
+   "XDG_SESSION_TYPE": "x11"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 320,
+  "software": {
+   "desktop_version": "4.20.0",
+   "packages": [
+    [
+     "dpkg",
+     2402
+    ],
+    [
+     "flatpak",
+     6
+    ],
+    [
+     "snap",
+     6
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.0.0-56-generic",
+   "system": "Linux",
+   "version": "#56~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec 10 13:49:54 UTC 2"
+  }
+ },
+ "realpath": {
+  "/dev/sda1": "/dev/sda1",
+  "/dev/sda2": "/dev/sda2"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:  223773    2448    0    0    0     0          0         0   223773    2448    0    0    0     0       0          0\nenp2s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nwlp1s0: 327077868  419835    0 46626    0     0          0         0 41816807  167090    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  530104 234 242150 3958291 11953 0 3919 0 0 0\ncpu0 70223 57 32514 484689 1680 0 620 0 0 0\ncpu1 65540 119 28642 496984 1077 0 791 0 0 0\ncpu2 72822 7 31390 488764 1334 0 75 0 0 0\ncpu3 61495 6 29649 497888 1044 0 57 0 0 0\ncpu4 67291 8 32074 493073 1196 0 21 0 0 0\ncpu5 60730 32 29852 501024 2406 0 445 0 0 0\ncpu6 70966 1 31441 490690 1949 0 17 0 0 0\ncpu7 61035 1 26585 505176 1264 0 1890 0 0 0\nintr 45485100 157 56 0 0 0 0 804 1 1 112 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 0 315678 0 0 0 0 0 0 0 0 701 0 0 0 0 0 0 0 1 0 177784 0 0 0 0 0 425125 0 259 598 1783863 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 73781113\nbtime 1798057559\nprocesses 9786\nprocs_running 1\nprocs_blocked 0\nsoftirq 19215011 315828 1388105 27 422633 166925 0 9326 9835683 24 7076460\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:03:00.0/hwmon/hwmon6/freq1_input": "400000000\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:03:00.0/hwmon/hwmon6/temp1_input": "54000\n",
+  "/sys/devices/pci0000:00/0000:00:08.2/0000:04:00.0/ata1/host0/target0:0:0/0:0:0:0/block/sda/stat": "  113204    35703  7968784   155164    53837   138716  3959946   190735        0   116740   394553        0        0        0        0    14703    48652\n",
+  "/sys/devices/pci0000:00/0000:00:08.2/0000:04:00.0/ata1/host0/target0:0:0/0:0:0:0/hwmon/hwmon7/temp1_input": "35000\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon3/temp1_input": "54625\n",
+  "/sys/devices/platform/asus-nb-wmi/hwmon/hwmon4/fan1_input": "3300\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "381823\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "1230652945\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "3572429557\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "245977\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "757597669\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "4172352231\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "284853\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "990177281\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "3862308349\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "404368\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "1139583072\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "3792944852\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "400857\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "1333011013\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "3560294643\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "378031\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "1164300886\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "3820626261\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "277509\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "1020986811\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "3859731742\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "228168\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "794944083\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "4225897130\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1377024\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "1600000\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "1600000\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "1714855\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "1600000\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "1600000\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "2321935\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "1600000\n"
+ },
+ "statfs": {
+  "/": [
+   61126735,
+   40955604,
+   37832340,
+   4096
+  ],
+  "/boot/efi": [
+   130811,
+   129239,
+   129239,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 18619467,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 5387402
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "04f3:152e": [
+   "Elan Microelectronics Corp.",
+   null
+  ],
+  "058f:6254": [
+   "Alcor Micro Corp.",
+   "USB Hub"
+  ],
+  "093a:2533": [
+   "Pixart Imaging, Inc.",
+   null
+  ],
+  "8087:0a2b": [
+   "Intel Corp.",
+   "Bluetooth wireless interface"
+  ]
+ }
+}

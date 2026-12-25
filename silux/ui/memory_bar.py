@@ -72,6 +72,10 @@ class MemoryBar(QWidget):
     def has_data(self) -> bool:
         return bool(self._figure)
 
+    def whole_height(self) -> int:
+        """The one it takes with all its air."""
+        return 2 * QFontMetrics(self._font()).height() + self.BAR + 2 * self.AIR
+
     def fits(self, width: int, height: int) -> bool:
         line = QFontMetrics(self._font()).height()
         return width >= self._widest and height >= 2 * line + self.BAR

@@ -238,7 +238,7 @@ class BoardPage(ScrollPage):
         self.firmware.set_visible(_("board.field.secureboot"), not legacy_bios)
         self.firmware.parentWidget().set_title_tooltip(
             _("board.na.secureboot.legacy") if legacy_bios else "")
-        f("TPM", board.tpm_version or _("board.notdetected"))
+        f("TPM", render.tpm(board), tooltip=render.tpm_tip(board))
 
         c = self.chipset.set
         c(_("board.field.chipset"), render.board_chipset(board))
@@ -318,6 +318,9 @@ class BoardPage(ScrollPage):
         integrated_by_device = {slot.rsplit(".", 1)[0]: g for slot, g in graficas.items()
                                 if slot and g.built_in}
         filas, pistas = [], []
+        # The tooltips of the cells with one of their own.
+        explained: dict[tuple[int, int], str] = {}
+        drives = {disk.pci_slot: disk for disk in snapshot.disks if disk.link}
         for d in dispositivos:
             grafica = graficas.get(d.slot)
             if grafica is None and d.kind == "gpu":
@@ -336,6 +339,9 @@ class BoardPage(ScrollPage):
                 donde = render.built_in(grafica.built_in)
             elif d.kind == "gpu":
                 donde = render.built_in(d.built_in) if d.built_in else _("board.pci.onboard")
+            elif d.asleep:
+                # A network card with no cable: as a card's, not read.
+                donde = _("board.pci.asleep")
             elif (integrated := integrated_by_device.get(d.slot.rsplit(".", 1)[0])) is not None:
                 donde = render.built_in(integrated.built_in)
             elif d.slot.rsplit(".", 1)[0] in de_graficas:
@@ -357,16 +363,22 @@ class BoardPage(ScrollPage):
                 nombre = render.gpu_name(graficas[d.slot])
             if d.kind in ("ethernet", "wifi") and d.name:
                 nombre = render.with_maker(d.vendor, d.name)
+            has_link = d.link is not None and not built
             fila = [_(PCI_KINDS[d.kind]), nombre,
-                    render.pcie_link(d.link) if d.link and not built else donde,
-                    render.pcie_link(d.link, maximum=True) if d.link and not built else "",
+                    render.pcie_link(d.link) if has_link else donde,
+                    render.pcie_device_max(d.link) if has_link else "",
                     d.driver or render.DASH]
+            if has_link:
+                # Why it runs at less than it supports.
+                why = render.pci_link_why(d, drives.get(d.slot))
+                if why:
+                    explained.update({(len(filas), 2): why, (len(filas), 3): why})
             if con_ranura:
                 fila.append(render.pci_slot_name(d.slot_name))
             filas.append(fila)
             pistas.append(_("board.pci.address").format(direccion=d.slot))
         interfaces = {i.pci_slot: i for i in snapshot.network if i.pci_slot}
-        self.pci.set_rows(filas, tooltips=pistas, kinds=[
+        self.pci.set_rows(filas, tooltips=pistas, cell_tips=explained, kinds=[
             icons.pci_icon(d, interfaces.get(d.slot), virtual) for d in dispositivos])
         locked = not con_ranura and bool(snapshot.permission_notes)
         pie = _("board.pci.slots.locked") if locked else ""

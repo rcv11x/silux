@@ -214,7 +214,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 | Gráfica | Radeon 610M | en el procesador |  | amdgpu |
 | NVMe | CT2000E100SSD8 | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8126 5GbE Controller | PCIe 3.0 × 1 | PCIe 3.0 × 1 | r8169 |
-| Wi-Fi | Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800] | PCIe 3.0 × 1 | PCIe 3.0 × 1 | ath12k_wifi7_pci |
+| Wi-Fi | Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800] | PCIe 3.0 × 1 | PCIe 3.0 × 2 | ath12k_wifi7_pci |
 | SATA | 600 Series Chipset SATA Controller | en la placa |  | ahci |
 | SATA | 600 Series Chipset SATA Controller | en la placa |  | ahci |
 | USB | 800 Series Chipset USB 3.x XHCI Controller | en la placa |  | xhci-pci-prom21 |
@@ -503,7 +503,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - SoC: 400 · ▸1200 MHz
 - Vídeo (VCLK): 400 · 1200 MHz · en reposo
 - Vídeo (DCLK): 300 · 1028 MHz · en reposo
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 600–2200 MHz
 
 ▸ marca el escalón en uso.
@@ -560,7 +560,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 5.6 TB (en 3 particiones)
-- Más caliente: 38.9 °C (nvme0n1)
+- Temperatura: 38.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -586,7 +586,7 @@ Ocupado 1.6 TB · Libre 429 GB
 - Fabricante: Crucial
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4
+- Enlace: PCIe 4.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 2.0 TB
 - Temperatura: 38.9 °C
 - Límites: aviso 75 °C · crítica 80 °C
@@ -629,7 +629,7 @@ Ocupado 2.9 TB · Libre 5.1 TB
 enp16s0 · 192.168.1.120
 Realtek RTL8126 5GbE Controller · 1 Gb/s
 - Bajada: 555 B/s (100 paquetes descartados)
-- Subida: 499 B/s
+- Subida: 499 B/s (ningún paquete descartado)
 - Recibido: 8.7 GB (6 497 424 paquetes)
 - Enviado: 180 MB (943 309 paquetes)
 
@@ -706,16 +706,16 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
-- TouchScreen · wch.cn · mando o dispositivo de entrada · 12 Mb/s
-- YubiKey FIDO · Yubico · mando o dispositivo de entrada · 12 Mb/s
+- TouchScreen · wch.cn · dispositivo HID · 12 Mb/s
+- YubiKey FIDO · Yubico · dispositivo HID · 12 Mb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
   - FiiO USB DAC-E10 · GuangZhou FiiO Electronics · audio · 12 Mb/s
-- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · 12 Mb/s
-- iCUE LINK System Hub · Corsair · mando o dispositivo de entrada · 480 Mb/s
+- MYSTIC LIGHT · MSI · dispositivo HID · 12 Mb/s
+- iCUE LINK System Hub · Corsair · dispositivo HID · 480 Mb/s
 - USB3.1 Hub · VIA Labs · concentrador · 5 Gb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - USB2.0 HUB · concentrador · 480 Mb/s
-    - HyperX QuadCast S · Kingston · mando o dispositivo de entrada · 12 Mb/s
+    - HyperX QuadCast S · Kingston · dispositivo HID · 12 Mb/s
     - HyperX QuadCast S · Kingston · audio · 12 Mb/s
   - UGREEN Camera 4K · Image+ · vídeo · 480 Mb/s
   - Webcam C310 · Logitech · vídeo · 480 Mb/s
@@ -723,7 +723,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - Dispositivo USB 0489:e10a · Bluetooth · 12 Mb/s
 - 8BitDo Retro 87 Keyboard X · 8BitDo · teclado y ratón · 12 Mb/s
 - 8BitDo Retro R8 Mouse Adapter · ratón · 480 Mb/s
-- Stream Deck · Elgato · mando o dispositivo de entrada · 480 Mb/s
+- Stream Deck · Elgato · dispositivo HID · 480 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 
 ### Sonido
@@ -836,6 +836,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

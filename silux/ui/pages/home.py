@@ -215,6 +215,10 @@ class _TarjetaResumen(Card):
                     round(inner.width() * self.BESIDE_SHARE))
         top = self.nombre.y()
         bottom = max((label.geometry().bottom() for label in lines), default=top)
+        if self.grafica is not None and self.grafica.isHidden():
+            # With no chart, the card's own height is free down to its foot.
+            free = inner.bottom() if self.pie.isHidden() else self.pie.y() - 1
+            bottom = max(bottom, min(free, top + beside.whole_height() - 1))
         height = bottom - top + 1
         shown = beside.has_data() and width > 0 and beside.fits(width, height)
         if shown:

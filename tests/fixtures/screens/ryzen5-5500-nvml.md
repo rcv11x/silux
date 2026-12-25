@@ -184,8 +184,8 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | GeForce RTX 3060 Ti | PCIe 3.0 × 16 | PCIe 3.0 × 16 | nvidia |
-| NVMe | KINGSTON SNV3S1000G | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| Gráfica | GeForce RTX 3060 Ti | PCIe 3.0 × 16 | PCIe 4.0 × 16 | nvidia |
+| NVMe | KINGSTON SNV3S1000G | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
 | USB | 500 Series Chipset USB 3.1 XHCI Controller | en la placa |  | xhci_hcd |
@@ -290,7 +290,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Memoria (máximo): 7.00 GHz
 - Estado de rendimiento: P0
 - Enlace: PCIe 3.0 × 16
-- Enlace (máximo): PCIe 3.0 × 16
+- Enlace (máximo): PCIe 4.0 × 16 (La tarjeta admite PCIe 4.0 × 16. Donde está puesta, llega hasta PCIe 3.0 × 16.)
 - Errores del enlace: ninguno desde el arranque
 
 #### Consumo y temperaturas
@@ -352,7 +352,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 787 GB (en 3 particiones)
-- Más caliente: 27.9 °C (nvme0n1)
+- Temperatura: 27.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -378,7 +378,7 @@ Ocupado 206 GB · Libre 727 GB · Reservado 66.6 GB
 - Fabricante: Kingston
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Lo limita el puerto: el disco admite PCIe 4.0 × 4, y el puerto donde va, PCIe 3.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 27.9 °C
 - Límites: aviso 75 °C · crítica 80 °C
@@ -422,7 +422,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 enp4s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajada: 500 B/s (658 paquetes descartados)
-- Subida: 126 B/s
+- Subida: 126 B/s (ningún paquete descartado)
 - Recibido: 93.0 GB (63 862 453 paquetes)
 - Enviado: 7.2 GB (23 227 033 paquetes)
 
@@ -478,9 +478,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB Keyboard · ZXZK YSX-68 · teclado · 1.5 Mb/s
-- Android GamePad · shanwan · mando o dispositivo de entrada · 12 Mb/s
+- Android GamePad · shanwan · dispositivo HID · 12 Mb/s
 - DataTraveler 3.0 · Kingston · almacenamiento · 480 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- ITE Device · ITE Tech · dispositivo HID · 12 Mb/s
 - Razer Basilisk V3 X HyperSpeed · Razer · teclado y ratón · 12 Mb/s
 - TONOR TD510 Dynamic Mic · TONOR · audio · 12 Mb/s
 
@@ -592,6 +592,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

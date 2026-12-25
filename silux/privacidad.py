@@ -212,16 +212,35 @@ NETWORK_IN_NAME = re.compile(r"zt[0-9a-z]{8,10}")
 ZEROTIER = "ztinterfaz{}"
 
 
-def names_a_network(name: str) -> bool:
-    """Whether an interface's name is worked out from its network's ID."""
-    return bool(NETWORK_IN_NAME.fullmatch(name)) and not is_substitute(name)
+# What a container engine makes up: Docker's bridge for each network, with
+# the network's ID, and the `veth` of each running container, random digits
+# (podman's own are numbers from 0, which say nothing). They name nobody, but
+# no other machine has them: two reports with the same are the same machine's.
+# Their substitutes keep the form, which is how Docker's are told from others.
+_MADE_UP = ((NETWORK_IN_NAME, ZEROTIER), (DOCKER_BRIDGE, "br-{:012d}"),
+            (re.compile(r"veth[0-9a-f]{5,}"), "veth{:07d}"))
+
+
+def one_machines_name(name: str) -> bool:
+    """Whether an interface's name, the system's, is only this machine's: made
+    from a network's ID or at random."""
+    return any(form.fullmatch(name) for form, _new in _MADE_UP) and not is_substitute(name)
+
+
+def made_up_substitutes(names) -> dict[str, str]:
+    """Each of those names and its substitute, each kind numbered in name
+    order."""
+    ours = sorted({name for name in names if one_machines_name(name)})
+    return {name: substitute.format(number) for form, substitute in _MADE_UP
+            for number, name in enumerate(filter(form.fullmatch, ours), 1)}
 
 
 # What the anonymizer writes, and so nobody's: finding it in a dump is
 # finding the substitute. A real value may be the same (a 192.168.1.1
 # gateway is the most common), and then it is as covered as the rest.
 _NUMBERED_SUBSTITUTE = re.compile(r"interfaz\d+|/media/unidad\d+|00:00:5e:00:53:[0-9a-f]{2}"
-                                 r"|(?:en|wl|ww)x00005e0053[0-9a-f]{2}|ztinterfaz\d+")
+                                 r"|(?:en|wl|ww)x00005e0053[0-9a-f]{2}|ztinterfaz\d+"
+                                 r"|br-0{8}\d{4}|veth0{3}\d{4}")
 
 
 def is_substitute(value: str) -> bool:
@@ -635,9 +654,7 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
     for interface in snapshot.network:
         if MAC_IN_NAME.fullmatch(interface.name) and (interface.mac or "").lower() in macs:
             names[interface.name] = name_with_mac(interface.name, macs[interface.mac.lower()])
-    with_network = sorted({i.name for i in snapshot.network if names_a_network(i.name)})
-    for index, name in enumerate(with_network):
-        names[name] = ZEROTIER.format(index + 1)
+    names.update(made_up_substitutes(i.name for i in snapshot.network))
 
     if snapshot.system:
         system = snapshot.system
@@ -924,7 +941,7 @@ def of_this_machine() -> dict[str, str]:
             # As a USB adapter's name carries it: «enx» and the digits.
             data[mac.replace(":", "").lower()] = f"la dirección física de {path.parent.name}"
         name = path.parent.name
-        if not is_system_name(name) or MAC_IN_NAME.fullmatch(name) or names_a_network(name):
+        if not is_system_name(name) or MAC_IN_NAME.fullmatch(name) or one_machines_name(name):
             data[name] = "una interfaz de red con nombre puesto a mano"
     data.update(_own_addresses())
     data.update(_own_serials())
@@ -977,8 +994,10 @@ _ID_IN_TEXT = re.compile(r"(?i)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
                          r"|(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
 # A disk by whatever name says which one it is.
 _DISK_LINK = re.compile(r"(/dev/disk/by-[a-z]+/)[^\s,:'\"]+")
-# Somebody's folder, whoever's: the person's own is already «~».
-_SOMEBODYS_HOME = re.compile(r"(?<![\w.-])((?:/var)?/home/)[^/\s'\":,;)]+")
+# Somebody's folder, whoever's: the person's own is already «~». On an OSTree
+# system, also by its deployment's path.
+_SOMEBODYS_HOME = re.compile(
+    r"(?<![\w.-])((?:(?:(?:/sysroot)?/ostree/deploy/[^/\s'\"]+)?/var)?/home/)[^/\s'\":,;)]+")
 # Where disks are mounted, by a desktop or by hand: whatever hangs from there,
 # as one that is gone is on no list, and its being gone is what fails.
 _SOMEBODYS_MEDIA = re.compile(r"(?<![\w.-])((?:/run)?/media/|/mnt/)[^'\"\n]*")

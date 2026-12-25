@@ -48,7 +48,7 @@ Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
-- Frecuencia: 3.78 GHz (1.40 GHz – 4.11 GHz)
+- Frecuencia: 3.78 GHz (1.40 GHz – 4.00 GHz)
 - Uso: 26.3 % (carga 2.24)
 - Temperatura: 42.4 °C
 - Consumo: (necesita permisos)
@@ -101,7 +101,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 
-Turbo desactivado: el silicio llegaría a 4.11 GHz
+Turbo desactivado: el silicio llegaría a 4.00 GHz
 acpi-cpufreq no ofrece preferencia de energía: la dan intel_pstate en modo activo con HWP y amd-pstate en modo activo.
 
 ### Jerarquía de caché
@@ -363,7 +363,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 129 GB (en 3 particiones)
-- Más caliente: 35.9 °C (nvme0n1)
+- Temperatura: 35.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -409,7 +409,7 @@ Ocupado 109 GB · Libre 129 GB
 wlp8s0f4u2 · 192.168.1.120
 TP-Link Archer T2U PLUS [RTL8821AU]
 - Bajada: 14.5 kB/s (32 paquetes descartados)
-- Subida: 4.2 kB/s
+- Subida: 4.2 kB/s (ningún paquete descartado)
 - Recibido: 2.7 GB (1 990 138 paquetes)
 - Enviado: 106 MB (678 950 paquetes)
 
@@ -599,6 +599,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

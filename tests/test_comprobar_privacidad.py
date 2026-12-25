@@ -375,6 +375,20 @@ class TestTheHistoryEmails(unittest.TestCase):
         self.assertEqual(_comprobador().people_emails([self.AUTHOR, person]),
                          {self.AUTHOR, person})
 
+    def test_who_contributed_signs_with_that_address_and_no_other(self):
+        """A commit brought in from a pull request keeps its author's name."""
+        checker = _comprobador()
+        domain = "@users.noreply.github.com"
+        accepted = "31968352+Zarrapo" + domain
+        self.assertEqual(checker.CONTRIBUTORS, {accepted})
+        self.assertEqual(checker.people_emails([self.AUTHOR, accepted]), {self.AUTHOR})
+        for other in ("Zarrapo" + domain, "31968353+Zarrapo" + domain, "31968352+Zarrapo2" + domain,
+                      "31968352+zarrapo" + domain, "31968352+Zarrapo" + "@example.org",
+                      "x" + accepted, accepted + ".example.org"):
+            with self.subTest(other=other):
+                self.assertEqual(checker.people_emails([self.AUTHOR, accepted, other]),
+                                 {self.AUTHOR, other})
+
 
 class TestMiraSiempreElRepositorio(unittest.TestCase):
 

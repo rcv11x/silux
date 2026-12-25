@@ -88,14 +88,15 @@ class TestLaGraficaDeFrecuencia(unittest.TestCase):
         self.assertEqual(self.fotos[AMD].cpu.types[0].clocks.max_turbo_hz, 4_552_952_000)
         for nombre in (APAGADO, AMD):
             with self.subTest(equipo=nombre):
-                clocks = self.fotos[nombre].cpu.types[0].clocks
+                cpu_type = self.fotos[nombre].cpu.types[0]
+                clocks, highest_hz = cpu_type.clocks, render.highest_clock_hz(cpu_type)
                 ficha, escalas = self._ficha([nombre] * 3)
                 self.assertEqual(ficha.detail.full_text(),
-                                 f"{render.hz(clocks.min_hz)} – {render.hz(clocks.highest_hz)}")
+                                 f"{render.hz(clocks.min_hz)} – {render.hz(highest_hz)}")
                 floor, top = escalas[-1]
                 self.assertEqual(floor, 0.0)
                 self.assertEqual(top, 4e9 if nombre == APAGADO else 5e9)
-                self.assertNotIn(top, (clocks.max_hz, clocks.highest_hz))
+                self.assertNotIn(top, (clocks.max_hz, highest_hz))
                 self.assertGreater(top, max(ficha.chart._values))
 
 

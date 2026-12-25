@@ -154,6 +154,12 @@ def _processor(snapshot: Snapshot) -> str:
         ]
     for cpu_type in cpu.types:
         clocks = cpu_type.clocks
+        # As in the window's row: AMD's sheet where it gives it, and said so,
+        # as the kernel's maximum beside it may go past it.
+        fastest = render.has_top_ceiling(cpu.types, cpu_type)
+        sheet = render.sheet_boost_hz(cpu_type) if fastest else None
+        silicon = (in_spanish("cpu.clock.maxsilicon.sheet").format(clock=render.hz(sheet))
+                   if sheet else render.hz(clocks.max_turbo_hz))
         lines += [
             f"### {render.core_type_label(cpu_type, cpu.hybrid, in_spanish)}"
             if cpu.hybrid else f"**{cpu_type.brand or '?'}**",
@@ -177,7 +183,7 @@ def _processor(snapshot: Snapshot) -> str:
               if (address := render.physical_addresses(cpu_type)) else []),
             f"- Relojes: base {render.hz(clocks.base_hz)} · "
             f"máx kernel {render.kernel_ceiling(clocks, in_spanish)} · "
-            f"máx silicio {render.hz(clocks.max_turbo_hz)} · "
+            f"máx silicio {silicon} · "
             f"bus {render.hz(clocks.bus_hz, 0)}",
             f"- Driver: {clocks.driver or '—'} · {clocks.governor or '—'}",
             f"- Cachés: {_caches(cpu_type)}",
@@ -263,7 +269,7 @@ def _board(snapshot: Snapshot, anonymous: bool) -> str:
         f"- BIOS: {render.bios_summary(board)}",
         f"- Chipset: {_chipset(board)}",
         f"- Firmware: {render.firmware_type(board, in_spanish) or '—'} · arranque seguro: "
-        f"{_secure_boot(board)} · TPM: {board.tpm_version or in_spanish('board.notdetected')}",
+        f"{_secure_boot(board)} · TPM: {render.tpm(board, in_spanish)}",
         # Raw and all five, since the headline above comes from here and each
         # maker writes the machine's name wherever it likes. Without this, «I
         # get an odd name» meant asking for a separate dmidecode.
@@ -321,7 +327,8 @@ def _graphics(snapshot: Snapshot, anonymous: bool) -> str:
             f"{render.vram_kind(gpu.memory)} · {render.vram_bus(gpu.memory)} · "
             f"{render.bandwidth(gpu.memory.bandwidth_bytes)}",
             f"- Unidades: {render.compute_units(gpu)} · {gpu.rops or '—'} ROP",
-            f"- Enlace: {render.pcie_link(gpu.link)} (máx {render.pcie_link(gpu.link, True)})",
+            f"- Enlace: {render.pcie_link(gpu.link)} (máx {render.pcie_device_max(gpu.link)})",
+            *([f"- {limit}"] if (limit := render.pcie_limit_note(gpu.link)) else []),
             f"- APIs: {', '.join(f'{a.name} {a.version}' for a in gpu.apis) or '—'}",
         ]
         if not anonymous and render.unique_id(gpu.unique_id):

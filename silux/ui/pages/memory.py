@@ -249,7 +249,7 @@ class MemoryPage(ScrollPage):
         m(_("sys.mem.total"), render.size(memory.total_bytes))
         m(_("sys.mem.used"), _("sys.value.pct").format(
             valor=render.size(memory.used_bytes),
-            pct=f"{memory.used_percent:.0f}"),
+            pct=render.whole_share(memory.used_bytes, memory.total_bytes)),
           tooltip=_("sys.tip.used"))
         m(_("sys.mem.available"), render.size(memory.available_bytes))
         m(_("sys.mem.apps"), render.size(memory.apps_bytes),
@@ -267,7 +267,7 @@ class MemoryPage(ScrollPage):
             m(_("sys.mem.swapused"),
               _("sys.value.pct").format(
                   valor=render.size(memory.swap_used_bytes),
-                  pct=f"{memory.swap_used_percent:.0f}"))
+                  pct=render.whole_share(memory.swap_used_bytes, memory.swap_total_bytes)))
 
     def _build_elevation(self) -> FoldingNotice:
         """The header's line, with the button that gives permissions when

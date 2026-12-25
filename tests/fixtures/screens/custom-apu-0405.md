@@ -297,7 +297,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - SoC: ▸400 · 600 · 800 · 1000 MHz
 - Vídeo (VCLK): ▸600 · 705 · 800 · 1000 MHz
 - Vídeo (DCLK): ▸400 · 600 · 666 · 800 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 200–1600 MHz
 
 ▸ marca el escalón en uso.
@@ -351,7 +351,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 1.1 TB (en 3 particiones)
-- Más caliente: 40.9 °C (nvme0n1)
+- Temperatura: 40.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -416,8 +416,8 @@ Ocupado 56.4 GB · Libre 195 GB · Reservado 5.2 GB
 
 wlan0 · 192.168.1.120
 Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
-- Bajada: 1.0 kB/s (ninguno descartado)
-- Subida: 486 B/s
+- Bajada: 1.0 kB/s (ningún paquete descartado)
+- Subida: 486 B/s (ningún paquete descartado)
 - Recibido: 1.1 GB (752 204 paquetes)
 - Enviado: 14.4 MB (64 574 paquetes)
 
@@ -521,7 +521,7 @@ Cargando
 - Salud: 100 % (40.5 Wh de 40.6 Wh originales)
 - Carga: 5 % (2.0 Wh)
 - Potencia: 20 W (Cargando)
-- Para llenarse: 1 h 53 min (a 20.4 W de ahora)
+- Para llenarse: 1 h 53 min (a 20 W de ahora)
 
 ### La celda
 
@@ -606,7 +606,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 724 KiB de 14.5 GiB · zstd · comprime 4.7 a 1 · prioridad 100
+- zram0 (en memoria): 724 KiB de 14.5 GiB · zstd · prioridad 100
 
 ### Arranque
 
@@ -635,6 +635,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

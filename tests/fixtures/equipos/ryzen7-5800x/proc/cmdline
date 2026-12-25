@@ -1,1 +1,1 @@
-BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash nvidia-drm.modeset=1 resume=… resume_offset=8577599 vt.handoff=7
+BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash nvidia-drm.modeset=1 resume=… resume_offset=… vt.handoff=7

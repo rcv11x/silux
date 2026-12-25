@@ -393,8 +393,13 @@ class NetworkPage(ScrollPage):
             porque = render.packets_misfit(principal) or ""
             self.tile_rx.setToolTip("" if principal.received_packets_fit else porque)
             self.tile_tx.setToolTip("" if principal.sent_packets_fit else porque)
-            self.tile_down.set_detail(render.packet_problems(trafico))
-            self.tile_down.setToolTip(_("net.tip.dropped") if trafico.problems else "")
+            for tile, received, problems, tip in (
+                    (self.tile_down, True, trafico.rx_dropped + trafico.rx_errors,
+                     _("net.tip.dropped")),
+                    (self.tile_up, False, trafico.tx_dropped + trafico.tx_errors,
+                     _("net.tip.dropped.sent"))):
+                tile.set_detail(render.packet_problems(trafico, received))
+                tile.setToolTip(tip if problems else "")
 
     def _alternar_virtuales(self) -> None:
         self._virtuales_abiertas = not self._virtuales_abiertas
@@ -501,8 +506,11 @@ class NetworkPage(ScrollPage):
                                  ("net.field.speed", render.link_summary(interfaz))):
                 grid.set_visible(_(clave), bool(valor))
             card_maximum = render.network_speed(interfaz.card_max_mbps)
-            f(_("net.field.cardmax"), card_maximum or d)
-            grid.set_visible(_("net.field.cardmax"), card_maximum is not None)
+            asleep = _("board.pci.asleep") if interfaz.asleep else ""
+            why = _("net.na.cardmax.asleep") if asleep else ""
+            f(_("net.field.cardmax"), card_maximum or asleep or d, tooltip=why)
+            grid.set_report_text(_("net.field.cardmax"), f"{asleep} ({why})" if asleep else "")
+            grid.set_visible(_("net.field.cardmax"), card_maximum is not None or interfaz.asleep)
             f("MTU", str(interfaz.mtu) if interfaz.mtu else d)
             f(_("gpu.field.driver"), interfaz.driver or d)
             f(_("storage.col.model"), render.with_maker(interfaz.vendor, interfaz.model) or d)

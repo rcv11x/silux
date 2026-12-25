@@ -230,7 +230,8 @@ class TestWhichKindEachIs(unittest.TestCase):
         purpose without one."""
         for given, drawn, without in (
                 (render.USB_KINDS, icons.USB_ICONS,
-                 {"keyboard_mouse", "input", "wireless", "comm", "vendor", "other"}),
+                 {"keyboard_mouse", "input", "wireless", "comm", "vendor", "other",
+                  "ups", "touchscreen", "touchpad", "tablet", "barcode"}),
                 (PCI_KINDS, icons.PCI_ICONS, {"gpu", "sata", "ethernet", "wifi"})):
             self.assertEqual(set(drawn) | without, set(given))
             self.assertFalse(set(drawn) & without)

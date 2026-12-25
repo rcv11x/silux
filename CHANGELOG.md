@@ -14,6 +14,41 @@ que hace falta.
 
 ---
 
+## 2026.12.26 (2026-12-26)
+
+### ✨ Mejoras
+
+- Dispositivos: un SAI, una llave de seguridad, un mando o una pantalla táctil por USB salen con su nombre
+- Placa base: si hay un TPM que el sistema no usa, lo dice, en vez de «no detectado»
+- Placa base y Gráficos: el máximo del enlace PCIe es el de la tarjeta o el disco y, si no lo alcanza, dice por qué
+- Almacenamiento: dice si a un NVMe lo limita el disco o el puerto
+- Almacenamiento: cuenta los errores que un disco SATA no pudo corregir y explica mejor los de cable
+- Red y Placa base: si la tarjeta de red está dormida, lo dice sin despertarla
+- Informe: ya no lleva los nombres que Docker da a sus redes, ni dónde empieza tu archivo de intercambio
+- Rendimiento: el Ryzen 7 5700U, en la comparación
+- JSON: en `usb_devices`, `kind` tiene valores nuevos (`ups`, `gamepad`, `security_key`…) donde antes ponía `input`
+- JSON: en `pci_devices`, `max_generation` y `max_speed_gts` de un NVMe son ahora los del disco, no los que alcanza en su puerto
+
+### 🐛 Arreglos
+
+- Al mover Silux a `~/AppImages` desde Ajustes, vuelve a abrirse con su ventana
+- Gráficos: en las integradas de los Ryzen 4000 y 5000, la velocidad de la memoria y el voltaje eran de otra parte del chip
+- Gráficos: en las integradas de AMD, OverDrive ya no dice que deja cambiar el voltaje si solo deja cambiar el reloj
+- CPU: con el turbo apagado, algunos Ryzen daban un máximo distinto del de AMD
+- Memoria: un chip en blanco de la placa ya no saca el aviso de que no se saben leer tus módulos
+- Memoria: con XMP, el voltaje que da la BIOS ya no aparece como confirmado
+- Almacenamiento: en Bazzite, Fedora Atomic y similares, el disco del sistema ya no sale montado en `/etc`
+- Almacenamiento: «Más caliente» se llama ahora «Temperatura», y dice de qué disco es la más alta
+- Almacenamiento y Memoria: algunos porcentajes de uso salían con un punto de más o de menos
+- Batería: la potencia ya no sale redondeada en un sitio y con decimales en otro
+- Red: los paquetes descartados al enviar salen en «Subida», no en «Bajada»
+- Dispositivos: lo que no dice qué es, como un controlador de ventiladores, ya no sale como «mando»
+- Sistema: un zram vacío ya no dice cuánto comprime
+- Sistema: en un AMD, el aviso del módulo de virtualización de Intel ya no cuenta como error
+- Inicio: la memoria de vídeo sale también cuando la gráfica no da su uso ni su consumo
+- Informe: dos errores del kernel sobre el TPM salen con su texto
+- Informe corto (`--report` sin interfaz): el máximo de un Ryzen es el que da AMD, y lo dice
+
 ## 2026.12.23 «Xmas» (2026-12-23)
 
 ### 🚀 Destacado

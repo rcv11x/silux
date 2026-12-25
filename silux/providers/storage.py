@@ -28,7 +28,7 @@ from .. import sysroot, thermal, usbids
 from ..as_root import in_container
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
-from ..pci_address import is_pci_name
+from ..pci_address import PCIE_WIDTHS, VIRTUAL_PORTS, is_pci_name
 from ..privileged.client import HelperError, PrivilegedClient, already_root
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -37,6 +37,7 @@ from .base import (
     ata_identify,
     ata_identity,
     ata_port,
+    is_virtual_machine,
     read_hwmon_once,
     read_int,
     read_text,
@@ -138,6 +139,10 @@ class Disks(Provider):
         mounted = _mounted()
         draft.disks = [self._read(name, identity, mounted, draft.hwmon_reads)
                        for name, identity in identities.items()]
+        # A virtual machine's port is one its hypervisor made up.
+        if not is_virtual_machine(draft):
+            draft.disks = [dataclasses.replace(disk, port_link=_port_link(disk.pci_slot, disk.link))
+                           if disk.link else disk for disk in draft.disks]
         self._diagnosis(draft)
 
     @staticmethod
@@ -768,7 +773,7 @@ def _pci_slot(base: pathlib.Path) -> Optional[str]:
     return None
 
 
-def _link(slot: Optional[str]) -> Optional[PcieLink]:
+def _link(slot: Optional[str], previous: Optional[PcieLink] = None) -> Optional[PcieLink]:
     """An NVMe's PCIe link, worked out as a graphics card's, from its slot
     (`_pci_slot`).
 
@@ -787,15 +792,55 @@ def _link(slot: Optional[str]) -> Optional[PcieLink]:
         match = re.search(r"([\d.]+)\s*GT/s", raw or "")
         return float(match.group(1)) if match else None
 
+    def width(field: str) -> Optional[int]:
+        lanes = read_int(str(node / field))
+        return lanes if lanes in PCIE_WIDTHS else None
+
     current = speed("current_link_speed")
     if current is None:
         return None
+    # The maximum doesn't change: once both figures are read, they stay.
+    if previous is not None and previous.device_max_speed_gts and previous.device_max_width:
+        most, lanes = previous.device_max_speed_gts, previous.device_max_width
+    else:
+        most, lanes = speed("max_link_speed"), width("max_link_width")
     return PcieLink(
         current_speed_gts=current,
-        current_width=read_int(str(node / "current_link_width")),
-        max_speed_gts=speed("max_link_speed"),
-        max_width=read_int(str(node / "max_link_width")),
+        current_width=width("current_link_width"),
+        max_speed_gts=most, max_width=lanes,
+        device_max_speed_gts=most, device_max_width=lanes,
     )
+
+
+def _port_link(slot: str, own: PcieLink) -> Optional[PcieLink]:
+    """The link of the port an NVMe goes in: the bridge right above it, a
+    root port or a chipset's, which is the other end of the disk's own link.
+    What runs further up is another link and says nothing of this one.
+
+    None when it isn't clear that it is that end: it isn't a PCI bridge or is
+    a hypervisor's, one of the two doesn't publish its four figures, or they
+    don't fit. The two ends of a link run at the same speed and with the same
+    lanes.
+    """
+    if None in (own.current_width, own.max_speed_gts, own.max_width):
+        return None
+    try:
+        above = (pathlib.Path(sysroot.path("/sys/bus/pci/devices")) / slot).resolve().parent
+    except OSError:
+        return None
+    # Class 0604: a PCI-to-PCI bridge.
+    bridge = (read_text(str(above / "class")) or "").startswith("0x0604")
+    if (not is_pci_name(above.name) or not bridge
+            or (read_text(str(above / "vendor")) or "").lower() in VIRTUAL_PORTS):
+        return None
+    port = _link(above.name)
+    if (port is None or port.max_speed_gts is None or port.max_width is None
+            or (port.current_speed_gts, port.current_width)
+            != (own.current_speed_gts, own.current_width)
+            or port.max_speed_gts < own.current_speed_gts or port.max_width < own.current_width):
+        return None
+    # A port is no device: its figures are only the link's.
+    return dataclasses.replace(port, device_max_speed_gts=None, device_max_width=None)
 
 
 def disk_temperature(base: pathlib.Path) -> Optional[float]:
@@ -966,9 +1011,22 @@ def _mounts(table: str) -> dict[str, tuple[str, str]]:
         name = sysroot.block_device(source, mountpoint)
         name = below_device_mapper(name) or name
         # The first mount wins: with btrfs subvolumes the same partition
-        # shows many times, and the root is the one that matters.
-        found.setdefault(name, (filesystem, mountpoint))
+        # shows many times, and the root is the one that matters. On an image
+        # system (OSTree, bootc) the root is an overlay and the partition's
+        # first is /etc, a corner of it: any other says more.
+        known = found.get(name)
+        if known is None or _root_rank(mountpoint) < _root_rank(known[1]):
+            found[name] = (filesystem, mountpoint)
     return found
+
+
+# Of a partition's mounts, the one shown: the root, OSTree's /sysroot (the
+# whole of the system's partition), any other, and /etc the last.
+_ROOT_RANK = {"/": 0, "/sysroot": 1, "/etc": 3}
+
+
+def _root_rank(mountpoint: str) -> int:
+    return _ROOT_RANK.get(mountpoint, 2)
 
 
 def below_device_mapper(name: str) -> Optional[str]:

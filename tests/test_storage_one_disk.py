@@ -132,7 +132,9 @@ class TestChoosing(Case):
         geometry.settle(self.app)
         self.assertEqual(page._chosen, ALL_DISKS)
         self.assertIsNone(page.disks.picked)
-        self.assertEqual(page.tile_temp.caption.text(), _("storage.tile.hottest"))
+        warmest = max((d for d in page._discos if d.temp_c is not None), key=lambda d: d.temp_c)
+        self.assertEqual(page.tile_temp.detail.text(),
+                         _("storage.tile.highest").format(disk=warmest.name))
 
 
 class TestOneList(Case):

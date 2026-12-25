@@ -83,7 +83,8 @@ PRIORIDAD = {tipo: orden for orden, tipo in enumerate(DISK_KINDS)}
 
 
 def _orden(disco: Disk) -> tuple:
-    arranque = not any(p.mountpoint == "/" for p in disco.partitions)
+    # On an image-based system the root's partition is on `/sysroot`.
+    arranque = not any(p.mountpoint in ("/", "/sysroot") for p in disco.partitions)
     return (disco.removable, arranque, PRIORIDAD.get(disco.kind or "", 9), disco.name)
 
 
@@ -309,7 +310,7 @@ class StoragePage(ScrollPage):
         self.tile_read = StatTile(_("storage.tile.reading"), "", self._p)
         self.tile_write = StatTile(_("storage.tile.writing"), "", self._p)
         self.tile_free = StatTile(_("storage.tile.free"), "", self._p)
-        self.tile_temp = StatTile(_("storage.tile.hottest"), render.temperature_unit(), self._p)
+        self.tile_temp = StatTile(_("storage.tile.temperature"), render.temperature_unit(), self._p)
         for tile in (self.tile_read, self.tile_write, self.tile_free, self.tile_temp):
             fila.add(tile)
         # Lo más ancho que puede escribir cada una: un ritmo hasta lo de un
@@ -651,11 +652,9 @@ class StoragePage(ScrollPage):
             _("storage.tile.inparts.one" if len(free) == 1
               else "storage.tile.inparts").format(n=len(free)) if free else "")
 
-        # The hottest drive's, or the one chosen's.
+        # The highest of the drives', or the one chosen's.
         temperatures = [(disk.temp_c, disk) for disk in ([chosen] if chosen is not None else disks)
                         if disk.temp_c is not None]
-        self.tile_temp.set_label(_("storage.tile.temperature") if chosen is not None
-                                 else _("storage.tile.hottest"))
         # The unit with or without a figure: it kept «°C» in °F when no disk
         # gave its temperature.
         self.tile_temp.set_unit(render.temperature_unit(self._prefs.fahrenheit))
@@ -673,7 +672,11 @@ class StoragePage(ScrollPage):
                 # over from this sample.
                 self._charts.add("storage/temperature", series, None, at=self._sample_at)
             self.tile_temp.update_value(render.temperature_figure(shown))
-            self.tile_temp.set_detail(disk.name)
+            # Under it, whose it is; and with more than one to choose from,
+            # that it is the highest: «Hottest» over 35 °C read as very hot.
+            self.tile_temp.set_detail(
+                disk.name if len(temperatures) == 1
+                else _("storage.tile.highest").format(disk=disk.name))
             paint_level(self.tile_temp.value, disk.temp_level)
         else:
             self.tile_temp.update_value(render.DASH)
@@ -715,7 +718,7 @@ class StoragePage(ScrollPage):
             (p.name, p.filesystem or d, p.mountpoint or d,
              render.decimal_size(p.size_bytes),
              _("sys.value.pct").format(valor=render.decimal_size(p.used_bytes),
-                                       pct=f"{p.used_percent:.0f}")
+                                       pct=render.whole_share(p.used_bytes, p.size_bytes))
              if p.used_percent is not None else d,
              render.decimal_size(p.free_bytes))
             for x in discos for p in x.mounted_partitions
@@ -765,7 +768,8 @@ class StoragePage(ScrollPage):
         colour = self.HEALTH_COLOURS.get(verdict.level, "muted")
         level.setStyleSheet(f"color: {getattr(self._p, colour)};")
         sentence = render.disk_health_text(verdict, virtual=disco.kind == "Virtual",
-                                           mmc=disco.transport == "mmc")
+                                           mmc=disco.transport == "mmc",
+                                           usb=disco.transport == "usb")
         if why.text() != sentence:
             why.setText(sentence)
 
@@ -853,10 +857,10 @@ class StoragePage(ScrollPage):
         # the row doesn't exist, and doesn't show.
         link = render.disk_link(disco)
         note = render.disk_link_note(disco)
-        if note and disco.sata_max_gbps:
-            supported = _("storage.sata.supports").format(max=f"{disco.sata_max_gbps:g} Gb/s")
-            link += f" ({supported})"
-        f(_("gpu.clock.link"), link, tooltip=note)
+        f(_("gpu.clock.link"), render.disk_link_full(disco),
+          tooltip=note or render.disk_port_spare(disco))
+        why = render.disk_link_why(disco)
+        grid.set_report_text(_("gpu.clock.link"), f"{link} ({why})" if why else "")
         grid.set_visible(_("gpu.clock.link"), link != d)
         t = card.detail.set
         t(_("storage.field.firmware"), disco.firmware or d)

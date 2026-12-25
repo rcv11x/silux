@@ -183,7 +183,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Custom GPU 0405 | en el procesador |  | amdgpu |
-| NVMe | WD PC SN740 SDDPTQD-1T00 | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| NVMe | WD PC SN740 SDDPTQD-1T00 | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Wi-Fi | Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter | PCIe 1.0 × 1 | PCIe 1.0 × 1 | rtw88_8822ce |
 | USB | VanGogh USB2 | en el procesador |  | xhci_hcd |
 | USB | VanGogh USB1 | en el procesador |  | xhci_hcd |
@@ -302,7 +302,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - SoC: ▸400 · 600 · 800 · 1000 MHz
 - Vídeo (VCLK): ▸600 · 705 · 800 · 1000 MHz
 - Vídeo (DCLK): ▸400 · 600 · 666 · 800 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 200–1600 MHz
 
 ▸ marca el escalón en uso.
@@ -355,7 +355,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 449 GB (en 5 particiones)
-- Más caliente: 61.9 °C (nvme0n1)
+- Temperatura: 61.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -368,7 +368,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /media/unidad1 | 67.1 MB | 2.9 MB (4 %) | 64.1 MB |
-| nvme0n1p3 | vfat | /efi | 33.6 MB | 846 kB (2 %) | 32.6 MB |
+| nvme0n1p3 | vfat | /efi | 33.6 MB | 846 kB (3 %) | 32.6 MB |
 | nvme0n1p5 | btrfs | / | 5.4 GB | 3.8 GB (70 %) | 877 MB |
 | nvme0n1p7 | ext4 | /var | 268 MB | 43.6 MB (16 %) | 180 MB |
 | nvme0n1p8 | ext4 | /home | 1.0 TB | 560 GB (55 %) | 447 GB |
@@ -382,7 +382,7 @@ Ocupado 564 GB · Libre 449 GB
 - Fabricante: Western Digital
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Lo limita el puerto: el disco admite PCIe 4.0 × 4, y el puerto donde va, PCIe 3.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 61.9 °C
 - Límites: aviso 84 °C · crítica 88 °C
@@ -403,7 +403,7 @@ Ocupado 564 GB · Libre 449 GB
 wlan0 · 192.168.1.120
 Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
 - Bajada: 28.7 MB/s (478 paquetes descartados)
-- Subida: 147.8 kB/s
+- Subida: 147.8 kB/s (ningún paquete descartado)
 - Recibido: 4.3 GB (2 841 508 paquetes)
 - Enviado: 59.7 MB (492 695 paquetes)
 
@@ -481,7 +481,7 @@ Cargando
 - Salud: 96 % (38.5 Wh de 40.0 Wh originales)
 - Carga: 84 % (32.3 Wh)
 - Potencia: 16 W (Cargando)
-- Para llenarse: 22 min (a 16.3 W de ahora)
+- Para llenarse: 22 min (a 16 W de ahora)
 
 ### La celda
 
@@ -567,7 +567,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 28 KiB de 7.2 GiB · zstd · comprime 13.0 a 1 · prioridad 100
+- zram0 (en memoria): 28 KiB de 7.2 GiB · zstd · prioridad 100
 - /home/swapfile (archivo): 0 B de 16.0 GiB · prioridad -1
 
 ### Arranque
@@ -595,6 +595,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

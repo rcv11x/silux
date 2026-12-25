@@ -189,7 +189,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | UHD Graphics 600 | en el procesador |  | i915 |
-| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | en la placa |  | r8169 |
+| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | dormida |  | r8169 |
 | Wi-Fi | Intel Dual Band Wireless-AC 3165 Plus Bluetooth | PCIe 1.0 × 1 | PCIe 1.0 × 1 | iwlwifi |
 | SATA | Celeron/Pentium Silver Processor SATA Controller | en la placa |  | ahci |
 | USB | Celeron/Pentium Silver Processor USB 3.0 xHCI Controller | en la placa |  | xhci_hcd |
@@ -353,7 +353,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 67.4 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -418,7 +418,7 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 wlp2s0 · 192.168.1.120
 Intel Dual Band Wireless-AC 3165 Plus Bluetooth
 - Bajada: 0 B/s (3 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 8.5 kB (105 paquetes)
 - Enviado: 8.5 kB (66 paquetes)
 
@@ -450,6 +450,7 @@ Intel Dual Band Wireless-AC 3165 Plus Bluetooth
 - Estado: sin cable
 - Tipo: Ethernet
 - Dirección física: 00:00:5e:00:53:af
+- Máximo de la tarjeta: dormida (La tarjeta está dormida para gastar menos, y preguntárselo la despertaría.)
 - MTU: 1500
 - Driver: r8169
 - Modelo: Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller
@@ -578,7 +579,7 @@ Esta distribución no declara variante.
 ### Intercambio
 
 - /dev/sda7 (partición): 0 B de 4.5 GiB · prioridad -1
-- zram0 (en memoria): 0 B de 3.8 GiB · lz4 · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 3.8 GiB · lz4 · prioridad 100
 
 ### Arranque
 
@@ -604,6 +605,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

@@ -106,8 +106,10 @@ class TestLoQueSeColaPorLosNombres(unittest.TestCase):
 
     def test_las_interfaces_del_kernel_siguen_saliendo(self):
         texto = report.build(self._foto())
-        for nombre in ("enp6s0", "br-0123456789ab", "wg0"):
+        # The name Docker made up is only this machine's: it goes numbered.
+        for nombre in ("enp6s0", "br-000000000001", "wg0"):
             self.assertIn(f"**{nombre}**", texto)
+        self.assertNotIn("br-0123456789ab", texto)
         self.assertIn("Red (enp6s0)", texto)
 
     def test_con_identificadores_salen_tal_cual(self):

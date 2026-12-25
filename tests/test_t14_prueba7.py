@@ -34,10 +34,12 @@ class TestCacheSizes(unittest.TestCase):
 class TestDroppedIsNotLost(unittest.TestCase):
 
     def test_dropped_and_errors_apart(self):
-        t = NetworkTraffic(rx_dropped=2500, tx_dropped=6, rx_errors=3)
-        self.assertEqual(render.packet_problems(t), _("net.lost").format(n=render.thousands(2506))
+        t = NetworkTraffic(rx_dropped=2506, rx_errors=3)
+        self.assertEqual(render.packet_problems(t, received=True),
+                         _("net.lost").format(n=render.thousands(2506))
                          + " · " + _("net.errors").format(n="3"))
-        self.assertEqual(render.packet_problems(NetworkTraffic()), _("net.nolost"))
+        self.assertEqual(render.packet_problems(NetworkTraffic(), received=True),
+                         _("net.nolost"))
 
 
 class TestTheBoard(unittest.TestCase):

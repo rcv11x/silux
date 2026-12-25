@@ -193,8 +193,8 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | GeForce RTX 3070 LHR | PCIe 1.0 × 16 | PCIe 4.0 × 16 | nvidia |
-| NVMe | Corsair MP700 ELITE | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
-| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | en la placa |  | r8169 |
+| NVMe | Corsair MP700 ELITE | PCIe 4.0 × 4 | PCIe 5.0 × 4 | nvme |
+| Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | dormida |  | r8169 |
 | Wi-Fi | Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak] | PCIe 2.0 × 1 | PCIe 2.0 × 1 | iwlwifi |
 | SATA | FCH SATA Controller [AHCI mode] | en la placa |  | ahci |
 | SATA | FCH SATA Controller [AHCI mode] | en la placa |  | ahci |
@@ -424,7 +424,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 626 GB (en 2 particiones)
-- Más caliente: 41.9 °C (nvme0n1)
+- Temperatura: 41.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -448,7 +448,7 @@ Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 - Fabricante: Corsair
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4
+- Enlace: PCIe 4.0 × 4 (Lo limita el puerto: el disco admite PCIe 5.0 × 4, y el puerto donde va, PCIe 4.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 41.9 °C
 - Límites: aviso 83 °C · crítica 85 °C
@@ -468,8 +468,8 @@ Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 
 wlp4s0 · 192.168.1.120
 Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 140 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 140 B/s (ningún paquete descartado)
 - Recibido: 489 MB (388 404 paquetes)
 - Enviado: 15.7 MB (76 164 paquetes)
 
@@ -501,6 +501,7 @@ Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 - Estado: sin cable
 - Tipo: Ethernet
 - Dirección física: 00:00:5e:00:53:b1
+- Máximo de la tarjeta: dormida (La tarjeta está dormida para gastar menos, y preguntárselo la despertaría.)
 - MTU: 1500
 - Driver: r8169
 - Modelo: Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller
@@ -510,13 +511,13 @@ Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| br-1ef30eb41dfc | 0 B/s | 0 B/s | 84 B | 87.1 kB | 458 | 6 |
+| br-000000000001 | 0 B/s | 0 B/s | 84 B | 87.1 kB | 458 | 6 |
 | docker0 | 0 B/s | 0 B/s | 84 B | 87.1 kB | 457 | 5 |
-| veth183f03b | 0 B/s | 0 B/s | 126 B | 98.0 kB | 525 | 0 |
+| veth0000001 | 0 B/s | 0 B/s | 126 B | 98.0 kB | 525 | 0 |
 | lo | 500 B/s | 500 B/s | 5.1 MB | 5.1 MB | 130 720 | 0 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 179 |
 
-### br-1ef30eb41dfc
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -540,7 +541,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-### veth183f03b
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -587,7 +588,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - USB OPTICAL MOUSE · teclado y ratón · 1.5 Mb/s
 - Wireless-AC 9260 Bluetooth Adapter · Intel · Bluetooth · 12 Mb/s
 - AURA LED Controller · ASUS · iluminación · 12 Mb/s
-- CP1500PFCLCDa · CPS · mando o dispositivo de entrada · 12 Mb/s
+- CP1500PFCLCDa · CPS · dispositivo HID · 12 Mb/s
 
 ### Sonido
 
@@ -640,16 +641,22 @@ Esta distribución no declara variante.
 - Hilos: 1551
 - Archivos abiertos: 10 603
 - Servicios con fallos: python3-validity.service
-- Errores del kernel: 6 desde el arranque, de 4 tipos
+- Errores del kernel: 3 desde el arranque · 3 mensajes sin importancia
 
 ### Errores del kernel desde el arranque
 
 | Mensaje | Veces |
 |---|---|
-| kvm_intel: VMX not supported by CPU 12 | 3 |
 | kernel: … | 1 |
 | cpufreq: cpufreq_boost_trigger_state: Cannot enable BOOST | 1 |
 | cpufreq: store_boost: Cannot enable BOOST! | 1 |
+
+### Mensajes del kernel sin importancia
+
+El kernel los escribe como errores, pero no indican ningún fallo.
+
+- kvm_intel: VMX not supported by CPU 12 × 3
+  - Normal: es el módulo de virtualización de Intel, y este procesador es de otra marca.
 
 ### Vulnerabilidades del procesador
 
@@ -670,7 +677,7 @@ Esta distribución no declara variante.
 ### Intercambio
 
 - /swap/swapfile (archivo): 0 B de 36.0 GiB · prioridad 10
-- zram0 (en memoria): 96 KiB de 46.9 GiB · zstd · comprime 59.8 a 1 · prioridad 100
+- zram0 (en memoria): 96 KiB de 46.9 GiB · zstd · prioridad 100
 
 ### Arranque
 
@@ -680,7 +687,7 @@ Esta distribución no declara variante.
 - Kernel: 4.9 s
 - Espacio de usuario: 10.4 s
 - Total: 32.6 s
-- Línea de arranque: BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash nvidia-drm.modeset=1 resume=… resume_offset=8577599 vt.handoff=7
+- Línea de arranque: BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash nvidia-drm.modeset=1 resume=… resume_offset=… vt.handoff=7
 
 ## Rendimiento
 
@@ -698,6 +705,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
@@ -779,7 +787,7 @@ Sensores: 65 en 9 dispositivos
 - Red (Wi-Fi)
   - Temperaturas
     - Temperatura 1 · 59.0 °C
-- Red (br-1ef30eb41dfc)
+- Red (br-000000000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
@@ -791,7 +799,7 @@ Sensores: 65 en 9 dispositivos
     - Subida · 0.0 kB/s
     - Recibido · 0 MB
     - Enviado · 0 MB
-- Red (veth183f03b)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s

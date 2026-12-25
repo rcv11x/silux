@@ -356,7 +356,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - SoC: 400 · 600 · 720 · 800 · 900 · ▸1028 · 1028 · 1200 MHz
 - Vídeo (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
 - Vídeo (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 800–2600 MHz
 
 ▸ marca el escalón en uso.
@@ -406,7 +406,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 829 GB (en 4 particiones)
-- Más caliente: 33.9 °C (nvme0n1)
+- Temperatura: 33.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -453,7 +453,7 @@ Ocupado 82.1 GB · Libre 829 GB · Sin montar 109 GB
 enp1s0 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 - Bajada: 180 B/s (20 907 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 943 MB (746 570 paquetes)
 - Enviado: 28.1 MB (267 396 paquetes)
 
@@ -633,7 +633,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 8.0 GiB · lzo-rle · comprime 51.2 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 8.0 GiB · lzo-rle · prioridad 100
 
 ### Arranque
 
@@ -661,6 +661,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

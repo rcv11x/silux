@@ -496,7 +496,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 809 GB (en 2 particiones)
-- Más caliente: 26.9 °C (nvme0n1)
+- Temperatura: 26.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -540,8 +540,8 @@ Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 
 eth0 · 192.168.1.120
 Intel Ethernet Connection (19) I219-LM · 1 Gb/s
-- Bajada: 97.7 kB/s (12 paquetes descartados)
-- Subida: 106.8 kB/s
+- Bajada: 97.7 kB/s (11 paquetes descartados)
+- Subida: 106.8 kB/s (1 paquete descartado)
 - Recibido: 33.7 GB (62 381 077 paquetes)
 - Enviado: 35.3 GB (37 436 107 paquetes)
 
@@ -617,7 +617,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
       - Sun USB Keyboard · Fujitsu Component · teclado · 12 Mb/s
     - USB Optical Mouse · Sunplus Innovation Technology · ratón · 1.5 Mb/s
     - Logitech Webcam C925e · Logitech · vídeo · 480 Mb/s
-  - HID Device · Realtek · mando o dispositivo de entrada · 480 Mb/s
+  - HID Device · Realtek · dispositivo HID · 480 Mb/s
 - ROCCAT Vulcan Pro · ROCCAT · teclado · 12 Mb/s
 
 ### Sonido
@@ -716,6 +716,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

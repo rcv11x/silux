@@ -195,9 +195,9 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | NVIDIA GeForce GTX 1650 | PCIe 1.0 × 8 | PCIe 3.0 × 8 | nvidia |
+| Gráfica | NVIDIA GeForce GTX 1650 | PCIe 1.0 × 8 | PCIe 3.0 × 16 | nvidia |
 | Gráfica | Radeon Vega Series / Radeon Vega Mobile Series | en el procesador |  | amdgpu |
-| NVMe | WD_BLACK SN7100 1TB | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| NVMe | WD_BLACK SN7100 1TB | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | Wi-Fi | Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter | PCIe 1.0 × 1 | PCIe 1.0 × 1 | rtw88_8822ce |
 | SATA | FCH SATA Controller [AHCI mode] | en la placa |  | ahci |
@@ -347,7 +347,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Memoria (máximo): 6.00 GHz
 - Estado de rendimiento: P5
 - Enlace: PCIe 1.0 × 8
-- Enlace (máximo): PCIe 3.0 × 8
+- Enlace (máximo): PCIe 3.0 × 16 (La tarjeta admite PCIe 3.0 × 16. Donde está puesta, llega hasta PCIe 3.0 × 8.)
 - Errores del enlace: ninguno desde el arranque
 
 #### Consumo y temperaturas
@@ -385,8 +385,14 @@ Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistem
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
+#### Por qué faltan algunos datos
+
+* Memoria y Memoria (máximo): En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».
+* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Ancho de banda y Tasa de datos: Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.
+
 - Uso: 2 % (vídeo 0 %)
-- Frecuencia: 400 MHz (memoria 1600 MHz)
+- Frecuencia: 400 MHz
 - Temperatura: 31.0 °C
 
 #### Ahora mismo
@@ -428,8 +434,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Total: 512 MiB
 - Tipo: DDR4
 - Bus: 128 bits
-- Ancho de banda: 51 GB/s
-- Tasa de datos: 3.2 Gb/s
+- Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
 - Visible por la CPU: 512 MiB
 - RAM del sistema (GTT): 114.3 MiB de 7.5 GiB
 
@@ -439,18 +445,17 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.50 GHz
-- Memoria: 1600 MHz (3.2 Gb/s efectivos)
-- Memoria (máximo): 1600 MHz (3.2 Gb/s efectivos)
+- Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
 
 - Escalones del núcleo: 200 · ▸400 · 1500 MHz
-- Escalones de la memoria: 400 · ▸1600 MHz
 - Infinity Fabric: 400 · ▸1600 MHz
 - SoC: ▸400 · 445 · 520 · 600 · 678 · 780 · 866 · 975 MHz
 - Pantalla (DCEFCLK): ▸400 · 464 · 514 · 576 · 626 · 685 · 757 · 847 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 
 ▸ marca el escalón en uso.
 
@@ -460,7 +465,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 - Temperatura (borde): 31.0 °C
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: 0.999 V
+- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -496,7 +501,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: —
-- Más caliente: 25.9 °C (nvme0n1)
+- Temperatura: 25.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -519,7 +524,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Fabricante: Western Digital
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Lo limita el puerto: el disco admite PCIe 4.0 × 4, y el puerto donde va, PCIe 3.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 25.9 °C
 - Límites: aviso 90 °C · crítica 94 °C
@@ -566,7 +571,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 enp5s0f4u1 · 192.168.1.120
 Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s
 - Bajada: 220 B/s (2 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 102 MB (70 894 paquetes)
 - Enviado: 1.1 MB (7422 paquetes)
 
@@ -772,7 +777,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 15.0 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 15.0 GiB · zstd · prioridad 100
 
 ### Arranque
 
@@ -798,6 +803,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
@@ -872,7 +878,7 @@ Sensores: 57 en 8 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 72.5 %
   - Voltajes
-    - Núcleo · 0.999 V
+    - VDDCR_VDD · 0.999 V
     - Northbridge · 0.924 V
   - Relojes
     - Núcleo · 400 MHz

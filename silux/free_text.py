@@ -38,7 +38,7 @@ _NUMBERED_VOLUME = re.compile(r"volumen\d+")
 # file systems (units/*.mount), the Raspberry Pi's firmware, Snapper's
 # snapshots, OSTree, and the containers', virtual machines' and Flatpak's.
 _SYSTEM_MOUNTS = frozenset((
-    "/", "/boot", "/boot/efi", "/boot/firmware", "/boot/grub", "/efi", "/home", "/root",
+    "/", "/boot", "/boot/efi", "/boot/firmware", "/boot/grub", "/efi", "/etc", "/home", "/root",
     "/usr", "/usr/local", "/var", "/var/log", "/var/log/audit", "/var/lib", "/var/cache",
     "/var/tmp", "/var/spool", "/var/crash", "/var/home", "/var/opt", "/var/swap",
     "/opt", "/srv", "/tmp", "/nix", "/nix/store", "/gnu", "/gnu/store", "/snap", "/swap",
@@ -55,16 +55,24 @@ _SYSTEM_MOUNTS = frozenset((
 # /var/lib/snapd: a package's name is everyone's. And a session's own folder.
 _SNAP_MOUNT = re.compile(r"(?:/var/lib/snapd)?/snap/[a-z0-9][a-z0-9-]*/(?:\d+|current|x\d+)"
                          r"|/run/user/\d+(?:/(?:doc|gvfs))?")
+# What an image system (OSTree, bootc) mounts of its own partition over the
+# root: its /etc and its deployment's /var. Between them goes the name of the
+# installation («stateroot»), which `ostree admin os-init` lets anyone choose:
+# only the ones the distributions set. Nothing under that /var: its home/ has
+# everybody's folders.
+_OSTREE_MOUNT = re.compile(r"(?:/sysroot)?/ostree/deploy/(?:default|fedora|fedora-coreos"
+                           r"|fedora-iot|centos|rhel|rhcos|eos)/var")
 
 
 def is_system_mount(path: str) -> bool:
     """Whether the system set this mount point, which names nobody."""
-    return path in _SYSTEM_MOUNTS or bool(_SNAP_MOUNT.fullmatch(path))
+    return (path in _SYSTEM_MOUNTS or bool(_SNAP_MOUNT.fullmatch(path))
+            or bool(_OSTREE_MOUNT.fullmatch(path)))
 
 
 # Folders whose own name is the system's, and what is in them may not be.
 _SYSTEM_FOLDERS = _SYSTEM_MOUNTS | {
-    "/etc", "/etc/fstab", "/etc/crypttab", "/etc/mdadm.conf", "/etc/mdadm/mdadm.conf",
+    "/etc/fstab", "/etc/crypttab", "/etc/mdadm.conf", "/etc/mdadm/mdadm.conf",
     "/etc/systemd", "/etc/systemd/system", "/etc/udev", "/etc/udev/rules.d",
     "/etc/modprobe.d", "/etc/modules-load.d", "/etc/NetworkManager", "/run/systemd",
     "/run/systemd/system", "/run/systemd/transient", "/run/systemd/generator",
@@ -259,7 +267,9 @@ _START = re.compile(rf"""
 # on the safe side: not read in their source. A device or a label in any other
 # parameter is covered by its look.
 _IDENTIFYING_PARAMETERS = frozenset(name.replace("_", "-") for name in (
-    "root", "resume", "cryptdevice", "cryptkey", "cryptdm", "rd.luks.uuid", "rd.luks.name",
+    # `resume_offset`, where a swap file starts on its disk: a number no other
+    # machine has.
+    "root", "resume", "resume_offset", "cryptdevice", "cryptkey", "cryptdm", "rd.luks.uuid", "rd.luks.name",
     "luks.uuid", "luks.name", "rd.luks.key", "rd.luks.partuuid", "rd.luks.serial",
     "rd.md.uuid", "rd.dm.uuid", "rd.lvm.lv", "rd.lvm.vg", "ip", "hostname", "nfsaddrs",
     "systemd.hostname", "systemd.machine_id", "netroot", "nfsroot", "rd.nfs.domain",
@@ -479,7 +489,7 @@ class FreeText:
             name = found.group(2)
             known = name in ("devices", "all", "default") or privacidad.is_substitute(name) or (
                 privacidad.is_system_name(name) and not privacidad.MAC_IN_NAME.fullmatch(name)
-                and not privacidad.names_a_network(name))
+                and not privacidad.one_machines_name(name))
             return found.group(1) + (name if known else HIDDEN)
 
         path = re.sub(r"^(/sys/(?:.*/)?net/(?:devices/)?|/proc/sys/net/\w+/(?:conf|neigh)/)([^/]+)",

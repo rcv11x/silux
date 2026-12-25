@@ -180,6 +180,17 @@ class TestTheKnownMessages(unittest.TestCase):
                 "I/O error, dev fotos, sector 5 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2":
                     "I/O error, dev …, sector 5 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2",
                 "i8042 i8042: probe with driver i8042 failed with error -5": None,
+                # A TPM the firmware describes badly; the addresses, covered.
+                "tpm_crb MSFT0101:00: [Firmware Bug]: ACPI region does not cover the entire "
+                "command/response buffer. [mem 0xfed40000-0xfed4087f flags 0x200] vs fed40080 f80":
+                    "tpm_crb MSFT0101:00: [Firmware Bug]: ACPI region does not cover the entire "
+                    "command/response buffer. …",
+                "tpm_crb MSFT0101:00: error -EBUSY: can't request region for resource "
+                "[mem 0xfed40080-0xfed40fff]":
+                    "tpm_crb MSFT0101:00: error -EBUSY: can't request region for resource …",
+                # Up to Linux 6.9, without the error.
+                "tpm_crb MSFT0101:00: can't request region for resource [mem 0xfed40080-0xfed40fff]":
+                    "tpm_crb MSFT0101:00: can't request region for resource …",
                 "nouveau 0000:01:00.0: steam[29]: channel failed to initialise, -17":
                     "nouveau 0000:01:00.0: …: channel failed to initialise, -17",
                 "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  620.8  (ana@pc)  Do 3. Dez":

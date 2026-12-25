@@ -381,7 +381,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 105 GB (en 1 partición)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -507,7 +507,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 - Dispositivo USB 4e53:5407 · teclado y ratón · 1.5 Mb/s
 - Dispositivo USB 0c45:7697 · teclado y ratón · 12 Mb/s
 - Wireless-AC 9260 Bluetooth Adapter · Intel · Bluetooth · 12 Mb/s
-- Dispositivo USB 0b05:18f3 · mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo USB 0b05:18f3 · dispositivo HID · 12 Mb/s
 - Dispositivo USB 0781:55a5 · almacenamiento · 480 Mb/s
 - Dispositivo USB 0bda:9201 · almacenamiento · 5 Gb/s
 
@@ -604,6 +604,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

@@ -286,10 +286,13 @@ Integrada en el Ryzen 7 5825U · 8 unidades de cómputo · usa la RAM del sistem
 
 #### Por qué faltan algunos datos
 
+* Memoria y Memoria (máximo): En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».
+* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Ancho de banda y Tasa de datos: Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.
 * Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 10 % (vídeo 0 %)
-- Frecuencia: 2000 MHz (memoria 1200 MHz)
+- Frecuencia: 2000 MHz
 - Temperatura: 50.0 °C
 
 #### Ahora mismo
@@ -331,8 +334,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Total: 512 MiB
 - Tipo: DDR4
 - Bus: 128 bits
-- Ancho de banda: 43 GB/s
-- Tasa de datos: 2.7 Gb/s
+- Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
 - Visible por la CPU: 512 MiB
 - RAM del sistema (GTT): 429.3 MiB de 7.5 GiB
 
@@ -342,18 +345,17 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Núcleo: 2.00 GHz
 - Núcleo (máximo): 2.00 GHz
-- Memoria: 1200 MHz (2.4 Gb/s efectivos)
-- Memoria (máximo): 1333 MHz (2.7 Gb/s efectivos)
+- Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
 
 - Escalones del núcleo: 200 · ▸400 · 2000 MHz
-- Escalones de la memoria: 400 · 800 · ▸1200 · 1333 MHz
 - Infinity Fabric: 400 · 800 · ▸1200 · 1333 MHz
 - SoC: ▸400 · 445 · 520 · 600 · 678 · 780 · 866 · 975 MHz
 - Pantalla (DCEFCLK): 400 · 464 · 514 · 576 · ▸626 · 685 · 757 · 847 MHz
-- OverDrive: activado: el driver deja cambiar relojes y voltajes
+- OverDrive: activado: el driver deja cambiar el reloj del núcleo
 
 ▸ marca el escalón en uso.
 
@@ -363,7 +365,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 - Temperatura (borde): 50.0 °C
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: 1.081 V
+- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -410,7 +412,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 3 unidades)
 - Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 77.9 GB (en 3 particiones)
-- Más caliente: 40.9 °C (nvme0n1)
+- Temperatura: 40.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -502,8 +504,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 enp2s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 1.5 MB/s (ninguno descartado)
-- Subida: 17.2 kB/s
+- Bajada: 1.5 MB/s (ningún paquete descartado)
+- Subida: 17.2 kB/s (ningún paquete descartado)
 - Recibido: 43.8 GB (30 009 085 paquetes)
 - Enviado: 321 MB (1 825 944 paquetes)
 
@@ -681,6 +683,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
@@ -754,7 +757,7 @@ Sensores: 51 en 6 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 89.3 %
   - Voltajes
-    - Núcleo · 1.081 V
+    - VDDCR_VDD · 1.081 V
     - Northbridge · 0.768 V
   - Relojes
     - Núcleo · 2000 MHz

@@ -48,6 +48,10 @@ def _megabytes(byte: Optional[int]) -> Optional[float]:
     return round(byte / 1e6, 1) if byte else None
 
 
+# The firmware's name for the rail amdgpu labels «vddgfx» on a Renoir
+# (`Voltage[2]; //[mV] indices: VDDCR_VDD, VDDCR_SOC`, smu12_driver_if.h, 7.0).
+RENOIR_RAIL = "VDDCR_VDD"
+
 # The kernel names the power capping framework «intel-rapl» on AMD too.
 RAPL_CHIP = "intel-rapl"
 
@@ -62,6 +66,7 @@ class DerivedSensors(Provider):
         self._memory_clock_as_graphics_shows_it(draft)
         self._apu_ppt_by_its_source(draft)
         self._chip_temperature_as_package(draft)
+        self._renoir_as_it_is(draft)
         if not draft.types:
             # The GPUs may have data even without an identified processor.
             draft.sensors.extend(self._graphics(draft))
@@ -90,6 +95,32 @@ class DerivedSensors(Provider):
                 and sensor.kind is SensorKind.POWER and sensor.device_key in integrated)
             else sensor
             for sensor in draft.sensors]
+
+    @staticmethod
+    def _renoir_as_it_is(draft: Draft) -> None:
+        """What amdgpu gives a Ryzen 4000 or 5000's graphics under another's
+        name (`amdgpu.is_renoir`): its «vddgfx» is the firmware's VDDCR_VDD,
+        and is named so. Its memory is the system's, so its rate is the
+        modules', as the firmware's table says they run, where all agree."""
+        renoir = [gpu for gpu in draft.gpus if frozen_gpu(gpu).is_renoir]
+        if not renoir:
+            return
+        keys = {f"gpu:{gpu['pci_slot']}" for gpu in renoir if gpu.get("pci_slot")}
+        draft.sensors[:] = [
+            dataclasses.replace(sensor, label=RENOIR_RAIL)
+            if sensor.gpu_core_rail and sensor.device_key in keys else sensor
+            for sensor in draft.sensors]
+        # The speed set, not the one a module is sold at.
+        speeds = {module.configured_mts for module in draft.modules if module.populated}
+        rate = speeds.pop() if len(speeds) == 1 else None
+        for gpu in renoir:
+            memory = gpu.get("memory")
+            if memory is None:
+                continue
+            gpu["memory"] = dataclasses.replace(
+                memory, data_rate_hz=rate * 1_000_000 if rate else None,
+                bandwidth_bytes=rate * 1_000_000 * memory.bus_bits // 8
+                if rate and memory.bus_bits else None)
 
     @staticmethod
     def _chip_temperature_as_package(draft: Draft) -> None:

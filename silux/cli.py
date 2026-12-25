@@ -152,8 +152,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.clock.min"), f"{render.hz(clocks.min_hz)}  {render.multiplier(clocks.min_multiplier)}"))
         lines.append(_row(style, _("cpu.clock.maxkernel"), f"{render.hz(clocks.max_hz)}  {render.multiplier(clocks.max_multiplier)}"))
         # As the window gives it: AMD's boost where amd.com has the model.
-        ceiling, _tip = render.silicon_ceiling(
-            cpu_type, render.has_top_ceiling(cpu.types, cpu_type))
+        fastest = render.has_top_ceiling(cpu.types, cpu_type)
+        ceiling, _tip = render.silicon_ceiling(cpu_type, fastest)
         lines.append(_row(style, _("cpu.clock.maxsilicon"), ceiling))
         lines.append(_row(style, _("cpu.clock.bus"), render.hz(clocks.bus_hz, 0)))
         # One row each, named, as in the window: two «performance» in a row
@@ -161,7 +161,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.clock.driver"), clocks.driver or render.DASH))
         lines.append(_row(style, _("cpu.clock.governor"), clocks.governor or render.DASH))
         lines.append(_row(style, _("cpu.clock.epp"), clocks.energy_preference or render.DASH))
-        if note := render.turbo_note(clocks):
+        if note := render.turbo_note(clocks, render.silicon_hz(cpu_type, fastest)):
             lines.append(_row(style, "", style.warn(note)))
         if note := render.favoured_note(clocks):
             lines.append(_row(style, "", style.dim(note)))
@@ -247,6 +247,12 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("gpu.clock.link"), render.pcie_link(gpu.link)))
         if link_note := render.pcie_note(gpu.link):
             lines.append(_row(style, "", style.dim(link_note)))
+        limit = render.pcie_limit_note(gpu.link)
+        # Through a Thunderbolt tunnel there is a maximum and no reason.
+        if limit or (gpu.link.device_max_speed_gts and not gpu.link.max_speed_gts):
+            lines.append(_row(style, _("gpu.clock.linkmax"), render.pcie_device_max(gpu.link)))
+        if limit:
+            _wrapped_row(lines, style, "", limit)
 
         # If how much is used isn't known, at least say how much there is.
         summary = render.gpu_memory_summary(gpu.memory)
@@ -274,9 +280,12 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             lines.append(_row(style, _("cli.dump.gameclock")
                               if gpu.clocks.core_max_kind == "game"
                               else _("cli.dump.driverclock"), top))
-        lines.append(_row(style, _("cli.dump.memclock"), _("cli.dump.of").format(
-            value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
-            max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
+        # Neither known, one dash: «— of —» says no more.
+        lines.append(_row(style, _("cli.dump.memclock"), render.DASH if (
+            gpu.clocks.memory_hz is None and gpu.clocks.memory_max_hz is None)
+            else _("cli.dump.of").format(
+                value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
+                max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
         lines.append(_row(style, _("gpu.tile.usage"), render.gpu_usage(gpu, gpu.busy_percent)))
         if gpu.sleep_percent is not None:
             lines.append(_row(style, _("gpu.engines.idle"), render.percent(gpu.sleep_percent)))
@@ -473,7 +482,7 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("board.field.date"), render.bios_date(board.bios_date)),
         (_("board.field.smbios"), revision),
         (_("board.field.secureboot"), None if legacy else secure),
-        ("TPM", board.tpm_version or _("board.notdetected"))))
+        ("TPM", render.tpm(board))))
     if legacy:
         lines.append(_row(style, "", style.dim(_("board.na.secureboot.legacy"))))
     lines.append("")
@@ -529,15 +538,17 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     _heading(lines, style, heading)
     swap = bool(memory.swap_total_bytes)
     _rows(lines, style, (
-        (_("sys.mem.used"), _("sys.value.pct").format(valor=render.size(memory.used_bytes),
-                                                      pct=f"{memory.used_percent:.0f}")
+        (_("sys.mem.used"), _("sys.value.pct").format(
+            valor=render.size(memory.used_bytes),
+            pct=render.whole_share(memory.used_bytes, memory.total_bytes))
          if memory.used_bytes is not None and memory.used_percent is not None else None),
         (_("sys.mem.available"), render.size(memory.available_bytes)),
         (_("sys.mem.apps"), render.size(memory.apps_bytes)),
         (_("sys.mem.cache"), render.size(memory.cache_bytes)),
         (_("sys.mem.swap"), render.size(memory.swap_total_bytes) if swap else _("sys.noswap")),
         (_("sys.mem.swapused"), _("sys.value.pct").format(
-            valor=render.size(memory.swap_used_bytes), pct=f"{memory.swap_used_percent:.0f}")
+            valor=render.size(memory.swap_used_bytes),
+            pct=render.whole_share(memory.swap_used_bytes, memory.swap_total_bytes))
          if swap and memory.swap_used_percent is not None else None)))
     if (traffic := snapshot.memory_traffic) is not None:
         _rows(lines, style, (
@@ -616,7 +627,10 @@ def _storage(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("storage.field.bridge"), render.maker(disk.usb_bridge) if disk.usb_bridge else None),
             (_("storage.col.size"), render.decimal_size(disk.size_bytes)
              if disk.size_bytes else None),
-            (_("gpu.clock.link"), link if link != render.DASH else None),
+            (_("gpu.clock.link"), link if link != render.DASH else None)))
+        if link_why := render.disk_link_why(disk):
+            _wrapped_row(lines, style, "", link_why)
+        _rows(lines, style, (
             (_("gpu.sensor.temp"), render.temperature(disk.temp_c)
              if disk.temp_c is not None else None),
             (_("storage.field.templimits"),
@@ -664,7 +678,8 @@ def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         _rows(lines, style, (
             (_("gpu.sensor.state"), render.interface_state(interface)),
             (_("net.field.speed"), render.link_summary(interface)),
-            (_("net.field.cardmax"), render.network_speed(interface.card_max_mbps)),
+            (_("net.field.cardmax"), _("board.pci.asleep") if interface.asleep
+             else render.network_speed(interface.card_max_mbps)),
             (_("storage.col.model"), render.with_maker(interface.vendor, interface.model)),
             (_("gpu.field.driver"), interface.driver),
             (_("net.field.ipv4"), interface.ipv4),
@@ -801,7 +816,8 @@ def _system(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("sys.kernel.tainted"), render.tainted(system.tainted, render.taint_culprits(snapshot))
          if system.tainted is not None else None),
         (_("sys.act.kernelerrors"),
-         render.kernel_errors(system.kernel_errors, system.kernel_journal_readable))))
+         render.kernel_errors(system.kernel_errors, system.kernel_journal_readable,
+                              system.cpu_vendor_id))))
     lines.append("")
     _kernel_messages(lines, system, style)
 
@@ -810,7 +826,7 @@ def _kernel_messages(lines: "_Marked", system, style: Style) -> None:
     """The kernel's errors, the most repeated first and as many as the page
     lists; then what it wrote as an error and isn't a fault, dimmed, each
     with why."""
-    errors, harmless = harmless_errors.split(system.kernel_errors or ())
+    errors, harmless = harmless_errors.split(system.kernel_errors or (), system.cpu_vendor_id)
     if errors:
         _heading(lines, style, _("sys.card.kernelerrors"))
         for text, times in sorted(errors, key=lambda g: -g[1])[:render.KERNEL_ERRORS_SHOWN]:

@@ -208,6 +208,8 @@ def _texto_de_etiqueta(etiqueta) -> str:
 
     from .widgets import ZERO_WIDTH_SPACE, ElidingLabel
 
+    if own := etiqueta.property("report_text"):
+        return own
     texto = etiqueta.full_text() if isinstance(etiqueta, ElidingLabel) else etiqueta.text()
     # Where a long word may break on screen (a BIOS version) is not text.
     texto = texto.replace(ZERO_WIDTH_SPACE, "")

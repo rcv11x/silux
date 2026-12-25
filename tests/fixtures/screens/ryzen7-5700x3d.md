@@ -50,7 +50,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 > El consumo de los núcleos no se enseña en este procesador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
-- Frecuencia: 2.97 GHz (555 MHz – 3.41 GHz)
+- Frecuencia: 2.97 GHz (555 MHz – 4.10 GHz)
 - Uso: 4.4 % (carga 4.05)
 - Temperatura: 38.0 °C
 - Consumo: 32 W
@@ -115,7 +115,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Gobernador: powersave
 - Preferencia de energía: power
 
-Turbo desactivado: el silicio llegaría a 3.41 GHz
+Turbo desactivado: el silicio llegaría a 4.10 GHz
 
 ### Jerarquía de caché
 
@@ -193,7 +193,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | Radeon RX 9060 XT | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
+| Gráfica | Radeon RX 9060 XT | PCIe 4.0 × 16 | PCIe 5.0 × 16 | amdgpu |
 | NVMe | KINGSTON SFYRD2000G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8125 2.5GbE Controller | PCIe 2.0 × 1 | PCIe 2.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
@@ -306,7 +306,7 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - SoC: 417 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
-- Enlace (máximo): PCIe 4.0 × 16
+- Enlace (máximo): PCIe 5.0 × 16 (La tarjeta admite PCIe 5.0 × 16. Donde está puesta, llega hasta PCIe 4.0 × 16.)
 - Errores del enlace: ninguno desde el arranque
 
 ##### Para expertos
@@ -377,7 +377,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (nvme0n1)
 - Escritura: 0 B/s (nvme0n1)
 - Espacio libre: 1.1 TB (en 3 particiones)
-- Más caliente: 38.9 °C (nvme0n1)
+- Temperatura: 38.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -422,8 +422,8 @@ Ocupado 902 GB · Libre 1.1 TB
 
 eno1 · 192.168.1.120
 Realtek RTL8125 2.5GbE Controller · 1 Gb/s
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 136 GB (90 744 738 paquetes)
 - Enviado: 3.6 GB (41 117 496 paquetes)
 
@@ -480,7 +480,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- ITE Device · ITE Tech · dispositivo HID · 12 Mb/s
 - Creative Stage SE · Creative Technology · audio · 12 Mb/s
 - HyperX Alloy Origins Core · HP · teclado · 12 Mb/s
 - Razer Naga Trinity · Razer · teclado y ratón · 12 Mb/s
@@ -598,6 +598,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

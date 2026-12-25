@@ -351,7 +351,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 186 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -365,7 +365,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot/efi | 537 MB | 6.4 MB (1 %) | 529 MB |
-| sda2 | ext4 | / | 250 GB | 46.2 GB (18 %) | 186 GB |
+| sda2 | ext4 | / | 250 GB | 46.2 GB (19 %) | 186 GB |
 
 ### sda · CT250MX500SSD1
 
@@ -414,7 +414,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 wlx00005e0053af · 192.168.1.120
 - Bajada: 0 B/s (35 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 2.1 GB (paquetes: no cuadran)
 - Enviado: 21.8 MB (paquetes: no cuadran)
 
@@ -574,6 +574,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

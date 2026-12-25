@@ -212,18 +212,6 @@ class Clocks:
         return self._mult(self.max_turbo_hz)
 
     @property
-    def highest_hz(self) -> Optional[int]:
-        """The highest it can go: the silicon's ceiling or the kernel's.
-
-        Not `max_hz` alone: that's the ceiling the kernel applies now, and it
-        changes on the fly when a power manager turns the turbo off and on.
-        Whatever's drawn against it changes scale with each swing and clips
-        what was measured before. The silicon's doesn't move; the kernel's is
-        looked at too because some machines go past CPUID's.
-        """
-        return max(filter(None, (self.max_hz, self.max_turbo_hz)), default=None)
-
-    @property
     def turbo_headroom_hz(self) -> Optional[int]:
         """How much frequency the current ceiling leaves unused against the silicon's.
 
@@ -592,6 +580,9 @@ class PciDevice:
     # link of the chain up to the root, not what the device's node says.
     # None for what doesn't sit in a slot (USB, SATA, the board's sound).
     link: Optional["PcieLink"] = None
+    # It has a link and it isn't read because the device sleeps: reading it
+    # would wake it.
+    asleep: bool = False
     # What the slot is called on the board, per the firmware's table. Only
     # with permissions, and only if its address matches this device.
     slot_name: Optional[str] = None
@@ -734,6 +725,10 @@ class Vulnerability:
     state: str                   # "unaffected" | "mitigated" | "vulnerable" | "unknown"
 
 
+# What a zram has to hold for its compression to say something: 1 MiB.
+RATIO_MIN_BYTES = 1024 ** 2
+
+
 @dataclass(frozen=True, slots=True)
 class Swap:
     """A swap space. If it's zram, with how it compresses."""
@@ -753,7 +748,10 @@ class Swap:
 
     @property
     def ratio(self) -> Optional[float]:
-        if not self.original_bytes or not self.compressed_bytes:
+        """How much what is stored shrinks. With next to nothing in it, none:
+        an empty one holds its own header's page, and 4096 bytes of zeros
+        that take 64 say «64 to 1» of nothing."""
+        if not self.compressed_bytes or (self.original_bytes or 0) < RATIO_MIN_BYTES:
             return None
         return round(self.original_bytes / self.compressed_bytes, 1)
 
@@ -854,6 +852,9 @@ class System:
     # None when the journal couldn't be read. All it wrote at that level,
     # what isn't a fault too: `harmless_kernel_errors` says which.
     kernel_errors: Optional[tuple[tuple[str, int], ...]] = None
+    # The processor's maker as the kernel names it («AuthenticAMD»): one of
+    # those messages is a fault or not depending on it.
+    cpu_vendor_id: Optional[str] = field(default=None, metadata=WINDOW_ONLY)
     # Whether this user can read the system's journal; False is said, as no
     # lines from it mean nothing. None when unknown (no journal on disk).
     kernel_journal_readable: Optional[bool] = None
@@ -864,7 +865,7 @@ class System:
         reason); None, as there, when the journal couldn't be read."""
         if self.kernel_errors is None:
             return None
-        return harmless_errors.split(self.kernel_errors)[1]
+        return harmless_errors.split(self.kernel_errors, self.cpu_vendor_id)[1]
 
     @property
     def fedora_family(self) -> bool:
@@ -1070,12 +1071,17 @@ class MemoryModule:
     def voltage_from_firmware(self) -> bool:
         """Only the firmware says it: many BIOSes leave the configured voltage
         at its stock value while an XMP or EXPO profile raises the real one.
-        The SPD declaring that voltage confirms it."""
+        The SPD declaring that voltage confirms it, up to its JEDEC speed:
+        faster than that it runs on another profile, with its own voltage."""
         if not self.voltage_configured_mv:
             return False
         declared = ()
         if self.spd is not None:
-            declared = self.spd.voltages_v or ((self.spd.jedec.voltage_v,) if self.spd.jedec else ())
+            jedec, running = self.spd.jedec, self.running_mts
+            # Each firmware rounds the speed its own way («2133», «2134»).
+            if jedec is not None and running is not None and running > jedec.speed_mts + 1:
+                return True
+            declared = self.spd.voltages_v or ((jedec.voltage_v,) if jedec else ())
         return not any(v and abs(v * 1000 - self.voltage_configured_mv) < 10 for v in declared)
 
     @property
@@ -1423,6 +1429,10 @@ class Board:
     firmware_bits: Optional[int] = None     # UEFI's: 64 or 32
     secure_boot: Optional[bool] = None
     tpm_version: Optional[str] = None
+    # A TPM 2.0 the firmware declares and the kernel doesn't offer: «unused»,
+    # or «disabled» when the firmware says so. None with one in use, or with
+    # none declared, which isn't that there is none.
+    tpm_unused: Optional[str] = None
 
     chipset: Optional[str] = None           # "Intel H510"
     chipset_full: Optional[str] = None      # pci.ids' full name
@@ -1596,6 +1606,13 @@ class PcieLink:
     current_width: Optional[int] = None
     max_speed_gts: Optional[float] = None
     max_width: Optional[int] = None
+    # What the device itself supports, wherever it is: a card's with the
+    # switch it carries; None when it can't be told from the board's. The two
+    # above are what a card reaches where it is, with the board's part counted
+    # (None through a Thunderbolt tunnel, whose ports don't say), and on an
+    # NVMe's link, the drive's own, or the port's on its port's.
+    device_max_speed_gts: Optional[float] = None
+    device_max_width: Optional[int] = None
     # What the device's own AER counted since boot; None without AER.
     correctable_errors: Optional[int] = None
     nonfatal_errors: Optional[int] = None
@@ -1618,6 +1635,10 @@ class PcieLink:
     @property
     def max_generation(self) -> Optional[int]:
         return self._generation(self.max_speed_gts)
+
+    @property
+    def device_max_generation(self) -> Optional[int]:
+        return self._generation(self.device_max_speed_gts)
 
     @property
     def fewer_lanes_at_full_speed(self) -> bool:
@@ -1694,7 +1715,7 @@ class GpuClocks:
     other_levels: tuple[tuple[str, tuple[GpuClockLevel, ...]], ...] = ()
     # The power profile in force, as amdgpu names it: BOOTUP_DEFAULT, COMPUTE…
     power_profile: Optional[str] = None
-    # Whether amdgpu lets clocks and voltages be changed (OverDrive).
+    # Whether amdgpu lets clocks or voltages be changed (OverDrive).
     overdrive: Optional[bool] = None
     # OverDrive's table in force (`pp_od_clk_voltage`): the core's and the
     # memory's lowest and highest clock, and the core voltage's offset. The
@@ -1702,6 +1723,9 @@ class GpuClocks:
     od_core_hz: Optional[tuple[int, int]] = None
     od_memory_hz: Optional[tuple[int, int]] = None
     od_voltage_offset_mv: Optional[int] = None
+    # What that table has, and so what the driver lets be changed: «core» and
+    # «memory», their clocks, and «voltage».
+    od_lets: tuple[str, ...] = ()
 
     @property
     def core_ceiling_hz(self) -> Optional[int]:
@@ -1884,8 +1908,10 @@ class Gpu:
     # The shader ISA Mesa and ROCm build for: «gfx1201».
     isa: Optional[str] = None
     # The family amdgpu's DEV_INFO ioctl answers (`AMDGPU_FAMILY_*`): the
-    # generation where no library names the ISA.
+    # generation where no library names the ISA. And its `external_rev`, the
+    # chip's revision within the family.
     amd_family: Optional[int] = None
+    amd_revision: Optional[int] = None
     # The `gpu_metrics` version when the firmware publishes one this program
     # can't read yet. Kept to be able to say so and to put it in the report,
     # which is where its offset table can come from without the part at hand.
@@ -2114,6 +2140,15 @@ class Gpu:
         return average * self.memory_clock_scale
 
     @property
+    def is_renoir(self) -> bool:
+        """Whether amdgpu gives it the Infinity Fabric's clock as its
+        memory's and VDDCR_VDD as its voltage (`amdgpu.is_renoir`)."""
+        from .amdgpu import is_renoir
+
+        return self.driver == "amdgpu" and is_renoir(self.amd_family, self.amd_revision,
+                                                     self.device_id)
+
+    @property
     def temp_is_the_chips(self) -> bool:
         """Whether its own temperature is the whole chip's, the processor's
         too: true only of the APUs whose driver reads the chip's register."""
@@ -2207,6 +2242,8 @@ class NetworkInterface:
     duplex: Optional[str] = None
     # The fastest a card with an RJ45 socket can go, where its driver says.
     card_max_mbps: Optional[int] = None
+    # That it isn't known because the card sleeps: asking would wake it.
+    asleep: bool = False
     mtu: Optional[int] = None
     driver: Optional[str] = None
     model: Optional[str] = None
@@ -2479,6 +2516,10 @@ class DiskHealth:
 DISK_KINDS = ("NVMe", "SSD", "HDD", "Flash", "Virtual")
 
 
+# The most PCIe lanes a drive's own slot has: M.2's M key and U.2 (SFF-8639).
+DRIVE_SLOT_LANES = 4
+
+
 @dataclass(frozen=True, slots=True)
 class Disk:
     """A storage drive."""
@@ -2504,6 +2545,9 @@ class Disk:
     removable: bool = False
     pci_slot: Optional[str] = None
     link: Optional[PcieLink] = None            # NVMe only
+    # The same link as the port the disk goes in publishes it: what it could
+    # run at. None where it can't be read or isn't clear.
+    port_link: Optional[PcieLink] = None
     # A SATA disk's own link: the speed it negotiated and the fastest its
     # IDENTIFY says it supports, in Gb/s (1.5, 3, 6).
     sata_gbps: Optional[float] = None
@@ -2535,6 +2579,47 @@ class Disk:
     @property
     def display_name(self) -> str:
         return self.model or self.name
+
+    def port_at_its_slot(self) -> Optional[PcieLink]:
+        """`port_link` with no more lanes than a drive's slot can have.
+
+        A processor's port may declare eight or sixteen, and M.2 and U.2
+        carry four: the rest never get to the drive. A drive with more of its
+        own is on a card, whose slot has at least those.
+        """
+        port = self.port_link
+        if port is None or not port.max_width or self.link is None:
+            return port
+        lanes = max(DRIVE_SLOT_LANES, self.link.max_width or 0)
+        return replace(port, max_width=min(port.max_width, lanes))
+
+    @property
+    def link_limit(self) -> Optional[str]:
+        """What keeps an NVMe's PCIe link from more, by its two ends' figures:
+
+        - «port» or «disk», the end that supports less than the other, with
+          the link at all it can do; «both», when each falls short of the
+          other in something (a two-lane 4.0 disk in a four-lane 3.0 port);
+        - «below», running slower than both support; «lanes», with fewer lanes,
+          whatever its speed: that one may rise under load and lanes don't;
+        - None: both alike and at their most, or not known.
+        """
+        link, port = self.link, self.port_at_its_slot()
+        if link is None or port is None or not all((
+                link.current_speed_gts, link.current_width, link.max_speed_gts, link.max_width,
+                port.max_speed_gts, port.max_width)):
+            return None
+        if link.current_width < min(link.max_width, port.max_width):
+            return "lanes"
+        if link.current_speed_gts < min(link.max_speed_gts, port.max_speed_gts) - 0.1:
+            return "below"
+        port_short = (port.max_speed_gts < link.max_speed_gts - 0.1
+                      or port.max_width < link.max_width)
+        disk_short = (link.max_speed_gts < port.max_speed_gts - 0.1
+                      or link.max_width < port.max_width)
+        if port_short and disk_short:
+            return "both"
+        return "port" if port_short else "disk" if disk_short else None
 
     @property
     def keeps_smart(self) -> bool:
@@ -3180,7 +3265,8 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
                "max_multiplier", "max_turbo_multiplier", "turbo_headroom_hz"),
     "Power": ("load_percent",),
     "GpuMemory": ("used_percent", "resizable_bar"),
-    "PcieLink": ("fewer_lanes_at_full_speed", "generation", "max_generation", "downgraded"),
+    "PcieLink": ("fewer_lanes_at_full_speed", "generation", "max_generation",
+                 "device_max_generation", "downgraded"),
     "Display": ("resolution", "preferred_resolution"),
     "Edid": ("diagonal_inches", "refresh_range",
              "refresh_summary", "best_mode"),
@@ -3194,7 +3280,7 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
     "Partition": ("used_percent", "mounted"),
     "DiskIo": ("total_rate_bps",),
     "DiskHealth": ("life_left_percent", "healthy"),
-    "Disk": ("display_name", "used_bytes", "mounted_partitions", "temp_level"),
+    "Disk": ("display_name", "used_bytes", "mounted_partitions", "temp_level", "link_limit"),
     "CpuInfo": ("total_cores", "total_threads", "package_power_w", "temperature_c",
                 "cores_temp_c", "in_virtual_machine", "temp_level"),
     "Sensor": ("unit", "plausible", "group", "category", "alarm", "alarm_level",

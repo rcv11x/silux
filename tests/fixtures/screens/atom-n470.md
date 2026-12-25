@@ -307,7 +307,7 @@ Unidad Todas las unidades
 - Lectura: 12.3 kB/s (sda)
 - Escritura: 0 B/s (sda)
 - Espacio libre: 281 GB (en 1 partición)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -346,8 +346,8 @@ Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
 
 wlan0 · 192.168.1.120
 Ralink RT3090 Wireless 802.11n 1T/1R PCIe
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 150 MB (107 238 paquetes)
 - Enviado: 2.0 MB (21 166 paquetes)
 
@@ -519,6 +519,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

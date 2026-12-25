@@ -134,6 +134,38 @@ class TestOnTheCard(_Themed):
                     self.assertLess(place.right(), card.width())
         self.assertIn(True, seen)
 
+    def test_without_a_chart_it_takes_the_height_that_is_left(self):
+        """A Vega 8 that gives neither its usage nor its power: one line of
+        figures, no chart, and an empty card under it."""
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "ryzen5-2500u")) as window:
+            home = window.home_page
+            card, bar = home.gpu, home.video_memory
+            for size in ((900, 680), (1366, 768), (1920, 1080)):
+                with self.subTest(size=size):
+                    window.resize(*size)
+                    geometry.settle(qt.app(), 6)
+                    self.assertTrue(card.grafica.isHidden())
+                    # At 900 px no card has the width for it, chart or not.
+                    self.assertEqual(bar.isVisibleTo(card), size[0] > 900)
+                    if not bar.isVisibleTo(card):
+                        continue
+                    place = bar.geometry()
+                    self.assertTrue(card.contentsRect().contains(place))
+                    self.assertGreater(place.left(),
+                                       card.nombre.x() + card.nombre.reserved_width)
+                    self.assertEqual(place.top(), card.nombre.y())
+            # With a line at its foot («usage with permissions»), right under
+            # the figure, there is no room, and it isn't painted over it.
+            before = card.geometry()
+            card.pie.setText(_("home.gpu.locked.usage"))
+            card.pie.show()
+            geometry.settle(qt.app(), 6)
+            self.assertFalse(bar.isVisibleTo(card))
+            card.pie.hide()
+            geometry.settle(qt.app(), 6)
+            self.assertTrue(bar.isVisibleTo(card))
+            self.assertEqual(card.geometry(), before)
+
     def test_it_goes_and_the_card_stays_as_it_was(self):
         snapshot = shared_snapshot(EQUIPOS / "5800x3d")
         without = dataclasses.replace(

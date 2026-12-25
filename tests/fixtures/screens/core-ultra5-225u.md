@@ -496,7 +496,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 603 GB (en 2 particiones)
-- Más caliente: 40.9 °C (nvme0n1)
+- Temperatura: 40.9 °C (la más alta: nvme0n1)
 
 ### Unidades
 
@@ -565,8 +565,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 wlp0s20f3 · 192.168.1.120
 Intel Arrow Lake CNVi WiFi
-- Bajada: 0 B/s (5 paquetes descartados)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (5 paquetes descartados)
 - Recibido: 80.4 MB (61 518 paquetes)
 - Enviado: 2.8 MB (8363 paquetes)
 
@@ -697,7 +697,7 @@ Li-poly · 13 ciclos · 64.0 Wh
 - Salud: 105 % (67.2 Wh de 64.0 Wh originales)
 - Carga: 62 % (41.5 Wh)
 - Potencia: 16 W (Descargando)
-- Autonomía: 2 h 34 min (a 16.2 W de ahora)
+- Autonomía: 2 h 34 min (a 16 W de ahora)
 
 ### La celda
 
@@ -781,7 +781,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 ### Intercambio
 
 - /var/swapfile (archivo): 0 B de 8.0 GiB · prioridad -1
-- zram0 (en memoria): 0 B de 21.8 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 0 B de 21.8 GiB · zstd · prioridad 100
 
 ### Arranque
 
@@ -810,6 +810,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

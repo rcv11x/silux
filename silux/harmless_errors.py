@@ -18,8 +18,6 @@ with another code could be hidden behind it.
 Left out on purpose, though they often mean nothing:
 - «x86/cpu: VMX (outside TXT) disabled by BIOS»: virtual machines won't work
   until it is turned on, and that is worth knowing.
-- «kvm_intel: VMX not supported by CPU 1»: normal on an AMD processor, but the
-  message is the same on an Intel one that should have it.
 - «amdgpu: Overdrive is enabled, …»: the commit that added it (b472b8d829c1)
   says it may compromise stability.
 - «usb 1-5: 1:1: cannot get freq at ep 0x82»: many devices don't answer that
@@ -62,17 +60,32 @@ _HARMLESS = (
     (re.compile(r"kvm_amd: CPU \d+ isn't AMD or Hygon"), "kvm_amd"),
 )
 
+# The same, but only on some makers' processors: on another's, or on one not
+# known, it is an error. By the `vendor_id` of /proc/cpuinfo.
+_HARMLESS_ON = (
+    # arch/x86/kvm/vmx/vmx.c, __kvm_is_vmx_supported() (Linux 7.0): Intel's
+    # module, loaded on a processor that has AMD's virtualization, SVM, and
+    # never VMX. On an Intel one, or on VIA's and Zhaoxin's, which have VMX,
+    # the same line says that it is missing.
+    (re.compile(r"kvm_intel: VMX not supported by CPU \d+"), "kvm_intel",
+     frozenset({"AuthenticAMD", "HygonGenuine"})),
+)
 
-def reason(message: str) -> Optional[str]:
-    """Why this message isn't a fault, as a key; None for an error."""
+
+def reason(message: str, cpu_vendor_id: Optional[str] = None) -> Optional[str]:
+    """Why this message isn't a fault on a processor of this maker, as a key;
+    None for an error."""
     for pattern, why in _HARMLESS:
         if pattern.fullmatch(message):
+            return why
+    for pattern, why, vendors in _HARMLESS_ON:
+        if cpu_vendor_id in vendors and pattern.fullmatch(message):
             return why
     return None
 
 
-def split(groups: Iterable[tuple[str, int]]) -> tuple[tuple[tuple[str, int], ...],
-                                                      tuple[tuple[str, int, str], ...]]:
+def split(groups: Iterable[tuple[str, int]], cpu_vendor_id: Optional[str] = None,
+          ) -> tuple[tuple[tuple[str, int], ...], tuple[tuple[str, int, str], ...]]:
     """The kernel's messages (`System.kernel_errors`) in two: the errors, as
     they came, and those that aren't a fault, each with its reason. TDX's
     isn't one next to another error of its own: it is on, and it failed."""
@@ -81,7 +94,7 @@ def split(groups: Iterable[tuple[str, int]]) -> tuple[tuple[tuple[str, int], ...
                      for message, _times in groups)
     errors, harmless = [], []
     for message, times in groups:
-        why = reason(message)
+        why = reason(message, cpu_vendor_id)
         if why is None or (why == "tdx" and tdx_failed):
             errors.append((message, times))
         else:

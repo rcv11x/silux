@@ -481,7 +481,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 3 unidades)
 - Escritura: 0 B/s (suma de 3 unidades)
 - Espacio libre: 392 GB (en 2 particiones)
-- Más caliente: 51.9 °C (nvme0n1)
+- Temperatura: 51.9 °C (la más alta: nvme0n1)
 
 ### Unidades
 
@@ -506,7 +506,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Fabricante: Samsung
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 4.0 × 4
+- Enlace: PCIe 4.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)
 - Capacidad: 2.0 TB
 - Temperatura: 51.9 °C
 - Límites: aviso 82 °C · crítica 85 °C
@@ -575,8 +575,8 @@ Ocupado 105 GB · Libre 392 GB
 
 wlp11s0 · 192.168.1.120
 Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800]
-- Bajada: 628 B/s (180 paquetes descartados)
-- Subida: 570 B/s
+- Bajada: 628 B/s (173 paquetes descartados)
+- Subida: 570 B/s (7 paquetes descartados)
 - Recibido: 102 GB (80 581 975 paquetes)
 - Enviado: 9.3 GB (28 677 787 paquetes)
 
@@ -654,19 +654,19 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
     - USB3.2 Hub · concentrador · 5 Gb/s
 - Razer Goliathus Extended Chroma · Razer · teclado y ratón · 12 Mb/s
 - USB2.0 Hub · concentrador · 480 Mb/s
-  - Commander PRO · Corsair · mando o dispositivo de entrada · 12 Mb/s
+  - Commander PRO · Corsair · dispositivo HID · 12 Mb/s
   - USB2.0 Hub · concentrador · 480 Mb/s
-    - Commander PRO · Corsair · mando o dispositivo de entrada · 12 Mb/s
+    - Commander PRO · Corsair · dispositivo HID · 12 Mb/s
     - USB2.0 Hub · concentrador · 480 Mb/s
-  - LCD Cap for Elite Capellix coolers · Corsair · mando o dispositivo de entrada · 480 Mb/s
-- 1000D · Corsair · mando o dispositivo de entrada · 12 Mb/s
+  - LCD Cap for Elite Capellix coolers · Corsair · dispositivo HID · 480 Mb/s
+- 1000D · Corsair · dispositivo HID · 12 Mb/s
 - 8BitDo Ultimate 2 Controller · 8BitDo · teclado · 12 Mb/s
 - Wireless_Device · MediaTek · Bluetooth · 480 Mb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
   - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
 - AURA LED Controller · ASUS · iluminación · 12 Mb/s
-- Dispositivo USB 1b1c:1c0d · mando o dispositivo de entrada · 12 Mb/s
-- CORSAIR iCUE COMMANDER Core · Corsair · mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo USB 1b1c:1c0d · dispositivo HID · 12 Mb/s
+- CORSAIR iCUE COMMANDER Core · Corsair · dispositivo HID · 12 Mb/s
 - USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
   - USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
 
@@ -791,6 +791,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

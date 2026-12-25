@@ -1,0 +1,6 @@
+ 0 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfd6c8000 irq 71
+ 1 [Generic_1      ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfd6c0000 irq 72
+ 2 [Device         ]: USB-Audio - USB Composite Device
+                      Jieli Technology USB Composite Device at usb-0000:03:00.3-2.1, full speed

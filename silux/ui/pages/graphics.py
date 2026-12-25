@@ -313,6 +313,17 @@ NA_APU_AMD = {
 NA_APU_AMD_OWN_POWER = dict(
     NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
 
+# A Ryzen 4000 or 5000's graphics (`Gpu.is_renoir`): what amdgpu gives as its
+# memory's clock is the Infinity Fabric's, and as its voltage, a rail with
+# another name. Its memory's rate needs the firmware's table.
+NA_RENOIR = {
+    "clocks": (("gpu.clock.memory", "gpu.clock.memmax"), "gpu.na.renoir.clocks"),
+    "sensors": (("gpu.sensor.voltage",), "gpu.na.renoir.voltage"),
+}
+NA_RENOIR_RATE = {
+    "memory": (("gpu.vram.bandwidth", "gpu.vram.datarate"), "gpu.na.renoir.memory"),
+}
+
 # An integrated card under the old radeon driver, in the processor (an
 # A8-6410's Mullins) or in the chipset (an RS880): what is said of amdgpu's
 # power and second temperature isn't true of it. Its hwmon gives one
@@ -434,6 +445,9 @@ UNPUBLISHED = {
     "gpu.na.apu": {"gpu.sensor.hotspot"},
     "gpu.na.apu.ownpower": {"gpu.sensor.hotspot"},
     "gpu.na.radeon.integrated": {"gpu.sensor.hotspot"},
+    "gpu.na.renoir.clocks": {"gpu.clock.memory", "gpu.clock.memmax"},
+    "gpu.na.renoir.voltage": {"gpu.sensor.voltage"},
+    "gpu.na.renoir.memory": {"gpu.vram.bandwidth", "gpu.vram.datarate"},
     # What `AMD_SILENT` names; what it hides unnamed (the PHY's voltage off
     # RDNA 3, the video engine's use) the card doesn't have.
     "gpu.na.amd.silent": {"gpu.vram.chips", "SoC", "gpu.sensor.state", "gpu.sensor.hotspot",
@@ -491,6 +505,20 @@ def unpublished(gpu: Gpu) -> dict[str, dict[str, str]]:
     return dashes
 
 
+# The «—» whose why says where its datum is: with permissions, or on another
+# page or section under its own name. Said in the folded line too, as a
+# tooltip has to be looked for; the rest only say there is none.
+FOUND_ELSEWHERE = frozenset({"gpu.na.renoir.clocks", "gpu.na.renoir.voltage",
+                             "gpu.na.renoir.memory"})
+
+
+def found_elsewhere(gpu: Gpu) -> list[str]:
+    """«Bandwidth and Data rate: …», one line per reason (`FOUND_ELSEWHERE`)."""
+    return [f"{render.enumeration([_(key) for key in keys])}: {_phrase_text(phrase)}"
+            for rule in _rules(gpu) for keys, phrase in rule.values()
+            if phrase and _phrase_key(phrase) in FOUND_ELSEWHERE]
+
+
 def _unpublished_of(phrase, keys) -> tuple:
     if not phrase or _phrase_key(phrase) not in UNPUBLISHED:
         return ()
@@ -526,6 +554,10 @@ def _rules(gpu: Gpu) -> list:
         rules.append(NA_APU_AMD if gpu.graphics_power_w is None else NA_APU_AMD_OWN_POWER)
     elif gpu.integrated and gpu.driver == "radeon":
         rules.append(NA_APU_RADEON if gpu.built_in == "cpu" else NA_RADEON_INTEGRATED)
+    if gpu.is_renoir and gpu.driver == "amdgpu" and not gpu.resting:
+        rules.append(NA_RENOIR)
+        if gpu.memory.data_rate_hz is None:
+            rules.append(NA_RENOIR_RATE)
     if gpu.fan_of_the_machine:
         rules.append(NA_VENTILADOR_DEL_EQUIPO)
     if (gpu.driver == "amdgpu" and gpu.integrated is False and not gpu.suspended
@@ -604,6 +636,7 @@ class GpuSection(QWidget):
         self._folded_libraries: tuple = ()
         self._now_gap = ""
         self._temp_gap = ""
+        self._elsewhere: list[str] = []
         self._unread_signature: tuple = ()
         self._unread_line: Optional[Plegable] = None
         layout.addWidget(self._build_tiles())
@@ -1019,7 +1052,10 @@ class GpuSection(QWidget):
           tooltip=_("gpu.tip.pstate"))
         k(_("gpu.clock.link"), render.pcie_link(gpu.link),
           tooltip=render.pcie_note(gpu.link) or "")
-        k(_("gpu.clock.linkmax"), render.pcie_link(gpu.link, maximum=True))
+        limit, supports = render.pcie_limit_note(gpu.link), render.pcie_device_max(gpu.link)
+        k(_("gpu.clock.linkmax"), supports, tooltip=limit or "")
+        self.clocks.set_report_text(_("gpu.clock.linkmax"),
+                                    f"{supports} ({limit})" if limit else "")
         k(_("gpu.clock.linkerrors"), render.pcie_errors(gpu.link), tooltip=_("pcie.errors.tip"))
 
         self._apply_now(gpu)
@@ -1373,7 +1409,7 @@ class GpuSection(QWidget):
         if clocks.power_profile:
             values["gpu.expert.profile"] = render.power_profile(clocks.power_profile)
         if clocks.overdrive is not None:
-            values["gpu.expert.overdrive"] = _("gpu.expert.on" if clocks.overdrive
+            values["gpu.expert.overdrive"] = _(render.overdrive_key(clocks) if clocks.overdrive
                                                else "gpu.expert.off")
         if clocks.overdrive and (settings := render.overdrive_settings(
                 clocks, gpu.memory_clock_scale)):
@@ -1682,6 +1718,7 @@ class GpuSection(QWidget):
         # without hwmon): its tile and row go, and this says why.
         self._temp_gap = (_("gpu.unread.temp").format(driver=gpu.driver)
                           if gpu.temperature_unpublished and gpu.temp_c is None else "")
+        self._elsewhere = found_elsewhere(gpu)
         self._apply_unread()
 
     def _apply_unread(self) -> None:
@@ -1690,8 +1727,8 @@ class GpuSection(QWidget):
         is neither's fault. Under it, what this card's driver doesn't give
         (`FOLDED_NOTES`), the temperature it doesn't publish unless one of
         those says it (nouveau's), what «Ahora mismo» would have said had it
-        any bar, and the libraries nobody expects here. Rebuilt only when
-        what it says changes."""
+        any bar, what is somewhere else (`found_elsewhere`), and the libraries
+        nobody expects here. Rebuilt only when what it says changes."""
         def told(notes) -> list[str]:
             return [" ".join(p for p in (n.message, n.hint) if p) for n in notes]
 
@@ -1700,6 +1737,7 @@ class GpuSection(QWidget):
             whys.append(self._temp_gap)
         if self._now_gap:
             whys.append(self._now_gap)
+        whys += self._elsewhere
         whys += told(self._folded_libraries)
         signature = tuple(whys)
         if signature == self._unread_signature:
@@ -1761,10 +1799,12 @@ class GpuSection(QWidget):
         m(_("gpu.vram.total"), render.size(memoria.total_bytes), tooltip=render.vram_tip(gpu))
         m(_("gpu.vram.type"), render.vram_kind(memoria))
         m(_("gpu.vram.bus"), render.vram_bus(memoria))
+        # A Renoir's come from the modules, not from the driver.
+        source = "\n\n" + _("gpu.tip.rate.modules") if gpu.is_renoir else ""
         m(_("gpu.vram.bandwidth"), render.bandwidth(memoria.bandwidth_bytes),
-          tooltip=_("gpu.tip.bandwidth"))
+          tooltip=_("gpu.tip.bandwidth") + source)
         m(_("gpu.vram.datarate"), render.data_rate(memoria.data_rate_hz),
-          tooltip=_("gpu.tip.datarate"))
+          tooltip=_("gpu.tip.datarate") + source)
         m(_("gpu.vram.visible"), render.size(memoria.visible_bytes)
           if memoria.visible_bytes else d,
           tooltip=_("gpu.tip.visible"))

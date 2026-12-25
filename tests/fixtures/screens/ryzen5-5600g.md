@@ -183,8 +183,8 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
-| Gráfica | GeForce RTX 4060 | PCIe 2.0 × 8 | PCIe 3.0 × 8 | nvidia |
-| NVMe | KINGSTON SNV2S1000G | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
+| Gráfica | GeForce RTX 4060 | PCIe 2.0 × 8 | PCIe 4.0 × 8 | nvidia |
+| NVMe | KINGSTON SNV2S1000G | PCIe 3.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | SATA | 500 Series Chipset SATA Controller | en la placa |  | ahci |
 | USB | A520 Series Chipset USB 3.1 XHCI Controller | en la placa |  | xhci_hcd |
@@ -361,7 +361,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Memoria: 8.50 GHz
 - Memoria (máximo): 8.50 GHz
 - Enlace: PCIe 2.0 × 8
-- Enlace (máximo): PCIe 3.0 × 8
+- Enlace (máximo): PCIe 4.0 × 8 (La tarjeta admite PCIe 4.0 × 8. Donde está puesta, llega hasta PCIe 3.0 × 8.)
 - Errores del enlace: ninguno desde el arranque
 
 #### Consumo y temperaturas
@@ -414,7 +414,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 1.8 TB (en 3 particiones)
-- Más caliente: 33.9 °C (nvme0n1)
+- Temperatura: 33.9 °C (nvme0n1)
 
 ### Unidades
 
@@ -428,7 +428,7 @@ Unidad Todas las unidades
 | Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot | 4.3 GB | 392 MB (9 %) | 3.9 GB |
-| nvme0n1p2 | btrfs | / | 996 GB | 214 GB (22 %) | 780 GB |
+| nvme0n1p2 | btrfs | / | 996 GB | 214 GB (21 %) | 780 GB |
 | sda2 | ntfs3 | /media/unidad1 | 1.0 TB | 13.6 GB (1 %) | 987 GB |
 
 ### nvme0n1 · KINGSTON SNV2S1000G
@@ -440,7 +440,7 @@ Ocupado 214 GB · Libre 784 GB
 - Fabricante: Kingston
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4
+- Enlace: PCIe 3.0 × 4 (Lo limita el puerto: el disco admite PCIe 4.0 × 4, y el puerto donde va, PCIe 3.0 × 4.)
 - Capacidad: 1.0 TB
 - Temperatura: 33.9 °C
 - Límites: aviso 83 °C · crítica 90 °C
@@ -481,8 +481,8 @@ Ocupado 13.6 GB · Libre 987 GB
 
 enp7s0 · 192.168.1.120
 Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
-- Bajada: 0 B/s (ninguno descartado)
-- Subida: 0 B/s
+- Bajada: 0 B/s (ningún paquete descartado)
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 850 MB (608 640 paquetes)
 - Enviado: 22.4 MB (168 359 paquetes)
 
@@ -537,7 +537,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Velocidad*
-- Mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo HID · 12 Mb/s
 - Teclado · 12 Mb/s
 - Ratón · 12 Mb/s
 
@@ -630,6 +630,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

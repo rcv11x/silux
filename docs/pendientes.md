@@ -163,7 +163,6 @@ lo necesita.
     versión del driver mientras tanto. OpenGL abre solo la gráfica de la
     pantalla: medir si `glxinfo` o EGL despiertan a la dormida
     (`power/runtime_status`) y, si no, preguntarle ya a OpenGL.
-  - Memoria · baja · un zram con 0 B dentro dice «comprime 55.4 a 1».
   - Memoria · baja · el E6400 (ICH9M, DDR2) no registra ningún SPD, ni con
     5.10 ni con 6.14: `dmesg | grep -i spd` diría por qué.
 * **Del portátil Lenovo LOQ 15IRH8** (volcado `i5-12450h`, de la prueba5):
@@ -338,8 +337,12 @@ lo necesita.
     algunos antiguos.
   - Almacenamiento · media · la partición de intercambio en uso sale «Sin
     montar», y la cabecera no la cuenta.
-  - Almacenamiento · baja · «Más caliente: — (ningún disco publica su
+  - Almacenamiento · baja · «Temperatura: — (ningún disco publica su
     temperatura)» cuando lo que falta son permisos.
+  - Inicio · baja · datos · una gráfica sin curva y con una línea al pie («El
+    uso, con permisos») no enseña su memoria de vídeo aunque se lea: el pie
+    va justo debajo de la cifra y la barra no cabe
+    (`_TarjetaResumen.place_beside`). Ningún volcado es así.
   - Pantallas · baja · el panel de un portátil sale con el código del
     fabricante a secas («CMN», «BOE»).
   - Sensores · baja · Sensores da cifras un poco distintas de las de las
@@ -369,6 +372,40 @@ lo necesita.
     un pack, se enseña.
   - Red · baja · el modelo de un módem WWAN por PCIe: el volcado `i5-1135g7-zfs`
     no guarda los ids de su tarjeta, que Silux no leía antes.
+* **De los informes de la 2026.12.23** (volcados `ryzen7-5700u`,
+  `ryzen7-5700x3d` y `ryzen5-2500u`), lo que queda:
+  - Gráficos · media · la telemetría 2.2 de las APU Ryzen 4000 y 5000 no se
+    lee, y el aviso pide un volcado que ya hay (`ryzen7-5700u`,
+    `ryzen7-5825u`, `ryzen5-4600h` y `ryzen5-5600g-rx5500xt`). La estructura
+    es `gpu_metrics_v2_2` (`kgd_pp_interface.h`) y cuadra con sus bytes: el
+    contador del 5700U da 1270,5 s y el equipo llevaba 1270,0. Ojo: el
+    consumo total viene en W y el del procesador, en mW.
+  - Sensores · media · los contadores de `zenergy` y `amd_energy` salen como
+    «Ecore000 · 9700 J»: un nombre de driver, que parece un núcleo E, y una
+    cifra acumulada. Tendrían que ser «Núcleo 0» y vatios, restando dos
+    lecturas como en RAPL (`ryzen7-5700x3d`).
+  - Gráficos · baja · una RDNA 4 parada dice «14 MHz» y «0.040 V» sin decir
+    que está en reposo: por debajo de su escalón más bajo, como a 0 MHz.
+  - Placa base · baja · un TPM que el sistema no usa solo se ve si su id de
+    ACPI es `MSFT0101`. Los de otros fabricantes (`STM0125`, `NTC0702`,
+    `INTC6000`, `INTC6001`, en ocho volcados) lo llevarán como id compatible
+    en su `modalias`: falta un volcado que lo traiga, y siguen «no detectado».
+  - Almacenamiento · baja · los errores de cable de un disco SATA detrás de
+    una controladora SAS o RAID dicen «la placa», y el camino acaba en la
+    controladora. Ningún volcado trae uno con su SMART leído.
+  - Gráficos · baja · una integrada Ryzen 4000 o 5000 sin permiso para abrir
+    su nodo y con los módulos leídos deja el ancho de banda en «—» sin decir
+    por qué: falta el ancho del bus, que solo da el driver.
+  - Privacidad · media · una instalación de OSTree con nombre puesto a mano
+    (`/ostree/deploy/NOMBRE`) sale en la línea de arranque y en el motivo de
+    que un informe no lleve anexo. Los de las distribuciones no dicen nada.
+  - Privacidad · baja · las interfaces de Calico (`cali` y 11 cifras
+    hexadecimales), una por contenedor como las `veth` de Docker, se quedan
+    con su nombre.
+  - CPU · baja · «Mínima: 1.40 GHz» con lecturas de 1.19: es el escalón más
+    bajo que declara el kernel, y hay que decirlo.
+  - Placa base · baja · el SATA de un portátil con todo en el procesador sale
+    «en la placa».
 
 ## Datos que se leen mal o no se leen
 
@@ -1583,6 +1620,11 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   - Thunderbolt y USB4, en Dispositivos: leer sus dominios, dispositivos,
     autorización y versión, sin permisos. Hoy solo se nombra la velocidad
     USB4 de un USB.
+  - Una gráfica en una caja Thunderbolt o USB4: «Enlace», y la
+    cabecera de la tarjeta en Gráficos, dicen PCIe 1.0 × 4,
+    que es lo que publican siempre los puertos del túnel y no la velocidad
+    real. Ya no se dice que llegue solo hasta ahí; falta un volcado de una
+    para decidir qué enseñar en su lugar.
   - El firmware que falta, en la página de la pieza y resumido en Sistema:
     reconocer «Direct firmware load … failed» por dispositivo. Hoy sale
     suelto entre los errores del kernel.

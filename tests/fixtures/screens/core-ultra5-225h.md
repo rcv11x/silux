@@ -485,7 +485,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 3.7 TB (en 4 particiones)
-- Más caliente: 35.9 °C (nvme1n1)
+- Temperatura: 35.9 °C (la más alta: nvme1n1)
 
 ### Unidades
 
@@ -557,8 +557,8 @@ Ocupado 1.1 TB · Libre 894 GB
 
 eno0 · 192.168.1.120
 Intel Ethernet Connection (18) I219-LM · 100 Mb/s
-- Bajada: 192 B/s (6 paquetes descartados)
-- Subida: 0 B/s
+- Bajada: 192 B/s (ningún paquete descartado)
+- Subida: 0 B/s (6 paquetes descartados)
 - Recibido: 1.9 GB (1 601 429 paquetes)
 - Enviado: 178 MB (656 911 paquetes)
 
@@ -737,7 +737,7 @@ Esta distribución no declara versión ni variante.
 ### Intercambio
 
 - /var/swap/swap (archivo): 0 B de 96.0 GiB · prioridad -2
-- zram0 (en memoria): 163.0 MiB de 31.2 GiB · lz4 · comprime 64.0 a 1 · prioridad 100
+- zram0 (en memoria): 163.0 MiB de 31.2 GiB · lz4 · prioridad 100
 
 ### Arranque
 
@@ -763,6 +763,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206

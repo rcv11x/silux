@@ -353,7 +353,7 @@ Unidad Todas las unidades
 - Lectura: 0 B/s (suma de 2 unidades)
 - Escritura: 0 B/s (suma de 2 unidades)
 - Espacio libre: 183 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
+- Temperatura: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -419,7 +419,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 wlx00005e0053b0 · 192.168.1.120
 TP-Link TL-WN822N Version 4 RTL8192EU
 - Bajada: 228 B/s (8 paquetes descartados)
-- Subida: 0 B/s
+- Subida: 0 B/s (ningún paquete descartado)
 - Recibido: 138 MB (95 769 paquetes)
 - Enviado: 4.7 MB (43 451 paquetes)
 
@@ -597,6 +597,7 @@ Aún no has hecho ninguna prueba.
 
 - AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
+- AMD Ryzen 7 5700U · portátil: 511
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
 - Intel Core i5-4590: 206
