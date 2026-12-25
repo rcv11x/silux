@@ -1,0 +1,168 @@
+//! The rays of a picture, once the scene is drawn: from each point, one to the
+//! torch and one to what it reflects. As few leave noise, so each is joined with
+//! those of the pictures before it and with the ones beside it. The programs are
+//! `cast.frag`, `steady.frag` and `clean.frag`, and `join.frag` adds what they find
+//! to the light.
+
+use ash::vk;
+
+use crate::draw::{view_all, Moment, DRAWN, LIGHT, NEW, ON_COLOUR, READ, SEEN};
+use crate::gpu::{Error, Gpu};
+use crate::memory::{change, Image, Like, Memory};
+use crate::screen::AHEAD;
+use crate::whole;
+
+/// How much of the bulb is seen, and how far what hides it is.
+pub const SHADE: vk::Format = vk::Format::R16G16_SFLOAT;
+/// And that much by itself.
+pub const SHADED: vk::Format = vk::Format::R16_SFLOAT;
+
+/// Which way a surface faces, and how rough it is.
+const FACES: vk::Format = LIGHT;
+
+/// What each sample of the scene leaves for the rays to finish, after its light:
+/// what the torch would give it, what it sends on of what it reflects, and which
+/// way it faces.
+pub fn left(gpu: &Gpu) -> [vk::Format; 3] {
+    let small = vk::Format::B10G11R11_UFLOAT_PACK32;
+    let needed = vk::FormatFeatureFlags::COLOR_ATTACHMENT_BLEND
+        | vk::FormatFeatureFlags::SAMPLED_IMAGE
+        | vk::FormatFeatureFlags::COLOR_ATTACHMENT;
+    // SAFETY: only a question about a card that is there.
+    let can = unsafe {
+        let card = gpu.card.handle;
+        let told = gpu
+            .instance
+            .get_physical_device_format_properties(card, small);
+        told.optimal_tiling_features.contains(needed)
+    };
+    let light = if can { small } else { LIGHT };
+    [light, light, FACES]
+}
+
+/// What a step of it draws on: two images.
+pub type Pair = [Image; 2];
+
+pub struct Cast {
+    size: vk::Extent2D,
+    /// By samples: see `left`.
+    pub samples: [Image; 3],
+    pub found: Pair,
+    /// Each turn's, joined with those before it.
+    pub steady: Vec<Pair>,
+    pub clean: Pair,
+}
+
+pub struct With {
+    pub cast: vk::Pipeline,
+    pub steady: vk::Pipeline,
+    pub clean: vk::Pipeline,
+}
+
+impl Cast {
+    pub fn new(
+        gpu: &Gpu,
+        memory: &mut Memory,
+        size: vk::Extent2D,
+        samples: vk::SampleCountFlags,
+    ) -> Result<Self, Error> {
+        let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
+        let mut image = |name: &str, format, samples| {
+            let mut like = Like::flat(format, size.width, size.height, usage);
+            like.samples = samples;
+            memory.image(gpu, name, like)
+        };
+        let one = vk::SampleCountFlags::TYPE_1;
+        let [torch, shine, faces] = left(gpu);
+        let made = Self {
+            size,
+            samples: [
+                image("rays, by the torch", torch, samples)?,
+                image("rays, of what shines", shine, samples)?,
+                image("rays, which way it faces", faces, samples)?,
+            ],
+            found: [
+                image("rays, found", LIGHT, one)?,
+                image("rays, shade", SHADE, one)?,
+            ],
+            steady: (0..AHEAD)
+                .map(|_| {
+                    Ok([
+                        image("rays, steady", LIGHT, one)?,
+                        image("rays, how steady", LIGHT, one)?,
+                    ])
+                })
+                .collect::<Result<Vec<_>, Error>>()?,
+            clean: [
+                image("rays, clean", LIGHT, one)?,
+                image("rays, clean shade", SHADED, one)?,
+            ],
+        };
+        // The first picture finds something, though it won't use it, where the
+        // one before it should be.
+        memory.at_once(gpu, |commands| {
+            let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
+            let flat = whole(vk::ImageAspectFlags::COLOR);
+            for image in made.steady.iter().flatten() {
+                change(gpu, commands, image.handle, flat, (NEW, SEEN), none, READ);
+            }
+        })?;
+        Ok(made)
+    }
+
+    /// Casts them and cleans what they find. What the scene left has to be ready
+    /// to be read, and its set bound.
+    pub fn draw(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: &With, now: usize) {
+        self.step(gpu, commands, with.cast, &self.found);
+        if let Some(steady) = self.steady.get(now) {
+            self.step(gpu, commands, with.steady, steady);
+        }
+        self.step(gpu, commands, with.clean, &self.clean);
+    }
+
+    fn step(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline, onto: &Pair) {
+        let flat = whole(vk::ImageAspectFlags::COLOR);
+        // The picture before this one may still be reading them.
+        let used: Moment = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
+        for image in onto {
+            let layouts = (NEW, ON_COLOUR);
+            change(gpu, commands, image.handle, flat, layouts, used, DRAWN);
+        }
+        let colours = [0, 1].map(|n| {
+            vk::RenderingAttachmentInfo::default()
+                .image_view(onto[n].view)
+                .image_layout(ON_COLOUR)
+                .load_op(vk::AttachmentLoadOp::DONT_CARE)
+                .store_op(vk::AttachmentStoreOp::STORE)
+        });
+        let pass = vk::RenderingInfo::default()
+            .render_area(self.size.into())
+            .layer_count(1)
+            .color_attachments(&colours);
+        let device = &gpu.device;
+        // SAFETY: the caller is recording these commands, with its set bound, and
+        // all of it is alive until they have been carried out.
+        unsafe {
+            device.cmd_begin_rendering(commands, &pass);
+            view_all(device, commands, self.size);
+            device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
+            device.cmd_draw(commands, 3, 1, 0, 0);
+            device.cmd_end_rendering(commands);
+        }
+        for image in onto {
+            let layouts = (ON_COLOUR, SEEN);
+            change(gpu, commands, image.handle, flat, layouts, DRAWN, READ);
+        }
+    }
+
+    pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
+        let all = self.samples.into_iter().chain(self.found);
+        let all = all
+            .chain(self.steady.into_iter().flatten())
+            .chain(self.clean);
+        for image in all {
+            memory.forget_image(gpu, image)?;
+        }
+        Ok(())
+    }
+}

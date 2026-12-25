@@ -31,6 +31,7 @@ struct Met {
     maps: u32,
     switch: u32,
     turn: [[f32; 3]; 3],
+    silver: [f32; 2],
 }
 
 /// The list of one of the pictures ahead.
@@ -63,7 +64,13 @@ const fn up_to(size: u64, step: u64) -> u64 {
 /// What a ray can meet. The glass is left out: the rays go on through it. So is
 /// what writes itself, which would be there before it is written.
 fn is_met(shape: &Shape) -> bool {
-    shape.solid() && shape.count >= 3 && !shape.typed()
+    (shape.solid() || dims(shape)) && shape.count >= 3 && !shape.typed()
+}
+
+/// Of the glass, what no light goes through: a valve's mirror and its mica. Only
+/// the torch's rays look at them.
+fn dims(shape: &Shape) -> bool {
+    shape.silvered() || shape.leaf()
 }
 
 impl Rays {
@@ -155,6 +162,7 @@ impl Rays {
                 maps: shape.told.maps,
                 switch: shape.switch,
                 turn: shape.told.turn,
+                silver: shape.told.silver,
             })
             .collect();
         let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
@@ -357,10 +365,15 @@ impl Rays {
             let rows = turned.transpose().to_cols_array();
             let mut matrix = [0.0; 12];
             matrix.copy_from_slice(rows.get(..12).ok_or("a matrix has sixteen")?);
+            let (mask, how) = if dims(shape) {
+                (DIM, BOTH_SIDES | LOOKED_AT)
+            } else {
+                (SOLID, BOTH_SIDES | WHOLE)
+            };
             let each = Placed {
                 matrix,
-                which: *n as u32 | 0xff << 24,
-                how: HOW << 24,
+                which: *n as u32 | mask << 24,
+                how: how << 24,
                 place: *place,
             };
             told.extend_from_slice(bytemuck::bytes_of(&each));
@@ -419,9 +432,14 @@ struct Placed {
     place: u64,
 }
 
-/// Both sides of every triangle are met, and none lets a ray through.
-const HOW: u32 = (vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE.as_raw())
-    | vk::GeometryInstanceFlagsKHR::FORCE_OPAQUE.as_raw();
+/// Which rays can meet it: the same as in `rays.glsl`.
+const SOLID: u32 = 1;
+const DIM: u32 = 2;
+/// Both sides of every triangle are met. Of what is solid none lets a ray through;
+/// of the rest, whoever traces it says.
+const BOTH_SIDES: u32 = vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE.as_raw();
+const WHOLE: u32 = vk::GeometryInstanceFlagsKHR::FORCE_OPAQUE.as_raw();
+const LOOKED_AT: u32 = vk::GeometryInstanceFlagsKHR::FORCE_NO_OPAQUE.as_raw();
 
 const KEPT: vk::BufferUsageFlags = vk::BufferUsageFlags::from_raw(
     vk::BufferUsageFlags::ACCELERATION_STRUCTURE_STORAGE_KHR.as_raw()

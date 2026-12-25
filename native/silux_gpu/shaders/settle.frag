@@ -41,6 +41,12 @@ vec3 of_past(vec2 uv, vec2 size) {
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(focused, 0) - 1;
     vec2 size = vec2(last + 1), uv = gl_FragCoord.xy / size;
+    if (frame.look.y < 0.0) {
+        // Its truth: the same view again and again, all of them worth the same.
+        vec3 last_ones = squeezed(texelFetch(past, here, 0).rgb), new = squeezed(texelFetch(focused, here, 0).rgb);
+        light = vec4(spread(mix(last_ones, new, -1.0 / frame.look.y)), 1.0);
+        return;
+    }
 
     // Follows whatever is nearest of what touches this point: an edge takes
     // its smoothness with it.
@@ -48,6 +54,10 @@ void main() {
     ivec2 at = here;
     vec3 mean = vec3(0.0), square = vec3(0.0), least = vec3(1e9), most = vec3(-1e9), sum = vec3(0.0);
     float weight = 0.0;
+    // How far this picture was moved, in points: what goes in each of its points
+    // is read there. Read straight, every edge would dance a little with it.
+    vec4 ahead = vec4(scene_at(uv, 0.1), 1.0), moved_to = frame.seen * ahead, still_at = frame.now * ahead;
+    vec2 moved = (moved_to.xy / moved_to.w - still_at.xy / still_at.w) * 0.5 * size;
     for (int x = -1; x <= 1; x++)
         for (int y = -1; y <= 1; y++) {
             ivec2 there = clamp(here + ivec2(x, y), ivec2(0), last);
@@ -58,32 +68,47 @@ void main() {
             square += c * c;
             least = min(least, c);
             most = max(most, c);
-            float near = exp(-2.29 * float(x * x + y * y));
+            vec2 off = vec2(x, y) - moved;
+            float near = exp(-2.29 * dot(off, off));
             sum += c * near;
             weight += near;
         }
     mean /= 9.0;
     vec3 wide = sqrt(max(square / 9.0 - mean * mean, vec3(0.0)));
-    vec3 fresh = apart(squeezed(texelFetch(focused, here, 0).rgb));
+    vec3 fresh = sum / weight;
 
-    vec3 place = scene_at((vec2(at) + 0.5) / size, depth);
-    vec4 a = frame.now * vec4(place, 1.0), b = frame.before * vec4(place, 1.0);
-    vec2 old = uv - (a.xy / a.w - b.xy / b.w) * 0.5;
+    vec2 old = uv + way_gone(at, (vec2(at) + 0.5) / size);
     bool lost = any(lessThan(old, vec2(0.0))) || any(greaterThan(old, vec2(1.0))) || frame.look.y < 0.5;
     if (lost) {
         light = vec4(max(spread(together(sum / weight)), vec3(0.0)), 1.0);
         return;
     }
     vec3 before = apart(squeezed(of_past(old, size)));
+    vec3 place = scene_at((vec2(at) + 0.5) / size, depth);
+    if ((int(frame.panes.x) >> 6 & 1) == 1 && abs(place.z) < 0.003) {
+        // What the floor reflects doesn't go with the floor: it is an image under
+        // it, as far as the thing is. Of the two pasts, the one that is more like
+        // what there is now.
+        vec4 image = vec4(scene_at(uv, textureLod(sampler2D(in_floor_depth, exact_sampler), uv, 0.0).r), 1.0);
+        vec4 now = frame.now * image, was = frame.before * image;
+        vec2 there = uv + (was.xy / was.w - now.xy / now.w) * 0.5;
+        if (was.w > 0.0 && all(greaterThan(there, vec2(0.0))) && all(lessThan(there, vec2(1.0)))) {
+            vec3 other = apart(squeezed(of_past(there, size))), one = before - mean;
+            vec3 two = other - mean;
+            float far_one = dot(one, one) + 1e-5, far_two = dot(two, two) + 1e-5;
+            before = mix(before, other, far_one / (far_one + far_two));
+        }
+    }
     // Standing still there is nothing to let go of: every picture counts.
-    float still = 1.0 - smoothstep(0.02, 0.6, length((uv - old) * size));
-    vec3 low = max(mean - wide * mix(1.15, 2.6, still), least - 0.12 * still * (most - least));
-    vec3 high = min(mean + wide * mix(1.15, 2.6, still), most + 0.12 * still * (most - least));
+    // Nor does whoever breathes move enough for it to be another thing.
+    float still = 1.0 - smoothstep(0.15, 1.8, length((uv - old) * size));
+    vec3 low = max(mean - wide * mix(1.25, 3.0, still), least - 0.25 * still * (most - least));
+    vec3 high = min(mean + wide * mix(1.25, 3.0, still), most + 0.25 * still * (most - least));
     vec3 middle = 0.5 * (low + high), half_way = 0.5 * (high - low) + 1e-5, off = before - middle;
     vec3 share = abs(off / half_way);
     float beyond = max(share.x, max(share.y, share.z));
     if (beyond > 1.0) before = middle + off / beyond;
 
-    float part = max(1.0 / (frame.look.y + 1.0), mix(0.085, 0.030, still));
+    float part = max(1.0 / (frame.look.y + 1.0), mix(0.075, 0.030, still));
     light = vec4(max(spread(together(mix(before, fresh, part))), vec3(0.0)), 1.0);
 }

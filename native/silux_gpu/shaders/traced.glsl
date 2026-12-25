@@ -10,6 +10,7 @@ struct Met {
     uint maps;
     uint which;
     mat3 turn;
+    vec2 silver;
 };
 // A corner, but for where it is, as `pipeline.rs` reads it.
 struct Corner {
@@ -32,7 +33,7 @@ float size_from(float far, float per_metre, float side) {
 
 vec3 seen_along(vec3 from, vec3 way, out float far) {
     rayQueryEXT ray;
-    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, 0xFF, from, 0.0, way, 60.0);
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, SOLID, from, 0.0, way, 60.0);
     while (rayQueryProceedEXT(ray)) {}
     far = 60.0;
     if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
@@ -102,17 +103,23 @@ vec3 seen_along(vec3 from, vec3 way, out float far) {
     return still + (diffuse / PI * lit + torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown) * got;
 }
 
-// The same for something as rough as that: one of the many ways its tiny faces
-// send a ray, another in every picture, for the ones after it to even out.
-vec3 traced(vec3 at, vec3 way, vec3 n, float rough) {
-    float far, a = rough * rough;
-    if (a > 0.0005) {
-        vec2 chance = dice(gl_FragCoord.xy, frame.lens.z);
-        float share = min(chance.x, 0.94), lean = a * sqrt(share / (1.0 - share)), angle = 2.0 * PI * chance.y;
-        vec3 side = normalize(cross(way, abs(way.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
-        way = normalize(way + 2.0 * lean * (cos(angle) * side + sin(angle) * cross(way, side)));
-        way = normalize(way + n * max(0.02 - dot(way, n), 0.0) * 1.02);
+// The same for clean glass: always the one way, that has no noise.
+vec3 traced(vec3 at, vec3 way, vec3 n) {
+    float far;
+    return capped(seen_along(at + n * 0.0015, way, far), 40.0);
+}
+
+// How far what hides one place from another is, or nought. Of the glass, only
+// what no light goes through: the mica in a valve and its mirror.
+float hidden_at(vec3 from, vec3 way, float most) {
+    rayQueryEXT ray;
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsTerminateOnFirstHitEXT, SOLID | DIM, from, 0.0, way, most);
+    while (rayQueryProceedEXT(ray)) {
+        Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, false)];
+        float high = from.z + way.z * rayQueryGetIntersectionTEXT(ray, false);
+        // A little up its ragged edge, as `silver.frag` has it.
+        if ((met.flags & 8u) != 0u || high > mix(met.silver.x, met.silver.y, 0.36)) rayQueryConfirmIntersectionEXT(ray);
     }
-    // One ray in a hundred that finds a lamp would leave a spark.
-    return capped(seen_along(at + n * 0.0015, way, far), mix(40.0, 6.0, smoothstep(0.02, 0.12, a)));
+    if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) return 0.0;
+    return max(rayQueryGetIntersectionTEXT(ray, true), 1e-4);
 }

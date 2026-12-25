@@ -78,9 +78,10 @@ vec3 on_screen(ivec2 at, vec3 spilt, vec3 more, float open) {
     return clamp(mix(vec3(dot(shown, vec3(0.2126, 0.7152, 0.0722))), shown, RICHER), 0.0, 1.0);
 }
 
-// The dust that floats in the light: one speck at most to each little cube of
-// air, that drifts inside it, and the few nearest the line one looks along.
-// They are drawn last, sharp and at their own size, so nothing smears them.
+// The dust that floats in the torch's beam: one speck at most to each little cube
+// of air, that drifts inside it, and the few nearest the line one looks along.
+// The lens is looking at something else, so each is a soft spot, and out of the
+// beam there is none: a white dot in the dark would pass for something broken.
 vec3 motes(vec2 uv) {
     if (frame.look.w <= 0.0 || frame.moon_way.w <= 0.0) return vec3(0.0);
     const float CELL = 0.17, REACH = 3.4;
@@ -102,21 +103,23 @@ vec3 motes(vec2 uv) {
             vec3 turn = now * (0.10 + 0.22 * more) + chance.yzx * 6.283;
             vec3 place = (cell + 0.24 + 0.52 * more + 0.20 * vec3(sin(turn.x), sin(turn.y), cos(turn.z))) * CELL;
             float along = dot(place - frame.eye.xyz, way);
-            // The nearest are out of focus: the same light in a wider, fainter spot.
-            float size = mix(0.00016, 0.00048, chance.y * chance.y);
-            float wide = max(size + 0.0011 * max(1.0 - along / 1.5, 0.0), 1.05 * point * along);
+            // The same light in a spot as wide as the lens leaves it, and never as
+            // small as a point: some four across, further than which it is haze.
+            float size = mix(0.00030, 0.00062, chance.y * chance.y);
+            float wide = max(size + 0.0026 * abs(1.0 - along / max(frame.lens.x, 0.5)), 2.6 * point * along);
             float off = length(place - frame.eye.xyz - way * along);
-            if (along > 0.22 && along < far - 0.02 && off < wide * 2.2) {
+            if (along > 0.30 && along < far - 0.05 && off < wide * 2.4) {
                 vec3 l;
                 float away, shown, share = size * size / (wide * wide);
                 vec3 got = torch_light(place, -1.0, l, away, shown);
                 float turned = dot(l, way);
-                // Against the light it is much brighter than with it.
-                got *= 0.42 / (1.36 - 0.72 * turned);
-                got += frame.moon_light.rgb * 0.30 * in_the_moon(place, -1.0);
+                // Against the light it is much brighter than with it. And only the
+                // beam itself: not what spills round it.
+                got *= 0.42 / (1.36 - 0.72 * turned) * smoothstep(0.945, 0.985, dot(-l, frame.torch_way.xyz));
                 // A flake shines more or less as it turns, never all at once.
                 float shine = 0.65 + 0.35 * sin(now * (0.7 + chance.z) + chance.x * 40.0);
-                found += got * shine * share * exp(-off * off / (wide * wide)) * smoothstep(0.22, 0.45, along);
+                found += got * shine * share * exp(-off * off / (wide * wide)) * smoothstep(0.30, 0.80, along)
+                    * (1.0 - smoothstep(0.6, 1.0, along / REACH));
             }
         }
         if (gone > most) break;
@@ -129,12 +132,24 @@ vec3 motes(vec2 uv) {
     vec3 there = scene_at(uv, frame.lens.w / 1.5);
     vec4 is = frame.now * vec4(there, 1.0), was = frame.before * vec4(there, 1.0);
     vec2 gone = (is.xy / is.w - was.xy / max(was.w, 1e-3)) * 0.25 * vec2(textureSize(picture, 0));
-    return found * 0.85 / (1.0 + 0.6 * max(length(gone) - 0.5, 0.0));
+    found *= 0.85 / (1.0 + 0.6 * max(length(gone) - 0.5, 0.0));
+    // Seen, but never the brightest thing there.
+    const float MOST = 0.045;
+    float bright = max(found.r, max(found.g, found.b)) * frame.look.x;
+    return found / (1.0 + bright / MOST);
 }
 
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
     vec2 size = vec2(textureSize(picture, 0)), uv = gl_FragCoord.xy / size, from_middle = uv * 2.0 - 1.0;
+    if (frame.panes.z > 1.5) {
+        // Not the picture: how far from here each point was in the one before,
+        // in 64ths of a point, for `flicker.rs` to follow it.
+        vec2 gone = clamp(way_gone(here, uv) * size * 64.0 + 32768.0, vec2(0.0), vec2(65535.0));
+        uvec2 whole = uvec2(gone + 0.5);
+        shown = vec4(whole.x >> 8, whole.x & 255u, whole.y >> 8, whole.y & 255u) / 255.0;
+        return;
+    }
     vec3 spilt = textureLod(sampler2D(glares[0], smooth_sampler), uv, 0.0).rgb, more = motes(uv);
     float open = 1.0 - CORNERS * pow(dot(from_middle, from_middle) * 0.5, 1.4);
     vec3 colour = on_screen(here, spilt, more, open);
@@ -151,7 +166,7 @@ void main() {
     float grey = dot(colour, vec3(0.2126, 0.7152, 0.0722));
     vec3 chance = hash(vec3(gl_FragCoord.xy, mod(frame.lens.z, 512.0) + 3.0));
     float grain = (chance.x + chance.y - 1.0) * 0.020 * sqrt(clamp(grey, 0.0, 1.0)) * (1.0 - 0.7 * grey);
-    colour += grain + (noise_at(gl_FragCoord.xy) - 0.5) / 255.0;
+    if (frame.panes.z < 0.5) colour += grain + (noise_at(gl_FragCoord.xy) - 0.5) / 255.0;
 
     vec2 at = (gl_FragCoord.xy - vec2(9.0 * text.scale)) / text.scale;
     if (inked(at)) colour = vec3(0.95);

@@ -9,6 +9,7 @@ use gpu_allocator::MemoryLocation;
 
 use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::bounds::{joined, Bounds};
+use crate::cast::{self, Cast};
 use crate::gpu::{Error, Gpu};
 use crate::levels::Quality;
 use crate::memory::{change, copy_in, halves, Buffer, Image, Like, Memory, FILLED};
@@ -31,9 +32,9 @@ const AFTER: u32 = 256;
 /// And what turns, with how much it has.
 const TURNS: u32 = 2048;
 /// What a picture goes through, each timed on the card.
-pub const STEPS: [&str; 11] = [
-    "shadows", "bounce", "mirrored", "scene", "haze", "lens", "gaps", "panes", "edges", "glare",
-    "tones",
+pub const STEPS: [&str; 12] = [
+    "shadows", "bounce", "mirrored", "scene", "rays", "haze", "lens", "gaps", "panes", "edges",
+    "glare", "tones",
 ];
 /// How many times half as big what the lens spills gets: see `glare.frag`.
 const GLARES: usize = 6;
@@ -115,6 +116,8 @@ struct Targets {
     panes_depth: Image,
     /// What the lens spills, each half as big as the one before.
     glares: Vec<(Image, vk::Extent2D)>,
+    /// What the rays find, if there are.
+    cast: Option<Cast>,
 }
 
 struct Pipelines {
@@ -144,7 +147,11 @@ struct Pipelines {
     /// The scene in one sample, for the panes: what is solid, the mica, how far
     /// the silver is and the glass.
     turned: [vk::Pipeline; 4],
+    /// The silver and the glass of what is in focus, over the picture.
+    sharp: [vk::Pipeline; 2],
     join: vk::Pipeline,
+    /// The rays, if there are: see `cast.rs`.
+    cast: Option<cast::With>,
     air: vk::Pipeline,
     mist: vk::Pipeline,
     settle: vk::Pipeline,
@@ -186,6 +193,22 @@ pub struct Drawing {
     count: u32,
     number: u32,
     before: Mat4,
+    /// While the truth of a picture is made, see `flicker.rs`: what the one
+    /// before it was seen through, which here isn't the last one drawn.
+    truth: Option<Mat4>,
+    pub showing: Showing,
+}
+
+pub type Place = (u32, u32, Mat4, Showing);
+
+/// What `show.frag` shows: the same numbers as there.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Showing {
+    Picture = 0,
+    /// Without the film's grain, that changes on purpose.
+    Bare = 1,
+    /// How far from here each point was in the one before.
+    Moves = 2,
 }
 
 /// Reversed and with no end: as fine far away as near.
@@ -294,6 +317,9 @@ impl Drawing {
         if quality.rays {
             kinds.push((vk::DescriptorType::ACCELERATION_STRUCTURE_KHR, 1));
             kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
+            // What the scene leaves by samples, and then by pairs: see `cast.glsl`.
+            kinds.extend([(sampled, 1); 4]);
+            kinds.extend([(sampled, 2); 4]);
         }
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
@@ -437,6 +463,8 @@ impl Drawing {
             count: 0,
             number: 0,
             before: Mat4::IDENTITY,
+            truth: None,
+            showing: Showing::Picture,
         };
         made.describe(gpu, scene);
         let (with, set) = (made.pipelines.near, *made.sets.first().ok_or("no turns")?);
@@ -524,6 +552,18 @@ impl Drawing {
                         .zip(&t.glares)
                         .map(|(n, (glare, _))| (28, n, image(glare.view))),
                 )
+                .chain(t.cast.iter().flat_map(|cast| {
+                    let samples = cast.samples.iter().chain([&t.rough_depth]);
+                    let samples = (34..).zip(samples).map(|(n, seen)| (n, 0, seen));
+                    let past = &cast.steady[(now + 1) % AHEAD];
+                    let pairs = [&cast.found, past, &cast.steady[now], &cast.clean];
+                    let pairs = (38..).zip(pairs).flat_map(|(n, pair)| {
+                        let each = (0..).zip(pair);
+                        each.map(move |(which, seen)| (n, which, seen))
+                    });
+                    let all = samples.chain(pairs);
+                    all.map(|(n, which, seen)| (n, which, image(seen.view)))
+                }))
                 .collect();
             let sampler = vk::DescriptorType::SAMPLER;
             let mut all = vec![
@@ -601,6 +641,37 @@ impl Drawing {
     /// the same pictures.
     pub fn start_again(&mut self) {
         (self.count, self.number, self.before) = (0, 0, Mat4::IDENTITY);
+        self.truth = None;
+    }
+
+    /// From here on the same view, drawn again and again, is evened out as it
+    /// is: every picture counts the same and nothing is let go of. `before`, what
+    /// was seen just before it, for the shutter.
+    pub fn look_for_truth(&mut self, before: &Shot) {
+        self.start_again();
+        self.truth = Some(self.through(before));
+    }
+
+    /// Where it is among the pictures that go one after another, to draw something
+    /// else and come back with `go_on`. That has to be in the turn after the last
+    /// one: the image it spoils there is the one the next picture will write.
+    pub fn place(&self) -> Place {
+        (self.count, self.number, self.before, self.showing)
+    }
+
+    pub fn go_on(&mut self, place: Place) {
+        self.truth = None;
+        (self.count, self.number, self.before, self.showing) = place;
+    }
+
+    /// From the scene to the picture.
+    fn through(&self, view: &Shot) -> Mat4 {
+        let size = self.targets.size;
+        let across = 2.0 * (18.0 / view.lens).atan().to_degrees();
+        // Whoever walks leans a little to one side and to the other.
+        let leaning = Mat4::from_rotation_z(-view.roll);
+        let aspect = size.width as f32 / size.height as f32;
+        through(across, aspect, NEAREST) * leaning * from_to(view.at, view.target)
     }
 
     /// How long the card took with each of the `STEPS` of the last picture made
@@ -630,17 +701,18 @@ impl Drawing {
     fn told(&mut self, view: &Shot) -> Frame {
         let size = self.targets.size;
         let (wide, high) = (size.width as f32, size.height as f32);
-        let across = 2.0 * (18.0 / view.lens).atan().to_degrees();
         let cone = |(degrees, soft): (f32, f32)| {
             let half = (degrees.to_radians() / 2.0).cos();
             (half, 1.0 / ((1.0 - half) * soft).max(1e-5))
         };
         let (spot, spill) = (cone(view.spot), cone(view.spill));
         let strength = view.watts / (4.0 * std::f32::consts::PI);
-        // Whoever walks leans a little to one side and to the other.
-        let leaning = Mat4::from_rotation_z(-view.roll);
-        let now = through(across, wide / high, NEAREST) * leaning * from_to(view.at, view.target);
-        let turn = self.number % 16 + 1;
+        let now = self.through(view);
+        let turn = if self.truth.is_some() {
+            self.number + 1
+        } else {
+            self.number % 16 + 1
+        };
         let moved = Vec3::new(
             (2.0 * spread(turn, 2) - 1.0) / wide,
             (2.0 * spread(turn, 3) - 1.0) / high,
@@ -655,7 +727,11 @@ impl Drawing {
             seen,
             back: seen.inverse(),
             now,
-            before: if self.count == 0 { now } else { self.before },
+            before: match self.truth {
+                Some(before) => before,
+                None if self.count == 0 => now,
+                None => self.before,
+            },
             lit: through(view.spill.0 + 3.0, 1.0, 0.15) * from_to(view.torch_at, view.torch_to),
             eye: view.at.extend(1.0),
             torch_at: view.torch_at.extend(strength),
@@ -665,12 +741,15 @@ impl Drawing {
             torch_cone: Vec4::new(spot.0, spot.1, spill.0, spill.1),
             look: Vec4::new(
                 view.exposure.exp2(),
-                self.count as f32,
+                match self.truth {
+                    Some(_) => -1.0 - self.count as f32,
+                    None => self.count as f32,
+                },
                 self.quality.shadow as f32,
                 view.air,
             ),
             lens: Vec4::new(focus, disc, self.number as f32, NEAREST),
-            panes: Vec4::ZERO,
+            panes: Vec4::Z * self.showing as u8 as f32,
             moon: self.moon.through,
             moon_way: self.moon.way,
             moon_light: self.moon.light.with_w(view.time),
@@ -784,6 +863,8 @@ impl Drawing {
         let there = there(&frame.now);
         self.scene(gpu, commands, &there);
         mark(4);
+        self.finished(gpu, commands, now);
+        mark(5);
         // Each step reads what the one before it wrote.
         let (flat, wrote) = (
             whole(vk::ImageAspectFlags::COLOR),
@@ -822,7 +903,7 @@ impl Drawing {
             let onto = (t.picture.view, t.size);
             self.step(gpu, commands, p.mist, onto, over, &[]);
         }
-        mark(5);
+        mark(6);
         read(&t.picture);
         for (with, image) in [(p.halve, &t.halved), (p.focus, &t.blurry)] {
             drawn_on(image);
@@ -830,15 +911,15 @@ impl Drawing {
             self.step(gpu, commands, with, onto, whole_new, &[]);
             read(image);
         }
-        mark(6);
+        mark(7);
         // The panes go over what the lens has blurred: what is on them is
         // much nearer than what is seen through them.
         drawn_on(&t.focused);
         let onto = (t.focused.view, t.size);
         self.step(gpu, commands, p.fill, onto, whole_new, &[]);
-        mark(7);
-        self.sharp_glass(gpu, commands, &there, &frame);
         mark(8);
+        self.sharp_glass(gpu, commands, &there, &frame);
+        mark(9);
         read(&t.focused);
         drawn_on(settled);
         let onto = (settled.view, t.size);
@@ -850,7 +931,7 @@ impl Drawing {
         let onto = (t.picture.view, t.size);
         self.step(gpu, commands, p.smear, onto, whole_new, &[]);
         read(&t.picture);
-        mark(9);
+        mark(10);
         // Each half as big as the one before, and then each over the next.
         let [down, up] = p.glare;
         for (n, (glare, size)) in t.glares.iter().enumerate() {
@@ -867,7 +948,7 @@ impl Drawing {
             self.step(gpu, commands, up, (glare.view, *size), over, &told);
             read(glare);
         }
-        mark(10);
+        mark(11);
         // Shown on a screen it waits for its semaphore; copied, for this.
         let start = (DRAWN.0, vk::AccessFlags2::NONE);
         let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
@@ -898,7 +979,7 @@ impl Drawing {
             DRAWN,
             next,
         );
-        mark(11);
+        mark(12);
         Ok(())
     }
 
@@ -1120,11 +1201,23 @@ impl Drawing {
             used,
             RESOLVED,
         );
-        let colours = [vk::RenderingAttachmentInfo::default()
-            .image_view(t.rough.view)
-            .image_layout(ON_COLOUR)
-            .load_op(vk::AttachmentLoadOp::CLEAR)
-            .store_op(vk::AttachmentStoreOp::STORE)];
+        let more = t.cast.iter().flat_map(|cast| &cast.samples);
+        let more: Vec<_> = more.collect();
+        for image in &more {
+            let layouts = (NEW, ON_COLOUR);
+            change(gpu, commands, image.handle, flat, layouts, used, DRAWN);
+        }
+        let colours: Vec<_> = [&t.rough]
+            .into_iter()
+            .chain(more.iter().copied())
+            .map(|image| {
+                vk::RenderingAttachmentInfo::default()
+                    .image_view(image.view)
+                    .image_layout(ON_COLOUR)
+                    .load_op(vk::AttachmentLoadOp::CLEAR)
+                    .store_op(vk::AttachmentStoreOp::STORE)
+            })
+            .collect();
         let depth = vk::RenderingAttachmentInfo::default()
             .image_view(t.rough_depth.view)
             .image_layout(ON_DEPTH)
@@ -1187,9 +1280,35 @@ impl Drawing {
             DRAWN,
             READ,
         );
+        for image in more {
+            let layouts = (ON_COLOUR, SEEN);
+            change(gpu, commands, image.handle, flat, layouts, DRAWN, READ);
+        }
+    }
+
+    /// What was drawn, with what the rays find, made one to a point.
+    fn finished(&self, gpu: &Gpu, commands: vk::CommandBuffer, now: usize) {
+        let t = &self.targets;
+        let (flat, part) = (
+            whole(vk::ImageAspectFlags::COLOR),
+            whole(vk::ImageAspectFlags::DEPTH),
+        );
+        let rays = t.cast.as_ref().zip(self.pipelines.cast.as_ref());
+        let depths = |layouts, before, after| {
+            if rays.is_some() {
+                let image = t.rough_depth.handle;
+                change(gpu, commands, image, part, layouts, before, after);
+            }
+        };
+        depths((ON_DEPTH, SEEN), DEEP, READ);
+        if let Some((cast, with)) = rays {
+            cast.draw(gpu, commands, with, now);
+        }
         let onto = (t.picture.view, t.size);
         let new = vk::AttachmentLoadOp::DONT_CARE;
         self.step(gpu, commands, self.pipelines.join, onto, new, &[]);
+        // What is in focus is drawn over it later: see `sharp_valves`.
+        depths((SEEN, ON_DEPTH), READ, DEEP);
         // The haze goes on top of it.
         change(
             gpu,
@@ -1311,9 +1430,10 @@ impl Drawing {
             view_all(device, commands, t.size);
             device.cmd_set_scissor(commands, 0, &[part]);
             let silver = sharp.iter().filter(|shape| shape.silvered());
-            self.shapes(gpu, commands, self.pipelines.silver, silver, AFTER);
+            let [mirror, glass] = self.pipelines.sharp;
+            self.shapes(gpu, commands, mirror, silver, AFTER);
             let blown = sharp.iter().rev().filter(|shape| shape.blown());
-            self.shapes(gpu, commands, self.pipelines.glass, blown, AFTER);
+            self.shapes(gpu, commands, glass, blown, AFTER);
             device.cmd_end_rendering(commands);
         }
         depths((ON_DEPTH, SEEN), RESOLVED, READ);
@@ -1391,6 +1511,13 @@ impl Drawing {
                 .chain([p.fill, p.show])
                 .chain(p.turned)
                 .chain(p.glare)
+                .chain(p.sharp)
+                .chain(
+                    p.cast
+                        .map(|c| [c.cast, c.steady, c.clean])
+                        .into_iter()
+                        .flatten(),
+                )
             {
                 gpu.device.destroy_pipeline(each, None);
             }
@@ -1433,17 +1560,23 @@ impl Pipelines {
     ) -> Result<Self, Error> {
         let one = vk::SampleCountFlags::TYPE_1;
         let make = |plan: &Plan| pipeline(gpu, layout, plan);
-        let [painted, glass, pane]: [&[u8]; 3] = if quality.rays {
+        let [painted, glass, sharp, pane, mica, join]: [&[u8]; 6] = if quality.rays {
             [
                 shader!("traced_case.frag"),
                 shader!("traced_glass.frag"),
+                shader!("traced_sharp.frag"),
                 shader!("traced_pane.frag"),
+                shader!("traced_mica.frag"),
+                shader!("traced_join.frag"),
             ]
         } else {
             [
                 shader!("case.frag"),
                 shader!("glass.frag"),
+                shader!("glass.frag"),
                 shader!("pane.frag"),
+                shader!("mica.frag"),
+                shader!("join.frag"),
             ]
         };
         let shape = Plan {
@@ -1455,7 +1588,14 @@ impl Pipelines {
             depth: Some(true),
             over: false,
             shapes: true,
-            unseen: false,
+            onto: 1,
+        };
+        // With rays, the scene leaves something more to finish: see `cast.rs`.
+        let left = cast::left(gpu);
+        let left: &[vk::Format] = if quality.rays { &left } else { &[] };
+        let scene = Plan {
+            more: left,
+            ..shape
         };
         let step = Plan {
             vertex: shader!("show.vert"),
@@ -1466,7 +1606,7 @@ impl Pipelines {
             depth: None,
             over: false,
             shapes: false,
-            unseen: false,
+            onto: 1,
         };
         let single = Plan {
             samples: one,
@@ -1485,7 +1625,7 @@ impl Pipelines {
                 })?,
                 make(&Plan {
                     fragment: Some(shader!("silver.frag")),
-                    unseen: true,
+                    onto: 0,
                     ..single
                 })?,
                 make(&Plan {
@@ -1507,6 +1647,7 @@ impl Pipelines {
                 fragment: Some(shader!("sky.frag")),
                 samples: quality.samples,
                 depth: Some(false),
+                more: left,
                 ..step
             })?,
             moon: make(&Plan {
@@ -1519,8 +1660,8 @@ impl Pipelines {
             first: make(&Plan {
                 vertex: shader!("first.vert"),
                 fragment: None,
-                unseen: true,
-                ..shape
+                onto: 0,
+                ..scene
             })?,
             throw: make(&Plan {
                 vertex: shader!("throw.vert"),
@@ -1539,14 +1680,29 @@ impl Pipelines {
                 fragment: Some(shader!("near.frag")),
                 more: &KEPT[1..],
                 samples: one,
+                onto: KEPT.len(),
                 ..shape
             })?,
             glass: make(&Plan {
                 fragment: Some(glass),
                 depth: Some(false),
                 over: true,
-                ..shape
+                onto: 3,
+                ..scene
             })?,
+            sharp: [
+                make(&Plan {
+                    fragment: Some(shader!("silver.frag")),
+                    onto: 0,
+                    ..shape
+                })?,
+                make(&Plan {
+                    fragment: Some(sharp),
+                    depth: Some(false),
+                    over: true,
+                    ..shape
+                })?,
+            ],
             over: make(&Plan {
                 fragment: Some(shader!("join.frag")),
                 over: true,
@@ -1566,26 +1722,46 @@ impl Pipelines {
                 ..shape
             })?,
             mica: make(&Plan {
-                fragment: Some(shader!("mica.frag")),
+                fragment: Some(mica),
                 over: true,
-                ..shape
+                onto: 3,
+                ..scene
             })?,
             silver: make(&Plan {
                 fragment: Some(shader!("silver.frag")),
-                unseen: true,
-                ..shape
+                onto: 0,
+                ..scene
             })?,
-            case: make(&shape)?,
+            case: make(&Plan { onto: 4, ..scene })?,
+            // What is printed faces the same way as what it is printed on.
             worn: make(&Plan {
                 depth: Some(false),
                 over: true,
-                ..shape
+                onto: 3,
+                ..scene
             })?,
             relight: working(gpu, layout, shader!("relight.comp"))?,
             join: make(&Plan {
-                fragment: Some(shader!("join.frag")),
+                fragment: Some(join),
                 ..step
             })?,
+            cast: if quality.rays {
+                let pair = |fragment, second: &[vk::Format]| {
+                    make(&Plan {
+                        fragment: Some(fragment),
+                        more: second,
+                        onto: 2,
+                        ..step
+                    })
+                };
+                Some(cast::With {
+                    cast: pair(shader!("cast.frag"), &[cast::SHADE])?,
+                    steady: pair(shader!("steady.frag"), &[LIGHT])?,
+                    clean: pair(shader!("clean.frag"), &[cast::SHADED])?,
+                })
+            } else {
+                None
+            },
             air: make(&Plan {
                 fragment: Some(shader!("air.frag")),
                 ..step
@@ -1657,7 +1833,13 @@ impl Targets {
         let sunk = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
         let mut rough = Like::flat(LIGHT, w, h, colour | read);
         rough.samples = quality.samples;
-        let mut rough_depth = Like::flat(DEPTH, w, h, sunk);
+        // The rays are cast from each sample's place.
+        let looked = if quality.rays {
+            read
+        } else {
+            vk::ImageUsageFlags::empty()
+        };
+        let mut rough_depth = Like::flat(DEPTH, w, h, sunk | looked);
         rough_depth.samples = quality.samples;
         let mut depth = Like::flat(DEPTH, w, h, sunk | read);
         (rough_depth.aspect, depth.aspect) =
@@ -1683,11 +1865,18 @@ impl Targets {
             let image = panes_depth.handle;
             change(gpu, commands, image, all, (NEW, SEEN), none, READ);
         })?;
+        let size = vk::Extent2D {
+            width: w,
+            height: h,
+        };
+        let cast = if quality.rays {
+            Some(Cast::new(gpu, memory, size, quality.samples)?)
+        } else {
+            None
+        };
         Ok(Self {
-            size: vk::Extent2D {
-                width: w,
-                height: h,
-            },
+            size,
+            cast,
             rough: memory.image(gpu, "light, in samples", rough)?,
             rough_depth: memory.image(gpu, "depth, in samples", rough_depth)?,
             picture: memory.image(gpu, "light", light)?,
@@ -1709,6 +1898,9 @@ impl Targets {
     }
 
     fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
+        if let Some(cast) = self.cast {
+            cast.close(gpu, memory)?;
+        }
         self.panes.close(gpu, memory)?;
         let through = [self.halved, self.blurry, self.focused, self.panes_depth];
         let all = [self.rough, self.rough_depth, self.picture, self.depth];

@@ -26,7 +26,9 @@ mod bounds;
 mod busy;
 mod camera;
 mod canvas;
+mod cast;
 mod draw;
+mod flicker;
 mod gpu;
 mod levels;
 mod memory;
@@ -90,6 +92,13 @@ struct Options {
     /// From when to when of the round, and how many pictures a second: all of
     /// them one after another, to time them and, with `out`, to keep them.
     round: Option<still::Round>,
+    /// What flickers in those pictures, each beside what it looks like drawn that
+    /// many times; or, instead, what gets lighter or darker at once.
+    truth: Option<usize>,
+    held: bool,
+    jumps: bool,
+    /// Where to write what each step of each picture takes.
+    times: Option<PathBuf>,
     size: Option<(u32, u32)>,
     /// How much to ask of the card, by its name.
     level: Option<String>,
@@ -142,6 +151,10 @@ fn options() -> Result<Options, Error> {
                 };
                 found.round = Some(still::Round { from, to, rate });
             }
+            "--truth" => found.truth = Some(value()?.parse::<usize>()?.max(1)),
+            "--held" => found.held = true,
+            "--jumps" => found.jumps = true,
+            "--times" => found.times = Some(value()?.into()),
             "--level" => found.level = Some(value()?),
             "--rays" => found.rays = true,
             "--weigh" => found.weigh = true,
@@ -724,6 +737,10 @@ fn run() -> Result<(), Error> {
             out: wanted.out.as_deref(),
             moment: wanted.moment,
             round: wanted.round,
+            truth: wanted.truth,
+            held: wanted.held,
+            jumps: wanted.jumps,
+            times: wanted.times.as_deref(),
             views: wanted.views.as_deref(),
             share: wanted.share,
             pace: wanted.pace,

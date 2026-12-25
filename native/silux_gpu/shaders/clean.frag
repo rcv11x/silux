@@ -1,0 +1,75 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "frame.glsl"
+#include "cast.glsl"
+
+// What the rays found, evened out with what those beside it did, as far as it is
+// blurred anyway: the reflection of something in a dull metal, more the further
+// it is; the edge of a shadow, more the further from what throws it.
+
+layout(location = 0) out vec4 seen;
+layout(location = 1) out float shade;
+
+const int LOOKS = 12;
+
+void main() {
+    ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(cast_steady[0], 0) - 1;
+    vec4 mine = texelFetch(cast_steady[0], here, 0), how = texelFetch(cast_steady[1], here, 0);
+    seen = vec4(let_go(mine.rgb), 1.0);
+    shade = how.r;
+    if (mine.a <= 0.0 || frame.look.y < 0.0) return;
+    Spot spot = spot_at(here);
+    // How many points a metre takes up there.
+    float metre = length(vec3(frame.now[0].x, frame.now[1].x, frame.now[2].x)) * 0.5 * float(last.x + 1) / spot.far;
+    // The same places at every point and in every picture, or it would boil.
+    float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 2.0 * PI;
+
+    // Its lobe, seen from the eye. After many pictures there is little to do.
+    float a = spot.rough * spot.rough, reach = how.a * spot.far / (how.a + spot.far);
+    float wide = min(reach * a * 1.6 * metre, 26.0) * mix(1.0, 0.45, smoothstep(2.0, 30.0, how.g))
+        * smoothstep(0.022, 0.08, spot.rough);
+    if (wide > 0.7) {
+        vec3 sum = mine.rgb;
+        float total = 1.0;
+        for (int k = 0; k < LOOKS; k++) {
+            float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(LOOKS));
+            ivec2 there = here + ivec2(round(vec2(cos(angle), sin(angle)) * out_to * wide));
+            if (any(lessThan(there, ivec2(0))) || any(greaterThan(there, last))) continue;
+            vec4 how_there = texelFetch(cast_steady[1], there, 0);
+            Spot other = spot_at(there);
+            float share = alike(spot, other) * exp(-1.5 * out_to * out_to)
+                * (1.0 - smoothstep(0.05, 0.20, abs(other.rough - spot.rough))) * step(0.001, how_there.a);
+            sum += texelFetch(cast_steady[0], there, 0).rgb * share;
+            total += share;
+        }
+        seen.rgb = let_go(sum / total);
+    }
+
+    // How soft the edge of the shadow is, out of how far what throws it was.
+    float hides = 0.0, many = 0.0, least = how.r, most = how.r;
+    for (int x = -1; x <= 1; x++)
+        for (int y = -1; y <= 1; y++) {
+            ivec2 there = clamp(here + ivec2(x, y) * 3, ivec2(0), last);
+            float gap = texelFetch(cast_now[1], there, 0).g, seen_there = texelFetch(cast_steady[1], there, 0).r;
+            least = min(least, seen_there);
+            most = max(most, seen_there);
+            if (gap > 0.0) {
+                hides += gap;
+                many += 1.0;
+            }
+        }
+    if (many <= 0.0 || most - least < 0.02) return;
+    float gap = hides / many, torch = distance(frame.torch_at.xyz, spot.at);
+    float soft = min(BULB * gap / max(torch - gap, 0.05) * metre, 18.0);
+    if (soft < 0.8) return;
+    float sum = how.r, total = 1.0;
+    for (int k = 0; k < LOOKS; k++) {
+        float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(LOOKS));
+        ivec2 there = here + ivec2(round(vec2(cos(angle), sin(angle)) * out_to * soft * 0.8));
+        if (any(lessThan(there, ivec2(0))) || any(greaterThan(there, last))) continue;
+        float share = alike(spot, spot_at(there)) * exp(-1.2 * out_to * out_to);
+        sum += texelFetch(cast_steady[1], there, 0).r * share;
+        total += share;
+    }
+    shade = sum / total;
+}

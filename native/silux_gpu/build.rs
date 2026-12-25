@@ -38,14 +38,21 @@ const SHADERS: [&str; 29] = [
 
 /// The same program with something defined: what it is called, which one it is
 /// and what is defined.
-const VARIANTS: [(&str, &str, &str); 6] = [
+const VARIANTS: [(&str, &str, &str); 12] = [
     ("pane.frag", "glass.frag", "-DONLY_FLAT"),
     ("turned.frag", "glass.frag", "-DTURNED"),
     ("turned_case.frag", "case.frag", "-DTURNED"),
-    // The same, tracing rays: only for a card that does.
+    // The same, tracing rays: only for a card that does. The glass goes over what
+    // the rays have still to finish, or over the finished picture.
     ("traced_case.frag", "case.frag", "-DRAYS"),
-    ("traced_glass.frag", "glass.frag", "-DRAYS"),
+    ("traced_glass.frag", "glass.frag", "-DRAYS -DOVER_RAYS"),
+    ("traced_sharp.frag", "glass.frag", "-DRAYS"),
     ("traced_pane.frag", "glass.frag", "-DRAYS -DONLY_FLAT"),
+    ("traced_mica.frag", "mica.frag", "-DOVER_RAYS"),
+    ("traced_join.frag", "join.frag", "-DRAYS"),
+    ("cast.frag", "cast.frag", "-DRAYS"),
+    ("steady.frag", "steady.frag", "-DRAYS"),
+    ("clean.frag", "clean.frag", "-DRAYS"),
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

@@ -2,6 +2,9 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_scalar_block_layout : require
 #include "common.glsl"
+#ifdef RAYS
+#include "cast.glsl"
+#endif
 #include "waves.glsl"
 
 layout(location = 0) in vec3 at;
@@ -15,6 +18,12 @@ layout(location = 5) centroid in vec3 of_corner_still;
 layout(location = 6) centroid in vec3 of_corner_later;
 
 layout(location = 0) out vec4 light;
+#ifdef RAYS
+// What is left for the rays to finish: see `cast.glsl`.
+layout(location = 1) out vec4 by_torch;
+layout(location = 2) out vec4 of_shine;
+layout(location = 3) out vec4 faces;
+#endif
 
 vec4 map(uint which) {
     return texture(sampler2D(sheets[shape.sheet * 4 + which], smooth_sampler), on_sheet);
@@ -95,7 +104,7 @@ vec2 slope(vec2 on, float now) {
 // where each of the tiny faces it has turns what is seen. The further from the
 // floor what is reflected is, the more blurred.
 vec3 in_the_floor(vec3 v, vec3 n, float rough) {
-    const int LOOKS = 8;
+    const int LOOKS = 12;
     // How far aside and how much round, each by its own chance, and never the
     // same from one picture to the next (Roberts, 2018).
     vec2 point = gl_FragCoord.xy;
@@ -130,7 +139,7 @@ vec3 in_the_floor(vec3 v, vec3 n, float rough) {
         vec4 on = frame.now * vec4(there.xy, 2.0 * at.z - there.z, 1.0);
         uv = clamp(on.xy / max(on.w, 1e-3) * 0.5 + 0.5, vec2(0.002), vec2(0.998));
         float wide = apart / (1.0 - share) * gone / (eye_far + gone);
-        float which = clamp(log2(max(wide, 1.0)) - 0.5, 0.0, 4.0);
+        float which = clamp(log2(max(wide, 1.0)) + 0.6, 0.0, 4.0);
         found += capped(textureLod(sampler2D(in_pane[6], smooth_sampler), uv, which).rgb, 4.0);
     }
     return found / float(LOOKS);
@@ -241,12 +250,22 @@ void main() {
     // The further it is, the coarser its shadows are.
     float hair = mix(0.0001, 0.0006, aslant) * max(distance(frame.torch_at.xyz, at) / 0.6, 1.0);
     // Shadows are dear: not for what faces away.
+#ifdef RAYS
+    // A ray will tell. But for what splits the light, which the map does.
+    if (lit > 0.0) got = torch_open(at + smooth_way * hair, l, far, shown);
+#else
     if (lit > 0.0) got = torch_light(at + smooth_way * hair, chance, l, far, shown);
+#endif
     if (got.r > 0.0) {
         float vh = max(dot(v, normalize(l + v)), 0.0);
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
         of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown) * got;
     }
+#ifdef RAYS
+    by_torch = vec4(of_torch, left);
+    of_torch = vec3(0.0);
+    if ((shape.flags & 32768u) != 0u && got.r > 0.0) got *= in_the_torch(at + smooth_way * hair, chance);
+#endif
 #ifndef TURNED
     if ((shape.flags & 32768u) != 0u) {
         if (shape.maps == 1u) {
@@ -267,14 +286,23 @@ void main() {
     vec3 even = normalize(mix(n, smooth_way, smoothstep(0.12, 0.30, rough)));
     vec3 reflected;
 #ifdef RAYS
+    // Rougher than this, what is reflected has no edges, and the mirrors are as
+    // good without the noise: some of each on the way there.
+    float cast_share = frame.moon_way.w > 0.0 ? 1.0 - smoothstep(0.28, 0.38, rough) : 0.0;
+    vec3 sends = of_around(shine.rgb, rough, seen);
+    float how_rough = rough;
     if ((shape.flags & 8192u) != 0u) {
         // Each point of the water sends its own ray where its wave turns it.
-        vec3 wave = normalize(vec3(slope(at.xy, frame.moon_light.w), 1.0)), way = reflect(-v, wave);
-        float gone, aslant_ = clamp(dot(v, wave), 0.0, 1.0);
-        way.z = max(way.z, 0.004);
-        reflected = capped(seen_along(at + vec3(0.0, 0.0, 0.002), normalize(way), gone), 12.0)
-            * mix(0.02, 1.0, pow(1.0 - aslant_, 5.0));
-    } else
+        even = normalize(vec3(slope(at.xy, frame.moon_light.w), 1.0));
+        sends = vec3(mix(0.02, 1.0, pow(1.0 - clamp(dot(v, even), 0.0, 1.0), 5.0)));
+        (cast_share = 1.0, how_rough = 0.0);
+    }
+    if ((shape.flags & 1024u) != 0u && abs(at.z) < 0.002 && smooth_way.z > 0.99 && (int(frame.panes.x) >> 6 & 1) == 1)
+        cast_share = 0.0;
+    of_shine = vec4(sends * cast_share * left, left);
+    faces = vec4(folded(even), how_rough, 1.0);
+    if (cast_share >= 1.0) reflected = vec3(0.0);
+    else
 #endif
 #ifndef TURNED
     if ((shape.flags & 8192u) != 0u && (int(frame.panes.x) >> 5 & 1) == 1) {
@@ -293,6 +321,14 @@ void main() {
     } else
 #endif
     reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);
+#ifdef RAYS
+    reflected *= 1.0 - cast_share;
+    // The high windows of the room the case was lit in, that no ray finds.
+    if (cast_share > 0.0 && (shape.flags & 1024u) == 0u) {
+        High high = high_windows(at, reflect(-v, even), even, rough);
+        reflected += (high.straight + high.aside) * sends * cast_share;
+    }
+#endif
     // Off a metal it comes back too, the more evenly the rougher it is.
     vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
     light = vec4(still + of_torch + again + reflected * left, left);

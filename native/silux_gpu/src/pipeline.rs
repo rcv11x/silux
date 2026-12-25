@@ -20,8 +20,9 @@ pub struct Plan<'a> {
     pub over: bool,
     /// Whether it draws the scene's shapes, or a triangle over everything.
     pub shapes: bool,
-    /// Leaves no colour, only how far it is.
-    pub unseen: bool,
+    /// To how many of its images it does write, from the first: none, for what only
+    /// leaves how far it is. The rest stay as they were.
+    pub onto: usize,
 }
 
 fn module(gpu: &Gpu, code: &[u8]) -> Result<vk::ShaderModule, Error> {
@@ -120,18 +121,16 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
         .depth_compare_op(vk::CompareOp::GREATER_OR_EQUAL);
     let (one, rest) = (vk::BlendFactor::ONE, vk::BlendFactor::ONE_MINUS_SRC_ALPHA);
     let blend = vk::PipelineColorBlendAttachmentState::default()
-        .color_write_mask(if plan.unseen {
-            vk::ColorComponentFlags::empty()
-        } else {
-            vk::ColorComponentFlags::RGBA
-        })
+        .color_write_mask(vk::ColorComponentFlags::RGBA)
         .blend_enable(plan.over)
         .src_color_blend_factor(one)
         .dst_color_blend_factor(rest)
         .src_alpha_blend_factor(one)
         .dst_alpha_blend_factor(rest);
     let colours: Vec<_> = plan.colour.iter().chain(plan.more).copied().collect();
-    let blend = vec![blend; colours.len()];
+    let nothing = vk::PipelineColorBlendAttachmentState::default();
+    let written = |n| if n < plan.onto { blend } else { nothing };
+    let blend: Vec<_> = (0..colours.len()).map(written).collect();
     let blend = vk::PipelineColorBlendStateCreateInfo::default().attachments(&blend);
     let moving = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
     let moving = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&moving);

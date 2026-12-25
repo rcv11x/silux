@@ -16,10 +16,12 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 torch_at;    // and its strength, in watts per steradian
     vec4 torch_way;   // and what share of it spills round the spot
     vec4 torch_cone;  // spot: cosine of its half, softness; spill: the same
-    vec4 look;        // exposure, pictures since the last cut, shadow map's side, air
+    vec4 look;        // exposure, pictures since the last cut, shadow map's side, air; under nought,
+                      // the second is how many of a truth there are with this one: see `flicker.rs`
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
     vec4 panes;       // which of `panes.rs` have what they reflect drawn, one bit each; drawing that, under
-                      // which height there is nothing to be seen
+                      // which height there is nothing to be seen; and what to show: the picture, that
+                      // without its grain, or how it moves
     mat4 moon;        // from the museum to the moon's shadow map
     vec4 moon_way;    // towards it, and whether there is a museum
     vec4 moon_light;  // in watts per square metre, and the seconds of the round
@@ -81,6 +83,13 @@ vec3 scene_at(vec2 uv, float depth) {
     return at.xyz / at.w;
 }
 
+// From where a point of the picture is to where it was in the one before.
+vec2 way_gone(ivec2 there, vec2 uv) {
+    vec4 at = vec4(scene_at(uv, texelFetch(depths, there, 0).r), 1.0);
+    vec4 now = frame.now * at, before = frame.before * at;
+    return before.w > 0.0 ? (before.xy / before.w - now.xy / now.w) * 0.5 : vec2(0.0);
+}
+
 // How far a point of the picture is along the way one looks, which is how a
 // lens counts it.
 float away_at(ivec2 at) {
@@ -93,10 +102,10 @@ float disc_of(float far) {
     return min(abs(far - frame.lens.x) / max(far, 0.02) * frame.lens.y, MOST_BLUR);
 }
 
-// Even noise that a few pictures in a row average out (Jimenez, 2014).
+// Even noise (Jimenez, 2014), that pictures in a row average out: each goes on by
+// the golden section, so that however many there are, they are never alike.
 float noise_at(vec2 point) {
-    point += 5.588238 * mod(frame.lens.z, 64.0);
-    return fract(52.9829189 * fract(dot(point, vec2(0.06711056, 0.00583715))));
+    return fract(52.9829189 * fract(dot(point, vec2(0.06711056, 0.00583715))) + 0.61803399 * mod(frame.lens.z, 1024.0));
 }
 
 // The torch's bulb and its mirror, from their middle to their edge, in metres:
@@ -109,32 +118,6 @@ vec2 in_disc(int k, int count, float chance) {
     return sqrt((float(k) + 0.5) / float(count)) * vec2(cos(angle), sin(angle));
 }
 
-#ifdef RAYS
-#include "rays.glsl"
-
-// How much of the bulb is seen from a point, one ray to each of some places of
-// it. `mapped`, what the map says: where it is sure of it, all there can be in
-// the way is something the point touches.
-float bulb_seen(vec3 at, float mapped) {
-    const int TRIES = 6;
-    vec3 way = frame.torch_at.xyz - at;
-    float far = length(way);
-    way /= far;
-    vec3 from = at + way * 0.0012;
-    if (mapped <= 0.001) return 0.0;
-    if (mapped >= 0.999) return in_the_way(from, way, min(0.10, far * 0.5)) ? 0.0 : 1.0;
-    vec3 side = normalize(cross(way, abs(way.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))), other = cross(way, side);
-    float chance = dice(gl_FragCoord.xy, frame.lens.z).x, seen = 0.0;
-    for (int k = 0; k < TRIES; k++) {
-        vec2 on = in_disc(k, TRIES, chance) * BULB;
-        vec3 to = frame.torch_at.xyz + side * on.x + other * on.y - from;
-        float away = length(to);
-        // The torch itself is about as deep as that.
-        if (!in_the_way(from, to / away, away - 0.03)) seen += 1.0;
-    }
-    return seen / float(TRIES);
-}
-#endif
 
 // How much of the bulb is seen from a point. With `chance` under nought, only
 // whether its middle is; if not, it is what turns the places looked at.
@@ -175,11 +158,7 @@ float in_the_torch(vec3 at, float chance) {
     for (int k = 0; k < TRIES; k++)
         total += textureLod(sampler2DShadow(shadow_map, shadow_sampler),
                             vec3(uv + in_disc(k, TRIES, chance) * wide, on.z), 0.0);
-#ifdef RAYS
-    return bulb_seen(at, total / float(TRIES));
-#else
     return total / float(TRIES);
-#endif
 }
 
 // How much of the moon is seen from a point of the museum: it is half a degree
@@ -261,10 +240,11 @@ float through_glass(vec3 at, vec3 way) {
     return passed;
 }
 
-// The torch's light that gets to a point, before it falls on anything. `shown`,
-// how much of it a polished thing reflects: its spot does; of what spills round
-// it, only the little its lens shows, as `room.torch` has it.
-vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far, out float shown) {
+// The torch's light that would get to a point with nothing in the way, before it
+// falls on anything. `shown`, how much of it a polished thing reflects: its spot
+// does; of what spills round it, only the little its lens shows, as `room.torch`
+// has it.
+vec3 torch_open(vec3 at, out vec3 to_torch, out float far, out float shown) {
     vec3 way = frame.torch_at.xyz - at;
     far = length(way);
     to_torch = way / far;
@@ -276,6 +256,11 @@ vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far, out fl
     vec4 sent = of_the_reflector(vec2(dot(-way, right), dot(-way, down)) / ahead);
     if (sent.r <= 0.0) return vec3(0.0);
     shown = min((sent.a + 0.0011) / sent.r, 1.0);
-    float strength = frame.torch_at.w / (far * far) * through_glass(at, way);
-    return sent.rgb * strength * in_the_torch(at, chance);
+    return sent.rgb * frame.torch_at.w / (far * far) * through_glass(at, way);
+}
+
+// And what does get to it.
+vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far, out float shown) {
+    vec3 open = torch_open(at, to_torch, far, shown);
+    return open.r > 0.0 ? open * in_the_torch(at, chance) : open;
 }

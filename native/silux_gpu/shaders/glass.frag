@@ -13,6 +13,11 @@ layout(location = 1) centroid in vec3 facing;
 layout(location = 5) centroid in vec3 still;
 
 layout(location = 0) out vec4 light;
+#ifdef OVER_RAYS
+// It covers as much of what the rays have still to finish: see `cast.glsl`.
+layout(location = 1) out vec4 by_torch;
+layout(location = 2) out vec4 of_shine;
+#endif
 
 // Dust that has settled: specks of every size, most of them tiny.
 float specks(vec2 on, float cell, float biggest, float blur) {
@@ -33,7 +38,7 @@ float specks(vec2 on, float cell, float biggest, float blur) {
             // Smaller than a point of the screen it still sends its share.
             float share = min(1.0, radius * radius / (blur * blur));
             float wide = max(radius, blur);
-            found = max(found, share * (0.35 + 0.65 * chance.y) * (1.0 - smoothstep(wide * 0.7, wide * 1.3, away)));
+            found = max(found, share * (0.35 + 0.65 * chance.y) * (1.0 - smoothstep(wide * 0.5, wide * 1.5, away)));
         }
     return found;
 }
@@ -71,7 +76,7 @@ float prints(vec3 p, float point) {
         float loop = length(vec2(across * 1.30, (along + finger.w * 0.22) * 0.78));
         float wave = sin((loop + bent) * 2.0 * PI / RIDGE);
         // Too far to tell the ridges apart, they are an even smudge.
-        float seen = 1.0 - smoothstep(0.35, 0.60, point / RIDGE);
+        float seen = 1.0 - smoothstep(0.20, 0.44, point / RIDGE);
         float ridges = mix(0.42, smoothstep(-0.25, 0.55, wave), seen);
         float pressed = mix(0.25, 1.0, smoothstep(0.34, 0.62, cloud(p / 0.013, 2)));
         float spots = mix(0.8, smoothstep(0.34, 0.46, cloud(p / 0.0016, 2)), seen);
@@ -96,13 +101,17 @@ vec3 the_torch_itself(vec3 way, vec3 l, float far, vec3 got) {
     if (got.r <= 0.0) return vec3(0.0);
     const float RIM = 0.027;
     float off = acos(clamp(dot(way, l), -1.0, 1.0)) * far / RIM;
-    if (off > 2.4) return vec3(0.0);
+    // It crosses the glass as one walks by. Before what one stands to look at it
+    // would be a white dot stuck on it, so there it isn't seen.
+    vec4 on = frame.now * vec4(at, 1.0);
+    float aside = smoothstep(0.25, 0.65, length(on.xy / on.w * vec2(1.0, 0.8)));
+    if (off > 2.4 || aside <= 0.0) return vec3(0.0);
     // Its mirror fades from the bulb outwards, with no edge: cut at its rim, it
     // would pass for a knob stuck on the glass.
     float hot = exp(-off * off * 14.0), mirror = (0.80 + 0.20 * sin(off * 13.0 + 0.8)) * exp(-off * off * 2.6);
     mirror *= 1.0 - smoothstep(1.6, 2.4, off);
     // From aside, less of it is lit.
-    float share = min(got.r * far * far / max(frame.torch_at.w, 1e-3), 1.6);
+    float share = min(got.r * far * far / max(frame.torch_at.w, 1e-3), 1.6) * aside;
     // Bright enough for the lens to spread it: a lamp in the glass, and not a disc.
     return (vec3(1.0, 0.88, 0.70) * 90.0 * hot + vec3(1.0, 0.76, 0.48) * 9.0 * mirror) * share;
 }
@@ -121,8 +130,9 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
     if (sharp > 0.0) {
         // Each face of a pane has its own.
         on += dot(facing, vec3(1.0, 2.0, 3.0)) * 17.0;
-        amount += sharp * 0.17 * max(specks(on, 0.0016, 0.20, point / 0.0016 * 0.6),
-                                     specks(on, 0.0050, 0.13, point / 0.0050 * 0.6));
+        // As wide as a point and a half, for none to fall between two of them.
+        amount += sharp * 0.17 * max(specks(on, 0.0016, 0.20, point / 0.0016),
+                                     specks(on, 0.0050, 0.13, point / 0.0050));
         // Blender has the prints on both faces: here, on one and twice as thick.
         if (abs(at.y + 0.318) < 0.002) amount += sharp * 0.60 * prints(at, point);
     }
@@ -243,4 +253,7 @@ void main() {
 #endif
     // So that one over the other covers as much as the whole of it would.
     light *= after ? sharp : (1.0 - sharp) / max(1.0 - sharp * light.a, 1.0 - sharp);
+#ifdef OVER_RAYS
+    by_torch = of_shine = vec4(vec3(0.0), light.a);
+#endif
 }

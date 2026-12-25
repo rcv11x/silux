@@ -12,6 +12,11 @@ layout(location = 1) centroid in vec3 facing;
 layout(location = 5) centroid in vec3 still;
 
 layout(location = 0) out vec4 light;
+#ifdef OVER_RAYS
+// It covers as much of what the rays have still to finish: see `cast.glsl`.
+layout(location = 1) out vec4 by_torch;
+layout(location = 2) out vec4 of_shine;
+#endif
 
 void main() {
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
@@ -33,4 +38,7 @@ void main() {
         + got * torch_shine(n, v, l, far, 0.16) * 0.05 * 0.55 * shown;
     float covered = 1.0 - (1.0 - body) * (1.0 - body) * 0.7;
     light = vec4((got * (front + through) / PI + shine) * body + still * (2.0 - body), covered);
+#ifdef OVER_RAYS
+    by_torch = of_shine = vec4(vec3(0.0), covered);
+#endif
 }

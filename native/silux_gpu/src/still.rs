@@ -12,7 +12,8 @@ use glam::Vec3;
 use gpu_allocator::MemoryLocation;
 
 use crate::camera;
-use crate::draw::{Drawing, STEPS};
+use crate::draw::{Drawing, Showing, STEPS};
+use crate::flicker::{self, COMING, RATE, ROW};
 use crate::gpu::{Error, Gpu, Vulkan};
 use crate::levels::Quality;
 use crate::memory::{Buffer, Image, Like, Memory};
@@ -45,6 +46,14 @@ pub struct Wanted<'a> {
     /// A picture of the round, at that second of it.
     pub moment: Option<f32>,
     pub round: Option<Round>,
+    /// Of what is looked at of the round, what flickers: how many times each
+    /// picture is drawn to know its truth. `held`, with the guard stopped there.
+    pub truth: Option<usize>,
+    pub held: bool,
+    /// What gets lighter or darker at once in the round, instead.
+    pub jumps: bool,
+    /// Where to write what each step of each of its pictures takes.
+    pub times: Option<&'a Path>,
     /// Where to look from, one to a line: see `read_views`.
     pub views: Option<&'a Path>,
     /// Along the way from the first picture, 0, to the second, 1.
@@ -321,8 +330,11 @@ fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
         [first, last, ..] => (first, last),
         _ => return Err("the display case has no pictures to go between".into()),
     };
+    if let (Some(round), Some(truth)) = (wanted.round, wanted.truth) {
+        return watch(easel, wanted, round, truth, &first);
+    }
     if let Some(round) = wanted.round {
-        return film(easel, wanted.out, round, &first);
+        return film(easel, wanted, round, &first);
     }
     let out = wanted.out.ok_or("--out says where to leave it")?;
     let Some(views) = wanted.views else {
@@ -356,15 +368,122 @@ fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
     Ok(())
 }
 
+/// What flickers in the round, at each of the moments asked for: see
+/// `flicker.rs`. A line to each, and in `out`, its map.
+fn watch(
+    easel: &mut Easel,
+    wanted: &Wanted,
+    round: Round,
+    truth: usize,
+    like: &Shot,
+) -> Result<(), Error> {
+    let wide = easel.size.width as usize;
+    if let Some(out) = wanted.out {
+        std::fs::create_dir_all(out)?;
+    }
+    easel.drawing.showing = Showing::Bare;
+    let many = ((round.to - round.from) * round.rate).round().max(1.0) as usize;
+    let mut all = [0f32; 3];
+    for n in 0..many {
+        let moment = round.from + n as f32 / round.rate;
+        let museum = easel.scene.museum.take().ok_or("--round needs a museum")?;
+        let stopped = museum.at(moment, like).0;
+        let way = |k: usize| {
+            let time = moment + (k as f32 - COMING as f32 - 1.0) / RATE;
+            if wanted.held {
+                Shot { time, ..stopped }
+            } else {
+                museum.at(time, like).0
+            }
+        };
+        let views: Vec<Shot> = (0..COMING + ROW).map(way).collect();
+        let room = museum.at(moment, like).1;
+        easel.scene.museum = Some(museum);
+        easel.drawing.start_again();
+        let mut live: [Vec<u8>; ROW] = Default::default();
+        for (k, view) in views.iter().enumerate() {
+            let kept = k.checked_sub(COMING);
+            easel.draw(k, view, kept.is_some())?;
+            if let Some(kept) = kept {
+                live[kept] = easel.points()?.to_vec();
+            }
+        }
+        let mut truths: [Vec<u8>; ROW] = Default::default();
+        for (kept, made) in truths.iter_mut().enumerate() {
+            let (before, view) = (&views[COMING + kept - 1], &views[COMING + kept]);
+            easel.drawing.look_for_truth(before);
+            for k in 0..truth {
+                easel.draw(k, view, k + 1 == truth)?;
+            }
+            *made = easel.points()?.to_vec();
+        }
+        // Where each point of the middle one is in the other two.
+        let mut moves: [Vec<u8>; 2] = Default::default();
+        easel.drawing.showing = Showing::Moves;
+        for (made, other) in moves.iter_mut().zip([COMING, COMING + 2]) {
+            easel.drawing.look_for_truth(&views[other]);
+            easel.draw(0, &views[COMING + 1], true)?;
+            *made = easel.points()?.to_vec();
+        }
+        easel.drawing.showing = Showing::Bare;
+        let found = flicker::wrong(&live, &truths, &moves, wide);
+        let (gone, turned) = flicker::pace(&views[COMING], &views[COMING + 1]);
+        let told = |squares: &[([usize; 2], f32)]| {
+            let each = squares.iter().take(2);
+            let each: Vec<_> = each
+                .map(|([x, y], much)| format!("{x},{y} {much:.1}"))
+                .collect();
+            each.join(" ")
+        };
+        println!(
+            "{moment:6.1} s  {:<18} {gone:3.1} m/s {turned:4.0} deg/s | trembles {:6.0}: {:<28}| grain {:6.0}: {:<28}| off {:.2}",
+            ROOMS.get(room).copied().unwrap_or_default(),
+            found.trembling,
+            told(&found.worst),
+            found.grainy,
+            told(&found.grainiest),
+            found.off,
+        );
+        for (sum, one) in all
+            .iter_mut()
+            .zip([found.trembling, found.grainy, found.off])
+        {
+            *sum += one / many as f32;
+        }
+        if let Some(out) = wanted.out {
+            easel.save(&out.join(format!("{moment:05.1}-map.png")), &found.map())?;
+            easel.save(&out.join(format!("{moment:05.1}-live.png")), &live[1])?;
+            easel.save(&out.join(format!("{moment:05.1}-truth.png")), &truths[1])?;
+        }
+    }
+    let [trembling, grainy, off] = all;
+    println!(
+        "of every million points {trembling:.0} tremble and {grainy:.0} are grain; {off:.3} off"
+    );
+    Ok(())
+}
+
 /// The guard's round, picture by picture, and how long the card takes with those
 /// of each room: the usual one, and the slowest of every hundred. What it says
 /// goes where errors do, for `out` to be able to be what comes out of it.
-fn film(easel: &mut Easel, out: Option<&Path>, round: Round, like: &Shot) -> Result<(), Error> {
+fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result<(), Error> {
     use std::io::Write;
+    let out = wanted.out;
     let mut to = out.map(File::create).transpose()?.map(BufWriter::new);
+    let mut times = wanted.times.map(File::create).transpose()?;
+    if let Some(times) = &mut times {
+        writeln!(times, "moment\t{}", STEPS.join("\t"))?;
+    }
     let many = ((round.to - round.from) * round.rate).round().max(1.0) as usize;
     let mut took = vec![Vec::new(); ROOMS.len()];
+    let mut jumps = wanted
+        .jumps
+        .then(|| flicker::Steps::new(easel.size.width as usize));
+    if wanted.jumps {
+        easel.drawing.showing = Showing::Bare;
+    }
     easel.drawing.start_again();
+    let mut last = *like;
     // The first ones, on the spot, only warm it up.
     for n in 0..SETTLING + many {
         let moment = round.from + n.saturating_sub(SETTLING) as f32 / round.rate;
@@ -375,17 +494,35 @@ fn film(easel: &mut Easel, out: Option<&Path>, round: Round, like: &Shot) -> Res
             .ok_or("--round needs a museum")?;
         let (view, room) = museum.at(moment, like);
         let kept = n >= SETTLING;
-        easel.draw(n, &view, kept && to.is_some())?;
+        easel.draw(n, &view, kept && (to.is_some() || jumps.is_some()))?;
         if !kept {
             continue;
         }
-        let ms = easel.drawing.took(&easel.gpu, n % AHEAD);
-        if let (Some(room), Some(ms)) = (took.get_mut(room), ms) {
-            room.push(ms);
+        let steps = easel.drawing.steps(&easel.gpu, n % AHEAD);
+        if let (Some(room), Some(steps)) = (took.get_mut(room), steps) {
+            room.push(steps.iter().sum());
+            if let Some(times) = &mut times {
+                let steps = steps.map(|ms| format!("\t{ms:.3}")).concat();
+                writeln!(times, "{moment:.3}{steps}")?;
+            }
         }
         if let Some(to) = &mut to {
             to.write_all(easel.points()?)?;
         }
+        if let Some(jumps) = &mut jumps {
+            let picture = easel.points()?.to_vec();
+            let place = easel.drawing.place();
+            easel.drawing.look_for_truth(&last);
+            easel.drawing.showing = Showing::Moves;
+            easel.draw(n + 1, &view, true)?;
+            easel.drawing.go_on(place);
+            jumps.count(&picture, easel.points()?);
+        }
+        last = view;
+    }
+    for (n, [x, y], much, share) in jumps.iter().flat_map(|jumps| &jumps.found) {
+        let moment = round.from + *n as f32 / round.rate;
+        eprintln!("{moment:7.2} s  jumps {much:+.2} at {x},{y}, and with it {share:.3} of all");
     }
     let all: Vec<f32> = took.concat();
     let named = ROOMS.iter().copied().zip(took).chain([("all", all)]);

@@ -257,6 +257,7 @@ float room_at(vec2 at) {
 }
 
 #ifdef RAYS
+#include "rays.glsl"
 #include "traced.glsl"
 #endif
 
@@ -265,16 +266,21 @@ float room_at(vec2 at) {
 // is near would show that it was drawn from elsewhere.
 vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
 #ifdef RAYS
-    // Rougher than this, what is reflected has no edges, and the mirrors are as
-    // good without the noise. In the museum there are no high windows.
-    if (rough < 0.34 && frame.moon_way.w > 0.0) {
-        vec3 found = traced(at, way, n, rough);
+    // Clean glass, in the museum. What is duller finds as much in the mirrors, and
+    // what is solid has its own rays: see `cast.frag`.
+    float by_ray = frame.moon_way.w > 0.0 && shape.kind == 2u ? 1.0 - smoothstep(0.05, 0.09, rough) : 0.0;
+    vec3 found_by_ray = vec3(0.0);
+    if (by_ray > 0.0) {
+        found_by_ray = traced(at, way, n);
         if ((shape.flags & 1024u) == 0u) {
             High high = high_windows(at, way, n, rough);
-            found += high.straight + high.aside;
+            found_by_ray += high.straight + high.aside;
         }
-        return found;
+        if (by_ray >= 1.0) return found_by_ray;
     }
+#else
+    const float by_ray = 0.0;
+    const vec3 found_by_ray = vec3(0.0);
 #endif
     int whole = int(frame.mirrors[0].w), room = int(frame.mirrors[1].w);
     bool far = (shape.flags & (16u | 32u | 128u)) != 0u && room > 0;
@@ -325,5 +331,5 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
         found += share * (seen.rgb + high.straight * open + NIGHT_SKY * empty);
         total += share;
     }
-    return found / total + high.aside;
+    return mix(found / total + high.aside, found_by_ray, by_ray);
 }
