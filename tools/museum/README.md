@@ -17,6 +17,9 @@ used here, to make things: Silux doesn't carry it or need it.
 | `walk.sh`, `render_walk.py` | The round as a video, to judge its pace |
 | `to_engine.py`, `pack_engine.py` | The first case for the engine: its shapes, its light and its sheets |
 | `museum_to_engine.py`, `pack_museum.py` | The same for the museum round it, with the guard's round and what one bumps into |
+| `exposure.py` | How bright each moment of the round is seen, out of how much light there is in it |
+| `flashes.py` | Checks that nothing in the round flashes more than it may |
+| `courtyard_sketches.py` | Pictures of how the courtyard and the end could be, to choose from |
 | `check_corners.py` | Checks that the corners of the pieces get to the engine as they were: which way they look and what of them is metal |
 | `blocks.py` | Keeps the sheets in the blocks a card reads, a fourth of their size, unless it would show |
 | `render_samples.py` | One picture of each material, under the museum's light |
@@ -24,6 +27,9 @@ used here, to make things: Silux doesn't carry it or need it.
 | `pieces/` | What the display cases show, one piece to a file, and what several of them share: screws, gears, handwriting and the colours of what splits the light |
 | `pieces/desk.py` | The guard's desk with its lamp, and what is on it: `radio.py`, `night_papers.py`, `watch_clock.py`, `keys.py` and `supper.py` |
 | `pieces/chair.py` | His chair, and the jacket he left on it: Blender works out how it falls |
+| `pieces/great_machine.py`, `pieces/great_tapes.py`, `pieces/last_valve.py` | What each room is about: the machine of valves with its operator's desk, the row of tape cabinets, and the valve with the S |
+| `pieces/valves_things.py`, `pieces/tapes_things.py`, `pieces/traces.py` | Everything else on the floor and the walls of the rooms, and what people left in them |
+| `moves.py` | The way of everything that moves by itself, and when sparks fly: worked out once, for every round to be the same |
 | `moon.py` | The side of the moon that is seen from here, out of NASA's map, for the sky and the newspaper |
 | `render_piece.py` | A picture of one of them in its case, or of the desk |
 | `showcase.py`, `cards.py` | The pieces in the museum's cases, each with its card in Spanish and in English |
