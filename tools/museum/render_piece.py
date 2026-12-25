@@ -18,6 +18,7 @@ import warnings
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
+import bpy  # noqa: E402
 import room as museum  # noqa: E402
 import stage  # noqa: E402
 import surfaces  # noqa: E402
@@ -40,8 +41,13 @@ PIECES = (
     "suitcase",
     "drum",
     "first_message",
-    "penguins",
+    "watchman",
     "desk",
+    # Not in the museum: sketches of what is still in grey, to choose from.
+    "great_open",
+    "great_glass",
+    "tapes_tall",
+    "tapes_round",
 )
 
 
@@ -62,6 +68,9 @@ def main():
     # What isn't shown in a case stands on the floor, in a room of its own.
     foot = (0.0, 0.0, 0.0 if shot.get("alone") else museum.SHELF)
     if shot.get("alone"):
+        # Few lights, and one of them a hand from what it lights: choosing among
+        # them drew a wedge of shadow in the lamp's shade.
+        bpy.context.scene.cycles.use_light_tree = shot.get("many", False)
         piece.around()
     else:
         of_room = museum.materials(aged=True)
