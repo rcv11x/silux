@@ -38,6 +38,22 @@ WATCH = ((-0.152, 0.032), 7)
 SUPPER = ((0.366, -0.070), -36)
 LAMP, SHADE, SHONE_ON = (-0.500, 0.215), (-0.342, 0.040, 0.268), (-0.170, -0.105, 0.0)
 WATTS = 8.16
+# How many rings its bulb is made of, from its tip to its neck: enough for no
+# step to be seen between one and the next.
+BULB_RINGS = 44
+
+
+def _opal(k, share):
+    """One of those rings: brightest over the filament, and browner and dimmer
+    towards the neck."""
+    glow = float(np.interp(share, (0.0, 0.14, 0.34, 0.50, 0.68, 0.84, 1.0),
+                           (3.2, 3.9, 4.5, 4.1, 2.8, 1.6, 0.8)))  # fmt: skip
+    brown = max(share - 0.40, 0.0) / 0.60
+    mat = emission(f"lamp bulb {k}", (1.0, 0.80 - 0.21 * brown, 0.52 - 0.315 * brown), glow)
+    # It is seen, and what lights is the lamp in it: as one more light for each
+    # ring, choosing among them drew a wedge of shadow in the shade.
+    mat.cycles.emission_sampling = "NONE"
+    return mat
 
 
 def materials():
@@ -50,16 +66,7 @@ def materials():
         "enamel": surfaces.painted_metal("lamp paint", (0.200, 0.018, 0.012), 0.30, 0.24, 0.0040),
         "inside": _inside("lamp inside"),
         "steel": surfaces.valve_metal("lamp steel", (0.50, 0.49, 0.47), 1.0, 0.26),
-        "bulb": [
-            emission(
-                f"lamp bulb {k}",
-                (1.0, 0.80 - 0.030 * max(k - 5, 0), 0.52 - 0.045 * max(k - 5, 0)),
-                glow,
-            )
-            for k, glow in enumerate(
-                (3.4, 3.7, 4.1, 4.4, 4.5, 4.3, 3.8, 3.2, 2.6, 2.0, 1.5, 1.1, 0.8)
-            )
-        ],
+        "bulb": [_opal(k, (k + 0.5) / BULB_RINGS) for k in range(BULB_RINGS)],
         "cable": surfaces.bakelite("lamp cable", (0.030, 0.020, 0.014), 0.20, 0.3),
     }
 
@@ -290,18 +297,38 @@ def _shade(mats, mouth, way):
                (0.0170, 0.0985), (0.0080, 0.1000), (0.0070, 0.1120), (0, 0.1125)]  # fmt: skip
     inside = [(0, 0.0660), (0.0200, 0.0660), (0.0275, 0.0625), (0.0400, 0.0548), (0.0528, 0.0410),
               (0.0612, 0.0226), (0.0645, 0.0040), (0.0648, 0.0008), (0.0655, 0.0)]  # fmt: skip
-    lathe("lamp shade", outside, mats["enamel"], mouth, rot, 96)
-    lathe("lamp inside", inside, mats["inside"], mouth, rot, 96)
+    lathe("lamp shade", outside, mats["enamel"], mouth, rot, 144)
+    # Round too between those points: the engine lights it corner by corner.
+    line = np.array(inside)
+    far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    spots = np.unique(np.concatenate([far, np.linspace(0, far[-1], 48)]))
+    inside = [
+        (float(np.interp(s, far, line[:, 0])), float(np.interp(s, far, line[:, 1]))) for s in spots
+    ]
+    lathe("lamp inside", inside, mats["inside"], mouth, rot, 144)
     socket = [(0, 0.0445), (0.0112, 0.0445), (0.0118, 0.0455), (0.0118, 0.0480), (0.0134, 0.0490),
               (0.0134, 0.0660)]  # fmt: skip
     lathe("lamp socket", socket, mats["brass"], mouth, rot, 48)
     # The bulb, opal glass: a ring after another, from its tip to its neck, each
     # as bright as it is seen, for it to be round and not a disc.
-    glass = [(0.0195 * math.cos(a), 0.0205 + 0.0195 * math.sin(a)) for a in
-             (math.pi * (k / 15 - 0.5) for k in range(12))]  # fmt: skip
-    glass += [(0.0106, 0.0412), (0.0100, 0.0448)]
+    round_ = [(0.0195 * math.cos(a), 0.0205 + 0.0195 * math.sin(a)) for a in
+              np.linspace(-math.pi / 2, 0.23 * math.pi, 60)]  # fmt: skip
+    # From its widest it goes into the neck in one curve, and not in a corner.
+    (ax, ay), (dx, dy) = round_[-1], (0.0100, 0.0450)
+    bx, by = ax - 0.0036, ay + 0.0040
+    neck = [
+        ((1 - t) ** 2 * ax + 2 * t * (1 - t) * bx + t * t * dx,
+         (1 - t) ** 2 * ay + 2 * t * (1 - t) * by + t * t * dy)
+        for t in np.linspace(0.05, 1, 20)
+    ]  # fmt: skip
+    line = np.array(round_ + neck)
+    far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    spots = np.linspace(0, far[-1], BULB_RINGS + 1)
+    glass = [
+        (float(np.interp(s, far, line[:, 0])), float(np.interp(s, far, line[:, 1]))) for s in spots
+    ]
     for k, (low, high) in enumerate(zip(glass, glass[1:])):
-        ring = lathe("lamp bulb", [low, high], mats["bulb"][k], mouth, rot, 48)
+        ring = lathe("lamp bulb", [low, high], mats["bulb"][k], mouth, rot, 96)
         # The light is inside it.
         ring.visible_shadow = False
 

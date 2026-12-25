@@ -12,6 +12,7 @@ import bpy
 import numpy as np
 import surfaces
 from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
 from shapes import _mesh, add, box, lathe, material, rod, smooth, text
 
 from pieces.parts import outline_plate, rounded, screw, swept, turned
@@ -431,8 +432,45 @@ def _fallen():
     found = [_clear(_between(ended[:of_body].reshape(*FALLING, 3)))]
     for side in range(2):
         first = of_body + side * of_sleeve
-        found.append(_between(ended[first : first + of_sleeve].reshape(*SLEEVE, 3), True))
+        sleeve = _between(ended[first : first + of_sleeve].reshape(*SLEEVE, 3), True)
+        found.append(_sewn(found[0], sleeve))
     return found
+
+
+def _sewn(body, sleeve):
+    """A sleeve as it is sewn: its end lies on the jacket all round the armhole,
+    and what faces the body goes under its cloth. As it falls, each goes its own
+    way, and one sees between them."""
+    high, wide = body.shape[:2]
+    faces = [
+        (j * wide + k, j * wide + k + 1, (j + 1) * wide + k + 1, (j + 1) * wide + k)
+        for j in range(high - 1)
+        for k in range(wide - 1)
+    ]
+    tree = BVHTree.FromPolygons(body.reshape(-1, 3).tolist(), faces)
+    made, rows = sleeve.copy(), 26
+
+    def eased(t):
+        t = min(max(t, 0.0), 1.0)
+        return t * t * (3 - 2 * t)
+
+    for j in range(rows):
+        for k in range(sleeve.shape[1]):
+            inner = (1 - math.cos(2 * math.pi * k / sleeve.shape[1])) / 2
+            seam = 1 - eased((j - 1) / 8)
+            under = eased((inner - 0.42) / 0.30) * (1 - eased((j - 10) / (rows - 11)))
+            much = max(seam, under)
+            if much <= 0:
+                continue
+            where, way, _face, _far = tree.find_nearest(sleeve[j, k].tolist())
+            off = 0.0012 * (1 - under) - 0.0070 * under
+            target = np.array(where) + np.array(way) * off
+            made[j, k] = sleeve[j, k] * (1 - much) + target * much
+    for _round in range(4):
+        # Where one turns into the other, as round as cloth is.
+        near = (np.roll(made, 1, axis=1) + np.roll(made, -1, axis=1))[1:rows]
+        made[1:rows] = 0.5 * made[1:rows] + 0.125 * (near + made[: rows - 1] + made[2 : rows + 1])
+    return made
 
 
 def _jacket(mats, at):
@@ -442,10 +480,6 @@ def _jacket(mats, at):
         high, wide = part.shape[:2]
         for j in range(high - 1):
             for k in range(wide if n else wide - 1):
-                inside = 1 - abs((k + 0.5) / wide - 0.5) / 0.26
-                if n and inside > 0 and j < 6 + 9 * inside:
-                    # Against the body nobody sees it, and its lining would show.
-                    continue
                 a, b = first + j * wide, first + (j + 1) * wide
                 face = (a + k, a + (k + 1) % wide, b + (k + 1) % wide, b + k)
                 faces.append(face if n < 2 else face[::-1])
