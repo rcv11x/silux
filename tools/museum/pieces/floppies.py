@@ -1,19 +1,20 @@
-"""The floppy discs: 20 cm, 13 and 9, in a fan on a sloping board; the biggest
-one half out of its sleeve, and a small one on its face, to see its steel hub.
-From 1971 to 1995."""
+"""The floppy discs: one of 20 cm on a sloping board, half out of its sleeve; a
+filing box left open, full of those of 13, standing between their cards; and
+three of 9 before it, one of them on its face, to see its steel hub. From 1971
+to 1995."""
 
 import math
 
 import numpy as np
 import surfaces
 from mathutils import Matrix, Vector
-from shapes import _mesh, add, box, lathe, material, smooth, text
+from shapes import _mesh, add, box, lathe, material, rod, smooth, text, thin_glass
 
-from pieces.parts import outline_plate, rounded, screw
+from pieces.parts import MAKER, Facing, outline_plate, rounded, screw
 from pieces.writing import underlined, written
 
 SHOT = dict(
-    cam=((0.050, -0.630, 1.330), (-0.004, 0.018, 0.936), 43),
+    cam=((0.050, -0.780, 1.330), (0.000, -0.010, 0.940), 40),
     focus=(0.0, -0.020, 0.925),
     stop=13.0,
     torch=((-0.480, -0.640, 1.480), (-0.005, 0.0, 0.930), 48, 26, 60),
@@ -23,8 +24,12 @@ SHOT = dict(
     board=(0.030, 0.026, 0.022),
 )
 
-SLOPE = math.radians(33)
-BOARD = (0.530, 0.340, 0.016)
+SLOPE = math.radians(38)
+BOARD = (0.262, 0.318, 0.016)
+# Where the biggest one lies on it.
+EIGHT = (0.000, 0.040, 7)
+# The filing box: its size inside, and how thick its walls are.
+FILE, WALL = (0.1460, 0.1840, 0.0780), 0.0030
 
 
 def _vinyl(name, tone=(0.0135, 0.0135, 0.0150)):
@@ -98,6 +103,12 @@ def materials():
         "cloth": surfaces.lining("floppy cloth", (0.050, 0.060, 0.058)),
         "brass": surfaces.brass("floppy brass", 0.20),
         "dark": material("floppy inside", (0.010, 0.010, 0.011), 0.7),
+        "red": _shell("red shell", (0.300, 0.022, 0.018)),
+        "file": _shell("file box", (0.250, 0.228, 0.172)),
+        "smoked": thin_glass("smoked lid", (0.30, 0.22, 0.15), 0.10),
+        "card ochre": surfaces.old_paper("card ochre", (0.62, 0.38, 0.09)),
+        "card red": surfaces.old_paper("card red", (0.56, 0.14, 0.09)),
+        "card blue": surfaces.old_paper("card blue", (0.16, 0.30, 0.44)),
     }
 
 
@@ -119,17 +130,150 @@ def build(at):
     rng = np.random.default_rng(1971)
     slope = Matrix.Rotation(SLOPE, 3, "X")
     wide, deep, thick = BOARD
-    low = Vector(at) + Vector((0, -deep / 2 * math.cos(SLOPE), 0.0100))
+    at = Vector(at)
+    stands = at + Vector((-0.178, 0.026, 0))
+    low = stands + Vector((0, -deep / 2 * math.cos(SLOPE), 0.0100))
     origin = low + slope @ Vector((0, deep / 2, thick))
 
     def sheet(px, py, spin, out=0.0):
         return Sheet(origin, slope, (px, py), spin, out)
 
-    _easel(mats, at, origin, slope)
-    _eight(mats, sheet, rng)
-    _five(mats, sheet(0.036, -0.018, -5, 0.0040), rng)
-    three(mats, sheet(0.150, -0.058, -16, 0.0034), rng, "blue")
-    _three_back(mats, sheet(0.198, 0.070, 8, 0.0002))
+    with Facing(stands, math.radians(9)):
+        _easel(mats, stands, origin, slope)
+        _eight(mats, sheet, rng)
+    files = at + Vector((0.148, 0.070, 0))
+    with Facing(files, math.radians(-13)):
+        _file(mats, files, rng)
+    flat = Matrix.Identity(3)
+    # Out of the box, one of 13 with one of 9 on it; and two more, one of them on
+    # its face.
+    _five(mats, Sheet(at + Vector((0.196, -0.152, 0.0002)), flat, (0, 0), 7), rng)
+    three(mats, Sheet(at + Vector((0.246, -0.190, 0.0022)), flat, (0, 0), -16), rng, "red",
+          ("COPIA", "DISCO 2/3", "1993"))  # fmt: skip
+    _three_back(mats, Sheet(at + Vector((-0.004, -0.204, 0.0002)), flat, (0, 0), 17))
+    three(mats, Sheet(at + Vector((0.040, -0.176, 0.0002)), Matrix.Rotation(0.036, 3, "Y"), (0, 0), -21, 0.0050),
+          rng, "blue")  # fmt: skip
+
+
+def _file(mats, foot, rng):
+    """A box of grey plastic with its smoked lid open, and sixteen discs in it in
+    two heaps: the first lean on its front, and the others on its back, with a
+    gap where somebody has just been looking."""
+    wide, deep, tall = FILE
+
+    def here(px, py, pz=0.0):
+        return foot + Vector((px, py, pz))
+
+    full = (wide + 2 * WALL, deep + 2 * WALL)
+    box("file floor", (*full, WALL), here(0, 0, 0.0040), mats["file"], 0.0010)
+    for side in (-1, 1):
+        px = side * (wide + WALL) / 2
+        box("file side", (WALL, full[1], tall), here(px, 0, 0.0040), mats["file"], 0.0012)
+        for py in (-0.076, 0.076):
+            box("file foot", (0.0140, 0.0140, 0.0042), here(px * 0.86, py), mats["dark"], 0.0012)
+        # The groove a finger goes in to lift it.
+        box("file grip", (0.0006, 0.0560, 0.0090), here(px + side * WALL / 2, 0, tall - 0.0200), mats["dark"],
+            0.0002)  # fmt: skip
+    box("file back", (full[0], WALL, tall), here(0, (deep + WALL) / 2, 0.0040), mats["file"], 0.0012)  # fmt: skip
+    box("file front", (full[0], WALL, tall * 0.80), here(0, -(deep + WALL) / 2, 0.0040), mats["file"],
+        0.0012)  # fmt: skip
+    face, upright = -deep / 2 - WALL, (math.pi / 2, 0, 0)
+    lock = [
+        (0.0066, 0),
+        (0.0066, 0.0010),
+        (0.0058, 0.0016),
+        (0.0030, 0.0016),
+        (0.0028, 0.0008),
+        (0, 0.0008),
+    ]
+    lathe("file lock", lock, mats["hub"], here(0, face, 0.0540), upright, 48)
+    box("file keyhole", (0.0009, 0.0002, 0.0040), here(0, face - 0.0010, 0.0520), mats["dark"])
+    label = here(0, face, 0.0270)
+    outline_plate("file label", rounded(0.0900, 0.0260, 0.0016, 4), [], 0.00018, mats["label"], label, upright,
+                  0.00004)  # fmt: skip
+    box("file band", (0.0870, 0.00004, 0.0052), label + Vector((0, -0.0002, 0.0062)), mats["red print"], 0.0)  # fmt: skip
+    text("maker", f"{MAKER}  ·  5¼″", 0.0036, mats["white"], label + Vector((-0.0270, -0.0003, 0.0088)), upright)  # fmt: skip
+
+    def on_label(px, py):
+        return label + Vector((px, -0.00040, py))
+
+    end = written("COPIA 84", 0.0100, mats["ink"], on_label, (-0.0380, -0.0088), rng, 0.00042)
+    underlined(end + 0.0380, mats["ink"], on_label, (-0.0380, -0.0106), rng, 0.00034)
+    _lid(mats, here(0, (deep + WALL) / 2, tall + 0.0040), full)
+
+    tabs = {0: ("ochre", -0.046, "JUEGOS"), 6: ("red", 0.0, "COPIA"), 11: ("blue", 0.046, "RONDA")}
+    low = foot.z + 0.0040 + WALL
+    for n in range(16):
+        first = n < 6
+        py = -deep / 2 + 0.0185 + n * 0.0064 if first else deep / 2 - 0.0830 + (n - 6) * 0.0064
+        lean = -11.0 - rng.uniform(0, 1.4) + n * 0.5 if first else 19.0 - (n - 6) * 0.35
+        lean += rng.normal(0, 0.35)
+        slope = Matrix.Rotation(math.radians(90 - lean), 3, "X")
+        spot = Vector(
+            (foot.x + rng.normal(0, 0.0012), foot.y + py, low + abs(rng.normal(0, 0.0008)))
+        )
+        place = Sheet(spot, slope, (0, 0), rng.normal(0, 0.45))
+        if n in tabs:
+            _tab(mats, place, *tabs[n], rng)
+        _filed(mats, place, rng, n)
+
+
+def _tab(mats, place, tone, px, word, rng):
+    """The card between one lot and the next, with its name on a tab."""
+    w, h, up, r = 0.1400 / 2, 0.1290, 0.0125, 0.0030
+    outline = [(-w, 0), (w, 0), (w, h - r), (w - r, h), (px + 0.0230, h), (px + 0.0200, h + up),
+               (px - 0.0200, h + up), (px - 0.0230, h), (-w + r, h), (-w, h - r)]  # fmt: skip
+    outline_plate("tab card", outline, [], 0.0006, mats[f"card {tone}"], place.on(0, 0, 0.0030), place.rot,
+                  0.0001)  # fmt: skip
+
+    def on(x, y):
+        return place.on(px + x, h + y, 0.0038)
+
+    written(word, 0.0066, mats["ink"], on, (-0.0170, 0.0030), rng, 0.00034)
+
+
+def _filed(mats, place, rng, n):
+    """A disc in its paper sleeve, standing: only what is above it is made with
+    care."""
+    side, thick = 0.1334, 0.0014
+    up = 0.0040 + rng.uniform(0, 0.0030)
+    outline_plate("filed sleeve", rounded(0.1386, 0.1120, 0.0014, 3), [], 0.0024, mats["sleeve"],
+                  place.on(0, 0.0560), place.rot, 0.0003)  # fmt: skip
+    outline_plate("filed disc", rounded(side, side, 0.0022, 4), [], thick, mats["vinyl 2"],
+                  place.on(0, up + side / 2, 0.0005), place.rot, 0.0003)  # fmt: skip
+    top, out = up + side - 0.0110, 0.0005 + thick
+    outline_plate("label", rounded(0.0740, 0.0170, 0.0014, 3), [], 0.00016, mats["label"],
+                  place.on(-0.0200, top - 0.0010, out), place.rot, 0.00004)  # fmt: skip
+    band = ("print", "red print", "card ochre", "print", "red print")[int(rng.integers(0, 5))]
+    box("band", (0.0710, 0.0042, 0.00002), place.on(-0.0200, top + 0.0050, out + 0.00016), mats[band], 0.0,
+        place.rot)  # fmt: skip
+
+    def on(px, py):
+        return place.on(px, py, out + 0.00030)
+
+    words = ("JUEGOS", "RONDA 2", "COPIA 7", "DISCO 5", "SALAS", "COPIA 3", "JUEGOS 4", "RONDA")
+    written(words[n % len(words)], 0.0070, mats["ink"], on, (-0.0520, top - 0.0070), rng, 0.00036)
+
+
+def _lid(mats, hinge, full):
+    """Of smoked plastic, thrown back as far as it goes."""
+    wide, deep = full[0] + 0.0010, full[1]
+    high, thin, turn = 0.0560, 0.0022, Matrix.Rotation(math.radians(101), 3, "X")
+    rot = turn.to_euler()
+
+    def on(px, py, pz=0.0):
+        """As if it were shut: `py`, from the hinge to the front."""
+        return hinge + turn @ Vector((px, py, pz))
+
+    # Shut, it would go from the hinge to -Y: open, that way looks up.
+    box("lid top", (wide, deep, thin), on(0, deep / 2, -high), mats["smoked"], 0.0008, rot)
+    for side in (-1, 1):
+        box("lid side", (thin, deep, high), on(side * (wide - thin) / 2, deep / 2, -high), mats["smoked"], 0.0008,
+            rot)  # fmt: skip
+        rod("lid pin", 0.0022, 0.0100, hinge + Vector((side * wide * 0.44, 0.0020, 0)), mats["file"], "X", 0.0004, 20)  # fmt: skip
+    for py in (thin / 2, deep - thin / 2):
+        box("lid end", (wide - 2 * thin, thin, high), on(0, py, -high), mats["smoked"], 0.0008, rot)
+    box("lid rim", (wide + 0.0006, 0.0016, 0.0050), on(0, deep + 0.0004, -0.0050), mats["file"], 0.0004, rot)  # fmt: skip
 
 
 def _easel(mats, at, origin, slope):
@@ -236,7 +380,7 @@ def _label(mats, place, px, py, wide, high, out, rows=0, head=None):
 
 def _eight(mats, sheet, rng):
     side, thick = 0.2032, 0.0017
-    place = sheet(-0.126, 0.040, 7, 0.0006)
+    place = sheet(*EIGHT, 0.0006)
     _jacket(mats, place, side, thick, 0.0190, (-0.0890, -0.0510, 0.0125), (0.0265, -0.0265), "vinyl",
             ((side / 2, -0.060, 0.0032),))  # fmt: skip
     _label(mats, place, -0.050, 0.0760, 0.086, 0.038, thick, 2, "red print")
@@ -245,13 +389,13 @@ def _eight(mats, sheet, rng):
     def on(px, py):
         return place.on(px, py, out)
 
-    text("maker", "SLX  ·  DISCO FLEXIBLE  ·  FLEXIBLE DISK  8″", 0.0036, mats["white"],
+    text("maker", f"{MAKER}  ·  DISCO FLEXIBLE  ·  FLEXIBLE DISK  8″", 0.0036, mats["white"],
          place.on(-0.050, 0.0898, thick + 0.0002), place.rot)  # fmt: skip
     written("COPIA 3", 0.0105, mats["ink"], on, (-0.0880, 0.0708), rng, 0.00044)
     written("12-5-71", 0.0070, mats["ink"], on, (-0.0540, 0.0606), rng, 0.00036)
     # Its sleeve, that it is coming out of: two leaves of paper with a bite
     # for the thumb, and on it what one mustn't do.
-    cover = sheet(-0.126, 0.040, 7, 0.0)
+    cover = sheet(*EIGHT, 0.0)
     down = -0.0560
     w, h = side + 0.0050, 0.1400
     low = down - h / 2 + 0.0220
@@ -383,7 +527,7 @@ def _five(mats, place, rng):
 
     text(
         "maker",
-        "SLX 5¼  ·  2 CARAS  ·  2 SIDES",
+        f"{MAKER} 5¼  ·  2 CARAS  ·  2 SIDES",
         0.0033,
         mats["white"],
         place.on(-0.0220, 0.0575, thick + 0.0002),
@@ -429,7 +573,7 @@ def three(mats, place, rng, tone, says=("RONDA", "DISCO 1/3", "1995")):
     )
     text(
         "maker",
-        "SLX  ·  1,44 MB",
+        f"{MAKER}  ·  1,44 MB",
         0.0036,
         mats["white"],
         place.on(0, 0.0435, thick + 0.0002),

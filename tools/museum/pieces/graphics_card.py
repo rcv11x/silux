@@ -9,7 +9,7 @@ import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, lathe, material, rod, smooth, text, tube
 
-from pieces.parts import Facing, helix, outline_plate, rounded, screw
+from pieces.parts import MAKER, Facing, helix, outline_plate, rounded, screw
 
 SHOT = dict(
     cam=((-0.060, -0.690, 1.155), (0.002, -0.042, 0.916), 56),
@@ -29,19 +29,54 @@ LEAN = math.radians(24)
 TONGUE, DEEP, NOTCHES = (0.0420, 0.1280), 0.0085, ((0.0560, 0.0580), (0.1150, 0.1170))
 
 
+FLUFF = (0.235, 0.215, 0.185)
+
+
 def _varnish():
-    """Green varnish over copper, with a little dust and the shine of a glaze."""
+    """Green varnish over copper, gone brown where it ran hot for years, with
+    the grey film of the inside of a computer: thicker in the corners of what is
+    soldered to it."""
     g = surfaces.Graph("board green")
     cloud = g.noise(0.020, 3.0, 0.5)
     weave = g.noise(0.0007, 2.0, 0.5)
     tone = g.blend(cloud, (0.006, 0.050, 0.020), (0.009, 0.066, 0.026))
+    tone = g.blend(
+        g.between(g.noise(0.060, 2.0), 0.52, 0.80, (0.0, 0.45)), tone, (0.036, 0.042, 0.012)
+    )
     marks = g.scan("Fingerprints002", "Opacity")
+    film = g.between(g.noise(0.017, 5.0, 0.65), 0.34, 0.80, (0.05, 0.34))
+    film = g.most(film, g.times(g.corners(0.0050), 0.62))
     shader = g.principled(
-        base_color=tone,
-        roughness=g.plus(0.22, g.times(marks, 0.18)),
+        base_color=g.blend(film, tone, FLUFF),
+        roughness=g.plus(g.plus(0.22, g.times(marks, 0.18)), g.times(film, 0.75)),
         normal=g.bump(weave, 0.00001),
     )
-    return g.done(g.dusted(shader, 0.16))
+    return g.done(g.dusted(shader, 0.22))
+
+
+def _furred(name, tone, least=0.10, most=0.80):
+    """Black plastic or metal that has pulled dust through itself for years:
+    it sticks in clumps, and goes in every corner."""
+    g = surfaces.Graph(name)
+    clumps = g.between(g.noise(0.0060, 6.0, 0.70), 0.36, 0.68, (least, most))
+    clumps = g.most(clumps, g.times(g.corners(0.0032), 0.90))
+    fibres = g.noise(0.00040, 4.0, 0.7)
+    dirt = g.blend(fibres, tuple(c * 0.55 for c in FLUFF), tuple(c * 1.15 for c in FLUFF))
+    shader = g.principled(
+        base_color=g.blend(clumps, tone, dirt),
+        roughness=g.plus(0.36, g.times(clumps, 0.58)),
+        normal=g.bump(g.times(fibres, clumps), 0.00022),
+    )
+    return g.done(shader)
+
+
+def _yellowed(name, tone, worse):
+    """Pale plastic that light and heat have turned: more on what they reached."""
+    g = surfaces.Graph(name)
+    colour = g.blend(g.between(g.noise(0.022, 4.0), 0.30, 0.72), tone, worse)
+    colour = g.blend(g.times(g.corners(0.0030), 0.60), colour, tuple(c * 0.22 for c in worse))
+    rough = g.plus(0.38, g.times(g.scan("Fingerprints002", "Opacity"), 0.20))
+    return g.done(g.dusted(g.principled(base_color=colour, roughness=rough), 0.50))
 
 
 def materials():
@@ -55,11 +90,19 @@ def materials():
         "gold": surfaces.valve_metal("finger gold", (0.90, 0.63, 0.24), 0.9, 0.22),
         "steel": surfaces.valve_metal("bracket steel", (0.52, 0.52, 0.53), 1.0, 0.24),
         "alloy": surfaces.valve_metal("can aluminium", (0.70, 0.70, 0.71), 0.85, 0.30),
-        "sink": material("black anodised", (0.026, 0.027, 0.030), 0.36, 0.5),
-        "plastic": surfaces.bakelite("card plastic", (0.014, 0.014, 0.015), 0.20, 0.4),
+        "sink": _furred("black anodised", (0.026, 0.027, 0.030), 0.12, 0.85),
+        "plastic": _furred("card plastic", (0.014, 0.014, 0.015), 0.04, 0.42),
+        "blade": _furred("fan plastic", (0.016, 0.016, 0.017), 0.22, 0.95),
+        "fluff": material("fan fluff", FLUFF, 0.95),
+        "solder": surfaces.valve_metal("hand solder", (0.60, 0.60, 0.61), 1.0, 0.20),
+        "flux": material("burnt flux", (0.070, 0.032, 0.008), 0.16),
+        "bodge": material("wire green", (0.030, 0.200, 0.075), 0.35),
+        "glue": material("sticker glue", (0.115, 0.090, 0.050), 0.30),
+        "new sleeve": surfaces.bakelite("new sleeve", (0.012, 0.075, 0.034), 0.10, 0.2),
         "blue": surfaces.bakelite("port blue", (0.010, 0.050, 0.260), 0.20, 0.4),
-        "sleeve": surfaces.bakelite("capacitor sleeve", (0.012, 0.022, 0.085), 0.16, 0.3),
-        "beige": surfaces.bakelite("cable grey", (0.215, 0.205, 0.175), 0.26, 0.5),
+        "sleeve": surfaces.bakelite("capacitor sleeve", (0.012, 0.022, 0.085), 0.40, 0.3),
+        "beige": _yellowed("cable grey", (0.290, 0.245, 0.150), (0.300, 0.205, 0.080)),
+        "ivory": _yellowed("plug ivory", (0.520, 0.440, 0.260), (0.470, 0.320, 0.110)),
         "body": material("small part", (0.165, 0.105, 0.055), 0.40),
         "resistor": material("small resistor", (0.014, 0.014, 0.016), 0.35),
         "copper": surfaces.valve_metal("choke copper", (0.62, 0.24, 0.10), 1.0, 0.24),
@@ -91,6 +134,7 @@ def build(at):
         _fan(mats, on, turn, (0.0830, 0.0560))
         _capacitors(mats, on, turn)
         _small_parts(mats, on, rot)
+        _repairs(mats, on, turn)
         _bracket(mats, on, turn)
         _stand(mats, on, foot)
     _cable(mats, lambda px, py, pz=0.0: Vector((x + px, y + py, z + pz)))
@@ -297,7 +341,7 @@ def _chips(mats, on, turn):
     rot = turn.to_euler()
     _flat_pack(mats, on, turn, (0.0830, 0.0560), 0.0360, 52, [])
     words = [
-        ("SLX", 0.0062, 0.0054),
+        (MAKER, 0.0062, 0.0054),
         ("TEXTURA · TEXTURE", 0.0021, -0.0004),
         ("3D-300", 0.0036, -0.0050),
         ("9734", 0.0022, -0.0092),
@@ -322,9 +366,8 @@ def _chips(mats, on, turn):
         )
         sides = [((0, h / 2), (0, 1), 20), ((0, -h / 2), (0, -1), 20)]
         _leads("lead", sides, mats, on(px, py), rot, 0.00080, 0.0012, 0.0008)
-        text(
-            "chip mark", "SLX 1M", 0.0022, mats["mark"], on(px + 0.0010, py + 0.0010, 0.00141), rot
-        )
+        spot = on(px + 0.0010, py + 0.0010, 0.00141)
+        text("chip mark", f"{MAKER} 1M", 0.0022, mats["mark"], spot, rot)
         text(
             "chip mark",
             f"-60  97{34 + k % 3}",
@@ -397,7 +440,7 @@ def _chips(mats, on, turn):
         rot,
     )
     for body, size, place, bold in (
-        ("SLX TRES-D 4 MB", 0.0052, (0.1610, 0.0100), 0.00006),
+        (f"{MAKER} TRES-D 4 MB", 0.0052, (0.1610, 0.0100), 0.00006),
         ("REV 1.1", 0.0026, (0.2030, 0.0135), 0.0),
         ("HECHA DE NOCHE · MADE AT NIGHT", 0.0022, (0.1640, 0.0056), 0.0),
     ):
@@ -471,23 +514,30 @@ def _fan(mats, on, turn, middle):
                 a = n + i * (along + 1) + j
                 faces.append((a, a + along + 1, a + along + 2, a + 1))
     mesh = smooth(_mesh("fan blade", verts, faces), 60)
-    blades = add("fan blade", mesh, mats["plastic"], on(px, py, low), rot)
+    blades = add("fan blade", mesh, mats["blade"], on(px, py, low), rot)
     solid = blades.modifiers.new("Solidify", "SOLIDIFY")
     solid.thickness, solid.offset = 0.0006, 0.0
+    _lint(mats, on, middle, low, thick)
+    # Half of its sticker went one day, with somebody's nail: under it, the glue.
     top = low + thick - 0.0008
-    lathe(
-        "fan sticker",
-        [(0.0080, 0), (0.0080, 0.00010), (0, 0.00010)],
-        mats["accent"],
-        on(px, py, top),
-        rot,
-        64,
-    )
-    text("fan word", "SLX", 0.0052, mats["silk"], on(px, py + 0.0012, top + 0.00012), rot, 0.0001)
-    text("fan word", "12 V  0.08 A", 0.0018, mats["silk"], on(px, py - 0.0036, top + 0.00012), rot)
+    lathe("fan glue", [(0.0080, 0), (0.0080, 0.00004), (0, 0.00004)], mats["glue"], on(px, py, top),
+          rot, 64)  # fmt: skip
+    rng = np.random.default_rng(74)
+    left = [
+        (0.0080 * math.cos(a), 0.0080 * math.sin(a))
+        for a in np.linspace(math.radians(128), math.radians(400), 60)
+    ]
+    # Torn: from one end of what is left to the other, in bites.
+    (ax, ay), (bx, by) = left[-1], left[0]
+    for t in np.linspace(0.04, 0.96, 22):
+        bite = 0.0007 * math.sin(t * 9) + rng.normal(0, 0.00022)
+        left.append((ax + (bx - ax) * t + bite, ay + (by - ay) * t - 0.0010 - bite))
+    outline_plate("fan sticker", left, [], 0.00012, mats["accent"], on(px, py, top), rot, 0.00002)
+    text("fan word", MAKER, 0.0046, mats["silk"], on(px + 0.0006, py - 0.0006, top + 0.00014), rot, 0.0001)  # fmt: skip
+    text("fan word", "12 V  0.08 A", 0.0018, mats["silk"], on(px, py - 0.0044, top + 0.00014), rot)
     # Its two wires, twisted, to a little plug.
     plug = (0.0560, 0.0300)
-    box("fan plug", (0.0062, 0.0050, 0.0064), on(*plug), mats["silk"], 0.0004, rot)
+    box("fan plug", (0.0062, 0.0050, 0.0064), on(*plug), mats["ivory"], 0.0004, rot)
     start = Vector((px - 0.0185, py - 0.0120, low + 0.0030))
     ways = [
         start,
@@ -512,15 +562,109 @@ def _fan(mats, on, turn, middle):
         tube("fan wire", points, 0.00058, mats[mat], 4)
 
 
+def _lint(mats, on, middle, low, thick):
+    """What a fan collects: threads caught in its rim and between the fins, and
+    a roll of grey felt along the front of each blade."""
+    rng, (px, py) = np.random.default_rng(12), middle
+    for _k in range(120):
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.0100, 0.0186)
+        up = low + rng.uniform(0.0015, thick * 0.92)
+        points = []
+        for _step in range(4):
+            points.append(on(px + r * math.cos(a), py + r * math.sin(a), up))
+            a += rng.normal(0, 0.16)
+            r = min(max(r + rng.normal(0, 0.0012), 0.0095), 0.0187)
+            up += rng.normal(0, 0.0007)
+        tube("lint", points, rng.uniform(0.00005, 0.00011), mats["fluff"], 4)
+    for _k in range(90):
+        side = rng.integers(0, 4)
+        along, out = rng.uniform(-0.019, 0.019), rng.uniform(0.0188, 0.0212)
+        spot = ((along, out), (along, -out), (out, along), (-out, along))[side]
+        up, points = rng.uniform(0.0050, 0.0128), []
+        for _step in range(4):
+            points.append(on(px + spot[0], py + spot[1], up))
+            spot = (spot[0] + rng.normal(0, 0.0013), spot[1] + rng.normal(0, 0.0013))
+            up = max(up + rng.normal(0, 0.0009), 0.0046)
+        tube("lint", points, rng.uniform(0.00005, 0.00012), mats["fluff"], 4)
+    for blade in range(7):
+        roll = []
+        for i in range(9):
+            r = 0.0098 + 0.0082 * i / 8
+            pitch = math.radians(48 - 16 * i / 8)
+            chord = 0.0098 + 0.0030 * i / 8
+            a = 2 * math.pi * blade / 7 + 0.5 * chord * math.cos(pitch) / r + 0.24 * i / 8
+            up = low + thick / 2 + 0.5 * chord * math.sin(pitch) * 0.72
+            roll.append(on(px + r * math.cos(a), py + r * math.sin(a), up + rng.normal(0, 0.00012)))
+        tube("felt", roll, 0.00052, mats["fluff"], 4)
+
+
+def _repairs(mats, on, turn):
+    """What somebody did to it to keep it going: a new capacitor put in by hand,
+    with its flux still there, a wire where a trace had gone, and the sticker of
+    the shop that did it, coming off at one end."""
+    rot, rng = turn.to_euler(), np.random.default_rng(1999)
+
+    def blob(px, py, r):
+        dome = [(r * 1.35, 0.0), (r * 1.05, r * 0.22), (r * 0.62, r * 0.80), (r * 0.30, r * 1.15), (0, r * 1.22)]  # fmt: skip
+        lathe("solder", dome, mats["solder"], on(px, py, 0.00004), rot, 28)
+
+    def stain(px, py, r):
+        edge = [
+            (r * (1 + 0.16 * math.sin(3 * a + px * 900) + rng.normal(0, 0.03)) * math.cos(a),
+             r * (1 + 0.16 * math.sin(2 * a + py * 700) + rng.normal(0, 0.03)) * math.sin(a), 0.0)
+            for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)
+        ]  # fmt: skip
+        add("flux", _mesh("flux", edge, [tuple(range(40))]), mats["flux"], on(px, py, 0.00004), rot)
+
+    stain(0.0310, 0.0712, 0.0042)
+    for px in (0.0290, 0.0330):
+        blob(px, 0.0702, 0.00125)
+    ends = ((0.0635, 0.0792), (0.1052, 0.0300))
+    for px, py in ends:
+        stain(px, py, 0.0026)
+        blob(px, py, 0.00085)
+    (ax, ay), (bx, by) = ends
+    path = [on(ax, ay, 0.0008), on(ax - 0.0020, ay + 0.0050, 0.0022), on(0.0800, 0.0800, 0.0012), on(0.1040, 0.0740, 0.0030),
+            on(0.1090, 0.0560, 0.0014), on(0.1068, 0.0400, 0.0012), on(bx, by + 0.0022, 0.0018), on(bx, by, 0.0008)]  # fmt: skip
+    tube("bodge wire", path, 0.00042, mats["bodge"], 12)
+    # Across two of the memories, lifting at one end.
+    wide, high, steps = 0.0330, 0.0125, 30
+    lean = turn @ Matrix.Rotation(math.radians(-5), 3, "Z")
+    place = on(0.1310, 0.0850, 0.00152)
+    verts, faces = [], []
+    for k in range(steps + 1):
+        t = k / steps
+        curl = max(t - 0.70, 0) / 0.30
+        for j in range(7):
+            s = j / 6 - 0.5
+            up = 0.0042 * curl**2 * (1 + 0.5 * s) + 0.00010
+            # A corner is missing.
+            along = min((t - 0.5) * wide, wide / 2 - max(s - 0.10, 0) * 0.0090)
+            verts.append(place + lean @ Vector((along - 0.0010 * curl**2, s * high, up)))
+    for k in range(steps):
+        for j in range(6):
+            a, b = k * 7 + j, (k + 1) * 7 + j
+            faces.append((a, b, b + 1, a + 1))
+    add("shop label", smooth(_mesh("shop label", verts, faces), 60), mats["paper"])
+    flat = lean.to_euler()
+    for word, size, off, mat in (
+        ("GARANTÍA · WARRANTY", 0.0021, 0.0038, "accent"),
+        ("REVISADA 12-3-99", 0.0026, 0.0004, "ink"),
+        ("NO DESPEGAR", 0.0018, -0.0036, "accent"),
+    ):
+        spot = place + lean @ Vector((-0.0045, off, 0.00016))
+        text("label ink", word, size, mats[mat], spot, flat, 0.00004)
+
+
 def _capacitors(mats, on, turn):
     rot = turn.to_euler()
 
-    def can(px, py, r, tall, spin):
+    def can(px, py, r, tall, spin, sleeve="sleeve"):
         """Standing: a sleeve with its pale stripe, and a cross on top to open
         by if it ever has to."""
         body = [(r * 0.94, 0.0004), (r, 0.0010), (r, tall * 0.12), (r * 0.95, tall * 0.15), (r, tall * 0.18),
                 (r, tall - 0.0008), (r * 0.97, tall - 0.0002), (r * 0.86, tall)]  # fmt: skip
-        lathe("capacitor", body, mats["sleeve"], on(px, py), rot, 48)
+        lathe("capacitor", body, mats[sleeve], on(px, py), rot, 48)
         lathe(
             "capacitor top",
             [(r * 0.87, tall - 0.0003), (0, tall - 0.0003)],
@@ -553,7 +697,9 @@ def _capacitors(mats, on, turn):
         (0.0420, 0.0640, 0.0040, 0.0112, 3.4), (0.1520, 0.0230, 0.0040, 0.0112, 3.7), (0.1410, 0.0230, 0.0040, 0.0112, 3.6),
         (0.0480, 0.0780, 0.0032, 0.0085, 4.2),
     ):  # fmt: skip
-        can(px, py, r, tall, spin)
+        # The one that was changed is taller, and not of the same make.
+        new = (px, py) == (0.0310, 0.0640)
+        can(px, py, r, tall * (1.28 if new else 1), spin, "new sleeve" if new else "sleeve")
     # The low ones: a bare can on a black foot, half of its top painted.
     for px, py in (
         (0.1200, 0.0330),
@@ -840,8 +986,8 @@ def _cable(mats, here):
     """The one that brought the picture of the other card."""
     ends = []
     for place, aim in (
-        (here(0.026, -0.158, 0.0082), (0.95, -0.30, 0.0)),
-        (here(0.128, -0.128, 0.0082), (0.80, -0.60, 0.0)),
+        (here(-0.020, -0.112, 0.0082), (0.97, -0.22, 0.0)),
+        (here(0.106, -0.094, 0.0082), (0.90, -0.44, 0.0)),
     ):
         ahead = Vector(aim).normalized()
         across = Vector((0, 0, 1)).cross(ahead)
@@ -851,7 +997,7 @@ def _cable(mats, here):
         _plug(mats, place, turn)
         ends.append((place - ahead * 0.0370, ahead))
     (a, way_a), (b, way_b) = ends
-    points = [a, a - way_a * 0.030 + Vector((0, 0, -0.0020)), here(-0.110, -0.130, 0.0040), here(-0.172, -0.088, 0.0040),
-              here(-0.176, -0.030, 0.0040), here(-0.142, -0.022, 0.0040), here(-0.112, -0.076, 0.0040), here(-0.030, -0.096, 0.0040),
-              b - way_b * 0.030 + Vector((0, 0, -0.0020)), b]  # fmt: skip
+    points = [a, a - way_a * 0.022 + Vector((0, 0, -0.0020)), here(-0.112, -0.094, 0.0034), here(-0.140, -0.072, 0.0034),
+              here(-0.142, -0.046, 0.0034), here(-0.118, -0.040, 0.0040), here(-0.090, -0.062, 0.0046), here(-0.020, -0.078, 0.0034),
+              here(0.022, -0.080, 0.0034), b - way_b * 0.020 + Vector((0, 0, -0.0020)), b]  # fmt: skip
     tube("picture cable", points, 0.0031, mats["beige"], 14)

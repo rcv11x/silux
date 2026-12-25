@@ -200,11 +200,14 @@ def _standing(mats, here):
     _wheels(mats, here, lift, 1)
     lathe("grommet", [(0.0030, 0.0), (0.0056, 0.0), (0.0060, 0.0006), (0.0060, 0.0024), (0.0050, 0.0036), (0.0030, 0.0040)],
           mats["black"], here(-LONG / 2 * 0.985 - 0.0002, 0.004, lift + 0.0150), turned((-1, 0, 0)), 48)  # fmt: skip
-    points = [here(-0.0400, 0.0040, lift + 0.0150), here(-0.0580, 0.0040, lift + 0.0150),
-              here(-0.0820, 0.0100, lift + 0.0085), here(-0.1100, 0.0290, 0.0030), here(-0.1220, 0.0640, 0.0027),
-              here(-0.0960, 0.1000, 0.0027), here(-0.0500, 0.1180, 0.0027), here(0.0200, 0.1560, 0.0027),
-              here(0.0850, 0.2300, 0.0027), here(0.1300, 0.3000, 0.0027)]  # fmt: skip
-    tube("cable", points, 0.0026, mats["cloth"], 24)
+    points = [here(-0.0400, 0.0040, lift + 0.0150), here(-0.0560, 0.0040, lift + 0.0150),
+              here(-0.0700, 0.0080, lift + 0.0085), here(-0.0790, 0.0220, 0.0034)]  # fmt: skip
+    # Wound up behind it, one turn over another, as one puts a cable away.
+    for k in range(27):
+        a, r = math.radians(200 - k * 30), 0.0330 - 0.0006 * k
+        over = 0.0027 + 0.0050 * min(max(k - 9, 0) / 4, 1) + 0.0048 * min(max(k - 20, 0) / 4, 1)
+        points.append(here(-0.0420 + r * math.cos(a), 0.0740 + 0.86 * r * math.sin(a), over))
+    tube("cable", points, 0.0026, mats["cloth"], 12)
 
 
 def _wheels(mats, here, lift, up):
@@ -282,12 +285,12 @@ def _on_its_back(mats, here):
             lathe("hole", [(0.0, 0.0), (0.0013, 0.0), (0.0019, 0.0002)], mats["inside"],
                   here(px * 1.005, py * 1.06, lift + 0.00012), steps=24)  # fmt: skip
     points = [here(-0.0380, 0.0040, floor + 0.0090), here(-0.0600, 0.0040, lift - 0.0170),
-              here(-0.0800, 0.0100, 0.0120), here(-0.1000, 0.0330, 0.0030), here(-0.0950, 0.0800, 0.0027),
-              here(-0.0500, 0.1300, 0.0027), here(0.0250, 0.1500, 0.0045)]  # fmt: skip
+              here(-0.0770, 0.0100, 0.0120), here(-0.0840, 0.0290, 0.0030), here(-0.0680, 0.0500, 0.0027),
+              here(-0.0300, 0.0560, 0.0027), here(0.0140, 0.0520, 0.0055)]  # fmt: skip
     tube("other cable", points, 0.0026, mats["cloth"], 24)
     # A plug with three pins at its end.
-    way = Vector((0.075, 0.020, 0.0018)).normalized()
-    end = here(0.0250, 0.1500, 0.0045)
+    way = Vector((0.075, -0.004, 0.0004)).normalized()
+    end = here(0.0140, 0.0520, 0.0055)
     shell = [(0.0030, -0.004), (0.0036, -0.004), (0.0060, 0.0020), (0.0060, 0.0140), (0.0068, 0.0144),
              (0.0068, 0.0170), (0.0060, 0.0174), (0.0060, 0.0260), (0.0054, 0.0264), (0.0, 0.0264)]  # fmt: skip
     lathe("plug", shell, mats["black"], end + Vector((0, 0, 0.0014)), turned(way), 64)

@@ -51,15 +51,16 @@ TURNS = {
         9.0,
     ),
 }  # fmt: skip
-# The small ones, nearer the eye: how high the block under them is, how wide and
-# how deep.
+# The small ones, nearer the eye: how high the block under them is, how wide, how
+# deep, where its middle is from theirs, and how far behind the glass it starts.
+# Each has the block it needs, and no more: a small thing on a big one is lost.
 RAISED = {
-    "transistor": (0.10, 0.44, 0.34),
-    "mouse": (0.17, 0.56, 0.44),
-    "compact_disc": (0.15, 0.46, 0.30),
-    "memory_stick": (0.18, 0.50, 0.36),
-    "microprocessor": (0.08, 0.60, 0.32),
-    "graphics_card": (0.10, 0.50, 0.42),
+    "transistor": (0.100, 0.400, 0.310, (0.000, 0.012), 0.080),
+    "mouse": (0.190, 0.300, 0.250, (0.006, 0.018), 0.050),
+    "compact_disc": (0.170, 0.340, 0.170, (-0.031, 0.052), 0.060),
+    "memory_stick": (0.215, 0.250, 0.205, (0.000, 0.000), 0.045),
+    "microprocessor": (0.080, 0.600, 0.320, (0.000, 0.000), 0.100),
+    "graphics_card": (0.150, 0.330, 0.250, (0.000, -0.014), 0.055),
 }
 
 
@@ -90,9 +91,17 @@ def fill(number, where, along):
         size = (plan.CASE[0] - 0.09, plan.CASE[1] - 0.09, BOARD_H)
         box("board", size, at(*where, CABINET_H), cloth, 0.004)
         if PIECES[number] in RAISED:
-            high, wide, deep = RAISED[PIECES[number]]
-            box("block", (wide, deep, high), foot, cloth, 0.004)
-            foot = foot + Vector((0, 0, high))
+            high, wide, deep, (aside, back), behind = RAISED[PIECES[number]]
+            # Square on, as everything is here: the glass is towards -Y.
+            ahead = -(plan.CASE[1] / 2 - 0.015) + behind + deep / 2
+            block = foot + Vector((0, ahead, 0))
+            box("block", (wide, deep, high - 0.010), block, cloth, 0.004)
+            # Its top is a slab with a line of shadow under it.
+            box("block top", (wide + 0.012, deep + 0.012, 0.010), block + Vector((0, 0, high - 0.010)),
+                cloth, 0.0025)  # fmt: skip
+            foot = block + Vector((-aside, -back, high))
+            if hasattr(piece, "beside"):
+                piece.beside(block)
         piece.build(foot)
     made = set(bpy.data.objects) - before
     for obj in made:

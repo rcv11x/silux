@@ -1,5 +1,6 @@
-"""The memory stick: tiny, alone on its cushion, with its cap off; and beside it
-the six floppy discs it took to carry as much. Around 2001."""
+"""The memory stick: tiny, alone on a cushion of velvet that sinks under it as if
+it weighed what it was worth, with its cap off; and beside it the six floppy
+discs it took to carry as much. Around 2001."""
 
 import math
 
@@ -9,11 +10,11 @@ from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, emission, lathe, material, smooth, text, tube
 
 from pieces import floppies
-from pieces.parts import outline_plate, rounded, turned
+from pieces.parts import MAKER, outline_plate, rounded, turned
 
 SHOT = dict(
-    cam=((0.018, -0.345, 1.095), (-0.006, -0.010, 0.880), 45),
-    focus=(-0.040, -0.030, 0.902),
+    cam=((0.030, -0.365, 1.095), (0.004, -0.008, 0.882), 50),
+    focus=(0.000, -0.010, 0.900),
     stop=14.0,
     torch=((-0.360, -0.380, 1.240), (0.000, 0.0, 0.890), 21, 27, 60),
     spill=0.12,
@@ -22,23 +23,29 @@ SHOT = dict(
     board=(0.036, 0.034, 0.030),
 )
 
-CUSHION, HIGH = (0.165, 0.135), 0.0230
+CUSHION, HIGH = (0.172, 0.142), 0.0370
 
 
 def _velvet():
-    """Velvet: dark looked at straight, and light where it turns away."""
+    """Velvet the colour of wine: dark looked at straight, and light where it
+    turns away and where a hand last brushed its pile the other way."""
     g = surfaces.Graph("cushion velvet")
     pile = g.noise(0.00045, 3.0, 0.7)
-    brushed = g.noise(0.022, 4.0, 0.6)
-    tone = g.blend(brushed, (0.0040, 0.0060, 0.034), (0.0130, 0.0180, 0.080))
-    tone = g.blend(g.times(pile, 0.35), tone, (0.0010, 0.0014, 0.010))
+    brushed = g.between(
+        g.noise(0.019, 5.0, 0.66, g.moved((1.0, 0.42, 1.0), turn=(0, 0, 0.7))), 0.40, 0.62
+    )
+    tone = g.blend(brushed, (0.070, 0.0050, 0.0100), (0.120, 0.0105, 0.0170))
+    # Flattened round what lies on it: there it shines.
+    pressed = g.node("Attribute", attribute_name="worn").outputs["Fac"]
+    tone = g.blend(g.times(pressed, 0.75), tone, (0.210, 0.0260, 0.0330))
+    tone = g.blend(g.times(pile, 0.22), tone, (0.012, 0.0010, 0.0020))
     aside = g.node("LayerWeight")
     aside.inputs["Blend"].default_value = 0.35
     edge = g.math("POWER", aside.outputs["Facing"], 2.2)
-    tone = g.blend(g.times(edge, 0.70), tone, (0.050, 0.070, 0.240))
+    tone = g.blend(g.times(edge, 0.70), tone, (0.360, 0.050, 0.060))
     shader = g.principled(
-        base_color=tone, roughness=0.95, normal=g.bump(pile, 0.00012), sheen_weight=0.10,
-        sheen_roughness=0.30, sheen_tint=(0.20, 0.28, 0.80), specular_ior_level=0.04,
+        base_color=tone, roughness=0.95, normal=g.bump(pile, 0.00012), sheen_weight=0.12,
+        sheen_roughness=0.30, sheen_tint=(0.90, 0.24, 0.26), specular_ior_level=0.04,
     )  # fmt: skip
     return g.done(g.dusted(shader, 0.05))
 
@@ -78,7 +85,6 @@ def materials():
         "black cord": surfaces.braided_cloth(
             "lanyard", (0.050, 0.050, 0.054), (0.010, 0.010, 0.011), 12
         ),
-        "red": floppies._shell("red shell", (0.300, 0.022, 0.018)),
         "black": floppies._shell("black shell", (0.018, 0.018, 0.020)),
         "green shell": floppies._shell("green shell", (0.030, 0.130, 0.060)),
     }
@@ -88,29 +94,48 @@ def build(at):
     mats = materials()
     rng = np.random.default_rng(2001)
     x, y, z = at
-    middle = Vector((x - 0.062, y - 0.020, z))
-    turn = Matrix.Rotation(math.radians(9), 3, "Z")
+    middle = Vector((x, y, z))
+    turn = Matrix.Rotation(math.radians(5), 3, "Z")
     _cushion(mats, middle, turn, rng)
     _stick(mats, middle, turn)
-    _stack(mats, Vector((x + 0.098, y + 0.014, z)), rng)
+
+
+def beside(at):
+    """What goes by its block, and not on it: the six discs."""
+    x, y, z = at
+    rng = np.random.default_rng(2002)
+    _stack(materials(), Vector((x + 0.222, y + 0.012, z)), rng)
+
+
+def _from_stick(px, py):
+    """How far a place of the cushion is from the stick, which lies aslant on
+    it, and which way round it."""
+    c, s = math.cos(_SPIN), math.sin(_SPIN)
+    along, across = px * c + py * s, -px * s + py * c
+    beyond = max(abs(along - 0.004) - 0.024, 0.0)
+    return math.hypot(beyond, max(abs(across) - 0.0070, 0.0)), math.atan2(across, along)
 
 
 def _shape(u, v):
     """How high the top of the cushion is at a place from -1 to 1 each way: it
-    swells, its corners stay thin, and what is on it sinks in."""
-    swell = ((1 - abs(u) ** 2.6) * (1 - abs(v) ** 2.6)) ** 0.42
-    px, py = u * CUSHION[0] / 2, v * CUSHION[1] / 2
-    # Along the stick, which lies aslant on it.
-    c, s = math.cos(_SPIN), math.sin(_SPIN)
-    along, across = px * c + py * s, -px * s + py * c
-    near = math.exp(-((max(abs(along) - 0.024, 0) / 0.016) ** 2) - (across / 0.017) ** 2)
+    swells, its corners stay thin, and what is on it sinks in, with the velvet
+    drawn towards it in creases."""
+    swell = ((1 - abs(u) ** 2.4) * (1 - abs(v) ** 2.4)) ** 0.46
+    far, angle = _from_stick(u * CUSHION[0] / 2, v * CUSHION[1] / 2)
+    sunk = 0.47 * math.exp(-((far / 0.0180) ** 1.6))
+    # It gives way under it, and swells a little round it.
+    raised = 0.045 * math.exp(-(((far - 0.031) / 0.012) ** 2))
+    creases = 0.026 * math.exp(-(((far - 0.015) / 0.011) ** 2)) * math.sin(angle * 9 + 1.3)
+    creases += 0.013 * math.exp(-(((far - 0.020) / 0.014) ** 2)) * math.sin(angle * 17)
     folds = 0.0
     for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         dx, dy = u - sx, v - sy
-        far = math.hypot(dx, dy)
-        angle = math.atan2(dy * sy, dx * sx)
-        folds += 0.055 * math.exp(-((far - 0.42) ** 2) / 0.045) * math.sin(angle * 11 + sx * 2 + sy)
-    return HIGH * max(swell * (1 + folds) - 0.27 * near, 0.0)
+        corner = math.hypot(dx, dy)
+        turn = math.atan2(dy * sy, dx * sx)
+        folds += (
+            0.060 * math.exp(-((corner - 0.42) ** 2) / 0.045) * math.sin(turn * 11 + sx * 2 + sy)
+        )
+    return HIGH * max(swell * (1 + folds) - sunk + raised + creases, 0.0)
 
 
 _SPIN = math.radians(24)
@@ -118,8 +143,8 @@ _SPIN = math.radians(24)
 
 def _cushion(mats, middle, turn, rng):
     wide, deep = CUSHION
-    count = 120
-    verts, faces = [], []
+    count = 150
+    verts, faces, pressed = [], [], []
 
     def edge(u, v):
         """Its sides curve in, for its corners to stick out like ears."""
@@ -137,12 +162,16 @@ def _cushion(mats, middle, turn, rng):
                 px, py = edge(u, v)
                 up = _shape(u, v) if part > 0 else -0.45 * HIGH * ((1 - u**4) * (1 - v**4)) ** 0.5
                 verts.append(middle + turn @ Vector((px, py, 0.0110 + up)))
+                far, _way = _from_stick(u * wide / 2, v * deep / 2)
+                pressed.append(math.exp(-((far / 0.011) ** 2)) if part > 0 else 0.0)
         for i in range(count):
             for j in range(count):
                 a, b = base + i * (count + 1) + j, base + (i + 1) * (count + 1) + j
                 quad = (a, b, b + 1, a + 1)
                 faces.append(quad if part > 0 else tuple(reversed(quad)))
-    add("cushion", smooth(_mesh("cushion", verts, faces), 85), mats["velvet"])
+    mesh = smooth(_mesh("cushion", verts, faces), 85)
+    mesh.attributes.new("worn", "FLOAT", "POINT").data.foreach_set("value", pressed)
+    add("cushion", mesh, mats["velvet"])
     around = []
     for k in range(160):
         t = k / 160 * 4
@@ -185,7 +214,8 @@ def _stick(mats, middle, turn):
     lamp, its switch and the ring for a cord."""
     spin = turn @ Matrix.Rotation(_SPIN, 3, "Z") @ Matrix.Rotation(math.radians(1.5), 3, "Y")
     rot = spin.to_euler()
-    lift = 0.0110 + _shape(0, 0) + 0.0002
+    # A little into the pile, which closes round it.
+    lift = 0.0110 + _shape(0, 0) - 0.0008
     origin = middle + Vector((0, 0, lift))
 
     def on(px, py, pz=0.0):
@@ -215,7 +245,8 @@ def _stick(mats, middle, turn):
         "inlay", plate, [], 0.0005, mats["badge"], on(0.0015, 0, top - 0.0002), rot, 0.0002
     )
     text("size", "8 MB", 0.0062, mats["letter"], on(0.0010, 0.0014, top + 0.00034), rot, 0.0002)
-    text("maker", "SLX  mini", 0.0025, mats["letter"], on(0.0010, -0.0034, top + 0.00034), rot)
+    word = on(0.0010, -0.0034, top + 0.00034)
+    text("maker", f"{MAKER}  mini", 0.0025, mats["letter"], word, rot)
     lens = [(0.0014, 0.0), (0.0013, 0.0004), (0.0008, 0.0008), (0.0, 0.0009)]
     lathe("led", lens, mats["green"], on(0.0205, 0, top - 0.0001), rot, 32)
     lathe("led ring", [(0.0014, 0), (0.0021, 0), (0.0021, 0.0003), (0.0014, 0.0004)], mats["silver"],
@@ -296,15 +327,23 @@ def _stick(mats, middle, turn):
     ring = [on(-long / 2 + 0.0052 + 0.0046 * math.cos(a) - 0.0040, 0.0006 * math.sin(2 * a), 0.0044 + 0.0056 * math.sin(a))
             for a in (2 * math.pi * k / 24 for k in range(25))]  # fmt: skip
     tube("ring", ring, 0.00045, mats["silver"], 4)
-    points = [on(-0.0290, 0.0004, 0.0044), on(-0.0360, 0.0050, 0.0030)]
-    for u, v in ((-0.66, -0.10), (-0.86, -0.42), (-1.0, -0.78)):
-        points.append(
-            middle + turn @ Vector((u * CUSHION[0] / 2, v * CUSHION[1] / 2, 0.0126 + _shape(u, v)))
-        )
+    points = [on(-0.0282, 0.0002, 0.0050)]
+    way = np.array([(-0.39, -0.19), (-0.54, -0.12), (-0.70, -0.16), (-0.76, -0.34), (-0.62, -0.54), (-0.36, -0.68),
+                    (-0.14, -0.84), (-0.04, -0.98)])  # fmt: skip
+    for _round in range(3):
+        # Rounder, and closer: it lies on whatever the velvet does.
+        cut = [way[0]]
+        for a, b in zip(way, way[1:]):
+            cut += [a * 0.75 + b * 0.25, a * 0.25 + b * 0.75]
+        way = np.array([*cut, way[-1]])
+    for u, v in way:
+        up = max(_shape(u + du, v + dv) for du in (-0.02, 0, 0.02) for dv in (-0.02, 0, 0.02))
+        points.append(middle + turn @ Vector((u * CUSHION[0] / 2, v * CUSHION[1] / 2, 0.0122 + up)))
+    # Over the edge, and wound up before the cushion.
     points += [middle + turn @ Vector(p) for p in
-               ((-0.0960, -0.0720, 0.0030), (-0.1180, -0.0950, 0.0016), (-0.1600, -0.1080, 0.0016),
-                (-0.2100, -0.0950, 0.0016))]  # fmt: skip
-    tube("cord", points, 0.0012, mats["black cord"], 16)
+               ((0.0020, -0.0750, 0.0060), (0.0100, -0.0830, 0.0014), (0.0300, -0.0880, 0.0014),
+                (0.0480, -0.0850, 0.0014), (0.0420, -0.0790, 0.0022), (0.0200, -0.0815, 0.0030))]  # fmt: skip
+    tube("cord", points, 0.0012, mats["black cord"], 6)
     _cap(mats, middle, turn)
 
 
