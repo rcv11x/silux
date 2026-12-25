@@ -34,7 +34,7 @@ layout(set = 0, binding = 1) uniform sampler smooth_sampler;
 layout(set = 0, binding = 2) uniform samplerShadow shadow_sampler;
 layout(set = 0, binding = 3) uniform texture2D shadow_map;
 layout(set = 0, binding = 4) uniform texture3D tones;
-layout(set = 0, binding = 5) uniform texture2D picture;   // this one's light
+layout(set = 0, binding = 5) uniform texture2D picture;   // this one's light and, after `smear.frag`, as it is shown
 // Four to a sheet: still, diffuse, shine and normal.
 layout(set = 0, binding = 6) uniform texture2D sheets[16];
 layout(set = 0, binding = 7) uniform texture2D depths;

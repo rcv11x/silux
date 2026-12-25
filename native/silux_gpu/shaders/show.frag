@@ -68,8 +68,8 @@ const float SPILT = 0.055, CORNERS = 0.30;
 const float DEEPER = 1.16, RICHER = 1.10;
 
 vec3 on_screen(ivec2 at, vec3 spilt, vec3 more, float open) {
-    ivec2 last = textureSize(settled, 0) - 1;
-    vec3 light = texelFetch(settled, clamp(at, ivec2(0), last), 0).rgb;
+    ivec2 last = textureSize(picture, 0) - 1;
+    vec3 light = texelFetch(picture, clamp(at, ivec2(0), last), 0).rgb;
     light = (mix(light, spilt, SPILT) + more) * open;
     vec3 stops = (log2(max(light * text.exposure, 1e-9) / 0.18) + 10.0) / 16.5;
     float side = float(textureSize(tones, 0).x);
@@ -124,12 +124,17 @@ vec3 motes(vec2 uv) {
         next += which * each;
         cell += which * going;
     }
-    return found * 0.85;
+    // Turning the head, the shutter spreads each along its way: `smear.frag` can't,
+    // because they come after it, and its light is as much fainter as it is longer.
+    vec3 there = scene_at(uv, frame.lens.w / 1.5);
+    vec4 is = frame.now * vec4(there, 1.0), was = frame.before * vec4(there, 1.0);
+    vec2 gone = (is.xy / is.w - was.xy / max(was.w, 1e-3)) * 0.25 * vec2(textureSize(picture, 0));
+    return found * 0.85 / (1.0 + 0.6 * max(length(gone) - 0.5, 0.0));
 }
 
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
-    vec2 size = vec2(textureSize(settled, 0)), uv = gl_FragCoord.xy / size, from_middle = uv * 2.0 - 1.0;
+    vec2 size = vec2(textureSize(picture, 0)), uv = gl_FragCoord.xy / size, from_middle = uv * 2.0 - 1.0;
     vec3 spilt = textureLod(sampler2D(glares[0], smooth_sampler), uv, 0.0).rgb, more = motes(uv);
     float open = 1.0 - CORNERS * pow(dot(from_middle, from_middle) * 0.5, 1.4);
     vec3 colour = on_screen(here, spilt, more, open);

@@ -148,6 +148,7 @@ struct Pipelines {
     air: vk::Pipeline,
     mist: vk::Pipeline,
     settle: vk::Pipeline,
+    smear: vk::Pipeline,
     /// Going down in size, and back up over what is there.
     glare: [vk::Pipeline; 2],
     halve: vk::Pipeline,
@@ -843,6 +844,12 @@ impl Drawing {
         let onto = (settled.view, t.size);
         self.step(gpu, commands, p.settle, onto, whole_new, &[]);
         read(settled);
+        // As a shutter would leave it, where its light was: the next picture is
+        // joined with the sharp one.
+        drawn_on(&t.picture);
+        let onto = (t.picture.view, t.size);
+        self.step(gpu, commands, p.smear, onto, whole_new, &[]);
+        read(&t.picture);
         mark(9);
         // Each half as big as the one before, and then each over the next.
         let [down, up] = p.glare;
@@ -1368,7 +1375,8 @@ impl Drawing {
             for each in first
                 .into_iter()
                 .chain(shapes)
-                .chain([p.air, p.mist, p.settle, p.halve, p.focus, p.fill, p.show])
+                .chain([p.air, p.mist, p.settle, p.smear, p.halve, p.focus])
+                .chain([p.fill, p.show])
                 .chain(p.turned)
                 .chain(p.glare)
             {
@@ -1577,6 +1585,10 @@ impl Pipelines {
             })?,
             settle: make(&Plan {
                 fragment: Some(shader!("settle.frag")),
+                ..step
+            })?,
+            smear: make(&Plan {
+                fragment: Some(shader!("smear.frag")),
                 ..step
             })?,
             glare: [

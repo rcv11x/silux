@@ -15,12 +15,12 @@ layout(push_constant, scalar) uniform Glare {
 layout(location = 0) out vec4 light;
 
 vec3 at_size(vec2 uv) {
-    if (glare.from < 0) return textureLod(sampler2D(settled, smooth_sampler), uv, 0.0).rgb;
+    if (glare.from < 0) return textureLod(sampler2D(picture, smooth_sampler), uv, 0.0).rgb;
     return textureLod(sampler2D(glares[nonuniformEXT(glare.from)], smooth_sampler), uv, 0.0).rgb;
 }
 
 vec2 step_of() {
-    return 1.0 / vec2(glare.from < 0 ? textureSize(settled, 0) : textureSize(glares[nonuniformEXT(glare.from)], 0));
+    return 1.0 / vec2(glare.from < 0 ? textureSize(picture, 0) : textureSize(glares[nonuniformEXT(glare.from)], 0));
 }
 
 // The first time, each four count less the brighter they are: one point that
