@@ -154,7 +154,10 @@ def _processor(snapshot: Snapshot) -> str:
         ]
     for cpu_type in cpu.types:
         clocks = cpu_type.clocks
-        silicon = render.silicon_hz(cpu_type, render.has_top_ceiling(cpu.types, cpu_type))
+        # As in the window's row: AMD's sheet gives it where nothing is read.
+        fastest = render.has_top_ceiling(cpu.types, cpu_type)
+        silicon = render.silicon_hz(cpu_type, fastest) or (
+            render.sheet_boost_hz(cpu_type) if fastest else None)
         lines += [
             f"### {render.core_type_label(cpu_type, cpu.hybrid, in_spanish)}"
             if cpu.hybrid else f"**{cpu_type.brand or '?'}**",

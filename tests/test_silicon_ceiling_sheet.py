@@ -75,7 +75,9 @@ class TestTheSheets(unittest.TestCase):
         self.assertIsNone(render.turbo_note(at_boost, 4_000_000_000))
 
     def test_the_short_report_says_it_too(self):
-        for dump, boost in (("ryzen7-5700x3d", 4_100_000_000), ("ryzen3-4100", 4_000_000_000)):
+        # The kernel gives the last one none, and the row has AMD's.
+        for dump, boost in (("ryzen7-5700x3d", 4_100_000_000), ("ryzen3-4100", 4_000_000_000),
+                            ("ryzen7-5700u", 4_300_000_000)):
             with self.subTest(dump=dump):
                 self.assertIn(f"máx silicio {render.hz(boost)} ·",
                               report.build(shared_snapshot(EQUIPOS / dump), anonymous=True))
