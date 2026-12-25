@@ -83,7 +83,8 @@ PRIORIDAD = {tipo: orden for orden, tipo in enumerate(DISK_KINDS)}
 
 
 def _orden(disco: Disk) -> tuple:
-    arranque = not any(p.mountpoint == "/" for p in disco.partitions)
+    # On an image-based system the root's partition is on `/sysroot`.
+    arranque = not any(p.mountpoint in ("/", "/sysroot") for p in disco.partitions)
     return (disco.removable, arranque, PRIORIDAD.get(disco.kind or "", 9), disco.name)
 
 

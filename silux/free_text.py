@@ -72,7 +72,7 @@ def is_system_mount(path: str) -> bool:
 
 # Folders whose own name is the system's, and what is in them may not be.
 _SYSTEM_FOLDERS = _SYSTEM_MOUNTS | {
-    "/etc/fstab","/etc/crypttab", "/etc/mdadm.conf", "/etc/mdadm/mdadm.conf",
+    "/etc/fstab", "/etc/crypttab", "/etc/mdadm.conf", "/etc/mdadm/mdadm.conf",
     "/etc/systemd", "/etc/systemd/system", "/etc/udev", "/etc/udev/rules.d",
     "/etc/modprobe.d", "/etc/modules-load.d", "/etc/NetworkManager", "/run/systemd",
     "/run/systemd/system", "/run/systemd/transient", "/run/systemd/generator",

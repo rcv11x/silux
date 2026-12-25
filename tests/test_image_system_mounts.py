@@ -71,6 +71,23 @@ class TestWhichMountIsShown(unittest.TestCase):
         self.assertGreater(partition.used_bytes, 0)
 
 
+class TestTheSystemsDriveFirst(unittest.TestCase):
+
+    def test_with_its_root_on_sysroot(self):
+        from silux.model import Disk, Partition
+        from silux.ui.pages.storage import _orden
+
+        def disk(name, *points):
+            return Disk(name=name, kind="NVMe", partitions=tuple(
+                Partition(name=f"{name}p{n}", mountpoint=point) for n, point in enumerate(points)))
+
+        data = disk("nvme0n1", "/var/mnt/datos")
+        for root in ("/", "/sysroot"):
+            with self.subTest(root=root):
+                system = disk("nvme1n1", "/boot", root)
+                self.assertEqual(sorted((data, system), key=_orden), [system, data])
+
+
 class TestWhatIsCovered(unittest.TestCase):
 
     def test_the_systems_own_mounts_arent(self):
@@ -100,7 +117,7 @@ class TestWhatIsCovered(unittest.TestCase):
             volcado._Anonymizer(root, {}).clean_contents()
             points = [line.split()[1] for line in mounts.read_text().splitlines()]
         # The overlay's line isn't of a disk, and a dump doesn't keep it.
-        self.assertEqual(points, ["/etc","/sysroot", DEPLOYED, "/boot", "/var", "/var/home",
+        self.assertEqual(points, ["/etc", "/sysroot", DEPLOYED, "/boot", "/var", "/var/home",
                                   "/media/unidad1", "/media/unidad2"])
 
     def test_in_why_there_is_no_annex(self):
