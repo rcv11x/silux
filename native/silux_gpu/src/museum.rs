@@ -87,10 +87,14 @@ pub struct Museum {
     switches: [[f32; 2]; 3],
     rooms: [Box2; 4],
     water: Box2,
-    round: Vec<[f32; 16]>,
+    round: Vec<[f32; TOLD]>,
     solid: Vec<Box2>,
     dry: Vec<Vec3>,
 }
+
+/// How many numbers each picture of the round has: `museum_to_engine.py` says
+/// which.
+const TOLD: usize = 17;
 
 /// Half as wide as somebody is.
 const WIDE: f32 = 0.27;
@@ -114,7 +118,7 @@ impl Museum {
             high: Vec2::new(v[2], v[3]),
         };
         let mirrors = next(mirrors * 3)?.chunks(3).map(vec3).collect();
-        let round = next(frames * 16)?;
+        let round = next(frames * TOLD)?;
         let solid = next(solid * 4)?;
         let dry = next(dry * 3)?;
         let made = Self {
@@ -125,7 +129,7 @@ impl Museum {
             switches: std::array::from_fn(|n| [switches[n * 2], switches[n * 2 + 1]]),
             rooms: std::array::from_fn(|n| box2(&rooms[n * 4..])),
             water: box2(&water),
-            round: round.as_chunks::<16>().0.to_vec(),
+            round: round.as_chunks::<TOLD>().0.to_vec(),
             solid: solid.chunks(4).map(box2).collect(),
             dry: dry.chunks(3).map(vec3).collect(),
         };
@@ -164,12 +168,12 @@ impl Museum {
         let (n, share) = (place as usize, place.fract());
         let one = &self.round[n];
         let other = self.round.get(n + 1).unwrap_or(one);
-        let v: [f32; 16] = std::array::from_fn(|k| one[k] + (other[k] - one[k]) * share);
+        let v: [f32; TOLD] = std::array::from_fn(|k| one[k] + (other[k] - one[k]) * share);
         let vec3 = |k: usize| Vec3::new(v[k], v[k + 1], v[k + 2]);
         let mut shot = *like;
         (shot.at, shot.target, shot.lens) = (vec3(0), vec3(3), v[6]);
         (shot.torch_at, shot.torch_to, shot.watts) = (vec3(7), vec3(10), v[13]);
-        shot.exposure = v[14];
+        (shot.exposure, shot.roll) = (v[14], v[16]);
         self.carried(&mut shot);
         shot.time = moment;
         (shot, one[15] as usize)
@@ -239,12 +243,13 @@ impl Museum {
         far.min(floor).min(roof).clamp(0.3, 16.0)
     }
 
-    /// What somebody at `at` looking that way sees, with the torch in the hand:
-    /// `before`, how far what they looked at was and how bright they saw.
+    /// What somebody at `at` looking that way sees, with the torch in the hand,
+    /// that points where `hand` says: `before`, how far what they looked at was
+    /// and how bright they saw.
     pub fn seen_from(
         &self,
         at: Vec3,
-        way: Vec3,
+        (way, hand): (Vec3, Vec3),
         like: &Shot,
         before: (f32, f32),
         since: f32,
@@ -256,7 +261,7 @@ impl Museum {
         let left = Vec3::Z.cross(way).normalize_or(Vec3::X);
         let up = way.cross(left);
         shot.torch_at = at + left * 0.26 - up * 0.24 + way * 0.10;
-        shot.torch_to = shot.target;
+        shot.torch_to = at + hand * far;
         shot.watts = 150.0 * (far / 2.6).powf(1.3).clamp(0.25, 6.0);
         // Near the first case there is more light than anywhere.
         let near = 1.0 - ((at.truncate().length() - 1.0) / 2.0).clamp(0.0, 1.0);
@@ -315,7 +320,7 @@ mod tests {
             switches: [[25.0, 29.0], [61.0, 62.0], [-2.0, -1.0]],
             rooms: [room; 4],
             water: wall(Vec2::new(6.0, 6.0), Vec2::new(9.0, 9.0)),
-            round: vec![[0.0; 16]; 31],
+            round: vec![[0.0; TOLD]; 31],
             solid: vec![wall(Vec2::new(4.0, 0.0), Vec2::new(4.2, 10.0))],
             dry: vec![Vec3::new(7.0, 6.2, 0.6)],
         }

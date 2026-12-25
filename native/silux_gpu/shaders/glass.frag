@@ -89,6 +89,20 @@ int pane_of_the_case(vec3 n) {
     return which >= 0 && (int(frame.panes.x) >> which & 1) == 1 ? which : -1;
 }
 
+// Whoever holds a torch before a pane sees it in the glass: its hot bulb, the
+// rings of its mirror and its rim. Much less bright than it is, or it would be
+// a flash; the lens does the rest (see `glare.frag`).
+vec3 the_torch_itself(vec3 way, vec3 l, float far, vec3 got) {
+    if (got.r <= 0.0) return vec3(0.0);
+    const float RIM = 0.027;
+    float off = acos(clamp(dot(way, l), -1.0, 1.0)) * far / RIM;
+    if (off > 1.25) return vec3(0.0);
+    float hot = exp(-off * off * 14.0), mirror = (0.62 + 0.38 * sin(off * 13.0 + 0.8)) * (1.0 - smoothstep(0.86, 1.06, off));
+    // From aside, less of it is lit.
+    float share = min(got.r * far * far / max(frame.torch_at.w, 1e-3), 1.6);
+    return (vec3(1.0, 0.88, 0.70) * 34.0 * hot + vec3(1.0, 0.76, 0.48) * 7.0 * mirror) * share;
+}
+
 // A pane of a case.
 vec4 pane(vec3 v, vec3 n, float blur, float back) {
     vec3 l;
@@ -110,7 +124,7 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
     }
     vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
     vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
-    vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount);
+    vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount) + the_torch_itself(reflect(-v, n), l, far, got);
 #ifndef TURNED
     // Not while drawing just that: there are no panes in it.
     int which = pane_of_the_case(n);

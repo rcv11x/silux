@@ -9,6 +9,9 @@
 layout(location = 0) out vec4 lamp;
 
 const int FINE = 16;
+// It only bounces once here, and in a room it goes on: what the rest adds, for
+// walls as light as the museum's.
+const float AROUND = 1.55;
 
 // The point of the scene the torch sees at `uv`, from the torch.
 vec3 lit_at(vec2 uv, vec3 right, vec3 down) {
@@ -39,11 +42,10 @@ void main() {
             if (!inside && max(abs(uv.x - 0.5), abs(uv.y - 0.5)) < spot) continue;
             vec3 at = lit_at(uv, right, down);
             float ahead = dot(at, frame.torch_way.xyz), far = length(at);
-            float aside = sqrt(max(far * far - ahead * ahead, 0.0));
-            float share = in_cone(ahead, aside, frame.torch_cone.xy)
-                + in_cone(ahead, aside, frame.torch_cone.zw) * frame.torch_way.w;
+            // Across and down for each metre ahead, as the map has it.
+            vec3 share = of_the_reflector((uv * 2.0 - 1.0) / zoom).rgb;
             // Nothing is lit so far away that it matters here.
-            if (share <= 0.0 || far > 9.0) continue;
+            if (share.r <= 0.0 || far > 9.0) continue;
             vec3 across = lit_at(uv + vec2(step, 0.0), right, down) - at;
             vec3 below = lit_at(uv + vec2(0.0, step), right, down) - at;
             vec3 n = cross(across, below);
@@ -63,5 +65,5 @@ void main() {
     if (weight <= 0.0) lamp = vec4(0.0);
     else if (row == 0) lamp = vec4(frame.torch_at.xyz + place / weight, area);
     else if (row == 1) lamp = vec4(faces / max(length(faces), 1e-12), 1.0);
-    else lamp = vec4(flux * vec3(1.0, 0.80, 0.56) * frame.torch_at.w, 1.0);
+    else lamp = vec4(flux * AROUND * frame.torch_at.w, 1.0);
 }

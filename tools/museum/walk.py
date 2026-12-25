@@ -271,6 +271,43 @@ def _unwound(angles):
     return found
 
 
+def stepped(gone, walking, now):
+    """What walking does to the head, `gone` metres on: how much it goes aside and
+    up, looks down and leans to the right. Two centimetres from the lowest, with
+    both feet on the floor, to the highest, over the one that carries it; the knock
+    of each heel, which is over at once; and, standing still, breathing. The same
+    as `stepped` in the engine's `camera.rs`, for whoever walks free."""
+    beat, side = gone / STEP, math.sin(math.pi * gone / STEP)
+    since = beat % 1.0
+    arch = math.sin(math.pi * since) ** 0.85 - 0.60
+    knock = math.exp(-since * 9.0) * math.sin(since * 24.0)
+    breath = math.sin(now * 1.65) * (1.0 - 0.75 * walking)
+    return (
+        0.013 * walking * side + 0.0035 * math.sin(now * 0.83) * (1.0 - walking),
+        walking * (0.020 * arch - 0.0028 * knock) + 0.0036 * breath,
+        walking * (0.0026 * arch - 0.0022 * knock) + 0.0013 * math.sin(now * 1.65 + 0.6),
+        0.0055 * walking * side,
+    )
+
+
+# How hard the hand goes after the eyes, and how soon it calms down: it gets there
+# an eighth of a second late, passes them by a tenth and settles.
+PULL, CALM = 9.5, 0.62
+
+
+def _follows(values, fps, parts=8):
+    """A weight on a spring that goes after `values`."""
+    at, speed, step, found = values[0], 0.0, 1 / fps / parts, []
+    for n, value in enumerate(values):
+        before = values[max(n - 1, 0)]
+        for k in range(parts):
+            wanted = before + (value - before) * (k + 1) / parts
+            speed += ((wanted - at) * PULL * PULL - speed * 2 * CALM * PULL) * step
+            at += speed * step
+        found.append(at)
+    return found
+
+
 def round_of(fps=24):
     """Every picture of the round: what `render_walk.py` needs of each."""
     way, count = Way(), round(LENGTH * fps)
@@ -283,32 +320,28 @@ def round_of(fps=24):
         paces.append(pace)
         fars.append(far)
     looks = [_look(eye, n / fps) for n, eye in enumerate(eyes)]
-    # The hand is ahead of the eyes, and less steady.
-    hands = [_look(eye, min(n / fps + 0.30, LENGTH)) for n, eye in enumerate(eyes)]
     heading = _smoothed(_unwound([look[0] for look in looks]), fps * 0.22)
     tilt = _smoothed([look[1] for look in looks], fps * 0.22)
-    hand_heading = _smoothed(_unwound([hand[0] for hand in hands]), fps * 0.12)
-    hand_tilt = _smoothed([hand[1] for hand in hands], fps * 0.12)
+    hand_heading, hand_tilt = _follows(heading, fps), _follows(tilt, fps)
+    # Nobody goes from still to walking in one picture.
+    walks = _smoothed([min(pace / 1.2, 1.0) for pace in paces], fps * 0.10)
     made = []
     for n in range(count):
-        t, walking = n / fps, min(paces[n] / 1.2, 1.0)
-        beat = 2 * math.pi * fars[n] / STEP
+        t, walking = n / fps, walks[n]
         x, y, up = eyes[n]
-        side = 0.010 * walking * math.sin(beat / 2)
-        up += 0.011 * walking * math.cos(beat) + 0.0025 * math.sin(t * 1.7)
+        side, rises, down, roll = stepped(fars[n], walking, t)
         a = heading[n]
         made.append(
             {
                 "t": t,
-                "eye": (x - math.sin(a) * side, y + math.cos(a) * side, up),
+                "eye": (x - math.sin(a) * side, y + math.cos(a) * side, up + rises),
                 "heading": a,
-                "tilt": tilt[n],
+                "tilt": tilt[n] + down,
+                "roll": roll,
                 "torch": (
-                    hand_heading[n]
-                    + 0.010 * math.sin(t * 2.3)
-                    + 0.012 * walking * math.sin(beat / 2),
-                    hand_tilt[n] + 0.007 * math.sin(t * 3.1) + 0.008 * walking * math.cos(beat),
-                    hands[n][2],
+                    hand_heading[n] + 0.006 * math.sin(t * 2.3) + 0.60 * side,
+                    hand_tilt[n] + 0.004 * math.sin(t * 3.1) + 1.60 * down,
+                    looks[n][2],
                 ),
                 "lens": keyed(LENSES, t),
                 "pace": paces[n],

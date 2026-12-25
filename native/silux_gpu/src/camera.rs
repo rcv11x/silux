@@ -47,10 +47,43 @@ pub struct Camera {
     tilt: f32,
     far: f32,
     speed: Vec2,
+    /// Walking free: where one stands, without what the steps move the head;
+    /// how far one has walked, and which way the hand points and how fast it
+    /// turns, that gets there a little later than the eyes.
+    stands: Vec3,
+    gone: f32,
+    hand: Vec2,
+    turning: Vec2,
+    /// Whether the steps are felt.
+    pub sways: bool,
 }
 
 fn eased(share: f32) -> f32 {
     share.powi(3) * (share * (share * 6.0 - 15.0) + 10.0)
+}
+
+fn heading_to(heading: f32, tilt: f32) -> Vec3 {
+    let flat = tilt.cos();
+    Vec3::new(heading.cos() * flat, heading.sin() * flat, tilt.sin())
+}
+
+/// Metres to a step, as in `walk.py`.
+const STEP: f32 = 0.72;
+
+/// What walking does to the head, `gone` metres on: how much it goes aside and
+/// up, looks down and leans. The same as `walk.stepped`, which has its reasons.
+fn stepped(gone: f32, walking: f32, now: f32) -> (f32, f32, f32, f32) {
+    let (beat, side) = (gone / STEP, (std::f32::consts::PI * gone / STEP).sin());
+    let since = beat.rem_euclid(1.0);
+    let arch = (std::f32::consts::PI * since).sin().powf(0.85) - 0.60;
+    let knock = (-since * 9.0).exp() * (since * 24.0).sin();
+    let breath = (now * 1.65).sin() * (1.0 - 0.75 * walking);
+    (
+        0.013 * walking * side + 0.0035 * (now * 0.83).sin() * (1.0 - walking),
+        walking * (0.020 * arch - 0.0028 * knock) + 0.0036 * breath,
+        walking * (0.0026 * arch - 0.0022 * knock) + 0.0013 * (now * 1.65 + 0.6).sin(),
+        0.0055 * walking * side,
+    )
 }
 
 impl Camera {
@@ -65,6 +98,11 @@ impl Camera {
             tilt: 0.0,
             far: 1.0,
             speed: Vec2::ZERO,
+            stands: first.at,
+            gone: 0.0,
+            hand: Vec2::ZERO,
+            turning: Vec2::ZERO,
+            sways: true,
         }
     }
 
@@ -105,16 +143,44 @@ impl Camera {
                 let wanted = ahead * steps.ahead - ahead.perp() * steps.aside;
                 let wanted = wanted.normalize_or_zero() * if steps.hurry { RUNS } else { WALKS };
                 self.speed += (wanted - self.speed) * (1.0 - (-seconds * 9.0).exp());
-                let mut at = museum.walked(self.view.at, self.speed * seconds);
+                let mut at = museum.walked(self.stands, self.speed * seconds);
                 at.z += (EYES - at.z) * (1.0 - (-seconds * 3.0).exp());
+                self.gone += at.truncate().distance(self.stands.truncate());
+                self.stands = at;
+                self.follow(seconds);
+                let walking = (self.speed.length() / WALKS).min(1.0);
+                let (aside, up, down, roll) = if self.sways {
+                    stepped(self.gone, walking, self.seconds)
+                } else {
+                    (0.0, 0.0, 0.0, 0.0)
+                };
+                let at = at + (ahead.perp() * -aside).extend(up);
+                let way = heading_to(self.heading, self.tilt + down);
+                let hand = heading_to(self.hand.x + 0.6 * aside, self.hand.y + 1.6 * down);
                 let before = (self.far, self.view.exposure);
-                self.view = museum.seen_from(at, self.way(), &self.first, before, seconds);
-                self.view.time = self.seconds;
+                self.view = museum.seen_from(at, (way, hand), &self.first, before, seconds);
+                (self.view.time, self.view.roll) = (self.seconds, roll);
                 self.far = self.view.target.distance(at);
             }
             _ => self.view.time = self.seconds,
         }
         false
+    }
+
+    /// The hand goes after the eyes, passes them a little and settles: a weight
+    /// on a spring, in steps short enough for it to be the same at any pace.
+    fn follow(&mut self, seconds: f32) {
+        const PULL: f32 = 9.5;
+        const CALM: f32 = 0.62;
+        let parts = (seconds / 0.004).ceil().max(1.0);
+        let step = seconds / parts;
+        for _ in 0..parts as usize {
+            let mut off = Vec2::new(self.heading, self.tilt) - self.hand;
+            off.x = (off.x + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
+                - std::f32::consts::PI;
+            self.turning += (off * PULL * PULL - self.turning * 2.0 * CALM * PULL) * step;
+            self.hand += self.turning * step;
+        }
     }
 
     /// Goes to one of the pictures and stays there.
@@ -138,7 +204,9 @@ impl Camera {
         self.heading = way.y.atan2(way.x);
         self.tilt = way.z.clamp(-1.0, 1.0).asin();
         self.far = self.view.target.distance(self.view.at);
-        self.speed = Vec2::ZERO;
+        (self.speed, self.turning) = (Vec2::ZERO, Vec2::ZERO);
+        (self.stands, self.gone) = (self.view.at, 0.0);
+        self.hand = Vec2::new(self.heading, self.tilt);
         self.seconds = self.seconds.max(ALL_ON);
     }
 
@@ -177,12 +245,7 @@ impl Camera {
     }
 
     fn way(&self) -> Vec3 {
-        let flat = self.tilt.cos();
-        Vec3::new(
-            self.heading.cos() * flat,
-            self.heading.sin() * flat,
-            self.tilt.sin(),
-        )
+        heading_to(self.heading, self.tilt)
     }
 
     fn place(&mut self) {
@@ -226,6 +289,41 @@ pub fn in_hand(view: &mut Shot) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_steps_barely_move_the_head_and_a_still_one_only_breathes() {
+        for n in 0..2000 {
+            let (gone, now) = (n as f32 * 0.011, n as f32 * 0.017);
+            let (aside, up, down, roll) = stepped(gone, 1.0, now);
+            assert!(aside.abs() < 0.016 && up.abs() < 0.022);
+            assert!(down.abs() < 0.007 && roll.abs() < 0.006);
+            let (aside, up, down, roll) = stepped(gone, 0.0, now);
+            assert!(aside.abs() < 0.004 && up.abs() < 0.004);
+            assert!(down.abs() < 0.002 && roll == 0.0);
+        }
+    }
+
+    #[test]
+    fn the_hand_gets_there_late_goes_past_a_little_and_settles() {
+        let shot = Shot::nowhere();
+        // The same however many pictures a second there are.
+        let ends = [30.0, 144.0].map(|rate: f32| {
+            let mut camera = Camera::new(shot, shot, true);
+            camera.heading = 1.0;
+            let (mut most, mut at_first) = (0f32, 0.0);
+            for n in 0..(2.0 * rate) as usize {
+                camera.follow(1.0 / rate);
+                if n == (0.1 * rate) as usize {
+                    at_first = camera.hand.x;
+                }
+                most = most.max(camera.hand.x);
+            }
+            assert!(at_first < 0.6 && most > 1.03 && most < 1.15);
+            assert!((camera.hand.x - 1.0).abs() < 0.002);
+            most
+        });
+        assert!((ends[0] - ends[1]).abs() < 0.01);
+    }
 
     #[test]
     fn nobody_leaves_the_room() {

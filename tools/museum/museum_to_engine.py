@@ -43,7 +43,7 @@ from walk import Way, eased, keyed, round_of  # noqa: E402
 # The moment of the round everything is taken at: with all of it switched on,
 # the cards on the floor and nothing broken yet.
 MOMENT = 80.0
-FPS = 30
+FPS = 60
 # What is lit apart, and in which room it is: see `room_of`.
 MACHINE, SCREEN, LANTERNS = 1, 2, 3
 SWITCHED = {"tube": MACHINE, "screen": SCREEN, "lantern": LANTERNS}
@@ -475,7 +475,8 @@ def held(now, eye, heading, tilt, away):
 
 def round_frames():
     """The round, `FPS` pictures a second: the eye, where it looks, the lens,
-    the torch, how bright it is seen and the room it is in."""
+    the torch, how bright it is seen, the room it is in and how much the head
+    leans."""
     frames = []
     for picture in round_of(FPS):
         eye = at(*picture["eye"])
@@ -493,6 +494,7 @@ def round_frames():
                 *held(picture["t"], eye, hand_heading, hand_tilt, away),
                 keyed(EXPOSURES, picture["t"]),
                 float(room),
+                picture["roll"],
             ]
         )
     return frames

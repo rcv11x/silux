@@ -40,6 +40,8 @@ pub struct Shot {
     pub air: f32,
     /// The moment of the round, in seconds: where what moves is.
     pub time: f32,
+    /// How much the head leans to the right, in radians.
+    pub roll: f32,
 }
 
 impl Shot {
@@ -60,7 +62,13 @@ impl Shot {
             spill: (values[21], values[22]),
             exposure: values[23],
             time: 80.0,
+            roll: 0.0,
         }
+    }
+
+    #[cfg(test)]
+    pub fn nowhere() -> Self {
+        Self::read(&[1.0; 28])
     }
 
     pub fn between(&self, other: &Self, share: f32) -> Self {
@@ -86,6 +94,7 @@ impl Shot {
             stop: mix(self.stop, other.stop),
             air: mix(self.air, other.air),
             time: mix(self.time, other.time),
+            roll: mix(self.roll, other.roll),
         }
     }
 }

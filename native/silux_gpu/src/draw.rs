@@ -31,9 +31,14 @@ const AFTER: u32 = 256;
 /// And what turns, with how much it has.
 const TURNS: u32 = 2048;
 /// What a picture goes through, each timed on the card.
-pub const STEPS: [&str; 10] = [
-    "shadows", "bounce", "mirrored", "scene", "haze", "lens", "gaps", "panes", "edges", "tones",
+pub const STEPS: [&str; 11] = [
+    "shadows", "bounce", "mirrored", "scene", "haze", "lens", "gaps", "panes", "edges", "glare",
+    "tones",
 ];
+/// How many times half as big what the lens spills gets: see `glare.frag`.
+const GLARES: usize = 6;
+/// How much each of its sizes covers the one before it.
+const SPREADS: f32 = 0.62;
 const MARKS: u32 = STEPS.len() as u32 + 1;
 /// Nothing nearer than this is seen, in metres.
 pub const NEAREST: f32 = 0.02;
@@ -107,6 +112,8 @@ struct Targets {
     /// What the panes reflect, at half the size too, and how far it is.
     panes: Panes,
     panes_depth: Image,
+    /// What the lens spills, each half as big as the one before.
+    glares: Vec<(Image, vk::Extent2D)>,
 }
 
 struct Pipelines {
@@ -140,6 +147,8 @@ struct Pipelines {
     air: vk::Pipeline,
     mist: vk::Pipeline,
     settle: vk::Pipeline,
+    /// Going down in size, and back up over what is there.
+    glare: [vk::Pipeline; 2],
     halve: vk::Pipeline,
     focus: vk::Pipeline,
     fill: vk::Pipeline,
@@ -276,6 +285,7 @@ impl Drawing {
         kinds.extend([(sampled, 1); 2]);
         kinds.push((vk::DescriptorType::SAMPLER, 1));
         kinds.push((sampled, 2 * FINISHES as u32));
+        kinds.push((sampled, GLARES as u32));
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -288,7 +298,7 @@ impl Drawing {
             .collect();
         // The sheets that aren't painted yet have nothing in their place.
         let mut how = vec![vk::DescriptorBindingFlags::empty(); kinds.len()];
-        for some in [6, 27] {
+        for some in [6, 27, 28] {
             how[some] = vk::DescriptorBindingFlags::PARTIALLY_BOUND;
         }
         let mut how = vk::DescriptorSetLayoutBindingFlagsCreateInfo::default().binding_flags(&how);
@@ -493,6 +503,11 @@ impl Drawing {
                         .zip(&scene.finishes)
                         .map(|(n, sheet)| (27, n, image(sheet.view))),
                 )
+                .chain(
+                    (0..)
+                        .zip(&t.glares)
+                        .map(|(n, (glare, _))| (28, n, image(glare.view))),
+                )
                 .collect();
             let sampler = vk::DescriptorType::SAMPLER;
             let mut all = vec![
@@ -581,7 +596,9 @@ impl Drawing {
         };
         let (spot, spill) = (cone(view.spot), cone(view.spill));
         let strength = view.watts / (4.0 * std::f32::consts::PI);
-        let now = through(across, wide / high, NEAREST) * from_to(view.at, view.target);
+        // Whoever walks leans a little to one side and to the other.
+        let leaning = Mat4::from_rotation_z(-view.roll);
+        let now = through(across, wide / high, NEAREST) * leaning * from_to(view.at, view.target);
         let turn = self.number % 16 + 1;
         let moved = Vec3::new(
             (2.0 * spread(turn, 2) - 1.0) / wide,
@@ -772,6 +789,23 @@ impl Drawing {
         self.step(gpu, commands, p.settle, onto, whole_new, &[]);
         read(settled);
         mark(9);
+        // Each half as big as the one before, and then each over the next.
+        let [down, up] = p.glare;
+        for (n, (glare, size)) in t.glares.iter().enumerate() {
+            drawn_on(glare);
+            let told = [(n as i32 - 1).to_ne_bytes(), 0f32.to_ne_bytes()].concat();
+            self.step(gpu, commands, down, (glare.view, *size), whole_new, &told);
+            read(glare);
+        }
+        for (n, (glare, size)) in t.glares.iter().enumerate().rev().skip(1) {
+            let back = (SEEN, ON_COLOUR);
+            change(gpu, commands, glare.handle, flat, back, READ, DRAWN);
+            let told = [(n as i32 + 1).to_ne_bytes(), SPREADS.to_ne_bytes()].concat();
+            let over = vk::AttachmentLoadOp::LOAD;
+            self.step(gpu, commands, up, (glare.view, *size), over, &told);
+            read(glare);
+        }
+        mark(10);
         // Shown on a screen it waits for its semaphore; copied, for this.
         let start = (DRAWN.0, vk::AccessFlags2::NONE);
         let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
@@ -801,7 +835,7 @@ impl Drawing {
             DRAWN,
             next,
         );
-        mark(10);
+        mark(11);
         Ok(())
     }
 
@@ -1280,6 +1314,7 @@ impl Drawing {
                 .chain(shapes)
                 .chain([p.air, p.mist, p.settle, p.halve, p.focus, p.fill, p.show])
                 .chain(p.turned)
+                .chain(p.glare)
             {
                 gpu.device.destroy_pipeline(each, None);
             }
@@ -1467,6 +1502,17 @@ impl Pipelines {
                 fragment: Some(shader!("settle.frag")),
                 ..step
             })?,
+            glare: [
+                make(&Plan {
+                    fragment: Some(shader!("glare.frag")),
+                    ..step
+                })?,
+                make(&Plan {
+                    fragment: Some(shader!("glare.frag")),
+                    over: true,
+                    ..step
+                })?,
+            ],
             halve: make(&Plan {
                 fragment: Some(shader!("halve.frag")),
                 ..step
@@ -1546,6 +1592,13 @@ impl Targets {
             focused: memory.image(gpu, "focused", light)?,
             panes: Panes::new(gpu, memory, halved(size))?,
             panes_depth,
+            glares: std::iter::successors(Some(halved(size)), |size| Some(halved(*size)))
+                .take(GLARES)
+                .map(|size| {
+                    let like = Like::flat(LIGHT, size.width, size.height, colour | read);
+                    Ok((memory.image(gpu, "glare", like)?, size))
+                })
+                .collect::<Result<Vec<_>, Error>>()?,
         })
     }
 
@@ -1556,7 +1609,8 @@ impl Targets {
         for image in through {
             memory.forget_image(gpu, image)?;
         }
-        for image in all.into_iter().chain(self.settled) {
+        let glares = self.glares.into_iter().map(|(image, _)| image);
+        for image in all.into_iter().chain(self.settled).chain(glares) {
             memory.forget_image(gpu, image)?;
         }
         Ok(())

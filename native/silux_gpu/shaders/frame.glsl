@@ -67,6 +67,9 @@ layout(set = 0, binding = 25) uniform texture2D in_floor_depth;
 // and how it leans with how rough it is.
 layout(set = 0, binding = 26) uniform sampler again_sampler;
 layout(set = 0, binding = 27) uniform texture2D finishes[24];
+// What the lens spills round what shines, from half the picture's size down:
+// see `glare.frag`.
+layout(set = 0, binding = 28) uniform texture2D glares[6];
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;
@@ -95,8 +98,9 @@ float noise_at(vec2 point) {
     return fract(52.9829189 * fract(dot(point, vec2(0.06711056, 0.00583715))));
 }
 
-// The torch's bulb and its mirror, from their middle to their edge, in metres.
-const float BULB = 0.020;
+// The torch's bulb and its mirror, from their middle to their edge, in metres:
+// how soft its shadows get, the further they fall from what throws them.
+const float BULB = 0.025;
 
 // A place in a disc, evenly spread: `k` of `count`, all turned by `chance`.
 vec2 in_disc(int k, int count, float chance) {
@@ -133,7 +137,7 @@ float in_the_torch(vec3 at, float chance) {
         }
     }
     // Never finer than the map can tell: its points would show as teeth.
-    float least = 2.2 / frame.look.z, wide = least;
+    float least = 3.0 / frame.look.z, wide = least;
     if (count > 0.0) {
         float ahead = sum / count;
         wide = max(BULB * (here - ahead) / (here * ahead) * metre, least);
@@ -163,14 +167,33 @@ float in_the_moon(vec3 at, float chance) {
     return total / float(TRIES);
 }
 
-// How much of a cone of light gets `aside` from its middle, `ahead` of it. Its
-// edge is as soft as the lamp has it, and the bulb's size on top of that.
-float in_cone(float ahead, float aside, vec2 cone) {
-    float inner = cone.x + 1.0 / cone.y;
-    float far = ahead * sqrt(1.0 / (cone.x * cone.x) - 1.0);
-    float full = ahead * sqrt(1.0 / (inner * inner) - 1.0);
-    float half_wide = 0.5 * length(vec2(far - full, 2.236 * BULB)), middle = 0.5 * (far + full);
-    return 1.0 - smoothstep(middle - half_wide, middle + half_wide, aside);
+// What a torch's reflector makes of its bulb, `on` the way from it: across and
+// down, for each metre ahead. A hot middle, a body that dies away slowly with
+// the faint rings of any pressed mirror, a skirt round it and, as far as the rim
+// lets it out, the light that never touched the mirror. None of it is quite
+// round: a filament is longer one way than the other, and a mirror has its dents.
+// They go with the torch, so they turn with it. The last, without what spills.
+vec4 of_the_reflector(vec2 on) {
+    float edge = sqrt(1.0 / (frame.torch_cone.x * frame.torch_cone.x) - 1.0);
+    float rim = sqrt(1.0 / (frame.torch_cone.z * frame.torch_cone.z) - 1.0), away = length(on);
+    if (away > rim * 1.06) return vec4(0.0);
+    vec2 p = on / edge;
+    float q = length(p), two = (p.x * p.x - p.y * p.y) / (q * q + 0.15), other = 2.0 * p.x * p.y / (q * q + 0.15);
+    q *= 1.0 + 0.060 * two + 0.040 * other;
+    float hot = 1.75 * exp(-q * q * 8.5), body = 0.98 * exp(-pow(q * 1.15, 2.5)), skirt = 0.15 * exp(-q * q * 0.45);
+    float rings = 1.0 + 0.085 * sin(q * 16.0 + 1.4 * two) * smoothstep(0.2, 0.6, q) * (1.0 - smoothstep(1.1, 1.9, q));
+    float dents = 1.0 + 0.075 * sin(p.x * 5.1 + 1.7 * sin(p.y * 3.1)) * sin(p.y * 4.7 + 0.6 + 1.3 * sin(p.x * 2.7));
+    float core = (hot + body) * rings * dents + skirt;
+    float all = core + frame.torch_way.w * 0.62 * (1.0 - smoothstep(rim * 0.72, rim * 1.06, away));
+    // Whiter where it is hottest, and browner towards its edge.
+    vec3 tone = mix(vec3(1.0, 0.755, 0.49), vec3(1.0, 0.845, 0.645), clamp(core / 1.6, 0.0, 1.0));
+    return vec4(tone * all, core);
+}
+
+// Which way the torch's right and its down go.
+void torch_sides(out vec3 right, out vec3 down) {
+    right = normalize(vec3(frame.lit[0][0], frame.lit[1][0], frame.lit[2][0]));
+    down = normalize(vec3(frame.lit[0][1], frame.lit[1][1], frame.lit[2][1]));
 }
 
 // What the two faces of a pane send back between them, for glass.
@@ -216,11 +239,11 @@ vec3 torch_light(vec3 at, float chance, out vec3 to_torch, out float far, out fl
     shown = 0.0;
     float ahead = dot(-way, frame.torch_way.xyz);
     if (ahead <= 0.0) return vec3(0.0);
-    float aside = sqrt(max(far * far - ahead * ahead, 0.0));
-    float spot = in_cone(ahead, aside, frame.torch_cone.xy);
-    float share = spot + in_cone(ahead, aside, frame.torch_cone.zw) * frame.torch_way.w;
-    if (share <= 0.0) return vec3(0.0);
-    shown = min((spot + 0.0011) / share, 1.0);
-    float strength = frame.torch_at.w * share / (far * far) * through_glass(at, way);
-    return vec3(1.0, 0.80, 0.56) * strength * in_the_torch(at, chance);
+    vec3 right, down;
+    torch_sides(right, down);
+    vec4 sent = of_the_reflector(vec2(dot(-way, right), dot(-way, down)) / ahead);
+    if (sent.r <= 0.0) return vec3(0.0);
+    shown = min((sent.a + 0.0011) / sent.r, 1.0);
+    float strength = frame.torch_at.w / (far * far) * through_glass(at, way);
+    return sent.rgb * strength * in_the_torch(at, chance);
 }

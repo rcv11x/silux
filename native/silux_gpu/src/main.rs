@@ -9,7 +9,7 @@
 //! With `--museum` and its file, all the museum is round it, and it starts with
 //! the guard's round. W, A, S and D leave the guard and go wherever one wants,
 //! with the mouse to look and Shift to hurry; the space bar goes back to the
-//! round, from its start.
+//! round, from its start. B, or `--steady`, and the steps aren't felt.
 //!
 //! Without it, dragging with the mouse goes round the case and the wheel gets
 //! closer; 1 and 2 are the two pictures of reference, the space bar goes back to
@@ -82,6 +82,8 @@ struct Options {
     round: Option<still::Round>,
     size: Option<(u32, u32)>,
     window: bool,
+    /// Walking free, the steps don't move the head. The B key changes it.
+    steady: bool,
     /// Goes there and back once, says how fast and ends.
     measure: bool,
     validate: bool,
@@ -120,6 +122,7 @@ fn options() -> Result<Options, Error> {
                 found.round = Some(still::Round { from, to, rate });
             }
             "--window" => found.window = true,
+            "--steady" => found.steady = true,
             "--measure" => found.measure = true,
             "--validate" => found.validate = true,
             "--pictures" => found.pictures = Some(value()?.parse()?),
@@ -316,6 +319,9 @@ impl Running {
             on_card: 0.0,
             shown: String::new(),
         };
+        // What is measured is always the same way.
+        let mut camera = Camera::new(first, last, wanted.museum.is_some() && !wanted.measure);
+        camera.sways = !wanted.steady;
         Ok(Self {
             window,
             gpu,
@@ -324,8 +330,7 @@ impl Running {
             drawing,
             screen,
             ahead,
-            // What is measured is always the same way.
-            camera: Camera::new(first, last, wanted.museum.is_some() && !wanted.measure),
+            camera,
             pace,
             last: Instant::now(),
             made: 0,
@@ -548,6 +553,10 @@ impl ApplicationHandler for App {
                         running.camera.walk(running.scene.museum.is_some());
                         running.drawing.cut();
                         running.hold_mouse(false);
+                    }
+                    // Some get dizzy: the steps aren't felt, walking free.
+                    Key::Character("b" | "B") => {
+                        running.camera.sways = !running.camera.sways;
                     }
                     Key::Character(which @ ("1" | "2")) => {
                         running.camera.stand(which == "2");

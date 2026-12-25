@@ -40,6 +40,7 @@ float cloud(vec3 p, int detail) {
     return found / total;
 }
 
+#ifndef NO_SHAPES
 // The mirror inside a valve's top: how much of the glass it covers, brown where
 // it is `thin`, and how much of it is silver already.
 void silvered(vec3 at, out float thin, out float thick) {
@@ -48,3 +49,4 @@ void silvered(vec3 at, out float thin, out float thick) {
     thin = smoothstep(0.0, 0.6, (ragged - shape.silver.x) / tall);
     thick = smoothstep(0.4, 1.0, (ragged - shape.silver.x) / tall);
 }
+#endif
