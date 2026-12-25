@@ -94,11 +94,23 @@ vec2 slope(vec2 on, float now) {
 // What a polished floor shows: the museum as it is seen from under it, looked at
 // where each of the tiny faces it has turns what is seen. The further from the
 // floor what is reflected is, the more blurred.
-vec3 in_the_floor(vec3 v, vec3 n, float rough, float chance) {
+vec3 in_the_floor(vec3 v, vec3 n, float rough) {
     const int LOOKS = 8;
+    // How far aside and how much round, each by its own chance, and never the
+    // same from one picture to the next (Roberts, 2018).
+    vec2 point = gl_FragCoord.xy;
+    vec2 chance = fract(52.9829189 * fract(vec2(dot(point, vec2(0.06711056, 0.00583715)),
+                                                dot(point.yx + 23.0, vec2(0.06711056, 0.00583715))))
+                        + mod(frame.lens.z, 1024.0) * vec2(0.7548776662, 0.5698402910));
     vec2 size = vec2(textureSize(depths, 0));
-    float here = frame.lens.w / gl_FragCoord.z, aslant = distance(at, frame.eye.xyz) / here;
+    float eye_far = distance(at, frame.eye.xyz), here = frame.lens.w / gl_FragCoord.z, aslant = eye_far / here;
     float a = rough * rough;
+    // Each look stands for all that falls between it and the next: it sees the
+    // reflection in the size where that is a point. With the sharp one, a strip
+    // of light two points thick ends in the teeth of a saw.
+    float a_radian = length(vec3(frame.now[0].x, frame.now[1].x, frame.now[2].x)) * 0.5
+        * float(textureSize(sampler2D(in_pane[6], smooth_sampler), 0).x);
+    float apart = 4.0 * a * sqrt(0.92 / float(LOOKS)) * sqrt(max(dot(n, v), 0.05)) * a_radian;
     vec3 side = normalize(cross(n, vec3(0.0, 1.0, 0.0))), other = cross(n, side), found = vec3(0.0);
     vec2 uv = gl_FragCoord.xy / size;
     float gone = 0.0;
@@ -107,8 +119,8 @@ vec3 in_the_floor(vec3 v, vec3 n, float rough, float chance) {
         float depth = textureLod(sampler2D(in_floor_depth, exact_sampler), uv, 0.0).r;
         float away = min((frame.lens.w / max(depth, 1e-4) - here) * aslant, 25.0);
         gone = k == 0 ? max(away, 0.0) : mix(gone, max(away, 0.0), 0.3);
-        float share = (float(k) + fract(chance * 7.0 + 0.5)) / float(LOOKS) * 0.92;
-        float angle = (float(k) + chance * 5.0) * 2.39996323;
+        float share = (float(k) + chance.x) / float(LOOKS) * 0.92;
+        float angle = float(k) * 2.39996323 + chance.y * 2.0 * PI;
         float lean = a * sqrt(share / (1.0 - share));
         vec3 h = normalize(n + (side * cos(angle) + other * sin(angle)) * lean);
         vec3 way = reflect(-v, h);
@@ -117,7 +129,9 @@ vec3 in_the_floor(vec3 v, vec3 n, float rough, float chance) {
         vec3 there = at + way * gone;
         vec4 on = frame.now * vec4(there.xy, 2.0 * at.z - there.z, 1.0);
         uv = clamp(on.xy / max(on.w, 1e-3) * 0.5 + 0.5, vec2(0.002), vec2(0.998));
-        found += capped(textureLod(sampler2D(in_pane[6], smooth_sampler), uv, 0.0).rgb, 4.0);
+        float wide = apart / (1.0 - share) * gone / (eye_far + gone);
+        float which = clamp(log2(max(wide, 1.0)) - 0.5, 0.0, 4.0);
+        found += capped(textureLod(sampler2D(in_pane[6], smooth_sampler), uv, which).rgb, 4.0);
     }
     return found / float(LOOKS);
 }
@@ -275,7 +289,7 @@ void main() {
             * mix(0.02, 1.0, pow(1.0 - seen, 5.0));
     } else if ((shape.flags & 1024u) != 0u && abs(at.z) < 0.002 && smooth_way.z > 0.99
                && (int(frame.panes.x) >> 6 & 1) == 1) {
-        reflected = in_the_floor(v, n, rough, chance) * of_around(shine.rgb, rough, seen);
+        reflected = in_the_floor(v, n, rough) * of_around(shine.rgb, rough, seen);
     } else
 #endif
     reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);

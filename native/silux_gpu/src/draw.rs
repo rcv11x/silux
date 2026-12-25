@@ -11,7 +11,7 @@ use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::bounds::{joined, Bounds};
 use crate::gpu::{Error, Gpu};
 use crate::levels::Quality;
-use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
+use crate::memory::{change, copy_in, halves, Buffer, Image, Like, Memory, FILLED};
 use crate::mirrors::{Look, Mirrors, KEPT, MOST};
 use crate::moon::Moon;
 use crate::museum::{Museum, FINISHES};
@@ -974,7 +974,13 @@ impl Drawing {
                 .store_op(end)
         };
         let keep = vk::AttachmentStoreOp::STORE;
-        let colours = [on(image.view, ON_COLOUR, keep)];
+        let floor = n == panes::FLOOR;
+        let onto = if floor {
+            t.panes.onto_floor
+        } else {
+            image.view
+        };
+        let colours = [on(onto, ON_COLOUR, keep)];
         let depth = on(t.panes_depth.view, ON_DEPTH, keep);
         let pass = vk::RenderingInfo::default()
             .render_area(part)
@@ -1007,7 +1013,13 @@ impl Drawing {
             device.cmd_end_rendering(commands);
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &[set], &[0]);
         }
-        turn(image, flat, (ON_COLOUR, SEEN), DRAWN, READ);
+        if floor {
+            let filled = vk::ImageLayout::TRANSFER_DST_OPTIMAL;
+            turn(image, flat, (ON_COLOUR, filled), DRAWN, FILLED);
+            halves(gpu, commands, image, t.panes.floor);
+        } else {
+            turn(image, flat, (ON_COLOUR, SEEN), DRAWN, READ);
+        }
         turn(&t.panes_depth, deep, (ON_DEPTH, SEEN), DEEP, READ);
     }
 
