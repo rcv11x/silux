@@ -345,6 +345,9 @@ impl Running {
         let size = canvas.as_ref().map_or(screen.size, |canvas| canvas.size);
         let how = (size, level.quality);
         let drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, how)?;
+        if let Err(wrong) = level.fits(memory.taken_up().iter().map(|(_, size)| size).sum()) {
+            println!("{wrong}");
+        }
         if wanted.weigh {
             still::weigh(&memory);
         }

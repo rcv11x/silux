@@ -46,6 +46,23 @@ pub struct Level {
     pub most: u64,
 }
 
+impl Level {
+    /// Whether what it has taken of the card's memory is what it may; if not,
+    /// what to say.
+    pub fn fits(&self, taken: u64) -> Result<(), String> {
+        let gib = |size: u64| size as f64 / GIB as f64;
+        if taken <= self.most {
+            return Ok(());
+        }
+        Err(format!(
+            "{} takes {:.2} GiB of the card's memory, and it may take {:.2}",
+            self.name,
+            gib(taken),
+            gib(self.most)
+        ))
+    }
+}
+
 const GIB: u64 = 1 << 30;
 
 pub const LEVELS: [Level; 5] = [
@@ -115,6 +132,15 @@ pub fn chosen(name: &str, size: Option<(u32, u32)>, rays: bool) -> Result<Level,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_level_says_when_it_takes_more_than_it_may() {
+        let [light, .., custom] = LEVELS;
+        assert_eq!(light.fits(GIB * 3 / 2), Ok(()));
+        let said = light.fits(GIB * 2).err().unwrap_or_default();
+        assert!(said.contains("light takes 2.00 GiB") && said.contains("1.50"));
+        assert_eq!(custom.fits(40 * GIB), Ok(()));
+    }
 
     #[test]
     fn only_the_custom_one_can_be_changed() {
