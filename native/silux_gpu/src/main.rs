@@ -11,6 +11,11 @@
 //! with the mouse to look and Shift to hurry; the space bar goes back to the
 //! round, from its start. B, or `--steady`, and the steps aren't felt.
 //!
+//! `--level` says how much to ask of the card: `light`, `normal`, `normal-rays`,
+//! `extreme` or `custom`, which takes the `--size` one wants and `--rays`. Each
+//! draws as many points as it says, whatever the screen has. Without it, it is
+//! `custom` at the window's size. `--weigh` says what takes up its memory.
+//!
 //! Without it, dragging with the mouse goes round the case and the wheel gets
 //! closer; 1 and 2 are the two pictures of reference, the space bar goes back to
 //! walking between them and Esc leaves. It ends with an error if the validation
@@ -20,14 +25,17 @@ mod bounce;
 mod bounds;
 mod busy;
 mod camera;
+mod canvas;
 mod draw;
 mod gpu;
+mod levels;
 mod memory;
 mod mirrors;
 mod moon;
 mod museum;
 mod panes;
 mod pipeline;
+mod rays;
 mod scene;
 mod screen;
 mod still;
@@ -47,8 +55,10 @@ use winit::keyboard::{Key, KeyCode, NamedKey, PhysicalKey};
 use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
 use camera::{Camera, Steps};
+use canvas::Canvas;
 use draw::Drawing;
 use gpu::{Error, Gpu, Vulkan};
+use levels::Level;
 use memory::Memory;
 use museum::ROOMS;
 use scene::Scene;
@@ -81,6 +91,10 @@ struct Options {
     /// them one after another, to time them and, with `out`, to keep them.
     round: Option<still::Round>,
     size: Option<(u32, u32)>,
+    /// How much to ask of the card, by its name.
+    level: Option<String>,
+    rays: bool,
+    weigh: bool,
     window: bool,
     /// Walking free, the steps don't move the head. The B key changes it.
     steady: bool,
@@ -89,6 +103,13 @@ struct Options {
     validate: bool,
     pictures: Option<u32>,
     bus: Option<String>,
+}
+
+impl Options {
+    fn level(&self) -> Result<Level, Error> {
+        let name = self.level.as_deref().unwrap_or("custom");
+        Ok(levels::chosen(name, self.size, self.rays)?)
+    }
 }
 
 fn options() -> Result<Options, Error> {
@@ -121,6 +142,9 @@ fn options() -> Result<Options, Error> {
                 };
                 found.round = Some(still::Round { from, to, rate });
             }
+            "--level" => found.level = Some(value()?),
+            "--rays" => found.rays = true,
+            "--weigh" => found.weigh = true,
             "--window" => found.window = true,
             "--steady" => found.steady = true,
             "--measure" => found.measure = true,
@@ -236,6 +260,8 @@ struct Running {
     scene: Scene,
     drawing: Drawing,
     screen: Screen,
+    /// Where it is drawn, when it isn't the screen itself.
+    canvas: Option<Canvas>,
     ahead: Vec<Ahead>,
     camera: Camera,
     pace: Pace,
@@ -274,7 +300,8 @@ impl Running {
                 None,
             )?
         };
-        let gpu = vulkan.device(wanted.bus.as_deref(), true)?;
+        let level = wanted.level()?;
+        let gpu = vulkan.device(wanted.bus.as_deref(), true, level.quality.rays)?;
         // Before it has anything of ours to do.
         let busy = gpu.card.bus.as_deref().filter(|_| wanted.measure);
         if let Some(busy) = busy.and_then(busy::before).filter(|b| *b > busy::TOO_BUSY) {
@@ -299,13 +326,28 @@ impl Running {
             .case
             .as_deref()
             .ok_or("--case says which display case to show")?;
-        let scene = Scene::load(&gpu, &mut memory, path, wanted.museum.as_deref())?;
+        let rooms = wanted.museum.as_deref();
+        let scene = Scene::load(&gpu, &mut memory, path, rooms, level.quality.drop)?;
         println!(
             "{} triangles, loaded in {:.1?}",
             scene.triangles,
             began.elapsed()
         );
-        let drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, screen.size)?;
+        // As big as the level says, and only then as big as the screen.
+        let canvas = match level.size {
+            (0, 0) => None,
+            (width, height) => {
+                let size = vk::Extent2D { width, height };
+                println!("{}: drawn at {width}x{height}", level.name);
+                Some(Canvas::new(&gpu, &mut memory, screen.format, size)?)
+            }
+        };
+        let size = canvas.as_ref().map_or(screen.size, |canvas| canvas.size);
+        let how = (size, level.quality);
+        let drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, how)?;
+        if wanted.weigh {
+            still::weigh(&memory);
+        }
         let ahead = (0..AHEAD)
             .map(|_| Ahead::new(&gpu))
             .collect::<Result<_, _>>()?;
@@ -329,6 +371,7 @@ impl Running {
             scene,
             drawing,
             screen,
+            canvas,
             ahead,
             camera,
             pace,
@@ -349,6 +392,9 @@ impl Running {
             height: size.height,
         };
         self.screen.resize(&self.gpu, size)?;
+        if self.canvas.is_some() {
+            return Ok(());
+        }
         self.drawing
             .resize(&self.gpu, &mut self.memory, &self.scene, self.screen.size)
     }
@@ -436,17 +482,28 @@ impl Running {
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
             device.begin_command_buffer(ahead.commands, &once)?;
         }
+        let (onto, left) = match &self.canvas {
+            Some(canvas) => (
+                (canvas.image.handle, canvas.image.view),
+                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+            ),
+            None => (target, vk::ImageLayout::PRESENT_SRC_KHR),
+        };
         self.drawing.picture(
             &self.gpu,
             ahead.commands,
             now,
             &self.scene,
             &self.camera.view(),
-            target,
-            vk::ImageLayout::PRESENT_SRC_KHR,
+            onto,
+            left,
             &self.pace.shown,
         )?;
-        let colour = vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
+        if let Some(canvas) = &self.canvas {
+            canvas.show(&self.gpu, ahead.commands, target.0, self.screen.size);
+        }
+        let colour = vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT
+            | vk::PipelineStageFlags2::ALL_TRANSFER;
         let commands = [vk::CommandBufferSubmitInfo::default().command_buffer(ahead.commands)];
         let free = [vk::SemaphoreSubmitInfo::default()
             .semaphore(self.screen.free[now])
@@ -480,6 +537,7 @@ impl Running {
             scene,
             drawing,
             screen,
+            canvas,
             ahead,
             ..
         } = self;
@@ -488,6 +546,9 @@ impl Running {
             each.close(&gpu);
         }
         drawing.close(&gpu, &mut memory)?;
+        if let Some(canvas) = canvas {
+            canvas.close(&gpu, &mut memory)?;
+        }
         scene.close(&gpu, &mut memory)?;
         memory.close(&gpu);
         screen.close(&gpu);
@@ -652,6 +713,8 @@ fn run() -> Result<(), Error> {
     let wanted = options()?;
     let apart = wanted.out.is_some() || wanted.round.is_some();
     if let (Some(case), true) = (&wanted.case, apart) {
+        let level = wanted.level()?;
+        let size = Some(level.size).filter(|size| *size != (0, 0));
         still::make(&still::Wanted {
             case,
             museum: wanted.museum.as_deref(),
@@ -663,7 +726,9 @@ fn run() -> Result<(), Error> {
             pace: wanted.pace,
             again: wanted.again,
             drift: wanted.drift,
-            size: wanted.size.unwrap_or((2560, 1440)),
+            size: size.unwrap_or((2560, 1440)),
+            quality: level.quality,
+            weigh: wanted.weigh,
             bus: wanted.bus.as_deref(),
             validate: wanted.validate,
         })?;

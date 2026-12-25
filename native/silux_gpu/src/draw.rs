@@ -10,20 +10,20 @@ use gpu_allocator::MemoryLocation;
 use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::bounds::{joined, Bounds};
 use crate::gpu::{Error, Gpu};
+use crate::levels::Quality;
 use crate::memory::{change, copy_in, Buffer, Image, Like, Memory};
 use crate::mirrors::{Look, Mirrors, KEPT, MOST};
 use crate::moon::Moon;
 use crate::museum::{Museum, FINISHES};
 use crate::panes::{self, Panes};
 use crate::pipeline::{pipeline, working, Plan};
+use crate::rays::Rays;
 use crate::scene::{Scene, Shape, Shot};
 use crate::screen::AHEAD;
 use crate::whole;
 
 pub const LIGHT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 pub const DEPTH: vk::Format = vk::Format::D32_SFLOAT;
-const SAMPLES: vk::SampleCountFlags = vk::SampleCountFlags::TYPE_4;
-const SHADOW_SIDE: u32 = 4096;
 const SHEET_MAPS: u32 = 16;
 /// What tells the glass that is drawn after the lens's blur, being in focus:
 /// see `common.glsl`.
@@ -68,6 +68,7 @@ pub struct Frame {
     moon_light: Vec4,
     rooms: [Vec4; 4],
     mirrors: [Vec4; MOST],
+    levels: Vec4,
 }
 
 impl Frame {
@@ -156,6 +157,9 @@ struct Pipelines {
 }
 
 pub struct Drawing {
+    quality: Quality,
+    /// What the rays are traced through, if they are.
+    rays: Option<Rays>,
     layout: vk::PipelineLayout,
     sets_layout: vk::DescriptorSetLayout,
     pool: vk::DescriptorPool,
@@ -266,7 +270,7 @@ impl Drawing {
         memory: &mut Memory,
         scene: &Scene,
         shown_as: vk::Format,
-        size: vk::Extent2D,
+        (size, quality): (vk::Extent2D, Quality),
     ) -> Result<Self, Error> {
         let device = &gpu.device;
         let sampled = vk::DescriptorType::SAMPLED_IMAGE;
@@ -286,6 +290,10 @@ impl Drawing {
         kinds.push((vk::DescriptorType::SAMPLER, 1));
         kinds.push((sampled, 2 * FINISHES as u32));
         kinds.push((sampled, GLARES as u32));
+        if quality.rays {
+            kinds.push((vk::DescriptorType::ACCELERATION_STRUCTURE_KHR, 1));
+            kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
+        }
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
             .map(|(n, (kind, count))| {
@@ -374,14 +382,19 @@ impl Drawing {
             .collect::<Result<Vec<_>, _>>()?;
         let mut like = Like::flat(
             DEPTH,
-            SHADOW_SIDE,
-            SHADOW_SIDE,
+            quality.shadow,
+            quality.shadow,
             vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED,
         );
         like.aspect = vk::ImageAspectFlags::DEPTH;
         let shadow = memory.image(gpu, "shadow", like)?;
-        let targets = Targets::new(gpu, memory, size)?;
-        let pipelines = Pipelines::new(gpu, layout, shown_as)?;
+        let targets = Targets::new(gpu, memory, size, quality)?;
+        let pipelines = Pipelines::new(gpu, layout, shown_as, quality)?;
+        let rays = if quality.rays {
+            Some(Rays::new(gpu, memory, scene)?)
+        } else {
+            None
+        };
         let bounce = Bounce::new(gpu, memory)?;
         let mirrors = Mirrors::new(gpu, memory, scene.mirrors.len())?;
         let mut places = [Vec4::ZERO; MOST];
@@ -398,8 +411,10 @@ impl Drawing {
             };
             *place = at.extend(told as f32);
         }
-        let moon = Moon::new(gpu, memory, scene)?;
+        let moon = Moon::new(gpu, memory, scene, quality.moon)?;
         let mut made = Self {
+            quality,
+            rays,
             layout,
             sets_layout,
             pool,
@@ -528,6 +543,30 @@ impl Drawing {
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(image)
             }));
+            let list = self.rays.as_ref().and_then(|rays| rays.listed(now));
+            let lists: Vec<_> = list.into_iter().collect();
+            let mut listed = vk::WriteDescriptorSetAccelerationStructureKHR::default()
+                .acceleration_structures(&lists);
+            let read = self.rays.as_ref().map(|rays| {
+                [&rays.met, &scene.points, &scene.corners, &scene.order].map(|buffer| {
+                    [vk::DescriptorBufferInfo::default()
+                        .buffer(buffer.handle)
+                        .range(vk::WHOLE_SIZE)]
+                })
+            });
+            if let Some(read) = &read {
+                all.push(
+                    write(29)
+                        .descriptor_type(vk::DescriptorType::ACCELERATION_STRUCTURE_KHR)
+                        .descriptor_count(1)
+                        .push_next(&mut listed),
+                );
+                all.extend((30..).zip(read).map(|(n, buffer)| {
+                    write(n)
+                        .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                        .buffer_info(buffer)
+                }));
+            }
             // SAFETY: only called with the card idle, with things that are alive.
             unsafe { gpu.device.update_descriptor_sets(&all, &[]) };
         }
@@ -544,7 +583,8 @@ impl Drawing {
         if size.width == self.targets.size.width && size.height == self.targets.size.height {
             return Ok(());
         }
-        let old = std::mem::replace(&mut self.targets, Targets::new(gpu, memory, size)?);
+        let fresh = Targets::new(gpu, memory, size, self.quality)?;
+        let old = std::mem::replace(&mut self.targets, fresh);
         old.close(gpu, memory)?;
         self.count = 0;
         self.describe(gpu, scene);
@@ -625,7 +665,7 @@ impl Drawing {
             look: Vec4::new(
                 view.exposure.exp2(),
                 self.count as f32,
-                SHADOW_SIDE as f32,
+                self.quality.shadow as f32,
                 view.air,
             ),
             lens: Vec4::new(focus, disc, self.number as f32, NEAREST),
@@ -635,6 +675,7 @@ impl Drawing {
             moon_light: self.moon.light.with_w(view.time),
             rooms: self.moon.rooms,
             mirrors: self.places,
+            levels: Vec4::from_array(self.levels),
         };
         self.before = now;
         self.count += 1;
@@ -656,14 +697,21 @@ impl Drawing {
         shown: vk::ImageLayout,
         figures: &str,
     ) -> Result<(), Error> {
-        let mut frame = self.told(view);
         if let Some(museum) = &scene.museum {
             self.levels = std::array::from_fn(|n| museum.level(n as u32, view.time));
             self.moon.now = view.time;
         }
+        let mut frame = self.told(view);
         let half = self.targets.panes.size;
         let ground = scene.museum.as_ref().map(Museum::ground);
-        let seen: Vec<_> = (0..panes::COUNT)
+        // Rays find by themselves what the panes and the water reflect. Not what
+        // the floor does: it is so rough that this way has no noise.
+        let first = if self.rays.is_some() && scene.museum.is_some() {
+            panes::WATER + 1
+        } else {
+            0
+        };
+        let seen: Vec<_> = (first..panes::COUNT)
             .filter_map(|n| Some((n, panes::seen_in(n, &frame, half, ground)?)))
             .collect();
         frame.panes.x = seen.iter().map(|(n, _)| 1 << n).sum::<i32>() as f32;
@@ -679,6 +727,16 @@ impl Drawing {
         let room = self.frames.get_mut(now).ok_or("no such turn")?;
         copy_in(room, &told)?;
         let device = &gpu.device;
+        // SAFETY: the caller is recording these commands, and what this turn
+        // timed has been read.
+        unsafe {
+            device.reset_query_pool(self.clocks, MARKS * now as u32, MARKS);
+            let top = vk::PipelineStageFlags2::TOP_OF_PIPE;
+            device.cmd_write_timestamp2(commands, top, self.clocks, MARKS * now as u32);
+        }
+        if let Some(rays) = &mut self.rays {
+            rays.draw(gpu, commands, (scene, &self.moon), now)?;
+        }
         let (t, p) = (&self.targets, &self.pipelines);
         let set = [*self.sets.get(now).ok_or("no such turn")?];
         let settled = t.settled.get(now).ok_or("no such turn")?;
@@ -686,9 +744,6 @@ impl Drawing {
         // SAFETY: the caller is recording these commands, with things that are
         // alive until they have been carried out.
         unsafe {
-            device.reset_query_pool(self.clocks, MARKS * now as u32, MARKS);
-            let top = vk::PipelineStageFlags2::TOP_OF_PIPE;
-            device.cmd_write_timestamp2(commands, top, self.clocks, MARKS * now as u32);
             for what in [graphics, vk::PipelineBindPoint::COMPUTE] {
                 device.cmd_bind_descriptor_sets(commands, what, self.layout, 0, &set, &[0]);
             }
@@ -968,8 +1023,8 @@ impl Drawing {
             .load_op(vk::AttachmentLoadOp::CLEAR)
             .store_op(vk::AttachmentStoreOp::STORE);
         let size = vk::Extent2D {
-            width: SHADOW_SIDE,
-            height: SHADOW_SIDE,
+            width: self.quality.shadow,
+            height: self.quality.shadow,
         };
         let pass = vk::RenderingInfo::default()
             .render_area(size.into())
@@ -1331,6 +1386,9 @@ impl Drawing {
         for frame in self.frames {
             memory.forget_buffer(gpu, frame)?;
         }
+        if let Some(rays) = self.rays {
+            rays.close(gpu, memory)?;
+        }
         memory.forget_image(gpu, self.shadow)?;
         self.bounce.close(gpu, memory)?;
         self.moon.close(gpu, memory)?;
@@ -1346,15 +1404,33 @@ macro_rules! shader {
 }
 
 impl Pipelines {
-    fn new(gpu: &Gpu, layout: vk::PipelineLayout, shown_as: vk::Format) -> Result<Self, Error> {
+    fn new(
+        gpu: &Gpu,
+        layout: vk::PipelineLayout,
+        shown_as: vk::Format,
+        quality: Quality,
+    ) -> Result<Self, Error> {
         let one = vk::SampleCountFlags::TYPE_1;
         let make = |plan: &Plan| pipeline(gpu, layout, plan);
+        let [painted, glass, pane]: [&[u8]; 3] = if quality.rays {
+            [
+                shader!("traced_case.frag"),
+                shader!("traced_glass.frag"),
+                shader!("traced_pane.frag"),
+            ]
+        } else {
+            [
+                shader!("case.frag"),
+                shader!("glass.frag"),
+                shader!("pane.frag"),
+            ]
+        };
         let shape = Plan {
             vertex: shader!("case.vert"),
-            fragment: Some(shader!("case.frag")),
+            fragment: Some(painted),
             colour: Some(LIGHT),
             more: &[],
-            samples: SAMPLES,
+            samples: quality.samples,
             depth: Some(true),
             over: false,
             shapes: true,
@@ -1408,7 +1484,7 @@ impl Pipelines {
             // As far as can be: only where there is nothing.
             sky: make(&Plan {
                 fragment: Some(shader!("sky.frag")),
-                samples: SAMPLES,
+                samples: quality.samples,
                 depth: Some(false),
                 ..step
             })?,
@@ -1445,7 +1521,7 @@ impl Pipelines {
                 ..shape
             })?,
             glass: make(&Plan {
-                fragment: Some(shader!("glass.frag")),
+                fragment: Some(glass),
                 depth: Some(false),
                 over: true,
                 ..shape
@@ -1456,7 +1532,7 @@ impl Pipelines {
                 ..step
             })?,
             pane: make(&Plan {
-                fragment: Some(shader!("pane.frag")),
+                fragment: Some(pane),
                 depth: None,
                 over: true,
                 ..single
@@ -1542,7 +1618,12 @@ fn halved(size: vk::Extent2D) -> vk::Extent2D {
 }
 
 impl Targets {
-    fn new(gpu: &Gpu, memory: &mut Memory, size: vk::Extent2D) -> Result<Self, Error> {
+    fn new(
+        gpu: &Gpu,
+        memory: &mut Memory,
+        size: vk::Extent2D,
+        quality: Quality,
+    ) -> Result<Self, Error> {
         let (w, h) = (size.width.max(1), size.height.max(1));
         let (colour, read) = (
             vk::ImageUsageFlags::COLOR_ATTACHMENT,
@@ -1550,9 +1631,9 @@ impl Targets {
         );
         let sunk = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
         let mut rough = Like::flat(LIGHT, w, h, colour | read);
-        rough.samples = SAMPLES;
+        rough.samples = quality.samples;
         let mut rough_depth = Like::flat(DEPTH, w, h, sunk);
-        rough_depth.samples = SAMPLES;
+        rough_depth.samples = quality.samples;
         let mut depth = Like::flat(DEPTH, w, h, sunk | read);
         (rough_depth.aspect, depth.aspect) =
             (vk::ImageAspectFlags::DEPTH, vk::ImageAspectFlags::DEPTH);

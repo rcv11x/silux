@@ -100,7 +100,8 @@ vec3 the_torch_itself(vec3 way, vec3 l, float far, vec3 got) {
     float hot = exp(-off * off * 14.0), mirror = (0.62 + 0.38 * sin(off * 13.0 + 0.8)) * (1.0 - smoothstep(0.86, 1.06, off));
     // From aside, less of it is lit.
     float share = min(got.r * far * far / max(frame.torch_at.w, 1e-3), 1.6);
-    return (vec3(1.0, 0.88, 0.70) * 34.0 * hot + vec3(1.0, 0.76, 0.48) * 7.0 * mirror) * share;
+    // Bright enough for the lens to spread it: a lamp in the glass, and not a disc.
+    return (vec3(1.0, 0.88, 0.70) * 90.0 * hot + vec3(1.0, 0.76, 0.48) * 9.0 * mirror) * share;
 }
 
 // A pane of a case.
@@ -134,7 +135,7 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
                                 gl_FragCoord.xy / vec2(textureSize(depths, 0)), 0.0);
         // A glint there is one point, drawn or not by chance: any brighter, and
         // the lens would make a disc of it that comes and goes.
-        reflected = min(found.rgb, vec3(3.0)) + reflected * (1.0 - min(found.a, 1.0));
+        reflected = capped(found.rgb, 3.0) + reflected * (1.0 - min(found.a, 1.0));
     }
 #endif
     return vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);

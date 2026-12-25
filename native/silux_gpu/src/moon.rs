@@ -10,9 +10,6 @@ use crate::memory::{change, Image, Like, Memory};
 use crate::scene::{Scene, Shape};
 use crate::whole;
 
-/// A centimetre of the museum to each point.
-const SIDE: u32 = 4096;
-
 pub struct Moon {
     pub map: Image,
     side: u32,
@@ -27,9 +24,10 @@ pub struct Moon {
 }
 
 impl Moon {
-    /// With no museum there is no moon, and a map of nothing.
-    pub fn new(gpu: &Gpu, memory: &mut Memory, scene: &Scene) -> Result<Self, Error> {
-        let side = if scene.museum.is_some() { SIDE } else { 1 };
+    /// With no museum there is no moon, and a map of nothing. `side`, its points:
+    /// with 4096, each is a centimetre of the museum.
+    pub fn new(gpu: &Gpu, memory: &mut Memory, scene: &Scene, side: u32) -> Result<Self, Error> {
+        let side = if scene.museum.is_some() { side } else { 1 };
         let usage = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
         let mut like = Like::flat(DEPTH, side, side, usage);
         like.aspect = vk::ImageAspectFlags::DEPTH;

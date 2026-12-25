@@ -1,0 +1,129 @@
+//! How much is asked of the card: four levels, each with its size, its quality
+//! and the most memory it may take, and one more with the size one chooses. What
+//! is drawn is always as big as the level says, whatever the screen is: see
+//! `canvas.rs`.
+
+use ash::vk;
+
+/// What a level changes of how things are drawn. The scene is the same in all.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Quality {
+    /// How many places of each point are looked at, for its edges.
+    pub samples: vk::SampleCountFlags,
+    /// Points to a side of the shadow maps: the torch's and the moon's.
+    pub shadow: u32,
+    pub moon: u32,
+    /// How many of the biggest sizes of each sheet are left out.
+    pub drop: u32,
+    /// Reflections and the torch's shadows, traced.
+    pub rays: bool,
+}
+
+impl Quality {
+    const FULL: Self = Self {
+        samples: vk::SampleCountFlags::TYPE_4,
+        shadow: 4096,
+        moon: 4096,
+        drop: 0,
+        rays: false,
+    };
+}
+
+impl Default for Quality {
+    fn default() -> Self {
+        Self::FULL
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Level {
+    /// How it is asked for.
+    pub name: &'static str,
+    /// Nought by nought, the one that is chosen or the window's.
+    pub size: (u32, u32),
+    pub quality: Quality,
+    /// The most of the card's memory it may take, in bytes.
+    pub most: u64,
+}
+
+const GIB: u64 = 1 << 30;
+
+pub const LEVELS: [Level; 5] = [
+    Level {
+        name: "light",
+        size: (1920, 1080),
+        quality: Quality {
+            samples: vk::SampleCountFlags::TYPE_2,
+            shadow: 2048,
+            moon: 2048,
+            drop: 1,
+            rays: false,
+        },
+        most: GIB * 3 / 2,
+    },
+    Level {
+        name: "normal",
+        size: (2560, 1440),
+        quality: Quality::FULL,
+        most: 4 * GIB,
+    },
+    Level {
+        name: "normal-rays",
+        size: (2560, 1440),
+        quality: Quality {
+            rays: true,
+            ..Quality::FULL
+        },
+        most: 4 * GIB,
+    },
+    Level {
+        name: "extreme",
+        size: (3840, 2160),
+        quality: Quality {
+            rays: true,
+            ..Quality::FULL
+        },
+        most: 7 * GIB,
+    },
+    Level {
+        name: "custom",
+        size: (0, 0),
+        quality: Quality::FULL,
+        most: u64::MAX,
+    },
+];
+
+/// The level with that name; `size` and `rays` only change the one that is made
+/// to measure: a figure of the others has to mean the same everywhere.
+pub fn chosen(name: &str, size: Option<(u32, u32)>, rays: bool) -> Result<Level, String> {
+    let names = || LEVELS.map(|level| level.name).join(", ");
+    let mut found = *LEVELS
+        .iter()
+        .find(|level| level.name == name)
+        .ok_or_else(|| format!("there is no level {name}: they are {}", names()))?;
+    if name == "custom" {
+        found.size = size.unwrap_or_default();
+        found.quality.rays = rays;
+    } else if size.is_some_and(|size| size != found.size) || (rays && !found.quality.rays) {
+        return Err(format!(
+            "{name} has its own size and its own quality: --level custom takes others"
+        ));
+    }
+    Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_custom_one_can_be_changed() {
+        let four_k = Some((3840, 2160));
+        let made = chosen("custom", four_k, true).unwrap_or(LEVELS[0]);
+        assert_eq!((made.size, made.quality.rays), ((3840, 2160), true));
+        assert_eq!(chosen("extreme", four_k, true), Ok(LEVELS[3]));
+        assert!(chosen("light", four_k, false).is_err());
+        assert!(chosen("normal", None, true).is_err());
+        assert!(chosen("ultra", None, false).is_err());
+    }
+}

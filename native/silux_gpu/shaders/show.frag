@@ -96,7 +96,7 @@ vec3 motes(vec2 uv) {
     for (int k = 0; k < 56; k++) {
         float gone = min(next.x, min(next.y, next.z)) * CELL;
         vec3 chance = hash(cell + 731.0);
-        if (chance.x < 0.40) {
+        if (chance.x < 0.22) {
             vec3 more = hash(cell + 197.0);
             // It goes round slowly, never out of its cube.
             vec3 turn = now * (0.10 + 0.22 * more) + chance.yzx * 6.283;
@@ -124,7 +124,7 @@ vec3 motes(vec2 uv) {
         next += which * each;
         cell += which * going;
     }
-    return found * 1.6;
+    return found * 0.85;
 }
 
 void main() {

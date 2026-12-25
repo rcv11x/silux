@@ -117,7 +117,7 @@ vec3 in_the_floor(vec3 v, vec3 n, float rough, float chance) {
         vec3 there = at + way * gone;
         vec4 on = frame.now * vec4(there.xy, 2.0 * at.z - there.z, 1.0);
         uv = clamp(on.xy / max(on.w, 1e-3) * 0.5 + 0.5, vec2(0.002), vec2(0.998));
-        found += min(textureLod(sampler2D(in_pane[6], smooth_sampler), uv, 0.0).rgb, vec3(3.0));
+        found += capped(textureLod(sampler2D(in_pane[6], smooth_sampler), uv, 0.0).rgb, 4.0);
     }
     return found / float(LOOKS);
 }
@@ -145,6 +145,12 @@ void main() {
 #ifndef TURNED
     if ((shape.flags & 131072u) != 0u) handled(smooth_way, diffuse, shine);
 #endif
+    if ((shape.flags & 262144u) != 0u) {
+        // Velvet: its threads stand up, so it is dark looked at straight, and
+        // light where it turns away and one sees them from the side.
+        diffuse *= 0.45 + 2.4 * pow(1.0 - clamp(dot(smooth_way, v), 0.0, 1.0), 2.2);
+        shine = vec4(vec3(0.012), 1.0);
+    }
     float bumpy = 0.0;
 #ifndef TURNED
     if (sheet && (shape.maps & 8u) != 0u) {
@@ -246,6 +252,16 @@ void main() {
     // reflection ends in the light and the next one's in a shadow, it would show.
     vec3 even = normalize(mix(n, smooth_way, smoothstep(0.12, 0.30, rough)));
     vec3 reflected;
+#ifdef RAYS
+    if ((shape.flags & 8192u) != 0u) {
+        // Each point of the water sends its own ray where its wave turns it.
+        vec3 wave = normalize(vec3(slope(at.xy, frame.moon_light.w), 1.0)), way = reflect(-v, wave);
+        float gone, aslant_ = clamp(dot(v, wave), 0.0, 1.0);
+        way.z = max(way.z, 0.004);
+        reflected = capped(seen_along(at + vec3(0.0, 0.0, 0.002), normalize(way), gone), 12.0)
+            * mix(0.02, 1.0, pow(1.0 - aslant_, 5.0));
+    } else
+#endif
 #ifndef TURNED
     if ((shape.flags & 8192u) != 0u && (int(frame.panes.x) >> 5 & 1) == 1) {
         // The museum seen from under it, moved as its waves turn what it
@@ -255,7 +271,7 @@ void main() {
         vec4 flat_way = frame.now * vec4(at + reflect(-v, vec3(0.0, 0.0, 1.0)) * 3.0, 1.0);
         vec2 aside = (moved.xy / moved.w - flat_way.xy / flat_way.w) * 0.5;
         vec2 uv = gl_FragCoord.xy / size + clamp(aside, -0.05, 0.05);
-        reflected = min(textureLod(sampler2D(in_pane[5], smooth_sampler), uv, 0.0).rgb, vec3(3.0))
+        reflected = capped(textureLod(sampler2D(in_pane[5], smooth_sampler), uv, 0.0).rgb, 4.0)
             * mix(0.02, 1.0, pow(1.0 - seen, 5.0));
     } else if ((shape.flags & 1024u) != 0u && abs(at.z) < 0.002 && smooth_way.z > 0.99
                && (int(frame.panes.x) >> 6 & 1) == 1) {

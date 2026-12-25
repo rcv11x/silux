@@ -14,6 +14,7 @@ use gpu_allocator::MemoryLocation;
 use crate::camera;
 use crate::draw::{Drawing, STEPS};
 use crate::gpu::{Error, Gpu, Vulkan};
+use crate::levels::Quality;
 use crate::memory::{Buffer, Image, Like, Memory};
 use crate::museum::ROOMS;
 use crate::scene::{Scene, Shot};
@@ -57,6 +58,9 @@ pub struct Wanted<'a> {
     /// flickers is looked for. Nought, it isn't.
     pub drift: f32,
     pub size: (u32, u32),
+    pub quality: Quality,
+    /// Says what takes up the card's memory.
+    pub weigh: bool,
     pub bus: Option<&'a str>,
     pub validate: bool,
 }
@@ -74,15 +78,19 @@ struct Easel {
 
 impl Easel {
     fn new(wanted: &Wanted) -> Result<Self, Error> {
-        let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, false)?;
+        let quality = wanted.quality;
+        let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, false, quality.rays)?;
         let mut memory = Memory::new(&gpu)?;
-        let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum)?;
+        let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, quality.drop)?;
         let size = vk::Extent2D {
             width: wanted.size.0,
             height: wanted.size.1,
         };
         let format = vk::Format::R8G8B8A8_UNORM;
-        let drawing = Drawing::new(&gpu, &mut memory, &scene, format, size)?;
+        let drawing = Drawing::new(&gpu, &mut memory, &scene, format, (size, quality))?;
+        if wanted.weigh {
+            weigh(&memory);
+        }
         let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::TRANSFER_SRC;
         let like = Like::flat(format, size.width, size.height, usage);
         let image = memory.image(&gpu, "shown", like)?;
@@ -186,6 +194,16 @@ impl Easel {
         gpu.close();
         Ok(())
     }
+}
+
+/// What there is in the card's memory, by kind, in megabytes.
+pub fn weigh(memory: &Memory) {
+    let all = memory.taken_up();
+    let total: u64 = all.iter().map(|(_, size)| size).sum();
+    for (name, size) in all.iter().take(20) {
+        eprintln!("{:8.1} MB  {name}", *size as f64 / 1e6);
+    }
+    eprintln!("{:8.1} MB  in all", total as f64 / 1e6);
 }
 
 /// Where to look from: a name, the eye, what it looks at and, if the lens isn't

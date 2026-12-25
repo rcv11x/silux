@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use ash::{ext, khr, vk};
 
+use crate::rays::NEEDED;
+
 pub type Error = Box<dyn std::error::Error>;
 
 /// How many times the validation layers have complained: one is a failure.
@@ -75,6 +77,10 @@ pub struct Gpu {
     /// on an edge to be as far as the thing in front, or the first where the
     /// card can't.
     pub nearest: vk::ResolveModeFlags,
+    /// What rays are traced with, when they are asked for: see `rays.rs`. And how
+    /// far apart the card wants the room it works in to start.
+    pub rays: Option<khr::acceleration_structure::Device>,
+    pub scratch_step: u64,
 }
 
 /// Vulkan itself, with the validation layers if asked for.
@@ -211,8 +217,23 @@ impl Vulkan {
         Ok(found)
     }
 
-    /// The device, on the card at `bus` or, without one, on the first.
-    pub fn device(self, bus: Option<&str>, to_window: bool) -> Result<Gpu, Error> {
+    /// Whether a card can trace rays the way they are traced here.
+    fn traces(&self, card: &Card) -> Result<bool, Error> {
+        // SAFETY: only a question, to an instance that is alive.
+        let there = unsafe {
+            self.instance
+                .enumerate_device_extension_properties(card.handle)?
+        };
+        Ok(NEEDED.iter().all(|name| {
+            there
+                .iter()
+                .any(|each| each.extension_name_as_c_str() == Ok(name))
+        }))
+    }
+
+    /// The device, on the card at `bus` or, without one, on the first. With
+    /// `rays`, one that traces them.
+    pub fn device(self, bus: Option<&str>, to_window: bool, rays: bool) -> Result<Gpu, Error> {
         let cards = self.cards()?;
         let card = match bus {
             Some(bus) => cards
@@ -229,8 +250,15 @@ impl Vulkan {
                 self.instance.get_physical_device_properties(card.handle),
             )
         };
+        if rays && !self.traces(&card)? {
+            return Err(format!("{} doesn't trace rays with this driver", card.name).into());
+        }
         let mut more = vk::PhysicalDeviceVulkan12Properties::default();
+        let mut traced = vk::PhysicalDeviceAccelerationStructurePropertiesKHR::default();
         let mut all = vk::PhysicalDeviceProperties2::default().push_next(&mut more);
+        if rays {
+            all = all.push_next(&mut traced);
+        }
         // SAFETY: as above.
         unsafe {
             self.instance
@@ -252,11 +280,13 @@ impl Vulkan {
         let queues = [vk::DeviceQueueCreateInfo::default()
             .queue_family_index(family)
             .queue_priorities(&first)];
-        let extensions: &[*const i8] = if to_window {
-            &[khr::swapchain::NAME.as_ptr()]
-        } else {
-            &[]
-        };
+        let mut extensions = Vec::new();
+        if to_window {
+            extensions.push(khr::swapchain::NAME.as_ptr());
+        }
+        if rays {
+            extensions.extend(NEEDED.map(std::ffi::CStr::as_ptr));
+        }
         let plain = vk::PhysicalDeviceFeatures::default()
             .sampler_anisotropy(true)
             .independent_blend(true)
@@ -277,15 +307,22 @@ impl Vulkan {
             .synchronization2(true)
             .shader_demote_to_helper_invocation(true)
             .maintenance4(true);
-        let asked = vk::DeviceCreateInfo::default()
+        let mut built = vk::PhysicalDeviceAccelerationStructureFeaturesKHR::default()
+            .acceleration_structure(true);
+        let mut asking = vk::PhysicalDeviceRayQueryFeaturesKHR::default().ray_query(true);
+        let mut asked = vk::DeviceCreateInfo::default()
             .queue_create_infos(&queues)
-            .enabled_extension_names(extensions)
+            .enabled_extension_names(&extensions)
             .enabled_features(&plain)
             .push_next(&mut one)
             .push_next(&mut two)
             .push_next(&mut three);
+        if rays {
+            asked = asked.push_next(&mut built).push_next(&mut asking);
+        }
         // SAFETY: everything `asked` points to is alive until the call ends.
         let device = unsafe { self.instance.create_device(card.handle, &asked, None)? };
+        let with = rays.then(|| khr::acceleration_structure::Device::new(&self.instance, &device));
         // SAFETY: that queue was just asked for.
         let queue = unsafe { device.get_device_queue(family, 0) };
         Ok(Gpu {
@@ -298,6 +335,9 @@ impl Vulkan {
             queue,
             tick: properties.limits.timestamp_period,
             nearest,
+            rays: with,
+            scratch_step: u64::from(traced.min_acceleration_structure_scratch_offset_alignment)
+                .max(256),
         })
     }
 }

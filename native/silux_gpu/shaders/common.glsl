@@ -11,7 +11,7 @@ layout(push_constant, scalar) uniform Shape {
                     // 2048 it turns, 4096 it gives light, 8192 water, 16384 with one of `finishes`,
                     // 32768 it splits the light (`maps`: 1 a disc, 2 a wafer, 3 one of its dies; `turn`: its
                     // middle and which way its X and Y go), 65536 a piece in its case, 131072 hands and dust have
-                    // left their mark on it
+                    // left their mark on it, 262144 velvet
     vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is; in the
                     // museum, how much what is switched on in its room is
     mat3 turn;      // from the way its normals are painted to the scene; in a valve, by rows: how wide it is, where
@@ -41,6 +41,12 @@ vec3 of_the_museum(vec3 at, vec3 n, vec3 still, vec3 later, float level, float c
     float lit = dot(n, frame.moon_way.xyz);
     if (lit > 0.0) found += frame.moon_light.rgb * lit / PI * in_the_moon(at + n * 0.012, chance);
     return found;
+}
+
+// No brighter than that, and still of its colour: with each channel cut by
+// itself, the orange of a valve comes back yellow.
+vec3 capped(vec3 light, float most) {
+    return light * min(1.0, most / max(max(light.r, max(light.g, light.b)), 1e-4));
 }
 
 const vec3 NIGHT = vec3(0.50, 0.66, 1.0);
@@ -248,10 +254,26 @@ float room_at(vec2 at) {
     return best;
 }
 
+#ifdef RAYS
+#include "traced.glsl"
+#endif
+
 // What a polished thing sees round it, out of the mirrors nearest to it. For the
 // room, and for anything as flat as a pane, those that only see the room: what
 // is near would show that it was drawn from elsewhere.
 vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
+#ifdef RAYS
+    // Rougher than this, what is reflected has no edges, and the mirrors are as
+    // good without the noise. In the museum there are no high windows.
+    if (rough < 0.34 && frame.moon_way.w > 0.0) {
+        vec3 found = traced(at, way, n, rough);
+        if ((shape.flags & 1024u) == 0u) {
+            High high = high_windows(at, way, n, rough);
+            found += high.straight + high.aside;
+        }
+        return found;
+    }
+#endif
     int whole = int(frame.mirrors[0].w), room = int(frame.mirrors[1].w);
     bool far = (shape.flags & (16u | 32u | 128u)) != 0u && room > 0;
     int first = far ? whole : 0, end = far ? whole + room : whole;

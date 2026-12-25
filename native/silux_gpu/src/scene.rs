@@ -142,7 +142,7 @@ impl Shape {
     /// them, but for what writes itself, a letter after another, and for the
     /// cursor, that waits for the last one and then comes and goes.
     pub fn shown(&self, now: f32) -> u32 {
-        if !self.is(4096) || self.told.maps == 0 {
+        if !self.typed() {
             return self.count;
         }
         let [[rate, starts, again], [each, letters, _], _] = self.told.turn;
@@ -154,6 +154,11 @@ impl Shape {
         } else {
             0
         }
+    }
+
+    /// What writes itself, and its cursor: see `shown`.
+    pub fn typed(&self) -> bool {
+        self.is(4096) && self.told.maps != 0
     }
 
     pub fn glass(&self) -> bool {
@@ -217,6 +222,8 @@ pub struct Scene {
     /// Four to a sheet; the ones that aren't painted yet are missing.
     pub sheets: Vec<Option<Image>>,
     pub triangles: u32,
+    /// How many corners there are.
+    pub used: u32,
     /// The museum round it, if it is there.
     pub museum: Option<Museum>,
     /// What its floors, walls and ceilings repeat, two sheets to each.
@@ -282,8 +289,8 @@ struct Rooms {
 }
 
 impl Rooms {
-    fn read(gpu: &Gpu, memory: &mut Memory, path: &Path) -> Result<Self, Error> {
-        let mut from = Reader::open(path)?;
+    fn read(gpu: &Gpu, memory: &mut Memory, path: &Path, drop: u32) -> Result<Self, Error> {
+        let mut from = Reader::open(path, drop)?;
         if from.bytes(16)? != museum::MAGIC {
             return Err(format!("{} isn't a museum this version knows", path.display()).into());
         }
@@ -350,12 +357,45 @@ impl Rooms {
     }
 }
 
-struct Reader(BufReader<File>);
+/// A square picture of four bytes to a point, `side` points wide, made half as
+/// big: each point, the middle of four.
+fn half_as_big(data: &[u8], side: usize, format: vk::Format) -> Vec<u8> {
+    // How many bits each channel has, from the lowest.
+    let bits: [u32; 4] = if format == vk::Format::A2B10G10R10_UNORM_PACK32 {
+        [10, 10, 10, 2]
+    } else {
+        [8; 4]
+    };
+    let points = data.as_chunks::<4>().0;
+    let point = |x: usize, y: usize| {
+        let found = points.get(y * side + x).copied();
+        u32::from_le_bytes(found.unwrap_or_default())
+    };
+    let half = side / 2;
+    let mut made = Vec::with_capacity(half * half * 4);
+    for y in 0..half {
+        for x in 0..half {
+            let (x, y) = (x * 2, y * 2);
+            let four = [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)].map(|(x, y)| point(x, y));
+            let (mut whole, mut at) = (0, 0);
+            for many in bits {
+                let sum: u32 = four.iter().map(|p| p >> at & ((1 << many) - 1)).sum();
+                whole |= ((sum + 2) / 4) << at;
+                at += many;
+            }
+            made.extend_from_slice(&whole.to_le_bytes());
+        }
+    }
+    made
+}
+
+/// The file, and how many of the biggest sizes of each sheet stay in it.
+struct Reader(BufReader<File>, u32);
 
 impl Reader {
-    fn open(path: &Path) -> Result<Self, Error> {
+    fn open(path: &Path, drop: u32) -> Result<Self, Error> {
         let file = File::open(path).map_err(|wrong| format!("{}: {wrong}", path.display()))?;
-        Ok(Self(BufReader::with_capacity(1 << 20, file)))
+        Ok(Self(BufReader::with_capacity(1 << 20, file), drop))
     }
 
     fn some<const N: usize>(&mut self) -> Result<[u32; N], Error> {
@@ -390,11 +430,23 @@ impl Reader {
         let mut like = Like::flat(format, side, side, vk::ImageUsageFlags::empty());
         like.levels = (side.ilog2() + 1).min(most);
         let levels = if kept == 0 { 1 } else { like.levels };
-        let data = self.bytes(taken(format, side, levels))?;
-        Ok(Some(match kept {
-            0 => memory.painted(gpu, name, like, &data)?,
-            _ => memory.laid(gpu, name, like, &data)?,
-        }))
+        let mut data = self.bytes(taken(format, side, levels))?;
+        if kept == 0 {
+            for _ in 0..self.1.min(side.ilog2()) {
+                data = half_as_big(&data, like.size.width as usize, format);
+                (like.size.width, like.size.height) = (like.size.width / 2, like.size.height / 2);
+            }
+            like.levels = like.levels.min(like.size.width.ilog2() + 1);
+            return Ok(Some(memory.painted(gpu, name, like, &data)?));
+        }
+        // The smaller sizes are there already: the biggest can stay out.
+        let out = self.1.min(like.levels - 1);
+        like.levels -= out;
+        (like.size.width, like.size.height) = (side >> out, side >> out);
+        let data = data
+            .get(taken(format, side, out)..)
+            .ok_or("a sheet is short")?;
+        Ok(Some(memory.laid(gpu, name, like, data)?))
     }
 
     fn bytes(&mut self, size: usize) -> Result<Vec<u8>, Error> {
@@ -405,16 +457,18 @@ impl Reader {
 }
 
 impl Scene {
-    /// The display case and, with `rooms`, the museum it is in.
+    /// The display case and, with `rooms`, the museum it is in. `drop`, how many
+    /// of the biggest sizes of each sheet to do without.
     pub fn load(
         gpu: &Gpu,
         memory: &mut Memory,
         path: &Path,
         rooms: Option<&Path>,
+        drop: u32,
     ) -> Result<Self, Error> {
-        let mut from = Reader::open(path)?;
+        let mut from = Reader::open(path, drop)?;
         let rooms = rooms
-            .map(|path| Rooms::read(gpu, memory, path))
+            .map(|path| Rooms::read(gpu, memory, path, drop))
             .transpose()?;
         let mut finishes = Vec::new();
         if from.bytes(16)? != MAGIC {
@@ -491,8 +545,9 @@ impl Scene {
             others.extend_from_slice(other);
         }
         let corners = memory.filled(gpu, "corners", &others, usage)?;
-        drop(others);
+        std::mem::drop(others);
         let at = memory.filled(gpu, "points", &where_at, usage)?;
+        let many = where_at.len() as u32 / POINT;
         for shape in &mut table {
             shape.bounds = bounds(shape, &points, &data).ok_or("a shape has corners it lacks")?;
             if let Some(spin) = &shape.spin {
@@ -538,6 +593,7 @@ impl Scene {
             tones,
             sheets: painted,
             triangles: used / 3,
+            used: many,
             museum,
             finishes,
         })
@@ -558,6 +614,30 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Four points become their middle, each channel by itself: in ten bits, one
+    /// that spilled into the next would turn a normal round.
+    #[test]
+    fn half_as_big_is_the_middle_of_each_four() {
+        let eight = [
+            [0, 10, 255, 4],
+            [2, 30, 255, 8],
+            [4, 50, 255, 0],
+            [6, 70, 255, 4],
+        ]
+        .concat();
+        let made = half_as_big(&eight, 2, vk::Format::R8G8B8A8_UNORM);
+        assert_eq!(made, [3, 40, 255, 4]);
+        let ten = |r: u32, g: u32, b: u32| (r | g << 10 | b << 20 | 3 << 30).to_le_bytes();
+        let four = [
+            ten(1023, 0, 512),
+            ten(1023, 4, 512),
+            ten(1023, 8, 512),
+            ten(1023, 0, 512),
+        ];
+        let made = half_as_big(&four.concat(), 2, vk::Format::A2B10G10R10_UNORM_PACK32);
+        assert_eq!(made, ten(1023, 3, 512));
+    }
 
     /// A lamp of the museum has the number of the case's first sheet, and none
     /// of its maps: with them it took itself for a message, and went out.

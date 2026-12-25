@@ -102,7 +102,7 @@ impl Memory {
             device: gpu.device.clone(),
             physical_device: gpu.card.handle,
             debug_settings: Default::default(),
-            buffer_device_address: false,
+            buffer_device_address: gpu.rays.is_some(),
             allocation_sizes: Default::default(),
         })?;
         let pool = vk::CommandPoolCreateInfo::default().queue_family_index(gpu.family);
@@ -210,7 +210,20 @@ impl Memory {
         Ok(())
     }
 
-    /// A buffer of the card's own, with this in it.
+    /// How much of the card's memory each kind of thing takes up, in bytes, the
+    /// most first.
+    pub fn taken_up(&self) -> Vec<(String, u64)> {
+        let mut found = std::collections::BTreeMap::new();
+        for each in self.allocator.generate_report().allocations {
+            *found.entry(each.name).or_insert(0) += each.size;
+        }
+        let mut found: Vec<_> = found.into_iter().collect();
+        found.sort_by_key(|(_, size)| std::cmp::Reverse(*size));
+        found
+    }
+
+    /// A buffer of the card's own, with this in it. If rays are traced, they can
+    /// be traced through it, and read it.
     pub fn filled(
         &mut self,
         gpu: &Gpu,
@@ -221,7 +234,12 @@ impl Memory {
         let size = data.len() as u64;
         let mut way = self.way(gpu, size)?;
         copy_in(&mut way, data)?;
-        let to = vk::BufferUsageFlags::TRANSFER_DST;
+        let mut to = vk::BufferUsageFlags::TRANSFER_DST;
+        if gpu.rays.is_some() {
+            to |= vk::BufferUsageFlags::STORAGE_BUFFER
+                | vk::BufferUsageFlags::SHADER_DEVICE_ADDRESS
+                | vk::BufferUsageFlags::ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_KHR;
+        }
         let made = self.buffer(gpu, name, size, usage | to, MemoryLocation::GpuOnly)?;
         self.at_once(gpu, |commands| {
             let all = [vk::BufferCopy::default().size(size)];

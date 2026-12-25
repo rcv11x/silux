@@ -1,0 +1,118 @@
+// What a ray sees where it ends: the shape it met, with the light worked out in
+// Blender for its corners, the moon and the torch. `common.glsl` includes it.
+
+// What is known of each shape, as `rays.rs` has it.
+struct Met {
+    uint first;
+    uint kind;
+    uint flags;
+    uint sheet;
+    uint maps;
+    uint which;
+    mat3 turn;
+};
+// A corner, but for where it is, as `pipeline.rs` reads it.
+struct Corner {
+    uint normal, normal_up, place, diffuse, shine, still, still_blue;
+};
+
+layout(set = 0, binding = 30, scalar) readonly buffer Known { Met known[]; };
+layout(set = 0, binding = 31, scalar) readonly buffer Points { vec3 points[]; };
+layout(set = 0, binding = 32, scalar) readonly buffer Corners { Corner corners[]; };
+layout(set = 0, binding = 33, scalar) readonly buffer Order { uint order[]; };
+
+vec3 straight(vec3 curved) {
+    return mix(curved / 12.92, pow((curved + 0.055) / 1.055, vec3(2.4)), greaterThan(curved, vec3(0.04045)));
+}
+
+// How big a point of a sheet looks from `far` metres away, as one of its sizes.
+float size_from(float far, float per_metre, float side) {
+    return log2(max(far * 0.0016 * per_metre * side, 1.0));
+}
+
+vec3 seen_along(vec3 from, vec3 way, out float far) {
+    rayQueryEXT ray;
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, 0xFF, from, 0.0, way, 60.0);
+    while (rayQueryProceedEXT(ray)) {}
+    far = 60.0;
+    if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
+        // Out of a window there is the sky, with more light low down.
+        return NIGHT_SKY * (way.z > 0.0 ? 2.6 : 1.0);
+    }
+    far = rayQueryGetIntersectionTEXT(ray, true);
+    Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, true)];
+    uint at_order = met.first + uint(rayQueryGetIntersectionPrimitiveIndexEXT(ray, true)) * 3u;
+    vec2 share = rayQueryGetIntersectionBarycentricsEXT(ray, true);
+    vec3 parts = vec3(1.0 - share.x - share.y, share), n = vec3(0.0), diffuse = vec3(0.0), still = vec3(0.0), later = vec3(0.0);
+    vec4 shine = vec4(0.0);
+    vec2 place = vec2(0.0);
+    for (int k = 0; k < 3; k++) {
+        Corner corner = corners[order[at_order + uint(k)]];
+        float part = parts[k];
+        n += part * vec3(unpackSnorm2x16(corner.normal), unpackSnorm2x16(corner.normal_up).x);
+        vec2 on = unpackUnorm2x16(corner.place);
+        place += part * on;
+        if ((met.flags & 1024u) != 0u) later += part * shared_light(on);
+        diffuse += part * straight(unpackUnorm4x8(corner.diffuse).rgb);
+        vec4 polish = unpackUnorm4x8(corner.shine);
+        shine += part * vec4(straight(polish.rgb), polish.a);
+        still += part * vec3(unpackHalf2x16(corner.still), unpackHalf2x16(corner.still_blue).x);
+    }
+    n = mat3(rayQueryGetIntersectionObjectToWorldEXT(ray, true)) * n;
+    n = normalize(dot(n, n) > 1e-6 ? n : -way);
+    if (dot(n, way) > 0.0) n = -n;
+    vec3 there = from + way * far;
+    float level = met.which == 0u ? 1.0 : frame.levels[met.which & 3u];
+    // What gives light looks the same whatever falls on it.
+    if ((met.flags & 4096u) != 0u) return still * level;
+    bool sheet = met.kind == 0u;
+    if (sheet && (met.maps & 2u) != 0u)
+        diffuse = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u + 1u)], smooth_sampler), place, 1.0).rgb;
+    if ((met.flags & 16384u) != 0u) {
+        // Its finish, laid as `case.frag` lays it.
+        vec3 across = abs(n), one = vec3(1.0, 0.0, 0.0), other = vec3(0.0, 0.0, 1.0);
+        bool flat_one = across.z > max(across.x, across.y);
+        if (flat_one) other = vec3(0.0, 1.0, 0.0);
+        else if (across.x > across.y) one = vec3(0.0, 1.0, 0.0);
+        if (flat_one ? met.turn[1].y > 1.5 : met.turn[1].y == 1.0) {
+            vec3 along = one;
+            one = other;
+            other = along;
+        }
+        uint which = met.sheet * 2u;
+        float side = float(textureSize(finishes[nonuniformEXT(which)], 0).x), per_metre = met.turn[0].x;
+        diffuse *= textureLod(sampler2D(finishes[nonuniformEXT(which)], again_sampler),
+                              vec2(dot(there, one), dot(there, other)) * per_metre, size_from(far, per_metre, side)).rgb
+            * met.turn[1].x;
+    }
+    vec3 fell = vec3(0.0);
+    if ((met.flags & 1024u) != 0u) {
+        // On water, what it reflects is most of what is seen: about the sky's.
+        fell = still + later * level;
+        float lit = dot(n, frame.moon_way.xyz);
+        if (lit > 0.0) fell += frame.moon_light.rgb * lit / PI * in_the_moon(there + n * 0.012, -1.0);
+        still = diffuse * fell + shine.rgb * fell * (0.10 + 0.55 * shine.a);
+    } else if (sheet && (met.maps & 1u) != 0u) {
+        still = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u)], smooth_sampler), place, 0.0).rgb;
+    }
+    vec3 l;
+    float away, shown;
+    vec3 got = torch_light(there + n * 0.002, -1.0, l, away, shown);
+    float lit = max(dot(n, l), 0.0);
+    return still + (diffuse / PI * lit + torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown) * got;
+}
+
+// The same for something as rough as that: one of the many ways its tiny faces
+// send a ray, another in every picture, for the ones after it to even out.
+vec3 traced(vec3 at, vec3 way, vec3 n, float rough) {
+    float far, a = rough * rough;
+    if (a > 0.0005) {
+        vec2 chance = dice(gl_FragCoord.xy, frame.lens.z);
+        float share = min(chance.x, 0.94), lean = a * sqrt(share / (1.0 - share)), angle = 2.0 * PI * chance.y;
+        vec3 side = normalize(cross(way, abs(way.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
+        way = normalize(way + 2.0 * lean * (cos(angle) * side + sin(angle) * cross(way, side)));
+        way = normalize(way + n * max(0.02 - dot(way, n), 0.0) * 1.02);
+    }
+    // One ray in a hundred that finds a lamp would leave a spark.
+    return capped(seen_along(at + n * 0.0015, way, far), mix(40.0, 6.0, smoothstep(0.02, 0.12, a)));
+}

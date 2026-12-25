@@ -37,10 +37,14 @@ const SHADERS: [&str; 28] = [
 
 /// The same program with something defined: what it is called, which one it is
 /// and what is defined.
-const VARIANTS: [(&str, &str, &str); 3] = [
+const VARIANTS: [(&str, &str, &str); 6] = [
     ("pane.frag", "glass.frag", "-DONLY_FLAT"),
     ("turned.frag", "glass.frag", "-DTURNED"),
     ("turned_case.frag", "case.frag", "-DTURNED"),
+    // The same, tracing rays: only for a card that does.
+    ("traced_case.frag", "case.frag", "-DRAYS"),
+    ("traced_glass.frag", "glass.frag", "-DRAYS"),
+    ("traced_pane.frag", "glass.frag", "-DRAYS -DONLY_FLAT"),
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -49,15 +53,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let plain = SHADERS.iter().map(|name| (*name, *name, "-DPLAIN"));
     for (name, from, with) in plain.chain(VARIANTS) {
         let made = Command::new("glslangValidator")
-            .args([
-                "-V",
-                "--target-env",
-                "vulkan1.3",
-                "--quiet",
-                "-Ishaders",
-                with,
-                "-o",
-            ])
+            .args(["-V", "--target-env", "vulkan1.3", "--quiet", "-Ishaders"])
+            .args(with.split(' '))
+            .arg("-o")
             .arg(Path::new(&out).join(format!("{name}.spv")))
             .arg(Path::new("shaders").join(from))
             .output()

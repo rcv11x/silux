@@ -27,6 +27,7 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 mirrors[32]; // where each was drawn from; with the first, how many see it all, and with
                       // the second, how many come after them and only see the room: with
                       // those, which room of the museum they are in
+    vec4 levels;      // how much each of the museum's switched lights is on, by its number
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
@@ -108,6 +109,33 @@ vec2 in_disc(int k, int count, float chance) {
     return sqrt((float(k) + 0.5) / float(count)) * vec2(cos(angle), sin(angle));
 }
 
+#ifdef RAYS
+#include "rays.glsl"
+
+// How much of the bulb is seen from a point, one ray to each of some places of
+// it. `mapped`, what the map says: where it is sure of it, all there can be in
+// the way is something the point touches.
+float bulb_seen(vec3 at, float mapped) {
+    const int TRIES = 4;
+    vec3 way = frame.torch_at.xyz - at;
+    float far = length(way);
+    way /= far;
+    vec3 from = at + way * 0.0012;
+    if (mapped <= 0.001) return 0.0;
+    if (mapped >= 0.999) return in_the_way(from, way, min(0.10, far * 0.5)) ? 0.0 : 1.0;
+    vec3 side = normalize(cross(way, abs(way.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))), other = cross(way, side);
+    float chance = dice(gl_FragCoord.xy, frame.lens.z).x, seen = 0.0;
+    for (int k = 0; k < TRIES; k++) {
+        vec2 on = in_disc(k, TRIES, chance) * BULB;
+        vec3 to = frame.torch_at.xyz + side * on.x + other * on.y - from;
+        float away = length(to);
+        // The torch itself is about as deep as that.
+        if (!in_the_way(from, to / away, away - 0.03)) seen += 1.0;
+    }
+    return seen / float(TRIES);
+}
+#endif
+
 // How much of the bulb is seen from a point. With `chance` under nought, only
 // whether its middle is; if not, it is what turns the places looked at.
 float in_the_torch(vec3 at, float chance) {
@@ -147,7 +175,11 @@ float in_the_torch(vec3 at, float chance) {
     for (int k = 0; k < TRIES; k++)
         total += textureLod(sampler2DShadow(shadow_map, shadow_sampler),
                             vec3(uv + in_disc(k, TRIES, chance) * wide, on.z), 0.0);
+#ifdef RAYS
+    return bulb_seen(at, total / float(TRIES));
+#else
     return total / float(TRIES);
+#endif
 }
 
 // How much of the moon is seen from a point of the museum: it is half a degree
