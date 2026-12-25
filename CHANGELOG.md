@@ -16,13 +16,28 @@ que hace falta.
 
 ## Sin publicar
 
+### ✨ Mejoras
+
+- Dispositivos: un SAI, una llave de seguridad, un mando o una pantalla táctil por USB salen con su nombre
+- Placa base: si hay un TPM que el sistema no usa, lo dice, en vez de «no detectado»
+- Almacenamiento: si un disco SATA ha contado errores que no pudo corregir, dice cuántos aunque esté «Bien»
+- Informe: ya no lleva los nombres que Docker da a sus redes y contenedores, ni dónde empieza tu archivo de intercambio
+- Rendimiento: el Ryzen 7 5700U, en la comparación
+- JSON: en `usb_devices`, `kind` tiene valores nuevos (`ups`, `gamepad`, `security_key`…) donde antes ponía `input`
+
 ### 🐛 Arreglos
 
+- Memoria: un chip en blanco en la placa ya no saca el aviso de que no se sabe leer el SPD de tus módulos
+- CPU: con el turbo apagado, un Ryzen ya no puede decir un máximo más bajo que el que da AMD
+- Gráficos: en las integradas de los Ryzen 4000 y 5000, el reloj del Infinity Fabric ya no sale como el de la memoria
+- Gráficos: en esas mismas, el raíl VDDCR_VDD ya no sale como el voltaje de la gráfica; está en Sensores con su nombre
+- Almacenamiento: en Bazzite, Fedora Atomic y similares, el disco del sistema ya no sale montado en `/etc`
+- Sistema: un zram vacío ya no dice cuánto comprime
 - Almacenamiento: el enlace de un NVMe dice si lo limita el disco o el puerto, y solo habla de subir si puede
 - Almacenamiento: «Más caliente» se llama ahora «Temperatura», y debajo pone de qué disco es la más alta
 - Almacenamiento y Memoria: los porcentajes de uso ya no se redondean dos veces, que cambiaba alguno en un punto
 - Batería: la potencia sale igual en sus dos recuadros, no «14 W» en uno y «13.9 W» en el otro
-- Dispositivos: un SAI, una llave de seguridad o un controlador de ventiladores ya no salen como «mando»
+- Dispositivos: lo que no dice qué es, como un controlador de ventiladores, ya no sale como «mando»
 - Gráficos: en las integradas de AMD, OverDrive ya no dice que se puede cambiar el voltaje si solo deja cambiar el reloj
 - Inicio: la memoria de vídeo sale también cuando la gráfica no da su uso ni su consumo
 - Placa base y Gráficos: el máximo del enlace PCIe es lo que admite el aparato; si donde está puesto no llega, lo explica al pasar el ratón

@@ -372,6 +372,27 @@ lo necesita.
     un pack, se enseña.
   - Red · baja · el modelo de un módem WWAN por PCIe: el volcado `i5-1135g7-zfs`
     no guarda los ids de su tarjeta, que Silux no leía antes.
+* **De los informes de la 2026.12.23** (volcados `ryzen7-5700u`,
+  `ryzen7-5700x3d` y `ryzen5-2500u`), lo que queda:
+  - Gráficos · media · la telemetría 2.2 de las APU Ryzen 4000 y 5000 no se
+    lee, y el aviso pide un volcado que ya hay (`ryzen7-5700u`,
+    `ryzen7-5825u`, `ryzen5-4600h` y `ryzen5-5600g-rx5500xt`). La estructura
+    es `gpu_metrics_v2_2` (`kgd_pp_interface.h`) y cuadra con sus bytes: el
+    contador del 5700U da 1270,5 s y el equipo llevaba 1270,0. Ojo: el
+    consumo total viene en W y el del procesador, en mW.
+  - Sensores · media · los contadores de `zenergy` y `amd_energy` salen como
+    «Ecore000 · 9700 J»: un nombre de driver, que parece un núcleo E, y una
+    cifra acumulada. Tendrían que ser «Núcleo 0» y vatios, restando dos
+    lecturas como en RAPL (`ryzen7-5700x3d`).
+  - Gráficos · baja · una RDNA 4 parada dice «14 MHz» y «0.040 V» sin decir
+    que está en reposo: por debajo de su escalón más bajo, como a 0 MHz.
+  - Almacenamiento · baja · los errores del atributo 199 de un disco por USB
+    dicen «entre el disco y la placa»: el cable de ese dato va del disco a su
+    adaptador. Con el arreglo del CRC 199.
+  - CPU · baja · «Mínima: 1.40 GHz» con lecturas de 1.19: es el escalón más
+    bajo que declara el kernel, y hay que decirlo.
+  - Placa base · baja · el SATA de un portátil con todo en el procesador sale
+    «en la placa».
 
 ## Datos que se leen mal o no se leen
 

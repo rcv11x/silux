@@ -8,13 +8,28 @@ versions in Spanish.
 
 ## Unreleased
 
+### ✨ Improved
+
+- Devices: a UPS, a security key, a game controller or a touchscreen on USB is now called what it is
+- Motherboard: if there is a TPM the system isn't using, it says so, instead of "not detected"
+- Storage: if a SATA drive has counted errors it couldn't correct, it says how many, even when it's "Fine"
+- Report: it no longer carries the names Docker gives its networks and containers, or where your swap file starts
+- Benchmark: the Ryzen 7 5700U is in the comparison
+- JSON: in `usb_devices`, `kind` has new values (`ups`, `gamepad`, `security_key`…) where it used to say `input`
+
 ### 🐛 Fixed
 
+- Memory: a blank chip on the board no longer brings up the notice that your modules' SPD can't be decoded
+- CPU: with turbo off, a Ryzen can no longer show a lower maximum than the one AMD gives
+- Graphics: on Ryzen 4000 and 5000 integrated graphics, the Infinity Fabric's clock is no longer shown as the memory's
+- Graphics: on those same ones, the VDDCR_VDD rail is no longer shown as the GPU's voltage; it's in Sensors under its name
+- Storage: on Bazzite, Fedora Atomic and the like, the system drive no longer shows as mounted on `/etc`
+- System: an empty zram no longer says how much it compresses
 - Storage: an NVMe's link says whether the drive or the port limits it, and only talks of going faster if it can
 - Storage: "Hottest" is now "Temperature", with the name of the drive with the highest one below
 - Storage and Memory: usage percentages are no longer rounded twice, which put some of them off by a point
 - Battery: the power reads the same in both of its tiles, not "14 W" in one and "13.9 W" in the other
-- Devices: a UPS, a security key or a fan controller no longer show up as a "controller or input device"
+- Devices: what doesn't say what it is, like a fan controller, no longer shows up as a "controller or input device"
 - Graphics: on AMD integrated graphics, OverDrive no longer says the voltage can be changed when only the clock can
 - Home: video memory also shows when the graphics card doesn't give its usage or its power
 - Motherboard and Graphics: the PCIe link's maximum is what the device supports; if it can't reach it where it's installed, hovering tells you why
