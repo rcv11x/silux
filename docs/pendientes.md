@@ -386,6 +386,16 @@ lo necesita.
     lecturas como en RAPL (`ryzen7-5700x3d`).
   - Gráficos · baja · una RDNA 4 parada dice «14 MHz» y «0.040 V» sin decir
     que está en reposo: por debajo de su escalón más bajo, como a 0 MHz.
+  - Placa base · baja · un TPM que el sistema no usa solo se ve si su id de
+    ACPI es `MSFT0101`. Los de otros fabricantes (`STM0125`, `NTC0702`,
+    `INTC6000`, `INTC6001`, en ocho volcados) lo llevarán como id compatible
+    en su `modalias`: falta un volcado que lo traiga, y siguen «no detectado».
+  - Privacidad · media · una instalación de OSTree con nombre puesto a mano
+    (`/ostree/deploy/NOMBRE`) sale en la línea de arranque y en el motivo de
+    que un informe no lleve anexo. Los de las distribuciones no dicen nada.
+  - Privacidad · baja · las interfaces de Calico (`cali` y 11 cifras
+    hexadecimales), una por contenedor como las `veth` de Docker, se quedan
+    con su nombre.
   - CPU · baja · «Mínima: 1.40 GHz» con lecturas de 1.19: es el escalón más
     bajo que declara el kernel, y hay que decirlo.
   - Placa base · baja · el SATA de un portátil con todo en el procesador sale
