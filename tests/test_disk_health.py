@@ -56,6 +56,41 @@ class TestSata(unittest.TestCase):
         base.update(fields)
         return DiskHealth(**base)
 
+    def test_errors_it_couldnt_correct_are_said_and_it_is_still_fine(self):
+        """A Kingston A400 said «no errors and no warnings from the drive
+        itself» over «187 · Uncorrected errors: 1» in its diagnosis."""
+        from silux import render
+
+        for count, key in ((1, "disk.health.fine.uncorrected.one"),
+                           (1200, "disk.health.fine.uncorrected")):
+            with self.subTest(count=count):
+                verdict = disk_health.verdict(self.sata(attributes=((5, 100, 0), (187, 100, count))))
+                self.assertEqual((verdict.level, verdict.reasons), (disk_health.FINE, ()))
+                self.assertEqual(render.disk_health_text(verdict),
+                                 _(key).format(n=render.thousands(count)))
+        # None counted, or a drive without that attribute: as before.
+        for attributes in (((187, 100, 0),), ((5, 100, 0),)):
+            with self.subTest(attributes=attributes):
+                self.assertEqual(render.disk_health_text(
+                    disk_health.verdict(self.sata(attributes=attributes))),
+                    _("disk.health.fine.text"))
+
+    def test_with_a_reason_to_watch_the_reason_is_said(self):
+        from silux import render
+
+        both = disk_health.verdict(self.sata(attributes=((187, 100, 1), (199, 100, 395))))
+        self.assertEqual(both.level, disk_health.WATCH)
+        self.assertIn("395", render.disk_health_text(both))
+
+    def test_where_187_is_something_else_nothing_is_said_of_it(self):
+        from silux import drivedb, render
+
+        # The one family smartmontools has it as «Unknown_JMF_Attribute» in.
+        self.assertIn("Unknown_JMF_Attribute", drivedb.NO_FAULT_NAMES)
+        verdict = disk_health.verdict(self.sata(attributes=((187, 100, 7),),
+                                                no_fault_attributes=(187,)))
+        self.assertEqual(render.disk_health_text(verdict), _("disk.health.fine.text"))
+
     def test_sectors_replaced_mean_watch_never_back_it_up(self):
         verdict = disk_health.verdict(self.sata(reallocated_sectors=3))
         self.assertEqual(verdict.level, disk_health.WATCH)

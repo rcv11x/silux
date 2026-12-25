@@ -4118,6 +4118,10 @@ def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:
             return _("disk.health.virtual.text")
         if mmc and verdict.level == "no_data":
             return _("disk.health.mmc.text")
+        if verdict.level == "fine" and verdict.uncorrected:
+            # «No errors» over «Uncorrected errors: 1» in its diagnosis.
+            return counted("disk.health.fine.uncorrected", verdict.uncorrected,
+                           n=thousands(verdict.uncorrected))
         return _(_HEALTH_TEXTS.get(verdict.level, "disk.health.no_data.text"))
     lines = [disk_reason(reason) for reason in verdict.reasons]
     if verdict.level == "watch":

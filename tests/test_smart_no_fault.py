@@ -86,6 +86,7 @@ class TestTheNames(unittest.TestCase):
             "Indilinx Barefoot based SSDs": (198, 199),
             "Indilinx Barefoot 3 based SSDs": (198, 199),
             "OCZ Intrepid 3000 SSDs": (198, 199),
+            "JMicron/Maxiotek based SSDs": (187,),
             "SMART Modular Technologies mSATA XL+ SLC SSDs": (197, 198)})
 
 

@@ -32,6 +32,10 @@ LOW_LIFE_PCT = 10
 # SATA's UDMA CRC error count: errors on the way between the drive and the
 # board, which is the cable or its connector, not the drive.
 SATA_CRC_ATTRIBUTE = 199
+# SATA's reported uncorrectable errors: what the drive told the computer it
+# couldn't correct, counted since it was new. One, years ago, says nothing of
+# now, so it isn't a reason to watch the drive; it is said all the same.
+SATA_UNCORRECTED_ATTRIBUTE = 187
 
 
 @dataclass(frozen=True)
@@ -47,6 +51,9 @@ class Reason:
 class Verdict:
     level: str
     reasons: tuple[Reason, ...] = ()
+    # What it counted that doesn't change its level: errors it couldn't
+    # correct (`SATA_UNCORRECTED_ATTRIBUTE`).
+    uncorrected: int = 0
 
 
 def backup_reason(reason: Reason) -> bool:
@@ -87,12 +94,11 @@ def verdict(health: Optional[DiskHealth], locked: bool = False) -> Verdict:
                health.uncorrectable_sectors or 0)
     if any(sectors):
         reasons.append(Reason("sectors", figures=sectors))
-    crc = next((raw for number, _normalized, raw in health.attributes
-                if number == SATA_CRC_ATTRIBUTE
-                and number not in health.no_fault_attributes), 0)
-    if crc:
+    faults = {number: raw for number, _normalized, raw in health.attributes
+              if number not in health.no_fault_attributes}
+    if crc := faults.get(SATA_CRC_ATTRIBUTE):
         reasons.append(Reason("cable", crc))
     reasons.sort(key=lambda r: not backup_reason(r))
     level = (BACKUP if any(backup_reason(r) for r in reasons)
              else WATCH if reasons else FINE)
-    return Verdict(level, tuple(reasons))
+    return Verdict(level, tuple(reasons), faults.get(SATA_UNCORRECTED_ATTRIBUTE, 0))
