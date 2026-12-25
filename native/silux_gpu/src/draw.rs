@@ -864,8 +864,9 @@ impl Drawing {
         // Shown on a screen it waits for its semaphore; copied, for this.
         let start = (DRAWN.0, vk::AccessFlags2::NONE);
         let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
+            // To a file, or onto a screen of another size: see `canvas.rs`.
             (
-                vk::PipelineStageFlags2::COPY,
+                vk::PipelineStageFlags2::COPY | vk::PipelineStageFlags2::BLIT,
                 vk::AccessFlags2::TRANSFER_READ,
             )
         } else {

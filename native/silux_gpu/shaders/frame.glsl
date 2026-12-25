@@ -116,7 +116,7 @@ vec2 in_disc(int k, int count, float chance) {
 // it. `mapped`, what the map says: where it is sure of it, all there can be in
 // the way is something the point touches.
 float bulb_seen(vec3 at, float mapped) {
-    const int TRIES = 4;
+    const int TRIES = 6;
     vec3 way = frame.torch_at.xyz - at;
     float far = length(way);
     way /= far;
@@ -170,7 +170,7 @@ float in_the_torch(vec3 at, float chance) {
         float ahead = sum / count;
         wide = max(BULB * (here - ahead) / (here * ahead) * metre, least);
     }
-    const int TRIES = 12;
+    const int TRIES = 16;
     float total = 0.0;
     for (int k = 0; k < TRIES; k++)
         total += textureLod(sampler2DShadow(shadow_map, shadow_sampler),

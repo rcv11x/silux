@@ -235,7 +235,9 @@ vec4 mirror_felt(float n, vec3 at, vec3 way, float rough, out float gone, out fl
     sure = 1.0 - smoothstep(0.05, 0.50, missed / (gone + 0.02));
     // A clean pane shows things sharp, though not quite where they are. As blurred
     // as the rest, a lamp far away would cross it as a big square of light.
-    if (shape.kind == 2u) return mirror_there(vec4(there, n), reach, 0.0, 0.0025, sure);
+    // Nor any sharper than a mirror's points are: a wall of valves would come out
+    // as scattered squares.
+    if (shape.kind == 2u) return mirror_there(vec4(there, n), reach, 0.0, (shape.flags & 1024u) != 0u ? 0.0062 : 0.0025, sure);
     return mirror_there(vec4(there, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.008), sure);
 }
 
