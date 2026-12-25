@@ -10,7 +10,24 @@
    "version": "2026.12.8.1",
    "day": "2026-12-08",
    "background_pct": 1.4,
-   "laptop": true
+   "laptop": true,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
+  },
+  {
+   "brand": "AMD Ryzen 7 5700U with Radeon Graphics",
+   "threads": "all",
+   "score": 511.0,
+   "rays_per_s": 25900000,
+   "table": "efdf8818",
+   "version": "2026.12.23",
+   "day": "2026-12-24",
+   "background_pct": 0.3,
+   "laptop": true,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": 0.6
   },
   {
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
@@ -21,7 +38,10 @@
    "version": "2026.12.7",
    "day": "2026-12-07",
    "background_pct": 1.8,
-   "laptop": false
+   "laptop": false,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
   },
   {
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
@@ -32,7 +52,10 @@
    "version": "2026.12.8.1",
    "day": "2026-12-08",
    "background_pct": 1.8,
-   "laptop": false
+   "laptop": false,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
   },
   {
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
@@ -43,7 +66,10 @@
    "version": "2026.12.8.1",
    "day": "2026-12-08",
    "background_pct": 1.1,
-   "laptop": null
+   "laptop": null,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
   },
   {
    "brand": "AMD Ryzen 7 5800X3D 8-Core Processor",
@@ -54,18 +80,24 @@
    "version": "2026.12.5",
    "day": "2026-12-04",
    "background_pct": 0.9,
-   "laptop": null
+   "laptop": null,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
   },
   {
    "brand": "AMD Ryzen 7 5800X3D 8-Core Processor",
    "threads": "all",
    "score": 994.0,
-   "rays_per_s": 50400000,
+   "rays_per_s": 50400000.0,
    "table": "efdf8818",
    "version": "2026.12.11",
    "day": "2026-12-12",
    "background_pct": 0.8,
-   "laptop": false
+   "laptop": false,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
   },
   {
    "brand": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
@@ -76,7 +108,10 @@
    "version": "2026.12.8.1",
    "day": "2026-12-09",
    "background_pct": 0.9,
-   "laptop": false
+   "laptop": false,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
   },
   {
    "brand": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
@@ -87,7 +122,10 @@
    "version": "2026.12.6.1",
    "day": "2026-12-06",
    "background_pct": 1.5,
-   "laptop": false
+   "laptop": false,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": null
   }
  ]
 }
