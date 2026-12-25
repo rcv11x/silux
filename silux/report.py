@@ -154,10 +154,12 @@ def _processor(snapshot: Snapshot) -> str:
         ]
     for cpu_type in cpu.types:
         clocks = cpu_type.clocks
-        # As in the window's row: AMD's sheet gives it where nothing is read.
+        # As in the window's row: AMD's sheet where it gives it, and said so,
+        # as the kernel's maximum beside it may go past it.
         fastest = render.has_top_ceiling(cpu.types, cpu_type)
-        silicon = render.silicon_hz(cpu_type, fastest) or (
-            render.sheet_boost_hz(cpu_type) if fastest else None)
+        sheet = render.sheet_boost_hz(cpu_type) if fastest else None
+        silicon = (in_spanish("cpu.clock.maxsilicon.sheet").format(clock=render.hz(sheet))
+                   if sheet else render.hz(clocks.max_turbo_hz))
         lines += [
             f"### {render.core_type_label(cpu_type, cpu.hybrid, in_spanish)}"
             if cpu.hybrid else f"**{cpu_type.brand or '?'}**",
@@ -181,7 +183,7 @@ def _processor(snapshot: Snapshot) -> str:
               if (address := render.physical_addresses(cpu_type)) else []),
             f"- Relojes: base {render.hz(clocks.base_hz)} · "
             f"máx kernel {render.kernel_ceiling(clocks, in_spanish)} · "
-            f"máx silicio {render.hz(silicon)} · "
+            f"máx silicio {silicon} · "
             f"bus {render.hz(clocks.bus_hz, 0)}",
             f"- Driver: {clocks.driver or '—'} · {clocks.governor or '—'}",
             f"- Cachés: {_caches(cpu_type)}",
