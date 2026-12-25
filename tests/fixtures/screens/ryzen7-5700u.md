@@ -421,7 +421,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Fabricante: Intel
 - Tipo: NVMe
 - Conexión: NVMe
-- Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 3.0 × 8.)
+- Enlace: PCIe 3.0 × 4
 - Capacidad: 512 GB
 - Temperatura: 34.9 °C
 - Límites: aviso 77 °C · crítica 80 °C

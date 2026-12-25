@@ -2915,7 +2915,7 @@ def disk_port_spare(disk) -> Optional[str]:
     one would go faster there."""
     if disk.link_limit != "disk":
         return None
-    return _("storage.pcie.disk").format(port=pcie_link(disk.port_link, maximum=True))
+    return _("storage.pcie.disk").format(port=pcie_link(disk.port_at_its_slot(), maximum=True))
 
 
 def disk_link_why(disk) -> Optional[str]:
@@ -2932,7 +2932,7 @@ def _nvme_link_note(disk) -> Optional[str]:
     Not a card's note (`pcie_note`): an NVMe in a slower port never reaches
     what it supports, idle or not. Who limits it is said only when both ends
     were read (`Disk.link_limit`)."""
-    link, port = disk.link, disk.port_link
+    link, port = disk.link, disk.port_at_its_slot()
     if not link.downgraded:
         return None
     now, most = pcie_link(link), pcie_link(link, maximum=True)

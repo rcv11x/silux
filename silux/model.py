@@ -2506,6 +2506,10 @@ class DiskHealth:
 DISK_KINDS = ("NVMe", "SSD", "HDD", "Flash", "Virtual")
 
 
+# The most PCIe lanes a drive's own slot has: M.2's M key and U.2 (SFF-8639).
+DRIVE_SLOT_LANES = 4
+
+
 @dataclass(frozen=True, slots=True)
 class Disk:
     """A storage drive."""
@@ -2566,6 +2570,19 @@ class Disk:
     def display_name(self) -> str:
         return self.model or self.name
 
+    def port_at_its_slot(self) -> Optional[PcieLink]:
+        """`port_link` with no more lanes than a drive's slot can have.
+
+        A processor's port may declare eight or sixteen, and M.2 and U.2
+        carry four: the rest never get to the drive. A drive with more of its
+        own is on a card, whose slot has at least those.
+        """
+        port = self.port_link
+        if port is None or not port.max_width or self.link is None:
+            return port
+        lanes = max(DRIVE_SLOT_LANES, self.link.max_width or 0)
+        return replace(port, max_width=min(port.max_width, lanes))
+
     @property
     def link_limit(self) -> Optional[str]:
         """What keeps an NVMe's PCIe link from more, by its two ends' figures:
@@ -2577,7 +2594,7 @@ class Disk:
           whatever its speed: that one may rise under load and lanes don't;
         - None: both alike and at their most, or not known.
         """
-        link, port = self.link, self.port_link
+        link, port = self.link, self.port_at_its_slot()
         if link is None or port is None or not all((
                 link.current_speed_gts, link.current_width, link.max_speed_gts, link.max_width,
                 port.max_speed_gts, port.max_width)):

@@ -43,7 +43,6 @@ DISK = {("5800x3d", "Samsung SSD 970 EVO Plus 2TB"),
         ("i7-12700kf", "WD Blue SN570 2TB"),
         ("i9-12900k", "WDC PC SN530 SDBPNPZ-1T00-1006"),
         ("ryzen5-9600x", "0000:04:00.0"),
-        ("ryzen7-5700u", "INTEL SSDPEKNW512GZL"),
         ("ryzen7-9850x3d", "HP SSD EX950 2TB"),
         ("ryzen9-3900x", "0000:01:00.0"), ("ryzen9-3900x", "0000:04:00.0"),
         ("ryzen9-7900", "WD_BLACK SN750 2TB"),
@@ -106,6 +105,22 @@ class TestEachCase(unittest.TestCase):
         self.assertEqual(render.disk_link_full(disk), "PCIe 3.0 × 4")
         self.assertEqual(render.disk_port_spare(disk),
                          _("storage.pcie.disk").format(port="PCIe 4.0 × 4"))
+
+    def test_more_lanes_than_a_slot_has_arent_the_port_s(self):
+        # The 5700U's port declares eight, and its drive runs at all it can.
+        disk = next(d for d in shared_snapshot(EQUIPOS / "ryzen7-5700u").disks if d.link)
+        self.assertEqual((disk.link.max_width, disk.port_link.max_width), (4, 8))
+        self.assertIsNone(disk.link_limit)
+        self.assertEqual(said(disk), "")
+        # A faster one still says so, with the lanes a slot can have.
+        faster = nvme((GEN3, 4, GEN3, 4), (GEN3, 4, GEN5, 16))
+        self.assertEqual(said(faster), _("storage.pcie.disk").format(port="PCIe 5.0 × 4"))
+        slower = nvme((GEN3, 4, GEN4, 4), (GEN3, 4, GEN3, 8))
+        self.assertEqual(said(slower), _("storage.pcie.port").format(
+            disk="PCIe 4.0 × 4", port="PCIe 3.0 × 4"))
+        # A drive that is a card has its own lanes.
+        card = nvme((GEN4, 8, GEN4, 8), (GEN4, 8, GEN5, 16))
+        self.assertEqual(said(card), _("storage.pcie.disk").format(port="PCIe 5.0 × 8"))
 
     def test_each_end_is_short_of_something(self):
         # A two-lane PCIe 4.0 disk in a four-lane 3.0 port.
