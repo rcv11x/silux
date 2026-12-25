@@ -151,7 +151,9 @@ def kind_of(mat):
     nodes = mat.node_tree.nodes
     out = next(node for node in nodes if node.type == "OUTPUT_MATERIAL")
     last = out.inputs["Surface"].links[0].from_node
-    if last.type == "EMISSION":
+    # A dial of the great machine is its card and its lamp, added: see
+    # `great_machine.lit`.
+    if last.type == "EMISSION" or (last.type == "ADD_SHADER" and mat.name.startswith("tube")):
         return "glow"
     if any(node.type == "BSDF_TRANSPARENT" for node in nodes) and last.type == "MIX_SHADER":
         return "glass"

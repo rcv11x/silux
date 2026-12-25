@@ -274,7 +274,9 @@ def coiled(name, path, radius, wire, pitch, mat):
     spline.use_smooth = True
     curve.use_fill_caps = True
     curve.materials.append(mat)
-    bpy.context.collection.objects.link(bpy.data.objects.new(name, curve))
+    made = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(made)
+    return made
 
 
 def swept(name, outline, path, mat, closed=False):

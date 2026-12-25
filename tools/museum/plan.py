@@ -97,6 +97,16 @@ THINGS = (
     (0, "stairs", (8.85, 28.72), (1.70, 1.20, 4.2), 0.0),
     # Where the guard left it as he got up: out of the way of the round.
     (0, "guard's chair", (2.54, 1.80), (0.58, 0.58, 0.90), 0.0),
+    # Behind the rope, before the great machine: see `pieces/great_machine.py`.
+    (0, "operator's desk", (1.43, 14.34), (0.58, 1.52, 1.02), 0.0),
+    (0, "operator's chair", (1.85, 14.54), (0.50, 0.50, 0.82), 0.0),
+    (0, "ladder", (1.56, 18.56), (0.16, 0.46, 0.20), 0.0),
+    (0, "spare valves", (1.36, 19.52), (0.44, 0.66, 0.27), 0.0),
+    # What people use and what they leave: see `pieces/traces.py`.
+    (0, "ticket desk", (9.55, 26.50), (0.56, 1.50, 0.94), 0.0),
+    (0, "visitors' book", (2.90, 27.30), (0.52, 0.46, 1.05), 0.0),
+    (0, "wet floor", (14.35, 24.85), (0.36, 0.36, 0.62), 0.0),
+    (0, "bucket", (25.95, 20.20), (0.32, 0.32, 0.27), 0.0),
 )
 # Which way it was left looking, in degrees: to where he went.
 CHAIR_TURN = 131
