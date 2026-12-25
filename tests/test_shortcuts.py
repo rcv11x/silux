@@ -533,6 +533,12 @@ class TestTheQuestion(_FakeHome):
         # Without the break points a long path wraps at.
         return label.text().replace("\u200b", "")
 
+    def test_it_cant_be_maximized(self):
+        # A fixed size is what takes the button away on every desktop.
+        dialog = self._dialog()
+        dialog.show()
+        self.assertEqual(dialog.minimumSize(), dialog.maximumSize())
+
     def test_the_question_its_options_and_full_paths(self):
         from PySide6.QtWidgets import QLabel, QPushButton
 
