@@ -36,6 +36,9 @@ SHEETS = (
     # Nor is this: what hands, a cloth and the dust leave on every piece.
     "handled",
     "linen",
+    # And the moon as it is in the sky. `sky.frag` counts on it being here, and
+    # the engine has no room for more.
+    "moon",
 )
 # What the boards of the cases are covered with, and what else has the same
 # cloth. Each has its own colour.
@@ -48,6 +51,7 @@ OF_WALNUT = tuple(
     for piece in (
         "calculator",
         "calculator dark",
+        "chair",
         "chip",
         "desk",
         "floppy",
@@ -64,6 +68,7 @@ OF_LINEN = (
     "velvet",
     "chip velvet",
     "radio cloth",
+    "jacket cloth",
 )
 
 FINISHES = {

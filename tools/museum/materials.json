@@ -1,6 +1,20 @@
 {
-  "about": "The scanned materials of the museum, all CC0 1.0: https://polyhaven.com/license and https://docs.ambientcg.com/license/. Taken on 2026-12-23.",
+  "about": "The scanned materials of the museum, taken on 2026-12-23. All CC0 1.0 (https://polyhaven.com/license and https://docs.ambientcg.com/license/) but the moon's map, which is NASA's and has conditions of its own: see it.",
   "materials": {
+    "moon": {
+      "use": "The moon in the sky and on the newspaper",
+      "source": "https://science.nasa.gov/svs/cgi-moon-kit/",
+      "author": "NASA's Scientific Visualization Studio (Ernie Wright), from data of the Lunar Reconnaissance Orbiter Camera",
+      "licence": "NASA media usage guidelines",
+      "conditions": "Not CC0. In general not subject to copyright in the United States, and free to use in computer graphical simulations. NASA has to be acknowledged as the source, nothing may imply that it endorses what uses it, and its insignia may not be used. https://www.nasa.gov/nasa-brand-center/images-and-media/, read on 2026-12-25.",
+      "files": [
+        {
+          "name": "lroc_color_2k.jpg",
+          "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_2k.jpg",
+          "sha256": "f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170"
+        }
+      ]
+    },
     "black_walnut_veneer_02": {
       "use": "The case's wood",
       "source": "https://polyhaven.com/a/black_walnut_veneer_02",

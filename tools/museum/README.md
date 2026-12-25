@@ -22,7 +22,9 @@ used here, to make things: Silux doesn't carry it or need it.
 | `render_samples.py` | One picture of each material, under the museum's light |
 | `render_valve.py` | One valve, close up |
 | `pieces/` | What the display cases show, one piece to a file, and what several of them share: screws, gears, handwriting and the colours of what splits the light |
-| `pieces/desk.py` | The guard's desk with its lamp, and what is on it: `radio.py`, `night_papers.py`, `keys.py` and `supper.py` |
+| `pieces/desk.py` | The guard's desk with its lamp, and what is on it: `radio.py`, `night_papers.py`, `watch_clock.py`, `keys.py` and `supper.py` |
+| `pieces/chair.py` | His chair, and the jacket he left on it: Blender works out how it falls |
+| `moon.py` | The side of the moon that is seen from here, out of NASA's map, for the sky and the newspaper |
 | `render_piece.py` | A picture of one of them in its case, or of the desk |
 | `showcase.py`, `cards.py` | The pieces in the museum's cases, each with its card in Spanish and in English |
 | `machine.py` | The machine in the case, made up from no real model |
@@ -54,7 +56,12 @@ tar -xf blender-5.2.6-linux-x64.tar.xz
 python3 tools/museum/fetch_materials.py    # 660 MB, to ../museo/texturas
 ```
 
-All of them are CC0, from [Poly Haven](https://polyhaven.com/license) and
+The moon's map is
+[NASA's](https://science.nasa.gov/svs/cgi-moon-kit/), under its
+[media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/):
+whatever carries it has to say it is NASA's, and nothing in it may imply that
+NASA endorses it. All the others are CC0, from
+[Poly Haven](https://polyhaven.com/license) and
 [ambientCG](https://docs.ambientcg.com/license/). One that doesn't have the
 SHA-256 in the list is deleted, not used.
 

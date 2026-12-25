@@ -6,6 +6,7 @@ import math
 
 import bmesh
 import bpy
+import moon
 import numpy as np
 import surfaces
 from mathutils import Vector
@@ -144,19 +145,32 @@ class Page:
         return add("print", mesh)
 
 
-def _moon_print(name, middle, radius):
-    """The front page's picture: the moon as a press prints it, a little grey."""
+def _moon_print(name, page, middle, radius, side=1024):
+    """The front page's picture: the moon there was, out of NASA's map, as a
+    press prints it: black ink on that paper, and no other colour."""
+    seen = moon.near_side(moon.chart(), side) @ (0.2126, 0.7152, 0.0722)
+    picture = bpy.data.images.new(name, side, side, float_buffer=True)
+    picture.colorspace_settings.name = "Non-Color"
+    four = np.repeat(np.clip(seen, 0, 1)[:, :, None], 4, axis=2).astype(np.float32)
+    picture.pixels.foreach_set(four.ravel())
     g = surfaces.Graph(name)
-    away = g.node("VectorMath", operation="DISTANCE")
+    away = g.node("VectorMath", operation="SUBTRACT")
     g.put(away.inputs[0], g.at)
-    away.inputs[1].default_value = middle
-    far = g.times(away.outputs["Value"], 1 / radius)
-    seas = g.between(g.noise(radius * 0.62, 4.0, 0.55), 0.46, 0.60)
-    rays = g.between(g.noise(radius * 0.12, 5.0, 0.7), 0.50, 0.78, (0.0, 0.35))
-    tone = g.blend(seas, (0.60, 0.585, 0.54), (0.255, 0.250, 0.235))
-    tone = g.blend(rays, tone, (0.68, 0.66, 0.61))
-    tone = g.blend(g.between(far, 0.70, 1.0, (0.0, 0.45)), tone, (0.20, 0.195, 0.18))
-    colour = g.blend(g.between(far, 0.985, 1.005), tone, (0.020, 0.021, 0.024))
+    away.inputs[1].default_value = page(*middle)
+    # Its right and its top are the page's, which lies turned on the desk.
+    place = g.node("CombineXYZ")
+    for socket, way in zip(place.inputs, ((page.c, page.s, 0), (-page.s, page.c, 0))):
+        along = g.node("VectorMath", operation="DOT_PRODUCT")
+        g.put(along.inputs[0], away.outputs[0])
+        along.inputs[1].default_value = way
+        g.put(socket, g.plus(g.times(along.outputs["Value"], 0.5 / radius), 0.5))
+    found = g.node("TexImage", image=picture, extension="EXTEND")
+    g.put(found.inputs["Vector"], place.outputs[0])
+    long = g.node("VectorMath", operation="LENGTH")
+    g.put(long.inputs[0], away.outputs[0])
+    paper = g.between(found.outputs["Color"], 0.06, 0.74, (0.05, 1.0))
+    paper = g.times(paper, g.between(long.outputs["Value"], radius * 0.985, radius, (1.0, 0.0)))
+    colour = g.blend(paper, (0.016, 0.016, 0.017), (0.500, 0.465, 0.380))
     return g.done(g.principled(base_color=colour, roughness=0.72))
 
 
@@ -221,9 +235,8 @@ def newspaper(mats, at, turn):
     photo, low = 0.0980, top - 0.1690
     page_top = top - 0.0945
     middle = (left + photo * 0.56, (low + page_top) / 2 + 0.001)
-    where = page(*middle)
-    picture = _moon_print("moon print", where, 0.0310)
-    page.spread("news picture", picture, left, low, left + photo, page_top, 0.00012, 0.0011)
+    picture = _moon_print("moon print", page, middle, 0.0325)
+    page.spread("news picture", picture, left, low, left + photo, page_top, 0.00012, 0.00058)
     page.printed("La más cercana desde 2018.", 0.0053, ink, (left, low - 0.0066), 0, 0.00006)
     page.printed("The closest one since 2018.", 0.0053, grey, (left, low - 0.0134))
     gap = 0.0055

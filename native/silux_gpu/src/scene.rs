@@ -276,12 +276,13 @@ impl Rooms {
     fn read(gpu: &Gpu, memory: &mut Memory, path: &Path) -> Result<Self, Error> {
         let mut from = Reader::open(path)?;
         if from.bytes(16)? != museum::MAGIC {
-            return Err(format!("{} isn't a museum", path.display()).into());
+            return Err(format!("{} isn't a museum this version knows", path.display()).into());
         }
         let [corners, used, shapes, mirrors, frames, solid, dry, finishes] =
             from.some::<8>()?.map(|n| n as usize);
-        if finishes > FINISHES {
-            return Err(format!("only {FINISHES} finishes have room").into());
+        // The last is the moon, and the sky counts on it.
+        if finishes != FINISHES {
+            return Err(format!("{finishes} finishes, and not {FINISHES}").into());
         }
         let next = |many| {
             let raw = from.bytes(many * 4).ok()?;

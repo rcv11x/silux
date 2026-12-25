@@ -16,6 +16,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import bpy  # noqa: E402
+import moon  # noqa: E402
 import numpy as np  # noqa: E402
 from finishes import SHEETS  # noqa: E402
 
@@ -279,6 +280,17 @@ def handled(metres=0.24):
     return np.full((4, 4, 3), 128, np.uint8), np.round(np.clip(told, 0, 1) * 255).astype(np.uint8)
 
 
+def moon_sheet(side=512):
+    """The moon of the round's night. Of how it leans it has nothing to say."""
+    seen = np.clip(moon.near_side(moon.chart(), side, moon.BEFORE, moon.LEANS), 0, 1)
+    curved = np.where(seen <= 0.0031308, seen * 12.92, 1.055 * seen ** (1 / 2.4) - 0.055)
+    return np.round(curved * 255).astype(np.uint8), np.full((4, 4, 3), 128, np.uint8)
+
+
+# Those that aren't a finish keep the colours they have.
+AS_THEY_ARE = {"wafer": wafer, "handled": handled, "moon": moon_sheet}
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -292,8 +304,8 @@ def main():
         with np.load(folder / "sheets.npz") as before:
             found = dict(before)
     for name in [args.only] if args.only else SHEETS:
-        if name in ("wafer", "handled"):
-            made = {"wafer": wafer, "handled": handled}[name]()
+        if name in AS_THEY_ARE:
+            made = AS_THEY_ARE[name]()
             found[f"{name}-colour"], found[f"{name}-touch"] = made
             continue
         colour, lean, rough = MADE[name]() if name in MADE else scan(name)

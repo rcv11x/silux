@@ -3,10 +3,15 @@
 #include "common.glsl"
 #include "chance.glsl"
 
-// The night outside, where nothing else is: a full moon, thin clouds that it
+// The night outside, where nothing else is: a nearly full moon, thin clouds that it
 // lights, and the stars there are between them.
 
 layout(location = 0) out vec4 light;
+
+// Half as wide as it is seen, in radians: twice what it really is, which is how
+// it is remembered. And its picture, the last of the museum's finishes.
+const float MOON = 0.0092;
+const uint ITS_FACE = 22u;
 
 void main() {
     if (frame.moon_way.w <= 0.0) discard;
@@ -37,14 +42,16 @@ void main() {
             * through * smoothstep(0.03, 0.30, up) * (1.0 - smoothstep(0.90, 0.995, near));
     }
 
-    // The moon and its seas.
-    float edge = acos(clamp(near, -1.0, 1.0)) / 0.0092;
-    float disc = 1.0 - smoothstep(1.0 - point / 0.0092, 1.0 + point / 0.0092, edge);
+    // The moon, with the face it has: a picture of it as it is that night, which
+    // `moon.py` makes out of NASA's map.
+    float edge = acos(clamp(near, -1.0, 1.0)) / MOON;
+    float disc = 1.0 - smoothstep(1.0 - point / MOON, 1.0 + point / MOON, edge);
+    vec3 right = normalize(cross(moon, vec3(0.0, 0.0, 1.0)));
+    vec2 place = vec2(dot(way, right), dot(way, cross(right, moon))) / MOON * 0.5 + 0.5;
+    vec2 across = dFdx(place), down = dFdy(place);
     if (disc > 0.0) {
-        vec3 place = (way - moon) / 0.0092;
-        float seas = smoothstep(0.44, 0.60, cloud(place * 1.25 + 7.0, 4)), spots = cloud(place * 5.0, 3);
-        vec3 face = vec3(1.60, 1.55, 1.42) * (0.62 + 0.38 * (1.0 - seas)) * (0.86 + 0.28 * spots);
-        sky = mix(sky, face * (1.0 - 0.25 * edge * edge) * mix(1.0, 0.55, cover), disc);
+        vec3 face = textureGrad(sampler2D(finishes[ITS_FACE], smooth_sampler), place, across, down).rgb;
+        sky = mix(sky, face * vec3(2.05, 2.00, 1.86) * mix(1.0, 0.55, cover), disc);
     }
     // Past the roofs, the land: dark, and a little haze where it ends.
     sky = mix(sky, vec3(0.0022, 0.0026, 0.0036), smoothstep(0.004, -0.030, way.z));

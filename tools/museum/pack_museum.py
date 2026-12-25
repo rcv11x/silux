@@ -17,7 +17,7 @@ from finishes import FINISHES, LINEN, OF_LINEN, OF_WALNUT, SHEETS, WALNUT
 from pack_engine import bytes_of, curved, evened, settled
 from plan import at
 
-MAGIC = b"SILUX ROOMS 3\0\0\0"
+MAGIC = b"SILUX ROOMS 4\0\0\0"
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
 FINISHED, SPLITS, PIECE, HANDLED = 16384, 32768, 65536, 131072
@@ -36,6 +36,8 @@ GRAINED = ("suitcase hide", " brass")
 # With stains smaller than that, which come out as creases: each corner takes
 # some of its neighbours'. Not what has a mark that tells something, as the disk.
 PAINTED = (" panel", " paint", " shell")
+# More light than this on a corner is a stray sample, but inside a lampshade.
+MOST_LIGHT, BESIDE_A_BULB = 40.0, {"lamp inside": 400.0}
 # Two cheeks, each with its grain from front to back.
 ACROSS = ("modem wood",)
 # Where the engine looks from, all round, for what is reflected in the rooms.
@@ -95,11 +97,12 @@ def corners(shapes, about):
                 np.tile(np.percentile(a, 10, axis=0), (len(a), 1)) for a in (steady, later)
             )
         # What is one corner was lit once for each of its faces.
+        most = BESIDE_A_BULB.get(shape["name"], MOST_LIGHT)
         same = np.concatenate([points.round(4), made["normal"][:, :3] // 256], axis=1)
         _, group = np.unique(same, axis=0, return_inverse=True)
         group = group.ravel()
         steady, later = (
-            settled(evened(np.minimum(light, 40.0), group), group, points, order, 2)
+            settled(evened(np.minimum(light, most), group), group, points, order, 2)
             for light in (steady, later)
         )
         flags = OF_THE_ROOM | OF_THE_MUSEUM | (PIECE if shape["piece"] else 0)

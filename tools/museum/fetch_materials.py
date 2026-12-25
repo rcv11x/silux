@@ -3,8 +3,8 @@
     python3 tools/museum/fetch_materials.py [--to ../museo/texturas]
 
 `materials.json` says where each one comes from, who made it, its licence and
-the SHA-256 it has to have; all are CC0. What is downloaded stays out of the
-repository. A file that is already there and right isn't downloaded again,
+the SHA-256 it has to have; all are CC0 but the moon's map, which is NASA's and
+says its own conditions. What is downloaded stays out of the repository. A file that is already there and right isn't downloaded again,
 and one that comes wrong is deleted. `--pin` writes down the SHA-256 of the
 new ones in the list, the first time they are taken.
 """
