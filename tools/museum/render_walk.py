@@ -23,33 +23,14 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 import bpy  # noqa: E402
 import machine as desk  # noqa: E402
 import room as display  # noqa: E402
+import stage  # noqa: E402
 from grey_museum import Museum  # noqa: E402
 from mathutils import Euler, Vector  # noqa: E402
 from plan import at  # noqa: E402
 from render_case import SHOTS  # noqa: E402
 from render_video import finished, order  # noqa: E402
 from shapes import aim, box, haze  # noqa: E402
-from walk import eased, keyed, round_of  # noqa: E402
-
-# How bright each part of the round is seen, as an eye would get used to it.
-EXPOSURES = (
-    (0.0, 1.2),
-    (2.7, 1.2),
-    (5.0, 2.0),
-    (8.0, 1.8),
-    (10.6, 1.4),
-    (17.0, 1.4),
-    (21.0, 2.1),
-    (25.4, 2.0),
-    (28.0, 1.6),
-    (31.5, 1.7),
-    (36.0, 2.2),
-    (68.0, 2.2),
-    (74.0, 2.1),
-    (92.0, 1.9),
-    (115.9, 1.8),
-    (119.5, 1.5),
-)
+from walk import brightness, eased, round_of  # noqa: E402
 
 
 def fast(args):
@@ -77,12 +58,14 @@ def fast(args):
             setattr(out, field, False)
 
 
-def first_case():
-    """The real one, with its materials set for the fast renderer."""
+def first_case(fine=False):
+    """The real one; but for a `fine` picture, set for the fast renderer."""
     mats = display.materials(aged=True)
     display.case(mats)
     before = set(bpy.data.objects)
     desk.machine(desk.materials(aged=True), (0.0, 0.015, display.SHELF), 0.110)
+    if fine:
+        return
     for obj in set(bpy.data.objects) - before:
         if obj.type == "LIGHT":
             # Fifty of them: their light doesn't reach far, nor its shadow.
@@ -133,6 +116,13 @@ def main():
     parser.add_argument("--part", default="0/1", help="which share of the pictures: 0/3, 1/3, 2/3")
     parser.add_argument("--only", type=int, help="this many pictures and stop, to time them")
     parser.add_argument("--save", help="the scene at the first of them, as a .blend")
+    parser.add_argument(
+        "--fine",
+        action="store_true",
+        help="the finished museum and not the grey one, with every ray: what the engine is held to",
+    )
+    parser.add_argument("--device", choices=("CPU", "HIP"), default="CPU")
+    parser.add_argument("--noise", type=float, default=0.03)
     args = parser.parse_args(argv)
     folder = pathlib.Path(args.out).resolve()
     folder.mkdir(parents=True, exist_ok=True)
@@ -148,12 +138,17 @@ def main():
     if not left:
         return
 
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    fast(args)
-    # Hardly any light from everywhere: in this renderer it goes through walls.
+    if args.fine:
+        args.textures = args.crop = None
+        stage.new_scene(args)
+        stage.prepare(args, 0.0)
+    else:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        fast(args)
+    # Hardly any light from everywhere: in the fast one it goes through walls.
     display.night_sky(0.12)
-    first_case()
-    museum, torch = Museum(), Torch()
+    first_case(args.fine)
+    museum, torch = Museum(finished=args.fine), Torch()
     box("air", (28.6, 38.0, 8.2), at(14.0, 18.6, -0.3), haze("air", 0.010, 0.45), 0.0)
     data = bpy.data.cameras.new("eyes")
     data.sensor_width, data.clip_start, data.clip_end = 36.0, 0.03, 80.0
@@ -171,7 +166,7 @@ def main():
         eyes.rotation_euler = (math.pi / 2 + now["tilt"], 0, now["heading"] - math.pi / 2)
         torch.hold(now["t"], eye, *now["torch"])
         museum.show(now["t"], eye)
-        scene.view_settings.exposure = keyed(EXPOSURES, now["t"])
+        scene.view_settings.exposure = brightness(now["t"])
         part = folder / f"part-{number:04d}.png"
         scene.render.filepath = str(part)
         if args.save and not done:

@@ -31,7 +31,10 @@ SCREEN_ON = 61.4
 OVERLOAD, SPARKS, BREAKS, GOES_BACK, WHOLE = 95.4, 101.0, 104.0, 112.9, 115.9
 # The courtyard's lanterns, in watts, and how bright they look: low enough for
 # the moon to be the one that lights the room.
-LANTERN, LANTERN_FACE = 3.4, 1.9
+LANTERN, LANTERN_FACE = 3.0, 1.7
+# The lamp that swings among the valves, which only lights what is under it; and
+# what each bay of them adds to the light of its own glass.
+BULB, BANK = 42.0, 11.0
 
 
 def _glow(name, colour, strength):
@@ -135,19 +138,20 @@ class Museum:
             "paper": material("grey card", (0.62, 0.55, 0.40), 0.75),
             "pane": _glass("grey pane", 0.025),
             "splinter": _glass("splinter", 0.30, (0.72, 0.92, 0.90)),
-            "tube": _glow("tube", ORANGE, 9.0),
+            "tube": _glow("tube", ORANGE, 38.0),
             "lantern": _glow("lantern", WARM, LANTERN_FACE),
             "green": emission("green trace", (0.10, 1.0, 0.32), 5.0),
             "exit": emission("grey exit", (0.02, 0.80, 0.24), 2.2),
             "neon": emission("neon", (1.0, 0.10, 0.62), 9.0),
             "blue": emission("cold blue", (0.12, 0.42, 1.0), 9.0),
-            "pilot": emission("pilot", (1.0, 0.42, 0.07), 6.0),
+            "pilot": emission("pilot", (1.0, 0.30, 0.035), 6.0),
             "screen": _glow("screen", (0.42, 0.78, 1.0), 3.5),
             "chip": _glow("the S", (1.0, 0.36, 0.08), 7.0),
             "spark": emission("spark", (1.0, 0.72, 0.35), 40.0),
             "sky": emission("night sky", NIGHT, 0.10),
             "number": emission("number", (1.0, 1.0, 1.0), 0.9),
         }
+        self.mats["trim"] = self.mats["metal"]
         self.mats["water"], self.phase, self.ripple = _water()
         self._moon()
         if finished:
@@ -158,6 +162,11 @@ class Museum:
             same = {"wood": "walnut", "stone": "marble", "floor": "computer floor"}
             for grey, real in {**same, "wall": "ceiling"}.items():
                 self.mats[grey] = self.mats[real]
+            # What is still a box is of dark enamel: pale, it was the first thing
+            # one saw in each room.
+            self.mats["thing"], self.mats["dark"] = self.mats["grey thing"], self.mats["dark grey"]
+            self.mats["paper"] = material("grey card", (0.44, 0.38, 0.27), 0.75)
+            self.mats["trim"] = material("case brass", (0.40, 0.265, 0.115), 0.30, 0.9)
             building.Building(self)
         else:
             self._shell()
@@ -166,6 +175,13 @@ class Museum:
         self._courtyard()
         for number, _name, where, along in plan.CASES:
             self._case(number, where, along)
+        if finished:
+            import cards
+            import details
+
+            mats = {name[5:]: mat for name, mat in self.mats.items() if name.startswith("card ")}
+            cards.others(mats)
+            details.Details(self)
 
     # -- helpers --------------------------------------------------------------
 
@@ -177,7 +193,9 @@ class Museum:
         made = lamp(kind, "grey light", watts, colour, at(x, y, z), **settings)
         if target:
             aim(made, at(*target))
-        made.data.use_shadow = shadow
+        # Those without one are for the quick video. In the finished museum they
+        # would go through the walls, and leave no corner dark.
+        made.data.use_shadow = shadow or self.finished
         return made
 
     def number(self, number, x, y, z, size=0.20):
@@ -301,13 +319,18 @@ class Museum:
         self.put((wide, deep, 0.84), x, y, 0, "wood", 0.006, turn)
         for px in (-1, 1):
             for py in (-1, 1):
-                self.put((0.014, 0.014, 0.50), *there(px * 0.445, py * 0.315), 0.84, "metal", 0.0)
+                self.put((0.014, 0.014, 0.50), *there(px * 0.445, py * 0.315), 0.84, "trim", 0.0012)
         for py in (-1, 1):
-            self.put((0.89, 0.012, 0.012), *there(0, py * 0.315), tall - 0.006, "metal", 0.0, turn)
+            self.put(
+                (0.89, 0.012, 0.012), *there(0, py * 0.315), tall - 0.006, "trim", 0.0012, turn
+            )
         for px in (-1, 1):
-            self.put((0.012, 0.63, 0.012), *there(px * 0.445, 0), tall - 0.006, "metal", 0.0, turn)
+            self.put(
+                (0.012, 0.63, 0.012), *there(px * 0.445, 0), tall - 0.006, "trim", 0.0012, turn
+            )
         self.put((0.88, 0.62, 0.49), x, y, 0.842, "pane", 0.0, turn).visible_shadow = False
-        self.light("SPOT", 14, WARM, x, y, 2.9, (x, y, 0.9), spot_size=0.72, spot_blend=0.8)
+        # On what is shown, and hardly beyond: each case is an island in the dark.
+        self.light("SPOT", 22, WARM, x, y, 2.9, (x, y, 0.9), spot_size=0.52, spot_blend=0.85)
         self.number(number, x, y, 1.52)
         if self.finished:
             import cards
@@ -440,8 +463,9 @@ class Museum:
     def _valves_room(self):
         self._desk()
         # A lamp over the door, and what hangs by it: something to walk to.
-        self.light("SPOT", 34, WARM, 5.2, 7.2, 2.9, (5.2, 7.7, 0), spot_size=2.0, spot_blend=0.6)
-        self.put((0.70, 0.04, 0.95), 7.6, 7.85, 1.20, "paper", 0.0)
+        self.light("SPOT", 15, WARM, 5.2, 7.2, 2.9, (5.2, 7.7, 0), spot_size=1.6, spot_blend=0.9)
+        if not self.finished:
+            self.put((0.70, 0.04, 0.95), 7.6, 7.85, 1.20, "paper", 0.0)
         self.put((0.50, 0.30, 1.85), 3.1, 7.70, 0, "thing", 0.01)
         self.number(2, 7.4, 10.0, 1.56)
 
@@ -494,25 +518,39 @@ class Museum:
             "shade", [(0.21, 0.0), (0.07, 0.14), (0.03, 0.22)], self.mats["dark"], at(x, y, 2.8)
         )
         self.bulb = self.light(
-            "SPOT", 90, WARM, x, y, 2.86, (x, y, 0), spot_size=1.9, spot_blend=0.4
+            "SPOT", BULB, WARM, x, y, 2.86, (x, y, 0), spot_size=1.5, spot_blend=0.75
         )
         self.bulb.data.shadow_soft_size = 0.03
 
     def _bank(self, x, y, z, wide):
-        """Six valves of a row, in one mesh."""
-        verts, faces, sides, r = [], [], 8, 0.021
-        for k in range(6):
-            cy, base = (k - 2.5) * wide / 6, len(verts)
-            for up in (0.0, 0.17):
-                for a in range(sides):
-                    angle = 2 * math.pi * a / sides
-                    verts.append((r * math.cos(angle), cy + r * math.sin(angle), up))
-            for a in range(sides):
-                b = (a + 1) % sides
-                faces.append((base + a, base + b, base + sides + b, base + sides + a))
-        mesh = bpy.data.meshes.new("bank")
-        mesh.from_pydata(verts, [], faces)
-        return add("bank", mesh, self.mats["tube"], at(x, y, z))
+        """Eleven valves of a shelf, in two rows: what is alight in all of them, in
+        one mesh, and their bases and plates in another. A valve isn't a bar of
+        light: it is a line of fire that its plate hides half of."""
+        spots = [(0.030, (k - 2.5) * wide / 6) for k in range(6)]
+        spots += [(-0.080, (k - 2) * wide / 6) for k in range(5)]
+
+        def tubes(name, parts, mat):
+            """Each part: how wide it is, from where to where, and its sides."""
+            verts, faces = [], []
+            for px, py in spots:
+                for r, low, high, sides in parts:
+                    base = len(verts)
+                    for up in (low, high):
+                        for a in range(sides):
+                            angle = 2 * math.pi * a / sides
+                            verts.append((px + r * math.cos(angle), py + r * math.sin(angle), up))
+                    for a in range(sides):
+                        b = (a + 1) % sides
+                        faces.append((base + a, base + b, base + sides + b, base + sides + a))
+                    faces.append(tuple(range(base + sides, base + 2 * sides)))
+            mesh = bpy.data.meshes.new(name)
+            mesh.from_pydata(verts, [], faces)
+            return add(name, mesh, self.mats[mat], at(x, y, z))
+
+        tubes("bank feet", ((0.0190, 0.0, 0.030, 14), (0.0135, 0.070, 0.112, 12)), "dark")
+        # The mirror its top has inside, which is what shines of it from afar.
+        tubes("bank tops", ((0.0165, 0.138, 0.150, 12), (0.0125, 0.150, 0.160, 12)), "metal")
+        return tubes("bank", ((0.0048, 0.030, 0.138, 6), (0.0125, 0.113, 0.1165, 12)), "tube")
 
     def _scope(self):
         """A round screen at the end of a tube, on a foot."""
@@ -553,10 +591,16 @@ class Museum:
                     "pilot",
                     0.0,
                 )
-            if k % 3 == 1:
+            # Their pilots light the front they are on, and a few still have the
+            # tube over their reels.
+            self.light(
+                "POINT", 0.055, (1.0, 0.27, 0.030), x - 0.05, cy - deep / 2 - 0.055, 1.775,
+                shadow=False, shadow_soft_size=0.02,
+            )  # fmt: skip
+            if k in (1, 2, 4, 6, 7, 10, 13, 15):
                 self.light(
-                    "AREA", 5, (1.0, 0.86, 0.66), x, cy - deep / 2 - 0.10, 1.80,
-                    (x, cy - deep / 2, 1.2), shadow=False, size=0.5,
+                    "AREA", 2.2, (1.0, 0.86, 0.66), x, cy - deep / 2 - 0.10, 1.80,
+                    (x, cy - deep / 2, 1.2), shadow=False, size=0.4,
                 )  # fmt: skip
         self.number(8, cx - 3.2, cy - 0.3, tall + 0.22, 0.30)
 
@@ -564,7 +608,7 @@ class Museum:
         x, y = plan.thing(9)[2]
         self.put((0.80, 1.20, 0.80), x, y, 0, "thing", 0.02)
         self.put((0.50, 0.70, 0.25), x - 0.08, y, 0.80, "dark", 0.02)
-        self.light("SPOT", 12, WARM, x + 0.3, y, 3.4, (x, y, 0.8), spot_size=0.9)
+        self.light("SPOT", 8, WARM, x + 0.3, y, 3.4, (x, y, 0.8), spot_size=0.7)
         self.number(9, x, y, 1.36, 0.26)
         self._cards(x + 0.25, y, 1.06)
 
@@ -717,7 +761,7 @@ class Museum:
         c, s = math.cos(turn), math.sin(turn)
 
         def frame(size, px, py, z):
-            self.put(size, x + px * c - py * s, y + px * s + py * c, z, "metal", 0.0, turn)
+            self.put(size, x + px * c - py * s, y + px * s + py * c, z, "trim", 0.0012, turn)
 
         self.put((1.30, 1.30, low), x, y, 0, "stone", 0.01, turn)
         for a in (-half, half):
@@ -922,12 +966,12 @@ class Museum:
         dip = 1 - 0.70 * eased((t - MACHINE_STARTS) / 0.5) * (
             1 - eased((t - MACHINE_STARTS - 1.2) / 2.5)
         )
-        self.bulb.data.energy = 90 * dip
+        self.bulb.data.energy = BULB * dip
         warm = []
         for bay in range(len(self.banks)):
             since = t - MACHINE_STARTS - 0.5 - bay * 0.42
             warm.append(1 - math.exp(-max(since, 0) / 0.9))
-            self.banks[bay].data.energy = 13 * warm[bay]
+            self.banks[bay].data.energy = BANK * warm[bay]
         for bank, bay, row in self.tubes:
             late = max(t - MACHINE_STARTS - 0.5 - bay * 0.42 - row * 0.13, 0)
             bank.color = (0.002 + (1 - math.exp(-late / 0.8)), 0, 0, 1)

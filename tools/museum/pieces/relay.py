@@ -6,9 +6,9 @@ import math
 
 import surfaces
 from mathutils import Vector
-from shapes import _mesh, add, box, lathe, material, rod, smooth, text, tube
+from shapes import _mesh, add, box, lathe, material, rod, smooth, tube
 
-from pieces.parts import MAKER, Facing, helix, outline_plate, rounded, screw, turned
+from pieces.parts import MAKER, Facing, helix, name_plate, outline_plate, screw, turned
 
 SHOT = dict(
     cam=((0.285, -0.610, 1.140), (0.000, 0.0, 0.968), 46),
@@ -112,18 +112,13 @@ def _made(mats, here):
     _contacts(mats, here, top)
     _wires(mats, here, top)
     plate = here(0.0, -0.0790, top)
-    outline_plate("plate", rounded(0.092, 0.017, 0.0030), [(-0.040, 0, 0.0016), (0.040, 0, 0.0016)], 0.0012,
-                  mats["brass"], plate, bevel=0.0003)  # fmt: skip
-    text(
-        "name",
-        "RELÉ · RELAY  Nº 0021",
-        0.0062,
-        mats["ink"],
-        plate + Vector((0, 0, 0.00126)),
-        (0, 0, 0),
+    # It leans to whoever reads it.
+    lean = (math.radians(24), 0, 0)
+    size, words = (0.140, 0.0210), "RELÉ · RELAY   Nº 0021"
+    name_plate(size, words, 0.0108, plate + Vector((0, 0, 0.0046)), lean, mats["brass"])
+    box(
+        "plate foot", (0.136, 0.0064, 0.0058), plate + Vector((0, 0.0062, 0)), mats["brass"], 0.0006
     )
-    for px in (-0.040, 0.040):
-        screw(mats["brass"], plate + Vector((px, 0, 0.0012)), 0.0022, spin=px * 60)
 
 
 def _yoke(mats, here, top):

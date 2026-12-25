@@ -20,7 +20,7 @@ from plan import at
 MAGIC = b"SILUX ROOMS 4\0\0\0"
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
-FINISHED, SPLITS, PIECE, HANDLED = 16384, 32768, 65536, 131072
+FINISHED, SPLITS, PIECE, HANDLED, VELVET = 16384, 32768, 65536, 131072, 262144
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.
 MIDDLE = 0.36
 # What writes itself: letters a second, when it begins, for the guard to see it
@@ -38,6 +38,8 @@ GRAINED = ("suitcase hide", " brass")
 PAINTED = (" panel", " paint", " shell")
 # More light than this on a corner is a stray sample, but inside a lampshade.
 MOST_LIGHT, BESIDE_A_BULB = 40.0, {"lamp inside": 400.0}
+# Where no finger leaves a mark, nor a cloth.
+UNTOUCHED = ("cushion velvet", "fan fluff")
 # Two cheeks, each with its grain from front to back.
 ACROSS = ("modem wood",)
 # Where the engine looks from, all round, for what is reflected in the rooms.
@@ -116,7 +118,9 @@ def corners(shapes, about):
             kind = 2
         elif shape["name"] == "water":
             flags |= WATER
-        finish, sheet, told = FINISHES.get(shape["name"]), 0, [0.0] * 9
+        # A sheet stays where it is in the room: what turns would slide under it.
+        finish = None if shape["spin"] else FINISHES.get(shape["name"])
+        sheet, told = 0, [0.0] * 9
         walnut = shape["name"] in OF_WALNUT
         if shape["piece"]:
             finish = WALNUT if walnut else LINEN if shape["name"] in OF_LINEN else None
@@ -141,6 +145,8 @@ def corners(shapes, about):
                 along_y = (deep > wide) != (shape["name"] in ACROSS)
                 told[4:6] = 2.0 if along_y else 0.0, SHEETS.index("handled")
                 flags |= HANDLED
+        elif shape["name"] in UNTOUCHED:
+            flags |= VELVET if shape["name"].endswith("velvet") else 0
         elif shape["piece"] and not shape["glow"] and not shape["spin"]:
             # On what turns it would stay behind.
             flags, sheet = flags | HANDLED, SHEETS.index("handled")

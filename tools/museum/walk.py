@@ -7,7 +7,10 @@ an even pace and stands still in each; the looks are given apart, because one
 looks at a thing before reaching it.
 """
 
+import functools
+import json
 import math
+import pathlib
 import sys
 
 from plan import LAST_CASE, clearance
@@ -155,6 +158,21 @@ def keyed(keys, t):
         if t <= t1:
             return a + (b - a) * eased((t - t0) / (t1 - t0))
     return keys[-1][1]
+
+
+@functools.cache
+def _eye():
+    told = json.loads((pathlib.Path(__file__).parent / "exposures.json").read_text("utf-8"))
+    return told["a second"], told["stops"]
+
+
+def brightness(t):
+    """How bright the guard sees at that moment, in stops: `exposure.py` looks
+    at the round, and works out how an eye would follow it."""
+    each, stops = _eye()
+    spot = min(max(t, 0.0) * each, len(stops) - 1)
+    low = min(int(spot), len(stops) - 2)
+    return stops[low] + (stops[low + 1] - stops[low]) * (spot - low)
 
 
 class Way:

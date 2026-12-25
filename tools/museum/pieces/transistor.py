@@ -8,7 +8,7 @@ import surfaces
 from mathutils import Vector
 from shapes import _mesh, add, box, lathe, material, rod, smooth, text, tube
 
-from pieces.parts import Facing, helix, outline_plate, rounded, screw, turned
+from pieces.parts import Facing, helix, name_plate, outline_plate, rounded, screw, turned
 
 SHOT = dict(
     cam=((0.200, -0.575, 1.110), (0.004, 0.0, 0.982), 43),
@@ -45,7 +45,9 @@ def _germanium():
     grain.inputs["Scale"].default_value = 42.0
     own = g.node("SeparateColor")
     g.put(own.inputs[0], grain.outputs["Color"])
-    tone = g.blend(own.outputs[0], (0.30, 0.31, 0.33), (0.50, 0.505, 0.515))
+    # Some of them always catch the light: that is what makes it sparkle.
+    tone = g.blend(own.outputs[0], (0.24, 0.25, 0.28), (0.46, 0.47, 0.49))
+    tone = g.blend(g.between(own.outputs[1], 0.80, 0.90), tone, (0.86, 0.88, 0.92))
     pits = g.between(g.noise(0.0011, 4.0, 0.7), 0.52, 0.72)
     marks = g.scan("Scratches003", "Opacity", wide=0.12)
     # Each crystal leans a little, so that they take turns to shine.
@@ -152,18 +154,13 @@ def _made(mats, here):
     _gallows(mats, here, top, face)
     _legs(mats, here, top, face)
     plate = here(0.0, -0.0690, top)
-    outline_plate("plate", rounded(0.118, 0.0150, 0.0025), [(-0.053, 0, 0.0014), (0.053, 0, 0.0014)], 0.0011,
-                  mats["brass"], plate, bevel=0.0003)  # fmt: skip
-    text(
-        "name",
-        "TRANSISTOR · 20 : 1 · Nº 0024",
-        0.0056,
-        mats["dark ink"],
-        plate + Vector((0, 0, 0.00116)),
-        (0, 0, 0),
+    # It leans to whoever reads it.
+    lean = (math.radians(24), 0, 0)
+    size, words = (0.150, 0.0190), "TRANSISTOR  ·  20 : 1  ·  Nº 0024"
+    name_plate(size, words, 0.0088, plate + Vector((0, 0, 0.0042)), lean, mats["brass"])
+    box(
+        "plate foot", (0.146, 0.0060, 0.0052), plate + Vector((0, 0.0056, 0)), mats["brass"], 0.0006
     )
-    for px in (-0.053, 0.053):
-        screw(mats["brass"], plate + Vector((px, 0, 0.0011)), 0.0020, spin=px * 70)
 
 
 def _skirt(mat, foot, wide, deep, outline):

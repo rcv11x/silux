@@ -35,10 +35,10 @@ import showcase  # noqa: E402
 import stage  # noqa: E402
 from finishes import FINISHES  # noqa: E402
 from mathutils import Euler, Vector  # noqa: E402
+from mathutils.kdtree import KDTree  # noqa: E402
 from plan import at  # noqa: E402
 from render_case import SHOTS  # noqa: E402
-from render_walk import EXPOSURES  # noqa: E402
-from walk import Way, eased, keyed, round_of  # noqa: E402
+from walk import Way, brightness, eased, round_of  # noqa: E402
 
 # The moment of the round everything is taken at: with all of it switched on,
 # the cards on the floor and nothing broken yet.
@@ -59,6 +59,8 @@ FINE |= {
     "rail": 0.40,
     "frame": 0.40,
     "brass": 0.30,
+    "grey thing": 0.11,
+    "dark grey": 0.11,
 }
 USUAL = 0.13
 # The pieces in the cases carry their colours at their corners too.
@@ -77,8 +79,20 @@ GRAINED |= {
     "chair steel": 0.0140,
     "jacket lining": 0.02,
 }
+# The watchman's paint, chipped finer than the rest; his brass, and the cushion
+# that sinks in creases.
+GRAINED |= {
+    f"tin {paint}": 0.0011
+    for paint in ("navy", "red", "white", "black", "slate", "ochre", "coral", "rolled navy", "rolled black")
+}  # fmt: skip
+GRAINED |= {"penguin brass": 0.0016, "cushion velvet": 0.0018, "board green": 0.0024}
+GRAINED |= {"fan plastic": 0.0012, "fan fluff": 0.0100, "card plastic": 0.0018}
+GRAINED |= {"black anodised": 0.0020, "tab": 0.0100, "sleeve": 0.0120}
 # And cloth, whose threads are thinner than all of that, all of one colour.
 EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth", "jacket cloth")
+# What a bulb in its middle lights the same all round: each height, all of one
+# light.
+ALL_ROUND = ("lamp inside",)
 # Clear things in them, and how much of the light stays on each.
 CLOUDY = {"lucite": 0.12}
 # What splits the light: how the engine tells one from another.
@@ -86,6 +100,8 @@ SPLIT = {"written side": 1, "wafer": 2, "die": 3}
 # What writes itself, a letter after another, and the cursor that waits at its
 # end.
 TYPED = {"typed letters": 1, "typed cursor": 2}
+# What gives a light of its own in the rooms, and is small.
+GLOWING = ("tube", "pilot", "green trace", "neon", "cold blue", "screen", "grey exit", "lantern")
 # What is outside only has the sky's light: as much as this, on something white.
 OUTSIDE = ("bark", "houses")
 OF_THE_SKY = tuple(0.012 * c for c in display.NIGHT)
@@ -197,16 +213,37 @@ def collect(museum):
             ):
                 bpy.ops.object.join()
         found.append((group[0], name, list(spin) or None))
+    near = _by_the_glow(found)
     for obj, name, spin in found:
         if obj.get("piece"):
             longest = 0.02 if name.startswith(EVEN) else GRAINED.get(name, OF_A_PIECE)
             _cut_up(obj.data, longest, name)
         elif spin is None:
-            _cut_up(obj.data, FINE.get(name, USUAL), name)
+            _cut_up(obj.data, FINE.get(name, USUAL), name, near)
     return found
 
 
-def _cut_up(mesh, longest, name):
+def _by_the_glow(found):
+    """Where there is something small that gives light: beside it the light
+    changes in a hand's breadth, and wants more corners to say so."""
+    spots = []
+    for obj, name, _spin in found:
+        if name not in GLOWING:
+            continue
+        points = [v.co for v in obj.data.vertices]
+        for edge in obj.data.edges:
+            a, b = (points[v] for v in edge.vertices)
+            steps = max(int((b - a).length / 0.04), 1)
+            spots += [a.lerp(b, k / steps) for k in range(steps)]
+    spots = list({tuple(round(c, 2) for c in spot) for spot in spots})
+    tree = KDTree(len(spots))
+    for n, spot in enumerate(spots):
+        tree.insert(spot, n)
+    tree.balance()
+    return tree
+
+
+def _cut_up(mesh, longest, name, near=None):
     """Smaller faces, for the light at their corners to say enough. Which way
     each corner looks is kept as a way in space: a bevel writes its own down
     against the faces round it, and with other faces that says something else,
@@ -220,9 +257,17 @@ def _cut_up(mesh, longest, name):
         # Nobody will see it from below.
         under = [face for face in shape.faces if face.normal.z < -0.5]
         bmesh.ops.delete(shape, geom=under, context="FACES")
+
+    def too_long(edge):
+        long = edge.calc_length()
+        if near is None or long <= 0.022 or long > longest:
+            return long > longest
+        middle = (edge.verts[0].co + edge.verts[1].co) / 2
+        return long > max(0.30 * near.find(middle)[2], 0.022)
+
     if name not in ("grey pane", "water", *OUTSIDE):
-        for _ in range(8):
-            long = [edge for edge in shape.edges if edge.calc_length() > longest]
+        for _ in range(11):
+            long = [edge for edge in shape.edges if too_long(edge)]
             if not long:
                 break
             bmesh.ops.subdivide_edges(shape, edges=long, cuts=1, use_grid_fill=True)
@@ -409,6 +454,16 @@ def arrays(found, lit, like):
         mesh.corner_normals.foreach_get("vector", normals)
         nothing = np.zeros((len(mesh.loops), 3), dtype=np.float32)
         steady, later = lit.get(obj.name, (nothing, nothing))
+        if name in ALL_ROUND:
+            own = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+            mesh.attributes["own"].data.foreach_get("vector", own)
+            _, ring = np.unique(own.reshape(-1, 3)[verts][:, 2].round(4), return_inverse=True)
+            steady, later = (
+                np.stack([np.bincount(ring, a[:, k]) / np.bincount(ring) for k in range(3)], 1)[
+                    ring
+                ]
+                for a in (steady, later)
+            )
         if name in OUTSIDE:
             steady = nothing + np.array(OF_THE_SKY, dtype=np.float32)
         data[f"{n}-point"] = points[verts]
@@ -492,7 +547,7 @@ def round_frames():
                 *(e + a * away for e, a in zip(eye, ahead)),
                 picture["lens"],
                 *held(picture["t"], eye, hand_heading, hand_tilt, away),
-                keyed(EXPOSURES, picture["t"]),
+                brightness(picture["t"]),
                 float(room),
                 picture["roll"],
             ]

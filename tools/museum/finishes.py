@@ -94,6 +94,9 @@ FINISHES = {
     "sill": Finish("slabs", 2.4, (0.30, 0.29, 0.27), 0.46, 0.6, 0.6),
     "walnut": Finish("black_walnut_veneer_02", 1.0, (0.068, 0.034, 0.018), 0.38, 0.7, 0.5),
     "door": Finish("black_walnut_veneer_02", 1.0, (0.068, 0.034, 0.018), 0.36, 0.7, 0.5, True),
+    # What is still a box: enamel over sheet steel, as old as the walls.
+    "grey thing": Finish("painted_plaster_wall", 1.1, (0.072, 0.086, 0.082), 0.38, 0.28, 0.8),
+    "dark grey": Finish("painted_plaster_wall", 1.1, (0.026, 0.027, 0.029), 0.42, 0.22, 0.7),
 }
 
 # For each room: its walls, the enamel under them, what runs along the floor,
