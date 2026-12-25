@@ -1047,7 +1047,9 @@ class SettingsPage(ScrollPage):
         cancelled."""
         from ..dialogs import MoveAppImageDialog
 
-        dialogo = MoveAppImageDialog(ruta, self)
+        # On the window, not on this page: the sheet makes a scroll area's
+        # grandchildren transparent, and its folder chooser came up black.
+        dialogo = MoveAppImageDialog(ruta, self.window())
         self._caja_mover = dialogo
         dialogo.exec()
         dialogo.deleteLater()

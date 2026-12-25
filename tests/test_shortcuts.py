@@ -271,6 +271,40 @@ class TestInSettings(_FakeHome):
         ask.assert_called_once()
         self.assertIn(f"Exec={old}", desktop.desktop_path().read_text())
 
+    def test_the_folder_chooser_opened_from_here_is_not_see_through(self):
+        # The sheet makes the grandchildren of a scroll area transparent, and
+        # the page is one: a chooser two windows below it came up black.
+        from PySide6.QtGui import QColor, QPalette
+        from PySide6.QtWidgets import QFileDialog
+
+        from silux.ui import theme
+
+        from PySide6.QtWidgets import QMainWindow
+
+        self._as_appimage()
+        window = QMainWindow()      # the page lives in one
+        self.addCleanup(window.deleteLater)
+        window.setCentralWidget(self.page)
+        self.addCleanup(self.page.setParent, None)
+        self.addCleanup(self.app.setPalette, self.app.palette())
+        self.addCleanup(self.app.setStyleSheet, self.app.styleSheet())
+        palette = QPalette(self.app.palette())
+        palette.setColor(QPalette.ColorRole.Window, QColor("#ff0000"))
+        self.app.setPalette(palette)
+        self.app.setStyleSheet(theme.stylesheet(theme.LIGHT))
+        seen = []
+
+        def open_the_chooser(dialog):
+            chooser = QFileDialog(dialog)
+            chooser.setOption(QFileDialog.Option.DontUseNativeDialog)
+            chooser.show()
+            seen.append(chooser.grab().toImage().pixelColor(2, 2).name())
+            chooser.close()
+
+        with mock.patch("silux.ui.dialogs.MoveAppImageDialog.exec", open_the_chooser):
+            self.page.menu_switch.setChecked(True)
+        self.assertEqual(seen, ["#ff0000"])
+
     def test_already_in_appimages_it_does_not_ask(self):
         path = self.appimage("AppImages")
         with mock.patch.dict(os.environ, {"APPIMAGE": str(path)}), \
@@ -612,29 +646,6 @@ class TestTheQuestion(_FakeHome):
             dialog.browse_button.click()
         dialog.create_button.click()
         self.assertEqual(dialog.choice, "leave")
-
-    def test_the_folder_chooser_paints_its_own_background(self):
-        from PySide6.QtGui import QColor, QPalette
-        from PySide6.QtWidgets import QFileDialog
-
-        from silux.ui import theme
-
-        app = qt.app()
-        palette, sheet = app.palette(), app.styleSheet()
-        self.addCleanup(app.setPalette, palette)
-        self.addCleanup(app.setStyleSheet, sheet)
-        # A black window colour under the light sheet, as seen in a virtual
-        # machine: the labels in dark ink could not be read.
-        black = QPalette(palette)
-        black.setColor(QPalette.ColorRole.Window, QColor("#000000"))
-        app.setPalette(black)
-        app.setStyleSheet(theme.stylesheet(theme.LIGHT))
-        chooser = QFileDialog(None, "", str(self.home))
-        self.addCleanup(chooser.deleteLater)
-        chooser.setOption(QFileDialog.Option.DontUseNativeDialog)
-        chooser.show()
-        self.assertEqual(chooser.grab().toImage().pixelColor(2, 2),
-                         QColor(theme.LIGHT.bg))
 
     def test_the_radio_buttons_follow_the_theme(self):
         from silux.ui import theme
