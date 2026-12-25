@@ -19,7 +19,7 @@ import pathlib
 import re
 from typing import Optional
 
-from .. import sysroot, usbids
+from .. import hid_descriptor, sysroot, usbids
 from ..model import BluetoothAdapter, Camera, SoundCard, UsbDevice
 from ..usbids import maker_string
 from . import hdaudio
@@ -161,6 +161,21 @@ def _folders(interface: str) -> list[str]:
         return []
 
 
+# A HID device's folder: bus, maker, model and a number («0003:1050:0407.0009»).
+_HID_DEVICE = re.compile(r"[0-9A-F]{4}:[0-9A-F]{4}:[0-9A-F]{4}\.[0-9A-F]{4,}")
+
+
+def _applications(path: str) -> Optional[frozenset]:
+    """What a report descriptor's applications are; None where there is none
+    to read, as in a dump from before they were kept."""
+    try:
+        with open(path, "rb") as descriptor:
+            data = descriptor.read(hid_descriptor.MAX_BYTES)
+    except OSError:
+        return None
+    return hid_descriptor.applications(data)
+
+
 def _driver(interface: str) -> Optional[str]:
     """The driver bound to an interface, by where its link points."""
     try:
@@ -179,6 +194,9 @@ class ConnectedDevices(Provider):
         # a new entry with a new inode. While nothing changes, a sample only
         # lists the folder.
         self._usb_read: dict[tuple[str, int], UsbDevice] = {}
+        # What each HID device's descriptor says, by its folder: its number
+        # isn't given again while the machine is on.
+        self._hid_read: dict[str, frozenset] = {}
         # Sound cards, by the text of `/proc/asound/cards`: read again only
         # when it changes.
         self._sound_read: tuple[Optional[str], list[SoundCard]] = (None, [])
@@ -242,7 +260,34 @@ class ConnectedDevices(Provider):
         self._usb_read = seen
         # Read every sample: a driver loaded or a device bound shows at once.
         known = _drivers_known(entries)
-        return [_with_drivers(device, known) for device in out]
+        read: dict[str, frozenset] = {}
+        out = [_with_drivers(self._as_it_says(device, read), known) for device in out]
+        self._hid_read = read
+        return out
+
+    def _as_it_says(self, device: UsbDevice, read: dict[str, frozenset]) -> UsbDevice:
+        """`device` with the kind its HID descriptors give it, where they say
+        more than its boot protocol (`hid_descriptor.kind`). They hang from
+        the device the HID driver makes, which may come after the USB one:
+        looked for every sample, and each read once (`read`, this sample's)."""
+        if device.kind not in INPUT_KINDS:
+            return device
+        node = sysroot.path(f"{USB}/{device.port}")
+        usages: set[tuple[int, int]] = set()
+        for interface in sorted(glob.glob(f"{node}/{device.port}:*")):
+            for under in _folders(interface):
+                if not _HID_DEVICE.fullmatch(os.path.basename(under)):
+                    continue
+                if (said := self._hid_read.get(under)) is None:
+                    said = _applications(f"{under}/report_descriptor")
+                if said is not None:
+                    read[under] = said
+                    usages |= said
+        kind = hid_descriptor.kind(usages, device.kind)
+        if kind is None:
+            return device
+        return dataclasses.replace(device, kind=kind, not_only_input=(
+            kind in ("keyboard", "mouse") and _not_only_input(f"{USB}/{device.port}")))
 
     def _sound(self) -> list[SoundCard]:
         cards_text = read_text("/proc/asound/cards")

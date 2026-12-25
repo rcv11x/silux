@@ -292,7 +292,8 @@ KINDS.update({
 # other radios (`usb_icon` goes by the driver of these two).
 USB_ICONS = {"audio": "dev.sound", "video": "dev.video", "keyboard": "dev.keyboard",
              "mouse": "dev.mouse", "storage": "dev.storage", "hub": "dev.hub",
-             "smartcard": "dev.key", "printer": "dev.printer", "lights": "dev.lights"}
+             "smartcard": "dev.key", "printer": "dev.printer", "lights": "dev.lights",
+             "security_key": "dev.key", "gamepad": "dev.gamepad"}
 # Nor do the PCI classes tell one network from another: some Wi-Fi cards say
 # they are Ethernet, and 0280 is any that isn't.
 PCI_ICONS = {"audio": "dev.sound", "usb": "dev.usb", "nvme": "drive.nvme"}

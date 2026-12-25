@@ -2831,6 +2831,11 @@ USB_KINDS = {
     "wireless": "usb.kind.wireless", "smartcard": "usb.kind.smartcard",
     "comm": "usb.kind.comm", "printer": "usb.kind.printer", "vendor": "usb.kind.vendor",
     "lights": "usb.kind.lights", "other": "usb.kind.other",
+    # By their HID descriptor (`hid_descriptor`).
+    "gamepad": "usb.kind.gamepad", "security_key": "usb.kind.securitykey",
+    "ups": "usb.kind.ups", "touchscreen": "usb.kind.touchscreen",
+    "touchpad": "usb.kind.touchpad", "tablet": "usb.kind.tablet",
+    "barcode": "usb.kind.barcode",
 }
 
 

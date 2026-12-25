@@ -626,6 +626,28 @@ def _usb_root_extras() -> set[str]:
     return files
 
 
+# The HID devices on USB (bus 3) and on I2C (0x18), a laptop's touchpad. Never
+# a paired one's (bus 5): what is paired is somebody's.
+SYS_HID = "/sys/bus/hid/devices"
+_HID_BUSES = ("0003:", "0018:")
+
+
+def _hid_extras() -> set[str]:
+    """Every HID device's report descriptor, which says what it is: the
+    Collector reads only those of the ones their USB class doesn't tell."""
+    try:
+        names = os.listdir(sysroot.path(SYS_HID))
+    except OSError:
+        return set()
+    found = set()
+    for name in names:
+        if name.startswith(_HID_BUSES):
+            path = os.path.realpath(sysroot.path(f"{SYS_HID}/{name}/report_descriptor"))
+            if os.path.isfile(path):
+                found.add(sysroot.unrooted(path))
+    return found
+
+
 def _gpu_extras() -> set[str]:
     """The paths of `GPU_EXTRAS`, of the bridges and of event_source."""
     import glob
@@ -2209,7 +2231,8 @@ def dump(name: str, base: pathlib.Path,
     block_files, block_folders = _block_extras()
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
                    | _partition_starts(read_paths | checked) | block_files
-                   | _cpufreq_extras() | _usb_root_extras() | _memory_record())
+                   | _cpufreq_extras() | _usb_root_extras() | _hid_extras()
+                   | _memory_record())
     read_paths = _to_copy(read_paths, sleeping)
     checked = {c for c in checked if not sleeping.forbidden(c) and not never_copied(c)}
     with tempfile.TemporaryDirectory(prefix="silux-volcado-") as tmp:
