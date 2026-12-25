@@ -10,9 +10,10 @@ layout(set = 0, binding = 35) uniform texture2DMS shine_samples;
 layout(set = 0, binding = 36) uniform texture2DMS facing_samples;
 layout(set = 0, binding = 37) uniform texture2DMS depth_samples;
 // Two of each: what is reflected with how far it is, and how much of the torch's
-// bulb is seen. As they are cast; those of the picture before this one, joined
-// with the ones before it; the same with this one's; and clean.
-layout(set = 0, binding = 38) uniform texture2D cast_now[2];
+// bulb is seen. As they are cast, and with them from where; those of the picture
+// before this one, joined with the ones before it; the same with this one's; and
+// clean.
+layout(set = 0, binding = 38) uniform texture2D cast_now[3];
 layout(set = 0, binding = 39) uniform texture2D cast_before[2];
 layout(set = 0, binding = 40) uniform texture2D cast_steady[2];
 layout(set = 0, binding = 41) uniform texture2D cast_clean[2];
@@ -29,7 +30,7 @@ vec3 unfolded(vec2 p) {
     return normalize(n);
 }
 
-// The first sample of a point, which is the one the rays are cast from.
+// What the rays are cast from: the first sample of a point.
 struct Spot {
     vec3 at;
     float far;   // along the way one looks; nought, where there is nothing
@@ -37,16 +38,21 @@ struct Spot {
     float rough;
 };
 
+// From the eye to each corner of the picture, a metre ahead: what is anywhere in it
+// comes out of these, that `look_out` works out once.
+vec3 to_first, across_it, down_it;
+void look_out() {
+    vec2 size = vec2(textureSize(cast_now[2], 0));
+    to_first = scene_at(vec2(0.0), frame.lens.w) - frame.eye.xyz;
+    across_it = (scene_at(vec2(1.0, 0.0), frame.lens.w) - frame.eye.xyz - to_first) / size.x;
+    down_it = (scene_at(vec2(0.0, 1.0), frame.lens.w) - frame.eye.xyz - to_first) / size.y;
+}
+
+// As `cast.frag` leaves it.
 Spot spot_at(ivec2 here) {
-    Spot found;
-    ivec2 size = textureSize(depth_samples);
-    float depth = texelFetch(depth_samples, here, 0).r;
-    vec4 facing = texelFetch(facing_samples, here, 0);
-    found.at = scene_at((vec2(here) + 0.5) / vec2(size), depth);
-    found.far = depth > 0.0 ? frame.lens.w / depth : 0.0;
-    found.n = unfolded(facing.xy);
-    found.rough = facing.z;
-    return found;
+    vec4 told = texelFetch(cast_now[2], here, 0);
+    vec2 on = vec2(here) + 0.5;
+    return Spot(frame.eye.xyz + (to_first + across_it * on.x + down_it * on.y) * told.x, told.x, unfolded(told.yz), told.w);
 }
 
 // How much two of them are of the same thing: on the same plane, and facing the

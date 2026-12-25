@@ -18,6 +18,7 @@ void main() {
     seen = vec4(let_go(mine.rgb), 1.0);
     shade = how.r;
     if (mine.a <= 0.0 || frame.look.y < 0.0) return;
+    look_out();
     Spot spot = spot_at(here);
     // How many points a metre takes up there.
     float metre = length(vec3(frame.now[0].x, frame.now[1].x, frame.now[2].x)) * 0.5 * float(last.x + 1) / spot.far;

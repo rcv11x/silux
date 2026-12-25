@@ -2,6 +2,8 @@
 //! glass over it, the haze, joining it with the pictures before it, the lens,
 //! and turning its light into what a screen shows.
 
+use std::cell::Cell;
+
 use ash::vk;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
@@ -32,10 +34,12 @@ const AFTER: u32 = 256;
 /// And what turns, with how much it has.
 const TURNS: u32 = 2048;
 /// What a picture goes through, each timed on the card.
-pub const STEPS: [&str; 12] = [
-    "shadows", "bounce", "mirrored", "scene", "rays", "haze", "lens", "gaps", "panes", "edges",
-    "glare", "tones",
+pub const STEPS: [&str; 13] = [
+    "shadows", "bounce", "mirrored", "scene", "rays", "joined", "haze", "lens", "gaps", "panes",
+    "edges", "glare", "tones",
 ];
+/// The little cubes of air there are round the eye: see `mote.vert`.
+const DUST: u32 = 40 * 40 * 40;
 /// How many times half as big what the lens spills gets: see `glare.frag`.
 const GLARES: usize = 6;
 /// How much each of its sizes covers the one before it.
@@ -156,6 +160,7 @@ struct Pipelines {
     mist: vk::Pipeline,
     settle: vk::Pipeline,
     smear: vk::Pipeline,
+    mote: vk::Pipeline,
     /// Going down in size, and back up over what is there.
     glare: [vk::Pipeline; 2],
     halve: vk::Pipeline,
@@ -319,7 +324,7 @@ impl Drawing {
             kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
             // What the scene leaves by samples, and then by pairs: see `cast.glsl`.
             kinds.extend([(sampled, 1); 4]);
-            kinds.extend([(sampled, 2); 4]);
+            kinds.extend([3, 2, 2, 2].map(|many| (sampled, many)));
         }
         let bindings: Vec<_> = (0..)
             .zip(&kinds)
@@ -556,12 +561,12 @@ impl Drawing {
                     let samples = cast.samples.iter().chain([&t.rough_depth]);
                     let samples = (34..).zip(samples).map(|(n, seen)| (n, 0, seen));
                     let past = &cast.steady[(now + 1) % AHEAD];
-                    let pairs = [&cast.found, past, &cast.steady[now], &cast.clean];
-                    let pairs = (38..).zip(pairs).flat_map(|(n, pair)| {
-                        let each = (0..).zip(pair);
+                    let sets: [&[Image]; 4] = [&cast.found, past, &cast.steady[now], &cast.clean];
+                    let sets = (38..).zip(sets).flat_map(|(n, set)| {
+                        let each = (0..).zip(set);
                         each.map(move |(which, seen)| (n, which, seen))
                     });
-                    let all = samples.chain(pairs);
+                    let all = samples.chain(sets);
                     all.map(|(n, which, seen)| (n, which, image(seen.view)))
                 }))
                 .collect();
@@ -831,9 +836,12 @@ impl Drawing {
             device.cmd_bind_vertex_buffers(commands, 0, &corners, &[0, 0]);
             device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
         }
-        let mark = |step: u32| {
+        // The end of each of the `STEPS`, in their order.
+        let step = Cell::new(0);
+        let mark = || {
+            step.set(step.get() + 1);
             let end = vk::PipelineStageFlags2::BOTTOM_OF_PIPE;
-            let which = MARKS * now as u32 + step;
+            let which = MARKS * now as u32 + step.get();
             // SAFETY: as above, and each is written once a picture.
             unsafe { device.cmd_write_timestamp2(commands, end, self.clocks, which) };
         };
@@ -850,21 +858,21 @@ impl Drawing {
         };
         let lit = there(&frame.lit);
         self.shadows(gpu, commands, &lit);
-        mark(1);
+        mark();
         self.bounce
             .draw(gpu, commands, &lit, self.layout, (p.throw, p.gather));
         self.mirrors.relight(gpu, commands, p.relight);
-        mark(2);
+        mark();
         for (n, (turned, part)) in &seen {
             let there = there(&turned.seen);
             self.mirrored(gpu, commands, &there, set[0], (*n, *part));
         }
-        mark(3);
+        mark();
         let there = there(&frame.now);
         self.scene(gpu, commands, &there);
-        mark(4);
-        self.finished(gpu, commands, now);
-        mark(5);
+        mark();
+        self.finished(gpu, commands, now, &mark);
+        mark();
         // Each step reads what the one before it wrote.
         let (flat, wrote) = (
             whole(vk::ImageAspectFlags::COLOR),
@@ -903,7 +911,7 @@ impl Drawing {
             let onto = (t.picture.view, t.size);
             self.step(gpu, commands, p.mist, onto, over, &[]);
         }
-        mark(6);
+        mark();
         read(&t.picture);
         for (with, image) in [(p.halve, &t.halved), (p.focus, &t.blurry)] {
             drawn_on(image);
@@ -911,15 +919,15 @@ impl Drawing {
             self.step(gpu, commands, with, onto, whole_new, &[]);
             read(image);
         }
-        mark(7);
+        mark();
         // The panes go over what the lens has blurred: what is on them is
         // much nearer than what is seen through them.
         drawn_on(&t.focused);
         let onto = (t.focused.view, t.size);
         self.step(gpu, commands, p.fill, onto, whole_new, &[]);
-        mark(8);
+        mark();
         self.sharp_glass(gpu, commands, &there, &frame);
-        mark(9);
+        mark();
         read(&t.focused);
         drawn_on(settled);
         let onto = (settled.view, t.size);
@@ -930,8 +938,14 @@ impl Drawing {
         drawn_on(&t.picture);
         let onto = (t.picture.view, t.size);
         self.step(gpu, commands, p.smear, onto, whole_new, &[]);
+        if view.air > 0.0 && self.moon.way.w > 0.0 {
+            // The dust goes after all that joins and smears, for none to eat it.
+            let layouts = (ON_COLOUR, ON_COLOUR);
+            change(gpu, commands, t.picture.handle, flat, layouts, DRAWN, DRAWN);
+            self.dust(gpu, commands);
+        }
         read(&t.picture);
-        mark(10);
+        mark();
         // Each half as big as the one before, and then each over the next.
         let [down, up] = p.glare;
         for (n, (glare, size)) in t.glares.iter().enumerate() {
@@ -948,7 +962,7 @@ impl Drawing {
             self.step(gpu, commands, up, (glare.view, *size), over, &told);
             read(glare);
         }
-        mark(11);
+        mark();
         // Shown on a screen it waits for its semaphore; copied, for this.
         let start = (DRAWN.0, vk::AccessFlags2::NONE);
         let next = if shown == vk::ImageLayout::TRANSFER_SRC_OPTIMAL {
@@ -979,7 +993,7 @@ impl Drawing {
             DRAWN,
             next,
         );
-        mark(12);
+        mark();
         Ok(())
     }
 
@@ -1149,7 +1163,8 @@ impl Drawing {
             part,
             (ON_DEPTH, SEEN),
             DEEP,
-            READ,
+            // The dust looks at it before it is even drawn.
+            (READ.0 | vk::PipelineStageFlags2::VERTEX_SHADER, READ.1),
         );
     }
 
@@ -1286,8 +1301,31 @@ impl Drawing {
         }
     }
 
+    /// The specks that float in the torch's beam, over the picture's light.
+    fn dust(&self, gpu: &Gpu, commands: vk::CommandBuffer) {
+        let (device, t) = (&gpu.device, &self.targets);
+        let colours = [vk::RenderingAttachmentInfo::default()
+            .image_view(t.picture.view)
+            .image_layout(ON_COLOUR)
+            .load_op(vk::AttachmentLoadOp::LOAD)
+            .store_op(vk::AttachmentStoreOp::STORE)];
+        let pass = vk::RenderingInfo::default()
+            .render_area(t.size.into())
+            .layer_count(1)
+            .color_attachments(&colours);
+        // SAFETY: see `picture`.
+        unsafe {
+            device.cmd_begin_rendering(commands, &pass);
+            view_all(device, commands, t.size);
+            let with = self.pipelines.mote;
+            device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
+            device.cmd_draw(commands, 6, DUST, 0, 0);
+            device.cmd_end_rendering(commands);
+        }
+    }
+
     /// What was drawn, with what the rays find, made one to a point.
-    fn finished(&self, gpu: &Gpu, commands: vk::CommandBuffer, now: usize) {
+    fn finished(&self, gpu: &Gpu, commands: vk::CommandBuffer, now: usize, cast_all: &dyn Fn()) {
         let t = &self.targets;
         let (flat, part) = (
             whole(vk::ImageAspectFlags::COLOR),
@@ -1302,7 +1340,9 @@ impl Drawing {
         };
         depths((ON_DEPTH, SEEN), DEEP, READ);
         if let Some((cast, with)) = rays {
-            cast.draw(gpu, commands, with, now);
+            cast.draw(gpu, commands, with, now, cast_all);
+        } else {
+            cast_all();
         }
         let onto = (t.picture.view, t.size);
         let new = vk::AttachmentLoadOp::DONT_CARE;
@@ -1508,7 +1548,7 @@ impl Drawing {
                 .into_iter()
                 .chain(shapes)
                 .chain([p.air, p.mist, p.settle, p.smear, p.halve, p.focus])
-                .chain([p.fill, p.show])
+                .chain([p.fill, p.show, p.mote])
                 .chain(p.turned)
                 .chain(p.glare)
                 .chain(p.sharp)
@@ -1746,18 +1786,18 @@ impl Pipelines {
                 ..step
             })?,
             cast: if quality.rays {
-                let pair = |fragment, second: &[vk::Format]| {
+                let onto = |fragment, more: &[vk::Format]| {
                     make(&Plan {
                         fragment: Some(fragment),
-                        more: second,
-                        onto: 2,
+                        more,
+                        onto: 1 + more.len(),
                         ..step
                     })
                 };
                 Some(cast::With {
-                    cast: pair(shader!("cast.frag"), &[cast::SHADE])?,
-                    steady: pair(shader!("steady.frag"), &[LIGHT])?,
-                    clean: pair(shader!("clean.frag"), &[cast::SHADED])?,
+                    cast: onto(shader!("cast.frag"), &[cast::SHADE, LIGHT])?,
+                    steady: onto(shader!("steady.frag"), &[LIGHT])?,
+                    clean: onto(shader!("clean.frag"), &[cast::SHADED])?,
                 })
             } else {
                 None
@@ -1777,6 +1817,12 @@ impl Pipelines {
             })?,
             smear: make(&Plan {
                 fragment: Some(shader!("smear.frag")),
+                ..step
+            })?,
+            mote: make(&Plan {
+                vertex: shader!("mote.vert"),
+                fragment: Some(shader!("mote.frag")),
+                over: true,
                 ..step
             })?,
             glare: [

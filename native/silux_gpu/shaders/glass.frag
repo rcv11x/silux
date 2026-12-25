@@ -207,7 +207,9 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     vec3 way = reflect(-v, n), out_way = way_of(facing, v);
     vec4 within = valve && dot(out_way, v) < 0.0 ? inside(way, out_way) : vec4(0.0);
     vec3 clear = vec3(0.0), mirror = vec3(0.0);
-    float even = rough_here(0.02, bent), dull = 0.0;
+    // Its far side is seen through the near one: what the mirrors have will do, and
+    // it takes no ray of its own.
+    float even = max(rough_here(0.02, bent), dot(out_way, v) < 0.0 ? 0.09 : 0.0), dull = 0.0;
     if (thin > 0.0) dull = rough_here(0.10 + 0.16 * (0.5 + 0.7 * (cloud(at / 0.004, 3) - 0.5)), bent);
     // One look for both: where one becomes the other, it is as blurred as both.
     vec3 seen_in_it = within.rgb;

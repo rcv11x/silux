@@ -9,6 +9,7 @@
 
 layout(location = 0) out vec4 seen;   // and how far it is; under nought, nothing was looked for
 layout(location = 1) out vec2 shade;  // how much of the bulb is seen, and how far what hides it is
+layout(location = 2) out vec4 from_where;  // how far it is, which way it faces and how rough it is
 
 // Four numbers for each point that fill it evenly with those round it, and never
 // come back from one picture to the next (Jimenez, 2014; Roberts, 2018).
@@ -25,8 +26,12 @@ void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
     seen = vec4(0.0, 0.0, 0.0, -1.0);
     shade = vec2(1.0, 0.0);
-    Spot spot = spot_at(here);
-    if (spot.far <= 0.0) return;
+    float depth = texelFetch(depth_samples, here, 0).r;
+    vec4 facing = texelFetch(facing_samples, here, 0);
+    from_where = vec4(depth > 0.0 ? frame.lens.w / depth : 0.0, facing.xyz);
+    if (depth <= 0.0) return;
+    Spot spot = Spot(scene_at((vec2(here) + 0.5) / vec2(textureSize(depth_samples)), depth), from_where.x,
+                     unfolded(facing.xy), facing.z);
     vec3 torch = texelFetch(torch_samples, here, 0).rgb, shine = texelFetch(shine_samples, here, 0).rgb;
     vec4 chance = chances();
     // From a hair over it: how far it is comes with an error that grows with it.

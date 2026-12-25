@@ -38,6 +38,7 @@ void main() {
     ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(cast_now[0], 0) - 1;
     vec4 fresh = texelFetch(cast_now[0], here, 0);
     vec2 bulb = texelFetch(cast_now[1], here, 0).rg;
+    look_out();
     Spot spot = spot_at(here);
     seen = vec4(held(fresh.rgb), spot.far);
     shade = vec4(bulb.r, 1.0, 1.0, max(fresh.a, 0.0));
@@ -48,26 +49,29 @@ void main() {
     vec3 sum = vec3(0.0), square = vec3(0.0), brightest = vec3(0.0);
     float many = 0.0, hits = 0.0, lit = 0.0, round_it = 0.0, least = 1.0, most = 0.0;
     vec3 mine = held(fresh.rgb);
-    for (int x = -2; x <= 2; x++)
-        for (int y = -2; y <= 2; y++) {
-            if (abs(x) == 2 && abs(y) == 2) continue;
-            ivec2 there = clamp(here + ivec2(x, y), ivec2(0), last);
-            float same = alike(spot, spot_at(there)) * exp(-0.35 * float(x * x + y * y));
-            if (same < 0.01) continue;
-            float bulb_there = texelFetch(cast_now[1], there, 0).r;
-            lit += bulb_there * same;
-            round_it += same;
-            least = min(least, bulb_there);
-            most = max(most, bulb_there);
-            vec4 one = texelFetch(cast_now[0], there, 0);
-            if (one.a < 0.0) continue;
-            vec3 c = held(one.rgb);
-            sum += c * same;
-            square += c * c * same;
-            many += same;
-            hits += same / (0.05 + one.a);
-            if (x != 0 || y != 0) brightest = max(brightest, c);
-        }
+    const ivec2 BESIDE[13] = ivec2[](ivec2(0, 0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1),
+                                     ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1), ivec2(2, 0), ivec2(-2, 0), ivec2(0, 2),
+                                     ivec2(0, -2));
+    for (int k = 0; k < 13; k++) {
+        ivec2 there = clamp(here + BESIDE[k], ivec2(0), last);
+        float same = k == 0 ? 1.0 : alike(spot, spot_at(there)) * exp(-0.35 * float(dot(BESIDE[k], BESIDE[k])));
+        if (same < 0.01) continue;
+        float bulb_there = texelFetch(cast_now[1], there, 0).r;
+        lit += bulb_there * same;
+        round_it += same;
+        least = min(least, bulb_there);
+        most = max(most, bulb_there);
+        // Most of what there is reflects nothing worth a ray.
+        if (fresh.a < 0.0) continue;
+        vec4 one = texelFetch(cast_now[0], there, 0);
+        if (one.a < 0.0) continue;
+        vec3 c = held(one.rgb);
+        sum += c * same;
+        square += c * c * same;
+        many += same;
+        hits += same / (0.05 + one.a);
+        if (k > 0) brightest = max(brightest, c);
+    }
     vec2 size = vec2(last + 1);
     vec4 was, how;
 

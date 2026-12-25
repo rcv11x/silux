@@ -40,14 +40,16 @@ pub fn left(gpu: &Gpu) -> [vk::Format; 3] {
     [light, light, FACES]
 }
 
-/// What a step of it draws on: two images.
+/// What a step of it draws on: what is reflected and how much of the bulb is seen.
 pub type Pair = [Image; 2];
 
 pub struct Cast {
     size: vk::Extent2D,
     /// By samples: see `left`.
     pub samples: [Image; 3],
-    pub found: Pair,
+    /// And with them, where each was cast from: how far, which way it faces and how
+    /// rough it is.
+    pub found: [Image; 3],
     /// Each turn's, joined with those before it.
     pub steady: Vec<Pair>,
     pub clean: Pair,
@@ -84,6 +86,7 @@ impl Cast {
             found: [
                 image("rays, found", LIGHT, one)?,
                 image("rays, shade", SHADE, one)?,
+                image("rays, from where", LIGHT, one)?,
             ],
             steady: (0..AHEAD)
                 .map(|_| {
@@ -110,17 +113,25 @@ impl Cast {
         Ok(made)
     }
 
-    /// Casts them and cleans what they find. What the scene left has to be ready
-    /// to be read, and its set bound.
-    pub fn draw(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: &With, now: usize) {
+    /// Casts them and cleans what they find; `cast_all` is told in between. What
+    /// the scene left has to be ready to be read, and its set bound.
+    pub fn draw(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        with: &With,
+        now: usize,
+        cast_all: &dyn Fn(),
+    ) {
         self.step(gpu, commands, with.cast, &self.found);
+        cast_all();
         if let Some(steady) = self.steady.get(now) {
             self.step(gpu, commands, with.steady, steady);
         }
         self.step(gpu, commands, with.clean, &self.clean);
     }
 
-    fn step(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline, onto: &Pair) {
+    fn step(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline, onto: &[Image]) {
         let flat = whole(vk::ImageAspectFlags::COLOR);
         // The picture before this one may still be reading them.
         let used: Moment = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
@@ -128,13 +139,14 @@ impl Cast {
             let layouts = (NEW, ON_COLOUR);
             change(gpu, commands, image.handle, flat, layouts, used, DRAWN);
         }
-        let colours = [0, 1].map(|n| {
+        let on = |image: &Image| {
             vk::RenderingAttachmentInfo::default()
-                .image_view(onto[n].view)
+                .image_view(image.view)
                 .image_layout(ON_COLOUR)
                 .load_op(vk::AttachmentLoadOp::DONT_CARE)
                 .store_op(vk::AttachmentStoreOp::STORE)
-        });
+        };
+        let colours: Vec<_> = onto.iter().map(on).collect();
         let pass = vk::RenderingInfo::default()
             .render_area(self.size.into())
             .layer_count(1)
