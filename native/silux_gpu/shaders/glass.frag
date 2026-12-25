@@ -96,8 +96,11 @@ vec3 the_torch_itself(vec3 way, vec3 l, float far, vec3 got) {
     if (got.r <= 0.0) return vec3(0.0);
     const float RIM = 0.027;
     float off = acos(clamp(dot(way, l), -1.0, 1.0)) * far / RIM;
-    if (off > 1.25) return vec3(0.0);
-    float hot = exp(-off * off * 14.0), mirror = (0.62 + 0.38 * sin(off * 13.0 + 0.8)) * (1.0 - smoothstep(0.86, 1.06, off));
+    if (off > 2.4) return vec3(0.0);
+    // Its mirror fades from the bulb outwards, with no edge: cut at its rim, it
+    // would pass for a knob stuck on the glass.
+    float hot = exp(-off * off * 14.0), mirror = (0.80 + 0.20 * sin(off * 13.0 + 0.8)) * exp(-off * off * 2.6);
+    mirror *= 1.0 - smoothstep(1.6, 2.4, off);
     // From aside, less of it is lit.
     float share = min(got.r * far * far / max(frame.torch_at.w, 1e-3), 1.6);
     // Bright enough for the lens to spread it: a lamp in the glass, and not a disc.

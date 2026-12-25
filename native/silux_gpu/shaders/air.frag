@@ -36,7 +36,9 @@ void main() {
         // Haze sends more light on than back (Henyey and Greenstein, 0.3).
         float turned = dot(-l, -way), g = 0.3;
         float sent = (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * turned, 1.5));
-        found += got * sent * dense * here;
+        // Whoever carries it doesn't see the haze by their own hand: all of its
+        // light together there would veil half of what they look at.
+        found += got * sent * dense * here * mix(0.12, 1.0, smoothstep(0.3, 2.2, away));
         if (frame.moon_way.w > 0.0) found += moon * in_the_moon(at, -1.0) * here;
     }
     light = vec4(found, far);

@@ -17,8 +17,9 @@ pub const ROOMS: [&str; 4] = [
     "LAS CINTAS",
     "EL PATIO",
 ];
-/// How bright each is seen by whoever walks free, as an eye gets used to it.
-const BRIGHT: [f32; 4] = [1.8, 1.8, 2.1, 2.0];
+/// How bright each is seen by whoever walks free, as an eye gets used to it:
+/// what the round sees them at, on average (`tools/museum/exposures.json`).
+const BRIGHT: [f32; 4] = [2.2, 2.1, 2.4, 1.8];
 
 /// What goes round: through where, along which axis, how many radians a second
 /// and since which moment of the round.

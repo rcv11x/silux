@@ -285,7 +285,9 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
     if (end == first) return NIGHT_SKY + high.straight + high.aside;
     // In the museum, only those of the same room: there are walls between.
     bool apart = far && frame.moon_way.w > 0.0;
-    float mine = apart ? room_at(at.xy + n.xy * 0.4) : 0.0, nearest = 1e9;
+    // A window can give on a passage that has no mirrors, and is of the room past
+    // it: from nearer, it would show what is behind it as if it were in front.
+    float mine = apart ? room_at(at.xy + n.xy * (shape.kind == 2u ? 1.2 : 0.4)) : 0.0, nearest = 1e9;
     for (int k = first; k < end; k++)
         if (!apart || frame.mirrors[k].w == mine) nearest = min(nearest, distance(at, frame.mirrors[k].xyz));
     vec3 found = vec3(0.0);
