@@ -46,6 +46,8 @@ limits=()
 if command -v systemd-run > /dev/null && systemctl --user show-environment > /dev/null 2>&1; then
     limits=(systemd-run --user --scope --quiet --collect -p "MemoryMax=$cap" -p MemorySwapMax=0)
 fi
+# And should the system run out all the same, it goes before anything else.
+command -v choom > /dev/null && limits+=(choom -n 1000 --)
 "${limits[@]}" nice -n "${NICE:-0}" "$blender" --background --factory-startup \
     --threads "$threads" --python-exit-code 1 --python "$script" -- "$@" &
 job=$!

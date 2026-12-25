@@ -376,10 +376,13 @@ class Whole:
             copies.append(copy)
             obj.hide_render = True
         self.objects, self.whole = objects, copies[0]
+        meshes = [copy.data for copy in copies]
         with bpy.context.temp_override(
             active_object=copies[0], selected_editable_objects=copies, object=copies[0]
         ):
             bpy.ops.object.join()
+        # The objects go, but Blender keeps what they were made of: gigabytes.
+        bpy.data.batch_remove(meshes[1:])
         layers = self.whole.data.color_attributes
         layers.active_color = layers.new(name="light", type="FLOAT_COLOR", domain="CORNER")
         points = np.empty(len(self.whole.data.vertices) * 3, dtype=np.float32)
@@ -421,7 +424,9 @@ class Whole:
         return found
 
     def close(self):
+        mesh = self.whole.data
         bpy.data.objects.remove(self.whole)
+        bpy.data.meshes.remove(mesh)
         for obj in self.objects:
             obj.hide_render = False
 
