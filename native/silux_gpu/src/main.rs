@@ -14,7 +14,8 @@
 //! `--level` says how much to ask of the card: `light`, `normal`, `normal-rays`,
 //! `extreme` or `custom`, which takes the `--size` one wants and `--rays`. Each
 //! draws as many points as it says, whatever the screen has. Without it, it is
-//! `custom` at the window's size. `--weigh` says what takes up its memory.
+//! `custom` at the window's size. `custom-light` is the same with the quality of
+//! `light`, for small cards. `--weigh` says what takes up its memory.
 //!
 //! Without it, dragging with the mouse goes round the case and the wheel gets
 //! closer; 1 and 2 are the two pictures of reference, the space bar goes back to
@@ -30,10 +31,12 @@ mod cast;
 mod draw;
 mod flicker;
 mod gpu;
+mod lamps;
 mod levels;
 mod memory;
 mod mirrors;
 mod moon;
+mod moves;
 mod museum;
 mod panes;
 mod pipeline;

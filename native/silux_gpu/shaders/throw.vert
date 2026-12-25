@@ -1,6 +1,7 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
 #include "common.glsl"
+#include "standing.glsl"
 
 // The scene from the torch: what its light falls on, for `gather.frag`.
 

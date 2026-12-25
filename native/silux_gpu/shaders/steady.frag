@@ -80,6 +80,8 @@ void main() {
     vec2 old = on_it.w > 0.0 ? on_it.xy / on_it.w * 0.5 + 0.5 : vec2(-1.0);
     // `now` and not `seen`: this picture was moved less than a point.
     vec4 is = frame.now * vec4(spot.at, 1.0);
+    vec2 by_itself = texelFetch(moves, here, 0).rg;
+    if (by_itself.x < 9.0) old = is.xy / is.w * 0.5 + 0.5 + by_itself;
     vec2 slip = gl_FragCoord.xy / size - (is.xy / is.w * 0.5 + 0.5);
     float there_was = frame.look.y < 0.5 ? 0.0 : of_past(old + slip, on_it.w, was, how);
     float even = round_it > 0.0 ? lit / round_it : bulb.r;

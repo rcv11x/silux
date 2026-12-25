@@ -97,6 +97,17 @@ vec2 slope(vec2 on, float now) {
     vec2 found = vec2(0.0);
     for (int k = 0; k < 5; k++)
         found += WAVES[k].xy / length(WAVES[k].xy) * WAVES[k].w * cos(dot(WAVES[k].xy, on) + WAVES[k].z * now);
+    // And the rings of the drop that falls from the skylight: those of the last
+    // one and what is left of the one before.
+    if (frame.drip.w > 0.0) {
+        vec2 off = on - frame.drip.xy;
+        float away = max(length(off), 1e-3), since = mod(now - frame.drip.z, frame.drip.w);
+        for (int k = 0; k < 2; k++, since += frame.drip.w) {
+            float behind = 0.52 * since - away, wide = 0.055 + 0.075 * since;
+            float high = 0.085 * exp(-0.62 * since) / (1.0 + 2.2 * away) * smoothstep(0.0, 0.05, since);
+            found += off / away * high * exp(-behind * behind / (wide * wide)) * sin(behind * (52.0 / (1.0 + 0.5 * since)));
+        }
+    }
     return found;
 }
 
@@ -215,14 +226,15 @@ void main() {
         lines.z *= 1.0 - bare;
         diffuse = vec3(0.0);
     }
-    if ((shape.flags & 4096u) != 0u) still *= shape.silver.x;
-    else if ((shape.flags & 1024u) != 0u) {
+    // What gives light comes from `case.vert` as bright as it is now.
+    if ((shape.flags & 4096u) == 0u && (shape.flags & 1024u) != 0u) {
         fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance);
         still = diffuse * fell;
         // The lamps aren't in any mirror: of a metal, about what it would send
         // of a light that came from all over.
         still += shine.rgb * fell * (0.10 + 0.55 * shine.a);
     }
+    else if ((shape.flags & 4096u) != 0u) {}
     else if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
     // Without its light worked out yet, a little of the night's from above.
     else if ((shape.flags & 1u) == 0u)
@@ -329,6 +341,21 @@ void main() {
         reflected += (high.straight + high.aside) * sends * cast_share;
     }
 #endif
+    if ((shape.flags & 1024u) != 0u) {
+        for (int k = 0; k < 4; k++) {
+            vec3 to_lamp, falls = of_the_lamp(k, at, n, chance, to_lamp);
+            // Of one that never changes only its shine is missing: what it lights
+            // was worked out in Blender.
+            bool only_shine = frame.lamps[k].light.w < 0.0;
+            if (!only_shine) still += (diffuse / PI + shine.rgb * rough * 0.3) * off_the_room(k, at) * PI;
+            if (falls.r <= 0.0) continue;
+            // As a ball of light a hand wide would shine on it (GGX).
+            vec3 half_way = normalize(v + to_lamp);
+            float nh = max(dot(n, half_way), 0.0), a = max(rough * rough, 0.012), d = nh * nh * (a * a - 1.0) + 1.0;
+            float shone = min(a * a / (PI * d * d) * 0.25 / max(seen * max(dot(n, to_lamp), 0.05), 0.02), 40.0);
+            still += ((only_shine ? vec3(0.0) : diffuse / PI) + shine.rgb * shone) * falls;
+        }
+    }
     // Off a metal it comes back too, the more evenly the rougher it is.
     vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
     light = vec4(still + of_torch + again + reflected * left, left);

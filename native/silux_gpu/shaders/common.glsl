@@ -21,11 +21,6 @@ layout(push_constant, scalar) uniform Shape {
     mat4 through;   // for `near.vert`, what it is seen through; for the rest, how what turns has turned
 } shape;
 
-// Where a corner is now, if it turns.
-vec3 standing(vec3 point) {
-    return (shape.flags & 2048u) != 0u ? (shape.through * vec4(point, 1.0)).xyz : point;
-}
-
 // Three lights that share their exponent, in the four bytes the museum's shapes
 // have where others have their place in a sheet.
 vec3 shared_light(vec2 place) {
@@ -331,5 +326,9 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
         found += share * (seen.rgb + high.straight * open + NIGHT_SKY * empty);
         total += share;
     }
-    return mix(found / total + high.aside, found_by_ray, by_ray);
+    found /= total;
+    // They were drawn with everything on: until the great machine starts, what it
+    // gives its room isn't there, and what is left is mostly the moon's.
+    if (apart && mine == 1.0) found *= mix(vec3(0.10, 0.20, 0.40), vec3(1.0), frame.levels.y);
+    return mix(found + high.aside, found_by_ray, by_ray);
 }

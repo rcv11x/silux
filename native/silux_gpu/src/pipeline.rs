@@ -20,6 +20,8 @@ pub struct Plan<'a> {
     pub over: bool,
     /// Whether it draws the scene's shapes, or a triangle over everything.
     pub shapes: bool,
+    /// Of its corners, only where they are.
+    pub only_where: bool,
     /// To how many of its images it does write, from the first: none, for what only
     /// leaves how far it is. The rest stay as they were.
     pub onto: usize,
@@ -96,10 +98,11 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
     let mut input = vk::PipelineVertexInputStateCreateInfo::default();
     if plan.shapes {
         // Only for how far it is, where each corner is will do.
-        let (corners, parts) = if plan.fragment.is_some() && plan.colour.is_some() {
-            (&corners[..], &parts[..])
-        } else {
+        let far = plan.fragment.is_none() || plan.colour.is_none();
+        let (corners, parts) = if far || plan.only_where {
             (&corners[..1], &parts[..1])
+        } else {
+            (&corners[..], &parts[..])
         };
         input = input
             .vertex_binding_descriptions(corners)

@@ -13,10 +13,12 @@ use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::bounds::{joined, Bounds};
 use crate::cast::{self, Cast};
 use crate::gpu::{Error, Gpu};
+use crate::lamps;
 use crate::levels::Quality;
 use crate::memory::{change, copy_in, halves, Buffer, Image, Like, Memory, FILLED};
 use crate::mirrors::{Look, Mirrors, KEPT, MOST};
 use crate::moon::Moon;
+use crate::moves::Moved;
 use crate::museum::{Museum, FINISHES};
 use crate::panes::{self, Panes};
 use crate::pipeline::{pipeline, working, Plan};
@@ -74,6 +76,10 @@ pub struct Frame {
     rooms: [Vec4; 4],
     mirrors: [Vec4; MOST],
     levels: Vec4,
+    lamps: [lamps::Told; lamps::MANY],
+    /// How much of all it has each of them gives.
+    strong: Vec4,
+    drip: Vec4,
 }
 
 impl Frame {
@@ -85,6 +91,18 @@ impl Frame {
         let nearest = focus.clamp(near, far.max(near)).max(NEAREST);
         (nearest - focus).abs() / nearest * self.lens.y < 6.0
     }
+}
+
+/// How far what moves by itself has gone, and what an image of that has where
+/// nothing does: more than any picture is wide.
+const MOVES: vk::Format = vk::Format::R16G16_SFLOAT;
+const STILL: f32 = 99.0;
+/// Points to a side of the map of each lamp that changes.
+const LAMP_SIDE: u32 = 1024;
+
+/// What a lamp that opens so many degrees sees.
+pub fn from_a_lamp(degrees: f32, at: Vec3, to: Vec3) -> Mat4 {
+    through(degrees.min(160.0), 1.0, 0.05) * from_to(at, to)
 }
 
 /// From one to the next, where there are several: what is seen, and what each
@@ -122,10 +140,15 @@ struct Targets {
     glares: Vec<(Image, vk::Extent2D)>,
     /// What the rays find, if there are.
     cast: Option<Cast>,
+    /// How far what moves by itself has gone since the picture before.
+    moves: Image,
 }
 
 struct Pipelines {
     shadow: vk::Pipeline,
+    /// For the lamps that change, and for what moves.
+    lamp: vk::Pipeline,
+    moves: vk::Pipeline,
     /// For what is seen in reflections.
     near: vk::Pipeline,
     /// For the light that bounces: see `bounce.rs`.
@@ -186,8 +209,17 @@ pub struct Drawing {
     shadow: Image,
     bounce: Bounce,
     moon: Moon,
+    /// What each of the lamps that change reaches.
+    lamp_maps: Vec<Image>,
+    /// Which of them need no drawing again.
+    lamps_drawn: Cell<[bool; lamps::MANY]>,
+    /// Where everything that moves is.
+    moved: Moved,
     /// How much each of the museum's switched lights is on in this picture.
     levels: [f32; 4],
+    /// The lamps that change, as they are in this picture.
+    lamps: [lamps::Told; lamps::MANY],
+    strong: Vec4,
     mirrors: Mirrors,
     /// Where each was drawn from, and how many there are: see `frame.glsl`.
     places: [Vec4; MOST],
@@ -199,8 +231,9 @@ pub struct Drawing {
     number: u32,
     before: Mat4,
     /// While the truth of a picture is made, see `flicker.rs`: what the one
-    /// before it was seen through, which here isn't the last one drawn.
-    truth: Option<Mat4>,
+    /// before it was seen through, which here isn't the last one drawn, and when
+    /// it was.
+    truth: Option<(Mat4, f32)>,
     pub showing: Showing,
 }
 
@@ -303,6 +336,8 @@ impl Drawing {
     ) -> Result<Self, Error> {
         let device = &gpu.device;
         let sampled = vk::DescriptorType::SAMPLED_IMAGE;
+        // Their places go in order, but for the last ones: those for the rays are
+        // left free where there are none.
         let mut kinds = vec![
             (vk::DescriptorType::UNIFORM_BUFFER_DYNAMIC, 1),
             (vk::DescriptorType::SAMPLER, 1),
@@ -326,7 +361,12 @@ impl Drawing {
             kinds.extend([(sampled, 1); 4]);
             kinds.extend([3, 2, 2, 2].map(|many| (sampled, many)));
         }
-        let bindings: Vec<_> = (0..)
+        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..45).collect();
+        kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
+        kinds.push((sampled, 1));
+        kinds.push((sampled, lamps::MANY as u32));
+        let bindings: Vec<_> = places
+            .into_iter()
             .zip(&kinds)
             .map(|(n, (kind, count))| {
                 vk::DescriptorSetLayoutBinding::default()
@@ -444,7 +484,24 @@ impl Drawing {
             *place = at.extend(told as f32);
         }
         let moon = Moon::new(gpu, memory, scene, quality.moon)?;
+        like.size.width = LAMP_SIDE;
+        like.size.height = LAMP_SIDE;
+        let lamp_maps = (0..lamps::MANY)
+            .map(|_| memory.image(gpu, "what a lamp reaches", like))
+            .collect::<Result<Vec<_>, _>>()?;
+        // Those of a lamp that is off are never drawn, but they are there.
+        memory.at_once(gpu, |commands| {
+            let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
+            let all = whole(vk::ImageAspectFlags::DEPTH);
+            for map in &lamp_maps {
+                change(gpu, commands, map.handle, all, (NEW, SEEN), none, READ);
+            }
+        })?;
+        let moved = Moved::new(gpu, memory, scene)?;
         let mut made = Self {
+            lamp_maps,
+            lamps_drawn: Cell::default(),
+            moved,
             quality,
             rays,
             layout,
@@ -460,6 +517,8 @@ impl Drawing {
             bounce,
             moon,
             levels: [1.0; 4],
+            lamps: bytemuck::Zeroable::zeroed(),
+            strong: Vec4::ZERO,
             mirrors,
             places,
             targets,
@@ -524,6 +583,7 @@ impl Drawing {
                 (22, self.mirrors.relit.view),
                 (24, self.moon.map.view),
                 (25, t.panes_depth.view),
+                (43, t.moves.view),
             ];
             let to_relight = [vk::DescriptorImageInfo::default()
                 .image_view(self.mirrors.to_relight)
@@ -557,6 +617,11 @@ impl Drawing {
                         .zip(&t.glares)
                         .map(|(n, (glare, _))| (28, n, image(glare.view))),
                 )
+                .chain(
+                    (0..)
+                        .zip(&self.lamp_maps)
+                        .map(|(n, map)| (44, n, image(map.view))),
+                )
                 .chain(t.cast.iter().flat_map(|cast| {
                     let samples = cast.samples.iter().chain([&t.rough_depth]);
                     let samples = (34..).zip(samples).map(|(n, seen)| (n, 0, seen));
@@ -589,6 +654,18 @@ impl Drawing {
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(image)
             }));
+            let moved: Vec<_> = (self.moved.places.get(now).iter())
+                .map(|buffer| {
+                    vk::DescriptorBufferInfo::default()
+                        .buffer(buffer.handle)
+                        .range(vk::WHOLE_SIZE)
+                })
+                .collect();
+            all.push(
+                write(42)
+                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                    .buffer_info(&moved),
+            );
             let list = self.rays.as_ref().and_then(|rays| rays.listed(now));
             let lists: Vec<_> = list.into_iter().collect();
             let mut listed = vk::WriteDescriptorSetAccelerationStructureKHR::default()
@@ -654,7 +731,7 @@ impl Drawing {
     /// was seen just before it, for the shutter.
     pub fn look_for_truth(&mut self, before: &Shot) {
         self.start_again();
-        self.truth = Some(self.through(before));
+        self.truth = Some((self.through(before), before.time));
     }
 
     /// Where it is among the pictures that go one after another, to draw something
@@ -728,12 +805,13 @@ impl Drawing {
         let focus = view.focus.distance(view.at).max(0.05);
         let lens = view.lens / 1000.0;
         let disc = lens * lens / (view.stop * (focus - lens).max(0.01)) / 0.036 * wide / 2.0;
+        let veil = Museum::veil(view.time);
         let frame = Frame {
             seen,
             back: seen.inverse(),
             now,
             before: match self.truth {
-                Some(before) => before,
+                Some((before, _)) => before,
                 None if self.count == 0 => now,
                 None => self.before,
             },
@@ -756,11 +834,14 @@ impl Drawing {
             lens: Vec4::new(focus, disc, self.number as f32, NEAREST),
             panes: Vec4::Z * self.showing as u8 as f32,
             moon: self.moon.through,
-            moon_way: self.moon.way,
-            moon_light: self.moon.light.with_w(view.time),
+            moon_way: self.moon.way * Vec4::ONE.with_w(1.0 - veil),
+            moon_light: (self.moon.light * (1.0 - veil)).with_w(view.time),
             rooms: self.moon.rooms,
             mirrors: self.places,
-            levels: Vec4::from_array(self.levels),
+            levels: Vec4::from_array(self.levels).with_x(self.moon.now - self.moon.started),
+            lamps: self.lamps,
+            strong: self.strong,
+            drip: self.moon.drip,
         };
         self.before = now;
         self.count += 1;
@@ -784,8 +865,22 @@ impl Drawing {
     ) -> Result<(), Error> {
         if let Some(museum) = &scene.museum {
             self.levels = std::array::from_fn(|n| museum.level(n as u32, view.time));
-            self.moon.now = view.time;
+            let started = self.moon.started;
+            for ((n, lamp), told) in (0..).zip(&museum.lamps).zip(&mut self.lamps) {
+                *told = lamp.told(&museum.tracks, &museum.sparks, view.time, started);
+                self.strong[n] = lamp.strong(&museum.sparks, view.time, started);
+            }
         }
+        // Where everything was in the picture before, for what moves by itself to
+        // be followed.
+        self.moon.was = match self.truth {
+            Some((_, before)) => before,
+            None if self.count == 0 => view.time,
+            None => self.moon.now,
+        };
+        self.moon.now = view.time;
+        let moments = [self.moon.taken, self.moon.now, self.moon.was];
+        self.moved.tell(now, scene, moments)?;
         let mut frame = self.told(view);
         let half = self.targets.panes.size;
         let ground = scene.museum.as_ref().map(Museum::ground);
@@ -820,7 +915,7 @@ impl Drawing {
             device.cmd_write_timestamp2(commands, top, self.clocks, MARKS * now as u32);
         }
         if let Some(rays) = &mut self.rays {
-            rays.draw(gpu, commands, (scene, &self.moon), now)?;
+            rays.draw(gpu, commands, (scene, &self.moved), now)?;
         }
         let (t, p) = (&self.targets, &self.pipelines);
         let set = [*self.sets.get(now).ok_or("no such turn")?];
@@ -857,7 +952,24 @@ impl Drawing {
             there.into_iter().map(|(_, shape)| shape).collect()
         };
         let lit = there(&frame.lit);
-        self.shadows(gpu, commands, &lit);
+        self.shadows(gpu, commands, &self.shadow, &lit, None);
+        for (n, (lamp, map)) in (0..).zip(self.lamps.iter().zip(&self.lamp_maps)) {
+            // Only of what is on, and where what it lights can be seen.
+            let mut drawn = self.lamps_drawn.get();
+            let there_already = drawn.get(n as usize).copied().unwrap_or(false);
+            if lamp.is_on() && !there_already && lamp.reaches().is_seen(&frame.now) {
+                if let Some(drawn) = drawn.get_mut(n as usize) {
+                    // What one that never moves reaches is always the same.
+                    let lamps = scene.museum.as_ref().map(|museum| &museum.lamps);
+                    let lamp = lamps.and_then(|lamps| lamps.get(n as usize));
+                    *drawn = lamp.is_some_and(lamps::Lamp::stays);
+                }
+                self.lamps_drawn.set(drawn);
+                let near = there(&lamp.through);
+                let near: Vec<_> = near.into_iter().filter(|s| s.of_the_museum()).collect();
+                self.shadows(gpu, commands, map, &near, Some(n));
+            }
+        }
         mark();
         self.bounce
             .draw(gpu, commands, &lit, self.layout, (p.throw, p.gather));
@@ -870,6 +982,7 @@ impl Drawing {
         mark();
         let there = there(&frame.now);
         self.scene(gpu, commands, &there);
+        self.followed(gpu, commands, &there);
         mark();
         self.finished(gpu, commands, now, &mark);
         mark();
@@ -1017,8 +1130,12 @@ impl Drawing {
                     let level = self.levels.get(shape.switch as usize);
                     told.silver[0] = level.copied().unwrap_or(1.0);
                 }
-                if let Some(turned) = self.moon.turned(shape) {
+                if let Some((slot, turned)) = self.moved.of(shape) {
                     told.flags |= TURNS;
+                    if with == self.pipelines.moves {
+                        // Its finish has nothing to do there.
+                        told.sheet = slot;
+                    }
                     let look = Look {
                         told,
                         through: turned.to_cols_array_2d(),
@@ -1118,28 +1235,36 @@ impl Drawing {
         turn(&t.panes_depth, deep, (ON_DEPTH, SEEN), DEEP, READ);
     }
 
-    /// What the torch reaches.
-    fn shadows(&self, gpu: &Gpu, commands: vk::CommandBuffer, lit: &[&Shape]) {
+    /// What the torch reaches, or one of the lamps that change.
+    fn shadows(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        map: &Image,
+        lit: &[&Shape],
+        lamp: Option<u32>,
+    ) {
         let device = &gpu.device;
         let part = whole(vk::ImageAspectFlags::DEPTH);
         let start = (READ.0 | DEEP.0, vk::AccessFlags2::NONE);
         change(
             gpu,
             commands,
-            self.shadow.handle,
+            map.handle,
             part,
             (NEW, ON_DEPTH),
             start,
             DEEP,
         );
         let depth = vk::RenderingAttachmentInfo::default()
-            .image_view(self.shadow.view)
+            .image_view(map.view)
             .image_layout(ON_DEPTH)
             .load_op(vk::AttachmentLoadOp::CLEAR)
             .store_op(vk::AttachmentStoreOp::STORE);
+        let side = lamp.map_or(self.quality.shadow, |_| LAMP_SIDE);
         let size = vk::Extent2D {
-            width: self.quality.shadow,
-            height: self.quality.shadow,
+            width: side,
+            height: side,
         };
         let pass = vk::RenderingInfo::default()
             .render_area(size.into())
@@ -1150,16 +1275,21 @@ impl Drawing {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, size);
             let solid = lit.iter().filter(|shape| shape.solid());
-            self.shapes(gpu, commands, self.pipelines.shadow, solid, 0);
-            // Of the glass, only what the torch doesn't go through.
-            let shades = lit.iter().filter(|s| s.silvered() || s.leaf());
-            self.shapes(gpu, commands, self.pipelines.shade, shades, 0);
+            if let Some(lamp) = lamp {
+                // Which one goes in what no flag gets to.
+                self.shapes(gpu, commands, self.pipelines.lamp, solid, lamp << 28);
+            } else {
+                self.shapes(gpu, commands, self.pipelines.shadow, solid, 0);
+                // Of the glass, only what the torch doesn't go through.
+                let shades = lit.iter().filter(|s| s.silvered() || s.leaf());
+                self.shapes(gpu, commands, self.pipelines.shade, shades, 0);
+            }
             device.cmd_end_rendering(commands);
         }
         change(
             gpu,
             commands,
-            self.shadow.handle,
+            map.handle,
             part,
             (ON_DEPTH, SEEN),
             DEEP,
@@ -1299,6 +1429,40 @@ impl Drawing {
             let layouts = (ON_COLOUR, SEEN);
             change(gpu, commands, image.handle, flat, layouts, DRAWN, READ);
         }
+    }
+
+    /// How far each thing that moves by itself was in the picture before, where it
+    /// is what is seen.
+    fn followed(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[&Shape]) {
+        let (device, t) = (&gpu.device, &self.targets);
+        let flat = whole(vk::ImageAspectFlags::COLOR);
+        let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
+        let turn = |layouts, before, after| {
+            change(gpu, commands, t.moves.handle, flat, layouts, before, after);
+        };
+        turn((NEW, ON_COLOUR), used, DRAWN);
+        let still = vk::ClearColorValue {
+            float32: [STILL; 4],
+        };
+        let colours = [vk::RenderingAttachmentInfo::default()
+            .image_view(t.moves.view)
+            .image_layout(ON_COLOUR)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .clear_value(vk::ClearValue { color: still })
+            .store_op(vk::AttachmentStoreOp::STORE)];
+        let pass = vk::RenderingInfo::default()
+            .render_area(t.size.into())
+            .layer_count(1)
+            .color_attachments(&colours);
+        // SAFETY: see `picture`.
+        unsafe {
+            device.cmd_begin_rendering(commands, &pass);
+            view_all(device, commands, t.size);
+            let moving = there.iter().filter(|s| s.moves.is_some() && s.solid());
+            self.shapes(gpu, commands, self.pipelines.moves, moving, 0);
+            device.cmd_end_rendering(commands);
+        }
+        turn((ON_COLOUR, SEEN), DRAWN, READ);
     }
 
     /// The specks that float in the torch's beam, over the picture's light.
@@ -1548,7 +1712,7 @@ impl Drawing {
                 .into_iter()
                 .chain(shapes)
                 .chain([p.air, p.mist, p.settle, p.smear, p.halve, p.focus])
-                .chain([p.fill, p.show, p.mote])
+                .chain([p.fill, p.show, p.mote, p.lamp, p.moves])
                 .chain(p.turned)
                 .chain(p.glare)
                 .chain(p.sharp)
@@ -1578,6 +1742,10 @@ impl Drawing {
             rays.close(gpu, memory)?;
         }
         memory.forget_image(gpu, self.shadow)?;
+        for map in self.lamp_maps {
+            memory.forget_image(gpu, map)?;
+        }
+        self.moved.close(gpu, memory)?;
         self.bounce.close(gpu, memory)?;
         self.moon.close(gpu, memory)?;
         self.mirrors.close(gpu, memory)?;
@@ -1628,6 +1796,7 @@ impl Pipelines {
             depth: Some(true),
             over: false,
             shapes: true,
+            only_where: false,
             onto: 1,
         };
         // With rays, the scene leaves something more to finish: see `cast.rs`.
@@ -1646,6 +1815,7 @@ impl Pipelines {
             depth: None,
             over: false,
             shapes: false,
+            only_where: false,
             onto: 1,
         };
         let single = Plan {
@@ -1681,6 +1851,21 @@ impl Pipelines {
                 colour: None,
                 samples: one,
                 ..shape
+            })?,
+            lamp: make(&Plan {
+                vertex: shader!("lamp.vert"),
+                fragment: None,
+                colour: None,
+                samples: one,
+                ..shape
+            })?,
+            moves: make(&Plan {
+                vertex: shader!("moves.vert"),
+                fragment: Some(shader!("moves.frag")),
+                colour: Some(MOVES),
+                only_where: true,
+                depth: None,
+                ..single
             })?,
             // As far as can be: only where there is nothing.
             sky: make(&Plan {
@@ -1932,6 +2117,7 @@ impl Targets {
             blurry: memory.image(gpu, "blurry", half)?,
             focused: memory.image(gpu, "focused", light)?,
             panes: Panes::new(gpu, memory, halved(size))?,
+            moves: memory.image(gpu, "what moves", Like::flat(MOVES, w, h, colour | read))?,
             panes_depth,
             glares: std::iter::successors(Some(halved(size)), |size| Some(halved(*size)))
                 .take(GLARES)
@@ -1950,7 +2136,7 @@ impl Targets {
         self.panes.close(gpu, memory)?;
         let through = [self.halved, self.blurry, self.focused, self.panes_depth];
         let all = [self.rough, self.rough_depth, self.picture, self.depth];
-        for image in through {
+        for image in through.into_iter().chain([self.moves]) {
             memory.forget_image(gpu, image)?;
         }
         let glares = self.glares.into_iter().map(|(image, _)| image);

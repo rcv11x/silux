@@ -120,7 +120,69 @@ pub struct Shape {
     /// Which of the museum's lights that are switched on it has, and how it
     /// goes round.
     pub switch: u32,
-    pub spin: Option<Spin>,
+    pub moves: Option<Moving>,
+}
+
+/// How something moves: round and round, with its place among what does; along a
+/// track of its own, or in many little pieces with a track each, from the first and
+/// as many as they are.
+#[derive(Clone, Copy)]
+pub enum Moving {
+    Spin(Spin, usize),
+    Track(usize),
+    Flock(usize, usize),
+}
+
+/// What tells the shaders that each corner says which piece it is of: see
+/// `common.glsl`.
+const FLOCK: u32 = 524_288;
+/// No piece of a flock is bigger than this, from its middle, in metres.
+const PIECE: f32 = 0.25;
+
+impl Moving {
+    /// Out of the file: how, and the eight numbers that go with it.
+    fn read(how: u32, told: &[f32; 8]) -> Option<Self> {
+        match how {
+            1 => Some(Self::Spin(Spin::read(told), 0)),
+            2 => Some(Self::Track(told[0] as usize)),
+            3 => Some(Self::Flock(told[0] as usize, told[1] as usize)),
+            _ => None,
+        }
+    }
+
+    /// Which of the places `moves.rs` works out is its own.
+    pub fn slot(&self) -> Option<usize> {
+        match *self {
+            Self::Spin(_, slot) | Self::Track(slot) => Some(slot),
+            Self::Flock(..) => None,
+        }
+    }
+
+    /// The box that has it wherever it goes.
+    fn reach(&self, still: Bounds, museum: Option<&Museum>) -> Bounds {
+        let Some(museum) = museum else {
+            return still;
+        };
+        match *self {
+            Self::Spin(spin, _) => still.round(spin.pivot),
+            Self::Track(n) => {
+                let places = museum.tracks.every(n);
+                places.fold(still, |found, place| {
+                    let corners = (0..8).map(|k| {
+                        let pick = |bit: usize| (k >> bit & 1) as f32;
+                        still.low + (still.high - still.low) * Vec3::new(pick(0), pick(1), pick(2))
+                    });
+                    corners.fold(found, |found, at| found.with(place.transform_point3(at)))
+                })
+            }
+            Self::Flock(first, many) => (first..first + many).fold(still, |found, n| {
+                museum
+                    .tracks
+                    .middles(n)
+                    .fold(found, |found, at| found.with(at - PIECE).with(at + PIECE))
+            }),
+        }
+    }
 }
 
 impl Shape {
@@ -132,6 +194,11 @@ impl Shape {
     /// The water of the courtyard.
     pub fn water(&self) -> bool {
         self.is(8192)
+    }
+
+    /// In little pieces, each on its own way.
+    pub fn flock(&self) -> bool {
+        self.is(FLOCK)
     }
 
     fn is(&self, flag: u32) -> bool {
@@ -296,6 +363,7 @@ impl Rooms {
         }
         let [corners, used, shapes, mirrors, frames, solid, dry, finishes] =
             from.some::<8>()?.map(|n| n as usize);
+        let more = from.some::<4>()?.map(|n| n as usize);
         // The last is the moon, and the sky counts on it.
         if finishes != FINISHES {
             return Err(format!("{finishes} finishes, and not {FINISHES}").into());
@@ -305,15 +373,27 @@ impl Rooms {
             let all = raw.as_chunks::<4>().0.iter();
             Some(all.map(|four| f32::from_le_bytes(*four)).collect())
         };
-        let (museum, mirrors) = Museum::read(next, (frames, solid, dry), mirrors)
+        let (museum, mirrors) = Museum::read(next, (frames, solid, dry), mirrors, more)
             .ok_or("the museum's file ends too soon")?;
         let mut table = Vec::new();
         for _ in 0..shapes {
-            let [first, count, kind, flags, switch, spins, sheet, maps] = from.some::<8>()?;
-            let spin = Spin::read(&from.some::<8>()?.map(f32::from_bits));
+            let [first, count, kind, mut flags, switch, how, mut sheet, maps] = from.some::<8>()?;
+            let moves = Moving::read(how, &from.some::<8>()?.map(f32::from_bits));
             let finish = from.some::<9>()?.map(f32::from_bits);
             if sheet as usize >= finishes.max(1) {
                 return Err("a shape has a finish that isn't there".into());
+            }
+            let asks = match moves {
+                Some(Moving::Track(n)) => n + 1,
+                Some(Moving::Flock(first, many)) => {
+                    // It has no finish: its place says where its tracks begin.
+                    (flags, sheet) = (flags | FLOCK, first as u32);
+                    first + many
+                }
+                _ => 0,
+            };
+            if asks > museum.tracks.len() {
+                return Err("a shape goes along a track that isn't there".into());
             }
             table.push(Shape {
                 first,
@@ -329,7 +409,7 @@ impl Rooms {
                 },
                 bounds: Bounds::EMPTY,
                 switch,
-                spin: (spins != 0).then_some(spin),
+                moves,
             });
         }
         let points = from.bytes(corners * CORNER as usize)?;
@@ -508,7 +588,7 @@ impl Scene {
                 },
                 bounds: Bounds::EMPTY,
                 switch: 0,
-                spin: None,
+                moves: None,
             });
         }
         let mut points = from.bytes(corners as usize * CORNER as usize)?;
@@ -548,10 +628,24 @@ impl Scene {
         std::mem::drop(others);
         let at = memory.filled(gpu, "points", &where_at, usage)?;
         let many = where_at.len() as u32 / POINT;
+        // What goes round has its place after everything that has a track.
+        let mut slot = museum.as_ref().map_or(0, |museum| museum.tracks.len());
         for shape in &mut table {
+            if let Some(Moving::Spin(_, place)) = &mut shape.moves {
+                *place = slot;
+                slot += 1;
+            }
+            if shape.flock() {
+                // Which of its corners is the first: see `standing.glsl`.
+                let first = data.get(shape.first as usize * 4..).unwrap_or_default();
+                let first = first
+                    .first_chunk()
+                    .map_or(0, |four| u32::from_le_bytes(*four));
+                shape.told.turn[0][0] = first as f32;
+            }
             shape.bounds = bounds(shape, &points, &data).ok_or("a shape has corners it lacks")?;
-            if let Some(spin) = &shape.spin {
-                shape.bounds = shape.bounds.round(spin.pivot);
+            if let Some(moves) = &shape.moves {
+                shape.bounds = moves.reach(shape.bounds, museum.as_ref());
             }
         }
         let order = memory.filled(gpu, "order", &data, vk::BufferUsageFlags::INDEX_BUFFER)?;
@@ -652,7 +746,7 @@ mod tests {
             },
             bounds: Bounds::EMPTY,
             switch: 0,
-            spin: None,
+            moves: None,
         };
         let mut table = [made(0), made(1024 | 4096)];
         painted_on(&mut table, 0, 15);
@@ -675,7 +769,7 @@ mod tests {
             },
             bounds: Bounds::EMPTY,
             switch: 0,
-            spin: None,
+            moves: None,
         };
         let shown = |maps, now| made(maps).shown(now);
         assert_eq!(
@@ -711,7 +805,7 @@ mod tests {
             told: bytemuck::Zeroable::zeroed(),
             bounds: Bounds::EMPTY,
             switch: 0,
-            spin: None,
+            moves: None,
         };
         only_the_case(&mut shape, &points, &mut order).expect("its corners are there");
         assert_eq!(shape.count, 3);

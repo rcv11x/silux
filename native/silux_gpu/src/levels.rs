@@ -65,17 +65,19 @@ impl Level {
 
 const GIB: u64 = 1 << 30;
 
-pub const LEVELS: [Level; 5] = [
+const LIGHT: Quality = Quality {
+    samples: vk::SampleCountFlags::TYPE_2,
+    shadow: 2048,
+    moon: 2048,
+    drop: 1,
+    rays: false,
+};
+
+pub const LEVELS: [Level; 6] = [
     Level {
         name: "light",
         size: (1920, 1080),
-        quality: Quality {
-            samples: vk::SampleCountFlags::TYPE_2,
-            shadow: 2048,
-            moon: 2048,
-            drop: 1,
-            rays: false,
-        },
+        quality: LIGHT,
         most: GIB * 3 / 2,
     },
     Level {
@@ -108,17 +110,24 @@ pub const LEVELS: [Level; 5] = [
         quality: Quality::FULL,
         most: u64::MAX,
     },
+    // As light as the first, and of any size: to find out what a small card can do.
+    Level {
+        name: "custom-light",
+        size: (0, 0),
+        quality: LIGHT,
+        most: u64::MAX,
+    },
 ];
 
-/// The level with that name; `size` and `rays` only change the one that is made
-/// to measure: a figure of the others has to mean the same everywhere.
+/// The level with that name; `size` and `rays` only change those that are made to
+/// measure: a figure of the others has to mean the same everywhere.
 pub fn chosen(name: &str, size: Option<(u32, u32)>, rays: bool) -> Result<Level, String> {
     let names = || LEVELS.map(|level| level.name).join(", ");
     let mut found = *LEVELS
         .iter()
         .find(|level| level.name == name)
         .ok_or_else(|| format!("there is no level {name}: they are {}", names()))?;
-    if name == "custom" {
+    if name.starts_with("custom") {
         found.size = size.unwrap_or_default();
         found.quality.rays = rays;
     } else if size.is_some_and(|size| size != found.size) || (rays && !found.quality.rays) {
@@ -135,7 +144,7 @@ mod tests {
 
     #[test]
     fn a_level_says_when_it_takes_more_than_it_may() {
-        let [light, .., custom] = LEVELS;
+        let [light, .., custom, _] = LEVELS;
         assert_eq!(light.fits(GIB * 3 / 2), Ok(()));
         let said = light.fits(GIB * 2).err().unwrap_or_default();
         assert!(said.contains("light takes 2.00 GiB") && said.contains("1.50"));
@@ -147,6 +156,8 @@ mod tests {
         let four_k = Some((3840, 2160));
         let made = chosen("custom", four_k, true).unwrap_or(LEVELS[0]);
         assert_eq!((made.size, made.quality.rays), ((3840, 2160), true));
+        let small = chosen("custom-light", Some((1280, 800)), false).unwrap_or(LEVELS[1]);
+        assert_eq!((small.size, small.quality), ((1280, 800), LIGHT));
         assert_eq!(chosen("extreme", four_k, true), Ok(LEVELS[3]));
         assert!(chosen("light", four_k, false).is_err());
         assert!(chosen("normal", None, true).is_err());

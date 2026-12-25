@@ -331,7 +331,8 @@ fn one(
         let corners = [scene.points.handle, scene.corners.handle];
         device.cmd_bind_vertex_buffers(commands, 0, &corners, &[0, 0]);
         device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
-        let solid = scene.shapes.iter().filter(|shape| shape.solid());
+        // A flock has flown before anybody sees what is reflected.
+        let solid = scene.shapes.iter().filter(|s| s.solid() && !s.flock());
         for shape in solid.filter(|shape| shape.told.flags & only == only) {
             let look = Look {
                 told: shape.told,

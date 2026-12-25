@@ -1,6 +1,7 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
 #include "common.glsl"
+#include "standing.glsl"
 
 // Only how far everything is, before painting it: what is hidden isn't painted.
 

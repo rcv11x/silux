@@ -23,6 +23,12 @@ void main() {
     // Clouds on a flat ceiling far up, drawn out by the wind and moving barely.
     vec2 on = way.xy / (up + 0.12) * vec2(1.1, 0.8) + frame.moon_light.w * vec2(0.0016, 0.0009);
     float cover = smoothstep(0.47, 0.74, cloud(vec3(on * vec2(1.0, 2.2), 0.5), 5)) * smoothstep(0.02, 0.20, up);
+    // And the one that goes over the moon now and then, thicker: see `museum.rs`.
+    float veil = 1.0 - frame.moon_way.w;
+    if (veil > 0.0) {
+        float torn = cloud(vec3(on * vec2(1.6, 2.6) + 7.0, 1.5), 4), round_it = smoothstep(0.88, 0.985, near);
+        cover = max(cover, smoothstep(1.0 - veil, 1.35 - veil, torn * 0.8 + 0.45) * round_it);
+    }
     float through = 1.0 - 0.80 * cover;
 
     // Round the moon the air has some of its light, and a cloud, a lot more.
@@ -51,7 +57,7 @@ void main() {
     vec2 across = dFdx(place), down = dFdy(place);
     if (disc > 0.0) {
         vec3 face = textureGrad(sampler2D(finishes[ITS_FACE], smooth_sampler), place, across, down).rgb;
-        sky = mix(sky, face * vec3(2.05, 2.00, 1.86) * mix(1.0, 0.55, cover), disc);
+        sky = mix(sky, face * vec3(2.05, 2.00, 1.86) * mix(1.0, 0.55, cover) * (1.0 - 0.75 * veil), disc);
     }
     // Past the roofs, the land: dark, and a little haze where it ends.
     sky = mix(sky, vec3(0.0022, 0.0026, 0.0036), smoothstep(0.004, -0.030, way.z));

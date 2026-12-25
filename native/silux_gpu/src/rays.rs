@@ -10,7 +10,7 @@ use gpu_allocator::MemoryLocation;
 
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Memory};
-use crate::moon::Moon;
+use crate::moves::Moved;
 use crate::scene::{Scene, Shape};
 use crate::screen::AHEAD;
 
@@ -62,9 +62,11 @@ const fn up_to(size: u64, step: u64) -> u64 {
 }
 
 /// What a ray can meet. The glass is left out: the rays go on through it. So is
-/// what writes itself, which would be there before it is written.
+/// what writes itself, which would be there before it is written, and what goes in
+/// little pieces, that are all over the place.
 fn is_met(shape: &Shape) -> bool {
-    (shape.solid() || dims(shape)) && shape.count >= 3 && !shape.typed()
+    let whole = !shape.typed() && !shape.flock();
+    (shape.solid() || dims(shape)) && shape.count >= 3 && whole
 }
 
 /// Of the glass, what no light goes through: a valve's mirror and its mica. Only
@@ -350,7 +352,7 @@ impl Rays {
         &mut self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
-        (scene, moon): (&Scene, &Moon),
+        (scene, moved): (&Scene, &Moved),
         now: usize,
     ) -> Result<(), Error> {
         let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
@@ -360,7 +362,7 @@ impl Rays {
         let mut told = vec![0u8; skipped as usize];
         for (n, _, place) in &self.shapes {
             let shape = scene.shapes.get(*n).ok_or("no such shape")?;
-            let turned = moon.turned(shape).unwrap_or(Mat4::IDENTITY);
+            let turned = moved.of(shape).map_or(Mat4::IDENTITY, |(_, is)| is);
             // By rows, and without the last one.
             let rows = turned.transpose().to_cols_array();
             let mut matrix = [0.0; 12];

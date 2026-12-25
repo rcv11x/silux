@@ -7,7 +7,7 @@ use glam::{Mat4, Vec4};
 use crate::draw::{view_all, DEEP, DEPTH, NEW, ON_DEPTH, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
-use crate::scene::{Scene, Shape};
+use crate::scene::Scene;
 use crate::whole;
 
 pub struct Moon {
@@ -19,8 +19,14 @@ pub struct Moon {
     pub light: Vec4,
     /// Two corners of each room it is over.
     pub rooms: [Vec4; 4],
-    taken: f32,
+    pub taken: f32,
     pub now: f32,
+    /// And in the picture before this one.
+    pub was: f32,
+    /// When the great machine comes on.
+    pub started: f32,
+    /// Where a drop falls on the water, when for the first time and how often.
+    pub drip: Vec4,
 }
 
 impl Moon {
@@ -41,6 +47,9 @@ impl Moon {
             rooms: [Vec4::ZERO; 4],
             taken: 0.0,
             now: 0.0,
+            was: 0.0,
+            started: 0.0,
+            drip: Vec4::ZERO,
         };
         if let Some(museum) = &scene.museum {
             made.through = museum.seen_by_the_moon();
@@ -48,13 +57,9 @@ impl Moon {
             made.light = museum.moon_light.extend(0.0);
             made.rooms = museum.corners();
             (made.taken, made.now) = (museum.taken, museum.taken);
+            (made.started, made.drip) = (museum.begins(1), museum.drip);
         }
         Ok(made)
-    }
-
-    /// How a shape has turned since it was taken out of Blender, if it does.
-    pub fn turned(&self, shape: &Shape) -> Option<Mat4> {
-        Some(shape.spin.as_ref()?.turned(self.taken, self.now))
     }
 
     /// Fills the map, with what draws it, its layout and what it reads.
@@ -93,7 +98,8 @@ impl Moon {
                 device.cmd_bind_vertex_buffers(commands, 0, &[scene.points.handle], &[0]);
                 let kind = vk::IndexType::UINT32;
                 device.cmd_bind_index_buffer(commands, scene.order.handle, 0, kind);
-                let solid = scene.shapes.iter().filter(|shape| shape.solid());
+                // What flies is left out, or its shade would stay where it began.
+                let solid = scene.shapes.iter().filter(|s| s.solid() && !s.flock());
                 for shape in solid.filter(|_| scene.museum.is_some()) {
                     device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
                 }

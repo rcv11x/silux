@@ -3,9 +3,11 @@
 
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 
+use crate::lamps::{Lamp, Sparks, LAMP, MANY};
+use crate::moves::{Tracks, POSE, TRACK};
 use crate::scene::Shot;
 
-pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 4\0\0\0";
+pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 5\0\0\0";
 /// As many finishes as `frame.glsl` has room for, with two sheets each. The last
 /// is the moon: see `sky.frag`.
 pub const FINISHES: usize = 12;
@@ -91,6 +93,12 @@ pub struct Museum {
     round: Vec<[f32; TOLD]>,
     solid: Vec<Box2>,
     dry: Vec<Vec3>,
+    /// The ways of what moves, and the lamps that change.
+    pub tracks: Tracks,
+    pub lamps: Vec<Lamp>,
+    pub sparks: Sparks,
+    /// Where a drop falls on the water, when for the first time and how often.
+    pub drip: Vec4,
 }
 
 /// How many numbers each picture of the round has: `museum_to_engine.py` says
@@ -108,6 +116,7 @@ impl Museum {
         mut next: impl FnMut(usize) -> Option<Vec<f32>>,
         (frames, solid, dry): (usize, usize, usize),
         mirrors: usize,
+        [tracks, poses, lamps, sparks]: [usize; 4],
     ) -> Option<(Self, Vec<Vec3>)> {
         let head = next(8)?;
         let switches = next(6)?;
@@ -122,7 +131,15 @@ impl Museum {
         let round = next(frames * TOLD)?;
         let solid = next(solid * 4)?;
         let dry = next(dry * 3)?;
+        let tracks = next(tracks * TRACK)?;
+        let tracks = Tracks::read(&tracks, &next(poses * POSE)?)?;
+        let lamps = next(lamps.min(MANY) * LAMP)?;
+        let drip = next(4)?;
         let made = Self {
+            sparks: Sparks::read(&next(sparks * 2)?)?,
+            drip: Vec4::from_slice(&drip),
+            tracks,
+            lamps: lamps.as_chunks::<LAMP>().0.iter().map(Lamp::read).collect(),
             moon_way: -vec3(&head).normalize_or(Vec3::NEG_Z),
             moon_light: vec3(&head[3..]),
             taken: head[6],
@@ -161,6 +178,23 @@ impl Museum {
         };
         let share = ((moment - from) / (to - from)).clamp(0.0, 1.0);
         share * share * (3.0 - 2.0 * share)
+    }
+
+    /// How much of the moon a cloud hides: it goes over it once in the round, as
+    /// one walks round the courtyard.
+    pub fn veil(moment: f32) -> f32 {
+        let [comes, over, goes, gone] = [76.0, 80.5, 86.0, 91.5];
+        let eased = |from: f32, to: f32| {
+            let share = ((moment - from) / (to - from)).clamp(0.0, 1.0);
+            share * share * (3.0 - 2.0 * share)
+        };
+        0.82 * (eased(comes, over) - eased(goes, gone))
+    }
+
+    /// When a switched light comes on: from then on, each valve and each lamp
+    /// of it has its own pace, as `case.vert` says.
+    pub fn begins(&self, switch: usize) -> f32 {
+        self.switches.get(switch - 1).map_or(0.0, |[from, _]| *from)
     }
 
     /// The round at a moment of it, and which room it is in.
@@ -324,6 +358,10 @@ mod tests {
             round: vec![[0.0; TOLD]; 31],
             solid: vec![wall(Vec2::new(4.0, 0.0), Vec2::new(4.2, 10.0))],
             dry: vec![Vec3::new(7.0, 6.2, 0.6)],
+            tracks: Tracks::default(),
+            lamps: Vec::new(),
+            sparks: Sparks::read(&[]).unwrap(),
+            drip: Vec4::ZERO,
         }
     }
 
@@ -356,6 +394,18 @@ mod tests {
         assert!(still.abs_diff_eq(later, 1e-4));
         assert!((small().level(1, 24.0), small().level(1, 30.0)) == (0.0, 1.0));
         assert!(small().level(0, 0.0) == 1.0);
+    }
+
+    #[test]
+    fn a_cloud_goes_over_the_moon_and_away() {
+        assert!(Museum::veil(40.0) == 0.0 && Museum::veil(120.0) == 0.0);
+        assert!(Museum::veil(83.0) > 0.7 && Museum::veil(83.0) < 1.0);
+        // Slowly: nobody takes it for a lamp that fails.
+        let quick = (0..1200).map(|n| {
+            let now = n as f32 / 10.0;
+            (Museum::veil(now + 0.1) - Museum::veil(now)).abs()
+        });
+        assert!(quick.fold(0.0, f32::max) < 0.035);
     }
 
     #[test]

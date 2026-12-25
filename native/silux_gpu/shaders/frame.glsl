@@ -6,6 +6,15 @@
 
 const float PI = 3.14159265;
 
+// One of the lamps that change: `lamps.rs` says how.
+struct Lamp {
+    mat4 through;     // from the scene to its map
+    vec4 at;          // where it is and how far it gets
+    vec4 way;         // which way it looks, and the cosine of half of what it opens
+    vec4 light;       // what it gives now, and how soft its edge is: under nought, only its shine
+                      // is wanted
+};
+
 layout(set = 0, binding = 0, scalar) uniform Frame {
     mat4 seen;        // from the scene to the picture, moved less than a point
     mat4 back;        // and from the picture to the scene
@@ -29,7 +38,11 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 mirrors[32]; // where each was drawn from; with the first, how many see it all, and with
                       // the second, how many come after them and only see the room: with
                       // those, which room of the museum they are in
-    vec4 levels;      // how much each of the museum's switched lights is on, by its number
+    vec4 levels;      // how much each of the museum's switched lights is on, by its number; and the first,
+                      // how many seconds ago the great machine came on
+    Lamp lamps[4];    // the ones that change: see `lamps.rs`
+    vec4 strong;      // and how much of all it has each gives now
+    vec4 drip;        // where a drop falls on the water, how long after the round begins, and how often
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
@@ -73,6 +86,10 @@ layout(set = 0, binding = 27) uniform texture2D finishes[24];
 // What the lens spills round what shines, from half the picture's size down:
 // see `glare.frag`.
 layout(set = 0, binding = 28) uniform texture2D glares[6];
+// How far what moves by itself was in the picture before, and what each of the
+// lamps that change reaches. From 29 to 41 they are for the rays.
+layout(set = 0, binding = 43) uniform texture2D moves;
+layout(set = 0, binding = 44) uniform texture2D lamp_maps[4];
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;
@@ -85,6 +102,9 @@ vec3 scene_at(vec2 uv, float depth) {
 
 // From where a point of the picture is to where it was in the one before.
 vec2 way_gone(ivec2 there, vec2 uv) {
+    // What moves by itself says so; the rest only goes with whoever looks.
+    vec2 by_itself = texelFetch(moves, there, 0).rg;
+    if (by_itself.x < 9.0) return by_itself;
     vec4 at = vec4(scene_at(uv, texelFetch(depths, there, 0).r), 1.0);
     vec4 now = frame.now * at, before = frame.before * at;
     return before.w > 0.0 ? (before.xy / before.w - now.xy / now.w) * 0.5 : vec2(0.0);
@@ -176,6 +196,45 @@ float in_the_moon(vec3 at, float chance) {
     for (int k = 0; k < TRIES; k++)
         total += textureLod(sampler2DShadow(moon_map, shadow_sampler), vec3(uv + in_disc(k, TRIES, chance) * wide, here), 0.0);
     return total / float(TRIES);
+}
+
+// The light of one of the lamps that change where it falls on something that looks
+// along `n`, and which way it comes. With `chance` under nought, one look at its
+// map; if not, several, as wide apart as the lamp is big.
+vec3 of_the_lamp(int k, vec3 at, vec3 n, float chance, out vec3 to_lamp) {
+    Lamp lamp = frame.lamps[k];
+    to_lamp = vec3(0.0, 0.0, 1.0);
+    if (lamp.light.r <= 0.0) return vec3(0.0);
+    vec3 way = lamp.at.xyz - at;
+    float far = length(way), share = far / lamp.at.w;
+    if (share >= 1.0) return vec3(0.0);
+    to_lamp = way / max(far, 1e-4);
+    float lit = dot(n, to_lamp), round_it = dot(-to_lamp, lamp.way.xyz);
+    float edge = smoothstep(lamp.way.w, mix(lamp.way.w, 1.0, abs(lamp.light.w)), round_it);
+    if (lit <= 0.0 || edge <= 0.0) return vec3(0.0);
+    // It gets no further than that, and not all of a sudden.
+    float fades = 1.0 - share * share * share * share;
+    vec4 on = lamp.through * vec4(at + n * (0.004 + 0.006 * far * (1.0 - lit)), 1.0);
+    vec2 uv = on.xy / on.w * 0.5 + 0.5;
+    float here = on.z / on.w * 1.002, seen = 0.0;
+    if (chance < 0.0) seen = textureLod(sampler2DShadow(lamp_maps[k], shadow_sampler), vec3(uv, here), 0.0);
+    else {
+        const int TRIES = 8;
+        float wide = 2.2 / float(textureSize(lamp_maps[k], 0).x);
+        for (int n = 0; n < TRIES; n++)
+            seen += textureLod(sampler2DShadow(lamp_maps[k], shadow_sampler),
+                               vec3(uv + in_disc(n, TRIES, chance) * wide, here), 0.0);
+        seen /= float(TRIES);
+    }
+    return lamp.light.rgb * edge * fades * fades * lit * seen / (far * far + 0.004);
+}
+
+// And what the room sends back of it, that has no shadows: about that.
+vec3 off_the_room(int k, vec3 at) {
+    Lamp lamp = frame.lamps[k];
+    if (lamp.light.r <= 0.0) return vec3(0.0);
+    float far = distance(lamp.at.xyz, at), share = min(far / lamp.at.w, 1.0);
+    return lamp.light.rgb * 0.035 * (1.0 - share * share) / (1.0 + 0.25 * far * far);
 }
 
 // What a torch's reflector makes of its bulb, `on` the way from it: across and

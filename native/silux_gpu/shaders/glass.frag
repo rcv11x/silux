@@ -138,7 +138,13 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
     }
     vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
     vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
-    vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount) + the_torch_itself(reflect(-v, n), l, far, got);
+    vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount);
+#ifndef RAYS
+    // Out of the few places the mirrors look from, what is alight in the room comes
+    // out drawn aslant, in flames: fainter, they are only something over there.
+    if ((shape.flags & 1024u) != 0u) reflected = capped(reflected, 1.1);
+#endif
+    reflected += the_torch_itself(reflect(-v, n), l, far, got);
 #ifndef TURNED
     // Not while drawing just that: there are no panes in it.
     int which = pane_of_the_case(n);
@@ -199,6 +205,9 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     float chance = (shape.flags & 256u) != 0u ? noise_at(gl_FragCoord.xy) : -1.0;
 #endif
     vec3 got = torch_light(at + n * 0.0009, chance, l, far, shown);
+    // In the museum's round glass, as in its panes: the torch, seen straight in
+    // it, would be right before what one is looking at.
+    if ((shape.flags & 1024u) != 0u) shown *= 1.0 - 0.92 * smoothstep(0.955, 0.985, dot(v, l));
     float edge = pow(1.0 - seen, 5.0) * 0.45, passed = (1.0 - back) * (1.0 - edge);
     float thin = 0.0, thick = 0.0;
     bool valve = (shape.flags & 2u) != 0u;
