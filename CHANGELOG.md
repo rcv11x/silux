@@ -19,6 +19,7 @@ que hace falta.
 ### ✨ Mejoras
 
 - Al crear un acceso directo eliges la ubicación definitiva de Silux: `~/AppImages`, otra carpeta o la actual
+- Al mover Silux a otra carpeta, se vuelve a abrir con su ventana
 
 ## 2026.12.23 «Xmas» (2026-12-23)
 

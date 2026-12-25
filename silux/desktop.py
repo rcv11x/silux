@@ -276,13 +276,26 @@ def entry_text(launcher: Launcher) -> str:
 # -- writing ------------------------------------------------------------------
 
 
+def _gui_application():
+    """The running application, or one without a screen for the tools.
+
+    The environment is only touched when there is none: in the window, what
+    is set here is inherited by the copy it opens, which then had no window.
+    """
+    from PySide6.QtGui import QGuiApplication
+
+    if (app := QGuiApplication.instance()) is not None:
+        return app
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    return QGuiApplication([])
+
+
 def render_png(size: int, target: pathlib.Path, svg: pathlib.Path = SVG) -> pathlib.Path:
     """The SVG as a square PNG of `size` pixels, with Qt's SVG plugin."""
     from PySide6.QtCore import QSize
-    from PySide6.QtGui import QGuiApplication, QImageReader
+    from PySide6.QtGui import QImageReader
 
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    app = QGuiApplication.instance() or QGuiApplication([])  # noqa: F841
+    app = _gui_application()  # noqa: F841
     reader = QImageReader(str(svg))
     reader.setScaledSize(QSize(size, size))
     image = reader.read()
@@ -296,10 +309,7 @@ def render_png(size: int, target: pathlib.Path, svg: pathlib.Path = SVG) -> path
 
 def render_icons(app_id: str = APP_ID) -> list[pathlib.Path]:
     """Rasterize the SVG to the specification's sizes."""
-    from PySide6.QtGui import QGuiApplication
-
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    app = QGuiApplication.instance() or QGuiApplication([])
+    app = _gui_application()
 
     # Out with the old before writing: new files rather than rewritten ones,
     # and none of a size this version no longer renders.

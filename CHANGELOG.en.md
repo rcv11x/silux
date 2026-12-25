@@ -11,6 +11,7 @@ versions in Spanish.
 ### ✨ Improved
 
 - When you create a shortcut, you choose a permanent location for Silux: `~/AppImages`, another folder or the current one
+- When Silux is moved to another folder, it opens again with its window
 
 ## 2026.12.23 "Xmas" (2026-12-23)
 
