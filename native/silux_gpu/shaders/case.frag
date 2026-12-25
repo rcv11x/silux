@@ -90,6 +90,47 @@ void handled(vec3 face, inout vec3 diffuse, inout vec4 shine) {
     shine = mix(shine, vec4(0.03, 0.03, 0.03, 0.95), dust);
 }
 
+#ifndef TURNED
+vec2 chance_at(vec2 cell) {
+    return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Leather on something flat: pebbles of two or three millimetres with a crease
+// between each and the next, worn smooth in clouds. As `desk._leather` has it,
+// whose grain is finer than its corners are apart. `relief`, how much more or less
+// light falls on each side of a pebble than on what is flat.
+void grained(vec3 face, vec3 v, inout vec3 diffuse, inout vec4 shine, inout vec3 n, inout float bumpy, out float relief) {
+    const float PEBBLE = 0.0027;
+    relief = 1.0;
+    vec2 on = at.xy / PEBBLE, cell = floor(on);
+    // Where a pebble is smaller than a point or two there is nothing to see.
+    float fades = 1.0 - smoothstep(0.28, 0.75, max(length(dFdx(on)), length(dFdy(on))));
+    // Each a dome round its middle: how far the two nearest ones are.
+    float one = 9.0, other = 9.0;
+    vec2 to_one = vec2(0.0), to_other = vec2(0.0);
+    for (int x = -1; x <= 1; x++)
+        for (int y = -1; y <= 1; y++) {
+            vec2 near = cell + vec2(x, y);
+            vec2 off = near + 0.15 + 0.7 * chance_at(near) - on;
+            float far = dot(off, off);
+            if (far < one) { other = one; to_other = to_one; one = far; to_one = off; }
+            else if (far < other) { other = far; to_other = off; }
+        }
+    float edge = dot(0.5 * (to_one + to_other), normalize(to_other - to_one + 1e-5));
+    float crease = 1.0 - smoothstep(0.02, 0.24, edge);
+    vec2 lean = -to_one * 0.34 + normalize(to_other - to_one + 1e-5) * crease * 0.42;
+    float worn = 0.5 + 0.5 * sin(at.x * 23.0 + 1.7 * sin(at.y * 31.0)) * sin(at.y * 19.0 + 1.3 * sin(at.x * 27.0));
+    lean *= fades * mix(1.0, 0.45, worn);
+    diffuse *= mix(1.0, 1.10 - 0.55 * crease, fades);
+    n = normalize(n + vec3(lean, 0.0) * step(0.7, face.z));
+    shine.a = mix(0.46, 0.33, worn) + 0.10 * (1.0 - fades);
+    // Most of its light comes from the lamp of the desk.
+    vec3 to_lamp = normalize(frame.lamps[3].at.xyz - at);
+    if (frame.lamps[3].light.r > 0.0)
+        relief = clamp(max(dot(n, to_lamp), 0.0) / max(dot(face, to_lamp), 0.15), 0.35, 1.7);
+}
+#endif
+
 // How the water of the courtyard slopes: slow and barely, as with no wind.
 vec2 slope(vec2 on, float now) {
     const vec4 WAVES[5] = vec4[](vec4(2.1, 0.9, 1.1, 0.0016), vec4(-1.3, 2.7, 1.4, 0.0014), vec4(4.9, -3.1, 2.0, 0.0011),
@@ -185,7 +226,10 @@ void main() {
         diffuse *= 0.45 + 2.4 * pow(1.0 - clamp(dot(smooth_way, v), 0.0, 1.0), 2.2);
         shine = vec4(vec3(0.012), 1.0);
     }
-    float bumpy = 0.0;
+    float bumpy = 0.0, relief = 1.0;
+#ifndef TURNED
+    if ((shape.flags & 1048576u) != 0u) grained(smooth_way, v, diffuse, shine, n, bumpy, relief);
+#endif
 #ifndef TURNED
     if (sheet && (shape.maps & 8u) != 0u) {
         vec4 painted = map(3u);
@@ -228,11 +272,13 @@ void main() {
     }
     // What gives light comes from `case.vert` as bright as it is now.
     if ((shape.flags & 4096u) == 0u && (shape.flags & 1024u) != 0u) {
-        fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance);
+        fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance) * relief;
         still = diffuse * fell;
         // The lamps aren't in any mirror: of a metal, about what it would send
-        // of a light that came from all over.
-        still += shine.rgb * fell * (0.10 + 0.55 * shine.a);
+        // of a light that came from all over. The rest hardly shines but where a
+        // lamp is seen in it: with more, what is printed goes grey.
+        float metal = clamp((max(shine.r, max(shine.g, shine.b)) - 0.06) / 0.12, 0.0, 1.0);
+        still += shine.rgb * fell * mix(0.10, 0.10 + 0.55 * shine.a, metal);
     }
     else if ((shape.flags & 4096u) != 0u) {}
     else if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;

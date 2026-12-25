@@ -176,8 +176,8 @@ def _moon_print(name, page, middle, radius, side=1024):
 
 def materials():
     return {
-        "newsprint": surfaces.old_paper("newsprint", (0.480, 0.440, 0.350)),
-        "leaf": surfaces.old_paper("puzzle page", (0.560, 0.490, 0.345)),
+        "newsprint": surfaces.old_paper("newsprint", (0.350, 0.318, 0.246)),
+        "leaf": surfaces.old_paper("puzzle page", (0.420, 0.368, 0.260)),
         "ink": material("news ink", (0.014, 0.013, 0.013), 0.70),
         "grey": material("news grey ink", (0.072, 0.068, 0.062), 0.75),
         "red": material("news red ink", (0.300, 0.022, 0.016), 0.62),
