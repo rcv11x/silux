@@ -79,7 +79,7 @@ class TestDeciding(unittest.TestCase):
     def test_each_kind(self):
         for page, usage, kind in ((0x84, 0x04, "ups"), (0x01, 0x05, "gamepad"),
                                   (0x01, 0x04, "gamepad"), (0x0D, 0x04, "touchscreen"),
-                                  (0x0D, 0x05, "touchpad"), (0x0D, 0x02, "tablet"),
+                                  (0x0D, 0x05, "touchpad"), (0x0D, 0x01, "tablet"),
                                   (0x59, 0x01, "lights"), (0x8C, 0x02, "barcode"),
                                   (0xF1D0, 0x01, "security_key"), (0x01, 0x06, "keyboard")):
             with self.subTest(kind=kind):
@@ -100,6 +100,7 @@ class TestDeciding(unittest.TestCase):
         for case, usages in {
                 "nothing read": set(), "its maker's page": hid_descriptor.applications(MAKERS),
                 "media keys alone": {(0x0C, 0x01)}, "a power button": {(0x01, 0x80)},
+                "a pen, a tablet's or the screen's": {(0x0D, 0x02)},
                 "a power supply that isn't a UPS": {(0x84, 0x05)},
                 "two things at once": {(0x01, 0x05), (0x84, 0x04)}}.items():
             with self.subTest(case=case):
@@ -178,11 +179,14 @@ class TestOnAMachine(unittest.TestCase):
         with volcado.mounted(EQUIPOS / "ryzen5-2500u"), tempfile.TemporaryDirectory() as out:
             root = pathlib.Path(os.environ[sysroot.VARIABLE])
             _plug(root, "9-1", ("01", OTP), ("00", MANY))
-            paired = root / "sys/devices/virtual/misc/uhid/0005:05AC:0255.0010"
-            paired.mkdir(parents=True)
-            (paired / "report_descriptor").write_bytes(OTP)
             listed = root / "sys/bus/hid/devices"
-            (listed / paired.name).symlink_to(os.path.relpath(paired, listed))
+            # On Bluetooth, and on a receiver, whose own is kept.
+            for where in ("virtual/misc/uhid/0005:05AC:0255.0010",
+                          "pci0000:00/usb9/9-1/9-1:1.1/0003:1050:0402.0011/0003:046D:4082.0012"):
+                paired = root / "sys/devices" / where
+                paired.mkdir(parents=True)
+                (paired / "report_descriptor").write_bytes(OTP)
+                (listed / paired.name).symlink_to(os.path.relpath(paired, listed))
             self.assertEqual({pathlib.Path(p).parent.name for p in volcado._hid_extras()},
                              {"0003:1050:0402.0010", "0003:1050:0402.0011"})
             folder = volcado.dump("x", pathlib.Path(out), own={})

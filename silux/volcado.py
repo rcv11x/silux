@@ -627,7 +627,8 @@ def _usb_root_extras() -> set[str]:
 
 
 # The HID devices on USB (bus 3) and on I2C (0x18), a laptop's touchpad. Never
-# a paired one's (bus 5): what is paired is somebody's.
+# a paired one's, on Bluetooth (bus 5) or on a receiver, whose devices hang
+# from its own and say its bus: what is paired is somebody's.
 SYS_HID = "/sys/bus/hid/devices"
 _HID_BUSES = ("0003:", "0018:")
 
@@ -643,7 +644,8 @@ def _hid_extras() -> set[str]:
     for name in names:
         if name.startswith(_HID_BUSES):
             path = os.path.realpath(sysroot.path(f"{SYS_HID}/{name}/report_descriptor"))
-            if os.path.isfile(path):
+            parent = os.path.basename(os.path.dirname(os.path.dirname(path)))
+            if os.path.isfile(path) and not os.path.exists(sysroot.path(f"{SYS_HID}/{parent}")):
                 found.add(sysroot.unrooted(path))
     return found
 

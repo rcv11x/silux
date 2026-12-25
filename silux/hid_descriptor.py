@@ -67,12 +67,13 @@ FIDO = (0xF1D0, 0x01)
 KEYBOARD, MOUSE = (0x01, 0x06), (0x01, 0x02)
 # What each usage is called here (`providers.devices`). Left out: what comes
 # along with others and says nothing of the whole (media keys, a power
-# button, a pointer), and every maker's own page, 0xFF00 on.
+# button, a pointer), a pen (0x0D, 0x02), which is a graphics tablet's or a
+# laptop's own screen's, and every maker's own page, 0xFF00 on.
 KINDS = {
     KEYBOARD: "keyboard", MOUSE: "mouse",
     (0x01, 0x04): "gamepad", (0x01, 0x05): "gamepad",       # a joystick, a gamepad
     (0x0D, 0x04): "touchscreen", (0x0D, 0x05): "touchpad",
-    (0x0D, 0x01): "tablet", (0x0D, 0x02): "tablet",         # a digitizer, a pen
+    (0x0D, 0x01): "tablet",                                 # a digitizer off the screen
     (0x59, 0x01): "lights",                                 # a LampArray
     (0x84, 0x04): "ups",
     (0x8C, 0x02): "barcode",
