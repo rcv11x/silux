@@ -13,9 +13,10 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import cli, render, report, sysroot
+from silux import cli, render, report, sysroot, volcado
 from silux.i18n import _
 from silux.model import Board, to_jsonable
+from silux.providers.base import Draft
 from silux.providers.dmi import DmiBoard
 from tests import screens
 from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
@@ -44,9 +45,23 @@ class TestWhatTheFirmwareSays(unittest.TestCase):
                              (7, "unused"),             # present and enabled, not working
                              (13, "disabled"), (1, "disabled"),
                              (0, None),                 # listed, and not there
-                             (2, None)):                # the specification forbids it
+                             (2, None),                 # the specification forbids it
+                             (8, None)):                # working and not present
             with self.subTest(status=status):
                 self.assertEqual(_said(status), said)
+
+    def test_one_the_kernel_offers_without_its_version_is_in_use(self):
+        """Old kernels have no `tpm_version_major`, and a 2.0 has no `caps`."""
+        for listed, version in ((True, "TPM 2.0"), (False, None)):
+            with self.subTest(listed=listed), volcado.mounted(EQUIPOS / DUMP):
+                root = pathlib.Path(os.environ[sysroot.VARIABLE])
+                (root / "sys/class/tpm/tpm0").mkdir(parents=True)
+                if not listed:
+                    (root / "sys/devices/platform/MSFT0101:00").rmdir()
+                draft = Draft()
+                DmiBoard().collect(draft)
+                self.assertEqual((draft.board.tpm_version, draft.board.tpm_unused),
+                                 (version, None))
 
     def test_without_the_status(self):
         # No `_STA` to read: only the kernel's own device says it is there.

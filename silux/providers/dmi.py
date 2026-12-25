@@ -150,7 +150,11 @@ class DmiBoard(Provider):
         # Asked in any case: a dump keeps what is read, and the next machine
         # with one the kernel can't use has to bring it.
         in_firmware = self._tpm_in_firmware()
-        tpm = self._tpm()
+        tpm, offered = self._tpm(), self._tpm_offered()
+        if tpm is None and offered and in_firmware:
+            # An old kernel gives the device and not its version: the
+            # firmware's ID is a TPM 2.0's.
+            tpm = "TPM 2.0"
 
         draft.board = Board(
             vendor=_dmi("board_vendor"),
@@ -166,7 +170,7 @@ class DmiBoard(Provider):
             firmware_bits=bits,
             secure_boot=self._secure_boot(),
             tpm_version=tpm,
-            tpm_unused=in_firmware if tpm is None else None,
+            tpm_unused=None if tpm or offered else in_firmware,
 
             chipset=model,
             chipset_full=chipset_full,
@@ -218,17 +222,22 @@ class DmiBoard(Provider):
 
         That the device is listed isn't enough: many boards list it always,
         and say in its status (`_STA`, ACPI 6.5, 6.3.7) that it isn't there.
-        Bit 0 is present, bit 1 enabled, bit 3 working. Without the status,
-        the kernel's own device answers: it makes one only for what is
-        present (`acpi_dev_ready_for_enumeration`, drivers/acpi/scan.c, 7.0).
+        Bit 0 is present and bit 1 enabled. Without the status, the kernel's
+        own device answers: it makes one only for what is present
+        (`acpi_dev_ready_for_enumeration`, drivers/acpi/scan.c, 7.0).
         """
         status = read_text(f"{TPM2_ACPI}/status")
         if status is None or not status.isdigit():
             return "unused" if os.path.isdir(sysroot.path(TPM2_PLATFORM)) else None
         bits = int(status)
-        if not bits & 0b1001:
+        if not bits & 0b01:
             return None
         return "unused" if bits & 0b10 else "disabled"
+
+    @staticmethod
+    def _tpm_offered() -> bool:
+        """Whether the kernel offers a TPM, though it may not say which."""
+        return any(pathlib.Path(sysroot.path("/sys/class/tpm")).glob("tpm*"))
 
     @staticmethod
     def _tpm() -> Optional[str]:
