@@ -386,9 +386,6 @@ lo necesita.
     lecturas como en RAPL (`ryzen7-5700x3d`).
   - Gráficos · baja · una RDNA 4 parada dice «14 MHz» y «0.040 V» sin decir
     que está en reposo: por debajo de su escalón más bajo, como a 0 MHz.
-  - Almacenamiento · baja · los errores del atributo 199 de un disco por USB
-    dicen «entre el disco y la placa»: el cable de ese dato va del disco a su
-    adaptador. Con el arreglo del CRC 199.
   - CPU · baja · «Mínima: 1.40 GHz» con lecturas de 1.19: es el escalón más
     bajo que declara el kernel, y hay que decirlo.
   - Placa base · baja · el SATA de un portátil con todo en el procesador sale

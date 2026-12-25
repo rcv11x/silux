@@ -13,6 +13,7 @@ versions in Spanish.
 - Devices: a UPS, a security key, a game controller or a touchscreen on USB is now called what it is
 - Motherboard: if there is a TPM the system isn't using, it says so, instead of "not detected"
 - Storage: if a SATA drive has counted errors it couldn't correct, it says how many, even when it's "Fine"
+- Storage: a drive's cable errors are explained better, and on a USB drive they mention its adapter, not the board
 - Report: it no longer carries the names Docker gives its networks and containers, or where your swap file starts
 - Benchmark: the Ryzen 7 5700U is in the comparison
 - JSON: in `usb_devices`, `kind` has new values (`ups`, `gamepad`, `security_key`…) where it used to say `input`

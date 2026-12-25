@@ -21,6 +21,7 @@ que hace falta.
 - Dispositivos: un SAI, una llave de seguridad, un mando o una pantalla táctil por USB salen con su nombre
 - Placa base: si hay un TPM que el sistema no usa, lo dice, en vez de «no detectado»
 - Almacenamiento: si un disco SATA ha contado errores que no pudo corregir, dice cuántos aunque esté «Bien»
+- Almacenamiento: los errores de cable de un disco se explican mejor, y en uno por USB hablan de su adaptador y no de la placa
 - Informe: ya no lleva los nombres que Docker da a sus redes y contenedores, ni dónde empieza tu archivo de intercambio
 - Rendimiento: el Ryzen 7 5700U, en la comparación
 - JSON: en `usb_devices`, `kind` tiene valores nuevos (`ups`, `gamepad`, `security_key`…) donde antes ponía `input`

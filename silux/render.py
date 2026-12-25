@@ -4019,8 +4019,9 @@ _NVME_REASONS = {
 _SECTOR_KINDS = ("reallocated", "pending", "uncorrectable")
 
 
-def disk_reason(reason) -> str:
-    """A `disk_health.Reason` in words."""
+def disk_reason(reason, usb: bool = False) -> str:
+    """A `disk_health.Reason` in words. `usb`: a drive behind a USB adapter,
+    whose cable errors are between the two and not with the board."""
     if reason.code in _NVME_REASONS:
         return _(_NVME_REASONS[reason.code]).capitalize() + "."
     if reason.code == "nvme.unknown":
@@ -4036,7 +4037,8 @@ def disk_reason(reason) -> str:
     if reason.code == "worn_out":
         return _("disk.warn.worn")
     if reason.code == "cable":
-        return counted("disk.warn.cable", reason.count, n=thousands(reason.count))
+        return counted("disk.warn.cable.usb" if usb else "disk.warn.cable",
+                       reason.count, n=thousands(reason.count))
     return reason.code
 
 
@@ -4113,11 +4115,12 @@ def disk_attention(flagged) -> tuple[str, str]:
     return counted("storage.health.attention", len(flagged), disks=named), more
 
 
-def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:
+def disk_health_text(verdict, virtual: bool = False, mmc: bool = False,
+                     usb: bool = False) -> str:
     """Why a disk is at its level: its reasons, and what to do when it is
     to be watched; or what there is to say without any. `virtual`: a
     virtual machine's disk, which has no diagnosis of its own; `mmc`, an
-    eMMC or an SD card, which keeps none."""
+    eMMC or an SD card, which keeps none; `usb`, one behind an adapter."""
     if not verdict.reasons:
         if virtual and verdict.level == "no_data":
             return _("disk.health.virtual.text")
@@ -4128,18 +4131,22 @@ def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:
             return counted("disk.health.fine.uncorrected", verdict.uncorrected,
                            n=thousands(verdict.uncorrected))
         return _(_HEALTH_TEXTS.get(verdict.level, "disk.health.no_data.text"))
-    lines = [disk_reason(reason) for reason in verdict.reasons]
-    if verdict.level == "watch":
+    # The cable's says what to do about it itself, so it goes last: what is
+    # said of the others' figure isn't about its own.
+    cable = [disk_reason(r, usb) for r in verdict.reasons if r.code == "cable"]
+    others = [r for r in verdict.reasons if r.code != "cable"]
+    lines = [disk_reason(reason) for reason in others]
+    if verdict.level == "watch" and others:
         # «If the figure goes up» is for a count; the life left only goes
         # down, and an NVMe at 2 % said it all the same.
-        codes = {reason.code for reason in verdict.reasons}
-        if codes & {"media_errors", "sectors", "cable"}:
+        codes = {reason.code for reason in others}
+        if codes & {"media_errors", "sectors"}:
             lines.append(_("disk.health.watch.hint"))
         elif "life_low" in codes:
             lines.append(_("disk.health.watch.life"))
         else:
             lines.append(_("disk.health.watch.other"))
-    return " ".join(lines)
+    return " ".join(lines + cable)
 
 
 def uptime(seconds: float) -> str:

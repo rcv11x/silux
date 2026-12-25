@@ -100,6 +100,54 @@ class TestSata(unittest.TestCase):
         self.assertEqual(verdict.level, disk_health.WATCH)
         self.assertEqual([(r.code, r.count) for r in verdict.reasons], [("cable", 12)])
 
+    def test_a_cable_error_says_between_what_and_what(self):
+        """395 of them on an SSD in a USB enclosure were «between the drive
+        and the board», and «back up what matters» if they went up."""
+        from silux import render
+
+        for count, one in ((1, ".one"), (1008, "")):
+            verdict = disk_health.verdict(self.sata(attributes=((199, 100, count),)))
+            for usb, key in ((False, "disk.warn.cable"), (True, "disk.warn.cable.usb")):
+                with self.subTest(count=count, usb=usb):
+                    self.assertEqual(render.disk_health_text(verdict, usb=usb),
+                                     _(key + one).format(n=render.thousands(count)))
+
+    def test_with_another_reason_each_says_what_to_do_about_its_own(self):
+        from silux import render
+
+        verdict = disk_health.verdict(self.sata(
+            reallocated_sectors=3, attributes=((5, 100, 3), (199, 100, 12))))
+        text = render.disk_health_text(verdict)
+        hint = _("disk.health.watch.hint")
+        cable = _("disk.warn.cable").format(n=render.thousands(12))
+        self.assertTrue(text.endswith(f"{hint} {cable}"), text)
+
+    def test_the_page_tells_a_usb_drive_from_a_sata_one(self):
+        """A 5700U has two SSDs in USB enclosures; an i7-6700K's are SATA."""
+        import dataclasses
+
+        from silux import render
+        from tests import geometry, pantalla, qt
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        health = self.sata(attributes=((199, 100, 395),))
+        for dump, transport, key in (("ryzen7-5700u", "usb", "disk.warn.cable.usb"),
+                                     ("i7-6700k", "sata", "disk.warn.cable")):
+            snapshot = shared_snapshot(EQUIPOS / dump)
+            names = [d.name for d in snapshot.disks if d.transport == transport]
+            self.assertTrue(names)
+            read = dataclasses.replace(snapshot, disks=tuple(
+                dataclasses.replace(d, health=health) if d.name in names else d
+                for d in snapshot.disks))
+            app = qt.app()
+            with pantalla.Ventana(read) as window:
+                window.select_section("Almacenamiento")
+                geometry.settle(app)
+                for name in names:
+                    with self.subTest(dump=dump, disk=name):
+                        self.assertEqual(window.storage_page._cards[name].why.text(),
+                                         _(key).format(n=render.thousands(395)))
+
 
 class TestWhatToWatch(unittest.TestCase):
     """«If the figure goes up» is for a count: an NVMe at 2 % of its life
