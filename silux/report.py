@@ -263,7 +263,7 @@ def _board(snapshot: Snapshot, anonymous: bool) -> str:
         f"- BIOS: {render.bios_summary(board)}",
         f"- Chipset: {_chipset(board)}",
         f"- Firmware: {render.firmware_type(board, in_spanish) or '—'} · arranque seguro: "
-        f"{_secure_boot(board)} · TPM: {board.tpm_version or in_spanish('board.notdetected')}",
+        f"{_secure_boot(board)} · TPM: {render.tpm(board, in_spanish)}",
         # Raw and all five, since the headline above comes from here and each
         # maker writes the machine's name wherever it likes. Without this, «I
         # get an odd name» meant asking for a separate dmidecode.

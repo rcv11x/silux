@@ -1429,6 +1429,10 @@ class Board:
     firmware_bits: Optional[int] = None     # UEFI's: 64 or 32
     secure_boot: Optional[bool] = None
     tpm_version: Optional[str] = None
+    # A TPM 2.0 the firmware declares and the kernel doesn't offer: «unused»,
+    # or «disabled» when the firmware says so. None with one in use, or with
+    # none declared, which isn't that there is none.
+    tpm_unused: Optional[str] = None
 
     chipset: Optional[str] = None           # "Intel H510"
     chipset_full: Optional[str] = None      # pci.ids' full name

@@ -238,7 +238,7 @@ class BoardPage(ScrollPage):
         self.firmware.set_visible(_("board.field.secureboot"), not legacy_bios)
         self.firmware.parentWidget().set_title_tooltip(
             _("board.na.secureboot.legacy") if legacy_bios else "")
-        f("TPM", board.tpm_version or _("board.notdetected"))
+        f("TPM", render.tpm(board), tooltip=render.tpm_tip(board))
 
         c = self.chipset.set
         c(_("board.field.chipset"), render.board_chipset(board))

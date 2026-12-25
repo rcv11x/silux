@@ -5141,6 +5141,22 @@ def firmware_type(board, translate=_) -> Optional[str]:
     return "UEFI"
 
 
+_TPM_UNUSED = {"unused": "board.tpm.unused", "disabled": "board.tpm.disabled"}
+_TPM_TIPS = {"unused": "board.tpm.unused.tip", "disabled": "board.tpm.disabled.tip"}
+
+
+def tpm(board, translate=None) -> str:
+    """«TPM 2.0», one there that the system doesn't use, or «not detected»."""
+    return board.tpm_version or (translate or _)(
+        _TPM_UNUSED.get(board.tpm_unused or "", "board.notdetected"))
+
+
+def tpm_tip(board) -> str:
+    """What is known of a TPM that isn't in use; nothing of the others."""
+    key = None if board.tpm_version else _TPM_TIPS.get(board.tpm_unused or "")
+    return _(key) if key else ""
+
+
 def board_chipset(board) -> str:
     """«Intel 500 Series (in the processor's package)» when it is there."""
     if not board.chipset:

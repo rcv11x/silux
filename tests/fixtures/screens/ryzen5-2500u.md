@@ -165,7 +165,7 @@ Con permisos sale el nombre de cada ranura, si el firmware lo dice.
 - Fecha: 2019-05-21
 - Revisión de la BIOS: 5.13
 - Arranque seguro: desactivado
-- TPM: no detectado
+- TPM: TPM 2.0, pero el sistema no lo usa
 
 ### Chipset
 

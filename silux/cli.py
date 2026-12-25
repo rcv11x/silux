@@ -482,7 +482,7 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("board.field.date"), render.bios_date(board.bios_date)),
         (_("board.field.smbios"), revision),
         (_("board.field.secureboot"), None if legacy else secure),
-        ("TPM", board.tpm_version or _("board.notdetected"))))
+        ("TPM", render.tpm(board))))
     if legacy:
         lines.append(_row(style, "", style.dim(_("board.na.secureboot.legacy"))))
     lines.append("")

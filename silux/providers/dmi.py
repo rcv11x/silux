@@ -27,6 +27,10 @@ from .base import Draft, Provider, is_virtual_machine, read_text
 
 SYS_DMI = "/sys/class/dmi/id"
 PCI_DEVICES = pathlib.Path("/sys/bus/pci/devices")
+# A TPM 2.0 in ACPI (its ID in the TCG's ACPI specification, and in tpm_crb.c
+# and tpm_tis.c), and the device the kernel makes of it.
+TPM2_ACPI = "/sys/bus/acpi/devices/MSFT0101:00"
+TPM2_PLATFORM = "/sys/devices/platform/MSFT0101:00"
 EFI = pathlib.Path("/sys/firmware/efi")
 SECURE_BOOT = EFI / "efivars" / "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 # A TPM 1.x's `caps`, as the kernel's caps_show writes it.
@@ -143,6 +147,10 @@ class DmiBoard(Provider):
         draft.capabilities.add("dmi")
         model, chipset_full, host_bridge = self._chipset(_dmi("board_name"))
         uefi, bits = self._firmware()
+        # Asked in any case: a dump keeps what is read, and the next machine
+        # with one the kernel can't use has to bring it.
+        in_firmware = self._tpm_in_firmware()
+        tpm = self._tpm()
 
         draft.board = Board(
             vendor=_dmi("board_vendor"),
@@ -157,7 +165,8 @@ class DmiBoard(Provider):
             firmware_uefi=uefi,
             firmware_bits=bits,
             secure_boot=self._secure_boot(),
-            tpm_version=self._tpm(),
+            tpm_version=tpm,
+            tpm_unused=in_firmware if tpm is None else None,
 
             chipset=model,
             chipset_full=chipset_full,
@@ -200,6 +209,26 @@ class DmiBoard(Provider):
         except OSError:
             return None
         return bool(data[4]) if len(data) >= 5 else None
+
+    @staticmethod
+    def _tpm_in_firmware() -> Optional[str]:
+        """What the firmware says of a TPM 2.0, by its ACPI device: «disabled»
+        or «unused», one that is there whatever the kernel does with it; None
+        where it says of none.
+
+        That the device is listed isn't enough: many boards list it always,
+        and say in its status (`_STA`, ACPI 6.5, 6.3.7) that it isn't there.
+        Bit 0 is present, bit 1 enabled, bit 3 working. Without the status,
+        the kernel's own device answers: it makes one only for what is
+        present (`acpi_dev_ready_for_enumeration`, drivers/acpi/scan.c, 7.0).
+        """
+        status = read_text(f"{TPM2_ACPI}/status")
+        if status is None or not status.isdigit():
+            return "unused" if os.path.isdir(sysroot.path(TPM2_PLATFORM)) else None
+        bits = int(status)
+        if not bits & 0b1001:
+            return None
+        return "unused" if bits & 0b10 else "disabled"
 
     @staticmethod
     def _tpm() -> Optional[str]:
