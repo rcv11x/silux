@@ -35,7 +35,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | Low-power Intel | Celeron N3060, Celeron N4000, N100 | ✅ | |
 | Intel Core 2, and Celerons and Atoms of that time | Core 2 Duo T5550, Core 2 Duo P8400, Core 2 Duo E7400, Celeron 560, Atom N470 | ✅ | With the compat AppImage. No power or voltage: they don't publish them. |
 | Other Intel: 1st and 14th generation Core, Core Ultra 100, 200V and 300 | — | ❔ | |
-| AMD Ryzen, Zen to Zen 3 | Athlon 3000G, Ryzen 5 2500U, Ryzen 3 3100, Ryzen 9 3900X, Ryzen 3 4100, Ryzen 5 4600H, Ryzen 5 5500, Ryzen 5 5600G, Ryzen 7 5700X, Ryzen 7 5700X3D, Ryzen 7 5800X, Ryzen 7 5800X3D, Ryzen 7 5825U, Steam Deck LCD | ✅ | |
+| AMD Ryzen, Zen to Zen 3 | Athlon 3000G, Ryzen 5 2500U, Ryzen 3 3100, Ryzen 9 3900X, Ryzen 3 4100, Ryzen 5 4600H, Ryzen 5 5500, Ryzen 5 5600G, Ryzen 7 5700X, Ryzen 7 5700X3D, Ryzen 7 5800X, Ryzen 7 5800X3D, Ryzen 7 5700U, Ryzen 7 5825U, Steam Deck LCD | ✅ | |
 | AMD Ryzen with Zen 3+, the 6000 laptop series | — | ❔ | |
 | AMD Ryzen with Zen 4 | Ryzen 7 155, Ryzen 7 7800X3D, Ryzen 9 7900, Ryzen 9 7950X, Ryzen 7 8700G, Ryzen 7 8745HS | ✅ | |
 | AMD Ryzen with Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |

@@ -68,8 +68,8 @@ class TestWhatItLetsChange(unittest.TestCase):
         expected = {
             self.CLOCK: {"athlon-3000g", "custom-apu-0405", "custom-apu-0405-steamos",
                          "ryzen-ai-max-395", "ryzen-ai5-430", "ryzen-ai9-hx370", "ryzen5-2500u",
-                         "ryzen5-4600h", "ryzen5-5600g-rx5500xt", "ryzen7-5825u", "ryzen7-8700g",
-                         "ryzen7-8745hs", "ryzen9-7900", "ryzen9-9950x3d"},
+                         "ryzen5-4600h", "ryzen5-5600g-rx5500xt", "ryzen7-5700u", "ryzen7-5825u",
+                         "ryzen7-8700g", "ryzen7-8745hs", "ryzen9-7900", "ryzen9-9950x3d"},
             # The Polaris's have each state's voltage; the Navi's, an offset.
             self.BOTH: {"7800x3d", "i5-8600k", "i7-4790-void", "ryzen3-3100", "ryzen3-3100-idle",
                         "ryzen7-5700x3d", "ryzen9-7950x"}}
