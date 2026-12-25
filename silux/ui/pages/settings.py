@@ -385,6 +385,8 @@ class SettingsPage(ScrollPage):
     # Silux was moved to ~/AppImages: open it from there and close this one.
     relaunch_requested = Signal(str)
     welcome_requested = Signal()
+    # «Uninstall Silux…»: the window asks what to remove.
+    uninstall_requested = Signal()
 
     def __init__(self, prefs: Preferences, palette: Optional[Palette] = None, parent=None):
         super().__init__(parent)
@@ -432,6 +434,12 @@ class SettingsPage(ScrollPage):
         layout.addWidget(self._build_share())
         layout.addWidget(self._build_updates())
         layout.addWidget(self._build_reset())
+        self.uninstall_button = Button(_("uninstall.button"))
+        self.uninstall_button.clicked.connect(self.uninstall_requested)
+        last = QHBoxLayout()
+        last.addStretch(1)
+        last.addWidget(self.uninstall_button)
+        layout.addLayout(last)
         layout.addStretch(1)
         self._igualar_controles()
 

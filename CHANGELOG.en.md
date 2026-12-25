@@ -10,6 +10,7 @@ versions in Spanish.
 
 ### ✨ Improved
 
+- **Uninstall Silux**: at the bottom of Settings, choose what to remove: shortcuts, the program (moved to the trash), your settings and history, and the administrator permissions
 - When you create a shortcut, you choose a permanent location for Silux: `~/AppImages`, another folder or the current one
 
 ## 2026.12.26 (2026-12-26)

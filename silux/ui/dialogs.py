@@ -9,6 +9,7 @@ from typing import Optional
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFontMetrics, QIcon
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDialog,
     QFileDialog,
     QHBoxLayout,
@@ -20,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import desktop, render
+from .. import desktop, render, uninstall
 from ..i18n import _
 from . import theme
 from .labels import Label
@@ -316,6 +317,85 @@ class MoveAppImageDialog(QDialog):
     def _create(self) -> None:
         self.choice = "move" if self._moves() else "leave"
         self.accept()
+
+
+class UninstallDialog(QDialog):
+    """«Uninstall Silux…»: what to remove, ticked by the user. The program is
+    offered only from an AppImage, and the administrator permissions only
+    with the helper installed. Keeping Silux is the default, and Esc."""
+
+    def __init__(self, program: Optional[pathlib.Path] = None, helper: bool = False,
+                 parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setWindowTitle(_("uninstall.title"))
+        self.setModal(True)
+        self._program = program
+        m = theme.METRICS
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(m.page_margin + 6, m.page_margin + 4,
+                                  m.page_margin + 6, m.page_margin + 2)
+        layout.setSpacing(m.card_gap + 4)
+        title = Label(_("uninstall.title"))
+        title.setObjectName("Headline")
+        title.setWordWrap(True)
+        layout.addWidget(title)
+        layout.addWidget(Label(_("uninstall.choose")))
+
+        def box(key: str, ticked: bool) -> QCheckBox:
+            check = QCheckBox(_(key))
+            check.setChecked(ticked)
+            check.toggled.connect(self._sync)
+            layout.addWidget(check)
+            return check
+
+        self.shortcuts_box = box("uninstall.shortcuts", True)
+        self.program_box = self.program_path = None
+        if program is not None:
+            self.program_box = box("uninstall.program", True)
+            # It may break after any slash: a long path has no spaces.
+            self.program_path = Label(str(program).replace("/", "/\u200b"))
+            self.program_path.setObjectName("Muted")
+            self.program_path.setFont(theme.ui_font(m.small_pt))
+            self.program_path.setTextFormat(Qt.TextFormat.PlainText)
+            self.program_path.setWordWrap(True)
+            # Under the box's text, past its indicator.
+            self.program_path.setContentsMargins(24, 0, 0, 0)
+            layout.addWidget(self.program_path)
+        self.data_box = box("uninstall.data", False)
+        self.helper_box = box("uninstall.helper", True) if helper else None
+
+        self.cancel = Button(_("uninstall.cancel"))
+        self.cancel.setDefault(True)
+        self.cancel.clicked.connect(self.reject)
+        self.action = Button(_("uninstall.do"))
+        self.action.setAutoDefault(False)
+        self.action.clicked.connect(self.accept)
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 6, 0, 0)
+        buttons.addStretch(1)
+        buttons.addWidget(self.cancel)
+        buttons.addWidget(self.action)
+        layout.addLayout(buttons)
+        ajustar_tope(self)
+
+    def setVisible(self, visible: bool) -> None:  # noqa: N802
+        if visible:
+            ajustar_tope(self)
+        super().setVisible(visible)
+
+    def choices(self) -> uninstall.Choices:
+        def ticked(check: Optional[QCheckBox]) -> bool:
+            return check is not None and check.isChecked()
+
+        return uninstall.Choices(
+            shortcuts=ticked(self.shortcuts_box),
+            program=self._program if ticked(self.program_box) else None,
+            data=ticked(self.data_box),
+            helper=ticked(self.helper_box))
+
+    def _sync(self, *_args) -> None:
+        if hasattr(self, "action"):
+            self.action.setEnabled(self.choices() != uninstall.Choices())
 
 
 class UpdatedDialog(QMessageBox):

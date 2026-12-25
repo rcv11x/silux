@@ -420,6 +420,10 @@ class MainWindow(QMainWindow):
         self._saved = True
         # La instalación del ayudante mientras espera a pkexec, o None.
         self._instalacion = None
+        # What «Uninstall Silux…» is to remove once the window has closed
+        # (`_run`), and what waits for the helper to be removed first.
+        self.uninstall_choices = None
+        self._pending_uninstall = None
         # El aviso de permisos de Inicio: apartado con «Ahora no», que dura lo
         # que la sesión, y si en esta sesión llegó a leerse todo.
         self._aviso_pospuesto = False
@@ -678,6 +682,7 @@ class MainWindow(QMainWindow):
         self._pintar_version_nueva()
         self.settings_page.relaunch_requested.connect(self._relaunch)
         self.settings_page.welcome_requested.connect(self.show_welcome)
+        self.settings_page.uninstall_requested.connect(self._uninstall_silux)
         self.settings_page.repoint_shortcuts()
         self.settings_page.elevation_requested.connect(self._on_elevation_requested)
         self.settings_page.explain_requested.connect(self._explicar_permisos)
@@ -1145,7 +1150,8 @@ class MainWindow(QMainWindow):
         # measuring behind it, Silux didn't end.
         self.benchmarks_page.render_test.stop()
         if self._instalacion is not None:
-            self._instalacion.done.disconnect(self._instalacion_terminada)
+            # Whichever it was: installing, or removing the helper.
+            self._instalacion.done.disconnect()
             self._instalacion.cancel()
             self._instalacion = None
         # How the download ended isn't said over a closed window: Qt gives up
@@ -1348,6 +1354,8 @@ class MainWindow(QMainWindow):
         """
         from dataclasses import replace
 
+        if self.uninstall_choices is not None and self.uninstall_choices.data:
+            return                      # they are about to be removed
         devolver = {campo: guardado
                     for campo, (guardado, forzado) in self._forzadas.items()
                     if getattr(prefs, campo) == forzado}
@@ -2634,6 +2642,62 @@ class MainWindow(QMainWindow):
             self.settings_page.set_privileges(self._last_snapshot)
         self._status.set_full_text(_("settings.perm.removed"))
 
+    # -- removing Silux -----------------------------------------------------
+
+    def _uninstall_silux(self) -> None:
+        """Asks what to remove and closes: `_run` removes it once nothing is
+        left running. The helper goes first, since its password can be
+        refused, and then nothing is removed."""
+        from PySide6.QtWidgets import QMessageBox
+
+        from ..privileged.client import PrivilegedClient
+        from .background import BackgroundCommand
+        from .dialogs import UninstallDialog
+
+        if self._instalacion is not None:
+            return
+        if self._installing is not None:
+            # The download would put the program back after it was removed.
+            QMessageBox.information(self, _("uninstall.title"), _("uninstall.updating"))
+            return
+        left = PrivilegedClient.leftover()
+        helper = PrivilegedClient.installed() or (
+            left is not None and PrivilegedClient.leftover_removable(left))
+        dialog = UninstallDialog(updates.own_appimage(), helper, self)
+        accepted = dialog.exec() == UninstallDialog.DialogCode.Accepted
+        choices = dialog.choices()
+        dialog.deleteLater()
+        if not accepted:
+            return
+        if not choices.helper:
+            self._leave_uninstalled(choices)
+            return
+        try:
+            command = self._orden_de_desinstalacion()
+        except (OSError, RuntimeError) as exc:
+            self._aviso_permanente(_("perm.install.failed").format(error=exc))
+            return
+        self._pending_uninstall = choices
+        self._instalacion = BackgroundCommand(command, timeout=180)
+        self._instalacion.done.connect(self._helper_gone_for_uninstall)
+        self._instalacion.start()
+
+    def _helper_gone_for_uninstall(self, result) -> None:
+        command, self._instalacion = self._instalacion, None
+        if command is not None:
+            command.wait()
+        choices, self._pending_uninstall = self._pending_uninstall, None
+        if result.error is not None or result.returncode != 0:
+            # 126 and 127 are the user cancelling the password.
+            if result.error is not None or result.returncode not in (126, 127):
+                self._aviso_permanente(_("uninstall.helper.failed"))
+            return
+        self._leave_uninstalled(choices)
+
+    def _leave_uninstalled(self, choices) -> None:
+        self.uninstall_choices = choices
+        self.close()
+
     @staticmethod
     def _orden_de_desinstalacion() -> list[str]:
         """La orden de pkexec para quitar el ayudante: el instalador con
@@ -3337,9 +3401,27 @@ def _run(args: argparse.Namespace) -> int:
     collecting = CollectingHere(app)
     window.start()
     try:
-        return app.exec()
+        code = app.exec()
     finally:
         collecting.stop()
+    if window.uninstall_choices is not None:
+        _remove_silux(window.uninstall_choices)
+    return code
+
+
+def _remove_silux(choices) -> None:
+    """What «Uninstall Silux…» ticked, with the window closed. The log goes
+    first: it would write its folder again."""
+    from PySide6.QtWidgets import QMessageBox
+
+    from .. import uninstall
+
+    logfile.stop()
+    failed = uninstall.remove(choices)
+    if failed:
+        names = ", ".join(_(f"uninstall.{name}") for name in failed)
+        QMessageBox.warning(None, _("uninstall.title"),
+                            _("uninstall.failed").format(items=names))
 
 
 if __name__ == "__main__":
