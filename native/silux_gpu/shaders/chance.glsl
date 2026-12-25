@@ -15,6 +15,15 @@ vec3 hash(vec3 p) {
     return vec3(v) / 4294967295.0;
 }
 
+// A single draw for a place, at a third of the cost (PCG: O'Neill, 2014). The
+// place comes in whole numbers, each already times its own in `APART`.
+const uvec3 APART = uvec3(747796405u, 2891336453u, 1664525u);
+uint drawn(uvec3 spread) {
+    uint v = spread.x + spread.y + spread.z;
+    v = ((v >> ((v >> 28u) + 4u)) ^ v) * 277803737u;
+    return v ^ (v >> 22u);
+}
+
 // Soft lumps from 0 to 1, about one to each unit.
 float lumps(vec3 p) {
     vec3 cell = floor(p), f = p - cell;

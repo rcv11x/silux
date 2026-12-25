@@ -95,9 +95,9 @@ vec3 motes(vec2 uv) {
     vec3 found = vec3(0.0);
     for (int k = 0; k < 56; k++) {
         float gone = min(next.x, min(next.y, next.z)) * CELL;
-        vec3 chance = hash(cell + 731.0);
-        if (chance.x < 0.22) {
-            vec3 more = hash(cell + 197.0);
+        // Whether there is one, by the cheap draw: most cubes have none.
+        if (drawn(uvec3(ivec3(cell)) * APART) < 944892805u) { // 0.22 of them
+            vec3 chance = hash(cell + 731.0), more = hash(cell + 197.0);
             // It goes round slowly, never out of its cube.
             vec3 turn = now * (0.10 + 0.22 * more) + chance.yzx * 6.283;
             vec3 place = (cell + 0.24 + 0.52 * more + 0.20 * vec3(sin(turn.x), sin(turn.y), cos(turn.z))) * CELL;
