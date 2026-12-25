@@ -434,12 +434,7 @@ class SettingsPage(ScrollPage):
         layout.addWidget(self._build_share())
         layout.addWidget(self._build_updates())
         layout.addWidget(self._build_reset())
-        self.uninstall_button = Button(_("uninstall.button"))
-        self.uninstall_button.clicked.connect(self.uninstall_requested)
-        last = QHBoxLayout()
-        last.addStretch(1)
-        last.addWidget(self.uninstall_button)
-        layout.addLayout(last)
+        layout.addWidget(self._build_uninstall())
         layout.addStretch(1)
         self._igualar_controles()
 
@@ -896,6 +891,12 @@ class SettingsPage(ScrollPage):
         abajo.addWidget(reset)
         card.body.addLayout(abajo)
         return card
+
+    def _build_uninstall(self) -> Card:
+        self.uninstall_button = Button(_("uninstall.button"))
+        self.uninstall_button.clicked.connect(self.uninstall_requested)
+        return self._grupo(_("uninstall.group"),
+                           _Renglon(_("uninstall.row"), self.uninstall_button))
 
     # -- permisos -------------------------------------------------------------
 
