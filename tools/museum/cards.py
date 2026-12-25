@@ -11,7 +11,7 @@ import textwrap
 
 from mathutils import Matrix, Vector
 from plan import CASE, at
-from shapes import box, material, rod, text
+from shapes import box, lathe, material, rod, text
 
 # number: its name in Spanish and in English, its date, and the two texts.
 CARDS = {
@@ -164,7 +164,130 @@ CARDS = {
         "Processors are born on disks of silicon like this one: 12 inches wide and less than a "
         "millimeter thick. Many are made at once, and then cut apart.",
     ),
+    1: (
+        "La radio de la mesa",
+        "The radio on the desk",
+        "c. 1955",
+        "El 16 de abril de 1975, Steve Dompier hizo que su ordenador tocara una canción de los "
+        "Beatles. Puso una radio al lado: la música eran las interferencias.",
+        "On April 16, 1975, Steve Dompier made his computer play a Beatles song. He put a radio "
+        "next to it: the music was the interference.",
+    ),
+    3: (
+        "La máquina grande",
+        "The great machine",
+        "c. 1950",
+        "El ENIAC se presentó en febrero de 1946, con casi 18 000 válvulas. Se fundía una cada "
+        "uno o dos días, y el equipo aprendió a encontrarla y cambiarla en quince minutos.",
+        "ENIAC was unveiled in February 1946, with almost 18,000 vacuum tubes. One failed every "
+        "day or two, and the team learned to find and replace it in fifteen minutes.",
+    ),
+    4: (
+        "Osciloscopio",
+        "Oscilloscope",
+        "c. 1958",
+        "El 18 de octubre de 1958, los visitantes de un laboratorio de Nueva York hicieron cola "
+        "para jugar al tenis en un osciloscopio. Lo había montado un físico, William "
+        "Higinbotham, para el día de visitas.",
+        "On October 18, 1958, visitors to a New York laboratory waited in line to play tennis on "
+        "an oscilloscope. A physicist, William Higinbotham, had set it up for visitors' day.",
+    ),
+    5: (
+        "Memoria de núcleos",
+        "Core memory",
+        "c. 1955",
+        "Cada anillo guarda un solo dato: un uno o un cero. Los cosían a mano, con microscopio, "
+        "casi siempre mujeres. El Whirlwind, del MIT, la estrenó en agosto de 1953.",
+        "Each ring holds a single bit: a one or a zero. They were threaded by hand, under a "
+        "microscope, mostly by women. MIT's Whirlwind was the first to use it, in August 1953.",
+    ),
+    6: (
+        "Teléfono de pared",
+        "Wall telephone",
+        "c. 1950",
+        "Almon Strowger, que llevaba una funeraria, inventó la central automática. Se cuenta que "
+        "las operadoras desviaban las llamadas de sus clientes. La primera se instaló en 1892.",
+        "Almon Strowger, an undertaker, invented the automatic telephone exchange. The story goes "
+        "that operators kept misdirecting his customers' calls. The first one was installed in "
+        "1892.",
+    ),
+    8: (
+        "Armarios de cintas",
+        "Tape drives",
+        "c. 1960",
+        "La cinta tenía que arrancar y parar de golpe sin romperse. IBM lo logró con una "
+        "aspiradora: tiraba de ella y dejaba siempre un bucle suelto, de reserva. En la primera "
+        "prueba, la membrana que retenía el vacío fueron unas braguitas de bebé.",
+        "Tape had to start and stop in an instant without breaking. IBM managed it with a vacuum "
+        "cleaner, which pulled on the tape and always kept a loose loop in reserve. In the first "
+        "trial, the membrane that held the vacuum was a pair of baby pants.",
+    ),
+    9: (
+        "Perforadora de tarjetas",
+        "Card punch",
+        "c. 1955",
+        "Para el censo de 1890, Estados Unidos puso a competir tres métodos. Con las tarjetas "
+        "perforadas de Herman Hollerith, los datos se prepararon en cinco horas y media. Los "
+        "otros dos pasaron de cuarenta.",
+        "For the 1890 census, the United States held a contest between three methods. With Herman "
+        "Hollerith's punched cards, the data was ready to count in five and a half hours. The "
+        "other two took over forty.",
+    ),
+    11: (
+        "Consola",
+        "Console",
+        "c. 1965",
+        "El 9 de septiembre de 1947, en el ordenador Mark II de Harvard apareció una polilla "
+        "atrapada en un relé. La pegaron en el cuaderno y anotaron: «Primer caso real de un "
+        "bug». En inglés, «bug» es «bicho».",
+        "On September 9, 1947, a moth was found caught in a relay of Harvard's Mark II computer. "
+        "The team taped it into the logbook and wrote: “First actual case of bug being found.”",
+    ),
+    12: (
+        "Teletipo",
+        "Teletype",
+        "c. 1970",
+        "A principios de los setenta, Ray Tomlinson llevó el correo de un solo ordenador a toda "
+        "la red. Para separar a la persona de su ordenador, eligió la arroba.",
+        "In the early 1970s, Ray Tomlinson took email from a single computer to the whole "
+        "network. To separate the person from their computer, he chose the @ sign.",
+    ),
+    13: (
+        "Discos apilados",
+        "Disk pack",
+        "c. 1965",
+        "En octubre de 1962, IBM anunció un disco que se cambiaba con la mano: seis platos y un "
+        "asa. Pesaba unos cuatro kilos y medio, y cabían dos millones de letras.",
+        "In October 1962, IBM announced a disk you could change by hand: six platters and a "
+        "handle. It weighed about ten pounds and held two million characters.",
+    ),
+    16: (
+        "Ordenador de los 80",
+        "Home computer",
+        "c. 1983",
+        "El Commodore 64 salió en 1982, por 595 dólares y con 64 KB de memoria. Se vendió en "
+        "muchas tiendas que nunca habían tenido un ordenador.",
+        "The Commodore 64 came out in 1982, for $595 and with 64 KB of memory. It was sold in "
+        "many stores that had never carried a computer.",
+    ),
 }
+# Those of what stands in no case: where each is, on a post, and which way it
+# faces, in degrees: nought, down the plan, and ninety, to its right. None nearer
+# than a metre to the guard's way.
+POSTS = {
+    1: ((3.05, 4.02), 180),
+    3: ((1.95, 19.95), 78),
+    4: ((9.35, 17.60), -72),
+    5: ((1.85, 23.45), 84),
+    8: ((15.00, 36.04), 0),
+    9: ((2.35, 32.85), 66),
+    11: ((13.85, 29.40), 164),
+    12: ((22.92, 29.80), -96),
+    13: ((25.22, 35.72), -40),
+    16: ((25.72, 29.32), -100),
+}
+# And on a wall, how high its middle is.
+WALL_CARD, UP = {6: ((9.866, 24.22), -90)}, 1.52
 
 # The desk each card lies on, in front of its case: how wide and how deep.
 WIDE, DEEP, LEAN = 0.560, 0.176, math.radians(36)
@@ -179,16 +302,42 @@ def materials():
         "print": material("card print", (0.016, 0.014, 0.013), 0.95),
         "accent": material("card accent", (0.300, 0.040, 0.026), 0.55),
         "edge": material("card edge", (0.420, 0.300, 0.140), 0.34, 0.8),
+        "post": material("card iron", (0.022, 0.021, 0.020), 0.42, 0.5),
     }
 
 
 def stand(mats, number, where, facing):
     """The card of a case, sloping before it for whoever stands there to read.
     `facing`, which way the case looks, in radians."""
-    es, en, date, spanish, english = CARDS[number]
     turn = Matrix.Rotation(facing, 3, "Z")
-    slope = turn @ Matrix.Rotation(LEAN, 3, "X")
     front = Vector(at(*where, 0.805)) + turn @ Vector((0, -(CASE[1] / 2 + 0.085), 0))
+    _card(mats, number, front, turn @ Matrix.Rotation(LEAN, 3, "X"))
+    for side in (-1, 1):
+        # Two arms hold it to the cabinet.
+        arm = front + turn @ Vector((side * 0.17, 0.050, -0.030))
+        made = rod("card arm", 0.0065, 0.100, arm, mats["edge"], "Y", 0.001, 20)
+        made.rotation_euler = (turn @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()
+
+
+def others(mats):
+    """The cards of what stands in no case."""
+    for number, (where, facing) in POSTS.items():
+        turn = Matrix.Rotation(math.radians(facing), 3, "Z")
+        foot, top = Vector(at(*where, 0.0)), 0.925
+        _card(mats, number, foot + Vector((0, 0, top)), turn @ Matrix.Rotation(LEAN, 3, "X"))
+        base = [(0.140, 0.0), (0.140, 0.006), (0.132, 0.010), (0.030, 0.014), (0.022, 0.022), (0.0, 0.022)]  # fmt: skip
+        lathe("card foot", base, mats["post"], foot, steps=72)
+        rod("card post", 0.0125, top - 0.024, foot + Vector((0, 0, top / 2)), mats["post"], "Z", 0.001, 28)  # fmt: skip
+        collar = [(0.0125, 0), (0.0190, 0.002), (0.0190, 0.020), (0.0125, 0.024)]
+        lathe("card collar", collar, mats["edge"], foot + Vector((0, 0, top - 0.050)), steps=40)
+    for number, (where, facing) in WALL_CARD.items():
+        turn = Matrix.Rotation(math.radians(facing), 3, "Z")
+        _card(mats, number, Vector(at(*where, UP)), turn @ Matrix.Rotation(math.pi / 2, 3, "X"))
+
+
+def _card(mats, number, front, slope):
+    """The card itself: `front`, its middle, and `slope`, how it lies."""
+    es, en, date, spanish, english = CARDS[number]
     rot = slope.to_euler()
 
     def on(px, py, out=0.0):
@@ -203,11 +352,6 @@ def stand(mats, number, where, facing):
         rot,
     )
     box("card", (WIDE, DEEP, 0.0012), on(0, 0, -0.0010), mats["enamel"], 0.0004, rot)
-    for side in (-1, 1):
-        # Two arms hold it to the cabinet.
-        arm = front + turn @ Vector((side * 0.17, 0.050, -0.030))
-        made = rod("card arm", 0.0065, 0.100, arm, mats["edge"], "Y", 0.001, 20)
-        made.rotation_euler = (turn @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()
     ink = []
     for left, name, body in ((-WIDE / 2 + 0.018, es, spanish), (0.014, en, english)):
         top = DEEP / 2 - 0.0215
