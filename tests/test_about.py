@@ -83,7 +83,7 @@ class TestThePage(unittest.TestCase):
             geometry.settle(qt.app())
             titles = [c._title_label.text() for c in window.settings_page.findChildren(Card)
                       if c._title_label is not None]
-            self.assertEqual(titles[-1], _("settings.reset.do"))
+            self.assertEqual(titles[-2:], [_("settings.reset.do"), _("uninstall.group")])
             self.assertNotIn(_("about.credits"), visible_texts(window.settings_page))
 
     def test_it_stays_in_sight_when_a_battery_comes_up(self):
