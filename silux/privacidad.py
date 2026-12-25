@@ -977,8 +977,10 @@ _ID_IN_TEXT = re.compile(r"(?i)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
                          r"|(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
 # A disk by whatever name says which one it is.
 _DISK_LINK = re.compile(r"(/dev/disk/by-[a-z]+/)[^\s,:'\"]+")
-# Somebody's folder, whoever's: the person's own is already «~».
-_SOMEBODYS_HOME = re.compile(r"(?<![\w.-])((?:/var)?/home/)[^/\s'\":,;)]+")
+# Somebody's folder, whoever's: the person's own is already «~». On an OSTree
+# system, also by its deployment's path.
+_SOMEBODYS_HOME = re.compile(
+    r"(?<![\w.-])((?:(?:(?:/sysroot)?/ostree/deploy/[^/\s'\"]+)?/var)?/home/)[^/\s'\":,;)]+")
 # Where disks are mounted, by a desktop or by hand: whatever hangs from there,
 # as one that is gone is on no list, and its being gone is what fails.
 _SOMEBODYS_MEDIA = re.compile(r"(?<![\w.-])((?:/run)?/media/|/mnt/)[^'\"\n]*")

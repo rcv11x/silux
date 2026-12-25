@@ -1011,9 +1011,22 @@ def _mounts(table: str) -> dict[str, tuple[str, str]]:
         name = sysroot.block_device(source, mountpoint)
         name = below_device_mapper(name) or name
         # The first mount wins: with btrfs subvolumes the same partition
-        # shows many times, and the root is the one that matters.
-        found.setdefault(name, (filesystem, mountpoint))
+        # shows many times, and the root is the one that matters. On an image
+        # system (OSTree, bootc) the root is an overlay and the partition's
+        # first is /etc, a corner of it: any other says more.
+        known = found.get(name)
+        if known is None or _root_rank(mountpoint) < _root_rank(known[1]):
+            found[name] = (filesystem, mountpoint)
     return found
+
+
+# Of a partition's mounts, the one shown: the root, OSTree's /sysroot (the
+# whole of the system's partition), any other, and /etc the last.
+_ROOT_RANK = {"/": 0, "/sysroot": 1, "/etc": 3}
+
+
+def _root_rank(mountpoint: str) -> int:
+    return _ROOT_RANK.get(mountpoint, 2)
 
 
 def below_device_mapper(name: str) -> Optional[str]:
