@@ -20,6 +20,7 @@ import pathlib
 import sys
 import time
 import warnings
+import zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -39,6 +40,7 @@ from finishes import FINISHES  # noqa: E402
 from mathutils import Euler, Vector  # noqa: E402
 from mathutils.kdtree import KDTree  # noqa: E402
 from moves import SPARKS  # noqa: E402
+from passes import Passes  # noqa: E402
 from plan import at  # noqa: E402
 from render_case import SHOTS  # noqa: E402
 from walk import Way, brightness, eased, round_of  # noqa: E402
@@ -359,8 +361,8 @@ class Whole:
     """Everything that is baked, as one object: Blender gets the scene ready
     again for each one, and that takes longer than working the light out."""
 
-    def __init__(self, objects):
-        self.sizes = [len(obj.data.loops) for obj in objects]
+    def __init__(self, objects, passes):
+        self.sizes, self.passes = [len(obj.data.loops) for obj in objects], passes
         copies = []
         for n, obj in enumerate(objects):
             copy = obj.copy()
@@ -380,6 +382,14 @@ class Whole:
             bpy.ops.object.join()
         layers = self.whole.data.color_attributes
         layers.active_color = layers.new(name="light", type="FLOAT_COLOR", domain="CORNER")
+        points = np.empty(len(self.whole.data.vertices) * 3, dtype=np.float32)
+        self.whole.data.vertices.foreach_get("co", points)
+        self.shape = zlib.crc32(points)
+
+    def kept(self, name, samples, parts, kind="DIFFUSE"):
+        """`bake`, unless it was done already: see `passes.py`."""
+        told = (self.shape, samples)
+        return self.passes.get(name, told, self.sizes, lambda: self.bake(samples, parts, kind))
 
     def bake(self, samples, parts, kind="DIFFUSE"):
         """The light that falls on each corner of each object, before the colour
@@ -435,7 +445,7 @@ def _painted_over(mesh):
         mesh.materials[k] = mat
 
 
-def light(museum, found, samples):
+def light(museum, found, samples, passes):
     """What falls on everything: of the lamps that are always lit and of what
     the moon bounces, and apart, of what is switched on."""
     lamps = [obj for obj in bpy.data.objects if obj.type == "LIGHT"]
@@ -466,24 +476,24 @@ def light(museum, found, samples):
     # The one that swings, the engine lights.
     others = {*switched, museum.moon, museum.bulb}
     always = {lamp for lamp in lamps if lamp not in others}
-    whole = Whole(objects)
+    whole = Whole(objects, passes)
     _painted_over(whole.whole.data)
     print(f"put together: {time.monotonic() - began:.0f} s", flush=True)
     only(always, False, sky)
-    steady = whole.bake(samples, {"DIRECT", "INDIRECT"})
+    steady = whole.kept("lamps", samples, {"DIRECT", "INDIRECT"})
     print(f"the lamps: {time.monotonic() - began:.0f} s", flush=True)
     only({museum.moon}, False, 0.0)
-    moon = whole.bake(samples, {"INDIRECT"})
+    moon = whole.kept("moon", samples, {"INDIRECT"})
     print(f"the moon's: {time.monotonic() - began:.0f} s", flush=True)
     only(switched, True, 0.0)
-    later = whole.bake(samples, {"DIRECT", "INDIRECT"})
+    later = whole.kept("switched", samples, {"DIRECT", "INDIRECT"})
     print(f"what is switched on: {time.monotonic() - began:.0f} s", flush=True)
     whole.close()
     steady = [a + b for a, b in zip(steady, moon, strict=True)]
     return dict(zip([obj.name for obj in objects], zip(steady, later, strict=True), strict=True))
 
 
-def looks(found):
+def looks(found, passes):
     """What each corner of the pieces is like: what it scatters, what it
     reflects and how rough it is, out of materials of forty nodes."""
     objects = [
@@ -494,11 +504,11 @@ def looks(found):
     if not objects:
         return {}
     began = time.monotonic()
-    whole = Whole(objects)
+    whole = Whole(objects, passes)
     every = [
-        whole.bake(16, {"COLOR"}),
-        whole.bake(16, {"COLOR"}, "GLOSSY"),
-        whole.bake(16, set(), "ROUGHNESS"),
+        whole.kept("colour", 16, {"COLOR"}),
+        whole.kept("shine", 16, {"COLOR"}, "GLOSSY"),
+        whole.kept("rough", 16, set(), "ROUGHNESS"),
     ]
     whole.close()
     print(f"what the pieces are like: {time.monotonic() - began:.0f} s", flush=True)
@@ -694,8 +704,9 @@ def main():
     print(f"{len(found)} shapes, {corners} corners: {time.monotonic() - began:.0f} s", flush=True)
     stage.prepare(args, 0.0)
     bpy.context.scene.cycles.use_denoising = False
-    like = looks(found)
-    lit = light(museum, found, args.samples)
+    passes = Passes(folder)
+    like = looks(found, passes)
+    lit = light(museum, found, args.samples, passes)
     data, about = arrays(found, lit, like)
     data["tracks"], data["poses"] = museum.tracks.packed()
     np.savez(folder / "museum.npz", **data)
@@ -717,6 +728,7 @@ def main():
         ],
     }
     (folder / "museum.json").write_text(json.dumps(told) + "\n", encoding="utf-8")
+    passes.over()
     size = (folder / "museum.npz").stat().st_size / 1e6
     print(f"museum.npz: {size:.0f} MB, {time.monotonic() - began:.0f} s", flush=True)
 
