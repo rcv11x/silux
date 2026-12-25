@@ -507,9 +507,7 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     card_radius = max(8, m.card_pad_v)
 
     return f"""
-    /* Qt's own file chooser too: in a virtual machine it was left with a
-       black background under the light sheet's dark labels. */
-    QMainWindow, QWidget#Root, QFileDialog {{ background: {p.bg}; }}
+    QMainWindow, QWidget#Root {{ background: {p.bg}; }}
     QWidget {{ color: {p.ink}; }}
 
     /* Prototype A: a page is sections, a title and a rule, not boxes; the
