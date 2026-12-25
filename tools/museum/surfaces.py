@@ -28,6 +28,8 @@ WIDTH = {
     "terrazzo_tiles": 2.00,
     "grey_plaster_02": 1.00,
     "rough_linen": 0.27,
+    "herringbone_parquet": 3.40,
+    "painted_plaster_wall": 2.00,
 }
 DUST = (0.30, 0.27, 0.23)
 # From one ridge of a fingerprint to the next. A real finger's are half as far

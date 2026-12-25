@@ -49,14 +49,22 @@ OF_WALNUT = tuple(
         "calculator",
         "calculator dark",
         "chip",
+        "desk",
         "floppy",
         "modem",
+        "radio",
         "relay",
         "transistor",
         "wafer",
     )
 )
-OF_LINEN = (*(f"board {n}" for n in range(20, 40)), "floppy cloth", "velvet", "chip velvet")
+OF_LINEN = (
+    *(f"board {n}" for n in range(20, 40)),
+    "floppy cloth",
+    "velvet",
+    "chip velvet",
+    "radio cloth",
+)
 
 FINISHES = {
     # The walls, over the paint and under the moulding.

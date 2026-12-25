@@ -41,6 +41,7 @@ PIECES = (
     "drum",
     "first_message",
     "penguins",
+    "desk",
 )
 
 
@@ -58,14 +59,19 @@ def main():
     shot = piece.SHOT
 
     stage.new_scene(args)
-    of_room = museum.materials(aged=True)
-    if "board" in shot:
-        of_room["board"] = surfaces.lining("piece board", shot["board"])
-    museum.room(of_room)
-    museum.neighbours(of_room)
-    museum.case(of_room, card=False)
-    with Facing((0.0, 0.0, museum.SHELF), math.radians(args.turn)):
-        piece.build((0.0, 0.0, museum.SHELF))
+    # What isn't shown in a case stands on the floor, in a room of its own.
+    foot = (0.0, 0.0, 0.0 if shot.get("alone") else museum.SHELF)
+    if shot.get("alone"):
+        piece.around()
+    else:
+        of_room = museum.materials(aged=True)
+        if "board" in shot:
+            of_room["board"] = surfaces.lining("piece board", shot["board"])
+        museum.room(of_room)
+        museum.neighbours(of_room)
+        museum.case(of_room, card=False)
+    with Facing(foot, math.radians(args.turn)):
+        piece.build(foot)
     museum.moon(shot["moon"])
     museum.night_sky()
     museum.torch(*shot["torch"], share=shot.get("spill", 0.05), lens=shot.get("lens", True))

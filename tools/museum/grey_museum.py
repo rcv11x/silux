@@ -405,9 +405,18 @@ class Museum:
 
     # -- the rooms ------------------------------------------------------------
 
-    def _valves_room(self):
-        # The guard's desk, seen from the chair.
+    def _desk(self):
+        """The guard's, seen from the chair."""
         x, y = plan.thing(1)[2]
+        self.number(1, x - 0.08, y + 0.2, 1.22, 0.10)
+        if self.finished:
+            from pieces import desk
+
+            before = set(bpy.data.objects)
+            desk.build(at(x, y))
+            for obj in set(bpy.data.objects) - before:
+                obj["piece"] = 1
+            return
         self.put((1.6, 0.8, 0.05), x, y, 0.70, "wood")
         for px in (-0.74, 0.74):
             for py in (-0.34, 0.34):
@@ -422,11 +431,13 @@ class Museum:
         self.light("SPOT", 16, WARM, x - 0.62, y + 0.24, 1.28, (x, y - 0.1, 0.75), spot_size=1.5)
         self.put((0.14, 0.14, 0.12), x - 0.62, y + 0.24, 1.27, "dark", 0.03)
         self.put((0.02, 0.02, 0.52), x - 0.70, y + 0.32, 0.75, "metal", 0.0)
+
+    def _valves_room(self):
+        self._desk()
         # A lamp over the door, and what hangs by it: something to walk to.
         self.light("SPOT", 34, WARM, 5.2, 7.2, 2.9, (5.2, 7.7, 0), spot_size=2.0, spot_blend=0.6)
         self.put((0.70, 0.04, 0.95), 7.6, 7.85, 1.20, "paper", 0.0)
         self.put((0.50, 0.30, 1.85), 3.1, 7.70, 0, "thing", 0.01)
-        self.number(1, x - 0.08, y + 0.2, 1.22, 0.10)
         self.number(2, 7.4, 10.0, 1.56)
 
         # The great machine: eight bays with their valves in rows.
