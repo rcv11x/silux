@@ -1,0 +1,467 @@
+"""What people leave behind in a museum, and what an old building does by itself: the
+ticket desk with its plan on the wall, the visitors' book and a child's drawing, an
+umbrella, a glove, an audio guide, the guard's flask, emptier in each room, the
+bucket under the leak, the wet floor, and the fuse box and the taped cable that
+throw sparks.
+
+Made as in `tapes_things.py`: square on, facing -Y, with `at` the middle of the
+foot, or of the back on a wall.
+"""
+
+import math
+
+import bpy
+import numpy as np
+import plan
+from mathutils import Matrix, Vector
+from shapes import _mesh, add, box, emission, lathe, material, rod, smooth, tube
+
+from pieces import supper
+from pieces.great_sketches import shot
+from pieces.parts import MAKER, Facing
+from pieces.tapes_things import UPRIGHT, Room
+
+SHOT = shot((0.0, -2.4, 1.55), (0.0, 0.0, 0.95), 28)
+
+
+def more_materials():
+    return {
+        "bakelite": material("office bakelite", (0.020, 0.0105, 0.0070), 0.20),
+        "copper": material("office copper", (0.72, 0.33, 0.17), 0.32, 1.0),
+        "brass": material("office brass", (0.62, 0.42, 0.17), 0.28, 1.0),
+        "china": material("office china", (0.56, 0.54, 0.48), 0.22),
+        "yellow": material("office yellow", (0.560, 0.330, 0.020), 0.38),
+        "zinc": material("office zinc", (0.30, 0.31, 0.31), 0.42, 0.85),
+        "wet": material("office water", (0.004, 0.006, 0.007), 0.035),
+        "wool": material("office wool", (0.180, 0.030, 0.024), 0.95),
+        "nylon": material("office nylon", (0.012, 0.016, 0.034), 0.42),
+        "cane": material("office cane", (0.180, 0.082, 0.030), 0.30),
+        "tape": material("office tape", (0.030, 0.026, 0.020), 0.70),
+        "cloth": material("office flex", (0.105, 0.072, 0.036), 0.90),
+        "wax 0": material("office wax red", (0.420, 0.050, 0.030), 0.55),
+        "wax 1": material("office wax blue", (0.040, 0.110, 0.360), 0.55),
+        "wax 2": material("office wax green", (0.050, 0.240, 0.070), 0.55),
+        "wax 3": material("office wax sun", (0.620, 0.360, 0.030), 0.55),
+        "ember": emission("office ember", (1.0, 0.34, 0.06), 1.2),
+    }
+
+
+class Traces(Room):
+    def __init__(self):
+        super().__init__()
+        self.mats |= more_materials()
+
+    def scrawl(self, points, mat, pen, steps=4):
+        return tube("scrawl", points, pen, self.mats[mat], steps)
+
+    # -- the way in -----------------------------------------------------------
+
+    def tickets(self, at):
+        """Where one pays: a counter with a roll of each kind of ticket, the bell,
+        the tin and the leaflets, and over it, on the wall behind, the plan."""
+        self.at = Vector(at)
+        self.put("counter", (1.40, 0.46, 0.900), 0, 0, 0.0, "wood", 0.008)
+        self.put("counter top", (1.48, 0.54, 0.032), 0, -0.01, 0.900, "wood", 0.006)
+        self.put("counter foot", (1.36, 0.42, 0.080), 0, -0.012, 0.0, "black", 0.0)
+        for x in (-0.46, 0.0, 0.46):
+            self.put("counter panel", (0.40, 0.010, 0.62), x, -0.233, 0.17, "wood", 0.004)
+        self.words("ENTRADAS  ·  TICKETS", 0.062, 0, -0.2392, 0.560, "brass", bold=0.0012)
+        top = 0.932
+        for k, (mat, word) in enumerate((("red", "GENERAL · ADULT"), ("blue", "NIÑOS · CHILD"), ("pale", "GRUPOS · GROUP"))):  # fmt: skip
+            x = -0.520 + k * 0.135
+            self.put("ticket block", (0.110, 0.060, 0.034 + 0.012 * k), x, -0.100, top, mat, 0.0015, (0, 0, 0.05 * (k - 1)))  # fmt: skip
+            self.put("ticket", (0.104, 0.055, 0.0008), x + 0.004, -0.106, top + 0.036 + 0.012 * k, "paper", 0.0, (0.05, 0.08, 0.10 * (k - 1)))  # fmt: skip
+            self.words(word, 0.0088, x, -0.108, top + 0.0385 + 0.012 * k, "ink", (0.05, 0.08, 0.10 * (k - 1)))  # fmt: skip
+        bell = [(0.040, 0.0), (0.042, 0.004), (0.034, 0.010), (0.036, 0.014), (0.030, 0.032), (0.012, 0.042), (0.005, 0.044), (0.005, 0.052), (0, 0.054)]  # fmt: skip
+        self.turned("bell", bell, 0.02, -0.120, top, "brass", steps=36)
+        self.put("tin", (0.200, 0.140, 0.075), 0.330, 0.060, top, "green", 0.006, (0, 0, -0.1))
+        self.put("tin handle", (0.080, 0.010, 0.008), 0.330, 0.060, top + 0.084, "chrome", 0.003, (0, 0, -0.1))  # fmt: skip
+        for k in range(14):
+            slip = self.rng.normal(0, 0.004, 2)
+            self.put("leaflet", (0.100, 0.210, 0.0022), 0.560 + slip[0], -0.080 + slip[1], top + k * 0.0023, "paper", 0.0,
+                     (0, 0, self.rng.normal(0, 0.04)))  # fmt: skip
+        self.words("MUSEO DE", 0.0125, 0.560, -0.030, top + 0.0334, "ink", (0, 0, 0))
+        self.words("INFORMÁTICA", 0.0125, 0.560, -0.047, top + 0.0334, "ink", (0, 0, 0))
+        self.words("COMPUTER MUSEUM", 0.0072, 0.560, -0.062, top + 0.0334, "red", (0, 0, 0))
+        # What it costs, in a frame that stands.
+        lean = (-0.22, 0, 0)
+        self.put("price", (0.190, 0.008, 0.150), 0.160, 0.110, top, "black", 0.003, lean)
+        self.put("price", (0.174, 0.002, 0.134), 0.160, 0.1045, top + 0.009, "paper", 0.0, lean)
+        turn = Matrix.Rotation(-0.22, 3, "X")
+        flat = (turn @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()
+        for k, words in enumerate(("General  4 €", "Niños  2 €", "Lunes, gratis", "Mondays free")):
+            spot = Vector((0.160, 0.1045, top + 0.009)) + turn @ Vector((0, -0.0012, 0.112 - k * 0.027))  # fmt: skip
+            self.words(words, 0.0165, *spot, "ink" if k < 3 else "red", flat)
+        # Behind it, a stool nobody has put away.
+        self.turned("stool", [(0.150, 0.600), (0.160, 0.612), (0.150, 0.632), (0, 0.636)], 0.30, 0.0, 0.0, "red", steps=36)  # fmt: skip
+
+    def map(self, at):
+        """The museum as `plan.py` has it, and where one is."""
+        self.at = Vector(at)
+        wide, high = 1.12, 1.24
+        self.put("map frame", (wide, 0.030, high), 0, -0.015, -high / 2, "wood", 0.006)
+        self.put("map", (wide - 0.07, 0.004, high - 0.07), 0, -0.030, -high / 2 + 0.035, "paper", 0.0)  # fmt: skip
+        y, scale = -0.0330, 0.0305
+        x0, z0 = -28.0 * scale / 2, -0.545
+
+        def on(px, py):
+            return x0 + px * scale, z0 + py * scale
+
+        tones = {"guard": "wax 2", "valves": "wax 3", "tapes": "wax 1", "courtyard": "pale"}
+        names = {"guard": ("Guardia", "Guard"), "valves": ("Las válvulas", "Vacuum tubes"), "tapes": ("Las cintas", "Tapes"),
+                 "courtyard": ("El patio", "Courtyard")}  # fmt: skip
+        for name, (left, bottom, right, top, _h) in plan.ROOMS.items():
+            (a, c), (b, d) = on(left, bottom), on(right, top)
+            strip = 0.016
+            self.put("map room", (b - a - 0.01, 0.0006, strip), (a + b) / 2, y + 0.0006, d - strip - 0.008, tones[name], 0.0)  # fmt: skip
+            for k, words in enumerate(names[name]):
+                self.words(words, 0.0250 - 0.0070 * k, (a + b) / 2, y, d - 0.058 - k * 0.026, "ink")
+        for axis, across, start, end, _h, holes in plan.WALLS:
+            here = start
+            for low, far, sill, _head in [*sorted(holes), (end, end, 1.0, 0)]:
+                if sill > 0.01 and far < end:
+                    continue
+                if low - here > 0.05:
+                    if axis == "x":
+                        (a, c), (b, _d) = on(here, across), on(low, across)
+                        self.put("map wall", (b - a, 0.0010, 0.006), (a + b) / 2, y, c - 0.003, "ink", 0.0)  # fmt: skip
+                    else:
+                        (a, c), (_b, d) = on(across, here), on(across, low)
+                        self.put("map wall", (0.006, 0.0010, d - c), a, y, c, "ink", 0.0)
+                here = far
+        for _n, _what, (px, py), _along in plan.CASES:
+            a, c = on(px, py)
+            self.put("map case", (0.018, 0.0008, 0.014), a, y, c - 0.007, "pale", 0.0)
+        px, py = on(*plan.LAST_CASE)
+        self.put("map case", (0.040, 0.0008, 0.040), px, y, py - 0.020, "ink", 0.0, (0, math.pi / 4, 0))  # fmt: skip
+        px, pz = on(9.0, 26.4)
+        lathe("map dot", [(0.017, 0.0), (0.017, 0.0016), (0, 0.0020)], self.mats["red"], self.on(px, y, pz), UPRIGHT, 28)  # fmt: skip
+        self.scrawl([self.on(px + 0.018, y - 0.0008, pz), self.on(0.03, y - 0.0008, pz - 0.05), self.on(0.055, y - 0.0008, -0.300)], "red", 0.0016)  # fmt: skip
+        self.words("Usted está aquí", 0.0300, 0.16, y, -0.318, "red", bold=0.0006)
+        self.words("You are here", 0.0220, 0.16, y, -0.350, "red", bold=0.0004)
+        self.words("PLANO DEL MUSEO  ·  MUSEUM MAP", 0.0310, 0, y, 0.545, "ink", bold=0.0008)
+
+    # -- the visitors' book ---------------------------------------------------
+
+    def book(self, at):
+        """Open where the last ones signed, with its pen on a chain, and on the
+        front of the stand what a child drew that afternoon."""
+        self.at, rng = Vector(at), np.random.default_rng(2024)
+        self.put("stand", (0.40, 0.34, 0.030), 0, 0, 0, "wood", 0.006)
+        self.put("stand", (0.110, 0.090, 0.900), 0, 0.02, 0.030, "wood", 0.004)
+        lean = math.radians(24)
+        tilt = Matrix.Rotation(lean, 3, "X")
+        top = Vector((0, 0.0, 0.985))
+
+        def there(x, y, z=0.0):
+            return self.at + top + tilt @ Vector((x, y, z))
+
+        rot, flat = tilt.to_euler(), tilt.to_euler()
+        box("stand", (0.560, 0.400, 0.024), there(0, 0, -0.026), self.mats["wood"], 0.005, rot)
+        box("stand", (0.560, 0.018, 0.020), there(0, -0.190, 0.0), self.mats["wood"], 0.004, rot)
+        for side in (-1, 1):
+            leaf = (tilt @ Matrix.Rotation(side * -0.035, 3, "Y")).to_euler()
+            box("book", (0.235, 0.320, 0.020), there(side * 0.119, 0.005, 0.002), self.mats["paper"], 0.004, leaf)  # fmt: skip
+        box("book cover", (0.490, 0.336, 0.004), there(0, 0.005, -0.002), self.mats["red"], 0.001, rot)  # fmt: skip
+        lift = 0.0262
+        for side, title in ((-1, "LIBRO DE VISITAS"), (1, "VISITORS' BOOK")):
+            place = there(side * 0.119, 0.143, lift) - self.at
+            self.words(title, 0.0110, *place, "ink", flat)
+            for row in range(8 if side < 0 else 5):
+                y = 0.112 - row * 0.034
+                x, line = side * 0.119 - 0.088, []
+                long = rng.uniform(0.060, 0.120)
+                count = int(long / 0.0055)
+                big = rng.uniform(0.0035, 0.0075)
+                for k in range(count):
+                    high = big * (1.8 if k == 0 or rng.random() < 0.15 else 0.8)
+                    line.append(there(x + k * 0.0055, y + high * (1 if k % 2 else -0.5) + rng.normal(0, 0.0008), lift))  # fmt: skip
+                if rng.random() < 0.5:
+                    line += [there(x + long * 0.5, y - 0.009, lift), there(x + long, y - 0.007, lift)]  # fmt: skip
+                self.scrawl(line, ("ink", "blue", "wax 0")[int(rng.integers(3))], 0.00042, 6)
+        for words, x, y, size, mat in (("¡Volveremos!", 0.150, -0.066, 0.0145, "blue"), ("Best museum ever", 0.110, -0.098, 0.0120, "ink"), ("Leo, 7 años", 0.105, -0.130, 0.0165, "wax 2")):  # fmt: skip
+            made = self.words(words, size, *(there(x, y, lift) - self.at), mat, (tilt @ Matrix.Rotation(rng.normal(0, 0.05), 3, "Z")).to_euler())  # fmt: skip
+            made.data.shear = 0.28
+        pen = rod("pen", 0.0042, 0.135, there(0.215, -0.060, 0.030), self.mats["blue"], "Y", 0.001, 12)  # fmt: skip
+        pen.rotation_euler = (tilt @ Matrix.Rotation(0.5, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()  # fmt: skip
+        chain = [there(0.245, -0.120, 0.030), there(0.262, -0.170, 0.012), self.on(0.262, -0.200, 0.800), self.on(0.180, -0.120, 0.700), self.on(0.070, -0.030, 0.840)]  # fmt: skip
+        self.scrawl(chain, "chrome", 0.0011, 10)
+        self.drawing()
+
+    def drawing(self):
+        """A robot, a sun, and whoever drew it by the hand of somebody taller."""
+        z0, y, rng = 0.40, -0.0262, np.random.default_rng(7)
+        self.put("drawing", (0.297, 0.0008, 0.210), 0, y + 0.0006, z0, "paper", 0.0, (0, 0.05, 0))
+        self.put("drawing tape", (0.045, 0.0010, 0.016), 0, y - 0.0004, z0 + 0.202, "tape", 0.0, (0, -0.2, 0))  # fmt: skip
+
+        def on(px, pz):
+            return self.on(px + rng.normal(0, 0.0007), y - 0.0006, z0 + pz + rng.normal(0, 0.0007))
+
+        def ring(cx, cz, r, mat):
+            self.scrawl([on(cx + r * math.cos(a), cz + r * math.sin(a)) for a in np.linspace(0, 6.6, 14)], mat, 0.0011)  # fmt: skip
+
+        def line(points, mat):
+            self.scrawl([on(*p) for p in points], mat, 0.0011, 3)
+
+        for x, z, w, h in ((-0.030, 0.065, 0.055, 0.050), (-0.022, 0.120, 0.039, 0.030)):
+            line([(x, z), (x + w, z), (x + w, z + h), (x, z + h), (x, z)], "wax 1")
+        for x in (-0.012, 0.006):
+            ring(x, 0.137, 0.0040, "wax 0")
+            line([(x, 0.065), (x, 0.040), (x + 0.010, 0.039)], "wax 1")
+        line([(-0.030, 0.100), (-0.052, 0.080)], "wax 1")
+        line([(0.025, 0.100), (0.046, 0.122)], "wax 1")
+        line([(-0.012, 0.126), (0.000, 0.124), (0.010, 0.127)], "wax 0")
+        ring(0.110, 0.168, 0.016, "wax 3")
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            line([(0.110 + 0.021 * math.cos(a), 0.168 + 0.021 * math.sin(a)), (0.110 + 0.032 * math.cos(a), 0.168 + 0.032 * math.sin(a))], "wax 3")  # fmt: skip
+        for x, tall, mat in ((-0.105, 0.105, "wax 0"), (-0.076, 0.072, "wax 2")):
+            ring(x, tall, 0.0085, mat)
+            line([(x, tall - 0.009), (x, 0.060)], mat)
+            line([(x - 0.008, 0.039), (x, 0.060), (x + 0.008, 0.039)], mat)
+            line([(x - 0.013, tall - 0.024), (x, tall - 0.018), (x + 0.015, 0.070)], mat)
+        line([(-0.130, 0.036), (-0.040, 0.038), (0.040, 0.035), (0.130, 0.037)], "wax 2")
+        self.words("MI ROBOT", 0.0160, 0.0, y - 0.0006, z0 + 0.020, "wax 0", bold=0.0005)
+
+    # -- what was forgotten ---------------------------------------------------
+
+    def umbrella(self, at):
+        """Shut, hanging by its handle from the end of a bench; `at`, where it
+        hangs from."""
+        self.at = Vector(at)
+        crook = [self.on(0.0, -0.030, 0.012 - 0.030), self.on(0.0, -0.026, 0.004), self.on(0.0, 0.0, 0.014), self.on(0.0, 0.024, 0.0), self.on(0.0, 0.026, -0.090)]  # fmt: skip
+        tube("umbrella handle", crook, 0.0085, self.mats["cane"], 10)
+        rod("umbrella", 0.0050, 0.22, self.on(0.0, 0.026, -0.18), self.mats["chrome"], "Z", 0.001, 12)  # fmt: skip
+        verts, faces, n, m = [], [], 40, 9
+        for j in range(m):
+            share = j / (m - 1)
+            r = 0.012 + 0.030 * math.sin(math.pi * min(share * 0.75 + 0.10, 1.0)) * (1 - 0.35 * share)  # fmt: skip
+            for k in range(n):
+                a = 2 * math.pi * k / n
+                fold = 1 + 0.26 * math.sin(a * 8 + share * 1.2)
+                verts.append((r * fold * math.cos(a), 0.026 + r * fold * math.sin(a), -0.195 - share * 0.360))  # fmt: skip
+        for j in range(m - 1):
+            for k in range(n):
+                a, b = j * n + k, j * n + (k + 1) % n
+                faces.append((a, a + n, b + n, b))
+        add("umbrella", smooth(_mesh("umbrella", verts, faces), 70), self.mats["nylon"], self.at)
+        rod("umbrella tip", 0.0040, 0.060, self.on(0, 0.026, -0.580), self.mats["chrome"], "Z", 0.002, 12)  # fmt: skip
+        self.turned("umbrella strap", [(0.0320, -0.420), (0.0335, -0.424), (0.0335, -0.440), (0.0320, -0.444)], 0, 0.026, 0, "black", steps=24)  # fmt: skip
+
+    def glove(self, at, turn=0.0):
+        """One, of red wool, palm down on the slats."""
+        self.at = Vector(at)
+        around = Matrix.Rotation(turn, 3, "Z")
+
+        def there(x, y, z):
+            return self.at + around @ Vector((x, y, z))
+
+        fingers = ((-0.034, 0.030, 0.062, 0.0092, -0.16), (-0.012, 0.040, 0.074, 0.0098, -0.05), (0.011, 0.040, 0.070, 0.0098, 0.05), (0.033, 0.028, 0.056, 0.0088, 0.18))  # fmt: skip
+        for x, y, long, r, lean in fingers:
+            tube("glove", [there(x * 0.9, y - 0.03, 0.012), there(x, y + long * 0.4, 0.016), there(x + long * lean, y + long, 0.010)], r, self.mats["wool"], 6)  # fmt: skip
+        tube("glove", [there(0.030, -0.040, 0.012), there(0.056, -0.010, 0.014), there(0.072, 0.022, 0.010)], 0.0108, self.mats["wool"], 6)  # fmt: skip
+        verts, faces, n, m = [], [], 20, 7
+        for j in range(m):
+            share = j / (m - 1)
+            y = -0.098 + share * 0.132
+            wide = (
+                0.034 + 0.012 * math.sin(math.pi * min(share * 1.15, 1.0)) + (0.003 if j < 2 else 0)
+            )
+            high = 0.0125 + 0.003 * math.sin(math.pi * share)
+            for k in range(n):
+                a = 2 * math.pi * k / n
+                verts.append((wide * math.cos(a), y, 0.0135 + high * math.sin(a)))
+        for j in range(m - 1):
+            for k in range(n):
+                a, b = j * n + k, j * n + (k + 1) % n
+                faces.append((a, b, b + n, a + n))
+        faces += [tuple(range(n))[::-1], tuple(range((m - 1) * n, m * n))]
+        add("glove", smooth(_mesh("glove", verts, faces), 70), self.mats["wool"], self.at, (0, 0, turn))  # fmt: skip
+
+    def audio_guide(self, at):
+        """On its lanyard, round the top of a post; `at`, that top."""
+        self.at = Vector(at)
+        loop = [self.on(0.020 * math.cos(a), 0.020 * math.sin(a), 0.004) for a in np.linspace(-2.4, 2.4, 12)]  # fmt: skip
+        ends = [self.on(-0.018, -0.030, -0.050), self.on(-0.006, -0.038, -0.260)]
+        other = [self.on(-0.018, 0.022, -0.030), self.on(0.004, -0.034, -0.260)]
+        self.scrawl([*ends[::-1], *loop, *other], "blue", 0.0030, 8)
+        self.put("guide", (0.052, 0.020, 0.150), -0.001, -0.040, -0.415, "black", 0.008, (0.04, 0.06, 0))  # fmt: skip
+        self.put("guide screen", (0.038, 0.002, 0.030), -0.001, -0.0505, -0.310, "tube", 0.0, (0.04, 0.06, 0))  # fmt: skip
+        for row in range(4):
+            for k in range(3):
+                self.put("guide key", (0.0090, 0.003, 0.0075), -0.014 + k * 0.0135, -0.0512, -0.336 - row * 0.0130, "pale", 0.001, (0.04, 0.06, 0))  # fmt: skip
+        self.words(MAKER, 0.0070, -0.001, -0.0520, -0.394, "pale")
+
+    def flask(self, at, turn, left):
+        """The guard's, in another room, with what is `left` in its cup: one, all
+        of it; nought, and it lies on its side, empty."""
+        self.at = Vector(at)
+        mats, before = supper.flask_materials(), set(bpy.data.objects)
+        with Facing(self.at, turn):
+            supper.flask(mats, self.at)
+            made = set(bpy.data.objects) - before
+            if left <= 0:
+                lying = Matrix.Rotation(math.pi / 2, 3, "Y")
+                for obj in made:
+                    off = Vector(obj.location) - self.at
+                    obj.location = self.at + Vector((0, 0, 0.0470)) + lying @ off
+                    obj.rotation_euler = (lying @ obj.rotation_euler.to_matrix()).to_euler()
+        c, s = math.cos(turn), math.sin(turn)
+        cx, cy = 0.105 * c + 0.03 * s, 0.105 * s - 0.03 * c
+        if left <= 0:
+            cx, cy = -0.02 * c + 0.11 * s, -0.02 * s - 0.11 * c
+        cup = [(0.030, 0.0), (0.036, 0.003), (0.040, 0.060), (0.0415, 0.062), (0.0385, 0.060), (0.0345, 0.006), (0, 0.006)]  # fmt: skip
+        self.turned("flask cup", cup, cx, cy, 0.0, "zinc", steps=40)
+        if left > 0:
+            z = 0.008 + 0.044 * left
+            r = 0.0347 + 0.0038 * left
+            self.turned("flask coffee", [(r, z), (0, z)], cx, cy, 0.0, "wet", steps=40)
+
+    # -- the leak and the mop -------------------------------------------------
+
+    def bucket(self, at, water=0.13):
+        """Of zinc, under a leak, with what has fallen so far."""
+        self.at = Vector(at)
+        body = [(0.0, 0.004), (0.105, 0.004), (0.108, 0.0), (0.112, 0.004), (0.150, 0.262), (0.156, 0.268), (0.152, 0.274), (0.146, 0.266), (0.108, 0.012), (0, 0.012)]  # fmt: skip
+        self.turned("bucket", body, 0, 0, 0, "zinc", steps=56)
+        for z in (0.070, 0.200):
+            r = 0.112 + 0.038 * z / 0.262
+            self.turned("bucket", [(r, z - 0.004), (r + 0.004, z), (r, z + 0.004)], 0, 0, 0, "zinc", steps=56)  # fmt: skip
+        self.turned("bucket water", [(0.108 + 0.038 * water / 0.262, water), (0, water)], 0, 0, 0, "wet", steps=56)  # fmt: skip
+        arc = [self.on(0.150 * math.cos(a), -0.03 - 0.105 * math.sin(a), 0.262 - 0.030 * math.sin(a)) for a in np.linspace(0, math.pi, 13)]  # fmt: skip
+        tube("bucket handle", arc, 0.0034, self.mats["chrome"], 6)
+
+    def mop(self, at):
+        """Its bucket, the mop leaning in it, and the sign that opens like an A."""
+        self.bucket(at, 0.17)
+        lean = Matrix.Rotation(0.16, 3, "Y")
+        foot = self.on(-0.05, 0.02, 0.10)
+        stick = rod("mop", 0.0115, 1.24, foot + lean @ Vector((0, 0, 0.66)), self.mats["cane"], "Z", 0.003, 16)  # fmt: skip
+        stick.rotation_euler = lean.to_euler()
+        for k in range(26):
+            a = self.rng.uniform(0, 2 * math.pi)
+            r = self.rng.uniform(0.02, 0.085)
+            self.scrawl([foot + Vector((0.01 * math.cos(a), 0.01 * math.sin(a), 0.105)), foot + Vector((r * 0.8 * math.cos(a), r * 0.8 * math.sin(a), 0.070)), foot + Vector((r * math.cos(a), r * math.sin(a), 0.0))],
+                        "pale", 0.0045, 5)  # fmt: skip
+
+    def wet_floor(self, at):
+        self.at = Vector(at)
+        for side in (-1, 1):
+            lean = Matrix.Rotation(side * 0.20, 3, "X")
+            foot = Vector((0, side * 0.130, 0.0))
+            verts = [(-0.150, 0.03), (-0.135, 0.0), (-0.075, 0.0), (-0.060, 0.03), (0.060, 0.03), (0.075, 0.0), (0.135, 0.0), (0.150, 0.03),
+                     (0.105, 0.600), (0.085, 0.625), (-0.085, 0.625), (-0.105, 0.600)]  # fmt: skip
+            n = len(verts)
+            points = [(x, d, z) for d in (-0.004, 0.004) for x, z in verts]
+            faces = [tuple(range(n)), tuple(range(n, 2 * n))[::-1]]
+            faces += [(k, n + k, n + (k + 1) % n, (k + 1) % n) for k in range(n)]
+            add("wet floor", _mesh("wet floor", points, faces), self.mats["yellow"], self.at + foot, lean.to_euler())  # fmt: skip
+            front = Matrix.Rotation(math.pi if side > 0 else 0, 3, "Z") @ Matrix.Rotation(-0.20, 3, "X")  # fmt: skip
+            out = (front @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()
+            for words, size, up in (("SUELO", 0.046, 0.330), ("MOJADO", 0.046, 0.280), ("WET FLOOR", 0.033, 0.225)):  # fmt: skip
+                spot = foot + front @ Vector((0, -0.0046, up))
+                self.words(words, size, *spot, "ink", out, 0.0009)
+            for a, b in (((-0.050, 0.400), (0.050, 0.400)), ((0.050, 0.400), (0.0, 0.485)), ((0.0, 0.485), (-0.050, 0.400))):  # fmt: skip
+                self.scrawl([self.at + foot + front @ Vector((p[0], -0.0046, p[1])) for p in (a, b)], "ink", 0.0034, 1)  # fmt: skip
+            self.words(
+                "!", 0.055, *(foot + front @ Vector((0, -0.0046, 0.428))), "ink", out, 0.0012
+            )
+
+    # -- what throws sparks ---------------------------------------------------
+
+    def fuse_box(self, at):
+        """An old switchboard with its door left open: slate, china fuses, one of
+        them gone black, and a cable that touches where it shouldn't."""
+        self.at = Vector(at)
+        for size, x, z in (((0.560, 0.150, 0.016), 0, -0.392), ((0.560, 0.150, 0.016), 0, 0.376), ((0.016, 0.150, 0.752), -0.272, -0.376), ((0.016, 0.150, 0.752), 0.272, -0.376)):  # fmt: skip
+            self.put("fuse box", size, x, -0.075, z, "green", 0.002)
+        self.put("fuse box back", (0.530, 0.012, 0.750), 0, -0.010, -0.376, "black", 0.0)
+        # Its door, open towards the light, and what it says on it.
+        lean = Matrix.Rotation(math.radians(-118), 3, "Z")
+        hinge = self.on(-0.276, -0.152, 0)
+        turned = lean.to_euler()
+        box("fuse box", (0.548, 0.012, 0.772), hinge + lean @ Vector((0.274, 0, -0.384)), self.mats["green"], 0.003, turned)  # fmt: skip
+        plate = hinge + lean @ Vector((0.274, 0.0072, 0.0))
+        box("warning", (0.250, 0.002, 0.300), plate + Vector((0, 0, -0.080)), self.mats["yellow"], 0.0, turned)  # fmt: skip
+        out = (lean @ Matrix.Rotation(math.pi, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()  # fmt: skip
+        ahead = lean @ Vector((0, 0.0024, 0))
+        for words, size, up in (("NO TOCAR", 0.042, 0.010), ("DO NOT TOUCH", 0.0270, -0.036)):
+            self.words(words, size, *(plate + ahead + Vector((0, 0, up)) - self.at), "ink", out, 0.0009)  # fmt: skip
+        side = lean @ Vector((1, 0, 0))
+        bolt = [(0.012, 0.185), (-0.026, 0.120), (0.000, 0.122), (-0.014, 0.062), (0.028, 0.136), (0.004, 0.134), (0.012, 0.185)]  # fmt: skip
+        self.scrawl([plate + ahead + side * -p + Vector((0, 0, q)) for p, q in bolt], "ink", 0.0040, 1)  # fmt: skip
+        for row, z in enumerate((0.215, 0.085)):
+            for k in range(5):
+                x = -0.200 + k * 0.100
+                burnt = (row, k) == (1, 3)
+                self.put("fuse", (0.060, 0.044, 0.090), x, -0.040, z - 0.045, "black" if burnt else "china", 0.008)  # fmt: skip
+                self.put("fuse handle", (0.026, 0.030, 0.052), x, -0.072, z - 0.026, "bakelite" if burnt else "china", 0.008)  # fmt: skip
+                for up in (-0.058, 0.058):
+                    rod("fuse post", 0.0070, 0.030, self.on(x, -0.030, z + up), self.mats["brass"], "Y", 0.002, 14)  # fmt: skip
+        for k in range(3):
+            x = -0.150 + k * 0.150
+            self.put("knife switch", (0.090, 0.018, 0.150), x, -0.026, -0.255, "black", 0.002)
+            for dx in (-0.024, 0.024):
+                self.put("knife", (0.007, 0.050, 0.110), x + dx, -0.058, -0.235, "copper", 0.001, (0.30 if k == 1 else 0, 0, 0))  # fmt: skip
+            self.put("knife bar", (0.070, 0.012, 0.012), x, -0.090 - 0.028 * (k == 1), -0.128, "bakelite", 0.004)  # fmt: skip
+            self.put("knife grip", (0.018, 0.016, 0.050), x, -0.092 - 0.040 * (k == 1), -0.118, "bakelite", 0.006)  # fmt: skip
+        for k in range(12):
+            x = -0.220 + k * 0.040
+            bend = self.rng.normal(0, 0.012, 2)
+            line = [self.on(x, -0.022, 0.360), self.on(x + bend[0], -0.030, 0.310), self.on(x * 0.9 + bend[1], -0.034, 0.275)]  # fmt: skip
+            tube("fuse cable", line, 0.0048, self.mats["cloth"], 6)
+            line = [self.on(x * 0.9, -0.030, 0.025), self.on(x + bend[1], -0.040, -0.030), self.on(x * 0.8, -0.036, -0.100)]  # fmt: skip
+            tube("fuse cable", line, 0.0048, self.mats["cloth"], 6)
+        # The one that came loose, with its bare end by the black fuse.
+        loose = [self.on(0.170, -0.040, -0.100), self.on(0.225, -0.120, -0.060), self.on(0.200, -0.130, 0.020), self.on(0.145, -0.082, 0.052)]  # fmt: skip
+        tube("fuse cable", loose, 0.0052, self.mats["cloth"], 8)
+        for k in range(5):
+            tip = Vector((0.118 + 0.010 * k, -0.066 - 0.004 * (k % 2), 0.070 - 0.006 * k))
+            self.scrawl([loose[-1], self.at + tip], "copper", 0.0010, 1)
+        for x in (-0.12, 0.0, 0.12):
+            rod("conduit", 0.0150, 1.60, self.on(x, -0.060, 1.180), self.mats["zinc"], "Z", 0.002, 18)  # fmt: skip
+        return Vector((0.128, -0.090, 0.055))
+
+    def splice(self, at, way):
+        """Where a cloth cable was mended with tape, and not for ever: `way`, along
+        which the cable goes."""
+        self.at, way = Vector(at), Vector(way).normalized()
+        turn = way.to_track_quat("Z", "Y").to_matrix()
+
+        def there(x, y, z):
+            return self.at + turn @ Vector((x, y, z))
+
+        lump = [(0.0135, -0.060), (0.0190, -0.048), (0.0225, -0.020), (0.0215, 0.010), (0.0180, 0.040), (0.0135, 0.058)]  # fmt: skip
+        lathe("splice", lump, self.mats["tape"], self.at, turn.to_euler(), 18)
+        for k in range(7):
+            a = k * 0.9
+            z = -0.045 + k * 0.014
+            ring = [there(0.0222 * math.cos(a + b), 0.0222 * math.sin(a + b), z + b * 0.0030) for b in np.linspace(0, 5.6, 12)]  # fmt: skip
+            tube("splice turn", ring, 0.0016, self.mats["tape"], 3)
+        for k in range(6):
+            a = 0.4 + k * 0.22
+            self.scrawl([there(0.016 * math.cos(a), 0.016 * math.sin(a), 0.006), there((0.030 + 0.006 * (k % 3)) * math.cos(a), (0.030 + 0.006 * (k % 3)) * math.sin(a), 0.016 + 0.006 * k)],
+                        "copper", 0.0009, 1)  # fmt: skip
+
+
+def around():
+    from pieces.great_sketches import around as room
+
+    room()
+
+
+def build(at):
+    x, y, z = at
+    traces = Traces()
+    traces.tickets((x - 1.4, y, z))
+    traces.map((x - 1.4, y + 1.0, z + 1.75))
+    traces.book((x + 0.1, y, z))
+    traces.mop((x + 0.9, y, z))
+    traces.wet_floor((x + 1.4, y - 0.4, z))
+    traces.fuse_box((x + 1.9, y + 1.0, z + 1.45))
+    traces.glove((x + 0.45, y - 0.7, z))
+    traces.flask((x + 0.6, y - 0.5, z), 0.4, 0.5)
+    traces.flask((x + 1.0, y - 0.8, z), 0.4, 0.0)
+    traces.umbrella((x + 2.6, y, z + 0.9))
+    traces.audio_guide((x + 2.9, y, z + 0.95))
+    traces.splice((x + 2.6, y - 0.3, z + 0.2), (1, 0, 0))

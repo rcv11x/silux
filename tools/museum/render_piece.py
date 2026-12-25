@@ -43,6 +43,12 @@ PIECES = (
     "first_message",
     "watchman",
     "desk",
+    "great_machine",
+    "great_tapes",
+    "tapes_things",
+    "valves_things",
+    "traces",
+    "last_valve",
     # Not in the museum: sketches of what is still in grey, to choose from.
     "great_open",
     "great_glass",

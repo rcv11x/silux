@@ -30,7 +30,7 @@ WAYS = {"-y": 0.0, "+x": 90.0, "+y": 180.0, "-x": -90.0}
 
 
 def materials():
-    from shapes import material
+    from shapes import emission, material
 
     return {
         "rope": material("museum rope", (0.150, 0.0120, 0.0150), 0.90),
@@ -38,6 +38,12 @@ def materials():
         "shade": material("lamp enamel", (0.012, 0.042, 0.032), 0.26),
         "shade inside": material("lamp white", (0.52, 0.51, 0.47), 0.42),
         "dead bulb": material("dead bulb", (0.36, 0.36, 0.34), 0.10),
+        "black bulb": material("black bulb", (0.022, 0.019, 0.017), 0.16),
+        "tired bulb": emission("tired bulb", (1.0, 0.52, 0.16), 5.0),
+        "weak bulb": emission("weak bulb", (1.0, 0.68, 0.36), 3.2),
+        "swinging bulb": emission("swinging bulb", (1.0, 0.78, 0.50), 22.0),
+        "tired tube": emission("tired tube", (1.0, 0.76, 0.60), 1.7),
+        "failing tube": emission("failing tube", (0.84, 1.0, 0.93), 9.0),
         "conduit": material("conduit", (0.135, 0.130, 0.115), 0.44),
         "cable": material("old cable", (0.018, 0.016, 0.015), 0.60),
         "oak": material("bench oak", (0.150, 0.082, 0.040), 0.42),
@@ -64,7 +70,7 @@ class Details:
         self.mats = museum.mats | {f"detail {name}": mat for name, mat in materials().items()}
         self.rng = np.random.default_rng(1225)
         self.ropes()
-        self.lamps()
+        self.lamps(museum)
         self.pipes()
         self.clock()
         self.board()
@@ -150,9 +156,9 @@ class Details:
         for body, size, up in (("NO TOCAR", 0.036, 1.050), ("PLEASE DO NOT TOUCH", 0.0155, 1.010)):
             self.words(body, size, x + 0.0338, y, up, (math.pi / 2, 0, math.pi / 2))
 
-    def lamps(self):
+    def lamps(self, museum):
         """Two rows of enamel shades over the valves, and tubes over the tapes:
-        all off since eight."""
+        almost all of them off since eight."""
         out = [
             (0.200, 0.0),
             (0.204, 0.006),
@@ -171,31 +177,111 @@ class Details:
             (0.013, 0.070),
             (0.013, 0.120),
         ]
+        from mathutils import Matrix, Vector
+
+        def shade(x, y, up, kind="dead bulb", lean=(0.0, 0.0)):
+            """One of them, hung from the ceiling; `lean`, how crooked it is, as
+            one whose flex gave way. It gives its parts."""
+            top = Vector((x, y, up + 0.225))
+            tilt = Matrix.Rotation(lean[0], 3, "X") @ Matrix.Rotation(lean[1], 3, "Y")
+            rot, made = tilt.to_euler(), []
+            for profile, off, mat, steps in (
+                (out, 0.0, "shade", 48),
+                (inside, 0.0, "shade inside", 48),
+                (bulb, 0.030, kind, 20),
+            ):
+                spot = top + tilt @ Vector((0, 0, off - 0.225))
+                made.append(self.turned(profile, *spot, mat, rot, steps))
+            foot = top + tilt @ Vector((0, 0, -0.005))
+            made.append(self.line([foot, (x, y, (up + 4.8) / 2), (x, y, 4.58)], 0.0045, "cable"))
+            return made
+
+        # Each has had its own life: most are off, one is black inside, another
+        # hangs crooked, and two still give what little they have left.
+        odd = {(7.25, 13.6): "black bulb", (2.95, 10.3): "tired bulb", (2.95, 26.2): "weak bulb"}
         for x in (2.95, 7.25):
             for y in (10.3, 13.6, 19.2, 22.6, 26.2):
-                up = 3.18
-                self.turned(out, x, y, up, "shade", steps=48)
-                self.turned(inside, x, y, up, "shade inside", steps=48)
-                self.turned(bulb, x, y, up + 0.030, "dead bulb", steps=20)
-                self.line([(x, y, up + 0.22), (x, y, 4.0), (x, y, 4.58)], 0.0045, "cable")
+                lean = (0.10, 0.26) if (x, y) == (7.25, 22.6) else self.rng.normal(0, 0.018, 2)
+                shade(x, y, 3.18, odd.get((x, y), "dead bulb"), tuple(float(a) for a in lean))
+        museum.light("SPOT", 5.5, (1.0, 0.60, 0.24), 2.95, 10.3, 3.20, (2.95, 10.3, 0), spot_size=2.4, spot_blend=0.8)  # fmt: skip
+        museum.light("SPOT", 4.0, (1.0, 0.76, 0.48), 2.95, 26.2, 3.20, (2.95, 26.2, 0), spot_size=2.4, spot_blend=0.8)  # fmt: skip
+        self.swinging(museum, shade)
         for x in (3.4, 8.2, 13.0, 17.8, 22.6):
             for y in (31.3, 34.2):
-                self.put((1.30, 0.110, 0.055), x, y, 4.02, "shade inside", 0.006)
-                for side in (-1, 1):
-                    from shapes import rod
+                self.tubes(museum, x, y)
 
-                    rod(
-                        "detail",
-                        0.013,
-                        1.20,
-                        at(x, y + side * 0.030, 4.002),
-                        self.mat("dead bulb"),
-                        "X",
-                        steps=14,
-                    )
-                    self.line(
-                        [(x + side * 0.45, y, 4.07), (x + side * 0.45, y, 4.20)], 0.004, "iron"
-                    )
+    def swinging(self, museum, shade):
+        """The one somebody left on, over the way through: the guard brushes
+        against it, and what it lights goes from side to side."""
+        import grey_museum
+        import plan
+        from moves import swinging
+        from pieces.great_machine import tell
+
+        x, y = plan.thing(7)[2]
+        up, nail = 2.72, (x, y, 4.58)
+        made = shade(x, y, up, "swinging bulb")
+        taken = grey_museum.PASSES_THE_LAMP
+        track = swinging(museum.tracks, at(*nail), nail[2] - up - 0.06, taken, 90.0)
+        for part in made:
+            part["track"] = track
+        # Its light goes with the first of the lamps that change.
+        tell(made[2], (0.0, 4.0, 0.0))
+        watts = [grey_museum.BULB * c / (4 * math.pi) for c in grey_museum.WARM]
+        museum.lamps.append(
+            [0, track, *at(x, y, up + 0.045), *at(x, y, up - 1.0), *watts, 96.0, 0.62, 7.5]
+        )
+
+    def tubes(self, museum, x, y):
+        """A tray with its two tubes. One of them, at the end of the room, can't
+        make up its mind; another gives a little, and one hangs by a wire."""
+        from mathutils import Matrix, Vector
+        from pieces.great_machine import tell
+        from shapes import rod
+
+        fails, tired, falls = (x, y) == (22.6, 34.2), (x, y) == (3.4, 34.2), (x, y) == (13.0, 31.3)
+        tilt = Matrix.Rotation(0.16 if falls else 0.0, 3, "Y")
+        top = Vector((x + (0.45 if falls else 0.0), y, 4.075))
+
+        def there(dx, dy, dz):
+            return top + tilt @ Vector((dx - (0.45 if falls else 0.0), dy, dz))
+
+        rot = tilt.to_euler()
+        spot = there(0, 0, -0.055)
+        self.put((1.30, 0.110, 0.055), *spot, "shade inside", 0.006, rot)
+        for side in (-1, 1):
+            if (x, y) == (17.8, 31.3) and side > 0:
+                # Somebody took it away and never brought another.
+                continue
+            lit = (fails and side > 0) or (tired and side < 0)
+            long = 1.02 if lit else 1.20
+            kind = "failing tube" if fails and lit else "tired tube" if lit else "dead bulb"
+            tube = rod("detail", 0.013, long, at(*there(0, side * 0.030, -0.073)), self.mat(kind), "X", steps=14)  # fmt: skip
+            tube.rotation_euler = (tilt @ tube.rotation_euler.to_matrix()).to_euler()
+            if fails and lit:
+                tell(tube, (0.0, 5.0, 0.0))
+            if lit or fails:
+                # Old, its ends have gone black.
+                for end in (-1, 1):
+                    rod("detail", 0.0132, 0.09, at(*there(end * 0.555, side * 0.030, -0.073)), self.mat("black bulb"), "X", steps=14)  # fmt: skip
+            if fails and lit:
+                for end in (-1, 1):
+                    warm = rod("detail", 0.0128, 0.012, at(*there(end * 0.506, side * 0.030, -0.073)), self.mat("failing tube"), "X", steps=14)  # fmt: skip
+                    tell(warm, (0.0, 5.0, 0.05))
+            if not falls or side > 0:
+                foot = there(side * 0.45, 0, -0.005)
+                self.line([foot, (x + side * 0.45, y, 4.20)], 0.004, "iron")
+        if falls:
+            foot = there(-0.45, 0, -0.005)
+            self.line([foot, foot + Vector((0.02, 0.01, 0.10)), foot + Vector((-0.03, 0.0, 0.16))], 0.004, "iron")  # fmt: skip
+        if fails:
+            cold = [26.0 * c / (4 * math.pi) for c in (0.86, 1.0, 0.94)]
+            spot = there(0, 0.03, -0.10)
+            museum.lamps.append(
+                [1, -1, *at(*spot), *at(spot.x, spot.y, spot.z - 1.0), *cold, 150.0, 0.9, 9.0]
+            )
+        if tired:
+            museum.light("AREA", 3.4, (1.0, 0.78, 0.62), x, y, 3.98, (x, y, 0), shape="RECTANGLE", size=1.0, size_y=0.03)  # fmt: skip
 
     def pipes(self):
         """What was put in later, over the plaster: pipes along the valves' room,
@@ -389,7 +475,7 @@ class Details:
         copied then."""
         east = 10.0 - THICK / 2
         for where, facing, up, draw in (
-            ((east, 9.55), "-x", 1.72, self._valve), ((east, 26.70), "-x", 1.72, self._reel),
+            ((east, 9.55), "-x", 1.72, self._valve), ((2.90, 28.0 - THICK / 2), "-y", 1.90, self._reel),
             ((9.05, 28.0 + THICK / 2), "+y", 1.72, self._card), ((11.6, 28.0 + THICK / 2), "+y", 1.72, self._gate),
         ):  # fmt: skip
             on, a = self.frame(where, facing)

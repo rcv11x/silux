@@ -27,6 +27,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 SIZE, FPS = (384, 216), 4
 # Of each picture of the round, how many numbers there are and which one this is.
 TOLD, WHICH = 17, 14
+# What the file begins with: which one it is and its twelve counts.
+HEAD = 16 + 48
 # How much of what is missing an eye makes up for; how bright it sees the usual
 # picture; and how far it goes either way.
 SHARE, USUAL, LEAST, MOST = 0.55, 2.15, 0.9, 3.3
@@ -43,7 +45,7 @@ def where(file):
     file.seek(16)
     counts = struct.unpack("<8I", file.read(32))
     mirrors, pictures = counts[3], counts[4]
-    return 16 + 32 + 4 * (8 + 6 + 16 + 4 + 3 * mirrors), pictures
+    return HEAD + 4 * (8 + 6 + 16 + 4 + 3 * mirrors), pictures
 
 
 def put(museum, stops):
@@ -51,7 +53,7 @@ def put(museum, stops):
     with museum.open("r+b") as file:
         start, count = where(file)
         # After the counts, the moon, the moment and the pictures a second.
-        file.seek(16 + 32 + 4 * 7)
+        file.seek(HEAD + 4 * 7)
         fps = struct.unpack("<f", file.read(4))[0]
         file.seek(start)
         told = np.frombuffer(file.read(count * TOLD * 4), dtype="<f4").reshape(count, TOLD).copy()

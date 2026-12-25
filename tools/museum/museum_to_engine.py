@@ -38,6 +38,7 @@ import stage  # noqa: E402
 from finishes import FINISHES  # noqa: E402
 from mathutils import Euler, Vector  # noqa: E402
 from mathutils.kdtree import KDTree  # noqa: E402
+from moves import SPARKS  # noqa: E402
 from plan import at  # noqa: E402
 from render_case import SHOTS  # noqa: E402
 from walk import Way, brightness, eased, round_of  # noqa: E402
@@ -48,7 +49,10 @@ MOMENT = 80.0
 FPS = 60
 # What is lit apart, and in which room it is: see `room_of`.
 MACHINE, SCREEN, LANTERNS = 1, 2, 3
-SWITCHED = {"tube": MACHINE, "screen": SCREEN, "lantern": LANTERNS}
+SWITCHED = {"tube": MACHINE, "screen": SCREEN, "screen words": SCREEN, "lantern": LANTERNS}
+SWITCHED |= {f"tube {what}": MACHINE for what in ("disc", "neon", "dial")}
+# How something moves: the numbers `Moving::read` knows, in `scene.rs`.
+SPIN, TRACK, FLOCK = 1, 2, 3
 # How long the sides of a triangle can be, for light worked out at its corners.
 FINE = {"grey wall": 0.36, "grey floor": 0.20, "stone": 0.24}
 FINE |= {name: 0.36 for name in FINISHES} | {"ceiling": 0.45, "acoustic ceiling": 0.45}
@@ -90,13 +94,53 @@ GRAINED |= {
 GRAINED |= {"penguin brass": 0.0016, "cushion velvet": 0.0018, "board green": 0.0024}
 GRAINED |= {"fan plastic": 0.0012, "fan fluff": 0.0100, "card plastic": 0.0018}
 GRAINED |= {"black anodised": 0.0020, "tab": 0.0100, "sleeve": 0.0120}
+# The great machine and the tape cabinets are as long as a room: what is flat and
+# wide in them, as the walls are, and what is small, as it was made.
+GRAINED |= {f"machine {what}": 0.055 for what in ("black", "deck", "inside", "lino", "rubber")}
+GRAINED |= {
+    f"machine {what}": 0.040 for what in ("pine", "carton", "brass", "chrome", "steel", "card")
+}
+GRAINED |= {f"machine {what}": 0.030 for what in ("cable", "red cable", "pale cable", "leather")}
+GRAINED |= {f"machine {what}": 0.200 for what in ("ink", "jack", "plate", "silver", "milk", "lens")}
+GRAINED |= {"machine bakelite": 0.200, "machine red": 0.030, "machine tread": 0.040}
+GRAINED |= {f"tape {what}": 0.060 for what in ("cream", "green", "slot", "dark", "rubber")}
+GRAINED |= {
+    f"tape {what}": 0.045 for what in ("chrome", "flange", "steel", "brown", "chalk", "red")
+}
+GRAINED |= {"tape ink": 0.200}
+GRAINED |= {
+    f"office {what}": 0.050 for what in ("grey", "green", "ivory", "black", "scope", "wood")
+}
+GRAINED |= {
+    f"office {what}": 0.035 for what in ("chrome", "steel", "disc", "card", "paper", "carton")
+}
+GRAINED |= {
+    f"office {what}": 0.035
+    for what in ("rubber", "red", "blue", "tube", "pale", "bakelite", "brass")
+}
+GRAINED |= {
+    f"office {what}": 0.200 for what in ("ink", "key", "lens", "copper", "enamelled", "ferrite")
+}
+GRAINED |= {f"office {what}": 1.0 for what in ("glass", "neon", "lamp", "go", "trace", "phosphor")}
+GRAINED |= {
+    f"office {what}": 0.035 for what in ("china", "yellow", "zinc", "water", "nylon", "cane")
+}
+GRAINED |= {f"office {what}": 0.200 for what in ("tape", "flex", "wool", "ember")}
+GRAINED |= {f"office wax {what}": 0.200 for what in ("red", "blue", "green", "sun")}
+# No light is worked out for what is clear, nor for what gives it.
+GRAINED |= {f"{what} glass": 1.0 for what in ("machine", "tape", "last")}
+GRAINED |= {f"tape {what}": 1.0 for what in ("strip", "amber", "lit green", "lit red")}
+GRAINED |= {
+    f"last {what}": 0.025 for what in ("board", "base", "ring", "mica", "plate", "gold", "steel")
+}
 # And cloth, whose threads are thinner than all of that, all of one colour.
 EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth", "jacket cloth")
 # What a bulb in its middle lights the same all round: each height, all of one
 # light.
 ALL_ROUND = ("lamp inside",)
 # Clear things in them, and how much of the light stays on each.
-CLOUDY = {"lucite": 0.12}
+CLOUDY = {"lucite": 0.12, "machine glass": 0.003, "tape glass": 0.006, "last glass": 0.004}
+CLOUDY |= {"office glass": 0.006}
 # What splits the light: how the engine tells one from another.
 SPLIT = {"written side": 1, "wafer": 2, "die": 3}
 # What writes itself, a letter after another, and the cursor that waits at its
@@ -129,14 +173,19 @@ def look_of(mat):
     what it reflects, how rough it is and what light it gives."""
     nodes = mat.node_tree.nodes
     glow = next((node for node in nodes if node.type == "EMISSION"), None)
+    shader = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
     if glow:
         colour, power = glow.inputs["Color"], glow.inputs["Strength"]
         much = power.default_value
         if power.is_linked:
             # `_glow` multiplies it by what each object says.
             much = power.links[0].from_node.inputs[1].default_value
-        return (0.0,) * 3, (0.0,) * 3, 1.0, tuple(c * much for c in colour.default_value[:3])
-    shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+        lit = tuple(c * much for c in colour.default_value[:3])
+        if shader:
+            # A dial with its lamp behind: the torch still falls on its card.
+            tone = tuple(shader.inputs["Base Color"].default_value[:3])
+            return tone, (0.04,) * 3, shader.inputs["Roughness"].default_value, lit
+        return (0.0,) * 3, (0.0,) * 3, 1.0, lit
     base = shader.inputs["Base Color"].default_value[:3]
     metal = shader.inputs["Metallic"].default_value
     diffuse = tuple(c * (1 - metal) for c in base)
@@ -148,27 +197,38 @@ def spins(museum):
     """What goes round: its middle, its axis, how fast (radians a second) and
     since when."""
     found = {obj: (obj.location, axis, speed, -1e4) for obj, axis, speed, _b in museum.turning}
-    for reel, k, _side in museum.reels:
+    middles = {}
+    for reel, k, side in museum.reels:
         speed, start = 3.4 + (k * 7 % 5) * 0.35, grey_museum.REELS_START + k * 0.55
-        found[reel] = (reel.location, (0.0, -1.0, 0.0), speed, start)
+        # All the parts of a reel by the same point, to be one shape.
+        middle = middles.setdefault((k, side), reel.location)
+        found[reel] = (middle, (0.0, -1.0, 0.0), speed, start)
     for blade in museum.blades:
         found[blade] = (at(*museum.fan), (0.0, 1.0, 0.0), 2.4, -1e4)
-    for part in (museum.chip, museum.mark, museum.back):
-        found[part] = (museum.middle, (0.0, 0.0, 1.0), 0.10, -1e4)
+    last, pace = (), 0.10
+    if museum.valve:
+        # What isn't alight goes with the pieces: see `Museum._last_valve`.
+        last, pace = museum.valve.turning, grey_museum.LAST_PACE
+    else:
+        last = (museum.chip, museum.mark, museum.back)
+    for part in last:
+        found[part] = (museum.middle, (0.0, 0.0, 1.0), pace, -1e4)
     return found
 
 
 def left_out(museum):
     """What only the video has: the numbers, and what flies or is still to fly."""
-    out = {*museum.labels, *museum.sparks, museum.drop}
+    out = {*museum.labels, *museum.sparks, museum.drop, museum.shade}
     return out | {museum.cards.object, museum.splinters.object}
 
 
-def collect(museum):
+def collect(museum, bare=False):
     """Every shape as plain triangles where it stands, joined by material and
-    room but for what moves."""
+    room but for what moves. `bare`, without what is in the cases."""
     graph = bpy.context.evaluated_depsgraph_get()
     out, moving = left_out(museum), spins(museum)
+    if bare:
+        out |= {obj for obj in bpy.data.objects if obj.get("piece", 0) in range(20, 36)}
     together, found, done, asked = {}, [], [], set()
     for obj in list(bpy.data.objects):
         if obj.type not in ("MESH", "CURVE", "FONT") or not obj.material_slots:
@@ -195,32 +255,43 @@ def collect(museum):
         for flag in ("camera", "diffuse", "glossy", "transmission", "shadow", "volume_scatter"):
             setattr(new, f"visible_{flag}", getattr(obj, f"visible_{flag}"))
         bpy.context.collection.objects.link(new)
-        if obj in moving:
+        points = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+        mesh.vertices.foreach_get("co", points)
+        middle = points.reshape(-1, 3).mean(axis=0)
+        # Round and round, along a track or in many pieces: see `moves.rs`.
+        moves = ()
+        if "flock" in obj:
+            moves = (FLOCK, *(float(n) for n in obj["flock"]), *(0.0,) * 6)
+        elif "track" in obj:
+            moves = (TRACK, float(obj["track"]), *(0.0,) * 7)
+        elif obj in moving:
             pivot, axis, speed, start = moving[obj]
-            found.append((new, name, [*pivot, *axis, speed, start]))
-        else:
-            middle = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
-            spin = tuple(obj["spin"]) if "spin" in obj else ()
-            key = (name, piece, room_of(middle.x, middle.y), spin)
-            together.setdefault(key, []).append(new)
+            moves = (SPIN, *(round(float(v), 6) for v in (*pivot, *axis, speed, start)))
+        elif "spin" in obj:
+            moves = (SPIN, *obj["spin"])
+        key = (name, piece, room_of(float(middle[0]), float(middle[1])), moves)
+        together.setdefault(key, []).append(new)
     # Not before: some are cut by others.
     for obj in done:
         bpy.data.objects.remove(obj)
     for mat in asked:
         showcase.by_attribute(mat)
-    for (name, _piece, _room, spin), group in sorted(together.items()):
+    for (name, _piece, _room, moves), group in sorted(together.items()):
         if len(group) > 1:
             with bpy.context.temp_override(
                 active_object=group[0], selected_editable_objects=group, object=group[0]
             ):
                 bpy.ops.object.join()
-        found.append((group[0], name, list(spin) or None))
+        found.append((group[0], name, list(moves) or None))
     near = _by_the_glow(found)
-    for obj, name, spin in found:
+    for obj, name, moves in found:
+        if moves and moves[0] == FLOCK:
+            # All its pieces have to have as many corners.
+            continue
         if obj.get("piece"):
             longest = 0.02 if name.startswith(EVEN) else GRAINED.get(name, OF_A_PIECE)
             _cut_up(obj.data, longest, name)
-        elif spin is None:
+        elif moves is None or moves[0] == TRACK:
             _cut_up(obj.data, FINE.get(name, USUAL), name, near)
     return found
 
@@ -368,8 +439,12 @@ def light(museum, found, samples):
     """What falls on everything: of the lamps that are always lit and of what
     the moon bounces, and apart, of what is switched on."""
     lamps = [obj for obj in bpy.data.objects if obj.type == "LIGHT"]
-    switched = {*museum.banks, museum.tv, *(lamp for _face, lamp, _c in museum.lanterns)}
+    switched = {*(lamp for lamp, _w, _b in museum.banks), museum.tv}
+    switched |= {lamp for _face, lamp, _c in museum.lanterns}
     glowing = [obj for obj, name, _s in found if name in SWITCHED]
+    # What these give changes all the time, and the engine works it out.
+    for obj, name, _s in found:
+        obj.hide_render = name in ("swinging bulb", "failing tube", "flying embers")
     # What gives light looks the same whatever falls on it.
     apart = ("grey pane", *OUTSIDE)
     objects = [
@@ -388,7 +463,9 @@ def light(museum, found, samples):
         world.default_value = night
 
     began = time.monotonic()
-    always = {lamp for lamp in lamps if lamp not in switched and lamp is not museum.moon}
+    # The one that swings, the engine lights.
+    others = {*switched, museum.moon, museum.bulb}
+    always = {lamp for lamp in lamps if lamp not in others}
     whole = Whole(objects)
     _painted_over(whole.whole.data)
     print(f"put together: {time.monotonic() - began:.0f} s", flush=True)
@@ -442,7 +519,7 @@ def framed(mesh, points):
 def arrays(found, lit, like):
     """Every corner of every triangle, and what is said of each shape."""
     data, about = {}, []
-    for n, (obj, name, spin) in enumerate(found):
+    for n, (obj, name, moves) in enumerate(found):
         mesh = obj.data
         mesh.calc_loop_triangles()
         loops = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
@@ -468,6 +545,11 @@ def arrays(found, lit, like):
             )
         if name in OUTSIDE:
             steady = nothing + np.array(OF_THE_SKY, dtype=np.float32)
+        if "told" in mesh.attributes:
+            # How each thing alight comes on: see `great_machine.tell`.
+            told = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+            mesh.attributes["told"].data.foreach_get("vector", told)
+            later = told.reshape(-1, 3)[verts]
         data[f"{n}-point"] = points[verts]
         data[f"{n}-normal"] = normals.reshape(-1, 3)
         data[f"{n}-corner"] = loops
@@ -497,7 +579,7 @@ def arrays(found, lit, like):
                 "rough": rough,
                 "glow": glow,
                 "switch": SWITCHED.get(name.replace("the S", "chip"), 0),
-                "spin": spin,
+                "moves": moves,
                 "piece": piece,
             }
         )
@@ -595,6 +677,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     stage.add_arguments(parser, samples=192)
     parser.add_argument("--grey", action="store_true", help="the building in grey boxes too")
+    parser.add_argument(
+        "--bare", action="store_true", help="nothing in the cases, for a quick look"
+    )
     args = parser.parse_args(argv)
     folder = pathlib.Path(args.out).resolve()
     folder.mkdir(parents=True, exist_ok=True)
@@ -604,7 +689,7 @@ def main():
     museum.show(MOMENT, at(20.3, 14.55, 1.6))
     bpy.context.view_layer.update()
     began = time.monotonic()
-    found = collect(museum)
+    found = collect(museum, args.bare)
     corners = sum(len(obj.data.loops) for obj, _name, _spin in found)
     print(f"{len(found)} shapes, {corners} corners: {time.monotonic() - began:.0f} s", flush=True)
     stage.prepare(args, 0.0)
@@ -612,6 +697,7 @@ def main():
     like = looks(found)
     lit = light(museum, found, args.samples)
     data, about = arrays(found, lit, like)
+    data["tracks"], data["poses"] = museum.tracks.packed()
     np.savez(folder / "museum.npz", **data)
     way = museum.moon.matrix_world.to_quaternion() @ Vector((0, 0, -1))
     told = {
@@ -621,6 +707,9 @@ def main():
         "round": round_frames(),
         "ground": ground(),
         "moon": [*way, *(2.6 * c for c in display.NIGHT)],
+        "lamps": museum.lamps,
+        "drip": museum.drip,
+        "sparks": [[when, strong] for when, strong, _place in SPARKS],
         "switches": [
             [grey_museum.MACHINE_STARTS, grey_museum.MACHINE_STARTS + 4.2],
             [grey_museum.SCREEN_ON, grey_museum.SCREEN_ON + 0.7],
