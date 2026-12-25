@@ -48,6 +48,9 @@ PIECES = (
     "great_glass",
     "tapes_tall",
     "tapes_round",
+    "last_heart",
+    "last_tube",
+    "end_strip",
 )
 
 
