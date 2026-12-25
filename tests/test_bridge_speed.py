@@ -18,7 +18,7 @@ class TestBridgeSpeed(unittest.TestCase):
         cls.interfaces = {i.name: i for i in shared_snapshot(EQUIPOS / "ryzen9-3900x").network}
 
     def test_a_bridge_of_containers_has_none(self):
-        for name in ("docker0", "br-16e622b4a40d"):
+        for name in ("docker0", "br-000000000001"):
             with self.subTest(bridge=name):
                 self.assertIsNone(self.interfaces[name].speed_mbps)
 

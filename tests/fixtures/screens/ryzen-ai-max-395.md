@@ -525,16 +525,16 @@ MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
 
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| br-6b2aac3d15c3 | 0 B/s | 0 B/s | 91.7 kB | 5.6 MB | 39 191 | 6 |
+| br-000000000001 | 0 B/s | 0 B/s | 91.7 kB | 5.6 MB | 39 191 | 6 |
 | interfaz1 | 0 B/s | 0 B/s | 308 kB | 6.6 MB | 47 106 | 5 |
 | lo | 0 B/s | 0 B/s | 71.9 MB | 71.9 MB | 1 225 730 | 0 |
 | docker0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 33 549 |
 | interfaz2 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 33 560 |
 | interfaz3 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 33 560 |
 | interfaz4 | 0 B/s | 0 B/s | 378 kB | 6.7 MB | 47 332 | 0 |
-| veth05920e8 | 0 B/s | 0 B/s | 126 B | 5.6 MB | 36 070 | 0 |
+| veth0000001 | 0 B/s | 0 B/s | 126 B | 5.6 MB | 36 070 | 0 |
 
-### br-6b2aac3d15c3
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -609,7 +609,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b5
 - MTU: 1500
 
-### veth05920e8
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -879,7 +879,7 @@ Sensores: 117 en 13 dispositivos
     - Sensor 1 · 54.9 °C
     - Sensor 2 · 45.9 °C
     - Sensor 3 · 45.9 °C
-- Red (br-6b2aac3d15c3)
+- Red (br-000000000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
@@ -900,7 +900,7 @@ Sensores: 117 en 13 dispositivos
     - Subida · 0.0 kB/s
     - Recibido · 0 MB
     - Enviado · 7 MB
-- Red (veth05920e8)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s

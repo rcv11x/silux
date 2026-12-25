@@ -452,7 +452,7 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 | interfaz1 | 0 B/s | 0 B/s | 54.1 kB | 368 kB | 1204 | 29 (+1 con error) |
 | tailscale0 | 0 B/s | 0 B/s | 86 B | 11.6 kB | 75 | 0 |
 | lo | 0 B/s | 0 B/s | 171 kB | 171 kB | 1384 | 0 |
-| br-138b9ec32a8c | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 26 |
+| br-000000000001 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 26 |
 | docker0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 2 |
 
 ### interfaz1
@@ -488,7 +488,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-### br-138b9ec32a8c
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 

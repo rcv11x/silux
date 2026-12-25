@@ -254,7 +254,7 @@
   "/sys/devices/system/cpu/power",
   "/sys/devices/system/cpu/smt",
   "/sys/devices/virtual/dmi/id/power",
-  "/sys/devices/virtual/net/br-138b9ec32a8c/bridge",
+  "/sys/devices/virtual/net/br-000000000001/bridge",
   "/sys/devices/virtual/net/docker0/bridge",
   "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/power",
   "/sys/devices/virtual/thermal/thermal_zone0/hwmon0/power",

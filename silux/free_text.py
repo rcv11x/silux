@@ -267,7 +267,9 @@ _START = re.compile(rf"""
 # on the safe side: not read in their source. A device or a label in any other
 # parameter is covered by its look.
 _IDENTIFYING_PARAMETERS = frozenset(name.replace("_", "-") for name in (
-    "root", "resume", "cryptdevice", "cryptkey", "cryptdm", "rd.luks.uuid", "rd.luks.name",
+    # `resume_offset`, where a swap file starts on its disk: a number no other
+    # machine has.
+    "root", "resume", "resume_offset", "cryptdevice", "cryptkey", "cryptdm", "rd.luks.uuid", "rd.luks.name",
     "luks.uuid", "luks.name", "rd.luks.key", "rd.luks.partuuid", "rd.luks.serial",
     "rd.md.uuid", "rd.dm.uuid", "rd.lvm.lv", "rd.lvm.vg", "ip", "hostname", "nfsaddrs",
     "systemd.hostname", "systemd.machine_id", "netroot", "nfsroot", "rd.nfs.domain",
@@ -487,7 +489,7 @@ class FreeText:
             name = found.group(2)
             known = name in ("devices", "all", "default") or privacidad.is_substitute(name) or (
                 privacidad.is_system_name(name) and not privacidad.MAC_IN_NAME.fullmatch(name)
-                and not privacidad.names_a_network(name))
+                and not privacidad.one_machines_name(name))
             return found.group(1) + (name if known else HIDDEN)
 
         path = re.sub(r"^(/sys/(?:.*/)?net/(?:devices/)?|/proc/sys/net/\w+/(?:conf|neigh)/)([^/]+)",

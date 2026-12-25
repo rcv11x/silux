@@ -1273,11 +1273,9 @@ class _Anonymizer:
         for index, entry in enumerate(with_mac):
             if (new := privacidad.name_without_mac(entry, index)) != entry:
                 names[entry] = new
-        # A ZeroTier interface's name carries its network: the report's
-        # substitute, in the same order.
-        with_network = [e for e in entries if privacidad.names_a_network(e)]
-        for index, entry in enumerate(with_network):
-            names[entry] = privacidad.ZEROTIER.format(index + 1)
+        # A ZeroTier interface's name carries its network, and Docker makes
+        # its own up: the report's substitutes, in the same order.
+        names.update(privacidad.made_up_substitutes(entries))
         return names
 
     def _macs(self) -> dict[str, str]:
@@ -1340,6 +1338,50 @@ class _Anonymizer:
             for key in [c for c in addresses if c.partition(":")[0] in extra]:
                 del addresses[key]
         return len(extra)
+
+    def drop_absent_traffic(self) -> None:
+        """The lines of /proc/net/dev, read twice, of interfaces no longer in
+        the dump: a line each, with the name of every container's."""
+        net_dir = self.target / "sys" / "class" / "net"
+        if not net_dir.is_dir():
+            return
+        there = {entry.name for entry in net_dir.iterdir()}
+
+        def kept(text: str) -> str:
+            # The two of the heading have no «name:».
+            return "".join(line for line in text.splitlines(keepends=True)
+                           if ":" not in line or line.partition(":")[0].strip() in there)
+
+        for path in (self.target / "proc").glob("*/net/dev"):
+            if path.is_file() and not path.is_symlink() \
+                    and (clean := kept(text := path.read_text())) != text:
+                path.write_text(clean)
+        again = self.recording.get(sysroot.SECOND_READING)
+        if isinstance(again, dict):
+            for path, text in again.items():
+                if path.endswith("/net/dev") and isinstance(text, str):
+                    again[path] = kept(text)
+
+    def cover_port_links(self) -> None:
+        """A bridge has a link to each of its ports, `lower_<name>`, and each
+        port one to its bridge, `upper_<name>` (net/core/dev.c): the name is
+        inside another, where a whole name isn't looked for. Each gets its
+        interface's substitute, and those to an interface no longer in the
+        dump go, a port's `master` among them."""
+        net_dir = self.target / "sys" / "class" / "net"
+        there = {entry.name for entry in net_dir.iterdir()} if net_dir.is_dir() else set()
+        for folder in (self.target / "sys" / "devices").rglob("net"):
+            for link in sorted(folder.glob("*/master")):
+                if link.is_symlink() and os.path.basename(os.readlink(link)) not in there:
+                    link.unlink()
+            for link in sorted(folder.glob("*/*er_*")):
+                side, _sep, name = link.name.partition("_")
+                if side not in ("lower", "upper") or not link.is_symlink():
+                    continue
+                if name not in there:
+                    link.unlink()
+                elif name in self.interfaces:
+                    link.rename(link.with_name(f"{side}_{self.interfaces[name]}"))
 
     def _replace_text(self, text: str) -> str:
         for old, new in (*self.interfaces.items(), *self.arrays.items()):
@@ -1706,6 +1748,7 @@ class _Anonymizer:
             if clean.strip() != text.strip():
                 path.write_text(clean)
         before = json.dumps(self.recording, sort_keys=True)
+        self.drop_absent_traffic()
         if isinstance(asked := self.recording.get("realpath"), dict):
             self.recording["realpath"] = {self._disk_link(k): v for k, v in asked.items()}
         if isinstance(units := (self.recording.get("systemd") or {}).get("fallidos"), list):
@@ -1717,18 +1760,35 @@ class _Anonymizer:
             (self.target / sysroot.RECORDING_FILE).write_text(
                 json.dumps(self.recording, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
                 encoding="utf-8")
-        if self.arrays:
-            self._rename_arrays()
+        self.cover_port_links()
+        made_up = privacidad.made_up_substitutes(self.interfaces)
+        if known := {**self.arrays, **made_up}:
+            self._rename_all(known)
 
-    def _rename_arrays(self) -> None:
-        """The RAIDs somebody named, in a dump already written: their folders,
-        the links to them and wherever a file names one."""
+    def _rename_all(self, known: dict[str, str]) -> None:
+        """The RAIDs somebody named and the interfaces Docker made up, in a
+        dump already written: their folders, the links to them and wherever a
+        file names one."""
         names = re.compile(r"(?<![\w.-])(" + "|".join(
-            re.escape(name) for name in sorted(self.arrays, key=len, reverse=True)) + r")(?![\w.-])")
+            re.escape(name) for name in sorted(known, key=len, reverse=True)) + r")(?![\w.-])")
 
         def renamed(text: str) -> str:
-            return names.sub(lambda found: self.arrays[found.group()], text)
+            return names.sub(lambda found: known[found.group()], text)
 
+        def renamed_in(value):
+            if isinstance(value, dict):
+                return {renamed(key): renamed_in(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [renamed_in(item) for item in value]
+            return renamed(value) if isinstance(value, str) else value
+
+        # What was recorded, by its strings and not by the file's text: there
+        # a line break is «\n», and the name after it is stuck to that «n».
+        recording = self.target / sysroot.RECORDING_FILE
+        recorded = json.loads(recording.read_text(encoding="utf-8"))
+        if (clean := renamed_in(recorded)) != recorded:
+            recording.write_text(json.dumps(clean, ensure_ascii=False, indent=1, sort_keys=True)
+                                 + "\n", encoding="utf-8")
         for path in sorted(self.target.rglob("*"), key=lambda entry: -len(entry.parts)):
             if path.is_symlink():
                 target = os.readlink(path)
@@ -1738,8 +1798,8 @@ class _Anonymizer:
             elif path.is_file() and (text := _text_of(path)) is not None:
                 if renamed(text) != text:
                     path.write_text(renamed(text))
-            if path.name in self.arrays:
-                path.rename(path.with_name(self.arrays[path.name]))
+            if path.name in known:
+                path.rename(path.with_name(known[path.name]))
 
     def _unit(self, unit: str) -> str:
         """A unit's name as the anonymous report leaves it
@@ -2172,8 +2232,10 @@ def dump(name: str, base: pathlib.Path,
 
         clean = _Anonymizer(work, recording, mounts)
         dropped = clean.drop_serial_interfaces()
+        clean.drop_absent_traffic()
         clean.clean_contents()
         utc_time_zone(work)
+        clean.cover_port_links()
         clean.rename_interfaces()
         (work / sysroot.RECORDING_FILE).write_text(
             json.dumps(clean.clean_recording(), ensure_ascii=False, indent=1, sort_keys=True)

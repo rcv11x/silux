@@ -543,9 +543,9 @@ br0 · 192.168.1.120
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | br0 | 4.2 MB/s | 2.7 MB/s | 738 GB | 473 GB | 2 268 654 800 | 111 |
-| br-16e622b4a40d | 0 B/s | 3.4 kB/s | 84 B | 1.2 GB | 7 076 842 | 8 |
+| br-000000000001 | 0 B/s | 3.4 kB/s | 84 B | 1.2 GB | 7 076 842 | 8 |
 | docker0 | 0 B/s | 3.4 kB/s | 96.3 MB | 8.8 GB | 8 873 613 | 14 |
-| veth0ee0b9b | 0 B/s | 3.4 kB/s | 4.2 kB | 5.0 MB | 29 733 | 0 |
+| veth0000001 | 0 B/s | 3.4 kB/s | 4.2 kB | 5.0 MB | 29 733 | 0 |
 | lo | 1.4 kB/s | 1.4 kB/s | 16.7 GB | 16.7 GB | 109 104 718 | 0 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 6399 |
 
@@ -563,7 +563,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Velocidad del enlace: 1 Gb/s
 - MTU: 1500
 
-### br-16e622b4a40d
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -587,7 +587,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b1
 - MTU: 1500
 
-### veth0ee0b9b
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -919,7 +919,7 @@ Sensores: 124 en 11 dispositivos
     - Del disco · 34.9 °C
     - Sensor 1 · 34.9 °C
     - Sensor 2 · 29.9 °C
-- Red (br-16e622b4a40d)
+- Red (br-000000000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 3.4 kB/s
@@ -943,7 +943,7 @@ Sensores: 124 en 11 dispositivos
     - Subida · 2710 kB/s
     - Recibido · 769340 MB
     - Enviado · 479392 MB
-- Red (veth0ee0b9b)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 3.4 kB/s

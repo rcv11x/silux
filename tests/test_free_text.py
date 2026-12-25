@@ -103,14 +103,16 @@ PRIVATE_PATHS = {
 SYSTEM_PARAMETERS = (
     "BOOT_IMAGE=/boot/vmlinuz-6.18.18-061818-generic", "BOOT_IMAGE=/@/boot/vmlinuz-linux-cachyos",
     "BOOT_IMAGE=(hd0,gpt2)/vmlinuz-linux", "initrd=/casper/initrd.lz", "quiet", "splash", "rw",
-    r"initrd=\EFI\Linux\initrd.img", "rootflags=subvol=/@", "rootfstype=btrfs", "resume_offset=1234",
+    r"initrd=\EFI\Linux\initrd.img", "rootflags=subvol=/@", "rootfstype=btrfs",
     "rootflags=subvol=/@,compress=zstd:3,space_cache=v2,ssd,device=/dev/sda2,device=/dev/nvme0n1p3",
-    "rootflags=device=/dev/mapper/cryptroot,data=ordered", "resume-offset=1234",
+    "rootflags=device=/dev/mapper/cryptroot,data=ordered",
     "mitigations=off", "amdgpu.ppfeaturemask=0xffffffff", "nvidia-drm.modeset=1", "vt.handoff=7",
     "archisosearchuuid=2026-11-23-00-22-34-00", "archisolabel=ARCH_202611", "username=mint",
     "console-setup/layoutcode=eu", "quiet,nova_core,nova_core", "rd.luks.options=discard",
     "systemd.unit=multi-user.target", 'dyndbg="file drivers/usb/* +p"', "rd.lvm=0", "root=")
 PRIVATE_PARAMETERS = {
+    # Where a swap file starts on its disk: no other machine's is the same.
+    "resume_offset=8577599": "resume_offset=…", "resume-offset=8577599": "resume-offset=…",
     "real_root=/dev/mapper/zorro": "real_root=/dev/mapper/…",
     "real_root=/dev/mapper/cryptroot": "real_root=/dev/mapper/cryptroot",
     "mount.usr=/dev/zorro/usr": "mount.usr=/dev/…/usr",

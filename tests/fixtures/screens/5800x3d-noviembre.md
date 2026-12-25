@@ -565,9 +565,9 @@ Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | tailscale0 | 0 B/s | 196 B/s | 86 B | 1.6 MB | 4643 | 0 |
-| veth05b00f1 | 0 B/s | 210 B/s | 40.5 MB | 63.0 MB | 316 820 | 0 |
+| veth0000001 | 0 B/s | 210 B/s | 40.5 MB | 63.0 MB | 316 820 | 0 |
 | lo | 0 B/s | 0 B/s | 48.4 MB | 48.4 MB | 853 136 | 0 |
-| br-0e27aa78e95b | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 2 |
+| br-000000000001 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 2 |
 | docker0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 47 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 50 |
 
@@ -582,7 +582,7 @@ No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtu
 - Dirección IPv6: 2001:db8::11
 - MTU: 1280
 
-### veth05b00f1
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -604,7 +604,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-### br-0e27aa78e95b
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -910,7 +910,7 @@ Sensores: 99 en 9 dispositivos
     - Subida · 0.2 kB/s
     - Recibido · 0 MB
     - Enviado · 2 MB
-- Red (veth05b00f1)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.2 kB/s

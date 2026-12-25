@@ -511,13 +511,13 @@ Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 
 | Interfaz | Bajada | Subida | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| br-1ef30eb41dfc | 0 B/s | 0 B/s | 84 B | 87.1 kB | 458 | 6 |
+| br-000000000001 | 0 B/s | 0 B/s | 84 B | 87.1 kB | 458 | 6 |
 | docker0 | 0 B/s | 0 B/s | 84 B | 87.1 kB | 457 | 5 |
-| veth183f03b | 0 B/s | 0 B/s | 126 B | 98.0 kB | 525 | 0 |
+| veth0000001 | 0 B/s | 0 B/s | 126 B | 98.0 kB | 525 | 0 |
 | lo | 500 B/s | 500 B/s | 5.1 MB | 5.1 MB | 130 720 | 0 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 179 |
 
-### br-1ef30eb41dfc
+### br-000000000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -541,7 +541,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-### veth183f03b
+### veth0000001
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
@@ -687,7 +687,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 - Kernel: 4.9 s
 - Espacio de usuario: 10.4 s
 - Total: 32.6 s
-- Línea de arranque: BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash nvidia-drm.modeset=1 resume=… resume_offset=8577599 vt.handoff=7
+- Línea de arranque: BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash nvidia-drm.modeset=1 resume=… resume_offset=… vt.handoff=7
 
 ## Rendimiento
 
@@ -786,7 +786,7 @@ Sensores: 65 en 9 dispositivos
 - Red (Wi-Fi)
   - Temperaturas
     - Temperatura 1 · 59.0 °C
-- Red (br-1ef30eb41dfc)
+- Red (br-000000000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
@@ -798,7 +798,7 @@ Sensores: 65 en 9 dispositivos
     - Subida · 0.0 kB/s
     - Recibido · 0 MB
     - Enviado · 0 MB
-- Red (veth183f03b)
+- Red (veth0000001)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
