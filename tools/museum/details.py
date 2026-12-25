@@ -601,6 +601,20 @@ class Details:
             add(name, smooth(_mesh(name, verts, faces), 70), self.mat(name))
 
 
+def footprints():
+    """What of all this one bumps into, as `plan.footprints` says it: each
+    stretch of the rope by itself, or it would count as a wall."""
+    found = [("rope", x - 0.10, y0, x + 0.10, y1) for (x, y0), (_, y1) in zip(ROPE, ROPE[1:])]
+    for (x, y), axis in BENCHES:
+        wide, deep = (0.76, 0.21) if axis == "x" else (0.21, 0.76)
+        found.append(("bench", x - wide, y - deep, x + wide, y + deep))
+    x, y = SHEET
+    found.append(("sheet", x - 0.56, y - 0.46, x + 0.56, y + 0.46))
+    x, y = TOOLS
+    found.append(("tools", x - 0.24, y - 0.18, x + 0.24, y + 0.18))
+    return found
+
+
 def check():
     """How far each thing on the floor is from the guard's way and from the rest."""
     from walk import Way

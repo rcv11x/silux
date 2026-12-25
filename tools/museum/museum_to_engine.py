@@ -27,6 +27,8 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
+import cards  # noqa: E402
+import details  # noqa: E402
 import grey_museum  # noqa: E402
 import numpy as np  # noqa: E402
 import plan  # noqa: E402
@@ -573,9 +575,15 @@ def ground():
     dry.append([x - dx, y - dy, 2.15])
     # And the stones to the door that is still shut.
     dry += [[px - dx, 14.45 - dy, 0.58] for px in np.arange(20.4, 27.9, 0.25)]
+    posts = [
+        ("card", px - 0.14, py - 0.14, px + 0.14, py + 0.14)
+        for (px, py), _facing in cards.POSTS.values()
+    ]
     # The first case, with its posts and what shades it, is one more thing.
     return {
-        "solid": [moved(entry[1:]) for entry in plan.footprints()],
+        "solid": [
+            moved(entry[1:]) for entry in [*plan.footprints(), *details.footprints(), *posts]
+        ],
         "rooms": [moved(plan.ROOMS[name][:4]) for name in ROOMS],
         "water": moved(plan.WATER),
         "dry": [[float(v) for v in place] for place in dry],

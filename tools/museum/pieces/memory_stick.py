@@ -73,7 +73,8 @@ def materials():
         "velvet": _velvet(),
         "cord": surfaces.braided_cloth("cushion cord", (0.62, 0.40, 0.12), (0.20, 0.11, 0.025), 10),
         "white shell": _plastic("stick white", (0.62, 0.63, 0.64)),
-        "blue shell": _plastic("stick blue", (0.020, 0.110, 0.420), 0.12, 0.72),
+        # Any clearer, and the engine takes it for glass, with no colour of its own.
+        "blue shell": _plastic("stick blue", (0.020, 0.110, 0.420), 0.12, 0.45),
         "silver": surfaces.valve_metal("stick silver", (0.62, 0.63, 0.65), 1.0, 0.20),
         "plug": surfaces.brushed_aluminium("stick plug", 0.0),
         "tongue": material("stick tongue", (0.70, 0.69, 0.66), 0.45),
