@@ -158,7 +158,7 @@ def _crust(name):
 def _crumb(name):
     g = surfaces.Graph(name)
     hole = g.between(g.noise(0.0038, 4.0, 0.6), 0.32, 0.56)
-    tone = g.blend(hole, (0.300, 0.175, 0.070), (0.560, 0.415, 0.225))
+    tone = g.blend(hole, (0.250, 0.135, 0.048), (0.480, 0.325, 0.150))
     shader = g.principled(base_color=tone, roughness=0.92, normal=g.bump(hole, 0.0006))
     return g.done(shader)
 

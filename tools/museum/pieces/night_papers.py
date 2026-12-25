@@ -14,10 +14,11 @@ from shapes import _mesh, add, lathe, material, smooth
 from pieces.writing import written
 
 # The moon was full on December 24, 2026, at 01:28 UTC, 356,740 km away: nearer
-# than any other since January 2018. https://earthsky.org/space/what-is-a-supermoon
+# than any other since the one of January 2, 2018. Worked out for every one from
+# 2017 to 2028 with the series in Meeus, "Astronomical Algorithms", 47 and 49.
 SPANISH = (
     "La luna llena llega mañana, a las 2:28. Será la más cercana a la Tierra desde enero de "
-    "2018: estará a 356 740 kilómetros. A simple vista, la diferencia apenas se nota: el tamaño "
+    "2018: estará a 356\u00a0740 kilómetros. A simple vista, la diferencia apenas se nota: el tamaño "
     "cambia poco de una luna llena a otra. Lo que sí cambia es la noche. Con el cielo despejado "
     "habrá luz de sobra para andar por casa sin encender nada, y quien trabaje de noche tendrá "
     "compañía."
