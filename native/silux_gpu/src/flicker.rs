@@ -119,14 +119,16 @@ fn off_at(all: &[[f32; 3]], wide: usize, at: [f32; 2]) -> Option<[f32; 3]> {
     }))
 }
 
-/// `live`, as they are seen; `truths`, as they should; and `moves`, from where to
+/// `live`, as they are seen; `truths`, as they should; and `ways`, from where to
 /// where each point of the middle one goes in the one before and the one after:
-/// what is wrong with a thing is looked for on that thing, wherever it is. Four
-/// bytes to a point.
+/// what is wrong with a thing is looked for on that thing, wherever it is. They are
+/// told twice, of the surface and of what is reflected in it, and what is wrong goes
+/// with one or the other: it only trembles if it does for both. Four bytes to a
+/// point.
 pub fn wrong(
     live: &[Vec<u8>; ROW],
     truths: &[Vec<u8>; ROW],
-    moves: &[Vec<u8>; 2],
+    ways: &[[Vec<u8>; 2]; 2],
     wide: usize,
 ) -> Wrong {
     let points = live[0].len() / 4;
@@ -144,20 +146,23 @@ pub fn wrong(
     let each: Vec<[f32; 2]> = (0..points)
         .map(|point| {
             let at = here(point);
-            let there = |which: usize| {
-                let [x, y] = gone(&moves[which][point * 4..point * 4 + 4]);
-                [at[0] + x, at[1] + y]
-            };
             let Some(middle) = off(1, at) else {
                 return [0.0; 2];
             };
             let away = middle.iter().fold(0f32, |most, off| most.max(off.abs()));
-            let (Some(before), Some(after)) = (off(0, there(0)), off(2, there(1))) else {
-                return [0.0, away];
+            let followed = |moves: &[Vec<u8>; 2]| {
+                let there = |which: usize| {
+                    let [x, y] = gone(&moves[which][point * 4..point * 4 + 4]);
+                    [at[0] + x, at[1] + y]
+                };
+                let (Some(before), Some(after)) = (off(0, there(0)), off(2, there(1))) else {
+                    return 0.0;
+                };
+                let each = before.iter().zip(middle).zip(after);
+                let trembles = each.map(|((a, b), c)| (a - 2.0 * b + c).abs() / 2.0);
+                trembles.fold(0f32, f32::max)
             };
-            let each = before.iter().zip(middle).zip(after);
-            let trembles = each.map(|((a, b), c)| (a - 2.0 * b + c).abs() / 2.0);
-            [trembles.fold(0f32, f32::max), away]
+            [followed(&ways[0]).min(followed(&ways[1])), away]
         })
         .collect();
     let share = |many: usize| many as f32 / points.max(1) as f32 * 1e6;
@@ -299,10 +304,15 @@ mod tests {
         [high, low, 128, 0].repeat(WIDE * 40)
     }
 
+    /// It has gone, and what it reflects with it, that far each time.
+    fn gone_by(by: i32) -> [[Vec<u8>; 2]; 2] {
+        [[moved(-by), moved(by)], [moved(-by), moved(by)]]
+    }
+
     #[test]
     fn what_changes_in_both_does_not_count() {
         let live = [plain(10), plain(90), plain(20)];
-        let found = wrong(&live, &live.clone(), &[moved(0), moved(0)], WIDE);
+        let found = wrong(&live, &live.clone(), &gone_by(0), WIDE);
         assert_eq!((found.trembling, found.off), (0.0, 0.0));
     }
 
@@ -315,10 +325,23 @@ mod tests {
             let point = 10 * WIDE + 20 + 5 * k;
             picture[point * 4] = 50;
         }
-        let followed = wrong(&live, &truths, &[moved(-5), moved(5)], WIDE);
+        let followed = wrong(&live, &truths, &gone_by(5), WIDE);
         assert_eq!(followed.trembling, 0.0);
-        let left = wrong(&live, &truths, &[moved(0), moved(0)], WIDE);
+        let left = wrong(&live, &truths, &gone_by(0), WIDE);
         assert!(left.trembling > 0.0);
+        // It is seen in a floor that stays where it was.
+        let [floor, reflected] = [[moved(0), moved(0)], [moved(-5), moved(5)]];
+        let in_the_floor = wrong(&live, &truths, &[floor, reflected], WIDE);
+        assert_eq!(in_the_floor.trembling, 0.0);
+    }
+
+    #[test]
+    fn what_goes_and_comes_back_does_however_it_is_followed() {
+        let truths = [plain(50), plain(50), plain(50)];
+        let mut live = truths.clone();
+        live[1][(5 * WIDE + 45) * 4] = 90;
+        let ways = [[moved(0), moved(0)], [moved(-5), moved(5)]];
+        assert!(wrong(&live, &truths, &ways, WIDE).trembling > 0.0);
     }
 
     #[test]
@@ -329,7 +352,7 @@ mod tests {
         // it get too little of it to count.
         let point = (5 * WIDE + 45) * 4;
         live[1][point] = 90;
-        let found = wrong(&live, &truths, &[moved(0), moved(0)], WIDE);
+        let found = wrong(&live, &truths, &gone_by(0), WIDE);
         assert_eq!(found.trembling, 1e6 / (WIDE * 40) as f32);
         assert_eq!(found.worst[0].0, [40, 0]);
         let map = found.map();
@@ -343,7 +366,7 @@ mod tests {
         let point = (5 * WIDE + 45) * 4;
         // Always there: it doesn't tremble, and is seen.
         live.iter_mut().for_each(|picture| picture[point] = 60);
-        let still = [moved(0), moved(0)];
+        let still = gone_by(0);
         let found = wrong(&live, &truths, &still, WIDE);
         assert_eq!(found.trembling, 0.0);
         assert_eq!(found.grainy, 1e6 / (WIDE * 40) as f32);
@@ -359,7 +382,7 @@ mod tests {
     fn what_is_always_wrong_the_same_is_off_but_does_not_tremble() {
         let truths = [plain(50), plain(60), plain(70)];
         let live = [plain(54), plain(64), plain(74)];
-        let found = wrong(&live, &truths, &[moved(0), moved(0)], WIDE);
+        let found = wrong(&live, &truths, &gone_by(0), WIDE);
         assert_eq!(found.trembling, 0.0);
         assert!(found.off > 3.8);
     }

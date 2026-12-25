@@ -418,15 +418,20 @@ fn watch(
             *made = easel.points()?.to_vec();
         }
         // Where each point of the middle one is in the other two.
-        let mut moves: [Vec<u8>; 2] = Default::default();
-        easel.drawing.showing = Showing::Moves;
-        for (made, other) in moves.iter_mut().zip([COMING, COMING + 2]) {
-            easel.drawing.look_for_truth(&views[other]);
-            easel.draw(0, &views[COMING + 1], true)?;
-            *made = easel.points()?.to_vec();
+        let mut ways: [[Vec<u8>; 2]; 2] = Default::default();
+        for (moves, whose) in ways
+            .iter_mut()
+            .zip([Showing::Moves, Showing::MovesReflected])
+        {
+            easel.drawing.showing = whose;
+            for (made, other) in moves.iter_mut().zip([COMING, COMING + 2]) {
+                easel.drawing.look_for_truth(&views[other]);
+                easel.draw(0, &views[COMING + 1], true)?;
+                *made = easel.points()?.to_vec();
+            }
         }
         easel.drawing.showing = Showing::Bare;
-        let found = flicker::wrong(&live, &truths, &moves, wide);
+        let found = flicker::wrong(&live, &truths, &ways, wide);
         let (gone, turned) = flicker::pace(&views[COMING], &views[COMING + 1]);
         let told = |squares: &[([usize; 2], f32)]| {
             let each = squares.iter().take(2);

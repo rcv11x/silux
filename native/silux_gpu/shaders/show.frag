@@ -84,7 +84,15 @@ void main() {
     if (frame.panes.z > 1.5) {
         // Not the picture: how far from here each point was in the one before,
         // in 64ths of a point, for `flicker.rs` to follow it.
-        vec2 gone = clamp(way_gone(here, uv) * size * 64.0 + 32768.0, vec2(0.0), vec2(65535.0));
+        vec2 way = way_gone(here, uv);
+        if (frame.panes.z > 2.5 && (int(frame.panes.x) >> 6 & 1) == 1
+            && abs(scene_at(uv, texelFetch(depths, here, 0).r).z) < 0.003) {
+            // Of what the floor reflects, as `settle.frag` follows it.
+            vec4 image = vec4(scene_at(uv, textureLod(sampler2D(in_floor_depth, exact_sampler), uv, 0.0).r), 1.0);
+            vec4 now = frame.now * image, was = frame.before * image;
+            if (was.w > 0.0) way = (was.xy / was.w - now.xy / now.w) * 0.5;
+        }
+        vec2 gone = clamp(way * size * 64.0 + 32768.0, vec2(0.0), vec2(65535.0));
         uvec2 whole = uvec2(gone + 0.5);
         shown = vec4(whole.x >> 8, whole.x & 255u, whole.y >> 8, whole.y & 255u) / 255.0;
         return;

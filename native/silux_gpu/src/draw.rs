@@ -247,6 +247,8 @@ pub enum Showing {
     Bare = 1,
     /// How far from here each point was in the one before.
     Moves = 2,
+    /// The same but on the floor, where it is of what the floor reflects.
+    MovesReflected = 3,
 }
 
 /// Reversed and with no end: as fine far away as near.
