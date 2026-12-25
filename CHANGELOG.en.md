@@ -12,33 +12,34 @@ versions in Spanish.
 
 - Devices: a UPS, a security key, a game controller or a touchscreen on USB is now called what it is
 - Motherboard: if there is a TPM the system isn't using, it says so, instead of "not detected"
-- Storage: if a SATA drive has counted errors it couldn't correct, it says how many, even when it's "Fine"
-- Storage: a drive's cable errors are explained better, and on a USB drive they mention its adapter, not the board
-- Report: it no longer carries the names Docker gives its networks and containers, or where your swap file starts
+- Motherboard and Graphics: the PCIe link's maximum is the card's or the drive's own and, if it can't reach it, it says why
+- Storage: it says whether the drive or the port is what limits an NVMe
+- Storage: it counts the errors a SATA drive couldn't correct, and explains cable errors better
+- Network and Motherboard: if the network card is asleep, it says so without waking it up
+- Report: it no longer carries the names Docker gives its networks, or where your swap file starts
 - Benchmark: the Ryzen 7 5700U is in the comparison
 - JSON: in `usb_devices`, `kind` has new values (`ups`, `gamepad`, `security_key`…) where it used to say `input`
+- JSON: in `pci_devices`, an NVMe's `max_generation` and `max_speed_gts` are now the drive's own, not what it reaches in its port
 
 ### 🐛 Fixed
 
-- Memory: a blank chip on the board no longer brings up the notice that your modules' SPD can't be decoded
-- CPU: with turbo off, a Ryzen can no longer show a lower maximum than the one AMD gives
-- Graphics: on Ryzen 4000 and 5000 integrated graphics, the Infinity Fabric's clock is no longer shown as the memory's
-- Graphics: on those same ones, the VDDCR_VDD rail is no longer shown as the GPU's voltage; it's in Sensors under its name
-- Storage: on Bazzite, Fedora Atomic and the like, the system drive no longer shows as mounted on `/etc`
-- System: an empty zram no longer says how much it compresses
-- Storage: an NVMe's link says whether the drive or the port limits it, and only talks of going faster if it can
-- Storage: "Hottest" is now "Temperature", with the name of the drive with the highest one below
-- Storage and Memory: usage percentages are no longer rounded twice, which put some of them off by a point
-- Battery: the power reads the same in both of its tiles, not "14 W" in one and "13.9 W" in the other
-- Devices: what doesn't say what it is, like a fan controller, no longer shows up as a "controller or input device"
+- After moving Silux to `~/AppImages` from Settings, it opens again with its window
+- Graphics: on Ryzen 4000 and 5000 integrated graphics, the memory speed and the voltage belonged to another part of the chip
 - Graphics: on AMD integrated graphics, OverDrive no longer says the voltage can be changed when only the clock can
-- Home: video memory also shows when the graphics card doesn't give its usage or its power
-- Motherboard and Graphics: the PCIe link's maximum is what the device supports; if it can't reach it where it's installed, hovering tells you why
+- CPU: with turbo off, some Ryzens showed a maximum that wasn't AMD's
+- Memory: a blank chip on the board no longer brings up the notice that your modules can't be read
 - Memory: with XMP, the voltage the BIOS gives is no longer shown as confirmed
+- Storage: on Bazzite, Fedora Atomic and the like, the system drive no longer shows as mounted on `/etc`
+- Storage: "Hottest" is now "Temperature", and it says which drive has the highest one
+- Storage and Memory: some usage percentages were off by a point
+- Battery: the power is no longer rounded in one place and shown with decimals in another
 - Network: packets dropped while sending show under "Upload", not "Download"
-- Network and Motherboard: if the network card is asleep, it says so, and doesn't wake it up to ask
+- Devices: what doesn't say what it is, like a fan controller, no longer shows up as a "controller or input device"
+- System: an empty zram no longer says how much it compresses
 - System: on AMD, the message from Intel's virtualization module no longer counts as an error
-- Report: two more kernel errors, from when it can't use the TPM, now include their text, without the memory addresses
+- Home: video memory also shows when the graphics card doesn't give its usage or its power
+- Report: two kernel errors about the TPM now include their text
+- Short report (`--report` without the interface): a Ryzen's maximum is the one AMD gives, and it says so
 
 ## 2026.12.23 "Xmas" (2026-12-23)
 

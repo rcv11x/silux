@@ -20,33 +20,34 @@ que hace falta.
 
 - Dispositivos: un SAI, una llave de seguridad, un mando o una pantalla táctil por USB salen con su nombre
 - Placa base: si hay un TPM que el sistema no usa, lo dice, en vez de «no detectado»
-- Almacenamiento: si un disco SATA ha contado errores que no pudo corregir, dice cuántos aunque esté «Bien»
-- Almacenamiento: los errores de cable de un disco se explican mejor, y en uno por USB hablan de su adaptador y no de la placa
-- Informe: ya no lleva los nombres que Docker da a sus redes y contenedores, ni dónde empieza tu archivo de intercambio
+- Placa base y Gráficos: el máximo del enlace PCIe es el de la tarjeta o el disco y, si no lo alcanza, dice por qué
+- Almacenamiento: dice si a un NVMe lo limita el disco o el puerto
+- Almacenamiento: cuenta los errores que un disco SATA no pudo corregir y explica mejor los de cable
+- Red y Placa base: si la tarjeta de red está dormida, lo dice sin despertarla
+- Informe: ya no lleva los nombres que Docker da a sus redes, ni dónde empieza tu archivo de intercambio
 - Rendimiento: el Ryzen 7 5700U, en la comparación
 - JSON: en `usb_devices`, `kind` tiene valores nuevos (`ups`, `gamepad`, `security_key`…) donde antes ponía `input`
+- JSON: en `pci_devices`, `max_generation` y `max_speed_gts` de un NVMe son ahora los del disco, no los que alcanza en su puerto
 
 ### 🐛 Arreglos
 
-- Memoria: un chip en blanco en la placa ya no saca el aviso de que no se sabe leer el SPD de tus módulos
-- CPU: con el turbo apagado, un Ryzen ya no puede decir un máximo más bajo que el que da AMD
-- Gráficos: en las integradas de los Ryzen 4000 y 5000, el reloj del Infinity Fabric ya no sale como el de la memoria
-- Gráficos: en esas mismas, el raíl VDDCR_VDD ya no sale como el voltaje de la gráfica; está en Sensores con su nombre
-- Almacenamiento: en Bazzite, Fedora Atomic y similares, el disco del sistema ya no sale montado en `/etc`
-- Sistema: un zram vacío ya no dice cuánto comprime
-- Almacenamiento: el enlace de un NVMe dice si lo limita el disco o el puerto, y solo habla de subir si puede
-- Almacenamiento: «Más caliente» se llama ahora «Temperatura», y debajo pone de qué disco es la más alta
-- Almacenamiento y Memoria: los porcentajes de uso ya no se redondean dos veces, que cambiaba alguno en un punto
-- Batería: la potencia sale igual en sus dos recuadros, no «14 W» en uno y «13.9 W» en el otro
-- Dispositivos: lo que no dice qué es, como un controlador de ventiladores, ya no sale como «mando»
-- Gráficos: en las integradas de AMD, OverDrive ya no dice que se puede cambiar el voltaje si solo deja cambiar el reloj
-- Inicio: la memoria de vídeo sale también cuando la gráfica no da su uso ni su consumo
-- Placa base y Gráficos: el máximo del enlace PCIe es lo que admite el aparato; si donde está puesto no llega, lo explica al pasar el ratón
+- Al mover Silux a `~/AppImages` desde Ajustes, vuelve a abrirse con su ventana
+- Gráficos: en las integradas de los Ryzen 4000 y 5000, la velocidad de la memoria y el voltaje eran de otra parte del chip
+- Gráficos: en las integradas de AMD, OverDrive ya no dice que deja cambiar el voltaje si solo deja cambiar el reloj
+- CPU: con el turbo apagado, algunos Ryzen daban un máximo distinto del de AMD
+- Memoria: un chip en blanco de la placa ya no saca el aviso de que no se saben leer tus módulos
 - Memoria: con XMP, el voltaje que da la BIOS ya no aparece como confirmado
+- Almacenamiento: en Bazzite, Fedora Atomic y similares, el disco del sistema ya no sale montado en `/etc`
+- Almacenamiento: «Más caliente» se llama ahora «Temperatura», y dice de qué disco es la más alta
+- Almacenamiento y Memoria: algunos porcentajes de uso salían con un punto de más o de menos
+- Batería: la potencia ya no sale redondeada en un sitio y con decimales en otro
 - Red: los paquetes descartados al enviar salen en «Subida», no en «Bajada»
-- Red y Placa base: si la tarjeta de red está dormida, lo dice, y no la despierta para preguntarle
+- Dispositivos: lo que no dice qué es, como un controlador de ventiladores, ya no sale como «mando»
+- Sistema: un zram vacío ya no dice cuánto comprime
 - Sistema: en un AMD, el aviso del módulo de virtualización de Intel ya no cuenta como error
-- Informe: dos errores más del kernel, de cuando no consigue usar el TPM, salen con su texto y sin las direcciones de memoria
+- Inicio: la memoria de vídeo sale también cuando la gráfica no da su uso ni su consumo
+- Informe: dos errores del kernel sobre el TPM salen con su texto
+- Informe corto (`--report` sin interfaz): el máximo de un Ryzen es el que da AMD, y lo dice
 
 ## 2026.12.23 «Xmas» (2026-12-23)
 
