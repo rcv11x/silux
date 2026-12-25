@@ -390,6 +390,12 @@ lo necesita.
     ACPI es `MSFT0101`. Los de otros fabricantes (`STM0125`, `NTC0702`,
     `INTC6000`, `INTC6001`, en ocho volcados) lo llevarán como id compatible
     en su `modalias`: falta un volcado que lo traiga, y siguen «no detectado».
+  - Almacenamiento · baja · los errores de cable de un disco SATA detrás de
+    una controladora SAS o RAID dicen «la placa», y el camino acaba en la
+    controladora. Ningún volcado trae uno con su SMART leído.
+  - Gráficos · baja · una integrada Ryzen 4000 o 5000 sin permiso para abrir
+    su nodo y con los módulos leídos deja el ancho de banda en «—» sin decir
+    por qué: falta el ancho del bus, que solo da el driver.
   - Privacidad · media · una instalación de OSTree con nombre puesto a mano
     (`/ostree/deploy/NOMBRE`) sale en la línea de arranque y en el motivo de
     que un informe no lleve anexo. Los de las distribuciones no dicen nada.
