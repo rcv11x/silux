@@ -97,6 +97,8 @@ FINISHES = {
     # What is still a box: enamel over sheet steel, as old as the walls.
     "grey thing": Finish("painted_plaster_wall", 1.1, (0.072, 0.086, 0.082), 0.38, 0.28, 0.8),
     "dark grey": Finish("painted_plaster_wall", 1.1, (0.026, 0.027, 0.029), 0.42, 0.22, 0.7),
+    # And of cardboard, stained: paler, the moon and the torch leave it white.
+    "grey card": Finish("painted_plaster_wall", 0.8, (0.270, 0.205, 0.125), 0.85, 0.45, 1.0),
 }
 
 # For each room: its walls, the enamel under them, what runs along the floor,

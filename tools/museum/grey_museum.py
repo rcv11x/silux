@@ -165,7 +165,7 @@ class Museum:
             # What is still a box is of dark enamel: pale, it was the first thing
             # one saw in each room.
             self.mats["thing"], self.mats["dark"] = self.mats["grey thing"], self.mats["dark grey"]
-            self.mats["paper"] = material("grey card", (0.44, 0.38, 0.27), 0.75)
+            self.mats["paper"] = self.mats["grey card"]
             self.mats["trim"] = material("case brass", (0.40, 0.265, 0.115), 0.30, 0.9)
             building.Building(self)
         else:
