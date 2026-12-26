@@ -75,6 +75,7 @@ class Building:
         ordinary.coffee(9.05, 8 - THICK / 2, 0.0, homely)
         ordinary.plant(0.62, 24.72, 1.35, homely, 7)
         ordinary.plant(22.40, 25.40, 1.55, homely, 11)
+        ordinary.plant(27.35, 10.75, 1.40, homely, 19)
         ordinary.litter(9.42, 25.36, homely)
         ordinary.crate(23.60, 36.84, 0.22, homely)
         self.outside()

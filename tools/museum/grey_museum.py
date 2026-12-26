@@ -242,11 +242,12 @@ class Museum:
             self._case(number, where, along)
         if finished:
             import cards
+            import corners
             import details
 
             mats = {name[5:]: mat for name, mat in self.mats.items() if name.startswith("card ")}
             cards.others(mats)
-            details.Details(self)
+            corners.Corners(details.Details(self))
             self._ways(self._traces())
 
     # -- helpers --------------------------------------------------------------
