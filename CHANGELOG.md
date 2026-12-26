@@ -21,6 +21,7 @@ que hace falta.
 - Ajustes: puedes desinstalar Silux y elegir qué quitar: accesos directos, programa, preferencias e historial, grabaciones e informes y permisos de administrador
 - Ajustes: al crear un acceso directo eliges dónde se queda Silux: `~/AppImages`, otra carpeta o la actual
 - Gráficos: en los Ryzen 4000 y 5000 con gráfica integrada y en la Steam Deck, dice si la gráfica o el chip entero están limitados y por qué
+- CPU, Gráficos e Inicio: al ampliar una gráfica de uso, consumo o frecuencia, empieza en cero y llega hasta su límite
 - JSON: en `gpus`, `chip_throttle_reasons` da los límites que son de todo el chip y `package_power_unbelievable` avisa de un consumo imposible
 
 ### 🐛 Arreglos
@@ -30,7 +31,6 @@ que hace falta.
 - Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
 - Permisos y accesos directos: en sus ventanas ya no se cortan el último botón ni la última línea
 - Sensores: con una letra ancha ya no se cortan los títulos de las columnas ni el botón «Curvas»
-- Inicio y Sistema: en el tema oscuro, los logos oscuros (Alpine, EndeavourOS, MX) van sobre una placa clara y se leen
 - Sistema: un contenedor de Podman con la imagen de Ubuntu ya no sale como Docker
 
 ## 2026.12.26 (2026-12-26)
