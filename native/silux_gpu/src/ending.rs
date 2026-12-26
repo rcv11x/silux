@@ -71,6 +71,9 @@ pub const RUN: f32 = 3.2;
 /// Which way one stands from the S while one waits for it to break, on the plan, and when
 /// in the round one is there and still: the S looks at whoever stands there.
 const WAITS: f32 = -70.0 / 180.0 * PI;
+/// How far from the S its walls are, more or less, and where one comes into the room by.
+const COURTYARD: f32 = 9.0;
+const FROM_THE_DOOR: Vec3 = Vec3::new(12.8, 16.3, 1.62);
 pub const STILL: f32 = BREAKS - 6.0;
 
 /// Marks of a shape's `switch` that aren't one of the museum's lights: only there while
@@ -549,6 +552,19 @@ pub fn stands(now: f32) -> Vec3 {
 /// here time crawls and one goes round it all the same.
 pub fn s_turns(eye: Vec3) -> f32 {
     (eye.truncate() - CASE).to_angle() - WAITS
+}
+
+/// The same for whoever walks free, so many seconds after it had turned so far: it has its
+/// weight, and goes after them. With nobody in the courtyard it looks at the door.
+pub fn s_follows(eye: Vec3, turned: Option<f32>, seconds: f32) -> f32 {
+    let near = eye.truncate().distance(CASE) < COURTYARD;
+    let to = s_turns(if near { eye } else { FROM_THE_DOOR });
+    let Some(turned) = turned else {
+        return to;
+    };
+    // The short way round.
+    let left = (to - turned + PI).rem_euclid(TAU) - PI;
+    turned + left * (1.0 - (-seconds.max(0.0) * 1.4).exp())
 }
 
 /// What one sees from there.
@@ -1161,5 +1177,28 @@ mod tests {
             [0.0, 1.0, 0.5, 65504.0].map(half),
             [0, 0x3c00, 0x3800, 0x7bff]
         );
+    }
+
+    /// Walking free, the S goes after whoever is there the short way round, never past them,
+    /// and looks at the door when they leave.
+    #[test]
+    fn the_s_goes_after_whoever_walks() {
+        let at = |degrees: f32| (CASE + Vec2::from_angle(degrees.to_radians()) * 4.0).extend(1.62);
+        let same = |a: f32, b: f32| ((a - b + PI).rem_euclid(TAU) - PI).abs() < 1e-3;
+        assert!(same(s_follows(at(30.0), None, 0.0), s_turns(at(30.0))));
+        // From one side of the turn's end to the other: it doesn't go all the way back.
+        let mut turned = s_follows(at(170.0), None, 0.0);
+        let begins = turned;
+        for _ in 0..600 {
+            let next = s_follows(at(-170.0), Some(turned), 1.0 / 60.0);
+            assert!(
+                (0.0..0.01).contains(&(next - turned)),
+                "{next} after {turned}"
+            );
+            turned = next;
+        }
+        assert!(same(turned, s_turns(at(-170.0))) && (turned - begins - 0.349).abs() < 1e-2);
+        let gone = Vec3::new(-3.0, -8.0, 1.62);
+        assert!(same(s_follows(gone, None, 0.0), s_turns(FROM_THE_DOOR)));
     }
 }

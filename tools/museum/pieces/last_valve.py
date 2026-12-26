@@ -1,6 +1,6 @@
-"""What the museum ends in: a valve of the ones that showed numbers, as tall as an
-arm, on a processor's legs, and in it, alight, an S. One on each side of the plate
-in its middle, for it to be read from any door; it goes round slowly.
+"""What the museum ends in: a valve as tall as an arm, on a processor's legs, and in it,
+alight, the S of Silux, of solid amber glass. It goes round slowly, to look at whoever looks
+at it.
 
 `at` is the middle of the top of its block. It faces -Y, and what goes round is in
 `turning`.
@@ -8,20 +8,21 @@ in its middle, for it to be read from any door; it goes round slowly.
 
 import math
 
+import logo
 import numpy as np
 import surfaces
-from mathutils import Matrix, Vector
-from shapes import add, box, emission, lamp, lathe, lathe_mesh, material, rod, tube
+from mathutils import Vector
+from shapes import _mesh, add, box, emission, lamp, lathe, lathe_mesh, material, rod, smooth
 
 from pieces.great_sketches import shot
-from pieces.last_sketches import _block, _stroke
+from pieces.last_sketches import _block
 from pieces.parts import outline_plate, rounded
 
 SHOT = shot((0.10, -2.75, 1.62), (0.0, 0.0, 1.42), 28)
 # How much bigger than it was drawn, and how high the board is over the block.
 BIG, LEGS = 1.50, 0.085
-# How far from the plate each S is.
-OFF = 0.0125
+# How tall the S is.
+S_TALL = 0.300
 UPRIGHT = (math.pi / 2, 0, 0)
 FIRE = (1.0, 0.30, 0.060)
 
@@ -39,7 +40,6 @@ def materials():
         "steel": surfaces.valve_metal("last steel", (0.46, 0.46, 0.47), 1.0, 0.28),
         "base": material("last base", (0.012, 0.012, 0.013), 0.16),
         "board": material("last board", (0.0060, 0.0300, 0.0220), 0.26),
-        "plate": material("last plate", (0.022, 0.021, 0.021), 0.60, 0.4),
         "mica": material("last mica", (0.42, 0.38, 0.30), 0.22),
         "brass": surfaces.brass("last ring", 0.05),
     }
@@ -96,49 +96,38 @@ class Valve:
         lathe(
             "last bell", [(r * k, h * k) for r, h in bell], mats["glass"], here(0, 0, 0), steps=96
         )
-        middle = 0.285
-        # The plate between both, that hides from each what is behind it: they are close
-        # to it, and it is wide enough, for the other not to show until it is seen edge on.
-        turns(outline_plate("last plate", rounded(0.236 * k, 0.330 * k, 0.050 * k, 10), [], 0.006 * k, mats["plate"],
-                            here(0, 0.003, middle), UPRIGHT, 0.0016)).visible_shadow = False  # fmt: skip
-        self.fires = []
-        for side in (0, math.pi):
-            about = Matrix.Rotation(side, 3, "Z")
-            line = []
-            for px, pz in _stroke():
-                spot = about @ Vector((px * 1.18, -OFF, middle + pz * 1.10))
-                line.append(here(*spot))
-            self.fires.append(turns(tube("last wire", line, 0.0058 * k, fire, 4)))
-            for px, pz in (_stroke()[0], _stroke()[-1]):
-                spot = about @ Vector((px * 1.18, -OFF / 2, middle + pz * 1.10))
-                turns(
-                    rod(
-                        "last stay",
-                        0.0022 * k,
-                        OFF * k,
-                        here(*spot),
-                        mats["steel"],
-                        "Y",
-                        0.0005,
-                        10,
-                    )
-                ).rotation_euler = (math.pi / 2, 0, side)
-            # A cage of wire before it: what makes the gas light evenly.
-            for n in range(9):
-                a = math.radians(-150 + n * 15)
-                spot = about @ Vector((0.128 * math.cos(a), 0.128 * math.sin(a), middle))
-                turns(rod("last cage", 0.00075 * k, 0.360 * k, here(*spot), mats["steel"], "Z", 0.0001, 6))  # fmt: skip
-            for n in range(7):
-                up, arc = middle - 0.180 + n * 0.060, []
-                for a in np.linspace(math.radians(-150), math.radians(-30), 17):
-                    arc.append(here(*(about @ Vector((0.128 * math.cos(a), 0.128 * math.sin(a), up)))))  # fmt: skip
-                turns(tube("last cage", arc, 0.00075 * k, mats["steel"], 2))
-        for up in (middle - 0.190, middle + 0.186):
-            leaf = [(0.134 * k, 0.0), (0.134 * k, 0.0022 * k), (0, 0.0022 * k)]
+        middle, unit = 0.285, S_TALL / (2 * logo.TALL)
+        # The S, of solid glass. What gives light is a wire inside of it: it is the lamp in its
+        # middle that lights the room, and its glass isn't in the way.
+        verts, faces = logo.mesh()
+        s = add("last S", smooth(_mesh("last S", (verts * unit * k).tolist(), faces), 20), fire, here(0, 0, middle), UPRIGHT)  # fmt: skip
+        s.visible_shadow = False
+        self.fires = [turns(s)]
+        # Current comes in by one ring and goes out by the other: a gold wire to each, from
+        # the foot and from the upper leaf, with its collar where it gets into the glass. And
+        # a stay under the last bend, for it to stand.
+        low_leaf, high_leaf = middle - 0.190, middle + 0.186
+        far = logo.OUTER - 0.4
+        for (x, y), way, other in (
+            (logo.RINGS[1], -1, low_leaf),
+            (logo.RINGS[0], 1, high_leaf),
+            ((logo.TRACK[8][0] + 3.0, logo.TRACK[8][1] + far - logo.HALF + 0.4), -1, low_leaf),
+        ):
+            touches = middle + (y + way * far) * unit
+            long = abs(other - touches)
+            turns(rod("last lead", 0.0030 * k, long * k, here(x * unit, 0, (other + touches) / 2), mats["gold"], "Z", 0.0004, 16))  # fmt: skip
+            collar = [(0.0030, 0.0), (0.0074, 0.002), (0.0080, 0.006), (0.0064, 0.011), (0.0030, 0.013)]  # fmt: skip
+            if way < 0:
+                collar = [(r, -h) for r, h in collar[::-1]]
+            made = lathe("last collar", [(r * k, h * k) for r, h in collar], mats["gold"], here(x * unit, 0, touches + way * -0.001), steps=28)  # fmt: skip
+            turns(made)
+        for up in (low_leaf, high_leaf):
+            leaf = [(0.149 * k, 0.0), (0.149 * k, 0.0022 * k), (0, 0.0022 * k)]
             lathe("last leaf", leaf, mats["mica"], here(0, 0, up), steps=72)
+        # Past where the S gets as it goes round.
         for n in range(4):
             a = math.radians(45 + 90 * n)
-            rod("last post", 0.0032 * k, 0.420 * k, here(0.118 * math.cos(a), 0.118 * math.sin(a), 0.265), mats["steel"], "Z",
+            rod("last post", 0.0032 * k, 0.420 * k, here(0.143 * math.cos(a), 0.143 * math.sin(a), 0.265), mats["steel"], "Z",
                 0.0005, 12)  # fmt: skip
         self.middle = here(0, 0, middle)
 

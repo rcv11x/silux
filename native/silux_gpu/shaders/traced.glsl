@@ -33,7 +33,7 @@ float size_from(float far, float per_metre, float side) {
 
 vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     rayQueryEXT ray;
-    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, what, from, 0.0, way, 60.0);
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, what | LETS_BY, from, 0.0, way, 60.0);
     while (rayQueryProceedEXT(ray)) {}
     far = 60.0;
     if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) {

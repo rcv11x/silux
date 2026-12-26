@@ -107,6 +107,8 @@ pub struct Frame {
     typing: Vec4,
     /// What changes by itself in the rooms that go apart: see `pilots.rs`.
     apart: Vec4,
+    /// The S the torch may go through: see `Moved::amber`.
+    amber: [Vec4; 2],
 }
 
 impl Frame {
@@ -876,6 +878,7 @@ impl Drawing {
     pub fn start_again(&mut self) {
         (self.count, self.number, self.before) = (0, 0, Mat4::IDENTITY);
         self.truth = None;
+        self.moved.start_again();
     }
 
     /// From here on the same view, drawn again and again, is evened out as it
@@ -1005,6 +1008,7 @@ impl Drawing {
             typed: typed.letters,
             typing: Vec4::X * typed.up,
             apart: self.apart,
+            amber: [Vec4::ZERO; 2],
         };
         self.before = now;
         self.count += 1;
@@ -1057,8 +1061,9 @@ impl Drawing {
         };
         self.moon.now = view.time;
         let moments = [self.moon.taken, self.moon.now, self.moon.was];
-        self.moved.tell(now, scene, moments, view.at)?;
+        self.moved.tell(now, scene, moments, (view.at, view.free))?;
         let mut frame = self.told(view);
+        frame.amber = self.moved.amber(&scene.shapes, view.torch_at);
         let panes = &self.targets.panes;
         let ground = scene.museum.as_ref().map(Museum::ground);
         // Rays find by themselves what the panes and the water reflect. Not what
@@ -1134,7 +1139,9 @@ impl Drawing {
             there.sort_by(|one, other| one.0.total_cmp(&other.0));
             there.into_iter().map(|(_, shape)| shape).collect()
         };
-        let lit = there(&frame.lit, (frame.torch_at, None));
+        let mut lit = there(&frame.lit, (frame.torch_at, None));
+        // The torch goes through the S, and leaves its amber behind: see `through_the_s`.
+        lit.retain(|shape| !shape.amber());
         self.shadows(gpu, commands, &self.shadow, &lit, None);
         for (n, (lamp, map)) in (0..).zip(self.lamps.iter().zip(&self.lamp_maps)) {
             // Only of what is on, and where what it lights can be seen.

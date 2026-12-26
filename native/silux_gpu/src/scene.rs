@@ -55,6 +55,8 @@ pub struct Shot {
     pub roll: f32,
     /// How much of the day has come, from nought to one: only at the end (`ending.rs`).
     pub dawn: f32,
+    /// Whether it is somebody who walks free who looks: the S turns to them.
+    pub free: bool,
 }
 
 impl Shot {
@@ -77,6 +79,7 @@ impl Shot {
             time: 80.0,
             roll: 0.0,
             dawn: 0.0,
+            free: false,
         }
     }
 
@@ -110,6 +113,7 @@ impl Shot {
             time: mix(self.time, other.time),
             roll: mix(self.roll, other.roll),
             dawn: mix(self.dawn, other.dawn),
+            free: other.free,
         }
     }
 }
@@ -271,6 +275,11 @@ impl Shape {
 
     pub fn glass(&self) -> bool {
         self.told.kind == 2
+    }
+
+    /// An S of solid amber glass: see `amber.glsl`.
+    pub fn amber(&self) -> bool {
+        self.told.kind == 3
     }
 
     /// Printed on something, and gone where it is worn.

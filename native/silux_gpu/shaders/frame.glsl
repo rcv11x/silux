@@ -59,7 +59,11 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 typing;      // and how many lines have gone up
     vec4 apart;       // in the rooms that go apart, how much is on of what has a switch, by its number from 40; and
                       // with the third, how much the pilots of the servers beat together: see `pilots.rs`
+    vec4 amber[2];    // the S of amber glass that is nearest to the torch: its middle and how many of its units there
+                      // are to a metre, nought if there is none; and which way its right goes
 } frame;
+
+#include "logo.glsl"
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
 layout(set = 0, binding = 2) uniform samplerShadow shadow_sampler;
@@ -322,6 +326,31 @@ float through_glass(vec3 at, vec3 way) {
     return passed;
 }
 
+// And of each colour, how much gets through the S: it is solid glass, so what it throws on the
+// wall isn't a shade but its own amber, with a dark rim where its edges are cut, that send the
+// light aside, and a line inside it where they gather it.
+vec3 through_the_s(vec3 at, vec3 way) {
+    float units = frame.amber[0].w;
+    if (units <= 0.0) return vec3(1.0);
+    vec3 off = frame.amber[0].xyz - at;
+    float long2 = dot(way, way), along = dot(off, way) / long2;
+    vec3 past = off - way * along;
+    // Nothing of it gets further than this from its middle.
+    if (along < -0.1 || along > 1.1 || dot(past, past) * units * units > 35.0 * 35.0) return vec3(1.0);
+    vec3 across = frame.amber[1].xyz, ahead = vec3(-across.y, across.x, 0.0);
+    float goes = dot(way, ahead), straight = abs(goes) / sqrt(long2);
+    if (straight < 0.05) return vec3(1.0);
+    float share = dot(off, ahead) / goes;
+    // Its own faces have their light from `amber.glsl`.
+    if (share < 0.02 || share > 0.98) return vec3(1.0);
+    vec3 on = way * share - off;
+    float side = logo_at(vec2(dot(on, across), on.z) * units).x, soft = 0.35 + BULB * share * units;
+    vec3 takes = exp(-AMBER * GLASS_THICK / max(straight, 0.35));
+    float body = mix(0.14, 0.86, smoothstep(-soft, GLASS_CUT + soft, -side));
+    float line = exp(-pow((side + GLASS_CUT + 0.6) / (0.55 + soft), 2.0)) * 0.55 / (1.0 + soft);
+    return mix(takes * (body + line), vec3(1.0), smoothstep(-soft, soft, side));
+}
+
 // The torch's light that would get to a point with nothing in the way, before it
 // falls on anything. `shown`, how much of it a polished thing reflects: its spot
 // does; of what spills round it, only the little its lens shows, as `room.torch`
@@ -338,7 +367,7 @@ vec3 torch_open(vec3 at, out vec3 to_torch, out float far, out float shown) {
     vec4 sent = of_the_reflector(vec2(dot(-way, right), dot(-way, down)) / ahead);
     if (sent.r <= 0.0) return vec3(0.0);
     shown = min((sent.a + 0.0011) / sent.r, 1.0);
-    return sent.rgb * frame.torch_at.w / (far * far) * through_glass(at, way);
+    return sent.rgb * frame.torch_at.w / (far * far) * through_glass(at, way) * through_the_s(at, way);
 }
 
 // And what does get to it.

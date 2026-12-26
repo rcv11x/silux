@@ -6,7 +6,7 @@ use ash::vk;
 use glam::{Mat4, Quat, Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
-use crate::ending::{s_turns, Flight, HEART, STILL};
+use crate::ending::{s_follows, s_turns, Flight, HEART, STILL};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Memory};
 use crate::scene::{Moving, Scene, Shape};
@@ -143,8 +143,9 @@ pub struct Moved {
     pub places: Vec<Buffer>,
     told: Vec<[Vec4; 3]>,
     is: Vec<Mat4>,
-    /// How far the S had turned by itself in the picture before: see `ending::s_turns`.
-    turned: f32,
+    /// How far the S had turned by itself in the picture before, if it did: see
+    /// `ending::s_turns`.
+    turned: Option<f32>,
 }
 
 fn rows(of: &Mat4) -> [Vec4; 3] {
@@ -152,9 +153,20 @@ fn rows(of: &Mat4) -> [Vec4; 3] {
     [by_rows.x_axis, by_rows.y_axis, by_rows.z_axis]
 }
 
+/// Out of how it was taken out of Blender, `stands` in `pack_museum.py`, and how it has moved
+/// since: its middle, its right and its up, these two as long as its units.
+fn amber_told([middle, right, _up]: [[f32; 3]; 3], is: &Mat4) -> [Vec4; 2] {
+    let right = is.transform_vector3(Vec3::from(right));
+    let middle = is.transform_point3(Vec3::from(middle));
+    [
+        middle.extend(right.length()),
+        right.normalize_or_zero().extend(0.0),
+    ]
+}
+
 impl Moved {
     pub fn new(gpu: &Gpu, memory: &mut Memory, scene: &Scene) -> Result<Self, Error> {
-        let many = Self::everything(scene, [0.0; 3], [0.0; 2]).count();
+        let many = Self::everything(scene, [0.0; 3], None).count();
         let size = (many.max(1) * 2 * std::mem::size_of::<[Vec4; 3]>()) as u64;
         let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
         let places = (0..AHEAD)
@@ -164,26 +176,26 @@ impl Moved {
             places,
             told: Vec::with_capacity(many * 2),
             is: Vec::with_capacity(many),
-            turned: 0.0,
+            turned: None,
         })
     }
 
     /// Where each thing is and was. `moments`: when it was taken out of Blender,
     /// this one and that of the picture before; `turns`, how far the S has turned by
-    /// itself in these two.
+    /// itself in these two, if it does and isn't on its track.
     fn everything(
         scene: &Scene,
         [taken, now, was]: [f32; 3],
-        turns: [f32; 2],
+        turns: Option<[f32; 2]>,
     ) -> impl Iterator<Item = (Mat4, Mat4)> + '_ {
         let museum = scene.museum.as_ref();
         let along = museum.into_iter().flat_map(move |museum| {
-            let (tracks, ends) = (&museum.tracks, museum.ending);
+            let tracks = &museum.tracks;
             (0..tracks.len()).map(move |n| {
-                let [is, before] = [(now, turns[0]), (was, turns[1])].map(|(when, turn)| {
-                    if !ends || !tracks.is_the_s(n) {
-                        return tracks.at(n, when);
-                    }
+                let Some(turns) = turns.filter(|_| tracks.is_the_s(n)) else {
+                    return (tracks.at(n, now), tracks.at(n, was));
+                };
+                let [is, before] = turns.map(|turn| {
                     // From how it looked at whoever waited there, whatever the moment is.
                     let middle = Vec3::new(HEART.x, HEART.y, 0.0);
                     Mat4::from_translation(middle)
@@ -204,20 +216,25 @@ impl Moved {
     }
 
     /// Works out where everything is for the picture of that turn.
-    /// `eye`: from where it is looked at.
+    /// `eye`: from where it is looked at, and whether by whoever walks free.
     pub fn tell(
         &mut self,
         turn: usize,
         scene: &Scene,
         moments: [f32; 3],
-        eye: Vec3,
+        (eye, free): (Vec3, bool),
     ) -> Result<(), Error> {
         self.told.clear();
         self.is.clear();
         let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
-        let turns = if ends { s_turns(eye) } else { 0.0 };
+        let turns = if ends {
+            Some(s_turns(eye))
+        } else {
+            free.then(|| s_follows(eye, self.turned, moments[1] - moments[2]))
+        };
         let before = std::mem::replace(&mut self.turned, turns);
-        for (is, was) in Self::everything(scene, moments, [turns, before]) {
+        let turns = turns.map(|now| [now, before.unwrap_or(now)]);
+        for (is, was) in Self::everything(scene, moments, turns) {
             self.told.extend([rows(&is), rows(&was)]);
             self.is.push(is);
         }
@@ -230,6 +247,26 @@ impl Moved {
     pub fn of(&self, shape: &Shape) -> Option<(u32, Mat4)> {
         let slot = shape.moves?.slot()?;
         Some((slot as u32, self.is.get(slot).copied()?))
+    }
+
+    /// Whoever is looked at from now on wasn't there before: the S looks at them already.
+    pub fn start_again(&mut self) {
+        self.turned = None;
+    }
+
+    /// The S of amber glass nearest to there, as it is in this picture: its middle and how many
+    /// of its units there are to a metre; and which way its right goes. Nought, if there is none.
+    pub fn amber(&self, shapes: &[Shape], to: Vec3) -> [Vec4; 2] {
+        let all = shapes.iter().filter(|shape| shape.amber());
+        let all = all.map(|shape| {
+            let is = self.of(shape).map_or(Mat4::IDENTITY, |(_, is)| is);
+            amber_told(shape.told.turn, &is)
+        });
+        all.min_by(|one, other| {
+            let far = |told: &[Vec4; 2]| told[0].truncate().distance_squared(to);
+            far(one).total_cmp(&far(other))
+        })
+        .unwrap_or_default()
     }
 
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
@@ -253,6 +290,18 @@ mod tests {
             [turned.x, turned.y, turned.z, turned.w, 0.0, 0.0, 1.0],
         ];
         Tracks::read(&track, poses.as_flattened()).unwrap()
+    }
+
+    /// The S says where it is once it has turned, and its units stay as they were.
+    #[test]
+    fn the_s_is_told_as_it_stands() {
+        let turn = [[2.0, 1.0, 2.4], [80.0, 0.0, 0.0], [0.0, 0.0, 80.0]];
+        let still = amber_told(turn, &Mat4::IDENTITY);
+        assert_eq!(still, [Vec4::new(2.0, 1.0, 2.4, 80.0), Vec4::X]);
+        let quarter = Mat4::from_rotation_z(std::f32::consts::FRAC_PI_2);
+        let [middle, right] = amber_told(turn, &quarter);
+        assert!(middle.abs_diff_eq(Vec4::new(-1.0, 2.0, 2.4, 80.0), 1e-3));
+        assert!(right.abs_diff_eq(Vec4::Y, 1e-5));
     }
 
     #[test]

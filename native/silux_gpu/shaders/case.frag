@@ -8,6 +8,9 @@
 #include "waves.glsl"
 #include "chance.glsl"
 #include "fountain.glsl"
+#ifndef TURNED
+#include "amber.glsl"
+#endif
 
 layout(location = 0) in vec3 at;
 // Read where the triangle does cover the point: on its edge the middle can be out
@@ -327,6 +330,27 @@ void main() {
     vec4 shine = of_corner_shine;
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
     vec3 smooth_way = dot(n, v) < 0.0 ? reflect(n, v) : n, bent = fwidth(n);
+#ifndef TURNED
+    if (shape.kind == 3u) {
+        // The S: all that is seen of it is what comes out of its glass.
+        bool turns = (shape.flags & 2048u) != 0u;
+        mat3 rest_way = turns ? transpose(mat3(shape.through)) : mat3(1.0);
+        vec3 rest_at = turns ? rest_way * (at - shape.through[3].xyz) : at, l;
+        float far, shown;
+        vec3 got = torch_light(at + smooth_way * 0.0006, noise_at(gl_FragCoord.xy), l, far, shown);
+        vec3 of_torch = got.r > 0.0 ? torch_shine(smooth_way, v, l, far, 0.05) * 0.043 * shown * got : vec3(0.0);
+        // Hotter, it is whiter: at the end it hardly has any colour left.
+        float hot = smoothstep(0.08, 0.75, still.b / max(still.r, 1e-3));
+        vec3 burns = still.r * mix(vec3(1.0, 0.74, 0.40), vec3(1.0, 0.96, 0.90), hot);
+        light = vec4(of_the_amber(at, v, rest_way, rest_at, burns, of_torch), 1.0);
+#ifdef RAYS
+        by_torch = vec4(0.0, 0.0, 0.0, 1.0);
+        of_shine = vec4(0.0, 0.0, 0.0, 1.0);
+        faces = vec4(folded(smooth_way), 1.0, 1.0);
+#endif
+        return;
+    }
+#endif
     bool sheet = shape.kind == 0u;
     // Of what is worn, how much is left: all the rest comes with it taken out.
     float left = 1.0;

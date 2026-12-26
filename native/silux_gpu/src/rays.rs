@@ -87,6 +87,7 @@ fn dims(shape: &Shape) -> bool {
 fn met_by(shape: &Shape) -> u32 {
     match () {
         () if dims(shape) => DIM,
+        () if shape.amber() => LETS_BY,
         () if shape.card() => CARD,
         () => SOLID,
     }
@@ -507,6 +508,7 @@ struct Placed {
 const SOLID: u32 = 1;
 const DIM: u32 = 2;
 const CARD: u32 = 4;
+const LETS_BY: u32 = 8;
 /// Both sides of every triangle are met. Of what is solid none lets a ray through;
 /// of the rest, whoever traces it says.
 const BOTH_SIDES: u32 = vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE.as_raw();

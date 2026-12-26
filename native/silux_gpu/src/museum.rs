@@ -426,6 +426,7 @@ impl Museum {
         (shot.at, shot.target, shot.lens) = (vec3(0), vec3(3), v[6]);
         (shot.torch_at, shot.torch_to, shot.watts) = (vec3(7), vec3(10), v[13]);
         (shot.exposure, shot.roll) = (v[14], v[16]);
+        shot.free = false;
         self.carried(&mut shot);
         shot.time = moment;
         (shot, one[15] as usize)
@@ -577,6 +578,7 @@ impl Museum {
         let bright = self.bright(at);
         let bright = bright + (1.4 - bright) * near;
         shot.exposure = before.1 + (bright - before.1) * (1.0 - (-since * 1.5).exp());
+        shot.free = true;
         self.carried(&mut shot);
         shot
     }
