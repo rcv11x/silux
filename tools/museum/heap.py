@@ -1,0 +1,241 @@
+"""Faces, by what they are made of: what the rooms that go apart are made with. Only numbers,
+so that a room can be made and checked in seconds and without Blender.
+
+    python3 tools/museum/heap.py        checks that every shape looks outwards
+"""
+
+import math
+
+import numpy as np
+
+# The faces of a box, by its corners: round it, its foot and its top.
+SIDES = ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
+ENDS = ((0, 3, 2, 1), (4, 5, 6, 7))
+
+
+class Heap:
+    """An object to each material and stretch, instead of one to every stone: what isn't seen
+    from somewhere is left out by stretches as long as `long`, along x or along y."""
+
+    def __init__(self, long=8.0, along=1, start=0.0):
+        self.long, self.along, self.start = long, along, start
+        # By material and stretch: the corners, how many there are and the faces. And where
+        # there is a light: which, and its place.
+        self.parts, self.many, self.lights = {}, {}, []
+
+    def add(self, mat, verts, faces):
+        verts = np.asarray(verts, dtype=np.float64)
+        key = mat, int((verts[:, self.along].mean() - self.start) // self.long)
+        those, sides = self.parts.setdefault(key, ([], []))
+        base = self.many.get(key, 0)
+        those.append(verts)
+        sides.extend(tuple(base + k for k in face) for face in faces)
+        self.many[key] = base + len(verts)
+
+    def light(self, what, x, y, z):
+        self.lights.append((what, x, y, z))
+
+    # -- shapes -----------------------------------------------------------------
+
+    def box(self, mat, low, high, turn=0.0, about=None, open_ends=False):
+        """From one corner to the other; `turn` round its middle, or round `about`."""
+        (a, b, c), (d, e, f) = low, high
+        verts = [(a, b, c), (d, b, c), (d, e, c), (a, e, c), (a, b, f), (d, b, f), (d, e, f), (a, e, f)]  # fmt: skip
+        verts = np.array(verts, dtype=np.float64)
+        if turn:
+            verts = spun(verts, turn, about or ((a + d) / 2, (b + e) / 2))
+        self.add(mat, verts, SIDES if open_ends else SIDES + ENDS)
+
+    def block(self, mat, low, high, soft=0.003, turn=0.0, about=None):
+        """The same with its edges cut, for what is seen from near: no real thing has a
+        sharp one, and the light on it is what tells its size."""
+        low, high = np.array(low, dtype=np.float64), np.array(high, dtype=np.float64)
+        soft = min(soft, float((high - low).min()) * 0.45)
+        # Three corners to each of its own, one for each face that meets there.
+        verts, place = [], {}
+        for corner in range(8):
+            up = np.array([corner >> k & 1 for k in range(3)])
+            for axis in range(3):
+                inner = np.where(up, high - soft, low + soft)
+                inner[axis] = high[axis] if up[axis] else low[axis]
+                place[corner, axis] = len(verts)
+                verts.append(inner)
+        faces = []
+        for axis in range(3):
+            one, other = (axis + 1) % 3, (axis + 2) % 3
+            for end in range(2):
+                four = [end << axis | a << one | b << other for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]  # fmt: skip
+                face = [place[corner, axis] for corner in four]
+                faces.append(tuple(face if end else face[::-1]))
+            # The four edges along that axis, between the other two.
+            for a in range(2):
+                for b in range(2):
+                    foot, top = a << one | b << other, 1 << axis | a << one | b << other
+                    face = [place[foot, one], place[foot, other], place[top, other], place[top, one]]  # fmt: skip
+                    faces.append(tuple(face if a == b else face[::-1]))
+        for corner in range(8):
+            face = [place[corner, axis] for axis in range(3)]
+            odd = bin(corner).count("1") % 2
+            faces.append(tuple(face if odd else face[::-1]))
+        verts = np.array(verts)
+        if turn:
+            middle = (low + high) / 2
+            verts = spun(verts, turn, about or (middle[0], middle[1]))
+        self.add(mat, verts, faces)
+
+    def stone(self, mat, x, y, wide, long, top, deep=0.05, soft=0.012, tilt=(0.0, 0.0), turn=0.0):
+        """A sett or a flag, worn at its edges: sides, a slope all round and its top."""
+        ring = []
+        cos, sin = math.cos(turn), math.sin(turn)
+        for inset, down in ((0.0, deep), (0.0, soft * 0.8), (soft, 0.0)):
+            for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                px, py = sx * (wide / 2 - inset), sy * (long / 2 - inset)
+                lean = px * tilt[0] + py * tilt[1]
+                ring.append((x + px * cos - py * sin, y + px * sin + py * cos, top - down + lean))
+        faces = []
+        for low in (0, 4):
+            for k in range(4):
+                n = (k + 1) % 4
+                faces.append((low + k, low + n, low + 4 + n, low + 4 + k))
+        self.add(mat, ring, [*faces, (8, 9, 10, 11)])
+
+    def turned(self, mat, at, profile, steps=20, axis="z", part=1.0):
+        """Something turned on a lathe: radius and how far along its axis, from its foot at
+        `at`. `axis`, which way it goes, with a minus for the other; `part`, how much of the
+        way round there is."""
+        whole = part >= 1.0
+        many = steps if whole else steps + 1
+        verts, faces = [], []
+        for r, far in profile:
+            for k in range(many):
+                a = 2 * math.pi * part * k / steps
+                verts.append((r * math.cos(a), r * math.sin(a), far))
+        for row in range(len(profile) - 1):
+            for k in range(steps):
+                n = (k + 1) % many
+                faces.append(tuple(row * many + i for i in (k, n, n + many, k + many)))
+        verts = np.array(verts)
+        # Turning the three ways round keeps what is outside, outside.
+        ways = {"z": (0, 1, 2), "x": (2, 0, 1), "y": (1, 2, 0)}[axis[-1]]
+        verts = verts[:, ways]
+        if axis[0] == "-":
+            # Looking the other way is turning round, and not a mirror.
+            other = "xyz".index(axis[-1])
+            verts[:, other] *= -1
+            verts[:, (other + 1) % 3] *= -1
+        self.add(mat, verts + np.array(at), faces)
+
+    def pipe(self, mat, points, r, sides=6, shut=False):
+        """A bar or a wire through those points; `shut`, with its two ends closed."""
+        points = [np.array(p, dtype=np.float64) for p in points]
+        verts, faces = [], []
+        for n, here in enumerate(points):
+            way = points[min(n + 1, len(points) - 1)] - points[max(n - 1, 0)]
+            way /= np.linalg.norm(way) or 1.0
+            side = np.cross(way, (0, 0, 1) if abs(way[2]) < 0.9 else (1, 0, 0))
+            side /= np.linalg.norm(side)
+            up = np.cross(side, way)
+            thick = r[n] if isinstance(r, (list, tuple)) else r
+            for k in range(sides):
+                a = 2 * math.pi * k / sides
+                verts.append(here + thick * (math.cos(a) * side + math.sin(a) * up))
+        for n in range(len(points) - 1):
+            for k in range(sides):
+                m = (k + 1) % sides
+                faces.append(tuple(n * sides + i for i in (k, k + sides, m + sides, m)))
+        if shut:
+            last = (len(points) - 1) * sides
+            faces += [tuple(range(sides)), tuple(last + k for k in reversed(range(sides)))]
+        self.add(mat, verts, faces)
+
+    def sheet(self, mat, grid, turned=False, skip=None):
+        """A cloth of points, by rows; `turned`, seen from its other side, and `skip` says
+        which of its squares aren't there."""
+        rows, wide = len(grid), len(grid[0])
+        faces = []
+        for i in range(rows - 1):
+            for k in range(wide - 1):
+                if skip and skip(i, k):
+                    continue
+                a = i * wide + k
+                four = (a, a + 1, a + wide + 1, a + wide)
+                faces.append(four[::-1] if turned else four)
+        self.add(mat, [p for row in grid for p in row], faces)
+
+    def triangles(self):
+        return sum(len(f) - 2 for _verts, faces in self.parts.values() for f in faces)
+
+
+def spun(verts, turn, about):
+    """Those corners, turned round an upright line that goes through `about`."""
+    x, y = about[:2]
+    cos, sin = math.cos(turn), math.sin(turn)
+    px, py = verts[:, 0] - x, verts[:, 1] - y
+    found = verts.copy()
+    found[:, 0], found[:, 1] = x + px * cos - py * sin, y + px * sin + py * cos
+    return found
+
+
+def walked(solid, start, wide=0.27, step=0.05):
+    """Everywhere somebody that wide gets to from `start`, by places `step` apart, among what
+    one bumps into: left, bottom, right and top of each thing."""
+    boxes = np.array(solid, dtype=np.float64)
+
+    def is_free(x, y):
+        across = np.maximum(np.maximum(boxes[:, 0] - x, x - boxes[:, 2]), 0)
+        up = np.maximum(np.maximum(boxes[:, 1] - y, y - boxes[:, 3]), 0)
+        return (np.hypot(across, up) >= wide).all()
+
+    left, bottom, right, top = (*boxes[:, :2].min(axis=0), *boxes[:, 2:].max(axis=0))
+    here = tuple(round(v / step) for v in start)
+    found, left_to_go = {here}, [here]
+    while left_to_go:
+        i, k = left_to_go.pop()
+        for place in ((i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)):
+            x, y = place[0] * step, place[1] * step
+            if place not in found and left <= x <= right and bottom <= y <= top and is_free(x, y):
+                found.add(place)
+                left_to_go.append(place)
+    return lambda x, y: (round(x / step), round(y / step)) in found
+
+
+def volume(heap):
+    """How much there is inside of all of it: under nought, it is inside out."""
+    found = 0.0
+    for verts, faces in heap.parts.values():
+        points = np.concatenate(verts)
+        for face in faces:
+            for k in range(1, len(face) - 1):
+                a, b, c = points[face[0]], points[face[k]], points[face[k + 1]]
+                found += float(a @ np.cross(b, c)) / 6
+    return found
+
+
+def check():
+    def of(make):
+        heap = Heap()
+        make(heap)
+        return volume(heap)
+
+    ball = [(math.sin(a) * 0.5, -math.cos(a) * 0.5) for a in np.linspace(0, math.pi, 40)]
+    exact = 4 / 3 * math.pi * 0.5**3
+    assert abs(of(lambda h: h.box("a", (1, 2, 3), (2, 4, 6), 0.7)) - 6) < 1e-6
+    chamfered = of(lambda h: h.block("a", (1, 2, 3), (2, 4, 6), 0.01, 0.7))
+    assert 5.99 < chamfered < 6, chamfered
+    for axis in ("x", "y", "z", "-x", "-y", "-z"):
+        found = of(lambda h, axis=axis: h.turned("a", (3, 2, 1), ball, 60, axis))
+        assert abs(found / exact - 1) < 0.02, f"{axis}: {found}"
+    bar = of(lambda h: h.pipe("a", [(0, 0, 0), (0, 1, 0), (0, 2, 1)], 0.1, 24, shut=True))
+    assert bar > 0.06, bar
+    heap = Heap(long=2.0, along=0)
+    for x in range(8):
+        heap.box("a", (x, 0, 0), (x + 0.5, 1, 1))
+    assert len(heap.parts) == 4 and heap.triangles() == 8 * 12
+    # Two rooms and the gap between them: one gets by if it is as wide as they are.
+    walls = [(0, -0.2, 4, 0), (0, 2, 4, 2.2), (-0.2, 0, 0, 2), (4, 0, 4.2, 2), (1.9, 0, 2.1, 1)]
+    assert walked(walls, (1, 1))(3, 1) and not walked([*walls, (1.9, 1.5, 2.1, 2)], (1, 1))(3, 1)
+    print("every shape looks outwards, and nobody goes through a wall")
+
+
+if __name__ == "__main__":
+    check()

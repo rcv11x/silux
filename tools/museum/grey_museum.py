@@ -51,17 +51,18 @@ EMBER = (0.016, 0.0027)
 LEAK = (25.95, 20.20)
 SCREEN_ON = 61.4
 OVERLOAD, SPARKS, BREAKS, GOES_BACK, WHOLE = 95.4, 101.0, 104.0, 112.9, 115.9
-# The courtyard's lanterns, in watts, and how bright they look: low enough for
-# the moon to be the one that lights the room.
-LANTERN, LANTERN_FACE = 3.0, 1.7
+# The courtyard's lanterns, in watts, how bright they look and their colour, that of an old
+# bulb: each has its own piece of wall, and it is the S that lights the room.
+LANTERN, LANTERN_FACE, OLD_BULB = 3.4, 1.7, (1.0, 0.66, 0.34)
 # The lamp that swings among the valves, which only lights what is under it; and
 # what each bay of them adds to the light of its own glass.
 BULB, BANK = 42.0, 11.0
-# What the guard's heater gives, that gets no further than his chair.
-HEATER = 6.0
+# What the guard's heater gives, that gets no further than his chair; and the lamp of the
+# operator's table, among the tapes.
+HEATER, TABLE = 6.0, 9.0
 # What the last valve gives, and what falls on it from the roof: less, for it to be the
 # brightest thing there. And how much bigger than drawn it is.
-HEART, HALO, LAST_VALVE = 38.0, 16.0, 2.40
+HEART, HALO, LAST_VALVE = 78.0, 5.0, 2.40
 
 
 def last_turn(t):
@@ -199,7 +200,7 @@ class Museum:
             "pane": _glass("grey pane", 0.025),
             "splinter": _glass("splinter", 0.30, (0.72, 0.92, 0.90)),
             "tube": _glow("tube", ORANGE, 38.0),
-            "lantern": _glow("lantern", WARM, LANTERN_FACE),
+            "lantern": _glow("lantern", (1.0, 0.74, 0.44), LANTERN_FACE),
             "green": emission("green trace", (0.10, 1.0, 0.32), 5.0),
             "exit": emission("grey exit", (0.02, 0.80, 0.24), 2.2),
             "neon": emission("neon", (1.0, 0.10, 0.62), 9.0),
@@ -939,7 +940,7 @@ class Museum:
             # would throw its shadow on the wall it hangs from.
             face.visible_shadow = False
             up = plan.LANTERN_LOW + plan.LANTERN_SIZE[2] / 2
-            light = self.light("POINT", LANTERN, WARM, x, y, up, shadow_soft_size=0.065)
+            light = self.light("POINT", LANTERN, OLD_BULB, x, y, up, shadow_soft_size=0.065)
             self.lanterns.append((face, light, self.chance.random()))
         # They go out round the walls, towards the last case as it is seen from
         # where one stands: whoever looks at them ends up looking at it.

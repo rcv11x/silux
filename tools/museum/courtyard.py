@@ -11,6 +11,9 @@ import math
 
 import bpy
 import cables
+import chip_floor
+import fountain
+import logo
 import numpy as np
 import plan
 import surfaces
@@ -37,11 +40,12 @@ def materials():
         "old marble": surfaces.fountain_marble("fountain marble", LEVEL),
         "bronze": material("fountain bronze", (0.150, 0.105, 0.050), 0.34, 0.9),
         "green bronze": material("old bronze", (0.050, 0.092, 0.068), 0.60, 0.3),
-        "band": material("dark band", (0.026, 0.025, 0.024), 0.16),
         "cloth": material("banner cloth", (0.120, 0.012, 0.014), 0.92),
         "night cloth": material("banner night", (0.012, 0.026, 0.060), 0.92),
         "gold": material("banner gold", (0.66, 0.42, 0.14), 0.55),
         "pale": material("banner pale", (0.60, 0.55, 0.44), 0.85),
+        # As the rest of the brass, by its own name: it swings with the cloth.
+        "pole": material("banner pole", (0.400, 0.265, 0.115), 0.30, 0.9),
         "cable": material("balcony cable", (0.016, 0.014, 0.013), 0.55),
         "flex": material("balcony flex", (0.130, 0.085, 0.040), 0.90),
         "board": material("wall board", (0.0055, 0.0300, 0.0190), 0.32),
@@ -78,6 +82,9 @@ class Courtyard:
     def __init__(self, museum):
         self.rng = np.random.default_rng(88)
         self.mats = {**museum.mats, **materials()}
+        # In grey, neither has a finish yet.
+        for name, like in (("floor band", "black marble"), ("floor brass", "brass")):
+            self.mats[name] = self.mats.get(like, self.mats["trim"])
         # Where a thread of water falls, for its rings.
         self.falls = [plan.thing(19)[2]]
         self.floor()
@@ -128,46 +135,37 @@ class Courtyard:
                 a, b = j * n + k, j * n + (k + 1) % n
                 faces.append((a, a + n, b + n, b))
         add("courtyard floor", _mesh("courtyard floor", verts, faces), self.mats["stone"])
-        # A band of dark marble round the parapet, between two lines of brass.
-        for r, wide, mat in ((4.95, 0.21, "band"), (4.988, 0.022, "trim"), (4.722, 0.022, "trim")):
-            low, up = r - wide, 0.0016 if mat == "band" else 0.0024
-            band = [(r, 0.0), (r, up), (low, up), (low, 0.0)]
-            self.middle("inlay", band, 0.0, mat, 192)
+        # The bands of black marble in it, that from the balcony are the tracks of a chip.
+        self.laid(chip_floor.made())
+        px, py = chip_floor.NUMBER_AT
+        text("floor number", chip_floor.NUMBER, chip_floor.NUMBER_TALL, self.mats["floor brass"], at(px, py, 0.0004), (0, 0, 0), 0.0008)  # fmt: skip
+
+    def laid(self, heap, middle=(0.0, 0.0), sharp=34, piece=0):
+        """What is only numbers, where it goes."""
+        x, y = middle
+        for (name, _), (verts, faces) in heap.parts.items():
+            points = np.concatenate(verts) + at(x, y)
+            made = add(name, smooth(_mesh(name, points.tolist(), faces), sharp), self.mats[name])
+            if piece:
+                self.carved(made)
 
     def fountain(self):
-        """A parapet to sit on, three steps under the water, a bowl like a shell, and
+        """A parapet to sit on, two steps the water hardly covers, a bowl like a shell, and
         the drum the valve stands on, with bronze mouths all round that pour into the
-        bowl and from the bowl into the pool."""
+        bowl and from the bowl into the pool. The stone of it all is in `fountain.py`."""
         x, y = MIDDLE
-        wide, pool, high = plan.RIM, plan.POOL, plan.RIM_HIGH
-        # Its foot, its waist and the slab on top, worn by those who sat on it.
-        self.carved(self.middle("parapet", [
-            (wide, 0.0), (wide, 0.045), (wide - 0.012, 0.058), (wide - 0.040, 0.070), (wide - 0.052, 0.085),
-            (wide - 0.052, high - 0.115), (wide - 0.040, high - 0.095), (wide - 0.012, high - 0.080), (wide + 0.012, high - 0.066),
-            (wide + 0.018, high - 0.050), (wide + 0.018, high - 0.018), (wide + 0.004, high - 0.004), (wide - 0.020, high),
-            (pool + 0.020, high), (pool - 0.004, high - 0.005), (pool - 0.015, high - 0.020), (pool - 0.015, high - 0.055), (pool, high - 0.070),
-            (pool, LEVEL - DEEP if PICTURES else LEVEL - 0.05),
-        ], 0.0, "old marble", 192))  # fmt: skip
-        for r, z, tall in ((plan.STEPS, LEVEL - 0.10, 0.12), (1.62, LEVEL + 0.02, 0.10)):
-            step = [(r, 0.0), (r, tall - 0.02), (r - 0.02, tall), (0.5, tall)]
-            self.carved(self.middle("step", step, z, "old marble", 8, (0, 0, math.pi / 8)))
-        self.basin(1.56, 0.36, 0.46, 16)
-        self.fluted(0.56, 0.52, 0.80)
-        for r, z in ((0.645, 1.285), (0.620, 1.325)):
-            self.middle("collar", [(r, 0.0), (r + 0.016, 0.014), (r, 0.030)], z, "bronze")
-        foot = plan.LAST_CASE_FOOT
-        self.carved(self.middle("top", [
-            (0.600, -0.190), (0.625, -0.165), (0.710, -0.115), (0.900, -0.080), (1.010, -0.068), (1.030, -0.060),
-            (1.030, -0.016), (1.018, -0.004), (1.000, 0.0), (0, 0.0),
-        ], foot, "old marble", 128))  # fmt: skip
+        self.laid(fountain.made(), MIDDLE, 28, piece=49)
+        self.middle("basin water", [(1.56 * 0.90, 0.46 * 0.86), (0, 0.46 * 0.86)], 0.36, "water")
+        self.middle("collar", [(0.612, 0.0), (0.626, 0.010), (0.612, 0.020)], 1.326, "bronze")
+        verts, faces = fountain.mouth()
+        rose = smooth(_mesh("mouth", verts, faces, self.mats["green bronze"]), 38)
         for many, first, far, high, out, up, falls_on, thick in plan.THREADS:
             for k in range(many):
                 a = 2 * math.pi * (k + first) / many
                 c, s = math.cos(a), math.sin(a)
                 if first == 0:
-                    mouth = (x + (far - 0.055) * c, y + (far - 0.055) * s, high)
-                    self.turned("mouth", [(0.050, -0.03), (0.058, 0.0), (0.040, 0.022), (0.018, 0.026), (0.016, 0.060), (0.012, 0.060), (0.011, 0.0)],
-                                *mouth, "green bronze", 28, (0, math.pi / 2, a))  # fmt: skip
+                    mouth = at(x + (far - 0.060) * c, y + (far - 0.060) * s, high)
+                    self.carved(add("mouth", rose, None, mouth, (0, math.pi / 2, a)))
                 if PICTURES:
                     self.thread((x + far * c, y + far * s, high), (out * c, out * s, up), falls_on, thick)  # fmt: skip
         light = lamp("AREA", "under the bowl", 4.0, ORANGE, at(x, y, 0.77), size=1.2)
@@ -178,38 +176,6 @@ class Courtyard:
             a = 2 * math.pi * (k + 0.5) / 10
             spot = at(x + 0.84 * math.cos(a), y + 0.84 * math.sin(a), 1.27)
             lamp("POINT", "under the slab", 0.50, (1.0, 0.72, 0.44), spot, shadow_soft_size=0.05)
-
-    def basin(self, r, z, high, petals):
-        """A round bowl of marble with its lip, like a shell."""
-        lip = [
-            (r * 0.30, 0.0), (r * 0.34, 0.03), (r * 0.62, high * 0.34), (r * 0.90, high * 0.78), (r * 1.0, high * 0.92),
-            (r * 1.03, high * 0.97), (r * 1.03, high), (r * 0.99, high * 1.02), (r * 0.94, high * 0.97), (r * 0.86, high * 0.80),
-            (r * 0.58, high * 0.42), (0, high * 0.30),
-        ]  # fmt: skip
-        made = self.carved(self.middle("basin", lip, z, "old marble", 144))
-        for vert in made.data.vertices:
-            a, far = math.atan2(vert.co.y, vert.co.x), math.hypot(vert.co.x, vert.co.y)
-            much = 1 + 0.055 * (far / r) ** 2 * abs(math.cos(a * petals / 2))
-            vert.co.x *= much
-            vert.co.y *= much
-        self.middle("basin water", [(r * 0.90, high * 0.86), (0, high * 0.86)], z, "water")
-
-    def fluted(self, r, z, high, count=20):
-        """A drum of column."""
-        verts, faces, n = [], [], count * 6
-        rows = ((0.0, 1.10), (0.05, 1.10), (0.09, 1.0), (0.91, 0.95), (0.95, 1.06), (1.0, 1.06))
-        for up, wide in rows:
-            for k in range(n):
-                a = 2 * math.pi * k / n
-                flute = 0.055 * abs(math.sin(a * count / 2)) if 0.08 < up < 0.92 else 0.055
-                q = r * wide * (0.945 + flute)
-                verts.append((q * math.cos(a), q * math.sin(a), up * high))
-        for j in range(len(rows) - 1):
-            for k in range(n):
-                a, b = j * n + k, j * n + (k + 1) % n
-                faces.append((a, b, b + n, a + n))
-        mesh = smooth(_mesh("column", verts, faces), 32)
-        return self.carved(add("column", mesh, self.mats["old marble"], at(*MIDDLE, z)))
 
     # -- the water ------------------------------------------------------------
 
@@ -226,7 +192,7 @@ class Courtyard:
                 lamp("POINT", "under water", 5.0, (1.0, 0.74, 0.48), at(px, py, LEVEL - 0.34), shadow_soft_size=0.05)  # fmt: skip
             else:
                 # Its water lets no light through there: right over it, and as it comes out.
-                lamp("POINT", "under water", 3.0, (0.72, 0.65, 0.41), at(px, py, LEVEL + 0.07), shadow_soft_size=0.06)  # fmt: skip
+                lamp("POINT", "under water", 2.2, (0.76, 0.62, 0.36), at(px, py, LEVEL + 0.07), shadow_soft_size=0.06)  # fmt: skip
         if not PICTURES:
             self.middle("water", [(pool + 0.004, 0.0), (1.50, 0.0)], LEVEL, "water", 192)
             return
@@ -350,7 +316,7 @@ class Courtyard:
             m = cols + 1
             faces = [(j * m + i, (j + 1) * m + i, (j + 1) * m + i + 1, j * m + i + 1) for j in range(rows) for i in range(cols)]  # fmt: skip
             add("banner", smooth(_mesh("banner", verts, faces), 80), self.mats[tone])
-            bar = rod("banner bar", 0.018, wide + 0.12, on(0, 1.0), self.mats["trim"], "X", 0.002, 20)  # fmt: skip
+            bar = rod("banner bar", 0.018, wide + 0.12, on(0, 1.0), self.mats["pole"], "X", 0.002, 20)  # fmt: skip
             bar.rotation_euler = (0, math.pi / 2, a)
 
             def line(points, mat="gold", r=0.0070, on=on):
@@ -397,9 +363,10 @@ class Courtyard:
                 u, v = rng.uniform(-0.27, 0.27), rng.uniform(0.25, 0.43)
                 line([(u, v), (u, v + 0.016)])
         else:
-            from pieces.last_sketches import _stroke
-
-            line([(px * 3.4, 0.35 - pz * 1.05) for px, pz in _stroke()], r=0.016)
+            # The logo's own, as wide as its track is: a banner is three times as long as wide.
+            unit = 0.0145
+            for drawn in logo.lines(2.0):
+                line([(px * unit, 0.36 - py * unit * 0.323) for px, py in drawn], r=0.024)
 
     def cables(self):
         """From the balcony to under the valve, as the ropes of a tent: high enough to
@@ -492,7 +459,7 @@ class Courtyard:
             made = self.put("a light", (0.016, 0.010, 0.016), x + 0.07, wall + 0.064, z + 0.12, "lantern", 0.0)  # fmt: skip
             made.visible_shadow = False
         # Right by its foot: any lower, and it would wash out the year that is under it.
-        light = lamp("AREA", "chips light", 4.6 * wide, (0.46, 1.0, 0.70), at(x0 + wide / 2, wall + 0.32, low - 0.02), size=wide * 0.96, size_y=0.05, shape="RECTANGLE")  # fmt: skip
+        light = lamp("AREA", "chips light", 2.0 * wide, (0.46, 1.0, 0.70), at(x0 + wide / 2, wall + 0.32, low - 0.02), size=wide * 0.96, size_y=0.05, shape="RECTANGLE")  # fmt: skip
         aim(light, at(x0 + wide / 2, wall + 0.12, low + 1.1))
 
     def upstairs(self):

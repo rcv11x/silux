@@ -179,34 +179,76 @@ void woven(vec3 face, vec3 v, inout vec3 diffuse, inout vec4 shine, inout vec3 n
 #endif
 
 #ifndef TURNED
-// The stone of the fountain, as `surfaces.fountain_marble` has it: veined all through and not
-// only on its face, for no sheet to show where it ends on what is round. Its veins are thinner
-// than its corners are apart.
-void veined(inout vec3 diffuse, inout vec4 shine) {
+// How near one is to where one of so many threads leaves, all round, in metres along the edge
+// that far from the middle.
+float by_a_thread(vec2 p, float many, float first) {
+    float turn = fract(atan(p.y, p.x) / (2.0 * PI) * many - first + 0.5) - 0.5;
+    return abs(turn) * 2.0 * PI / many * length(p);
+}
+
+// The stone of the fountain: veined all through and not only on its face, for no sheet to show
+// where it ends on what is round, and with veins thinner than its corners are apart. Each block
+// of the parapet comes from another place of the quarry (`fountain.py` has as many). Its edges
+// are pale with use and its corners dark; and where there is always water there is lime, and it
+// is wet.
+void veined(vec3 face, inout vec3 diffuse, inout vec4 shine) {
     // From its middle, for the numbers to be small; and how big a point of the screen is there.
-    vec3 p = vec3(at.xy - frame.pool.xy, at.z);
-    float point = max(length(dFdx(at)), length(dFdy(at)));
-    float mottled = cloud(p * 7.0, point < 0.006 ? 3 : 2);
-    vec3 stone = mix(vec3(0.150, 0.144, 0.134), vec3(0.310, 0.294, 0.268), smoothstep(0.30, 0.64, mottled));
-    const vec4 VEINS[2] = vec4[](vec4(0.30, 0.030, 0.85, 0.5), vec4(0.12, 0.026, 0.50, 1.7));
-    float veins = 0.0;
-    for (int k = 0; k < 2; k++) {
-        // How big its folds are, how thin it is, how dark, and which way it goes.
-        float size = VEINS[k].x, thin = VEINS[k].y, c = cos(VEINS[k].w), s = sin(VEINS[k].w);
-        vec3 on = vec3(c * p.x - s * p.z, 0.45 * p.y + 0.3 * p.x, 1.6 * (s * p.x + c * p.z)) / size + 3.7 * float(k);
-        on += 0.9 * (vec3(lumps(on * 1.6), lumps(on * 1.6 + 5.2), lumps(on * 1.6 + 9.1)) - 0.5);
-        float slow = cloud(on, 2), wide = thin + 0.6 * point / size;
+    vec3 p = vec3(at.xy - frame.pool.xy, at.z), dx = dFdx(at), dy = dFdy(at);
+    float point = max(length(dx), length(dy)), far = length(p.xy), water = frame.pool.w;
+    // How much it bends there, for a metre: an edge, over nought, and a corner under it.
+    vec3 bent_x = dFdx(face), bent_y = dFdy(face);
+    float bends = dot(bent_x, dx) / max(dot(dx, dx), 1e-9) + dot(bent_y, dy) / max(dot(dy, dy), 1e-9);
+    float block = far > frame.pool.z - 0.03 && at.z > water ? floor(atan(p.y, p.x) / (2.0 * PI) * 16.0 + 0.0001) : 20.0;
+    vec2 chance = fract(sin(vec2(block * 12.9898, block * 78.233)) * 43758.5453);
+    vec3 q = p + vec3(chance * 7.0, chance.x * 3.0);
+    float mottled = cloud(q * 7.0, point < 0.006 ? 4 : 2);
+    vec3 stone = mix(vec3(0.250, 0.239, 0.220), vec3(0.385, 0.366, 0.334), smoothstep(0.28, 0.66, mottled));
+    stone *= 0.90 + 0.20 * chance.y;
+    // Which way each kind goes and how far apart they are; and how wide, and how dark. The last
+    // ones are as hairs, and only seen from near.
+    const vec4 WAYS[3] = vec4[](vec4(0.62, 0.38, 0.69, 0.42), vec4(-0.44, 0.71, 0.55, 0.17), vec4(0.80, -0.36, 0.48, 0.058));
+    const vec2 LOOKS[3] = vec2[](vec2(0.0064, 0.88), vec2(0.0028, 0.68), vec2(0.0010, 0.44));
+    float veins = 0.0, warm = 0.0;
+    for (int k = 0; k < (point < 0.004 ? 3 : 2); k++) {
+        vec2 line = strand(q, WAYS[k].xyz, WAYS[k].w);
+        // Some are hardly there, and none is from end to end. With a paler halo.
+        float some = mix(0.25, 1.0, smoothstep(0.10, 0.70, line.y)) * smoothstep(0.28, 0.50, lumps(q / (2.2 * WAYS[k].w) + 31.0));
+        float thin = LOOKS[k].x * (0.30 + some), wide = thin + 0.6 * point;
         // Thinner than a point, as dark as what there is of it in it.
-        float vein = (1.0 - smoothstep(0.0, wide, abs(slow - 0.5))) * thin / wide;
-        veins = max(veins, vein * VEINS[k].z * mix(0.15, 1.0, smoothstep(0.35, 0.68, lumps(p / (1.6 * size) + 31.0))));
+        veins = max(veins, (1.0 - smoothstep(0.30 * wide, wide, line.x)) * thin / wide * LOOKS[k].y * some);
+        warm = max(warm, exp(-line.x / (thin * 5.0)) * some * LOOKS[k].y);
     }
-    stone = mix(stone, vec3(0.062, 0.060, 0.062), veins);
-    // What runs down it, and what is always under water or nearly.
-    float runs = smoothstep(0.50, 0.72, cloud(vec3(p.xy, p.z * 0.10) * 9.0 + 17.0, 2));
-    stone = mix(stone, vec3(0.105, 0.100, 0.072), 0.45 * runs);
-    stone = mix(stone, vec3(0.052, 0.058, 0.040), 0.75 * (1.0 - smoothstep(frame.pool.w + 0.02, frame.pool.w + 0.10, at.z)));
+    stone = mix(stone, stone * vec3(1.10, 0.97, 0.80), 0.55 * warm);
+    stone = mix(stone, vec3(0.046, 0.045, 0.049), veins);
+    float rough = 0.13 + 0.05 * veins + 0.10 * smoothstep(0.55, 0.35, mottled);
+    // What hands, clothes and a cloth have done to its edges, and what they never got out of
+    // its corners.
+    float worn = smoothstep(14.0, 60.0, bends), grime = smoothstep(-8.0, -60.0, bends);
+    stone = mix(stone, vec3(0.500, 0.480, 0.440), 0.50 * worn);
+    rough += 0.16 * worn;
+    stone = mix(stone, vec3(0.050, 0.045, 0.034), 0.70 * grime);
+    rough += 0.30 * grime;
+
+    // Where water goes. By its level, on all that is in the pool; under each thread that leaves
+    // the bowl, and down its outside; and round each mouth of the drum.
+    float ragged = cloud(p * 13.0 + 3.0, 2) - 0.5, inside = 1.0 - smoothstep(frame.pool.z + 0.04, frame.pool.z + 0.07, far);
+    float over = at.z - water + 0.05 * ragged, by_it = inside * (1.0 - smoothstep(0.015, 0.075, over));
+    float lip = step(1.2, far) * (1.0 - smoothstep(1.62, 1.70, far)) * step(0.45, at.z), runs = 0.0;
+    if (lip > 0.0) runs = lip * exp(-pow(by_a_thread(p.xy, frame.falls.z, frame.falls.w) / 0.045, 2.0)) * smoothstep(0.35, 0.62, 0.5 + 2.2 * ragged + 0.25 * at.z);
+    float drum = step(at.z, 1.32) * (1.0 - smoothstep(0.60, 0.68, far)) * step(0.60, at.z);
+    if (drum > 0.0) runs = drum * exp(-pow(by_a_thread(p.xy, 10.0, 0.0) / 0.055, 2.0)) * (1.0 - smoothstep(1.10, 1.16, at.z));
+    // Lime: a crust a hand over the water, on what stands, and in the edges of what runs. It is
+    // a bloom that thickens little by little, with grains in it.
+    float crust = inside * smoothstep(-0.010, 0.020, over) * (1.0 - smoothstep(0.030, 0.110, over)) * step(at.z, 0.70) * (1.0 - 0.85 * abs(face.z));
+    crust = max(crust, runs * (1.0 - runs) * 2.2) * (0.30 + 0.70 * smoothstep(0.30, 0.74, cloud(p * 21.0 + 11.0, 2)));
+    crust *= 0.72 + 0.56 * (lumps(p / 0.0030) - 0.2) * smoothstep(0.0040, 0.0012, point);
+    float wet = max(by_it, runs);
+    stone = mix(stone, stone * vec3(0.52, 0.55, 0.46), 0.85 * wet);
+    stone = mix(stone, vec3(0.034, 0.044, 0.026), 0.65 * inside * (1.0 - smoothstep(-0.03, 0.02, over)));
+    crust = clamp(crust, 0.0, 1.0);
+    stone = mix(stone, vec3(0.440, 0.424, 0.376), 0.62 * crust);
     diffuse = stone;
-    shine.a = 0.16 + 0.20 * runs + 0.06 * veins;
+    shine.a = clamp(mix(rough, 0.060, 0.90 * wet) + 0.45 * crust, 0.05, 0.85);
 }
 #endif
 
@@ -388,7 +430,7 @@ void main() {
 #ifndef TURNED
     if ((shape.flags & 1048576u) != 0u) grained(smooth_way, v, diffuse, shine, n, bumpy, relief);
     if ((shape.flags & 268435456u) != 0u) woven(smooth_way, v, diffuse, shine, n);
-    if ((shape.flags & 536870912u) != 0u) veined(diffuse, shine);
+    if ((shape.flags & 536870912u) != 0u) veined(smooth_way, diffuse, shine);
     if ((shape.flags & 1073741824u) != 0u) typed(diffuse);
 #endif
 #ifndef TURNED
