@@ -75,6 +75,109 @@ class TestEachShortcutOnItsOwn(_FakeHome):
                 self.assertEqual(self._there(), (menu, on_desktop, menu or on_desktop))
 
 
+@unittest.skipIf(QApplication is None, "no PySide6")
+class TestWhatIsTheUsers(_FakeHome):
+    """Writing the shortcuts, as moving and starting do, never goes over
+    anything of the user's nor of another copy's."""
+
+    def setUp(self):
+        super().setUp()
+        self.this = desktop.current_launcher({"APPIMAGE": str(self.appimage())})
+        self.that = desktop.current_launcher({"APPIMAGE": str(self.appimage("Otra"))})
+
+    def _linked(self, path, text="mine"):
+        """`path`, a link to a file of the user's."""
+        kept = self.home / "dotfiles" / path.name
+        kept.parent.mkdir(exist_ok=True)
+        kept.write_text(text)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.unlink(missing_ok=True)
+        path.symlink_to(kept)
+        return kept
+
+    def test_an_icon_that_is_a_link_isnt_written_through(self):
+        desktop.set_shortcuts(True, False, self.this)
+        icons = [desktop.scalable_path(), desktop.icon_path(48)]
+        kept = [self._linked(icon) for icon in icons]
+        # On start, without asking; and by hand.
+        self.assertEqual(desktop.stale_shortcuts(self.this), (False, False))
+        entry = desktop.desktop_path()
+        entry.write_text(entry.read_text().replace("Terminal=false", "Terminal=true"))
+        self.assertTrue(desktop.repoint(self.this))
+        desktop.set_shortcuts(True, True, self.this)
+        desktop.set_shortcuts(False, False, self.this)
+        self.assertEqual([path.read_text() for path in kept], ["mine", "mine"])
+        self.assertEqual([icon.is_symlink() for icon in icons], [True, True])
+
+    def test_nor_an_entry(self):
+        for name, path in (("menu", desktop.desktop_path()), ("desktop", desktop.shortcut_path())):
+            with self.subTest(name=name):
+                # One that opens nothing any more, which starting puts right.
+                text = desktop.entry_text(self.that).replace("Otra", "Gone")
+                kept = self._linked(path, text)
+                self.assertFalse(desktop.repoint(self.this))
+                other = "desktop" if name == "menu" else "menu"
+                desktop.set_shortcuts(True, True, self.this, asked=(other,))
+                for on in (True, False):
+                    with self.assertRaises(desktop.DesktopError):
+                        desktop.set_shortcuts(on, on, self.this, asked=(name,))
+                self.assertEqual(kept.read_text(), text)
+                self.assertTrue(path.is_symlink())
+                path.unlink()
+
+    def test_another_copy_s_isnt_changed_unless_asked(self):
+        for name, other, path in (("menu", "desktop", desktop.shortcut_path()),
+                                  ("desktop", "menu", desktop.desktop_path())):
+            with self.subTest(asked=name):
+                desktop.set_shortcuts(other == "menu", other == "desktop", self.that)
+                before = path.read_text()
+                desktop.set_shortcuts(True, True, self.this, asked=(name,))
+                self.assertEqual(path.read_text(), before)
+                desktop.set_shortcuts(True, True, self.this, asked=(other,))
+                self.assertEqual(path.read_text(), desktop.entry_text(self.this))
+                desktop.set_shortcuts(False, False, self.this)
+
+    def test_its_own_follows_it_when_it_moves(self):
+        desktop.set_shortcuts(True, True, self.this)
+        moved = desktop.move_appimage(self.this.command[0], self.home / "Programas")
+        there = desktop.current_launcher({"APPIMAGE": str(moved.path)})
+        desktop.set_shortcuts(True, True, there, asked=("menu",))
+        for path in (desktop.desktop_path(), desktop.shortcut_path()):
+            self.assertEqual(path.read_text(), desktop.entry_text(there))
+
+    def test_one_hidden_on_the_desktop_stays(self):
+        path = desktop.shortcut_path()
+        path.parent.mkdir(parents=True)
+        path.write_text(desktop.entry_text(self.this) + "Hidden=true\n")
+        desktop.set_shortcuts(True, False, self.this)
+        self.assertTrue(path.exists())
+
+    def test_nor_the_former_name_s_if_it_is_a_link(self):
+        path = desktop.desktop_path(desktop.LEGACY_ID)
+        kept = self._linked(path, "[Desktop Entry]\nExec=python3 -m cpuz.ui.app\n")
+        desktop.set_shortcuts(True, False, self.this)
+        self.assertTrue(path.is_symlink() and kept.exists())
+
+    def test_plasma_s_menu_file_may_be_a_link(self):
+        menu = desktop.kde_menu_file()
+        kept = self._linked(menu, "<Menu><Exclude><Filename>silux.desktop</Filename></Exclude></Menu>")
+        desktop.set_shortcuts(True, False, self.this)
+        self.assertTrue(menu.is_symlink())
+        self.assertEqual(kept.read_text(), "<Menu></Menu>")
+
+    def test_with_a_link_in_the_way_it_isnt_moved_either(self):
+        from tests.test_ajustes import _pagina
+
+        page = _pagina(qt.app())
+        self.addCleanup(page.deleteLater)
+        self._linked(desktop.desktop_path())
+        page._mover_y_aplicar(self.this.command[0], self.home / "Programas", True, False, ("menu",))
+        page.wait_for_tasks()
+        qt.app().processEvents()
+        self.assertTrue(pathlib.Path(self.this.command[0]).exists())
+        self.assertIn("es un enlace tuyo", page.menu_row.explicacion.text())
+
+
 class TestMovingToAppImages(_FakeHome):
 
     def test_moved_when_it_can_be(self):

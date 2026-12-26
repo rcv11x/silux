@@ -5267,13 +5267,19 @@ _NOT_IN_A_FILE_NAME = re.compile(r"\b(?:AMD|Intel|\d+th\s+Gen)\b|\s+w/\s.*$", re
 
 def report_file_name(brand: Optional[str], day) -> str:
     """«informe-silux-2026-11-28-ryzen-ai-9-hx-370.md»: the day and the
-    model, in lower case letters, digits and hyphens only."""
+    processor."""
+    return "-".join(p for p in (_("app.report.file"), day.isoformat(), model_in_a_file_name(brand))
+                    if p) + ".md"
+
+
+def model_in_a_file_name(brand: Optional[str]) -> str:
+    """The processor's model in lower case letters, digits and hyphens only:
+    «ryzen-ai-9-hx-370». Empty without one."""
     import unicodedata
 
     model = _NOT_IN_A_FILE_NAME.sub(" ", cpu_short_name(brand)) if brand else ""
     model = unicodedata.normalize("NFKD", model).encode("ascii", "ignore").decode().lower()
-    model = re.sub(r"[^a-z0-9]+", "-", model).strip("-")
-    return "-".join(p for p in (_("app.report.file"), day.isoformat(), model) if p) + ".md"
+    return re.sub(r"[^a-z0-9]+", "-", model).strip("-")
 
 
 def monitor_color(edid) -> str:

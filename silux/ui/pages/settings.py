@@ -406,6 +406,7 @@ class SettingsPage(ScrollPage):
         # What `remove_shortcuts` tells when it ends, and whether the task
         # under way is that one.
         self._after_removing: Optional[Callable[[str], None]] = None
+        self._trash: Optional[Callable[[pathlib.Path], None]] = None
         self._removing_shortcuts = False
         m = theme.METRICS
 
@@ -1041,12 +1042,14 @@ class SettingsPage(ScrollPage):
     def _on_switch(self, cual: str, encendido: bool) -> None:
         menu = encendido if cual == "menu" else self.menu_switch.isChecked()
         en_escritorio = encendido if cual == "desktop" else self.desktop_shortcut.isChecked()
-        self._poner(menu, en_escritorio, preguntar=encendido)
+        self._poner(menu, en_escritorio, preguntar=encendido, asked=(cual,))
 
-    def _poner(self, menu: bool, en_escritorio: bool, preguntar: bool) -> None:
+    def _poner(self, menu: bool, en_escritorio: bool, preguntar: bool,
+               asked: tuple[str, ...] = ("menu",)) -> None:
         """Writes the shortcuts; turning one on (or pointing them here) from an
         AppImage outside ~/AppImages first asks where to keep it. Not again
-        with a shortcut that opens this copy already: it was answered."""
+        with a shortcut that opens this copy already: it was answered.
+        `asked`: which one the user has touched, the menu's by default."""
         lanzador = desktop.current_launcher()
         if (preguntar and lanzador.mode == "appimage" and lanzador.command
                 and not desktop.in_appimages(lanzador.command[0])
@@ -1056,9 +1059,9 @@ class SettingsPage(ScrollPage):
                 self.refresh_desktop()
                 return
             if respuesta:
-                self._mover_y_aplicar(lanzador.command[0], respuesta, menu, en_escritorio)
+                self._mover_y_aplicar(lanzador.command[0], respuesta, menu, en_escritorio, asked)
                 return
-        self._aplicar(menu, en_escritorio)
+        self._aplicar(menu, en_escritorio, asked)
 
     def add_to_menu(self) -> None:
         """The menu entry, as its switch here puts it: asking first where to
@@ -1120,30 +1123,36 @@ class SettingsPage(ScrollPage):
         if movido is not None:
             self._abrir_desde(movido)
 
-    def _aplicar(self, menu: bool, en_escritorio: bool) -> None:
-        self._en_segundo_plano(lambda: desktop.set_shortcuts(menu, en_escritorio))
+    def _aplicar(self, menu: bool, en_escritorio: bool, asked: tuple[str, ...]) -> None:
+        self._en_segundo_plano(lambda: desktop.set_shortcuts(menu, en_escritorio, asked=asked))
 
-    def remove_shortcuts(self, done: Callable[[str], None]) -> None:
+    def remove_shortcuts(self, trash: Callable[[pathlib.Path], None],
+                         done: Callable[[str], None]) -> None:
         """Those of this copy, with Silux open: their switches go off, and
         what fails is said under them. `done` is told, with the error or
         nothing, once they are removed: after a change under way, if any."""
         self._after_removing = done
+        self._trash = trash
         if self._tarea is None:
             self._start_removing()
 
     def _start_removing(self) -> None:
+        from ...uninstall import remove_shortcuts
+
         self._removing_shortcuts = True
-        self._en_segundo_plano(desktop.remove_own)
+        trash = self._trash
+        self._en_segundo_plano(lambda: remove_shortcuts(trash))
 
     def _mover_y_aplicar(self, ruta: str, folder: pathlib.Path,
-                         menu: bool, en_escritorio: bool) -> None:
+                         menu: bool, en_escritorio: bool, asked: tuple[str, ...]) -> None:
         """Moves the AppImage into `folder`, points the shortcuts there and,
         when it is done, opens Silux from the new place."""
         def trabajo() -> None:
+            desktop.refuse_links(asked)
             movido = desktop.move_appimage(ruta, folder)
             self._movido = (ruta, movido)
             lanzador = desktop.current_launcher({"APPIMAGE": str(movido.path)})
-            desktop.set_shortcuts(menu, en_escritorio, lanzador)
+            desktop.set_shortcuts(menu, en_escritorio, lanzador, asked)
         self._en_segundo_plano(trabajo)
 
     def _abrir_desde(self, movido) -> None:

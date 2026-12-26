@@ -13,9 +13,10 @@ from __future__ import annotations
 import fcntl
 import os
 import pathlib
+import time
 from typing import Optional
 
-from .history import data_dir
+from .history import data_dir, make_private
 
 NAME = "silux-open.lock"
 # The history's: a window from before this file existed holds it alone while
@@ -23,6 +24,8 @@ NAME = "silux-open.lock"
 HISTORY_LOCK = "silux.db.lock"
 
 _descriptor: Optional[int] = None
+# The file that is of.
+_said_in: Optional[pathlib.Path] = None
 
 
 def lock_path() -> pathlib.Path:
@@ -40,23 +43,37 @@ def _open(path: pathlib.Path, create: bool) -> Optional[int]:
 
 
 def announce() -> None:
-    """This window is open. Without a folder to say it in, it goes on: only
-    the notice of `others` is lost."""
-    global _descriptor
+    """This window is open: said in the session's folder or, where it can't
+    be, in Silux's. With neither, it goes on: only the notice of `others` is
+    lost."""
+    global _descriptor, _said_in
+    for path in dict.fromkeys((lock_path(), data_dir() / NAME)):
+        if _descriptor is not None:
+            break
+        if path.parent == data_dir():
+            try:
+                make_private(path.parent)
+            except OSError:
+                continue
+        _descriptor, _said_in = _open(path, create=True), path
     if _descriptor is None:
-        _descriptor = _open(lock_path(), create=True)
-    if _descriptor is not None:
+        return
+    # Another one asking `others` has it alone for an instant.
+    for _attempt in range(20):
         try:
             fcntl.flock(_descriptor, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            time.sleep(0.01)
         except OSError:
-            pass
+            return
 
 
 def leave() -> None:
-    global _descriptor
+    global _descriptor, _said_in
     if _descriptor is not None:
         os.close(_descriptor)
-        _descriptor = None
+        _descriptor = _said_in = None
 
 
 def _held(descriptor: int) -> bool:
@@ -80,10 +97,9 @@ def _held(descriptor: int) -> bool:
 def others(writes_history: bool = False) -> bool:
     """Whether another window is open. `writes_history`: this one holds the
     history's lock, which then says nothing of the others."""
-    asked = [(_descriptor, lock_path())]
-    if lock_path() != data_dir() / NAME:
-        # One opened without a session's folder says it there.
-        asked.append((None, data_dir() / NAME))
+    # In both: one opened without a session's folder says it in Silux's.
+    asked = [(_descriptor if path == _said_in else None, path)
+             for path in dict.fromkeys((lock_path(), data_dir() / NAME))]
     if not writes_history:
         asked.append((None, data_dir() / HISTORY_LOCK))
     for descriptor, path in asked:

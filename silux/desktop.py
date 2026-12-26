@@ -30,13 +30,15 @@ import os
 import pathlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
-from typing import Mapping, Optional
+from dataclasses import dataclass, replace
+from typing import Callable, Mapping, Optional
 
 from . import updates
+from .i18n import _
 from .system_env import system_environment
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -182,9 +184,10 @@ def legacy_files(launcher: Launcher) -> list[pathlib.Path]:
     """
     old_files: list[pathlib.Path] = []
     text = _read(desktop_path(LEGACY_ID))
-    if text is not None and LEGACY_MODULE in text:
+    # One that is a link was put there by the user.
+    if text is not None and LEGACY_MODULE in text and not desktop_path(LEGACY_ID).is_symlink():
         old_files += [desktop_path(LEGACY_ID), *icon_files(LEGACY_ID)]
-    if launcher.mode == "development":
+    if launcher.mode == "development" and not desktop_path(APP_ID).is_symlink():
         text = _read(desktop_path(APP_ID))
         # The source's says its folder: without one, it is a package's that has
         # no `silux-gui` in the PATH, with the same command.
@@ -313,28 +316,39 @@ def render_icons(app_id: str = APP_ID) -> list[pathlib.Path]:
     """Rasterize the SVG to the specification's sizes."""
     app = _gui_application()
 
-    # Out with the old before writing: new files rather than rewritten ones,
-    # and none of a size this version no longer renders.
+    # Out with the old before writing: new files rather than rewritten ones.
     for old in icon_files(app_id):
         old.unlink()
 
-    written = [render_png(size, icon_path(size, app_id)) for size in SIZES]
+    # One that is a link is the user's, and writing would go through it, over
+    # the file it leads to.
+    written = [render_png(size, icon_path(size, app_id)) for size in SIZES
+               if not icon_path(size, app_id).is_symlink()]
 
     scalable = scalable_path(app_id)
-    scalable.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SVG, scalable)
-    written.append(scalable)
+    if not scalable.is_symlink():
+        scalable.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SVG, scalable)
+        written.append(scalable)
     del app
     return written
+
+
+def _write_entry(target: pathlib.Path, launcher: Launcher) -> None:
+    """The entry at `target`, never through a link: that would write over the
+    user's file it leads to."""
+    if target.is_symlink():
+        raise DesktopError(_("settings.shortcut.link").format(path=target))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(entry_text(launcher), encoding="utf-8")
+    target.chmod(0o755)
 
 
 def write_desktop(launcher: Launcher) -> pathlib.Path:
     if not launcher.command:
         raise DesktopError("no se sabe dónde está el archivo de este AppImage")
     target = desktop_path(launcher.app_id)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(entry_text(launcher), encoding="utf-8")
-    target.chmod(0o755)
+    _write_entry(target, launcher)
     return target
 
 
@@ -398,9 +412,7 @@ def _write_shortcut(launcher: Launcher) -> pathlib.Path:
     require to launch it; GNOME also wants it marked as trusted, and `gio`
     does that if present."""
     target = shortcut_path(launcher.app_id)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(entry_text(launcher), encoding="utf-8")
-    target.chmod(0o755)
+    _write_entry(target, launcher)
     if shutil.which("gio"):
         try:
             subprocess.run(["gio", "set", str(target), "metadata::trusted", "true"],
@@ -433,10 +445,15 @@ class DesktopStatus:
 
 
 def _installed_command(text: str) -> tuple[tuple[str, ...], str]:
-    """The command and folder of an installed entry."""
-    command, folder = (), ""
+    """The command and folder of an installed entry: its own, not those of
+    the actions it may have further down (`[Desktop Action …]`)."""
+    command, folder, group = (), "", ""
     for line in text.splitlines():
-        if line.startswith("Exec="):
+        if line.startswith("["):
+            group = line.strip()
+        elif group not in ("", "[Desktop Entry]"):
+            continue
+        elif line.startswith("Exec="):
             command = parse_exec(line[len("Exec="):])
         elif line.startswith("Path="):
             folder = line[len("Path="):]
@@ -453,12 +470,15 @@ def _runs(command: tuple[str, ...], folder: str) -> bool:
 
 
 def _icons_up_to_date(app_id: str) -> bool:
+    """One that is a link is as the user wants it."""
     try:
-        if scalable_path(app_id).read_bytes() != SVG.read_bytes():
+        if not scalable_path(app_id).is_symlink() \
+                and scalable_path(app_id).read_bytes() != SVG.read_bytes():
             return False
     except OSError:
         return False
-    return all(icon_path(size, app_id).is_file() for size in SIZES)
+    return all(path.is_symlink() or path.is_file()
+               for path in (icon_path(size, app_id) for size in SIZES))
 
 
 def status(launcher: Optional[Launcher] = None) -> DesktopStatus:
@@ -489,45 +509,74 @@ def status(launcher: Optional[Launcher] = None) -> DesktopStatus:
 # -- installing and removing -------------------------------------------------
 
 
+def _is_anothers(path: pathlib.Path, launcher: Launcher) -> bool:
+    """Whether what is at `path` isn't this copy's to change without being
+    asked for it: a link the user made, or an entry that opens something else
+    that is there."""
+    if path.is_symlink():
+        return True
+    text = _read(path)
+    if text is None:
+        return False
+    command, folder = _what_it_runs(text)
+    return not _opens_this(command, folder, launcher) and _runs(command, folder)
+
+
+def refuse_links(asked: tuple[str, ...], app_id: str = APP_ID) -> None:
+    """Says no, before anything is done, when a shortcut to change is a link
+    the user made."""
+    for path, name in ((desktop_path(app_id), "menu"), (shortcut_path(app_id), "desktop")):
+        if name in asked and path.is_symlink():
+            raise DesktopError(_("settings.shortcut.link").format(path=path))
+
+
 def set_shortcuts(menu: bool, on_desktop: bool,
-                  launcher: Optional[Launcher] = None) -> None:
+                  launcher: Optional[Launcher] = None,
+                  asked: tuple[str, ...] = ("menu", "desktop")) -> None:
     """Each shortcut on its own: the menu entry and the one on the desktop.
 
-    The icons stay while either needs them. What an older version left is
-    removed whenever something is written.
+    `asked`: which of the two the user has just turned on or off. The other
+    only follows this copy (it may have moved): opening another copy, or
+    being a link, it stays as it is. The icons stay while either needs them.
+    What an older version left is removed whenever something is written.
     """
     launcher = launcher or current_launcher()
     if (menu or on_desktop) and not launcher.command:
         raise DesktopError("no se sabe dónde está el archivo de este AppImage")
-    for viejo in legacy_files(launcher):
-        viejo.unlink()
-    if menu or on_desktop:
-        render_icons(launcher.app_id)
-    else:
-        for icono in icon_files(launcher.app_id):
-            if icono.exists():
-                icono.unlink()
-    entrada, acceso = desktop_path(launcher.app_id), shortcut_path(launcher.app_id)
-    if menu:
+    app_id = launcher.app_id
+    entry, shortcut = desktop_path(app_id), shortcut_path(app_id)
+    refuse_links(asked, app_id)
+    for old in legacy_files(launcher):
+        old.unlink()
+    # Only a visible one is removed: a file the user hid is theirs, and
+    # removing it could uncover a system entry it was hiding.
+    write_menu = menu and ("menu" in asked or not _is_anothers(entry, launcher))
+    if not menu and "menu" in asked and in_menu(app_id):
+        entry.unlink()
+    write_shortcut = on_desktop and ("desktop" in asked or not _is_anothers(shortcut, launcher))
+    if not on_desktop and "desktop" in asked and on_the_desktop(app_id):
+        shortcut.unlink()
+    if write_menu or write_shortcut:
+        render_icons(app_id)
+    elif not os.path.lexists(entry) and not os.path.lexists(shortcut):
+        for icon in icon_files(app_id):
+            icon.unlink()
+    if write_menu:
         write_desktop(launcher)
-        _drop_kde_exclusion(launcher.app_id)
-    elif in_menu(launcher.app_id):
-        # Only a visible one: a file the user hid is theirs, and removing it
-        # could uncover a system entry it was hiding.
-        entrada.unlink()
-    if on_desktop:
+        _drop_kde_exclusion(app_id)
+    if write_shortcut:
         _write_shortcut(launcher)
-    elif acceso.exists():
-        acceso.unlink()
     refresh_caches()
 
 
 def uninstall(launcher: Optional[Launcher] = None) -> int:
     """Remove this copy's entry, icons and desktop shortcut, as `remove_own`;
     return how many files were removed."""
+    from .uninstall import Trash
+
     launcher = launcher or current_launcher()
     own = _find(launcher).own
-    remove_own(launcher)
+    remove_own(launcher, Trash())
     return len(own)
 
 
@@ -574,44 +623,82 @@ def _opens_this(command: tuple[str, ...], folder: str, launcher: Launcher) -> bo
 class _Found:
     """The shortcuts with Silux's names, by whose they are."""
 
-    # The files that go with this copy: the entries that open it, their
-    # icons, and what the project's former name left.
-    own: list[pathlib.Path]
+    # The files that go with this copy, and which each one is: the entries
+    # that open it, their icons, and what the project's former name left.
+    own: dict[pathlib.Path, Optional[tuple[int, ...]]]
+    # Of them, the entries that aren't as Silux writes them now: the user may
+    # have changed them, so they go to the trash.
+    edited: list[pathlib.Path]
     # What those of another copy open.
     others: list[str]
     # Those that stay without opening another copy that is there: hidden by
-    # the user, a link they made, or to a file that isn't there, which may be
-    # on a disk not mounted now.
+    # the user, a link they made, one that opens it their own way, or to a
+    # file that isn't there, which may be on a disk not mounted now.
     left: list[pathlib.Path]
+
+
+def identity(path: pathlib.Path) -> Optional[tuple[int, ...]]:
+    """Which file it is, and as it is now. None if it isn't a file: a link,
+    a folder or nothing."""
+    try:
+        info = path.lstat()
+    except OSError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def _is_a_silux(command: tuple[str, ...], folder: str) -> bool:
+    """Whether what an entry runs is a Silux, and not some other program that
+    runs one: `gamemoderun`, a script of the user's."""
+    return _runs(command, folder) and (
+        "silux" in os.path.basename(command[0]).lower() or MODULE in command)
 
 
 def _find(launcher: Launcher) -> _Found:
     """The icons stay while any shortcut that may need them does."""
     app_id = launcher.app_id
-    former = _read(desktop_path(LEGACY_ID))
-    own: list[pathlib.Path] = []
-    if former is not None and LEGACY_MODULE in former and not desktop_path(LEGACY_ID).is_symlink():
-        own += [desktop_path(LEGACY_ID), *icon_files(LEGACY_ID)]
+    own: dict[pathlib.Path, Optional[tuple[int, ...]]] = {}
+    edited: list[pathlib.Path] = []
     others: list[str] = []
     left: list[pathlib.Path] = []
+    former = desktop_path(LEGACY_ID)
+    seen, text = identity(former), _read(former)
+    if text is not None and LEGACY_MODULE in text:
+        if seen is not None:
+            own[former] = seen
+            own.update((icon, identity(icon)) for icon in icon_files(LEGACY_ID))
+        else:
+            left.append(former)
     for path in (desktop_path(app_id), shortcut_path(app_id)):
-        text = _read(path)
+        seen, text = identity(path), _read(path)
         if text is None:
             if path.is_symlink():
                 left.append(path)
             continue
         command, folder = _what_it_runs(text)
-        if _hidden(text) or path.is_symlink():
+        if _hidden(text) or seen is None:
             left.append(path)
         elif _opens_this(command, folder, launcher):
-            own.append(path)
-        elif _runs(command, folder):
+            own[path] = seen
+            # As Silux writes it for what it opens, by whichever path.
+            written, where = _installed_command(text)
+            if text != entry_text(replace(launcher, command=written, working_dir=where)):
+                edited.append(path)
+        elif _is_a_silux(command, folder):
             others.append(folder or command[0])
         else:
             left.append(path)
-    if not others and not left:
-        own += icon_files(app_id)
-    return _Found(own, others, left)
+    icons = icon_files(app_id)
+    if left:
+        left += icons
+    elif not others:
+        own.update((icon, identity(icon)) for icon in icons)
+    # A link, or one of a size Silux doesn't write.
+    if hicolor().is_dir():
+        left += sorted(path for path in hicolor().glob(f"*/apps/{app_id}.*") if path not in icons)
+    return _Found(own, edited, others, left)
 
 
 def shortcuts(launcher: Optional[Launcher] = None) -> Shortcuts:
@@ -656,13 +743,24 @@ def other_copy(launcher: Optional[Launcher] = None) -> str:
     return ""
 
 
-def remove_own(launcher: Optional[Launcher] = None) -> None:
-    """Removes the shortcuts that open this copy. Another's stay. One that
-    can't be removed doesn't keep the rest."""
-    failed = None
-    for path in _find(launcher or current_launcher()).own:
+def remove_own(launcher: Optional[Launcher] = None,
+               trash: Optional[Callable[[pathlib.Path], None]] = None) -> None:
+    """Removes the shortcuts that open this copy. Another's stay, and so do
+    those that may be the user's. One the user may have changed goes to the
+    `trash`; without one, it stays. One that can't be removed doesn't keep
+    the rest."""
+    failed: Optional[OSError] = None
+    found = _find(launcher or current_launcher())
+    for path, seen in found.own.items():
         try:
-            path.unlink(missing_ok=True)
+            if seen is None or identity(path) != seen:
+                raise FileExistsError(f"{path} has changed")
+            if path not in found.edited:
+                path.unlink()
+            elif trash is not None:
+                trash(path)
+            else:
+                raise PermissionError(f"{path} has been edited")
         except OSError as error:
             failed = failed or error
     refresh_caches()
@@ -699,8 +797,10 @@ def stale_shortcuts(launcher: Optional[Launcher] = None) -> tuple[bool, bool]:
     if launcher.mode != "appimage" or not launcher.command:
         return False, False
 
-    def stale(texto: Optional[str]) -> bool:
-        if texto is None:
+    def stale(path: pathlib.Path) -> bool:
+        texto = _read(path)
+        # A link is the user's: nothing is written through it.
+        if texto is None or path.is_symlink():
             return False
         orden, carpeta = _installed_command(texto)
         if (orden, carpeta) == (launcher.command, launcher.working_dir):
@@ -708,8 +808,8 @@ def stale_shortcuts(launcher: Optional[Launcher] = None) -> tuple[bool, bool]:
         return not _runs(orden, carpeta)
 
     app_id = launcher.app_id
-    return (in_menu(app_id) and stale(_read(desktop_path(app_id))),
-            on_desktop(app_id) and stale(_read(shortcut_path(app_id))))
+    return (in_menu(app_id) and stale(desktop_path(app_id)),
+            on_desktop(app_id) and stale(shortcut_path(app_id)))
 
 
 def repoint(launcher: Optional[Launcher] = None) -> bool:
@@ -771,7 +871,8 @@ def _kde_excluded(app_id: str) -> bool:
 def _drop_kde_exclusion(app_id: str) -> None:
     """Turning the menu shortcut on again undoes a delete from Plasma's menu
     editor; otherwise the switch would say «in the menu» and it would not be."""
-    ruta = kde_menu_file()
+    # The file itself: replacing a link to it would take the user's link away.
+    ruta = pathlib.Path(os.path.realpath(kde_menu_file()))
     texto = _read(ruta)
     nombre = f"<Filename>{app_id}.desktop</Filename>"
     if not texto or nombre not in texto:
@@ -812,6 +913,10 @@ def in_menu(app_id: str = APP_ID) -> bool:
 def on_desktop(app_id: str = APP_ID) -> bool:
     texto = _read(shortcut_path(app_id))
     return texto is not None and not _hidden(texto)
+
+
+# Where a parameter has its name.
+on_the_desktop = on_desktop
 
 
 # -- where the AppImage lives -------------------------------------------------
@@ -942,7 +1047,13 @@ def move_appimage(path, folder: pathlib.Path) -> Moved:
                     open(destino, "xb").close()
                 except FileExistsError:
                     continue
-                part.replace(destino)
+                try:
+                    part.replace(destino)
+                except OSError:
+                    # The empty one just made.
+                    if destino.lstat().st_size == 0:
+                        destino.unlink()
+                    raise
             return Moved(destino, copied=True)
     finally:
         part.unlink(missing_ok=True)

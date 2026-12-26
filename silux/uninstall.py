@@ -6,8 +6,9 @@ privileged helper is not here: it needs the administrator's password, asked
 while the window is still open (`privileged.instalar`).
 
 Nothing of the user's is ever removed or moved (`AGENTS.md`). What goes is a
-closed list, `closed_list`: these folders and, in each, these names. A folder
-goes only when it is empty already. What is in Silux's folders and isn't on
+closed list, `closed_list`: these folders and, in each, these names. To the
+trash, but for the locks and what was half written; without a trash, nothing
+goes. A folder goes only when it is empty already. What is in Silux's folders and isn't on
 the list, or could be the user's (a link, a folder with one of those names, a
 place too close to their home folder), stays, and `stayed` says it.
 """
@@ -16,25 +17,14 @@ from __future__ import annotations
 
 import os
 import pathlib
+import pwd
 import re
-import stat
 from dataclasses import dataclass
 from typing import Callable, Iterable, NamedTuple, Optional
 
-from . import desktop, history, presence, registro, settings
+from . import desktop, history, presence, registro, render, settings, sysroot
 from . import saved as results
-
-
-def identity(path: pathlib.Path) -> Optional[tuple[int, ...]]:
-    """Which file it is, and as it is now. None if it isn't a file: a link,
-    a folder or nothing."""
-    try:
-        info = path.lstat()
-    except OSError:
-        return None
-    if not stat.S_ISREG(info.st_mode):
-        return None
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+from .desktop import identity
 
 
 @dataclass(frozen=True)
@@ -70,6 +60,9 @@ class Choices:
 
 
 # -- the closed list ----------------------------------------------------------
+#
+# Every file that Silux writes has to be here: `tests/test_what_silux_writes.py`
+# fails with one that isn't.
 
 _SQLITE = r"(?:-wal|-shm|-journal)?"
 SETTINGS_FILES = re.compile(r"settings\.json(?:\.tmp)?")
@@ -92,15 +85,49 @@ ICON_FILES = re.compile(rf"arrow-{_COLOR}-(?:up|down|right)-5x3\.2\.png|check-{_
                         rf"|sensor-(?:{'|'.join(ICON_KINDS)})-{_COLOR}\.png")
 SENT_FILES = re.compile(r"report-[a-z0-9_]{8}\.md")
 RUNTIME_FILES = re.compile(rf"silux-chips\.lock|{re.escape(presence.NAME)}")
+# What a power cut leaves of the disk test where it can't make a file without
+# a name: always empty (`native/silux_bench/src/disk/target.rs`).
+DISK_TEST_FILES = re.compile(r"\.silux-disk-test-[0-9a-f]{16}")
+# The same, of a download or of a move of the AppImage (`updates`, `desktop`),
+# and of undoing a delete in Plasma's menu editor.
+PART_FILES = re.compile(r"\.silux-[a-z0-9_]{8}\.part")
+MENU_PART_FILES = re.compile(r"\.silux-[a-z0-9_]{8}")
 # The names Silux gives them. One the user named is theirs.
 RECORDINGS = re.compile(r"silux-\d{8}-\d{4}\.csv")
-REPORTS = re.compile(r"(?:informe-silux|silux-report)-\d{4}-\d\d-\d\d(?:-[a-z0-9]+)*\.md")
+# Of these, what is no use to anybody and is deleted: the locks, the drawn
+# icons, and what was half written. All the rest goes to the trash.
+THROWAWAY = re.compile(rf".*\.lock|settings\.json\.tmp|(?:cpu|memory|disk)-tests\.tmp|{ICON_FILES.pattern}"
+                       rf"|{DISK_TEST_FILES.pattern}|{PART_FILES.pattern}|{MENU_PART_FILES.pattern}")
+
+
+def _processor() -> Optional[str]:
+    """This machine's, as the report's name has it: the kernel's string is
+    CPUID's."""
+    try:
+        with open(sysroot.path("/proc/cpuinfo"), encoding="utf-8", errors="replace") as file:
+            for line in file:
+                name, _colon, value = line.partition(":")
+                if name.strip() == "model name":
+                    return value.strip()
+    except OSError:
+        pass
+    return None
+
+
+def reports(brand: Optional[str]) -> re.Pattern:
+    """The names `render.report_file_name` gives on this machine, in either
+    language, and the number of a second one of the same day. Any other end
+    was written by the user, or is of another machine: it stays."""
+    model = render.model_in_a_file_name(brand)
+    return re.compile(r"(?:informe-silux|silux-report)-\d{4}-\d\d-\d\d"
+                      + (f"(?:-{re.escape(model)})?" if model else "")
+                      + r"(?:-(?:[2-9]|[1-9]\d+))?\.md")
 
 
 class Place(NamedTuple):
     """One of the folders where Silux writes, and its files' names there."""
 
-    box: str                        # "data" or "saved": what removes them
+    box: str                        # what removes them, as in `Choices`
     base: pathlib.Path              # the system's, for every program
     # Silux's own in it, one inside another; none, straight in the base.
     own: tuple[str, ...]
@@ -115,20 +142,23 @@ class Place(NamedTuple):
         return [self.base.joinpath(*self.own[:n]) for n in range(len(self.own), 0, -1)]
 
 
-def closed_list() -> list[Place]:
-    """Every place where Silux writes. The shortcuts' are `desktop._find`'s."""
+def closed_list(program: Optional[pathlib.Path] = None) -> list[Place]:
+    """Every place where Silux writes. The shortcuts and their icons are
+    `desktop._find`'s, and the AppImage, `program`, is itself."""
     data = history.data_dir().parent
     # A relative one isn't gone by (`report_send.private_folder`).
     given = os.environ.get("XDG_CACHE_HOME") or ""
     cache = pathlib.Path(given) if os.path.isabs(given) else pathlib.Path.home() / ".cache"
     places = [Place("saved", data, ("silux", registro.folder().name), RECORDINGS),
-              Place("saved", data, ("silux", history.reports_dir().name), REPORTS),
+              Place("saved", data, ("silux", history.reports_dir().name), reports(_processor())),
               Place("data", settings.config_dir().parent, ("silux",), SETTINGS_FILES),
               Place("data", data, ("silux",), DATA_FILES),
               Place("data", cache, ("silux", "send"), SENT_FILES),
               Place("data", cache, ("silux", "icons"), ICON_FILES),
-              # Nothing of this version's straight in it: what there is, is said.
-              Place("data", cache, ("silux",), re.compile(r"(?!)"))]
+              Place("data", cache, ("silux",), DISK_TEST_FILES),
+              Place("shortcuts", desktop.kde_menu_file().parent, (), MENU_PART_FILES)]
+    if program is not None:
+        places.append(Place("program", program.parent, (), PART_FILES))
     if runtime := os.environ.get("XDG_RUNTIME_DIR"):
         places += [Place("data", pathlib.Path(runtime), ("silux-icons",), ICON_FILES),
                    Place("data", pathlib.Path(runtime), (), RUNTIME_FILES)]
@@ -140,9 +170,15 @@ def _is_sure(place: Place) -> bool:
     folder that changes with where Silux was opened from, nor when it, or one
     it is in, is the user's home folder or above it, where a variable or a
     link may point: there, `silux` is any folder of theirs."""
-    home = pathlib.Path(os.path.realpath(pathlib.Path.home()))
+    homes = [str(pathlib.Path.home())]
+    try:
+        # HOME may say another.
+        homes.append(pwd.getpwuid(os.geteuid()).pw_dir)
+    except KeyError:
+        pass                        # a user the system doesn't know
     return place.base.is_absolute() and not any(
-        home.is_relative_to(os.path.realpath(folder)) for folder in (*place.own_folders(), place.base))
+        pathlib.Path(os.path.realpath(home)).is_relative_to(os.path.realpath(folder))
+        for folder in (*place.own_folders(), place.base) for home in homes)
 
 
 def _files(place: Place) -> list[tuple[pathlib.Path, tuple[int, ...]]]:
@@ -170,14 +206,34 @@ def saved() -> tuple[int, int]:
 # -- removing -----------------------------------------------------------------
 
 
-def _trash(path: pathlib.Path) -> None:
-    from PySide6.QtCore import QFile
+class Trash:
+    """Sends files to the user's trash, one by one, and keeps how it went:
+    without a trash nothing is deleted instead, and that is said."""
 
-    # Qt fails, without saying why, if the folder the trash goes in is missing.
-    desktop.data_home().mkdir(parents=True, exist_ok=True)
-    file = QFile(str(path))
-    if not file.moveToTrash():
-        raise OSError(file.errorString())
+    def __init__(self) -> None:
+        self.sent = 0
+        self.failed = False
+
+    def __call__(self, path: pathlib.Path) -> None:
+        if identity(path) is None:
+            # A folder would go with all that is in it.
+            raise IsADirectoryError(f"{path} isn't a file")
+        try:
+            self._move(path)
+        except OSError:
+            self.failed = True
+            raise
+        self.sent += 1
+
+    def _move(self, path: pathlib.Path) -> None:
+        from PySide6.QtCore import QFile
+
+        # Qt fails, without saying why, if the folder the trash goes in is
+        # missing.
+        desktop.data_home().mkdir(parents=True, exist_ok=True)
+        file = QFile(str(path))
+        if not file.moveToTrash():
+            raise OSError(file.errorString())
 
 
 def _remove_if_empty(folders: Iterable[pathlib.Path]) -> None:
@@ -190,24 +246,43 @@ def _remove_if_empty(folders: Iterable[pathlib.Path]) -> None:
             pass
 
 
-def _remove_box(box: str, take: Callable[[pathlib.Path], None]) -> None:
+def _remove_box(box: str, trash: Callable[[pathlib.Path], None],
+                program: Optional[pathlib.Path] = None) -> None:
     """Takes away, one by one, the files of the closed list that `box` is of,
-    and the folders that leaves empty."""
+    and the folders that leaves empty. To the trash, and only if all of them
+    could go there, what is no use to anybody is deleted."""
     failed: Optional[OSError] = None
-    places = [place for place in closed_list() if place.box == box]
-    for place in places:
+    throwaway: list[tuple[pathlib.Path, tuple[int, ...]]] = []
+    for place in closed_list(program):
+        if place.box != box:
+            continue
         if not _is_sure(place):
             if _doubtful(place):
                 failed = PermissionError(f"{place.folder} may be the user's")
             continue
         try:
-            for path, seen in _files(place):
+            files = _files(place)
+        except OSError as error:
+            failed = error
+            continue
+        for path, seen in files:
+            if THROWAWAY.fullmatch(path.name):
+                throwaway.append((path, seen))
+                continue
+            try:
                 # Changed or put in its place since: it isn't that one.
                 if identity(path) != seen:
                     raise FileExistsError(f"{path} has changed")
-                take(path)
-        except OSError as error:
-            failed = error
+                trash(path)
+            except OSError as error:
+                failed = error
+    if failed is None:
+        for path, seen in throwaway:
+            try:
+                if identity(path) == seen:
+                    path.unlink()
+            except OSError as error:
+                failed = error
     # A folder has to be empty for it. Those of the recordings too, if they hold nothing.
     _remove_if_empty(folder for place in closed_list() if _is_sure(place)
                      for folder in place.own_folders())
@@ -215,45 +290,54 @@ def _remove_box(box: str, take: Callable[[pathlib.Path], None]) -> None:
         raise failed
 
 
-def _remove_data() -> None:
+def _remove_data(trash: Callable[[pathlib.Path], None]) -> None:
     if presence.others():
         # Opened while this one was closing: it is using them.
         raise BlockingIOError("another Silux is open")
     # A test that ends now would write its result again.
     results.stop()
-    _remove_box("data", lambda path: path.unlink())
+    _remove_box("data", trash)
+
+
+def remove_shortcuts(trash: Callable[[pathlib.Path], None]) -> None:
+    desktop.remove_own(trash=trash)
+    _remove_box("shortcuts", trash)
+
+
+def _remove_program(choices: Choices, trash: Callable[[pathlib.Path], None]) -> None:
+    if choices.program_seen is None or identity(choices.program) != choices.program_seen:
+        raise FileNotFoundError(f"{choices.program} isn't the file it was")
+    trash(choices.program)
+    try:
+        _remove_box("program", trash, choices.program)
+    except OSError:
+        # The program did go. What is left of a download is said by `stayed`.
+        pass
 
 
 def remove(choices: Choices,
-           trash: Callable[[pathlib.Path], None] = _trash) -> list[str]:
-    """Removes what was chosen; returns which of «shortcuts», «saved»,
-    «data» and «program» could not be, whole or in part. One failing doesn't
-    stop the rest, but for the program, the last: it is what to try again
-    with."""
-    steps = []
-    if choices.shortcuts:
-        steps.append(("shortcuts", desktop.remove_own))
-    # Before the data: its folder goes only if it is left empty.
-    if choices.saved:
-        steps.append(("saved", lambda: _remove_box("saved", trash)))
-    if choices.data:
-        steps.append(("data", _remove_data))
+           trash: Optional[Callable[[pathlib.Path], None]] = None) -> list[str]:
+    """Removes what was chosen; returns which of «saved», «data», «shortcuts»
+    and «program» could not be, whole or in part.
+
+    The shortcuts and the program, the last, stay if anything else did: they
+    are what to try again with."""
+    trash = trash or Trash()
     failed = []
-    for name, step in steps:
+    # The recordings before the data: its folder goes only if left empty.
+    for name, step in (("saved", lambda: _remove_box("saved", trash)),
+                       ("data", lambda: _remove_data(trash)),
+                       ("shortcuts", lambda: remove_shortcuts(trash)),
+                       ("program", lambda: _remove_program(choices, trash))):
+        if not getattr(choices, name):
+            continue
+        if failed and name in ("shortcuts", "program"):
+            failed.append(name)
+            continue
         try:
             step()
         except OSError:
             failed.append(name)
-    if choices.program is None:
-        return failed
-    if failed:
-        return [*failed, "program"]
-    try:
-        if choices.program_seen is None or identity(choices.program) != choices.program_seen:
-            raise FileNotFoundError(f"{choices.program} isn't the file it was")
-        trash(choices.program)
-    except OSError:
-        failed.append("program")
     return failed
 
 
@@ -279,12 +363,25 @@ def _doubtful(place: Place) -> list[pathlib.Path]:
 def stayed(choices: Choices) -> list[pathlib.Path]:
     """After `remove`: what is left in the places it looked in because it may
     be the user's."""
-    places = closed_list()
+    places = closed_list(choices.program)
     folders = {folder for place in places for folder in place.own_folders()}
-    boxes = [box for box in ("saved", "data") if getattr(choices, box)]
     left = desktop.left_shortcuts() if choices.shortcuts else []
     for place in places:
-        if place.box in boxes:
-            # One of its own folders is looked at in its turn.
+        if getattr(choices, place.box):
+            # One of its own folders is looked at in its turn, and one that
+            # is a link stays.
+            left += [folder for folder in place.own_folders() if folder.is_symlink()]
             left += [path for path in _doubtful(place) if path not in folders]
     return [pathlib.Path(path) for path in dict.fromkeys(map(os.path.abspath, left))]
+
+
+def in_part(choices: Choices) -> list[str]:
+    """After `remove`: of what was ticked, what has something with Silux's
+    very name left because it may be the user's. It isn't true that all of it
+    went."""
+    left = [name for name in ("saved", "data") if getattr(choices, name) and any(
+        place.names.fullmatch(path.name)
+        for place in closed_list() if place.box == name for path in _doubtful(place))]
+    if choices.shortcuts and any(path.suffix == ".desktop" for path in desktop.left_shortcuts()):
+        left.append("shortcuts")
+    return left

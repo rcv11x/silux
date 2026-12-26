@@ -2740,23 +2740,24 @@ class MainWindow(QMainWindow):
         if choices.saved:
             # One under way would go on writing in the trash.
             self.monitor_page.stop_recording_in(registro.folder())
-        failed = uninstall.remove(replace(choices, shortcuts=False))
-        if choices.shortcuts:
-            self._removed_staying_open = (choices, failed)
-            self.settings_page.remove_shortcuts(self._shortcuts_are_gone)
+        trash = uninstall.Trash()
+        failed = uninstall.remove(replace(choices, shortcuts=False), trash)
+        if choices.shortcuts and not failed:
+            self._removed_staying_open = (choices, trash)
+            self.settings_page.remove_shortcuts(trash, self._shortcuts_are_gone)
             return
-        self._say_removed(choices, failed)
+        self._say_removed(choices, [*failed, "shortcuts"] if choices.shortcuts else failed, trash)
 
     def _shortcuts_are_gone(self, error: str) -> None:
-        choices, failed = self._removed_staying_open
-        self._say_removed(choices, ["shortcuts", *failed] if error else failed)
+        choices, trash = self._removed_staying_open
+        self._say_removed(choices, ["shortcuts"] if error else [], trash)
 
-    def _say_removed(self, choices, failed) -> None:
+    def _say_removed(self, choices, failed, trash) -> None:
         from PySide6.QtWidgets import QMessageBox
 
         from .. import uninstall
 
-        said = _what_was_removed(choices, failed)
+        said = _what_was_removed(choices, failed, trash)
         if failed:
             QMessageBox.warning(self, _("uninstall.title"), said)
         elif uninstall.stayed(choices):
@@ -3488,18 +3489,22 @@ def _uninstall_items(names) -> str:
 STAYED_NAMED = 6
 
 
-def _what_was_removed(choices, failed) -> str:
+def _what_was_removed(choices, failed, trash) -> str:
     """What went, what couldn't, and what was left alone for being perhaps
     the user's, a line each."""
     from .. import uninstall
 
     lines = []
-    if gone := [name for name in choices.items() if name not in failed]:
+    in_part = [name for name in uninstall.in_part(choices) if name not in failed]
+    if gone := [name for name in choices.items() if name not in (*failed, *in_part)]:
         lines.append(_("uninstall.done").format(items=_uninstall_items(gone)))
+    if in_part:
+        lines.append(_("uninstall.done.part").format(items=_uninstall_items(in_part)))
     if failed:
         lines.append(_("uninstall.failed").format(items=_uninstall_items(failed)))
-    # Of the recordings, some may have gone though others couldn't.
-    if choices.saved or "program" in gone:
+    if trash.failed:
+        lines.append(_("uninstall.notrash"))
+    if trash.sent:
         lines.append(_("uninstall.done.trash"))
     if left := uninstall.stayed(choices):
         paths = ", ".join(render.home_path(path) for path in left[:STAYED_NAMED])
@@ -3525,8 +3530,9 @@ def _remove_silux(choices) -> None:
         QMessageBox.information(None, _("uninstall.title"), said)
         return
     logfile.stop()
-    failed = uninstall.remove(choices)
-    said = _what_was_removed(choices, failed)
+    trash = uninstall.Trash()
+    failed = uninstall.remove(choices, trash)
+    said = _what_was_removed(choices, failed, trash)
     if "data" in failed and presence.others():
         said = f"{said}\n{_('uninstall.open')}"
     say = QMessageBox.warning if failed else QMessageBox.information

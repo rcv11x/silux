@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import desktop, history, presence, saved, settings, uninstall
+from silux import desktop, history, presence, render, saved, settings, uninstall
 from silux.i18n import _
 from tests import qt
 
@@ -37,6 +37,12 @@ class _InATemporaryHome(unittest.TestCase):
         self.addCleanup(which.stop)
         # Removing the data ends saving for the whole run (`saved.stop`).
         self.addCleanup(setattr, saved, "_stopped", False)
+        # The machine's running the tests doesn't matter.
+        cpu = mock.patch.object(uninstall, "_processor",
+                                return_value="AMD Ryzen 7 5800X3D 8-Core Processor")
+        self.processor = uninstall._processor
+        cpu.start()
+        self.addCleanup(cpu.stop)
 
     def _file(self, *parts) -> pathlib.Path:
         path = self.home.joinpath(*parts)
@@ -91,7 +97,12 @@ class TestRemoving(_InATemporaryHome):
         self.assertEqual([p for p in self.mine if p.exists()], [])
         self.assertFalse(self.shortcut.exists())
         # The program the last: with something left, it is what to try again with.
-        self.assertEqual(self.trashed, [*self.saved[1:], self.saved[0], self.appimage])
+        self.assertEqual(self.trashed[:3], [*self.saved[1:], self.saved[0]])
+        self.assertEqual(self.trashed[-1], self.appimage)
+        # Of the rest, all but what is no use to anybody.
+        self.assertEqual({p.name for p in self.mine} - {p.name for p in self.trashed}, {
+            "silux.db.lock", "silux-open.lock", "silux-chips.lock", "arrow-8A94A6-down-5x3.2.png",
+            "check-0F1216-15.png", "sensor-temperature-E0857D.png"})
         for path in self.theirs:
             self.assertTrue(path.exists(), path)
         self.assertTrue(self.appimage.parent.is_dir())
@@ -110,7 +121,7 @@ class TestRemoving(_InATemporaryHome):
         self.assertEqual(self._remove(data=True), [])
         self.assertEqual([p for p in self.mine if p.exists()], [])
         self.assertEqual([p for p in self.saved if not p.exists()], [])
-        self.assertEqual(self.trashed, [])
+        self.assertEqual(set(self.trashed) - set(self.mine), set())
 
     def test_the_recordings_and_the_reports_leave_the_data(self):
         self._everything()
@@ -140,7 +151,7 @@ class TestRemoving(_InATemporaryHome):
         self.assertEqual(self._remove(data=True, saved=True), [])
         self.assertEqual([p for p in somebodys if not p.exists()], [])
         self.assertEqual([p for p in self.mine if p.exists()], [])
-        self.assertEqual(len(self.trashed), 3)
+        self.assertEqual(set(self.trashed) - set(self.mine), set(self.saved))
         # And each one is said, by itself or by the folder it is in.
         said = uninstall.stayed(uninstall.Choices(data=True, saved=True))
         self.assertEqual([p for p in somebodys if not {p, *p.parents} & set(said)], [])
@@ -150,7 +161,13 @@ class TestRemoving(_InATemporaryHome):
              ("crash-notes.txt",), ("cpu-tests.json.old",), ("benchmarks.json~",),
              ("registros", "silux-20261226-1200 (copia).csv"), ("registros", "game.csv"),
              ("registros", "silux-20261226-1200.csv.bak"), ("informes", "notes.md"),
-             ("informes", "informe-silux.md"))
+             ("informes", "informe-silux.md"),
+             ("informes", "informe-silux-2026-12-26 mis notas.md"),
+             ("informes", "informe-silux-2026-12-26-mis-notas.md"),
+             ("informes", "informe-silux-2026-12-26-ryzen-7-5800x3d-antes-de-la-pasta.md"),
+             # Of another machine: with this one's list, it is in doubt.
+             ("informes", "informe-silux-2026-12-26-core-i5-10400.md"),
+             ("informes", "informe-silux-2026-12-26-1.md"))
 
     def _unsure(self, **environ):
         """With those variables, everything there would be asked to go."""
@@ -241,14 +258,27 @@ class TestRemoving(_InATemporaryHome):
     def test_the_names_silux_gives_are_on_the_list(self):
         import datetime
 
-        from silux import i18n, registro, render
+        from silux import i18n, registro
 
         self.assertRegex(registro.suggested_name(), uninstall.RECORDINGS)
         for language in ("es", "en"):
             with i18n.speaking(language):
                 for brand in (None, "AMD Ryzen AI 9 HX 370 w/ Radeon 890M", "Intel(R) Core(TM) i5-10400"):
                     name = render.report_file_name(brand, datetime.date(2026, 12, 26))
-                    self.assertTrue(uninstall.REPORTS.fullmatch(name), name)
+                    self.assertTrue(uninstall.reports(brand).fullmatch(name), name)
+
+    def test_this_machine_s_processor_is_the_report_s(self):
+        # The kernel's string, and CPUID's in the window.
+        from silux import sysroot
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        for name in ("5800x3d", "i5-10400"):
+            with self.subTest(name=name), \
+                 mock.patch.object(sysroot, "path", lambda path, name=name: f"{EQUIPOS / name}{path}"):
+                read = self.processor()
+            brand = shared_snapshot(EQUIPOS / name).cpu.types[0].brand
+            self.assertEqual(render.model_in_a_file_name(read), render.model_in_a_file_name(brand))
+            self.assertTrue(render.model_in_a_file_name(read))
 
     def test_nothing_to_remove_is_no_failure(self):
         self.assertEqual(uninstall.saved(), (0, 0))
@@ -301,19 +331,34 @@ class TestRemoving(_InATemporaryHome):
         self.assertFalse(saved.save(cputest.history_path(), cputest.HISTORY_VERSION, [], ()))
         self.assertFalse(history.data_dir().exists())
 
-    def test_what_fails_is_said_and_the_rest_goes_on(self):
+    def test_without_a_trash_nothing_goes(self):
+        # Nor the locks, nor the shortcuts: never deleted instead.
         self._everything()
 
         def refuse(_path):
             raise OSError("no trash here")
 
-        failed = uninstall.remove(
-            uninstall.Choices(program=self.appimage, data=True, saved=True), trash=refuse)
-        self.assertEqual(failed, ["saved", "program"])
-        self.assertTrue(self.appimage.exists())
-        self.assertEqual([p for p in self.mine if p.exists()], [])
-        # Without a trash, they stay: never deleted instead.
-        self.assertEqual([p for p in self.saved if not p.exists()], [])
+        failed = uninstall.remove(uninstall.Choices(
+            shortcuts=True, program=self.appimage, data=True, saved=True), trash=refuse)
+        self.assertEqual(failed, ["saved", "data", "shortcuts", "program"])
+        kept = [*self.mine, *self.saved, self.appimage, self.shortcut]
+        self.assertEqual([p for p in kept if not p.exists()], [])
+
+    def test_one_that_cant_go_doesnt_keep_the_rest(self):
+        self._everything()
+        database = history.data_dir() / "silux.db"
+
+        def trash(path):
+            if path == database:
+                raise PermissionError("not this one")
+            self._to_the_trash(path)
+
+        self.assertEqual(uninstall.remove(uninstall.Choices(data=True, saved=True), trash=trash), ["data"])
+        # With it, only what isn't sent to the trash.
+        self.assertEqual({p.name for p in self.mine if p.exists()}, {
+            "silux.db", "silux.db.lock", "silux-open.lock", "silux-chips.lock",
+            "arrow-8A94A6-down-5x3.2.png", "check-0F1216-15.png", "sensor-temperature-E0857D.png"})
+        self.assertEqual([p for p in self.saved if p.exists()], [])
 
     def test_the_appimage_goes_to_the_trash(self):
         qt.app()
@@ -333,28 +378,50 @@ class TestRemoving(_InATemporaryHome):
 
 
 # What takes a folder away with what is in it, or moves one, in Python and Qt.
-WHOLE_FOLDERS = {"rmtree", "removedirs", "removeRecursively", "renames"}
-# The machine dumps, which make and remove their own temporary folder: no part
-# of uninstalling or of moving.
-NOT_THE_USERS = {"volcado.py"}
+WHOLE_FOLDERS = {"rmtree", "removedirs", "removeRecursively", "renames", "moveToTrash"}
+# The two places that have one of those, each with its own guard and its test:
+# the trash, which refuses what isn't a file, and the machine dumps, only in
+# the temporary folder where they are made (`test_what_silux_writes`).
+GUARDED = {"uninstall.py": ["_move: moveToTrash"], "volcado.py": ["_drop_folder: rmtree"]}
+_COMMANDS = {"rm", "mv", "find", "trash", "gio trash", "kioclient"}
 
 
 def _whole_folders(source: str) -> list[str]:
     """Where a source could remove a folder with what is in it: those names,
-    `shutil.move`, or a command that removes."""
+    `shutil.move`, a command that removes, or a shell, which could be any."""
     found = []
-    for node in ast.walk(ast.parse(source)):
+
+    def look(node, function: str) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            function = node.name
         name = node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) \
             else node.name if isinstance(node, ast.alias) else ""
         if name in WHOLE_FOLDERS:
-            found.append(f"{node.lineno}: {name}")
-        if isinstance(node, ast.Attribute) and node.attr == "move" \
-                and isinstance(node.value, ast.Name) and node.value.id == "shutil":
-            found.append(f"{node.lineno}: shutil.move")
-        if isinstance(node, (ast.List, ast.Tuple)) and node.elts \
-                and isinstance(node.elts[0], ast.Constant) \
-                and str(node.elts[0].value).rpartition("/")[2] in ("rm", "mv", "find"):
-            found.append(f"{node.lineno}: {node.elts[0].value}")
+            found.append(f"{function}: {name}")
+        if isinstance(node, ast.Attribute) and (getattr(node.value, "id", ""), node.attr) in (
+                ("shutil", "move"), ("os", "system"), ("os", "popen")):
+            found.append(f"{function}: {node.attr}")
+        if isinstance(node, ast.ImportFrom) and node.module in ("shutil", "os") \
+                and {alias.name for alias in node.names} & {"move", "system", "popen"}:
+            found.append(f"{function}: from {node.module}")
+        # Under another name, none of this would see it.
+        if isinstance(node, ast.Import) and any(alias.name in ("shutil", "os") and alias.asname
+                                                for alias in node.names):
+            found.append(f"{function}: import as")
+        if isinstance(node, ast.keyword) and node.arg == "shell" \
+                and isinstance(node.value, ast.Constant) and node.value.value is True:
+            found.append(f"{function}: shell")
+        if isinstance(node, (ast.List, ast.Tuple)):
+            words = [str(word.value).rpartition("/")[2] if isinstance(word, ast.Constant) else ""
+                     for word in node.elts]
+            # After a `sudo`, an `env` or a `sh -c` too.
+            if any(word.split(" ")[0] in _COMMANDS for word in words[:4]) \
+                    and (words[0].split(" ")[0] in _COMMANDS or words[0] in ("sudo", "env", "sh", "bash", "gio")):
+                found.append(f"{function}: {' '.join(words)}".rstrip())
+        for child in ast.iter_child_nodes(node):
+            look(child, function)
+
+    look(ast.parse(source), "")
     return found
 
 
@@ -364,15 +431,29 @@ class TestNeverAWholeFolder(_InATemporaryHome):
     def test_no_part_of_silux_can(self):
         package = pathlib.Path(desktop.__file__).parent
         found = {path.relative_to(package).as_posix(): where
-                 for path in sorted(package.rglob("*.py")) if path.name not in NOT_THE_USERS
+                 for path in sorted(package.rglob("*.py"))
                  if (where := _whole_folders(path.read_text(encoding="utf-8")))}
-        self.assertEqual(found, {})
+        self.assertEqual(found, GUARDED)
+
+    def test_the_trash_refuses_what_isnt_a_file(self):
+        folder = self._file("mine", "a.txt").parent
+        link = self.home / "link"
+        link.symlink_to(folder)
+        trash = uninstall.Trash()
+        with mock.patch.object(trash, "_move") as move:
+            for path in (folder, link, self.home / "gone"):
+                with self.assertRaises(OSError):
+                    trash(path)
+        move.assert_not_called()
 
     def test_the_check_sees_them(self):
         for line in ("shutil.rmtree(folder)", "from shutil import rmtree", "os.removedirs(folder)",
                      "QDir(folder).removeRecursively()", "shutil.move(a, b)",
                      "subprocess.run(['rm', '-rf', folder])", "run(('/usr/bin/rm', '-r', folder))",
-                     "take = shutil.rmtree"):
+                     "take = shutil.rmtree", "from shutil import move", "import shutil as s",
+                     "os.system('rm -rf ' + folder)", "subprocess.run(command, shell=True)",
+                     "run(['sudo', 'rm', '-r', folder])", "run(['sh', '-c', 'rm -rf x'])",
+                     "run(['gio', 'trash', folder])", "QFile(folder).moveToTrash()"):
             self.assertTrue(_whole_folders(line), line)
         self.assertEqual(_whole_folders("path.unlink()\nfolder.rmdir()\nself.move(1, 2)"), [])
 
@@ -440,7 +521,11 @@ class TestTheShortcuts(_InATemporaryHome):
         self.assertEqual(desktop.shortcuts(self.this), desktop.Shortcuts(own=False))
         desktop.remove_own(self.this)
         self.assertEqual(self._there(), (True, False, True))
-        self.assertEqual(desktop.left_shortcuts(self.this), [desktop.desktop_path()])
+        # With the icons it needs.
+        self.assertEqual(desktop.left_shortcuts(self.this),
+                         [desktop.desktop_path(), *desktop.icon_files(desktop.APP_ID)])
+        with mock.patch.object(desktop, "current_launcher", return_value=self.this):
+            self.assertEqual(uninstall.in_part(uninstall.Choices(shortcuts=True)), ["shortcuts"])
 
     def test_a_link_the_user_made_stays(self):
         # On the desktop, to the menu's entry: with that one gone it opens
@@ -451,7 +536,7 @@ class TestTheShortcuts(_InATemporaryHome):
         desktop.remove_own(self.this)
         self.assertFalse(desktop.desktop_path().exists())
         self.assertTrue(desktop.shortcut_path().is_symlink())
-        self.assertEqual(desktop.left_shortcuts(self.this), [desktop.shortcut_path()])
+        self.assertEqual(desktop.left_shortcuts(self.this)[0], desktop.shortcut_path())
 
     def test_an_icon_the_user_put_there_stays(self):
         desktop.set_shortcuts(True, False, self.this)
@@ -478,6 +563,50 @@ class TestTheShortcuts(_InATemporaryHome):
         with mock.patch.object(desktop.shutil, "which", return_value=str(package)):
             self.assertEqual(desktop.shortcuts(self.this),
                              desktop.Shortcuts(own=False, other=str(package)))
+
+    def test_one_run_by_another_program_isnt_another_copy(self):
+        # `gamemoderun`, a script of the user's: it stays, and isn't said to
+        # be another Silux.
+        wrapper = self._file("bin", "gamemoderun")
+        wrapper.chmod(0o755)
+        entry = desktop.desktop_path()
+        entry.parent.mkdir(parents=True)
+        entry.write_text(desktop.entry_text(self.this).replace(
+            f"Exec={self.this.command[0]}", f"Exec={wrapper} {self.this.command[0]}"))
+        self.assertEqual(desktop.shortcuts(self.this), desktop.Shortcuts(own=False))
+        self.assertEqual(desktop.left_shortcuts(self.this)[0], entry)
+
+    def test_what_an_action_opens_isnt_what_the_entry_does(self):
+        desktop.set_shortcuts(True, False, self.that)
+        entry = desktop.desktop_path()
+        entry.write_text(entry.read_text() + f"\n[Desktop Action old]\nExec={self.this.command[0]}\n")
+        desktop.remove_own(self.this)
+        self.assertTrue(entry.exists())
+
+    def test_one_the_user_changed_goes_to_the_trash(self):
+        desktop.set_shortcuts(True, True, self.this)
+        entry, shortcut = desktop.desktop_path(), desktop.shortcut_path()
+        entry.write_text(entry.read_text().replace("Name=Silux", "Name=Mi Silux"))
+        with self.assertRaises(OSError):
+            desktop.remove_own(self.this)
+        self.assertTrue(entry.exists())
+        trashed = []
+        desktop.remove_own(self.this, trash=trashed.append)
+        self.assertEqual(trashed, [entry])
+        self.assertFalse(shortcut.exists())
+
+    def test_one_changed_meanwhile_stays(self):
+        desktop.set_shortcuts(True, False, self.this)
+        entry, find = desktop.desktop_path(), desktop._find
+
+        def then_changed(launcher):
+            found = find(launcher)
+            entry.write_text("mine now")
+            return found
+
+        with mock.patch.object(desktop, "_find", side_effect=then_changed), self.assertRaises(OSError):
+            desktop.remove_own(self.this)
+        self.assertEqual(entry.read_text(), "mine now")
 
     def test_a_package_isnt_another_copy_of_itself(self):
         # It installs two programs, `silux` and `silux-gui`.
@@ -601,6 +730,22 @@ class TestAnotherSiluxOpen(_InATemporaryHome):
             with self._another():
                 self.assertTrue(presence.others())
             self.assertFalse(presence.others())
+
+    def test_it_can_always_say_it(self):
+        # No session's folder and nothing of Silux's yet, or one that isn't
+        # there: said in Silux's.
+        for runtime in (None, str(self.home / "gone")):
+            with self.subTest(runtime=runtime), mock.patch.dict(os.environ):
+                os.environ.pop("XDG_RUNTIME_DIR")
+                if runtime:
+                    os.environ["XDG_RUNTIME_DIR"] = runtime
+                presence.announce()
+                self.assertIsNotNone(presence._descriptor)
+                # Its own isn't another's.
+                self.assertFalse(presence.others())
+                with self._another():
+                    self.assertTrue(presence.others())
+                presence.leave()
 
     def test_one_opened_without_a_session_folder(self):
         presence.announce()
@@ -857,7 +1002,7 @@ class TestTheWindow(_InATemporaryHome):
     def test_the_shortcuts_wait_for_a_change_under_way(self):
         window = self._window()
         page = window.settings_page
-        page._aplicar(True, False)
+        page._aplicar(True, False, ("menu",))
         window._remove_staying_open(uninstall.Choices(shortcuts=True))
         for _twice in range(2):
             page.wait_for_tasks()
@@ -936,20 +1081,65 @@ class TestTheWindow(_InATemporaryHome):
             self._file(".config", "silux", f"mine-{n}")
         self._file(".local", "share", "silux", "registros", "silux-20261226-1200.csv")
         appimage = self._file("AppImages", "s.AppImage")
-        no_trash = mock.Mock(side_effect=OSError("no trash here"))
-        with mock.patch.object(uninstall.remove, "__defaults__", (no_trash,)), \
+        sent, move = [], uninstall.Trash._move
+
+        def only_the_recording(trash, path):
+            if path.suffix != ".csv":
+                raise OSError("no trash here")
+            sent.append(path)
+            move(trash, path)
+
+        with mock.patch.object(uninstall.Trash, "_move", only_the_recording), \
              mock.patch.object(QMessageBox, "warning") as warned, \
              mock.patch.object(QMessageBox, "information") as said:
-            app._remove_silux(uninstall.Choices(program=appimage, data=True, saved=True))
+            app._remove_silux(uninstall.Choices(program=appimage, data=True, saved=True, helper=True))
         said.assert_not_called()
-        lines = warned.call_args.args[2].splitlines()
-        self.assertEqual(lines[0], "Se ha quitado: las preferencias, el historial, las pruebas y el "
-                                   "registro de fallos.")
-        self.assertEqual(lines[1], "No se ha podido quitar todo. Queda por quitar: las grabaciones y los "
-                                   "informes, el programa.")
-        self.assertEqual(lines[-1], "No se ha tocado lo que puede ser tuyo: " + ", ".join(
-            f"~/.config/silux/mine-{n}" for n in range(6)) + " y 2 más.")
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(warned.call_args.args[2].splitlines(), [
+            "Se ha quitado: las grabaciones y los informes, los permisos de administrador.",
+            "No se ha podido quitar todo. Queda por quitar: las preferencias, el historial, las pruebas y "
+            "el registro de fallos, el programa.",
+            _("uninstall.notrash"),
+            _("uninstall.done.trash"),
+            "No se ha tocado lo que puede ser tuyo: " + ", ".join(
+                f"~/.config/silux/mine-{n}" for n in range(6)) + " y 2 más."])
         self.assertTrue(appimage.exists())
+
+    def test_what_it_says_without_a_trash(self):
+        from PySide6.QtWidgets import QMessageBox
+
+        from silux.ui import app
+
+        qt.app()
+        kept = self._file(".config", "silux", "settings.json")
+        with mock.patch.object(uninstall.Trash, "_move", side_effect=OSError("no trash here")), \
+             mock.patch.object(QMessageBox, "warning") as warned:
+            app._remove_silux(uninstall.Choices(data=True))
+        # Nothing went, so nothing is said of the trash's contents.
+        self.assertEqual(warned.call_args.args[2].splitlines(), [
+            "No se ha podido quitar todo. Queda por quitar: las preferencias, el historial, las pruebas y "
+            "el registro de fallos.",
+            "No se ha podido usar la papelera, y Silux no borra nada sin ella."])
+        self.assertTrue(kept.exists())
+
+    def test_what_it_says_when_a_link_of_the_user_s_stays(self):
+        from PySide6.QtWidgets import QMessageBox
+
+        from silux.ui import app
+
+        qt.app()
+        target = self._file("disk", "silux.db")
+        link = history.data_dir() / "silux.db"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(target)
+        with mock.patch.object(QMessageBox, "information") as said:
+            app._remove_silux(uninstall.Choices(data=True))
+        # It isn't true that the history went.
+        self.assertEqual(said.call_args.args[2].splitlines(), [
+            "Se ha quitado solo en parte: las preferencias, el historial, las pruebas y el registro de "
+            "fallos.",
+            "No se ha tocado lo que puede ser tuyo: ~/.local/share/silux/silux.db."])
+        self.assertTrue(link.is_symlink() and target.exists())
 
     def test_opened_again_while_it_closed_nothing_goes(self):
         from PySide6.QtWidgets import QMessageBox
