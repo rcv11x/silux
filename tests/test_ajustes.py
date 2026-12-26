@@ -357,7 +357,8 @@ class TestElEscritorio(unittest.TestCase):
             "Path=", "Path=/home/ana/silux-que-ya-no-esta\nX-Path-Viejo="))
         self.pagina.refresh_desktop()
         self.assertEqual(self.pagina.desktop_state, "broken")
-        self.assertEqual(self.pagina.menu_row.explicacion.text(), _("settings.shortcut.broken"))
+        self.assertEqual(self.pagina.menu_row.explicacion.text(),
+                         _("settings.shortcut.broken").format(ruta="/home/ana/silux-que-ya-no-esta"))
         self.assertTrue(self.pagina._arreglo.isVisibleTo(self.pagina))
         self.pagina.desktop_fix.click()
         self._esperar()

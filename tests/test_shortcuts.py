@@ -65,6 +65,7 @@ class _FakeHome(unittest.TestCase):
         for patch in (mock.patch.dict(os.environ, {"HOME": str(self.home),
                                                    "XDG_DATA_HOME": str(self.home / "data"),
                                                    "XDG_CONFIG_HOME": str(self.home / "config")}),
+                      mock.patch.object(desktop, "FSTAB", self.home / "fstab"),
                       mock.patch.object(desktop, "refresh_caches")):
             patch.start()
             self.addCleanup(patch.stop)
@@ -907,21 +908,93 @@ class TestMovedByTheUser(_FakeHome):
         self.assertIn("Name=Mi Silux", after)
         self.assertIn(f"Exec=env QT_SCALE_FACTOR=2 {self.new} --compact %U", after)
 
-    def test_a_copy_on_a_disk_that_isnt_mounted_is_left_alone(self):
-        # Even one copied with its times: it isn't the same file.
-        shutil.copy2(self.old, self.new)
-        self.old.unlink()
-        for text in (desktop.desktop_path().read_text(),
-                     changed(desktop.desktop_path().read_text(), self.old),
-                     former_entry("2026.12.4", self.old)):
+    def _entries(self):
+        """As this version writes it, as the user may leave it and as a
+        published one did, each in the menu and on the desktop."""
+        text = desktop.desktop_path().read_text()
+        for entry in (text, changed(text, self.old), former_entry("2026.12.26", self.old)):
             for path in (desktop.desktop_path(), desktop.shortcut_path()):
-                path.write_text(text)
-            self.assertEqual(self._open_from(self.new).state, "broken")
+                path.write_text(entry)
+            with self.subTest(entry=entry[:120]):
+                yield entry
+
+    def test_a_new_version_downloaded_by_hand(self):
+        # Another file, in another folder, and the old one removed: its
+        # folder is still there.
+        self.new.write_bytes(b"silux, the next")
+        self.new.chmod(0o755)
+        self.old.unlink()
+        there = desktop.current_launcher({"APPIMAGE": str(self.new)})
+        for entry in self._entries():
+            state = self._open_from(self.new)
+            self.assertEqual((state.state, state.lost), ("current", ""))
+            for path in (desktop.desktop_path(), desktop.shortcut_path()):
+                after = path.read_text()
+                if "Mi Silux" in entry:
+                    # Only the path, and which file it is.
+                    marks = re.compile(f"^{desktop.FILE_KEY}.*$", re.M)
+                    self.assertEqual(marks.sub("", after),
+                                     marks.sub("", entry.replace(str(self.old), str(self.new))))
+                else:
+                    self.assertEqual(after, desktop.written_text(there))
+
+    def _left_alone(self):
+        for entry in self._entries():
+            state = self._open_from(self.new)
+            self.assertEqual((state.state, state.lost), ("broken", str(self.old)))
             # Nor by turning the other one on, or moving this one.
             there = desktop.current_launcher({"APPIMAGE": str(self.new)})
             desktop.set_shortcuts(True, True, there, asked=())
             self.assertEqual([desktop.desktop_path().read_text(), desktop.shortcut_path().read_text()],
-                             [text, text])
+                             [entry, entry])
+
+    def test_a_copy_on_a_disk_that_isnt_mounted_is_left_alone(self):
+        # Its folder isn't there. Even one copied with its times: it isn't
+        # the same file.
+        shutil.copy2(self.old, self.new)
+        self.old.unlink()
+        self.old.parent.rmdir()
+        self._left_alone()
+
+    def test_nor_one_on_a_disk_of_fstab_whose_folder_is_there(self):
+        # /mnt/games, empty with nothing mounted on it.
+        shutil.copy2(self.old, self.new)
+        self.old.unlink()
+        folder = str(self.old.parent).replace(" ", "\\040")
+        (self.home / "fstab").write_text(
+            f"# a comment\nUUID=1 / btrfs defaults 0 0\nUUID=2 {folder} ext4 noauto 0 2\nUUID=3 none swap sw 0 0\n")
+        self._left_alone()
+        # Mounted, the file was removed.
+        with mock.patch.object(desktop.os.path, "ismount", return_value=True):
+            self.assertEqual(self._open_from(self.new).state, "current")
+
+    def test_settings_says_which_one_isnt_found_and_puts_it_right(self):
+        from tests.test_ajustes import _pagina
+
+        shutil.copy2(self.old, self.new)
+        self.old.unlink()
+        self.old.parent.rmdir()
+        for menu in (True, False):
+            with self.subTest(menu=menu), mock.patch.dict(os.environ, running_from(self.new)):
+                if not menu:
+                    desktop.desktop_path().unlink()
+                    desktop.shortcut_path().write_text(former_entry("2026.12.26", self.old))
+                page = _pagina(self.app)
+                self.addCleanup(page.deleteLater)
+                page.refresh_desktop()
+                said = _("settings.shortcut.broken").format(ruta="~/Descargas/" + self.old.name)
+                self.assertEqual(page.shortcut_row.explicacion.text(), said)
+                self.assertTrue(page.shortcut_row.explicacion.isVisibleTo(page))
+                self.assertIs(page.menu_row.explicacion.text() == said, menu)
+                self.assertTrue(page._arreglo.isVisibleTo(page))
+                with mock.patch.object(type(page), "_ask_where", return_value=False):
+                    page.desktop_fix.click()
+                    page.wait_for_tasks()
+                    self.app.processEvents()
+                self.assertFalse(page.shortcut_row.explicacion.isVisibleTo(page))
+                self.assertFalse(page._arreglo.isVisibleTo(page))
+                self.assertIn(f"Exec={self.new}", desktop.shortcut_path().read_text())
+                self.assertIs(desktop.desktop_path().exists(), menu)
 
     def test_a_copy_that_still_exists_is_left_alone(self):
         self.new.write_bytes(self.old.read_bytes())
@@ -1049,9 +1122,9 @@ class TestTheQuestion(_FakeHome):
         dialog = self._dialog()
         self.assertEqual(dialog.windowTitle(), "Crear acceso directo")
         texts = [w.text() for w in dialog.findChildren(QLabel)]
-        self.assertIn("Elige la ubicación definitiva de Silux", texts)
+        self.assertIn("¿Dónde quieres guardar Silux?", texts)
         # A sentence to a line.
-        self.assertIn("Los accesos directos abrirán Silux desde la carpeta de destino que elijas.\n"
+        self.assertIn("El acceso directo abrirá Silux desde esa carpeta.\n"
                       "Silux se moverá ahí y se volverá a abrir.", texts)
         self.assertEqual(dialog.leave_radio.text(), "Carpeta actual (no recomendada)")
         self.assertEqual(dialog.move_radio.text(), "Carpeta AppImages (recomendada)")

@@ -398,18 +398,41 @@ def opens_this(text: str, launcher: Launcher) -> bool:
 
 def _follows(text: str, launcher: Launcher, former: str = "") -> bool:
     """Whether the entry is this copy's: it opens it, or opened it where it
-    was, `former`, or from where the user has moved it. One that opens a file
-    that isn't there and isn't known to be this one is another copy's: it may
-    be on a disk not mounted now."""
+    was, `former`, or from where the user has moved it, or it opened one the
+    user has removed, as when a new version is downloaded by hand. One that
+    may be on a disk not mounted now is another copy's."""
     if opens_this(text, launcher):
         return True
     command, _folder = _opened_by(text)
-    if not command:
+    if not command or os.sep not in command[0]:
         return False
     if former and command[0] == former:
         return True
+    if os.path.lexists(command[0]):
+        return False
     mark = _file_mark(launcher)
-    return bool(mark) and _value(text, FILE_KEY) == mark and not os.path.lexists(command[0])
+    return bool(mark) and (_value(text, FILE_KEY) == mark or _was_removed(command[0]))
+
+
+FSTAB = pathlib.Path("/etc/fstab")
+
+
+def _was_removed(path: str) -> bool:
+    """Whether a file that isn't there was removed, and isn't on a disk not
+    mounted now: its folder is there, and in no mount point of `fstab` with
+    nothing mounted, whose folder is there all the same, empty."""
+    folder = os.path.realpath(os.path.dirname(path))
+    if not os.path.isdir(folder):
+        return False
+    for line in (_read(FSTAB) or "").splitlines():
+        fields = line.split()
+        if len(fields) < 2 or line.lstrip().startswith("#") or not fields[1].startswith("/"):
+            continue
+        # A space in it is written `\040`.
+        point = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[1])
+        if pathlib.Path(folder).is_relative_to(point) and not os.path.ismount(point):
+            return False
+    return True
 
 
 def pointed(text: str, launcher: Launcher) -> str:
@@ -660,6 +683,8 @@ class DesktopStatus:
     # folder if it is the repository's.
     target: str = ""
     on_desktop: bool = False
+    # What the one on the desktop opens, when it isn't there now.
+    lost: str = ""
 
 
 def _installed_command(text: str) -> tuple[tuple[str, ...], str]:
@@ -709,20 +734,34 @@ def status(launcher: Optional[Launcher] = None) -> DesktopStatus:
     on_the_desktop = on_desktop(launcher.app_id)
     if not launcher.command:
         return DesktopStatus("unsupported", launcher, on_desktop=on_the_desktop)
+    lost = _not_found(shortcut_path(launcher.app_id), launcher) if on_the_desktop else ""
     text = _read(desktop_path(launcher.app_id))
     if text is None or not in_menu(launcher.app_id):
-        return DesktopStatus("missing", launcher, on_desktop=on_the_desktop)
+        return DesktopStatus("missing", launcher, on_desktop=on_the_desktop, lost=lost)
     command, folder = _opened_by(text)
-    target = (folder or (command[0] if command else "")).encode("utf-8", "replace").decode("utf-8")
+    target = _shown_path(command, folder)
     if not opens_this(text, launcher):
         state = "elsewhere" if _runs(command, folder) else "broken"
-        return DesktopStatus(state, launcher, target, on_the_desktop)
+        return DesktopStatus(state, launcher, target, on_the_desktop, lost)
     # A link, and one that opens another copy, aren't old ones of this.
     entry, shortcut = desktop_path(launcher.app_id), shortcut_path(launcher.app_id)
     up_to_date = (not _is_old(entry, launcher) and _icons_up_to_date(launcher.app_id)
                   and not legacy_files(launcher)
                   and not (on_the_desktop and _is_old(shortcut, launcher)))
-    return DesktopStatus("current" if up_to_date else "outdated", launcher, target, on_the_desktop)
+    return DesktopStatus("current" if up_to_date else "outdated", launcher, target, on_the_desktop, lost)
+
+
+def _shown_path(command: tuple[str, ...], folder: str) -> str:
+    return (folder or (command[0] if command else "")).encode("utf-8", "replace").decode("utf-8")
+
+
+def _not_found(path: pathlib.Path, launcher: Launcher) -> str:
+    """What the entry opens, when it isn't there now; empty if it is."""
+    text = _read(path)
+    if text is None or opens_this(text, launcher):
+        return ""
+    command, folder = _opened_by(text)
+    return "" if _runs(command, folder) else _shown_path(command, folder)
 
 
 def _is_old(path: pathlib.Path, launcher: Launcher) -> bool:
@@ -1019,10 +1058,10 @@ def stale_shortcuts(launcher: Optional[Launcher] = None) -> tuple[bool, bool]:
     """Which shortcuts of this AppImage to rewrite on start: (menu, desktop).
 
     One that opened this very file where it was before the user moved it, or
-    that opens this one but is as an older version wrote it. Not one the user
-    deleted or hid, and not one that opens another copy, there or not: it may
-    be on a disk not mounted now. Only `$APPIMAGE` is looked at: the disk is
-    never searched.
+    one the user has removed since, or that opens this one but is as an older
+    version wrote it. Not one the user deleted or hid, and not one that opens
+    another copy that is there or that may be on a disk not mounted now. Only
+    `$APPIMAGE` is looked at: the disk is never searched.
     """
     launcher = launcher or current_launcher()
     if launcher.mode != "appimage" or not launcher.command:

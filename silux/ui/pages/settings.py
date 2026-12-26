@@ -1023,7 +1023,10 @@ class SettingsPage(ScrollPage):
             ayuda = _("settings.shortcut.menu.help")
         self.menu_row.explicacion.setText(ayuda)
         self.menu_row.setToolTip(render.home_path(estado.target) if estado.target else "")
-        self._arreglo.setVisible(estado.state in ESTADOS_DEL_MENU_CON_ARREGLO)
+        self.shortcut_row.explicacion.setText(
+            _("settings.shortcut.broken").format(ruta=render.home_path(estado.lost)) if estado.lost else "")
+        self.shortcut_row.explicacion.setVisible(bool(estado.lost))
+        self._arreglo.setVisible(estado.state in ESTADOS_DEL_MENU_CON_ARREGLO or bool(estado.lost))
         self.desktop_fix.setEnabled(True)
         self.desktop_fix.setText(_("settings.shortcut.fix.dev" if lanzador.mode == "development"
                                    else "settings.shortcut.fix"))
@@ -1046,10 +1049,10 @@ class SettingsPage(ScrollPage):
     def _point_here(self) -> None:
         """«Usar esta AppImage»: both shortcuts that are on open this copy,
         but for one on the desktop that is a link of the user's."""
-        on_desktop = self.desktop_shortcut.isChecked()
+        menu, on_desktop = self.menu_switch.isChecked(), self.desktop_shortcut.isChecked()
         link = desktop.shortcut_path(desktop.current_launcher().app_id).is_symlink()
-        self._set_shortcuts(self.menu_switch.isChecked(), on_desktop, ask=True,
-                            asked=("menu", "desktop") if on_desktop and not link else ("menu",))
+        self._set_shortcuts(menu, on_desktop, ask=True, asked=(
+            *(("menu",) if menu else ()), *(("desktop",) if on_desktop and not link else ())))
 
     def _set_shortcuts(self, menu: bool, on_desktop: bool, ask: bool,
                        asked: tuple[str, ...] = ("menu",)) -> None:
