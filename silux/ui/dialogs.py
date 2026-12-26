@@ -337,6 +337,8 @@ class UninstallDialog(QDialog):
         self.setWindowTitle(_("uninstall.title"))
         self.setModal(True)
         self._program = program
+        # As it is when its path is shown: only that file goes.
+        self._program_seen = uninstall.identity(program) if program is not None else None
         m = theme.METRICS
         layout = QVBoxLayout(self)
         layout.setContentsMargins(m.page_margin + 6, m.page_margin + 4,
@@ -423,6 +425,7 @@ class UninstallDialog(QDialog):
         return uninstall.Choices(
             shortcuts=ticked(self.shortcuts_box),
             program=self._program if ticked(self.program_box) else None,
+            program_seen=self._program_seen if ticked(self.program_box) else None,
             data=ticked(self.data_box),
             saved=ticked(self.saved_box),
             helper=ticked(self.helper_box))

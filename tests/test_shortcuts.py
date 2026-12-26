@@ -100,6 +100,30 @@ class TestMovingToAppImages(_FakeHome):
         self.assertEqual(moved.path.read_bytes(), b"silux")
         self.assertTrue(os.access(moved.path, os.X_OK))
 
+    def test_opened_through_a_link_the_link_stays(self):
+        # The link is the user's, and so is where they keep the file.
+        kept = self.appimage("Programas")
+        link = self.home / "Descargas" / "silux.AppImage"
+        link.parent.mkdir()
+        link.symlink_to(kept)
+        moved = desktop.move_appimage(link, desktop.appimages_dir())
+        self.assertTrue(moved.copied)
+        self.assertTrue(link.is_symlink() and kept.exists())
+        self.assertFalse(os.path.samefile(moved.path, kept))
+
+    def test_another_file_put_in_its_place_stays(self):
+        old, link = self.appimage(), os.link
+
+        def linked(source, target):
+            link(source, target)
+            pathlib.Path(source).unlink()
+            pathlib.Path(source).write_bytes(b"mine")
+
+        with mock.patch.object(desktop.os, "link", side_effect=linked):
+            moved = desktop.move_appimage(old, desktop.appimages_dir())
+        self.assertTrue(moved.copied)
+        self.assertEqual((old.read_bytes(), moved.path.read_bytes()), (b"mine", b"silux"))
+
     def test_a_name_taken_by_a_broken_link(self):
         # `exists` says no and linking says yes: it went round for ever.
         (self.home / "AppImages").mkdir()

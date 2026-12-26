@@ -2754,11 +2754,16 @@ class MainWindow(QMainWindow):
     def _say_removed(self, choices, failed) -> None:
         from PySide6.QtWidgets import QMessageBox
 
+        from .. import uninstall
+
+        said = _what_was_removed(choices, failed)
         if failed:
-            QMessageBox.warning(self, _("uninstall.title"),
-                                _("uninstall.failed").format(items=_uninstall_items(failed)))
-            return
-        self._status.set_full_text(_("uninstall.done").format(items=_uninstall_items(choices.items())))
+            QMessageBox.warning(self, _("uninstall.title"), said)
+        elif uninstall.stayed(choices):
+            # The status bar is one line, and this is to be read.
+            QMessageBox.information(self, _("uninstall.title"), said)
+        else:
+            self._status.set_full_text(_("uninstall.done").format(items=_uninstall_items(choices.items())))
 
     @staticmethod
     def _orden_de_desinstalacion() -> list[str]:
@@ -3479,6 +3484,31 @@ def _uninstall_items(names) -> str:
     return ", ".join(_(f"uninstall.item.{name}") for name in names)
 
 
+# How many of the files that stayed are named; the rest are counted.
+STAYED_NAMED = 6
+
+
+def _what_was_removed(choices, failed) -> str:
+    """What went, what couldn't, and what was left alone for being perhaps
+    the user's, a line each."""
+    from .. import uninstall
+
+    lines = []
+    if gone := [name for name in choices.items() if name not in failed]:
+        lines.append(_("uninstall.done").format(items=_uninstall_items(gone)))
+    if failed:
+        lines.append(_("uninstall.failed").format(items=_uninstall_items(failed)))
+    # Of the recordings, some may have gone though others couldn't.
+    if choices.saved or "program" in gone:
+        lines.append(_("uninstall.done.trash"))
+    if left := uninstall.stayed(choices):
+        paths = ", ".join(render.home_path(path) for path in left[:STAYED_NAMED])
+        if len(left) > STAYED_NAMED:
+            paths = _("uninstall.stayed.more").format(paths=paths, count=len(left) - STAYED_NAMED)
+        lines.append(_("uninstall.stayed").format(paths=paths))
+    return "\n".join(lines)
+
+
 def _remove_silux(choices) -> None:
     """What «Uninstall Silux…» ticked, with the window closed, and what came
     of it: without a word, a window that goes away looks like a crash. The
@@ -3496,16 +3526,11 @@ def _remove_silux(choices) -> None:
         return
     logfile.stop()
     failed = uninstall.remove(choices)
-    if failed:
-        said = _("uninstall.failed").format(items=_uninstall_items(failed))
-        if "data" in failed and presence.others():
-            said = f"{said}\n{_('uninstall.open')}"
-        QMessageBox.warning(None, _("uninstall.title"), said)
-        return
-    said = _("uninstall.done").format(items=_uninstall_items(choices.items()))
-    if choices.program is not None or choices.saved:
-        said = f"{said}\n{_('uninstall.done.trash')}"
-    QMessageBox.information(None, _("uninstall.title"), said)
+    said = _what_was_removed(choices, failed)
+    if "data" in failed and presence.others():
+        said = f"{said}\n{_('uninstall.open')}"
+    say = QMessageBox.warning if failed else QMessageBox.information
+    say(None, _("uninstall.title"), said)
 
 
 if __name__ == "__main__":

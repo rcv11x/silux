@@ -3198,6 +3198,8 @@
   "uninstall.shared": "Lo que sigue también lo usa la otra copia de Silux: {path}",
   "uninstall.shortcuts": "Accesos directos e iconos",
   "uninstall.shortcuts.other": "El acceso directo que abre otra copia de Silux no se toca: {path}",
+  "uninstall.stayed": "No se ha tocado lo que puede ser tuyo: {paths}.",
+  "uninstall.stayed.more": "{paths} y {count} más",
   "uninstall.title": "Desinstalar Silux",
   "uninstall.updating": "Se está descargando una versión nueva. Desinstala Silux cuando termine.",
   "updates.available": "Hay una versión nueva: {version}.",

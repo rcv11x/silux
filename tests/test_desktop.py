@@ -245,10 +245,10 @@ class TestReinstalar(_EnCasaFalsa):
         self.assertTrue(ajena.exists())
         self.assertTrue(icono.exists())
 
-    def test_no_queda_ningun_tamano_de_la_version_anterior(self):
+    def test_un_tamano_que_silux_no_escribe_se_queda(self):
         viejo = self._escribir("icons/hicolor/1024x1024/apps/silux.png")
         installer.install(DEL_APPIMAGE)
-        self.assertFalse(viejo.exists(), "un tamaño que ya no se genera se queda con el logo viejo")
+        self.assertTrue(viejo.exists(), "un tamaño que Silux no ha escrito nunca es del usuario")
 
     def test_los_iconos_son_archivos_nuevos_y_no_reescritos(self):
         """Con un enlace duro al viejo, y no comparando números de inodo: el
@@ -264,10 +264,11 @@ class TestReinstalar(_EnCasaFalsa):
         viejo = self._escribir("icons/hicolor/1024x1024/apps/silux.png")
         cpuz = self._escribir("applications/cpuz.desktop", "Exec=python3 -m cpuz.ui.app\n")
         installer.install(DEL_APPIMAGE)
-        self._escribir("icons/hicolor/1024x1024/apps/silux.png")
         installer.uninstall(DEL_APPIMAGE)
-        self.assertFalse(viejo.exists())
         self.assertFalse(cpuz.exists())
+        self.assertEqual(installer.icon_files("silux"), [])
+        # Of a size Silux has never written: it is the user's.
+        self.assertTrue(viejo.exists())
 
     def test_desde_el_codigo_quita_la_entrada_que_escribia_antes(self):
         """Antes el repositorio se instalaba como `silux.desktop`."""

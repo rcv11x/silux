@@ -3198,6 +3198,8 @@
   "uninstall.shared": "The other copy of Silux also uses the following: {path}",
   "uninstall.shortcuts": "Shortcuts and icons",
   "uninstall.shortcuts.other": "The shortcut that opens another copy of Silux stays: {path}",
+  "uninstall.stayed": "Left alone, as it may be yours: {paths}.",
+  "uninstall.stayed.more": "{paths} and {count} more",
   "uninstall.title": "Uninstall Silux",
   "uninstall.updating": "A new version is downloading. Uninstall Silux once it finishes.",
   "updates.available": "A new version is available: {version}.",

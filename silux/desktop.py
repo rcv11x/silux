@@ -159,16 +159,11 @@ def desktop_path(app_id: str = APP_ID) -> pathlib.Path:
 
 
 def icon_files(app_id: str) -> list[pathlib.Path]:
-    """Every icon with that name in the theme, of any size.
-
-    Not only those in `SIZES`: a size an earlier version rendered and this
-    one no longer does would keep the old logo forever, and the desktop picks
-    it when it fits best.
-    """
-    if not hicolor().is_dir():
-        return []
-    return sorted(p for p in hicolor().glob(f"*/apps/{app_id}.*")
-                  if p.suffix in (".png", ".svg"))
+    """The icons Silux writes with that name, those that are there. One of
+    another size, or a link, was put there by the user. `SIZES` has every
+    size there has been: one no longer rendered has to stay on this list."""
+    paths = [icon_path(size, app_id) for size in SIZES] + [scalable_path(app_id)]
+    return sorted(path for path in paths if path.is_file() and not path.is_symlink())
 
 
 def _read(path: pathlib.Path) -> Optional[str]:
@@ -528,17 +523,12 @@ def set_shortcuts(menu: bool, on_desktop: bool,
 
 
 def uninstall(launcher: Optional[Launcher] = None) -> int:
-    """Remove the entry, the icons and the desktop shortcut; return how many
-    files were removed."""
+    """Remove this copy's entry, icons and desktop shortcut, as `remove_own`;
+    return how many files were removed."""
     launcher = launcher or current_launcher()
-    removed = 0
-    for path in [desktop_path(launcher.app_id), *icon_files(launcher.app_id),
-                 *legacy_files(launcher), shortcut_path(launcher.app_id)]:
-        if path.exists():
-            path.unlink()
-            removed += 1
-    refresh_caches()
-    return removed
+    own = _find(launcher).own
+    remove_own(launcher)
+    return len(own)
 
 
 @dataclass(frozen=True)
@@ -580,43 +570,58 @@ def _opens_this(command: tuple[str, ...], folder: str, launcher: Launcher) -> bo
         return False
 
 
-def _is_gone(command: tuple[str, ...]) -> bool:
-    """Whether the program was removed. With its folder missing or empty it
-    may be on a disk that isn't mounted now, and nothing is said."""
-    if not command or not os.path.isabs(command[0]) or os.path.lexists(command[0]):
-        return False
-    try:
-        return bool(os.listdir(os.path.dirname(command[0])))
-    except OSError:
-        return False
+@dataclass(frozen=True)
+class _Found:
+    """The shortcuts with Silux's names, by whose they are."""
+
+    # The files that go with this copy: the entries that open it, their
+    # icons, and what the project's former name left.
+    own: list[pathlib.Path]
+    # What those of another copy open.
+    others: list[str]
+    # Those that stay without opening another copy that is there: hidden by
+    # the user, a link they made, or to a file that isn't there, which may be
+    # on a disk not mounted now.
+    left: list[pathlib.Path]
 
 
-def _own_and_others(launcher: Launcher) -> tuple[list[pathlib.Path], list[str]]:
-    """The files to remove with this copy, and what the shortcuts of another
-    one open. One that opens nothing any more goes too; one the user hid is
-    theirs and stays, as in `set_shortcuts`. The icons stay while any
-    shortcut does."""
+def _find(launcher: Launcher) -> _Found:
+    """The icons stay while any shortcut that may need them does."""
     app_id = launcher.app_id
-    own, others, kept = legacy_files(launcher), [], False
+    former = _read(desktop_path(LEGACY_ID))
+    own: list[pathlib.Path] = []
+    if former is not None and LEGACY_MODULE in former and not desktop_path(LEGACY_ID).is_symlink():
+        own += [desktop_path(LEGACY_ID), *icon_files(LEGACY_ID)]
+    others: list[str] = []
+    left: list[pathlib.Path] = []
     for path in (desktop_path(app_id), shortcut_path(app_id)):
         text = _read(path)
-        if text is None or path in own:
+        if text is None:
+            if path.is_symlink():
+                left.append(path)
             continue
         command, folder = _what_it_runs(text)
-        if not _hidden(text) and (_opens_this(command, folder, launcher) or _is_gone(command)):
+        if _hidden(text) or path.is_symlink():
+            left.append(path)
+        elif _opens_this(command, folder, launcher):
             own.append(path)
-            continue
-        kept = True
-        if not _hidden(text) and _runs(command, folder):
+        elif _runs(command, folder):
             others.append(folder or command[0])
-    if not kept:
-        own += [icon for icon in icon_files(app_id) if icon not in own]
-    return own, others
+        else:
+            left.append(path)
+    if not others and not left:
+        own += icon_files(app_id)
+    return _Found(own, others, left)
 
 
 def shortcuts(launcher: Optional[Launcher] = None) -> Shortcuts:
-    own, others = _own_and_others(launcher or current_launcher())
-    return Shortcuts(bool(own), others[0] if others else "")
+    found = _find(launcher or current_launcher())
+    return Shortcuts(bool(found.own), found.others[0] if found.others else "")
+
+
+def left_shortcuts(launcher: Optional[Launcher] = None) -> list[pathlib.Path]:
+    """Those `remove_own` leaves because they may be the user's."""
+    return _find(launcher or current_launcher()).left
 
 
 def other_copy(launcher: Optional[Launcher] = None) -> str:
@@ -655,7 +660,7 @@ def remove_own(launcher: Optional[Launcher] = None) -> None:
     """Removes the shortcuts that open this copy. Another's stay. One that
     can't be removed doesn't keep the rest."""
     failed = None
-    for path in _own_and_others(launcher or current_launcher())[0]:
+    for path in _find(launcher or current_launcher()).own:
         try:
             path.unlink(missing_ok=True)
         except OSError as error:
@@ -894,12 +899,13 @@ def move_appimage(path, folder: pathlib.Path) -> Moved:
     A hard link and then removing the old name: the link fails if the name is
     taken, so another file can never be overwritten, and it is a move when
     both are on the same file system. Across file systems or without
-    permission to remove the old one, it is copied, and the old one stays.
+    permission to remove the old one, it is copied, and the old one stays. So
+    does one opened through a link: the link is the user's.
     """
     origen = pathlib.Path(path)
     carpeta = pathlib.Path(folder)
     carpeta.mkdir(parents=True, exist_ok=True)
-    while True:
+    while not origen.is_symlink():
         destino = _free_name(carpeta, origen.name)
         try:
             os.link(origen, destino)
@@ -908,6 +914,9 @@ def move_appimage(path, folder: pathlib.Path) -> Moved:
         except OSError:
             break
         try:
+            # Only the name of the very file that has the new one now.
+            if not os.path.samestat(origen.lstat(), destino.lstat()):
+                return Moved(destino, copied=True)
             origen.unlink()
         except OSError:
             return Moved(destino, copied=True)
