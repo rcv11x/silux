@@ -14,6 +14,7 @@ jugabas importa más que saber a cuánto está ahora.
 
 from __future__ import annotations
 
+import os
 import pathlib
 from collections import defaultdict, deque
 from typing import Optional
@@ -257,8 +258,12 @@ class MonitorPage(ScrollPage):
         self.record_button.style().unpolish(self.record_button)
         self.record_button.style().polish(self.record_button)
 
-    def stop_recording(self) -> None:
-        """Ended by the window, with the page still in use."""
+    def stop_recording_in(self, folder: pathlib.Path) -> None:
+        """Ended by the window, with the page still in use, if its file is in
+        that folder: one kept elsewhere goes on."""
+        if self._registro is None or \
+                os.path.realpath(self._registro.path.parent) != os.path.realpath(folder):
+            return
         self.cerrar_registro()
         self._pendiente_abrir = False
         self._pintar_estado_registro()

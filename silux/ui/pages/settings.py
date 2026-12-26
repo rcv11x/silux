@@ -403,6 +403,10 @@ class SettingsPage(ScrollPage):
         self._error_del_escritorio = ""
         # (old path, desktop.Moved) once the AppImage has been moved.
         self._movido: Optional[tuple] = None
+        # What `remove_shortcuts` tells when it ends, and whether the task
+        # under way is that one.
+        self._after_removing: Optional[Callable[[str], None]] = None
+        self._removing_shortcuts = False
         m = theme.METRICS
 
         self.setWidgetResizable(True)
@@ -1101,6 +1105,14 @@ class SettingsPage(ScrollPage):
         self.uninstall_button.setEnabled(True)
         self._error_del_escritorio = error
         self.refresh_desktop()
+        if self._after_removing is not None:
+            if self._removing_shortcuts:
+                done, self._after_removing = self._after_removing, None
+                self._removing_shortcuts = False
+                done(error)
+            else:
+                # It waited for another one to end.
+                self._start_removing()
         # Once moved, the copy this window runs from is gone from its old
         # place: open it from the new one even if a shortcut failed, and the
         # new window says how the shortcuts are.
@@ -1111,9 +1123,16 @@ class SettingsPage(ScrollPage):
     def _aplicar(self, menu: bool, en_escritorio: bool) -> None:
         self._en_segundo_plano(lambda: desktop.set_shortcuts(menu, en_escritorio))
 
-    def remove_shortcuts(self) -> None:
+    def remove_shortcuts(self, done: Callable[[str], None]) -> None:
         """Those of this copy, with Silux open: their switches go off, and
-        what fails is said under them."""
+        what fails is said under them. `done` is told, with the error or
+        nothing, once they are removed: after a change under way, if any."""
+        self._after_removing = done
+        if self._tarea is None:
+            self._start_removing()
+
+    def _start_removing(self) -> None:
+        self._removing_shortcuts = True
         self._en_segundo_plano(desktop.remove_own)
 
     def _mover_y_aplicar(self, ruta: str, folder: pathlib.Path,

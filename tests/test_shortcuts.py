@@ -26,6 +26,11 @@ except ImportError:                                    # pragma: no cover
     QApplication = None
 
 
+def running_from(path) -> dict:
+    """What an AppImage's runtime and its AppRun leave in the environment."""
+    return {"APPIMAGE": str(path), "SILUX_APPDIR": str(desktop.ROOT)}
+
+
 class _FakeHome(unittest.TestCase):
     """HOME, the data folder and the desktop folder, all in a temporary one."""
 
@@ -94,6 +99,32 @@ class TestMovingToAppImages(_FakeHome):
         self.assertTrue(old.exists())
         self.assertEqual(moved.path.read_bytes(), b"silux")
         self.assertTrue(os.access(moved.path, os.X_OK))
+
+    def test_a_name_taken_by_a_broken_link(self):
+        # `exists` says no and linking says yes: it went round for ever.
+        (self.home / "AppImages").mkdir()
+        broken = self.home / "AppImages" / "silux-x86_64.AppImage"
+        broken.symlink_to(self.home / "gone")
+        moved = desktop.move_appimage(self.appimage(), desktop.appimages_dir())
+        self.assertEqual(moved.path.name, "silux-x86_64-2.AppImage")
+        self.assertTrue(broken.is_symlink())
+
+    def test_a_copy_cut_short_leaves_nothing_with_its_name(self):
+        seen = []
+
+        def cut(_source, _target, _size):
+            seen.extend(path.name for path in desktop.appimages_dir().iterdir())
+            raise OSError(errno.ENOSPC, "no space left")
+
+        old = self.appimage()
+        with mock.patch.object(desktop.os, "link", side_effect=OSError(errno.EXDEV, "cross-device")), \
+             mock.patch.object(desktop.shutil, "copyfileobj", side_effect=cut), \
+             self.assertRaises(OSError):
+            desktop.move_appimage(old, desktop.appimages_dir())
+        # Nor while it is being copied: a power cut leaves what there is then.
+        self.assertEqual([name for name in seen if not name.endswith(".part")], [])
+        self.assertEqual(list(desktop.appimages_dir().iterdir()), [])
+        self.assertTrue(old.exists())
 
     def test_a_link_in_appimages_is_in_appimages(self):
         target = self.appimage()
@@ -165,6 +196,22 @@ class TestWhereFilesDontLast(_FakeHome):
         self.assertTrue(self._emptied(self.home / "bajadas" / "s.AppImage"))
 
 
+class TestWhoseAppImageItIs(_FakeHome):
+
+    def test_anothers_isnt_moved_nor_put_in_the_menu(self):
+        # In the terminal of an editor that is an AppImage, it is the editor's.
+        editor = self.appimage(name="editor.AppImage")
+        inherited = {"APPIMAGE": str(editor), "APPDIR": "/tmp/.mount_editor"}
+        for extra in ({}, {"SILUX_APPDIR": str(desktop.ROOT)}):
+            with self.subTest(extra=extra), mock.patch.dict(os.environ, {**inherited, **extra}):
+                self.assertEqual(desktop.current_launcher().mode, "development")
+
+    def test_its_own_is(self):
+        path = self.appimage()
+        with mock.patch.dict(os.environ, running_from(path)):
+            self.assertEqual(desktop.current_launcher().command, (str(path),))
+
+
 class TestOpeningItAgain(unittest.TestCase):
 
     def test_without_what_this_mount_added(self):
@@ -209,7 +256,7 @@ class TestInSettings(_FakeHome):
 
     def _as_appimage(self, folder="Descargas"):
         path = self.appimage(folder)
-        patch = mock.patch.dict(os.environ, {"APPIMAGE": str(path)})
+        patch = mock.patch.dict(os.environ, running_from(path))
         patch.start()
         self.addCleanup(patch.stop)
         self.page.refresh_desktop()
@@ -374,7 +421,7 @@ class TestInSettings(_FakeHome):
 
     def test_already_in_appimages_it_does_not_ask(self):
         path = self.appimage("AppImages")
-        with mock.patch.dict(os.environ, {"APPIMAGE": str(path)}), \
+        with mock.patch.dict(os.environ, running_from(path)), \
              mock.patch.object(type(self.page), "_preguntar_mover") as ask:
             self.page.refresh_desktop()
             self.page.menu_switch.setChecked(True)
@@ -460,7 +507,7 @@ class TestMovedByTheUser(_FakeHome):
         from silux import settings
         from silux.ui.app import MainWindow
 
-        with mock.patch.dict(os.environ, {"APPIMAGE": str(path)}):
+        with mock.patch.dict(os.environ, running_from(path)):
             window = MainWindow(settings.Preferences().normalized())
             self.addCleanup(window.deleteLater)
             window.settings_page.wait_for_tasks()
@@ -524,7 +571,7 @@ class TestDeletedByHand(_FakeHome):
         super().setUp()
         self.app = qt.app()
         self.path = self.appimage("AppImages")
-        patch = mock.patch.dict(os.environ, {"APPIMAGE": str(self.path)})
+        patch = mock.patch.dict(os.environ, running_from(self.path))
         patch.start()
         self.addCleanup(patch.stop)
         desktop.set_shortcuts(True, True)

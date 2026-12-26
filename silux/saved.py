@@ -142,8 +142,20 @@ def load(path: pathlib.Path, version: int, read: Callable[[dict], object]) -> li
     return results
 
 
+_stopped = False
+
+
+def stop() -> None:
+    """Nothing more is saved in this run: what there is is being removed
+    (`uninstall`)."""
+    global _stopped
+    _stopped = True
+
+
 def save(path: pathlib.Path, version: int, results: Sequence, parts: Sequence[Part]) -> bool:
     """Write `results`, dataclasses with a `timestamp`, as the file's tests."""
+    if _stopped:
+        return False
     data = _file(path)
     saved = _by_identity(_rows(data, version) or (), lambda row: row.get("timestamp"))
     times = collections.Counter(r.timestamp for r in results)

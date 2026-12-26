@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import desktop, render, uninstall
+from .. import desktop, history, registro, render, uninstall
 from ..i18n import _
 from . import theme
 from .labels import Label
@@ -385,6 +385,10 @@ class UninstallDialog(QDialog):
         self.data_box = box(_("uninstall.data"), False)
         self.saved_box = box(_("uninstall.saved").format(
             recordings=saved[0], reports=saved[1]), False) if any(saved) else None
+        if self.saved_box is not None:
+            # Those kept elsewhere aren't counted, and stay.
+            self.saved_box.setToolTip("\n".join(
+                render.home_path(folder) for folder in (registro.folder(), history.reports_dir())))
         # The whole machine's: they go by default only with the program, and
         # not with another copy that uses them.
         self.helper_box = box(_("uninstall.helper"),

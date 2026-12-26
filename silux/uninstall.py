@@ -5,11 +5,11 @@ stopped: nothing is left that could write again what is removed here. The
 privileged helper is not here: it needs the administrator's password, asked
 while the window is still open (`privileged.instalar`).
 
-Nothing goes that the dialog doesn't say. What the user made with Silux, the
-recordings and the reports, is asked apart and goes to the trash. Of the
-rest, only the files Silux writes, by their names: whatever else is in its
-folders is somebody's, and stays with the folder. `~/AppImages` and what was
-saved elsewhere stay too.
+Nothing goes that the dialog doesn't say, and nothing that Silux didn't
+write: single files, by their names, and never a folder with what is in it.
+Whatever else is in Silux's folders is somebody's, and stays with the folder.
+What the user made with Silux, the recordings and the reports, is asked apart
+and goes to the trash. `~/AppImages` and what was saved elsewhere stay too.
 """
 
 from __future__ import annotations
@@ -17,11 +17,12 @@ from __future__ import annotations
 import os
 import pathlib
 import re
-import shutil
+import stat
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable, Iterable, Optional
 
 from . import desktop, history, presence, registro, settings
+from . import saved as results
 from .privileged.client import OLD_COPIES
 
 
@@ -50,7 +51,7 @@ class Choices:
         return [name for name in ("shortcuts", "program", "saved", "data", "helper") if getattr(self, name)]
 
 
-# The names Silux gives its files, in the data folder and in the settings'.
+# The names Silux gives its files, in each of its folders.
 _SQLITE = r"(?:-wal|-shm|-journal)?"
 DATA_FILES = re.compile(
     rf"silux\.db{_SQLITE}"
@@ -58,80 +59,88 @@ DATA_FILES = re.compile(
     rf"|historial\.db{_SQLITE}"
     r"|silux\.log(?:\.1)?|crash-[a-z0-9_]{8}\.txt"
     r"|(?:cpu|memory|disk)-tests\.(?:tmp|json(?:\.(?:broken|v\d+)(?:\.\d+)?)?)"
-    r"|benchmarks\.json")
+    rf"|benchmarks\.json|{re.escape(presence.NAME)}")
 SETTINGS_FILES = re.compile(r"settings\.json(?:\.tmp)?")
+RUNTIME_FILES = re.compile(rf"silux-chips\.lock|{re.escape(presence.NAME)}")
+OLD_COPY_FILES = re.compile("|".join(map(re.escape, OLD_COPIES)))
+# What `theme` draws, and what `report_send` leaves for the network's process.
+ICON_FILES = re.compile(r"(?:arrow|check|sensor)-[\w.-]+\.png")
+SENT_FILES = re.compile(r"report-\w+\.md")
+RECORDINGS = re.compile(r".+\.csv", re.IGNORECASE)
+REPORTS = re.compile(r".+\.md", re.IGNORECASE)
 
 
-def _files_in(folder: pathlib.Path) -> int:
+def _files(folder: pathlib.Path, names: re.Pattern, links: bool = True) -> list[pathlib.Path]:
+    """The files in it with one of those names, also when the folder is a
+    link to where the user keeps it. A folder is never one of them, however
+    it is called; a link is, if `links`: only the link goes."""
     try:
-        with os.scandir(folder) as entries:
-            return sum(entry.is_file(follow_symlinks=False) for entry in entries)
-    except OSError:
-        return 0
+        found = [path for path in folder.iterdir() if names.fullmatch(path.name)]
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    modes = ((path, path.lstat().st_mode) for path in found)
+    return sorted(path for path, mode in modes
+                  if stat.S_ISREG(mode) or (links and stat.S_ISLNK(mode)))
+
+
+def _recordings() -> list[pathlib.Path]:
+    return _files(registro.folder(), RECORDINGS, links=False)
+
+
+def _reports() -> list[pathlib.Path]:
+    return _files(history.reports_dir(), REPORTS, links=False)
 
 
 def saved() -> tuple[int, int]:
-    """How many recordings and how many reports there are."""
-    return _files_in(registro.folder()), _files_in(history.reports_dir())
+    """How many recordings and how many reports there are: the same files
+    that go."""
+    try:
+        return len(_recordings()), len(_reports())
+    except OSError:
+        return 0, 0
 
 
-def _caches() -> list[pathlib.Path]:
-    caches = [pathlib.Path.home() / ".cache"]
+def _own_folders() -> list[tuple[pathlib.Path, re.Pattern]]:
+    """Where Silux writes, and its files' names there; the innermost first."""
+    folders = [(settings.config_dir(), SETTINGS_FILES), (history.data_dir(), DATA_FILES)]
     given = os.environ.get("XDG_CACHE_HOME") or ""
-    # A relative one too is what the helper's client goes by.
-    if given:
-        caches.append(pathlib.Path(given))
-    return list(dict.fromkeys(cache / "silux" for cache in caches))
+    for cache in filter(None, (str(pathlib.Path.home() / ".cache"), given)):
+        silux = pathlib.Path(cache) / "silux"
+        folders.append((silux, OLD_COPY_FILES))
+        # A relative one is only what the helper's client went by.
+        if silux.is_absolute():
+            folders += [(silux / "send", SENT_FILES), (silux / "icons", ICON_FILES)]
+    if runtime := os.environ.get("XDG_RUNTIME_DIR"):
+        folders += [(pathlib.Path(runtime) / "silux-icons", ICON_FILES),
+                    (pathlib.Path(runtime), RUNTIME_FILES)]
+    return sorted(dict.fromkeys(folders), key=lambda entry: -len(entry[0].parts))
 
 
-def _remove(path: pathlib.Path) -> None:
-    """A file, or a folder with all in it. A link is only unlinked: what it
-    points to is the user's own arrangement."""
-    if path.is_symlink() or path.is_file():
-        path.unlink()
-    elif path.is_dir():
-        shutil.rmtree(path)
-
-
-def _own_paths() -> tuple[list[pathlib.Path], list[pathlib.Path]]:
-    """Everything of Silux's own, and the folders to remove if that leaves
-    them empty. A folder that is a link goes as a link."""
-    paths, folders = [], []
-    for folder, names in ((settings.config_dir(), SETTINGS_FILES), (history.data_dir(), DATA_FILES)):
-        if folder.is_symlink():
-            paths.append(folder)
-        elif folder.is_dir():
-            paths += [entry for entry in folder.iterdir() if names.fullmatch(entry.name)]
-            folders.append(folder)
-    folders += [folder for folder in (registro.folder(), history.reports_dir())
-                if not folder.is_symlink()]
-    for cache in _caches():
-        if cache.is_symlink():
-            paths.append(cache)
-        else:
-            paths += [cache / name for name in ("send", *OLD_COPIES)]
-            folders.append(cache)
-    runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if runtime:
-        paths += [pathlib.Path(runtime) / name for name in ("silux-icons", "silux-chips.lock")]
-    paths.append(presence.lock_path())
-    # The innermost first: the recordings' before the data folder.
-    return paths, sorted(folders, key=lambda folder: -len(folder.parts))
-
-
-def _remove_data() -> None:
-    paths, folders = _own_paths()
-    failed = None
-    for path in paths:
-        try:
-            _remove(path)
-        except OSError as error:
-            failed = error
+def _remove_if_empty(folders: Iterable[pathlib.Path]) -> None:
+    """One that is a link stays: the user made it."""
     for folder in folders:
         try:
             folder.rmdir()
         except OSError:
-            pass                    # something of somebody's in it, or not there
+            pass
+
+
+def _remove_data() -> None:
+    if presence.others():
+        # Opened while this one was closing: it is using them.
+        raise BlockingIOError("another Silux is open")
+    # A test that ends now would write its result again.
+    results.stop()
+    failed = None
+    folders = _own_folders()
+    for folder, names in folders:
+        try:
+            for path in _files(folder, names):
+                path.unlink(missing_ok=True)
+        except OSError as error:
+            failed = error
+    _remove_if_empty([registro.folder(), history.reports_dir()])
+    _remove_if_empty(folder for folder, names in folders if names is not RUNTIME_FILES)
     if failed is not None:
         raise failed
 
@@ -148,27 +157,24 @@ def _trash(path: pathlib.Path) -> None:
 
 def _trash_saved(trash: Callable[[pathlib.Path], None]) -> None:
     failed = None
-    for folder in (registro.folder(), history.reports_dir()):
-        if not _files_in(folder):
-            continue
+    for path in _recordings() + _reports():
         try:
-            trash(folder)
+            trash(path)
         except OSError as error:
             failed = error
+    _remove_if_empty([registro.folder(), history.reports_dir()])
     if failed is not None:
         raise failed
 
 
 def remove(choices: Choices,
            trash: Callable[[pathlib.Path], None] = _trash) -> list[str]:
-    """Removes what was chosen; returns which of «shortcuts», «program»,
-    «saved» and «data» could not be. One failing doesn't stop the rest."""
+    """Removes what was chosen; returns which of «shortcuts», «saved»,
+    «data» and «program» could not be. One failing doesn't stop the rest,
+    but for the program, the last: it is what to try again with."""
     steps = []
     if choices.shortcuts:
         steps.append(("shortcuts", desktop.remove_own))
-    if choices.program is not None:
-        program = choices.program
-        steps.append(("program", lambda: trash(program)))
     # Before the data: its folder goes only if it is left empty.
     if choices.saved:
         steps.append(("saved", lambda: _trash_saved(trash)))
@@ -180,4 +186,12 @@ def remove(choices: Choices,
             step()
         except OSError:
             failed.append(name)
+    if choices.program is None:
+        return failed
+    if failed:
+        return [*failed, "program"]
+    try:
+        trash(choices.program)
+    except OSError:
+        failed.append("program")
     return failed

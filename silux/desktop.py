@@ -32,9 +32,11 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from typing import Mapping, Optional
 
+from . import updates
 from .system_env import system_environment
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -120,8 +122,11 @@ def source_checkout() -> Optional[pathlib.Path]:
 
 
 def current_launcher(environ: Optional[Mapping[str, str]] = None) -> Launcher:
+    """This copy, or the AppImage `environ` names. This process' own
+    `$APPIMAGE` may be another program's: Silux opened from the terminal of
+    an editor that is an AppImage inherits it, and would move the editor."""
     env = os.environ if environ is None else environ
-    if env.get("APPIMAGE"):
+    if env.get("APPIMAGE") and (environ is not None or updates.appimage_is_ours(env)):
         return Launcher("appimage", APP_ID, "Silux", "Silux", (env["APPIMAGE"],))
     if "/.mount_" in sys.executable:
         return Launcher("appimage", APP_ID, "Silux", "Silux", ())
@@ -186,7 +191,9 @@ def legacy_files(launcher: Launcher) -> list[pathlib.Path]:
         old_files += [desktop_path(LEGACY_ID), *icon_files(LEGACY_ID)]
     if launcher.mode == "development":
         text = _read(desktop_path(APP_ID))
-        if text is not None and MODULE in text:
+        # The source's says its folder: without one, it is a package's that has
+        # no `silux-gui` in the PATH, with the same command.
+        if text is not None and MODULE in text and _installed_command(text)[1]:
             old_files += [desktop_path(APP_ID), *icon_files(APP_ID)]
     return old_files
 
@@ -543,37 +550,66 @@ class Shortcuts:
     other: str = ""
 
 
-def _opens_another(text: str, launcher: Launcher) -> bool:
-    """Whether an entry opens a Silux that is there and isn't this one. The
-    same file by another path (/home, a link to /var/home) is this one."""
+def _what_it_runs(text: str) -> tuple[tuple[str, ...], str]:
+    """An entry's command and folder: past an `env` and its variables, which
+    people add by hand, and from the PATH if the program is named alone."""
     command, folder = _installed_command(text)
-    if (command, folder) == (launcher.command, launcher.working_dir) or not _runs(command, folder):
+    words = list(command)
+    if words and os.path.basename(words[0]) == "env":
+        del words[0]
+        while words and (words[0].startswith("-") or "=" in words[0]):
+            del words[0]
+    if words and os.sep not in words[0]:
+        words[0] = shutil.which(words[0]) or words[0]
+    return tuple(words), folder
+
+
+def _opens_this(command: tuple[str, ...], folder: str, launcher: Launcher) -> bool:
+    """Whether that is this copy. The same file by another path (/home, a
+    link to /var/home) is this one."""
+    if not command or not launcher.command:
         return False
-    if command and launcher.command and folder == launcher.working_dir \
-            and command[1:] == launcher.command[1:]:
-        try:
-            return not os.path.samefile(command[0], launcher.command[0])
-        except OSError:
-            pass
-    return True
+    if (command, folder) == (launcher.command, launcher.working_dir):
+        return True
+    # Run by an interpreter, what comes after it says which.
+    if launcher.command[1:] and (command[1:], folder) != (launcher.command[1:], launcher.working_dir):
+        return False
+    try:
+        return os.path.samefile(command[0], launcher.command[0])
+    except OSError:
+        return False
+
+
+def _is_gone(command: tuple[str, ...]) -> bool:
+    """Whether the program was removed. With its folder missing or empty it
+    may be on a disk that isn't mounted now, and nothing is said."""
+    if not command or not os.path.isabs(command[0]) or os.path.lexists(command[0]):
+        return False
+    try:
+        return bool(os.listdir(os.path.dirname(command[0])))
+    except OSError:
+        return False
 
 
 def _own_and_others(launcher: Launcher) -> tuple[list[pathlib.Path], list[str]]:
     """The files to remove with this copy, and what the shortcuts of another
-    one open. One the user hid is theirs and stays, as in `set_shortcuts`;
-    the icons stay while another copy's shortcut needs them."""
+    one open. One that opens nothing any more goes too; one the user hid is
+    theirs and stays, as in `set_shortcuts`. The icons stay while any
+    shortcut does."""
     app_id = launcher.app_id
-    own, others = legacy_files(launcher), []
+    own, others, kept = legacy_files(launcher), [], False
     for path in (desktop_path(app_id), shortcut_path(app_id)):
         text = _read(path)
-        if text is None or _hidden(text) or path in own:
+        if text is None or path in own:
             continue
-        if _opens_another(text, launcher):
-            command, folder = _installed_command(text)
-            others.append(folder or command[0])
-        else:
+        command, folder = _what_it_runs(text)
+        if not _hidden(text) and (_opens_this(command, folder, launcher) or _is_gone(command)):
             own.append(path)
-    if not others:
+            continue
+        kept = True
+        if not _hidden(text) and _runs(command, folder):
+            others.append(folder or command[0])
+    if not kept:
         own += [icon for icon in icon_files(app_id) if icon not in own]
     return own, others
 
@@ -591,7 +627,13 @@ def other_copy(launcher: Optional[Launcher] = None) -> str:
     if other := shortcuts(launcher).other:
         return other
     mine = launcher.command[0] if launcher.command else ""
-    found = [path for path in (shutil.which("silux"),) if path]
+    # A package installs two programs, `silux` and `silux-gui`: from one of
+    # them, the other isn't another copy. Nor is the environment's this code
+    # runs in.
+    package = shutil.which("silux") if launcher.mode != "package" else None
+    if package and launcher.mode == "development" and pathlib.Path(package).is_relative_to(sys.prefix):
+        package = None
+    found = [package] if package else []
     folders = [appimages_dir()] + ([pathlib.Path(mine).parent] if launcher.mode == "appimage" and mine else [])
     for folder in folders:
         try:
@@ -610,11 +652,17 @@ def other_copy(launcher: Optional[Launcher] = None) -> str:
 
 
 def remove_own(launcher: Optional[Launcher] = None) -> None:
-    """Removes the shortcuts that open this copy, or a file that is no longer
-    there. Another copy's stay."""
+    """Removes the shortcuts that open this copy. Another's stay. One that
+    can't be removed doesn't keep the rest."""
+    failed = None
     for path in _own_and_others(launcher or current_launcher())[0]:
-        path.unlink(missing_ok=True)
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as error:
+            failed = failed or error
     refresh_caches()
+    if failed is not None:
+        raise failed
 
 
 def install(launcher: Optional[Launcher] = None,
@@ -733,7 +781,6 @@ def _drop_kde_exclusion(app_id: str) -> None:
     nuevo = _EXCLUDE.sub(limpiar, texto)
     if nuevo == texto:
         return
-    import tempfile
     modo = ruta.stat().st_mode & 0o777
     descriptor, temporal = tempfile.mkstemp(dir=ruta.parent, prefix=".silux-")
     try:
@@ -825,7 +872,8 @@ def _free_name(carpeta: pathlib.Path, nombre: str) -> pathlib.Path:
     destino = carpeta / nombre
     raiz, extension = os.path.splitext(nombre)
     n = 2
-    while destino.exists():
+    # A broken link takes the name too: not seen, moving went round for ever.
+    while os.path.lexists(destino):
         destino = carpeta / f"{raiz}-{n}{extension}"
         n += 1
     return destino
@@ -864,21 +912,31 @@ def move_appimage(path, folder: pathlib.Path) -> Moved:
         except OSError:
             return Moved(destino, copied=True)
         return Moved(destino, copied=False)
-    while True:
-        destino = _free_name(carpeta, origen.name)
-        try:
-            with open(origen, "rb") as fuente, open(destino, "xb") as copia:
-                shutil.copyfileobj(fuente, copia, 1 << 20)
-        except FileExistsError:
-            continue
-        except OSError:
+    # Whole or not at all: under a name of its own until it is, so that a
+    # power cut or a full disk never leaves half an AppImage with its name.
+    descriptor, name = tempfile.mkstemp(prefix=".silux-", suffix=".part", dir=carpeta)
+    part = pathlib.Path(name)
+    try:
+        with open(origen, "rb") as fuente, os.fdopen(descriptor, "wb") as copia:
+            shutil.copyfileobj(fuente, copia, 1 << 20)
+        part.chmod(0o755)
+        while True:
+            destino = _free_name(carpeta, origen.name)
             try:
-                destino.unlink()
+                os.link(part, destino)
+            except FileExistsError:
+                continue
             except OSError:
-                pass
-            raise
-        destino.chmod(0o755)
-        return Moved(destino, copied=True)
+                # A file system without hard links (FAT, exFAT): the name is
+                # taken first, so that what is replaced is only ours.
+                try:
+                    open(destino, "xb").close()
+                except FileExistsError:
+                    continue
+                part.replace(destino)
+            return Moved(destino, copied=True)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 # What the AppImage's AppRun adds to the environment, pointing inside its

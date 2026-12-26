@@ -81,6 +81,9 @@ def others(writes_history: bool = False) -> bool:
     """Whether another window is open. `writes_history`: this one holds the
     history's lock, which then says nothing of the others."""
     asked = [(_descriptor, lock_path())]
+    if lock_path() != data_dir() / NAME:
+        # One opened without a session's folder says it there.
+        asked.append((None, data_dir() / NAME))
     if not writes_history:
         asked.append((None, data_dir() / HISTORY_LOCK))
     for descriptor, path in asked:

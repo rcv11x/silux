@@ -611,6 +611,9 @@ class HistoryStore:
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._lock_file = None
+        # Whether that lock is this one's. The mode doesn't say it: with the
+        # writer stopped (a full disk) or a newer database, it still is.
+        self.holds_lock = False
         self._reader: Optional[sqlite3.Connection] = None
         self._ids: dict[tuple[str, str], int] = {}
         # How long each tier keeps, by its table: the decided spans, or what
@@ -681,6 +684,7 @@ class HistoryStore:
         except BlockingIOError:
             # Another Silux has it: it writes, this one reads.
             return "read" if self.path.exists() else "off"
+        self.holds_lock = True
         mark = self.path.with_name(DAMAGED_MARK)
         if mark.exists():
             if self.path.exists():
@@ -1410,3 +1414,4 @@ class HistoryStore:
         if self._lock_file is not None:
             self._lock_file.close()
             self._lock_file = None
+            self.holds_lock = False

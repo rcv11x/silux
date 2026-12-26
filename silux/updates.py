@@ -186,16 +186,22 @@ def own_appimage(environ: Optional[Mapping[str, str]] = None) -> Optional[pathli
     still the editor's `$APPIMAGE`.
     """
     env = os.environ if environ is None else environ
+    if not appimage_is_ours(env):
+        return None
+    appimage = pathlib.Path(os.path.realpath(env["APPIMAGE"]))
+    return appimage if _is_appimage(appimage) else None
+
+
+def appimage_is_ours(env: Mapping[str, str]) -> bool:
+    """Whether `$APPIMAGE` is the one this code runs from, as `own_appimage`
+    explains, wherever its file is now."""
     path, folder = env.get("APPIMAGE"), env.get("SILUX_APPDIR")
     if not path or not folder:
-        return None
+        return False
     root = pathlib.Path(os.path.realpath(folder))
     if not pathlib.Path(os.path.realpath(__file__)).is_relative_to(root):
-        return None
-    if env.get("APPDIR") and os.path.realpath(env["APPDIR"]) != str(root):
-        return None
-    appimage = pathlib.Path(os.path.realpath(path))
-    return appimage if _is_appimage(appimage) else None
+        return False
+    return not env.get("APPDIR") or os.path.realpath(env["APPDIR"]) == str(root)
 
 
 def _is_appimage(path: pathlib.Path) -> bool:

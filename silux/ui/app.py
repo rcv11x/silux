@@ -424,6 +424,9 @@ class MainWindow(QMainWindow):
         # (`_run`), and what waits for the helper to be removed first.
         self.uninstall_choices = None
         self._pending_uninstall = None
+        # What was removed with Silux open and what couldn't be, until the
+        # shortcuts are gone too.
+        self._removed_staying_open = None
         # El aviso de permisos de Inicio: apartado con «Ahora no», que dura lo
         # que la sesión, y si en esta sesión llegó a leerse todo.
         self._aviso_pospuesto = False
@@ -2648,17 +2651,24 @@ class MainWindow(QMainWindow):
 
     # -- removing Silux -----------------------------------------------------
 
-    def _another_is_open(self) -> bool:
-        """Another Silux window is open: said, and nothing is removed. It
-        would go on writing what was removed, or lose it without notice."""
+    def _cant_uninstall_now(self, helper_gone: bool = False) -> bool:
+        """Said, and nothing is removed: another Silux window is open, which
+        would go on writing what was removed, or lose it without notice; or
+        an update is, whose download would put the program back."""
         from PySide6.QtWidgets import QMessageBox
 
         from .. import presence
 
         store = self._history_store
-        if not presence.others(writes_history=store is not None and store.mode == "write"):
+        if self._installing is not None:
+            said = _("uninstall.updating")
+        elif presence.others(writes_history=store is not None and store.holds_lock):
+            said = _("uninstall.open")
+        else:
             return False
-        QMessageBox.information(self, _("uninstall.title"), _("uninstall.open"))
+        if helper_gone:
+            said = f"{_('uninstall.done').format(items=_uninstall_items(['helper']))}\n{said}"
+        QMessageBox.information(self, _("uninstall.title"), said)
         return True
 
     def _uninstall_silux(self) -> None:
@@ -2666,20 +2676,12 @@ class MainWindow(QMainWindow):
         has closed (`_run`); the rest goes at once and it stays open. The
         helper goes first, since its password can be refused, and then
         nothing is removed."""
-        from PySide6.QtWidgets import QMessageBox
-
         from .. import desktop, uninstall
         from ..privileged.client import PrivilegedClient
         from .background import BackgroundCommand
         from .dialogs import UninstallDialog
 
-        if self._instalacion is not None:
-            return
-        if self._installing is not None:
-            # The download would put the program back after it was removed.
-            QMessageBox.information(self, _("uninstall.title"), _("uninstall.updating"))
-            return
-        if self._another_is_open():
+        if self._instalacion is not None or self._cant_uninstall_now():
             return
         left = PrivilegedClient.leftover()
         helper = PrivilegedClient.installed() or (
@@ -2691,7 +2693,7 @@ class MainWindow(QMainWindow):
         choices = dialog.choices()
         dialog.deleteLater()
         # Asked again: another may have opened with the question on screen.
-        if not accepted or self._another_is_open():
+        if not accepted or self._cant_uninstall_now():
             return
         if not choices.helper:
             self._leave_uninstalled(choices)
@@ -2718,7 +2720,7 @@ class MainWindow(QMainWindow):
             return
         self._helper_is_gone()
         # The password can take minutes.
-        if self._another_is_open():
+        if self._cant_uninstall_now(helper_gone=True):
             return
         self._leave_uninstalled(choices)
 
@@ -2733,16 +2735,25 @@ class MainWindow(QMainWindow):
         """The shortcuts, the recordings and the reports: Silux goes on."""
         from dataclasses import replace
 
-        from PySide6.QtWidgets import QMessageBox
-
-        from .. import uninstall
+        from .. import registro, uninstall
 
         if choices.saved:
             # One under way would go on writing in the trash.
-            self.monitor_page.stop_recording()
+            self.monitor_page.stop_recording_in(registro.folder())
         failed = uninstall.remove(replace(choices, shortcuts=False))
         if choices.shortcuts:
-            self.settings_page.remove_shortcuts()
+            self._removed_staying_open = (choices, failed)
+            self.settings_page.remove_shortcuts(self._shortcuts_are_gone)
+            return
+        self._say_removed(choices, failed)
+
+    def _shortcuts_are_gone(self, error: str) -> None:
+        choices, failed = self._removed_staying_open
+        self._say_removed(choices, ["shortcuts", *failed] if error else failed)
+
+    def _say_removed(self, choices, failed) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
         if failed:
             QMessageBox.warning(self, _("uninstall.title"),
                                 _("uninstall.failed").format(items=_uninstall_items(failed)))
@@ -3363,6 +3374,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     # A capture says and keeps only what fails, as the terminal's options.
     opens = not args.screenshot
     if opens:
+        from .. import presence
+
+        # Before the first file is written: another one may be uninstalling.
+        presence.announce()
         logfile.say_line(f"Silux {render.version(__version__)}")
     logfile.start(window=opens, verbose=args.verbose,
                   versions=f"PySide6 {PySide6.__version__} / Qt {qVersion()}")
@@ -3443,10 +3458,8 @@ def _run(args: argparse.Namespace) -> int:
         print(f"captura guardada en {args.screenshot}")
         return 0
 
-    from .. import presence
     from ..history import data_dir
 
-    presence.announce()
     window.history_in(data_dir())
     close_on_signals(app, window)
     window.show()
@@ -3472,13 +3485,22 @@ def _remove_silux(choices) -> None:
     log goes first: it would write its folder again."""
     from PySide6.QtWidgets import QMessageBox
 
-    from .. import uninstall
+    from .. import presence, uninstall
 
+    # Opened again while this one was closing: it is using all of it.
+    if presence.others():
+        said = _("uninstall.open")
+        if choices.helper:
+            said = f"{_('uninstall.done').format(items=_uninstall_items(['helper']))}\n{said}"
+        QMessageBox.information(None, _("uninstall.title"), said)
+        return
     logfile.stop()
     failed = uninstall.remove(choices)
     if failed:
-        QMessageBox.warning(None, _("uninstall.title"),
-                            _("uninstall.failed").format(items=_uninstall_items(failed)))
+        said = _("uninstall.failed").format(items=_uninstall_items(failed))
+        if "data" in failed and presence.others():
+            said = f"{said}\n{_('uninstall.open')}"
+        QMessageBox.warning(None, _("uninstall.title"), said)
         return
     said = _("uninstall.done").format(items=_uninstall_items(choices.items()))
     if choices.program is not None or choices.saved:
