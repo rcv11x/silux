@@ -21,7 +21,7 @@ que hace falta.
 - Ajustes: puedes desinstalar Silux y elegir qué quitar: accesos directos, programa, preferencias e historial, grabaciones e informes y permisos de administrador
 - Ajustes: al crear un acceso directo eliges dónde se queda Silux: `~/AppImages`, otra carpeta o la actual
 - Gráficos: en los Ryzen 4000 y 5000 con gráfica integrada y en la Steam Deck, dice si la gráfica o el chip entero están limitados y por qué
-- CPU, Gráficos e Inicio: al ampliar una gráfica de uso, consumo o frecuencia, empieza en cero y llega hasta su límite
+- CPU, Gráficos e Inicio: al ampliar una gráfica de uso, consumo o frecuencia, empieza en cero y, si se conoce su límite, llega al menos hasta él
 - JSON: en `gpus`, `chip_throttle_reasons` da los límites que son de todo el chip y `package_power_unbelievable` avisa de un consumo imposible
 
 ### 🐛 Arreglos
