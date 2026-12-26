@@ -72,6 +72,10 @@ OF_LINEN = (
 )
 
 FINISHES = {
+    # What is of plain wood: the benches, a crate and the guards' cupboard.
+    "bench wood": Finish("black_walnut_veneer_02", 0.8, (0.150, 0.082, 0.040), 0.42, 0.5, 0.5),
+    "crate wood": Finish("black_walnut_veneer_02", 0.7, (0.330, 0.215, 0.110), 0.75, 1.0, 0.6),
+    "kitchen wood": Finish("black_walnut_veneer_02", 0.9, (0.165, 0.085, 0.040), 0.42, 0.4, 0.4),
     # The walls, over the paint and under the moulding.
     "guard plaster": Finish("painted_plaster_wall", 2.0, (0.42, 0.36, 0.27), 0.80),
     "valves plaster": Finish("painted_plaster_wall", 2.0, (0.38, 0.35, 0.30), 0.80),

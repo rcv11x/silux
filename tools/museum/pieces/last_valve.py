@@ -20,6 +20,8 @@ from pieces.parts import outline_plate, rounded
 SHOT = shot((0.10, -2.75, 1.62), (0.0, 0.0, 1.42), 28)
 # How much bigger than it was drawn, and how high the board is over the block.
 BIG, LEGS = 1.50, 0.085
+# How far from the plate each S is.
+OFF = 0.0125
 UPRIGHT = (math.pi / 2, 0, 0)
 FIRE = (1.0, 0.30, 0.060)
 
@@ -96,24 +98,25 @@ class Valve:
             "last bell", [(r * k, h * k) for r, h in bell], mats["glass"], here(0, 0, 0), steps=96
         )
         middle = 0.285
-        # The plate between both, that hides from each what is behind it.
-        turns(outline_plate("last plate", rounded(0.218 * k, 0.330 * k, 0.050 * k, 10), [], 0.006 * k, mats["plate"],
+        # The plate between both, that hides from each what is behind it: they are close
+        # to it, and it is wide enough, for the other not to show until it is seen edge on.
+        turns(outline_plate("last plate", rounded(0.236 * k, 0.330 * k, 0.050 * k, 10), [], 0.006 * k, mats["plate"],
                             here(0, 0.003, middle), UPRIGHT, 0.0016)).visible_shadow = False  # fmt: skip
         self.fires = []
         for side in (0, math.pi):
             about = Matrix.Rotation(side, 3, "Z")
             line = []
             for px, pz in _stroke():
-                spot = about @ Vector((px * 1.32, -0.034, middle + pz * 1.10))
+                spot = about @ Vector((px * 1.18, -OFF, middle + pz * 1.10))
                 line.append(here(*spot))
             self.fires.append(turns(tube("last wire", line, 0.0058 * k, fire, 4)))
             for px, pz in (_stroke()[0], _stroke()[-1]):
-                spot = about @ Vector((px * 1.32, -0.017, middle + pz * 1.10))
+                spot = about @ Vector((px * 1.18, -OFF / 2, middle + pz * 1.10))
                 turns(
                     rod(
                         "last stay",
                         0.0022 * k,
-                        0.030 * k,
+                        OFF * k,
                         here(*spot),
                         mats["steel"],
                         "Y",

@@ -6,15 +6,19 @@ walk; this one stands on the same plan, opening by opening.
 
 import math
 
+import bpy
 import numpy as np
+import ordinary
 import plan
 from finishes import ENAMEL, FINISHES, ROOMS
 from mathutils import Matrix, Vector
 from plan import THICK, at
-from shapes import _mesh, add, emission, material, rod, smooth
+from shapes import _mesh, add, box, emission, material, rod, smooth, tube
 
 # Between a window and the next, for a beam never to end over the glass.
 BEAMS = (10.45, 12.45, 15.05, 17.65, 20.50, 23.80, 26.80)
+# How far open the leaf that somebody left is.
+AJAR = math.radians(-34)
 # Under which windows there is something to keep one's hands warm: middle and
 # length, all of them along the wall the moon comes through.
 RADIATORS = ((9.5, 1.08), (11.4, 1.08), (21.8, 1.08), (25.8, 1.08), (29.5, 1.20), (34.5, 1.20))
@@ -29,6 +33,7 @@ def materials():
         "rail": material("rail", (0.016, 0.026, 0.022), 0.30),
         "frame": material("frame", (0.022, 0.027, 0.027), 0.42),
         "brass": material("brass", (0.62, 0.42, 0.17), 0.34, 1.0),
+        "loose tile": material("loose tile", (0.200, 0.202, 0.188), 0.34),
         "iron": material("iron", (0.235, 0.225, 0.195), 0.46),
         "red": material("red", (0.30, 0.012, 0.010), 0.28),
         "bark": material("bark", (0.020, 0.018, 0.016), 0.95),
@@ -54,8 +59,15 @@ class Building:
         self.way_out()
         for y, long in RADIATORS:
             self.radiator(THICK / 2 + 0.115, y, long)
-        for x, y, side in ((7.95, 28 - THICK / 2, -1), (7.1, 28 + THICK / 2, 1)):
-            self.extinguisher(x, y + side * 0.10)
+        mats = ordinary.materials()
+        for x, y, turn in ((7.95, 28 - THICK / 2, 0.0), (7.1, 28 + THICK / 2, math.pi)):
+            ordinary.extinguisher(x, y, turn, mats)
+        homely = ordinary.homely()
+        ordinary.coffee(9.05, 8 - THICK / 2, 0.0, homely)
+        ordinary.plant(0.62, 24.72, 1.35, homely, 7)
+        ordinary.plant(22.40, 25.40, 1.55, homely, 11)
+        ordinary.litter(9.42, 25.36, homely)
+        ordinary.crate(23.60, 36.84, 0.22, homely)
         self.outside()
 
     def along(self, axis, a, b, across, thick, low, top, mat, bevel=0.0):
@@ -195,12 +207,16 @@ class Building:
         self.put((0.003, wide - 0.03, 0.19), on + facing * 0.012, y, z + 0.015, "brass", 0.001)
 
     def shut_doors(self):
-        """The two that wait for the next museum, with light under them."""
-        for y, mat, colour in (
-            (32.8, "neon", (1.0, 0.10, 0.62)),
-            (14.4, "blue", (0.12, 0.42, 1.0)),
+        """The two that wait for the next museum, with light under them. One of the
+        eighties' leaves has been left ajar."""
+        self.mats["under neon"] = emission("door glow", (1.0, 0.10, 0.62), 1.6)
+        self.mats["under blue"] = emission("door blue", (0.12, 0.42, 1.0), 2.2)
+        for y, mat, colour, watts in (
+            (32.8, "neon", (1.0, 0.10, 0.62), 4.0),
+            (14.4, "blue", (0.12, 0.42, 1.0), 7.0),
         ):
             for side in (-1, 1):
+                before = set(bpy.data.objects)
                 self.leaf(27.98, y + side * 0.592, 1.17, 2.33, 0.03, -1)
                 pull = y + side * 0.075
                 self.put((0.005, 0.055, 0.42), 27.94, pull, 0.92, "brass", 0.002)
@@ -208,20 +224,47 @@ class Building:
                 for z in (1.00, 1.26):
                     where = at(27.912, pull, z)
                     rod("pull", 0.008, 0.055, where, self.mats["brass"], "X", steps=12)
-            self.put((0.02, 2.36, 0.022), 28.02, y, 0.002, mat, 0.0)
+                if mat == "neon" and side < 0:
+                    self._ajar(set(bpy.data.objects) - before, at(28.0, y - 1.177), AJAR)
+            self.put((0.02, 2.36, 0.022), 28.02, y, 0.002, f"under {mat}", 0.0)
             self.light(
-                "AREA", 14, colour, 27.80, y, 0.05, (26.0, y, 0.0),
+                "AREA", watts, colour, 27.80, y, 0.05, (26.0, y, 0.0),
                 shape="RECTANGLE", size=2.3, size_y=0.05,
             )  # fmt: skip
+        ordinary.eighties(32.8, None, self)
+        # What its sign gives, and what comes out through the gap.
+        for watts, x, z, to, long, high in (
+            (9.0, 27.76, 2.93, (24.0, 32.8, 1.6), 1.7, 0.30),
+            (9.0, 28.20, 1.20, (24.0, 32.9, 0.6), 0.30, 1.9),
+            # And on the wall it hangs from, that is where one sees it comes from it.
+            (3.2, 27.62, 2.84, (28.0, 32.8, 2.84), 1.9, 0.50),
+        ):
+            self.light(
+                "AREA", watts, (1.0, 0.16, 0.60), x, 32.8, z, to,
+                shape="RECTANGLE", size=long, size_y=high,
+            )  # fmt: skip
+
+    @staticmethod
+    def _ajar(parts, hinge, angle):
+        """Those parts, turned round a hinge."""
+        bpy.context.view_layer.update()
+        hinge = Vector(hinge)
+        turn = (
+            Matrix.Translation(hinge) @ Matrix.Rotation(angle, 4, "Z") @ Matrix.Translation(-hinge)
+        )
+        for part in parts:
+            part.matrix_world = turn @ part.matrix_world
 
     def way_out(self):
         """The one with the green sign, where the first case has it: two long
         panes with light behind and a bar to push."""
         x, y = 8.85, 28.0 - THICK / 2
+        self.mats["flight"] = emission("flight", (1.0, 0.60, 0.32), 0.17)
+        self.mats["soft flight"] = emission("soft flight", (1.0, 0.65, 0.36), 0.30)
         self.put((0.96, 0.05, 2.06), x, y - 0.02, 0, "door", 0.004)
         for side in (-1, 1):
             on = x + side * 0.236
-            self.put((0.15, 0.012, 0.52), on, y - 0.045, 1.33, "pilot", 0.0).color = (1, 1, 1, 1)
+            self._landing(on, y - 0.045, on - x)
             for off in (-1, 1):
                 self.put((0.020, 0.022, 0.56), on + off * 0.085, y - 0.052, 1.31, "brass", 0.003)
                 self.put((0.15, 0.022, 0.020), on, y - 0.052, 1.59 + off * 0.27, "brass", 0.003)
@@ -234,6 +277,35 @@ class Building:
         self.put((0.34, 0.012, 0.13), x, y - 0.062, 2.32, "exit", 0.0)
         self.light("AREA", 9, (0.03, 1.0, 0.30), x, y - 0.45, 2.40, (x, y, 1.2), size=0.3)
 
+    def _landing(self, x, y, aside):
+        """What is seen through a pane of the way out, that is `aside` of the door's
+        middle: the lamp of the landing, and against it the flight that climbs there and
+        its handrail. Through frosted glass, so with no more than their shape."""
+        low, high, half = 1.33, 0.52, 0.075
+        rows = 32
+        for k in range(rows):
+            # Brighter up there, where the lamp is.
+            share = (k + 0.5) / rows
+            name = f"landing {k}"
+            if name not in self.mats:
+                light = 0.24 + 0.86 * share**1.5
+                self.mats[name] = emission(name, (1.0, 0.70, 0.40), light)
+            self.put((2 * half, 0.012, high / rows), x, y, low + high * k / rows, name, 0.0)
+        # The steps, against that light.
+        front, step = y - 0.0064, 0.0375
+        for k in range(4):
+            px = -half + (k + 0.5) * step
+            up = 0.17 + 0.62 * (aside + px)
+            up = math.floor(up / 0.0235) * 0.0235
+            if up > 0.004:
+                self.put((step, 0.0008, up), x + px, front, low, "flight", 0.0)
+            # A baluster to each, and the rail over them.
+            self.put((0.0040, 0.0008, 0.150), x + px, front, low + max(up, 0.0), "soft flight", 0.0)  # fmt: skip
+        rail = 0.17 + 0.62 * aside + 0.150
+        lean = -math.atan(0.62)
+        size = (2 * half / math.cos(lean), 0.0008, 0.0095)
+        box("handrail", size, at(x, front, low + rail), self.mats["flight"], 0.0, (0, lean, 0))
+
     # -- what every old building has ------------------------------------------
 
     def radiator(self, x, y, long):
@@ -242,27 +314,26 @@ class Building:
         count = round(long / each)
         for k in range(count):
             on = y + (k - (count - 1) / 2) * each
-            for px in (-0.030, 0.030):
-                self.put((0.044, 0.040, 0.60), x + px, on, 0.10, "iron", 0.017)
-            for z in (0.11, 0.62):
-                self.put((0.104, 0.052, 0.075), x, on, z, "iron", 0.020)
+            # Two columns that join over and under, cast in one, and the nipple between it
+            # and the next one.
+            loop = [
+                (-0.031, 0.17), (-0.031, 0.40), (-0.031, 0.615), (-0.022, 0.658), (0.0, 0.672),
+                (0.022, 0.658), (0.031, 0.615), (0.031, 0.40), (0.031, 0.17), (0.022, 0.125),
+                (0.0, 0.110), (-0.022, 0.125), (-0.031, 0.17),
+            ]  # fmt: skip
+            tube("radiator", [at(x + px, on, z) for px, z in loop], 0.0205, self.mats["iron"], 5)
+            for z in (0.140, 0.638):
+                if k < count - 1:
+                    rod("radiator", 0.0215, each, at(x, on + each / 2, z), self.mats["iron"], "Y", 0.002, 20)  # fmt: skip
+                self.put((0.050, 0.030, 0.050), x, on, z - 0.025, "iron", 0.012)
             if k in (0, count - 1):
                 self.put((0.060, 0.034, 0.11), x, on, 0.0, "iron", 0.010)
+                for px in (-0.031, 0.031):
+                    self.put((0.026, 0.026, 0.13), x + px, on, 0.0, "iron", 0.008)
         end = y + count * each / 2
         rod("pipe", 0.011, 0.10, at(x, end + 0.04, 0.147), self.mats["iron"], "Y", steps=16)
         rod("pipe", 0.011, 0.16, at(x, end + 0.085, 0.075), self.mats["iron"], "Z", steps=16)
         rod("valve", 0.021, 0.045, at(x, end + 0.085, 0.175), self.mats["rubber"], "Z", steps=20)
-
-    def extinguisher(self, x, y):
-        body = [(0.0, 0.0), (0.070, 0.0), (0.075, 0.012), (0.075, 0.40), (0.062, 0.44)]
-        body += [(0.030, 0.465), (0.022, 0.48), (0.022, 0.50), (0.0, 0.50)]
-        from shapes import lathe, tube
-
-        lathe("extinguisher", body, self.mats["red"], at(x, y, 0.92), steps=32)
-        self.put((0.030, 0.11, 0.030), x, y, 1.42, "rubber", 0.006)
-        self.put((0.110, 0.004, 0.16), x, y - 0.076 if y < 28 else y + 0.076, 1.08, "paper", 0.0)
-        pipe = [at(x + 0.02, y, 1.43), at(x + 0.09, y, 1.40), at(x + 0.095, y, 1.15)]
-        tube("hose", [*pipe, at(x + 0.085, y, 1.02)], 0.008, self.mats["rubber"])
 
     # -- the night ------------------------------------------------------------
 

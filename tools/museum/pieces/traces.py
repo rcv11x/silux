@@ -156,17 +156,23 @@ class Traces(Room):
         def there(x, y, z=0.0):
             return self.at + top + tilt @ Vector((x, y, z))
 
-        rot, flat = tilt.to_euler(), tilt.to_euler()
+        rot = tilt.to_euler()
         box("stand", (0.560, 0.400, 0.024), there(0, 0, -0.026), self.mats["wood"], 0.005, rot)
         box("stand", (0.560, 0.018, 0.020), there(0, -0.190, 0.0), self.mats["wood"], 0.004, rot)
         for side in (-1, 1):
             leaf = (tilt @ Matrix.Rotation(side * -0.035, 3, "Y")).to_euler()
             box("book", (0.235, 0.320, 0.020), there(side * 0.119, 0.005, 0.002), self.mats["paper"], 0.004, leaf)  # fmt: skip
         box("book cover", (0.490, 0.336, 0.004), there(0, 0.005, -0.002), self.mats["red"], 0.001, rot)  # fmt: skip
-        lift = 0.0262
+
+        def lift(x):
+            """Over the leaf there, which goes up towards its edge."""
+            return 0.0224 + (abs(x) - 0.119) * math.tan(0.035)
+
         for side, title in ((-1, "LIBRO DE VISITAS"), (1, "VISITORS' BOOK")):
-            place = there(side * 0.119, 0.143, lift) - self.at
-            self.words(title, 0.0110, *place, "ink", flat)
+            place = there(side * 0.119, 0.143, lift(0.119)) - self.at
+            # As the leaf leans, or half of it would be under the paper.
+            leaf = tilt @ Matrix.Rotation(side * -0.035, 3, "Y")
+            self.words(title, 0.0110, *(place + leaf @ Vector((0, 0, 0.0004))), "ink", leaf.to_euler())  # fmt: skip
             for row in range(8 if side < 0 else 5):
                 y = 0.112 - row * 0.034
                 x, line = side * 0.119 - 0.088, []
@@ -175,12 +181,15 @@ class Traces(Room):
                 big = rng.uniform(0.0035, 0.0075)
                 for k in range(count):
                     high = big * (1.8 if k == 0 or rng.random() < 0.15 else 0.8)
-                    line.append(there(x + k * 0.0055, y + high * (1 if k % 2 else -0.5) + rng.normal(0, 0.0008), lift))  # fmt: skip
+                    # No hand makes two strokes alike.
+                    across = x + k * 0.0055 + rng.normal(0, 0.0011)
+                    high *= rng.uniform(0.35, 1.25)
+                    line.append(there(across, y + high * (1 if k % 2 else -0.5) + rng.normal(0, 0.0008), lift(across)))  # fmt: skip
                 if rng.random() < 0.5:
-                    line += [there(x + long * 0.5, y - 0.009, lift), there(x + long, y - 0.007, lift)]  # fmt: skip
+                    line += [there(x + long * 0.5, y - 0.009, lift(x + long * 0.5)), there(x + long, y - 0.007, lift(x + long))]  # fmt: skip
                 self.scrawl(line, ("ink", "blue", "wax 0")[int(rng.integers(3))], 0.00042, 6)
         for words, x, y, size, mat in (("¡Volveremos!", 0.150, -0.066, 0.0145, "blue"), ("Best museum ever", 0.110, -0.098, 0.0120, "ink"), ("Leo, 7 años", 0.105, -0.130, 0.0165, "wax 2")):  # fmt: skip
-            made = self.words(words, size, *(there(x, y, lift) - self.at), mat, (tilt @ Matrix.Rotation(rng.normal(0, 0.05), 3, "Z")).to_euler())  # fmt: skip
+            made = self.words(words, size, *(there(x, y, lift(x) + 0.0004) - self.at), mat, (tilt @ Matrix.Rotation(-0.035, 3, "Y") @ Matrix.Rotation(rng.normal(0, 0.05), 3, "Z")).to_euler())  # fmt: skip
             made.data.shear = 0.28
         pen = rod("pen", 0.0042, 0.135, there(0.215, -0.060, 0.030), self.mats["blue"], "Y", 0.001, 12)  # fmt: skip
         pen.rotation_euler = (tilt @ Matrix.Rotation(0.5, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()  # fmt: skip
@@ -256,10 +265,32 @@ class Traces(Room):
         def there(x, y, z):
             return self.at + around @ Vector((x, y, z))
 
-        fingers = ((-0.034, 0.030, 0.062, 0.0092, -0.16), (-0.012, 0.040, 0.074, 0.0098, -0.05), (0.011, 0.040, 0.070, 0.0098, 0.05), (0.033, 0.028, 0.056, 0.0088, 0.18))  # fmt: skip
+        def finger(way, r):
+            """Wool with nothing in it: flatter than round, and shut at its end."""
+            steps, around_ = 14, 14
+            verts, faces, curve = [], [], [Vector(p) for p in way]
+            for i in range(steps + 1):
+                t = i / steps
+                spot = curve[0] * (1 - t) ** 2 + curve[1] * 2 * t * (1 - t) + curve[2] * t * t
+                along = ((curve[1] - curve[0]) * (1 - t) + (curve[2] - curve[1]) * t).normalized()
+                side = along.cross(Vector((0, 0, 1))).normalized()
+                # Round at the tip, and with the marks of the needle all along.
+                thick = r * math.sqrt(max(1 - max((t - 0.80) / 0.20, 0.0) ** 2, 0.0004))
+                thick *= 1 + 0.045 * math.sin(i * 2.4)
+                for k in range(around_):
+                    b = 2 * math.pi * k / around_
+                    verts.append(there(*(spot + side * (thick * math.cos(b)) + Vector((0, 0, 0.72 * thick * math.sin(b))))))  # fmt: skip
+            for i in range(steps):
+                for k in range(around_):
+                    a, b = i * around_ + k, i * around_ + (k + 1) % around_
+                    faces.append((a, a + around_, b + around_, b))
+            faces.append(tuple(range(steps * around_, (steps + 1) * around_))[::-1])
+            add("glove", smooth(_mesh("glove", verts, faces), 80), self.mats["wool"])
+
+        fingers = ((-0.034, 0.030, 0.062, 0.0104, -0.16), (-0.012, 0.040, 0.074, 0.0112, -0.05), (0.011, 0.040, 0.070, 0.0112, 0.05), (0.033, 0.028, 0.056, 0.0100, 0.18))  # fmt: skip
         for x, y, long, r, lean in fingers:
-            tube("glove", [there(x * 0.9, y - 0.03, 0.012), there(x, y + long * 0.4, 0.016), there(x + long * lean, y + long, 0.010)], r, self.mats["wool"], 6)  # fmt: skip
-        tube("glove", [there(0.030, -0.040, 0.012), there(0.056, -0.010, 0.014), there(0.072, 0.022, 0.010)], 0.0108, self.mats["wool"], 6)  # fmt: skip
+            finger(((x * 0.9, y - 0.03, 0.011), (x, y + long * 0.4, 0.017), (x + long * lean, y + long, 0.0085)), r)  # fmt: skip
+        finger(((0.026, -0.044, 0.012), (0.062, -0.022, 0.016), (0.074, 0.024, 0.0090)), 0.0118)
         verts, faces, n, m = [], [], 20, 7
         for j in range(m):
             share = j / (m - 1)
@@ -274,8 +305,8 @@ class Traces(Room):
         for j in range(m - 1):
             for k in range(n):
                 a, b = j * n + k, j * n + (k + 1) % n
-                faces.append((a, b, b + n, a + n))
-        faces += [tuple(range(n))[::-1], tuple(range((m - 1) * n, m * n))]
+                faces.append((a, a + n, b + n, b))
+        faces += [tuple(range(n)), tuple(range((m - 1) * n, m * n))[::-1]]
         add("glove", smooth(_mesh("glove", verts, faces), 70), self.mats["wool"], self.at, (0, 0, turn))  # fmt: skip
 
     def audio_guide(self, at):
@@ -328,7 +359,10 @@ class Traces(Room):
             r = 0.112 + 0.038 * z / 0.262
             self.turned("bucket", [(r, z - 0.004), (r + 0.004, z), (r, z + 0.004)], 0, 0, 0, "zinc", steps=56)  # fmt: skip
         self.turned("bucket water", [(0.108 + 0.038 * water / 0.262, water), (0, water)], 0, 0, 0, "wet", steps=56)  # fmt: skip
-        arc = [self.on(0.150 * math.cos(a), -0.03 - 0.105 * math.sin(a), 0.262 - 0.030 * math.sin(a)) for a in np.linspace(0, math.pi, 13)]  # fmt: skip
+        # Its handle, let down outside it, from an ear on each side.
+        for side in (-1, 1):
+            self.put("bucket ear", (0.004, 0.026, 0.030), side * 0.1535, 0, 0.238, "zinc", 0.001)
+        arc = [self.on(0.158 * math.cos(a), -0.166 * math.sin(a), 0.254 - 0.072 * math.sin(a)) for a in np.linspace(0, math.pi, 17)]  # fmt: skip
         tube("bucket handle", arc, 0.0034, self.mats["chrome"], 6)
 
     def mop(self, at):
@@ -338,11 +372,16 @@ class Traces(Room):
         foot = self.on(-0.05, 0.02, 0.10)
         stick = rod("mop", 0.0115, 1.24, foot + lean @ Vector((0, 0, 0.66)), self.mats["cane"], "Z", 0.003, 16)  # fmt: skip
         stick.rotation_euler = lean.to_euler()
-        for k in range(26):
-            a = self.rng.uniform(0, 2 * math.pi)
-            r = self.rng.uniform(0.02, 0.085)
-            self.scrawl([foot + Vector((0.01 * math.cos(a), 0.01 * math.sin(a), 0.105)), foot + Vector((r * 0.8 * math.cos(a), r * 0.8 * math.sin(a), 0.070)), foot + Vector((r * math.cos(a), r * math.sin(a), 0.0))],
-                        "pale", 0.0045, 5)  # fmt: skip
+        # The clamp that holds the strands, and all of them, wet and heavy over its edge.
+        clamp = [(0.0, 0.0), (0.024, 0.0), (0.030, 0.006), (0.028, 0.030), (0.016, 0.052), (0.013, 0.070), (0, 0.070)]  # fmt: skip
+        lathe("mop clamp", clamp, self.mats["bakelite"], foot + Vector((0, 0, 0.100)), lean.to_euler(), 24)  # fmt: skip
+        for _k in range(110):
+            a, out = self.rng.uniform(0, 2 * math.pi), self.rng.uniform(0.35, 1.0)
+            c, s, r = math.cos(a), math.sin(a), 0.018 + 0.054 * out
+            wave = self.rng.normal(0, 0.007, 2)
+            high = self.rng.uniform(-0.055, -0.005)
+            path = [(0.022, 0.108), (0.022 + r * 0.45, 0.112 - 0.020 * out), (r * 0.92 + wave[0], 0.055), (r + wave[1], high)]  # fmt: skip
+            self.scrawl([foot + Vector((far * c, far * s, z)) for far, z in path], "pale", 0.0030, 5)  # fmt: skip
 
     def wet_floor(self, at):
         self.at = Vector(at)
@@ -405,13 +444,35 @@ class Traces(Room):
                 self.put("knife", (0.007, 0.050, 0.110), x + dx, -0.058, -0.235, "copper", 0.001, (0.30 if k == 1 else 0, 0, 0))  # fmt: skip
             self.put("knife bar", (0.070, 0.012, 0.012), x, -0.090 - 0.028 * (k == 1), -0.128, "bakelite", 0.004)  # fmt: skip
             self.put("knife grip", (0.018, 0.016, 0.050), x, -0.092 - 0.040 * (k == 1), -0.118, "bakelite", 0.006)  # fmt: skip
-        for k in range(12):
-            x = -0.220 + k * 0.040
-            bend = self.rng.normal(0, 0.012, 2)
-            line = [self.on(x, -0.022, 0.360), self.on(x + bend[0], -0.030, 0.310), self.on(x * 0.9 + bend[1], -0.034, 0.275)]  # fmt: skip
-            tube("fuse cable", line, 0.0048, self.mats["cloth"], 6)
-            line = [self.on(x * 0.9, -0.030, 0.025), self.on(x + bend[1], -0.040, -0.030), self.on(x * 0.8, -0.036, -0.100)]  # fmt: skip
-            tube("fuse cable", line, 0.0048, self.mats["cloth"], 6)
+        # Each cable goes from one screw to another: down from the pipes to the first row,
+        # from that one to the second, and from there to the switches.
+        nut = [(0.0, 0.0), (0.0098, 0.0), (0.0092, 0.0050), (0.0052, 0.0072), (0.0, 0.0076)]
+        for k in range(5):
+            x, sag = -0.200 + k * 0.100, self.rng.normal(0, 0.006, 4)
+            pipe, blade = (-0.120, 0.0, 0.120)[min(k * 3 // 5, 2)], -0.150 + round(k / 2) * 0.150
+            foot = blade + (-0.024 if k % 2 == 0 else 0.024)
+            ways = (
+                [(pipe + (k - 2) * 0.006, -0.040, 0.372), (pipe * 0.6 + x * 0.4 + sag[0], -0.036, 0.335), (x + sag[1], -0.034, 0.300), (x, -0.044, 0.273)],
+                [(x, -0.044, 0.157), (x + 0.010 + sag[2], -0.050, 0.150), (x + 0.004, -0.044, 0.143)],
+                [(x, -0.044, 0.027), (x + sag[3], -0.036, -0.004), (x * 0.5 + foot * 0.5, -0.034, -0.050), (foot, -0.040, -0.088), (foot, -0.050, -0.112)],
+            )  # fmt: skip
+            for way in ways:
+                tube("fuse cable", [self.on(*p) for p in way], 0.0046, self.mats["cloth"], 8)
+            for z in (0.273, 0.157, 0.143, 0.027):
+                self.turned("fuse nut", nut, x, -0.043, z, "brass", UPRIGHT, 6)
+            # Which one is which, in the hand of three electricians.
+            for row, z in enumerate((0.2015, 0.0715)):
+                self.put("fuse label", (0.030, 0.0008, 0.0130), x, -0.0628, z - 0.0400, "paper", 0.0)  # fmt: skip
+                self.words(str(row * 5 + k + 1), 0.0098, x, -0.0636, z - 0.0335, "ink")
+        for k, (word, other) in enumerate((("SALA 3", "ROOM 3"), ("PATIO", "COURTYARD"), ("CINTAS", "TAPES"))):  # fmt: skip
+            x = -0.150 + k * 0.150
+            self.put("fuse label", (0.092, 0.0010, 0.030), x, -0.0180, -0.300, "paper", 0.0)
+            self.words(word, 0.0120, x, -0.0190, -0.2790, "ink")
+            self.words(other, 0.0078, x, -0.0190, -0.2925, "ink")
+        # What the burnt one left on the wall behind it.
+        for r, up in ((0.045, 0.02), (0.062, 0.06), (0.040, 0.11)):
+            soot = [self.on(0.100 + r * 0.7 * math.cos(a), -0.0168, 0.085 + up + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 19)[:-1]]  # fmt: skip
+            add("soot", _mesh("soot", soot, [tuple(range(18))]), self.mats["black"])
         # The one that came loose, with its bare end by the black fuse.
         loose = [self.on(0.170, -0.040, -0.100), self.on(0.225, -0.120, -0.060), self.on(0.200, -0.130, 0.020), self.on(0.145, -0.082, 0.052)]  # fmt: skip
         tube("fuse cable", loose, 0.0052, self.mats["cloth"], 8)
@@ -419,7 +480,9 @@ class Traces(Room):
             tip = Vector((0.118 + 0.010 * k, -0.066 - 0.004 * (k % 2), 0.070 - 0.006 * k))
             self.scrawl([loose[-1], self.at + tip], "copper", 0.0010, 1)
         for x in (-0.12, 0.0, 0.12):
-            rod("conduit", 0.0150, 1.60, self.on(x, -0.060, 1.180), self.mats["zinc"], "Z", 0.002, 18)  # fmt: skip
+            rod("conduit", 0.0150, 2.272, self.on(x, -0.060, 1.512), self.mats["zinc"], "Z", 0.002, 18)  # fmt: skip
+            for z in (0.75, 1.55, 2.35):
+                self.put("conduit clip", (0.050, 0.046, 0.016), x, -0.023, z, "zinc", 0.003)
         return Vector((0.128, -0.090, 0.055))
 
     def splice(self, at, way):

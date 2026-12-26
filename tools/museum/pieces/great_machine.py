@@ -47,9 +47,20 @@ ROWS, FIRST, APART, SLOPE, LINE = 6, 0.66, 0.262, math.radians(24), 8
 R, H = 0.0225, 0.120
 # How each thing alight comes on: `case.vert` has the same numbers.
 STEADY, TREMBLES, DIES, BLINKS = 0, 1, 2, 3
+# What whoever was in charge of it wrote down, a page and the other.
+LOG = (
+    ("REGISTRO · LOG", "", "21:10  Arranque.", "21:14  Válvula 3C2, muerta.", "21:20  Cambiada.",
+     "22:05  Suma bien.", "22:40  Tarjeta atascada.", "23:15  Relevo. Sin novedad."),
+    ("", "", "00:20  Muere la 5D1.", "00:31  Cambiada. Quedan 9.", "01:45  Huele a caliente.",
+     "01:50  Era la cena.", "02:30  Resultado: 74589.", "02:58  Se repite, y da igual."),
+)  # fmt: skip
 # The one that has blown, at the height of the eyes and among all the others, the
 # one that is going, and the one that isn't sure: rack, row, line and place.
 BLOWN, GOING, UNSURE = (3, 3, 0, 4), (4, 2, 0, 2), (1, 4, 0, 5)
+# And the ones that blow one after another, so many seconds after the machine starts:
+# `mishaps.rs` has the same ones, for their sparks and their smoke.
+BLOWS = 8
+POPS = {(4, 3, 1, 1 + k): 3.4 + 0.4 * k for k in range(6)}
 
 
 def lit(name, colour, power, card=None):
@@ -108,7 +119,7 @@ def materials():
         "cloth red": material("machine red cable", (0.150, 0.020, 0.016), 0.85),
         "cloth pale": material("machine pale cable", (0.250, 0.205, 0.130), 0.85),
         "bakelite": material("machine bakelite", (0.020, 0.0105, 0.0070), 0.24),
-        "plate": material("machine plate", (0.060, 0.060, 0.064), 0.42, 0.7),
+        "plate": material("machine plate", (0.170, 0.165, 0.160), 0.46, 0.4),
         "silver": material("machine silver", (0.66, 0.64, 0.60), 0.13, 1.0),
         "milk": material("machine milk", (0.60, 0.59, 0.55), 0.35),
         "glass": surfaces.valve_glass("machine glass", None, 0.0),
@@ -218,21 +229,53 @@ class Machine:
                 name, lathe_mesh(name, profile, None, steps), self.mats[mat or name]
             )
 
-        glass = [(R * 0.82, 0.0), (R, 0.012), (R, H * 0.68), (R * 0.80, H * 0.86), (R * 0.34, H * 0.965), (0, H)]  # fmt: skip
-        stamp("glass", glass, 16, "glass")
-        top = [(R * 0.955, H * 0.735), (R * 0.78, H * 0.855), (R * 0.32, H * 0.955), (0, H * 0.985)]
-        stamp("silver", top, 14, "silver")
-        stamp("milk", top, 14, "milk")
+        # Blown: straight, round over the top, and with the tip where it was sealed.
+        begins, dome = H * 0.765, H * 0.185
+        curve = [math.radians(a) for a in (0, 18, 36, 54, 68, 80)]
+        round_ = [(R * math.cos(a), begins + dome * math.sin(a)) for a in curve]
+        tip = [(R * 0.150, H * 0.957), (R * 0.105, H * 0.985), (0, H)]
+        glass = [(R * 0.82, 0.0), (R * 0.95, 0.005), (R, 0.012), *round_, *tip]
+        stamp("glass", glass, 18, "glass")
+        top = [(r * 0.965, z - 0.0007) for r, z in round_[1:]] + [(R * 0.10, H * 0.955), (0, H * 0.968)]  # fmt: skip
+        stamp("silver", top, 18, "silver")
+        stamp("milk", top, 18, "milk")
         base = [(R * 0.92, -0.022), (R * 0.99, -0.018), (R * 0.99, 0.004), (R * 0.80, 0.006), (0, 0.006)]  # fmt: skip
         stamp("base", base, 14, "bakelite")
         # The plate, cut open at its front for the fire to be seen through it.
-        verts, faces, sides = [], [], 9
+        verts, faces, sides = [], [], 12
         for k in range(sides + 1):
-            a = math.radians(-60 + 300 * k / sides)
-            for up in (0.24, 0.60):
-                verts.append((R * 0.50 * math.cos(a), R * 0.50 * math.sin(a), H * up))
+            # Folded along its back and its two sides, that is what cools it.
+            a, far = math.radians(-55 + 290 * k / sides), 0.72 if k % 4 == 0 else 0.57
+            for up in (0.245, 0.590):
+                verts.append((R * far * math.cos(a), R * far * math.sin(a), H * up))
         for k in range(sides):
             faces.append((2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1))
+
+        def ringed(outer, inner, up, around=14):
+            """A disc of mica with its hole, as thin as it is."""
+            first = len(verts)
+            for k in range(around):
+                a = 2 * math.pi * k / around
+                for r in (outer, inner):
+                    verts.append((R * r * math.cos(a), R * r * math.sin(a), H * up))
+            for k in range(around):
+                a, b = first + 2 * k, first + 2 * ((k + 1) % around)
+                faces.append((a, b, b + 1, a + 1))
+
+        def post(x, y, low, high, r=0.00075):
+            """One of the wires that hold it all up."""
+            first = len(verts)
+            for z in (low, high):
+                verts.extend((x + r * c, y + r * s, H * z) for c, s in ((1, 0), (0, 1), (-1, 0), (0, -1)))  # fmt: skip
+            for k in range(4):
+                a, b = first + k, first + (k + 1) % 4
+                faces.append((a, b, b + 4, a + 4))
+
+        ringed(0.88, 0.22, 0.215)
+        ringed(0.84, 0.22, 0.612)
+        for a in (-55, 55, 180):
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            post(R * 0.76 * c, R * 0.76 * s, 0.05, 0.655)
         self.stamps["plate"] = Stamp("plate", _mesh("plate", verts, faces), self.mats["plate"])
         # As thick as it is seen, not as it is: thinner, from across the room it
         # would come and go.
@@ -320,7 +363,7 @@ class Machine:
             for line in range(2):
                 for k in range(LINE):
                     where = (n, row, line, k)
-                    if self.rng.random() < 0.02 and where not in (BLOWN, GOING, UNSURE):
+                    if self.rng.random() < 0.02 and where not in (BLOWN, GOING, UNSURE, *POPS):
                         # One that has been taken out: only its socket.
                         continue
                     spot = there(-0.374 + k * 0.104 + line * 0.024, -0.078 + line * 0.135, 0.022)
@@ -333,6 +376,8 @@ class Machine:
                         told = (wait, DIES, 0.0)
                     elif where == UNSURE:
                         told = (wait, TREMBLES, 0.3)
+                    elif where in POPS:
+                        told = (wait, BLOWS, POPS[where])
                     self.valve(spot, lean, self.rng.uniform(0.97, 1.03), told, where == BLOWN)
                     if where == BLOWN:
                         self.ticket(spot)
@@ -611,11 +656,11 @@ class Machine:
             tilt = Matrix.Rotation(0.12, 3, "Z") @ Matrix.Rotation(side * -0.05, 3, "Y")
             page = self.on(bx, by, top + 0.004) + tilt @ Vector((side * 0.103, 0, 0))
             box("log", (0.204, 0.200, 0.010), page, self.mats["card"], 0.002, tilt.to_euler())
-            for k in range(9):
-                long = 0.160 * self.rng.uniform(0.55, 1.0)
-                off = Vector((side * 0.103 - (0.160 - long) / 2, 0.072 - k * 0.0175, 0.0102))
-                box("log line", (long, 0.0022, 0.0003), self.on(bx, by, top + 0.004) + tilt @ off, self.mats["ink"], 0.0,
-                    tilt.to_euler())  # fmt: skip
+            for k, line in enumerate(LOG[side > 0]):
+                off = Vector((side * 0.103 - 0.086, 0.074 - k * 0.0172, 0.0104))
+                says = text("log line", line, 0.0118, self.mats["ink"], self.on(bx, by, top + 0.004) + tilt @ off,
+                            tilt.to_euler(), 0.0001)  # fmt: skip
+                says.data.align_x, says.data.resolution_u = "LEFT", 3
         self.put("log cover", (0.424, 0.212, 0.004), bx, by, top, "red", 0.001, (0, 0, 0.12))
         pencil = rod("pencil", 0.0036, 0.165, self.on(bx + 0.13, by - 0.02, top + 0.021), self.mats["red"], "X", 0.001, 6)  # fmt: skip
         pencil.rotation_euler = (0, math.pi / 2, 0.75)

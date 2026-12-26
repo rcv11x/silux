@@ -87,7 +87,8 @@ THINGS = (
     (11, "console", (12.4, 29.2), (2.20, 0.90, 1.25), 0.0),
     (12, "teletype", (23.6, 29.6), (0.60, 0.65, 0.95), 0.0),
     (13, "stacked discs", (26.0, 36.0), (0.75, 0.75, 1.10), 0.0),
-    (14, "lifted floor tile", (15.6, 33.8), (0.60, 0.60, 0.04), 0.0),
+    # Between four joints of the floor, that repeats from the first case every 60 cm.
+    (14, "lifted floor tile", (15.5, 33.7), (0.60, 0.60, 0.04), 0.0),
     (15, "standing fan", (10.6, 30.4), (0.45, 0.45, 1.35), 0.0),
     (16, "home computer", (26.5, 30.3), (0.90, 1.20, 1.20), 0.0),
     (17, "wall of chips", (26.8, 25.6), (1.80, 0.20, 1.60), 0.9),
@@ -107,6 +108,12 @@ THINGS = (
     (0, "visitors' book", (2.90, 27.30), (0.52, 0.46, 1.05), 0.0),
     (0, "wet floor", (14.35, 24.85), (0.36, 0.36, 0.62), 0.0),
     (0, "bucket", (25.95, 20.20), (0.32, 0.32, 0.27), 0.0),
+    # The ones who work there: see `ordinary.py`.
+    (0, "coffee", (9.05, 7.63), (1.14, 0.50, 0.90), 0.0),
+    (0, "plant", (0.62, 24.72), (0.50, 0.50, 1.10), 0.0),
+    (0, "plant", (22.40, 25.40), (0.50, 0.50, 1.10), 0.0),
+    (0, "litter bin", (9.42, 25.36), (0.31, 0.31, 0.36), 0.0),
+    (0, "crate", (23.70, 36.86), (1.30, 0.90, 0.92), 0.0),
 )
 # Which way it was left looking, in degrees: to where he went.
 CHAIR_TURN = 131
@@ -137,6 +144,9 @@ LAST_CASE = (20.0, 18.0)
 LAST_CASE_SIZE = (1.30, 1.30, 2.10)
 # A face of it, and not an edge, to where one stands at the end.
 LAST_CASE_TURN = math.radians(45)
+# The round stone it stands on, wide enough for whoever walks round it: its radius. See
+# `ending.rs`, that has it too.
+ISLAND = 3.35
 
 
 def thing(number):

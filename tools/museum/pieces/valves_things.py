@@ -9,7 +9,7 @@ import math
 import numpy as np
 import surfaces
 from mathutils import Matrix, Vector
-from shapes import box, emission, lathe, lathe_mesh, material, rod, tube
+from shapes import _mesh, add, box, emission, lathe, lathe_mesh, material, rod, smooth, tube
 
 from pieces.great_machine import Stamp, enamel
 from pieces.great_sketches import shot
@@ -79,12 +79,85 @@ class Things(Room):
                 self.put("knob mark", (0.0016, 0.0008, 0.011), x, -0.2624 if row < 2 else -0.2565, z, "pale", 0.0, (0, a, 0))  # fmt: skip
         knobs.done()
         self.words(f"{MAKER} · 10 MHz", 0.013, -0.090, -0.2426, 1.300, "ink")
+        self._scope_face(out)
+        self._scope_case(out)
         # What it was played with: a box with a wheel and a button, on its flex.
         self.put("control", (0.120, 0.080, 0.045), 0.05, -0.08, 0.557, "scope", 0.006, (0, 0, 0.3))
         self.turned("control", [(0.022, 0), (0.022, 0.012), (0.016, 0.016), (0, 0.016)], 0.040, -0.082, 0.602, "key", steps=24)  # fmt: skip
         self.turned("control", [(0.008, 0), (0.0075, 0.008), (0, 0.009)], 0.082, -0.068, 0.602, "red", steps=16)  # fmt: skip
         tube("control flex", [self.on(0.09, -0.05, 0.575), self.on(0.17, -0.12, 0.565), self.on(0.215, -0.235, 0.60), self.on(0.19, -0.262, 0.80), self.on(0.140, -0.246, 0.962)],
              0.0036, self.mats["rubber"], 8)  # fmt: skip
+
+    def _scope_face(self, out):
+        """What is printed and screwed on its front: what each knob does, with how far it
+        goes, the sockets, its light and the switch."""
+        front = -0.2424
+        named = (
+            (("BRILLO", "INTENSITY"), ("FOCO", "FOCUS"), ("ALTURA", "Y SHIFT"), ("LADO", "X SHIFT")),
+            (("VOLTIOS/DIV", "VOLTS/DIV"), ("GANANCIA", "GAIN"), ("TIEMPO/DIV", "TIME/DIV"), ("NIVEL", "LEVEL")),
+            (("ENTRADA Y", "Y INPUT"), ("ENTRADA X", "X INPUT"), ("DISPARO", "TRIGGER"), ("CALIBRAR", "CAL")),
+        )  # fmt: skip
+        ticks = self.stamp("dial tick", [(0.0004, 0.0), (0.0004, 0.0003), (0, 0.0003)], "ink", 6)
+        for row, z in enumerate((1.070, 1.010, 0.962)):
+            size, r = (1.0, 0.0200) if row < 2 else (0.7, 0.0145)
+            for k, (name, other) in enumerate(named[row]):
+                x = -0.120 + k * 0.080
+                self.words(name, 0.0058, x, front, z + r + 0.0095, "ink", bold=0.00008)
+                self.words(other, 0.0046, x, front, z + r + 0.0040, "ink", bold=0.0)
+                for n in range(11):
+                    a = math.radians(-140 + 28 * n)
+                    spot = self.on(x + r * math.sin(a), front, z + r * math.cos(a))
+                    ticks.put(spot, out, 1.6 if n % 5 == 0 else 1.0)
+                # Ribs round it, for the fingers.
+                for n in range(18):
+                    a = 2 * math.pi * n / 18
+                    self.put("knob rib", (0.0010 * size, 0.0110, 0.0012 * size), x + 0.0120 * size * math.cos(a), -0.242 - 0.0128 * size, z + 0.0120 * size * math.sin(a), "key", 0.0, (0, -a, 0))  # fmt: skip
+        ticks.done()
+        # Its light, the switch, and the maker's plate.
+        self.turned("pilot ring", [(0.0062, 0.0), (0.0078, 0.0004), (0.0074, 0.0030), (0.0060, 0.0032)], 0.140, front, 1.290, "chrome", UPRIGHT, 28)  # fmt: skip
+        self.turned("pilot", [(0.0060, 0.0), (0.0052, 0.0044), (0.0028, 0.0062), (0, 0.0066)], 0.140, front, 1.290, "neon", UPRIGHT, 24)  # fmt: skip
+        nut = [(0.0085, 0.0), (0.0085, 0.0022), (0.0060, 0.0030), (0.0050, 0.0060), (0, 0.0060)]
+        self.turned("switch nut", nut, 0.140, front, 1.240, "chrome", UPRIGHT, 6)
+        bat = [(0.0, 0.0), (0.0018, 0.0), (0.0032, 0.0150), (0.0026, 0.0178), (0, 0.0184)]
+        self.turned("switch bat", bat, 0.140, front - 0.004, 1.240, "chrome", (math.radians(62), 0, 0), 16)  # fmt: skip
+        self.words("SÍ · ON", 0.0052, 0.140, front, 1.2575, "ink", bold=0.0)
+        self.words("NO · OFF", 0.0052, 0.140, front, 1.2240, "ink", bold=0.0)
+        screw = self.stamp("screw", [(0.0046, 0.0), (0.0044, 0.0012), (0.0030, 0.0019), (0, 0.0021)], "chrome", 18)  # fmt: skip
+        for x in (-0.160, 0.160):
+            for z in (0.952, 1.308):
+                screw.put(self.on(x, front, z), out)
+                self.put("screw slot", (0.0074, 0.0004, 0.0010), x, front - 0.0021, z - 0.0005, "ink", 0.0, (0, x * z * 9, 0))  # fmt: skip
+        # Four of them hold what goes round the screen.
+        for k in range(4):
+            a = math.pi / 4 + math.pi / 2 * k
+            spot = self.on(0.1005 * math.cos(a), front, 1.205 + 0.1005 * math.sin(a))
+            screw.put(spot, out, 0.8)
+        screw.done()
+
+    def _scope_case(self, _out):
+        """The rest of its case: where it breathes, its strap, its feet and its cable."""
+        for side in (-1, 1):
+            for column in range(2):
+                for k in range(11):
+                    y, z = -0.070 + column * 0.170, 1.030 + k * 0.0210
+                    # A slat pressed out of the plate, open under it.
+                    self.put("scope louvre", (0.0075, 0.130, 0.0100), side * 0.1812, y, z, "scope", 0.0032, (0, side * 0.42, 0))  # fmt: skip
+                    self.put("scope slot", (0.0008, 0.124, 0.0040), side * 0.1804, y, z - 0.0032, "ink", 0.0)  # fmt: skip
+        # Its strap, of leather that has taken the shape of a hand.
+        path = [(-0.115, 1.3335), (-0.095, 1.3400), (-0.050, 1.3560), (0.0, 1.3600), (0.050, 1.3560), (0.095, 1.3400), (0.115, 1.3335)]  # fmt: skip
+        verts = [self.on(0.013 * s, y, z) for y, z in path for s in (-1, 1)]
+        faces = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(path) - 1)]
+        made = add("scope strap", smooth(_mesh("scope strap", verts, faces), 80), self.mats["bakelite"])  # fmt: skip
+        solid = made.modifiers.new("Solidify", "SOLIDIFY")
+        solid.thickness, solid.offset = 0.0036, 0.0
+        for side in (-1, 1):
+            self.put("strap plate", (0.034, 0.026, 0.0050), 0, side * 0.112 + 0.0, 1.3320, "chrome", 0.0015)  # fmt: skip
+            self.turned("strap stud", [(0.0050, 0.0), (0.0046, 0.0016), (0, 0.0026)], 0, side * 0.112, 1.3370, "chrome", steps=18)  # fmt: skip
+        for x in (-0.150, 0.150):
+            for y in (-0.190, 0.230):
+                self.turned("scope foot", [(0.0, 0.0), (0.0130, 0.0), (0.0145, 0.0140), (0, 0.0140)], x, y, 0.9160, "rubber", steps=24)  # fmt: skip
+        line = [(0.10, 0.268, 1.00), (0.11, 0.300, 0.96), (0.13, 0.315, 0.70), (0.12, 0.290, 0.30), (0.16, 0.300, 0.012), (0.30, 0.330, 0.0055), (0.52, 0.300, 0.0055)]  # fmt: skip
+        tube("scope cable", [self.on(*p) for p in line], 0.0046, self.mats["rubber"], 10)
 
     def memory(self, at):
         """A plane of 64 by 64 rings the size of a grain of rice, each with its

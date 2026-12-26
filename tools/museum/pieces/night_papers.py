@@ -180,7 +180,8 @@ def materials():
         "leaf": surfaces.old_paper("puzzle page", (0.420, 0.368, 0.260)),
         "ink": material("news ink", (0.014, 0.013, 0.013), 0.70),
         "grey": material("news grey ink", (0.072, 0.068, 0.062), 0.75),
-        "red": material("news red ink", (0.300, 0.022, 0.016), 0.62),
+        # Dull and dark: right under the lamp, a brighter one came out pink.
+        "red": material("news red ink", (0.165, 0.0075, 0.0060), 0.92),
         "white": material("news white", (0.560, 0.540, 0.480), 0.75),
         "lead": material("pencil lead", (0.058, 0.058, 0.064), 0.34),
         "pencil": surfaces.painted_metal("pencil paint", (0.560, 0.270, 0.018), 0.22, 0.10, 0.0012),
@@ -228,14 +229,17 @@ def newspaper(mats, at, turn):
         "CENTER",
         0.86,
     )
-    page.printed("MAÑANA, LUNA LLENA", 0.0290, ink, (0.0, top - 0.0665), 0, 0.0007, "CENTER", 0.79)
-    page.printed("FULL MOON TOMORROW", 0.0185, grey, (0.0, top - 0.0850), 0, 0.0003, "CENTER", 0.96)
-    page.spread("news line", ink, left, top - 0.0905, right, top - 0.0900, 0.00010)
+    page.printed("MAÑANA, LUNA LLENA", 0.0245, ink, (0.0, top - 0.0650), 0, 0.0007, "CENTER", 0.88)
+    # Its other half says the same and is no shadow of it: a rule between them, smaller,
+    # and as black.
+    page.spread("news line", ink, -0.032, top - 0.07185, 0.032, top - 0.07155, 0.00010)
+    page.printed("Full moon tomorrow", 0.0152, ink, (0.0, top - 0.0862), 0, 0.0002, "CENTER", 1.0)
+    page.spread("news line", ink, left, top - 0.0932, right, top - 0.0927, 0.00010)
     # The picture on the left, and a column for each language.
     photo, low = 0.0980, top - 0.1690
-    page_top = top - 0.0945
+    page_top = top - 0.0965
     middle = (left + photo * 0.56, (low + page_top) / 2 + 0.001)
-    picture = _moon_print("moon print", page, middle, 0.0325)
+    picture = _moon_print("moon print", page, middle, 0.0315)
     page.spread("news picture", picture, left, low, left + photo, page_top, 0.00012, 0.00058)
     page.printed("La más cercana desde 2018.", 0.0053, ink, (left, low - 0.0066), 0, 0.00006)
     page.printed("The closest one since 2018.", 0.0053, grey, (left, low - 0.0134))

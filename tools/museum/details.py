@@ -34,7 +34,8 @@ def materials():
 
     return {
         "rope": material("museum rope", (0.150, 0.0120, 0.0150), 0.90),
-        "post": material("rope post", (0.52, 0.355, 0.145), 0.26, 0.95),
+        # Somebody polishes them every Monday: what they show has edges.
+        "post": material("rope post", (0.56, 0.385, 0.160), 0.11, 1.0),
         "shade": material("lamp enamel", (0.012, 0.042, 0.032), 0.26),
         "shade inside": material("lamp white", (0.52, 0.51, 0.47), 0.42),
         "dead bulb": material("dead bulb", (0.36, 0.36, 0.34), 0.10),
@@ -45,11 +46,19 @@ def materials():
         "tired tube": emission("tired tube", (1.0, 0.76, 0.60), 1.7),
         "failing tube": emission("failing tube", (0.84, 1.0, 0.93), 9.0),
         "conduit": material("conduit", (0.135, 0.130, 0.115), 0.44),
+        # Gilt, and not bare: a metal by itself is black where there is only night to reflect.
+        "gilt": material("gilt letters", (0.500, 0.340, 0.135), 0.36, 0.35),
         "cable": material("old cable", (0.018, 0.016, 0.015), 0.60),
-        "oak": material("bench oak", (0.150, 0.082, 0.040), 0.42),
+        "oak": material("bench wood", (0.150, 0.082, 0.040), 0.42),
         "iron": material("cast iron", (0.024, 0.024, 0.025), 0.46, 0.3),
         "sheet": material("dust sheet", (0.47, 0.455, 0.41), 0.95),
         "cork": material("board cork", (0.190, 0.105, 0.050), 0.92),
+        "cork dark": material("cork dark", (0.098, 0.048, 0.022), 0.95),
+        "cork pale": material("cork pale", (0.285, 0.172, 0.088), 0.92),
+        "yellow note": material("yellow note", (0.560, 0.470, 0.150), 0.85),
+        "sky": material("postcard sky", (0.150, 0.330, 0.560), 0.35),
+        "sea": material("postcard sea", (0.020, 0.130, 0.270), 0.35),
+        "sand": material("postcard sand", (0.520, 0.380, 0.200), 0.35),
         "print": material("blueprint", (0.0140, 0.0420, 0.105), 0.70),
         "line": material("blueprint line", (0.50, 0.56, 0.62), 0.70),
         "mount": material("picture mount", (0.46, 0.43, 0.35), 0.85),
@@ -60,6 +69,10 @@ def materials():
         "other leaf": material("darker leaf", (0.058, 0.028, 0.012), 0.80),
         "red tin": material("red tin", (0.240, 0.018, 0.012), 0.36),
         "pin": material("drawing pin", (0.45, 0.03, 0.02), 0.25),
+        "pen": material("pen ink", (0.012, 0.022, 0.110), 0.60),
+        "tin": material("bare tin", (0.46, 0.46, 0.45), 0.32, 0.9),
+        "grip": material("tool grip", (0.330, 0.150, 0.012), 0.45),
+        "tape": material("yellow tape", (0.46, 0.36, 0.06), 0.55),
     }
 
 
@@ -72,6 +85,8 @@ class Details:
         self.ropes()
         self.lamps(museum)
         self.pipes()
+        self.sockets()
+        self.years()
         self.clock()
         self.board()
         self.locker()
@@ -170,13 +185,10 @@ class Details:
         ]
         inside = [(0.0, 0.126), (0.086, 0.122), (0.174, 0.056), (0.197, 0.002)]
         bulb = [
-            (0.0, -0.010),
-            (0.022, -0.002),
-            (0.031, 0.020),
-            (0.024, 0.048),
-            (0.013, 0.070),
-            (0.013, 0.120),
-        ]
+            (0.0, -0.0105), (0.009, -0.0095), (0.0170, -0.0060), (0.0235, -0.0005), (0.0282, 0.0070),
+            (0.0306, 0.0160), (0.0302, 0.0260), (0.0270, 0.0370), (0.0215, 0.0485), (0.0165, 0.0590),
+            (0.0138, 0.0700), (0.0130, 0.0820), (0.0130, 0.1200),
+        ]  # fmt: skip
         from mathutils import Matrix, Vector
 
         def shade(x, y, up, kind="dead bulb", lean=(0.0, 0.0)):
@@ -188,7 +200,7 @@ class Details:
             for profile, off, mat, steps in (
                 (out, 0.0, "shade", 48),
                 (inside, 0.0, "shade inside", 48),
-                (bulb, 0.030, kind, 20),
+                (bulb, 0.030, kind, 40),
             ):
                 spot = top + tilt @ Vector((0, 0, off - 0.225))
                 made.append(self.turned(profile, *spot, mat, rot, steps))
@@ -206,6 +218,7 @@ class Details:
         museum.light("SPOT", 5.5, (1.0, 0.60, 0.24), 2.95, 10.3, 3.20, (2.95, 10.3, 0), spot_size=2.4, spot_blend=0.8)  # fmt: skip
         museum.light("SPOT", 4.0, (1.0, 0.76, 0.48), 2.95, 26.2, 3.20, (2.95, 26.2, 0), spot_size=2.4, spot_blend=0.8)  # fmt: skip
         self.swinging(museum, shade)
+        self.over_the_way(museum, shade)
         for x in (3.4, 8.2, 13.0, 17.8, 22.6):
             for y in (31.3, 34.2):
                 self.tubes(museum, x, y)
@@ -231,6 +244,21 @@ class Details:
         museum.lamps.append(
             [0, track, *at(x, y, up + 0.045), *at(x, y, up - 1.0), *watts, 96.0, 0.62, 7.5]
         )
+
+    def over_the_way(self, museum, shade):
+        """The one over the way to the courtyard: it is on as the guard comes, burns more
+        than it should and bursts, and its shade is left swinging with the cord. Its
+        light is the engine's: see `mishaps.rs`, that has where it is and when."""
+        from moves import swinging
+        from pieces.great_machine import tell
+
+        x, y, up = 20.20, 26.90, 2.42
+        nail = (x, y, 4.58)
+        made = shade(x, y, up, "swinging bulb")
+        track = swinging(museum.tracks, at(*nail), nail[2] - up - 0.06, 66.9, None, (0, 1, 0), 0.6)
+        for part in made:
+            part["track"] = track
+        tell(made[2], (0.0, 9.0, 0.0))
 
     def tubes(self, museum, x, y):
         """A tray with its two tubes. One of them, at the end of the room, can't
@@ -341,6 +369,67 @@ class Details:
             for side in (-1, 1):
                 self.line([(7.4 + k * 1.7, 36.90 + side * 0.17, tray + 0.07), (7.4 + k * 1.7, 36.90 + side * 0.17, 4.18)], 0.005, "iron", 1)  # fmt: skip
 
+    def _in_relief(self, body, size, where, facing, up, thick=0.010):
+        """Letters of brass on a wall, a finger away from it for them to have a shadow."""
+        on, a = self.frame(where, facing)
+        made = self.words(body, size, *on(0, 0.012, up), (math.pi / 2, 0, a), "gilt")
+        made.data = made.data.copy()
+        made.data.resolution_u, made.data.bevel_resolution = 14, 1
+        made.data.extrude, made.data.bevel_depth = thick / 2, 0.0012
+        made.data.space_character = 1.06
+        return made
+
+    def years(self):
+        """A line of brass round the courtyard, from one case to the next, with the year of
+        each over it; and by the way in, what the room of the tapes is called."""
+        # High enough for none to touch the S, seen from the door: one is right behind it.
+        side, line = THICK / 2, 2.025
+        south, east = 10.0 + side, 28.0 - side
+        self.put((east - 13.3, 0.006, 0.012), (east + 13.3) / 2, south + 0.0075, line, "gilt", 0.001)  # fmt: skip
+        self.put((0.006, 25.0 - 16.0, 0.012), east - 0.0075, 20.5, line, "gilt", 0.001)
+        self.put((0.006, 12.9 - 10.12, 0.012), east - 0.0075, (12.9 + 10.12) / 2, line, "gilt", 0.001)  # fmt: skip
+        dot = [(0.0, 0.0), (0.026, 0.0), (0.024, 0.0065), (0.0, 0.0085)]
+        for where, facing, year in (
+            ((15.8, south), "+y", "1975"),
+            ((20.0, south), "+y", "1991"),
+            ((24.2, south), "+y", "1997"),
+            ((east, 17.6), "-x", "2001"),
+            ((east, 21.6), "-x", "2020"),
+        ):
+            on, a = self.frame(where, facing)
+            self.turned(dot, *on(0, 0.006, line + 0.006), "gilt", (math.pi / 2, 0, a), 32)
+            self._in_relief(year, 0.40, where, facing, line + 0.235)
+        north = (3.35, 37.6 - side)
+        self._in_relief("LAS CINTAS", 0.36, north, "-y", 1.98)
+        self._in_relief("THE TAPES", 0.185, north, "-y", 1.665, 0.008)
+
+    def sockets(self):
+        """Round, of bakelite, with their two holes; the ones that are in use, with their
+        plug and as much flex as lies on the floor."""
+        side = THICK / 2
+        for where, facing, used, seed in (
+            ((3.95, side), "+y", True, 1), ((8.02, 8.0 - side), "-y", True, 2),
+            ((10.0 - side, 18.75), "-x", True, 3), ((side, 23.4), "+x", False, 4),
+            ((3.4, 28.0 + side), "+y", False, 5), ((24.35, 28.0 + side), "+y", True, 6),
+            ((28.0 - side, 29.35), "-x", True, 7), ((12.0 + side, 24.2), "+x", False, 8),
+            ((25.0, 26.0 - side), "-y", False, 9),
+        ):  # fmt: skip
+            on, a = self.frame(where, facing)
+            up, rot = 0.285, (math.pi / 2, 0, a)
+            plate = [(0.0, 0.0), (0.0400, 0.0), (0.0405, 0.0050), (0.0370, 0.0125), (0.0235, 0.0140), (0.0225, 0.0062), (0.0, 0.0060)]  # fmt: skip
+            self.turned(plate, *on(0, 0.0005, up), "bakelite", rot, 44)
+            for off in (-0.0095, 0.0095):
+                self.turned([(0.0, 0.0), (0.0027, 0.0), (0.0027, 0.0003), (0.0, 0.0003)], *on(off, 0.0066, up), "black", rot, 14)  # fmt: skip
+                self.put((0.0026, 0.0030, 0.0080), *on(off * 0.1, 0.0090, up + off * 2.26 - 0.0040), "tin", 0.0006, (0, 0, a))  # fmt: skip
+            self.turned([(0.0, 0.0), (0.0032, 0.0), (0.0026, 0.0012), (0.0, 0.0014)], *on(0, 0.0064, up), "brass", rot, 16)  # fmt: skip
+            if not used:
+                continue
+            plug = [(0.0, 0.0), (0.0205, 0.0), (0.0210, 0.0100), (0.0175, 0.0230), (0.0085, 0.0300), (0.0070, 0.0420), (0.0, 0.0425)]  # fmt: skip
+            self.turned(plug, *on(0, 0.0072, up), "bakelite", rot, 36)
+            bend = 0.05 if seed % 2 else -0.05
+            flex = [(0.0, 0.048, up), (0.002, 0.075, up - 0.012), (bend * 0.3, 0.090, up - 0.080), (bend * 0.7, 0.085, 0.080), (bend * 1.2, 0.105, 0.014), (bend * 3.5, 0.150, 0.0055), (bend * 7.0, 0.140, 0.0055), (bend * 10.0, 0.185, 0.0055)]  # fmt: skip
+            self.line([on(*point) for point in flex], 0.0040, "cable", 10)
+
     def clock(self):
         """Over the way to the tapes, and right: it has just gone three."""
         on, a = self.frame((5.20, 28.0 - THICK / 2), "-y")
@@ -381,12 +470,17 @@ class Details:
             self.put((0.034, 0.026, tall + 0.034), *on(side * wide / 2, 0.013, low - 0.017), "walnut", 0.004, (0, 0, a))  # fmt: skip
             up = low + (tall if side > 0 else 0) - 0.017
             self.put((wide - 0.034, 0.024, 0.034), *on(0, 0.012, up), "walnut", 0.004, (0, 0, a))
+        self._cork(on, a, wide, tall, low)
         papers = (
-            (-0.330, 1.560, 0.190, 0.265, "RONDAS", 7), (-0.105, 1.600, 0.150, 0.210, "AVISO", 5),
-            (0.115, 1.560, 0.210, 0.150, "TURNOS", 4), (0.350, 1.520, 0.160, 0.225, "DICIEMBRE", 0),
-            (-0.300, 1.345, 0.130, 0.095, "", 2), (0.050, 1.360, 0.120, 0.170, "", 5), (0.250, 1.325, 0.200, 0.110, "", 2),
+            (-0.330, 1.560, 0.190, 0.265, "RONDAS", ("23:00  La mesa", "00:00  Las válvulas", "01:00  Las cintas", "02:00  El patio", "03:00  Vuelta a", "           empezar", "Llave en cada reloj")),
+            (-0.105, 1.600, 0.150, 0.210, "AVISO", ("La lámpara del", "pasillo parpadea.", "No es un", "fantasma. Es", "la lámpara.")),
+            (0.115, 1.560, 0.210, 0.150, "TURNOS", ("Lunes a jueves · Nico", "Viernes · Marga", "Festivos · quien pierda", "a las cartas")),
+            (0.350, 1.520, 0.160, 0.225, "DICIEMBRE", ()),
+            (-0.300, 1.345, 0.130, 0.095, "", ("¿Quién tiene", "la llave 4?")),
+            (0.050, 1.360, 0.120, 0.170, "", ("No dar de", "comer al", "ratón de", "la vitrina", "26")),
+            (0.250, 1.325, 0.200, 0.110, "", ("Vendo bicicleta.", "Tel. 74589")),
         )  # fmt: skip
-        for px, mid, w, h, head, rows in papers:
+        for px, mid, w, h, head, lines in papers:
             lean, low_ = float(self.rng.normal(0, 0.035)), mid - h / 2
             self.put((w, 0.0010, h), *on(px, 0.0150, low_), "mount", 0.0, (0, lean, a))
             self.put(
@@ -394,16 +488,54 @@ class Details:
             )
             if head:
                 self.words(head, 0.020, *on(px, 0.0160, mid + h / 2 - 0.040), (math.pi / 2, 0, a))
-            for k in range(rows):
-                long = w * (0.78 if k < rows - 1 else 0.45)
-                self.put((long, 0.0004, 0.0030), *on(px - (w * 0.78 - long) / 2, 0.0158, mid + h / 2 - 0.066 - k * 0.020),
-                         "black", 0.0, (0, 0, a))  # fmt: skip
+            size = 0.0135 if head else 0.0165
+            for k, line in enumerate(lines):
+                under = 0.070 if head else 0.044
+                says = self.words(line, size, *on(px - w * 0.42, 0.0160, mid + h / 2 - under - k * size * 1.55),
+                                  (math.pi / 2, lean, a), "black" if head else "pen", 0.0001)  # fmt: skip
+                says.data.align_x = "LEFT"
             if head == "DICIEMBRE":
                 for k in range(31):
                     # The first of December of 2026 is a Tuesday.
                     column, row = (k + 1) % 7, (k + 1) // 7
                     self.words(str(k + 1), 0.0105, *on(px - 0.060 + column * 0.020, 0.0160, mid + 0.034 - row * 0.022),
                                (math.pi / 2, 0, a), "pin" if column == 6 or k == 24 else "black")  # fmt: skip
+
+    def _cork(self, on, a, wide, tall, low):
+        """The grain of its cork, the holes of all the pins there have been, and what is
+        only there because somebody liked it: a postcard and a list."""
+        import numpy as np
+        from shapes import _mesh, add
+
+        rng = np.random.default_rng(311)
+        for mat, many, big in (("cork dark", 900, 0.0042), ("cork pale", 700, 0.0036), ("black", 130, 0.0011)):  # fmt: skip
+            verts, faces = [], []
+            for _k in range(many):
+                x = rng.uniform(-0.47, 0.47) * wide / 0.98
+                z = low + rng.uniform(0.02, 0.98) * tall
+                size, turn = big * rng.uniform(0.45, 1.25), rng.uniform(0, math.pi)
+                first = len(verts)
+                for n in range(5):
+                    b, r = turn + 2 * math.pi * n / 5, size * rng.uniform(0.55, 1.1)
+                    verts.append(at(*on(x + r * math.cos(b), 0.01235, z + r * 0.75 * math.sin(b))))
+                faces.append(tuple(range(first, first + 5)))
+            add("cork", _mesh("cork", verts, faces), self.mat(mat))
+        # The postcard: a beach, that has never been seen from here.
+        px, low_, w, h, lean = 0.035, 1.752, 0.158, 0.108, 0.05
+        rot = (0, lean, a)
+        self.put((w, 0.0010, h), *on(px, 0.0150, low_), "mount", 0.0, rot)
+        for mat, share, high in (("sky", 0.42, 0.50), ("sea", 0.22, 0.24), ("sand", 0.06, 0.18)):
+            self.put((w - 0.012, 0.0004, h * high), *on(px, 0.0158, low_ + h * share), mat, 0.0, rot)  # fmt: skip
+        self.turned([(0.0, 0.0), (0.0115, 0.0), (0.0115, 0.0002), (0.0, 0.0002)], *on(px + 0.040, 0.0161, low_ + 0.080), "tape", (math.pi / 2, 0, a), 28)  # fmt: skip
+        self.words("RECUERDO DE LA COSTA", 0.0085, *on(px - 0.002, 0.0163, low_ + 0.0155), (math.pi / 2, lean, a), "pen")  # fmt: skip
+        self.put((0.010, 0.006, 0.010), *on(px, 0.0180, low_ + h - 0.010), "pin", 0.003, (0, 0, a))
+        # The list, of somebody who needs coffee.
+        px, low_, w, h = 0.330, 1.672, 0.124, 0.206
+        self.put((w, 0.0010, h), *on(px, 0.0150, low_), "yellow note", 0.0, (0, -0.045, a))
+        self.put((0.010, 0.006, 0.010), *on(px, 0.0180, low_ + h - 0.016), "pin", 0.003, (0, 0, a))
+        for k, line in enumerate(("Comprar:", "– café", "– pilas", "– café", "– bombillas", "– más café")):  # fmt: skip
+            says = self.words(line, 0.0165, *on(px - 0.046 + 0.002 * k, 0.0160, low_ + h - 0.046 - k * 0.0255), (math.pi / 2, -0.045, a), "pen", 0.0001)  # fmt: skip
+            says.data.align_x = "LEFT"
 
     def locker(self):
         """The grey thing by the door is where he hangs his coat, when he does."""
@@ -414,6 +546,19 @@ class Details:
             for k in range(5):
                 for up in (1.60, 0.20):
                     self.put((0.120, 0.004, 0.007), px, y - 0.0115, up + k * 0.021, "iron", 0.0)
+            # A border pressed in, its hinges, and the handle with its keyhole.
+            for off in (-1, 1):
+                self.put(
+                    (0.004, 0.0035, 1.24), px + off * 0.082, y - 0.0112, 0.315, "thing", 0.0012
+                )
+            for up in (0.315, 1.553):
+                self.put((0.168, 0.0035, 0.004), px, y - 0.0112, up, "thing", 0.0012)
+            for up in (0.20, 0.90, 1.60):
+                rod = [(0.0, 0.0), (0.0055, 0.0), (0.0055, 0.060), (0, 0.060)]
+                self.turned(rod, px + side * 0.111, y - 0.010, up, "iron", steps=14)
+            self.put((0.030, 0.0030, 0.130), px - side * 0.080, y - 0.0105, 0.960, "post", 0.001)
+            self.turned([(0, 0), (0.0078, 0), (0.0070, 0.004), (0, 0.004)], px - side * 0.080, y - 0.0115, 0.978, "iron", (math.pi / 2, 0, 0), 20)  # fmt: skip
+            self.put((0.0016, 0.0010, 0.007), px - side * 0.080, y - 0.0160, 0.9745, "black", 0.0)
             self.put((0.016, 0.018, 0.090), px - side * 0.080, y - 0.017, 0.98, "post", 0.003)
             self.put((0.060, 0.002, 0.026), px, y - 0.011, 1.500, "white", 0.0)
             self.words(str(46 + (side > 0)), 0.018, px, y - 0.0128, 1.513, (math.pi / 2, 0, 0))
@@ -467,6 +612,19 @@ class Details:
                 )
             self.put((0.045, 0.40, 0.036), *there(side * 0.60, 0), 0.380, "iron", 0.006, (0, 0, a))
             self.put((0.030, 0.30, 0.030), *there(side * 0.60, 0), 0.120, "iron", 0.006, (0, 0, a))
+            # A bolt through each slat, sunk in it, and a pad under each foot.
+            for k in range(5):
+                px, py = there(side * 0.60, -0.160 + k * 0.080)
+                head = [(0.0, 0.0), (0.0085, 0.0), (0.0075, 0.0016), (0.0, 0.0024)]
+                self.turned(head, px, py, 0.4488, "brass", steps=20)
+                self.put((0.0125, 0.0016, 0.0005), px, py, 0.4508, "black", 0.0, (0, 0, k * 1.3 + side))  # fmt: skip
+            for py in (-0.155, 0.155):
+                self.turned([(0.0, 0.0), (0.030, 0.0), (0.028, 0.007), (0.0, 0.007)], *there(side * 0.60, py), 0.0, "black", steps=24)  # fmt: skip
+        # The rail that keeps its feet apart, and who gave it.
+        self.put((1.20, 0.026, 0.026), *there(0, 0), 0.124, "iron", 0.005, (0, 0, a))
+        plate = there(0.0, -0.1945)
+        self.put((0.120, 0.0030, 0.020), *plate, 0.4225, "brass", 0.0008, (0, 0, a))
+        self.words("PARA MIRAR SIN PRISA", 0.0072, *there(0.0, -0.1964), 0.4325, (math.pi / 2, 0, a))  # fmt: skip
 
     # -- what hangs -------------------------------------------------------------
 
@@ -474,16 +632,35 @@ class Details:
         """Drawings of what is in the cases, in white on blue, as they were
         copied then."""
         east = 10.0 - THICK / 2
-        for where, facing, up, draw in (
-            ((east, 9.55), "-x", 1.72, self._valve), ((2.90, 28.0 - THICK / 2), "-y", 1.90, self._reel),
-            ((9.05, 28.0 + THICK / 2), "+y", 1.72, self._card), ((11.6, 28.0 + THICK / 2), "+y", 1.72, self._gate),
+        for where, facing, up, draw, says in (
+            ((east, 9.55), "-x", 1.72, self._valve,
+             ("LA VÁLVULA", "THE VALVE", "DENTRO NO HAY AIRE", "THERE IS NO AIR INSIDE", 1)),
+            ((2.90, 28.0 - THICK / 2), "-y", 1.90, self._reel,
+             ("LA CINTA MAGNÉTICA", "MAGNETIC TAPE", "SE ESCRIBE, SE LEE Y SE BORRA", "WRITTEN, READ AND ERASED", 4)),
+            # By what makes them.
+            ((2.62, 28.0 + THICK / 2), "+y", 1.72, self._card,
+             ("LA TARJETA PERFORADA", "THE PUNCHED CARD", "CADA COLUMNA, UNA LETRA", "ONE LETTER PER COLUMN", 3)),
+            ((11.6, 28.0 + THICK / 2), "+y", 1.72, self._gate,
+             ("EL BIESTABLE", "THE FLIP-FLOP", "RECUERDA UN SÍ O UN NO", "IT REMEMBERS A YES OR A NO", 7)),
         ):  # fmt: skip
             on, a = self.frame(where, facing)
+            # What it is, what to know of it, and which sheet it is of how many.
+            title, other, note, told, sheet = says
+            for body, size, across, high, bold in (
+                (title, 0.0205, 0.0, 0.243, 0.0004),
+                (other, 0.0125, 0.0, 0.222, 0.0001),
+                (note, 0.0098, -0.078, -0.243, 0.0001),
+                (told, 0.0092, -0.078, -0.259, 0.0),
+                (f"SLX · HOJA {sheet} DE 12", 0.0098, 0.1175, -0.243, 0.0001),
+                (f"SHEET {sheet} OF 12", 0.0092, 0.1175, -0.259, 0.0),
+            ):
+                spot = on(across, 0.0216, up + 0.015 + high)
+                self.words(body, size, *spot, (math.pi / 2, 0, a), "line", bold)
             wide, tall = 0.560, 0.760
             self.put((wide, 0.018, tall), *on(0, 0.009, up - tall / 2), "mount", 0.0, (0, 0, a))
             for side in (-1, 1):
                 self.put((0.030, 0.036, tall + 0.030), *on(side * wide / 2, 0.018, up - tall / 2 - 0.015), "walnut", 0.005, (0, 0, a))  # fmt: skip
-                self.put((wide + 0.030, 0.036, 0.030), *on(0, 0.018, up + side * tall / 2 - 0.015), "walnut", 0.005, (0, 0, a))  # fmt: skip
+                self.put((wide - 0.0304, 0.036, 0.030), *on(0, 0.018, up + side * tall / 2 - 0.015), "walnut", 0.005, (0, 0, a))  # fmt: skip
             self.put(
                 (wide - 0.130, 0.004, tall - 0.170),
                 *on(0, 0.019, up - tall / 2 + 0.100),
@@ -563,8 +740,14 @@ class Details:
             row = int(self.rng.integers(0, 9))
             x, z = -0.155 + column * 0.0162, 0.088 - row * 0.015
             stroke([(x, z), (x, z - 0.0095)], 0.0060)
-        for k in range(3):
-            stroke([(-0.170, -0.090 - k * 0.026), (0.170 - k * 0.07, -0.090 - k * 0.026)], 0.0016)
+        # How long it is, and which corner is missing.
+        for x in (-0.170, 0.170):
+            stroke([(x, -0.066), (x, -0.104)], 0.0016)
+        stroke([(-0.170, -0.094), (0.170, -0.094)], 0.0016)
+        for side in (-1, 1):
+            stroke([(side * 0.170, -0.094), (side * 0.156, -0.089)], 0.0016)
+            stroke([(side * 0.170, -0.094), (side * 0.156, -0.099)], 0.0016)
+        stroke(self._round(-0.160, 0.100, 0.026, steps=24), 0.0016)
 
     def _gate(self, stroke):
         for side in (-1, 1):
@@ -595,29 +778,43 @@ class Details:
         from shapes import _mesh, add, smooth
 
         x, y = SHEET
-        rows, around = 60, 150
+        rows, around, tied = 120, 330, 0.72
+
+        def cloth(a, t):
+            """How far out and how high it is that way, `t` from its top to its hem."""
+            c, s = math.cos(a), math.sin(a)
+            # Square at the shoulders, with something tall on one side.
+            box_ = (abs(c / 0.46) ** 5 + abs(s / 0.36) ** 5) ** (-1 / 5)
+            over = min(t / 0.26, 1.0)
+            horn = math.exp(-(((a - 2.4 + math.pi) % (2 * math.pi) - math.pi) ** 2) / 0.9)
+            peak = 1.30 + 0.20 * over**1.5 * (horn - 0.4)
+            down = max(t - 0.26, 0.0) / 0.74
+            r = box_ * math.sin(over * math.pi / 2) ** 0.75
+            # Its folds wander as they go down, and the rope gathers them.
+            b = a + 0.05 * math.sin(down * 7 + a * 3)
+            fold = math.sin(b * 11 + 1.1) + 0.6 * math.sin(b * 17 + 0.4) + 0.5 * math.sin(b * 7 + 2.0)  # fmt: skip
+            up = peak - 0.050 * over**3 - (peak - 0.050) * down
+            pulled = math.exp(-(((up - tied) / 0.075) ** 2)) * (down > 0)
+            gathers = math.sin(b * 41 + 0.7) + 0.5 * math.sin(b * 67 + 2.2)
+            r += 0.017 * down**0.9 * fold + 0.090 * down**1.6
+            r += pulled * (0.0038 * gathers - 0.026)
+            # Drawn from its corners, where what is under it holds it up.
+            drawn = math.exp(-(((over - 0.92) / 0.30) ** 2)) + 0.5 * math.exp(-((down / 0.22) ** 2))
+            slants = math.sin(a * 23 + t * 30) * math.sin(a * 9 - t * 17 + 1.3)
+            r += 0.0028 * drawn * slants
+            up += 0.0030 * drawn * math.sin(a * 13 + t * 41) * math.sin(a * 5 + 0.6)
+            # And the marks of how it was folded in its cupboard: a line every hand and a half.
+            for mark in (0.42, 0.66, 0.90):
+                r += 0.0030 * math.exp(-(((t - mark) / 0.0065) ** 2))
+            up -= 0.045 * math.sin(math.pi * over) * (0.5 + 0.5 * math.sin(3 * a))
+            return r, max(up, 0.004 + 0.004 * (fold > 0))
+
         verts, faces = [], []
         for j in range(rows + 1):
-            t = j / rows
             for k in range(around):
                 a = 2 * math.pi * k / around
-                c, s = math.cos(a), math.sin(a)
-                # Square at the shoulders, with something tall on one side.
-                box_ = (abs(c / 0.46) ** 5 + abs(s / 0.36) ** 5) ** (-1 / 5)
-                over = min(t / 0.26, 1.0)
-                horn = math.exp(-(((a - 2.4 + math.pi) % (2 * math.pi) - math.pi) ** 2) / 0.9)
-                peak = 1.30 + 0.20 * over**1.5 * (horn - 0.4)
-                down = max(t - 0.26, 0.0) / 0.74
-                r = box_ * math.sin(over * math.pi / 2) ** 0.75
-                fold = (
-                    math.sin(a * 11 + 1.1)
-                    + 0.6 * math.sin(a * 17 + 0.4)
-                    + 0.5 * math.sin(a * 7 + 2.0)
-                )
-                r += 0.030 * down**0.8 * fold + 0.090 * down**1.6
-                up = peak - 0.050 * over**3 - (peak - 0.050) * down
-                up -= 0.045 * math.sin(math.pi * over) * (0.5 + 0.5 * math.sin(3 * a))
-                verts.append(at(x + r * c, y + r * s, max(up, 0.004 + 0.004 * (fold > 0))))
+                r, up = cloth(a, j / rows)
+                verts.append(at(x + r * math.cos(a), y + r * math.sin(a), up))
         for j in range(rows):
             for k in range(around):
                 n = (k + 1) % around
@@ -626,22 +823,37 @@ class Details:
                 )
         mesh = smooth(_mesh("sheet", verts, faces), 80)
         add("sheet", mesh, self.mat("sheet"))
-        # A rope round it, for the draught not to take it off.
-        ring = []
-        for a in np.linspace(0, 2 * math.pi, 49):
-            c, s = math.cos(a), math.sin(a)
-            box_ = (abs(c / 0.46) ** 5 + abs(s / 0.36) ** 5) ** (-1 / 5) + 0.040
-            ring.append((x + box_ * c, y + box_ * s, 0.72 + 0.015 * math.sin(2 * a)))
-        self.line(ring, 0.0060, "oak", 4)
+        # A rope round it, for the draught not to take it off: two strands, over the folds
+        # and not into them, with its knot and what was left over.
+        far, ring = [], []
+        angles = np.linspace(0, 2 * math.pi, 121)
+        for a in angles[:-1]:
+            t = min(np.linspace(0.3, 0.9, 61), key=lambda t, a=a: abs(cloth(a, t)[1] - tied))
+            far.append(cloth(a, t)[0])
+        far = np.maximum(np.array(far), np.convolve(np.tile(far, 3), np.ones(9) / 9, "same")[120:240])  # fmt: skip
+        for a, r in zip(angles, [*far, far[0]], strict=True):
+            ring.append((x + (r + 0.0045) * math.cos(a), y + (r + 0.0045) * math.sin(a), tied + 0.012 * math.sin(2 * a)))  # fmt: skip
+        for turn in (0.0, math.pi):
+            strand = [
+                (px, py, pz + 0.0026 * math.sin(k * 1.9 + turn))
+                for k, (px, py, pz) in enumerate(ring)
+            ]
+            self.line(strand, 0.0040, "oak", 2)
+        a = -1.05
+        px, py = x + (far[100] + 0.012) * math.cos(a), y + (far[100] + 0.012) * math.sin(a)
+        pz = tied + 0.012 * math.sin(2 * a)
+        for k in range(3):
+            b = k * 2.1
+            loop = [(px + 0.013 * math.cos(q) * math.cos(b), py + 0.013 * math.cos(q) * math.sin(b), pz + 0.012 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 13)]  # fmt: skip
+            self.line(loop, 0.0042, "oak", 3)
+        for side, long in ((-1, 0.150), (1, 0.105)):
+            end = [(px, py, pz), (px + side * 0.018, py - 0.020, pz - 0.030), (px + side * 0.026, py - 0.022, pz - long)]  # fmt: skip
+            self.line(end, 0.0042, "oak", 5)
 
     def tools(self):
         """By the lifted tile, what the electrician hasn't come back for."""
         x, y = TOOLS
-        self.put((0.42, 0.20, 0.17), x, y, 0.0, "red tin", 0.010, (0, 0, 0.4))
-        self.put((0.43, 0.21, 0.020), x, y, 0.170, "red tin", 0.006, (0, 0, 0.4))
-        c, s = math.cos(0.4), math.sin(0.4)
-        bow = [(-0.10, 0.19), (-0.10, 0.245), (0.0, 0.258), (0.10, 0.245), (0.10, 0.19)]
-        self.line([(x + px * c, y + px * s, z) for px, z in bow], 0.0085, "iron", 6)
+        self._toolbox(x, y, 0.4)
         # A coil of cable, and its end on its way to the hole.
         cx, cy, points = x - 0.52, y - 0.10, []
         for k in range(64):
@@ -650,8 +862,101 @@ class Details:
             points.append(
                 (cx + r * math.cos(b), cy + r * math.sin(b), 0.012 + 0.0075 * (k // 16) * 1.4)
             )
-        points += [(cx - 0.05, cy - 0.30, 0.012), (15.95, 34.05, 0.012), (15.72, 33.88, 0.010)]
+        points += [(cx - 0.05, cy - 0.30, 0.012), (15.85, 33.95, 0.012), (15.62, 33.78, 0.010)]
         self.line(points, 0.0085, "cable", 4)
+
+    def _toolbox(self, x, y, turn):
+        """Of sheet metal, open: its two trays gone up and aside with their lid, and what
+        an electrician carries in them."""
+        c, s = math.cos(turn), math.sin(turn)
+
+        def there(px, py, z=0.0):
+            return x + px * c - py * s, y + px * s + py * c, z
+
+        def put(size, px, py, z, mat, bevel=0.001, rx=0.0, ry=0.0, rz=0.0):
+            return self.put(size, *there(px, py, z), mat, bevel, (rx, ry, turn + rz))
+
+        import numpy as np
+
+        # Of its own: the leaves that come after are to fall where they did.
+        rng = np.random.default_rng(34)
+        long, deep, thin = 0.42, 0.20, 0.0022
+        # The box: four sides folded out of a sheet, with a rib pressed along each.
+        put((long, deep, thin), 0, 0, 0.004, "red tin", 0.0)
+        for side in (-1, 1):
+            put((long, thin, 0.120), 0, side * deep / 2, 0.004, "red tin", 0.0008)
+            put((thin, deep, 0.120), side * long / 2, 0, 0.004, "red tin", 0.0008)
+            put((long + 0.004, 0.0055, 0.0055), 0, side * deep / 2, 0.121, "red tin", 0.0020)
+            put((0.0055, deep, 0.0055), side * long / 2, 0, 0.121, "red tin", 0.0020)
+            put((long * 0.86, 0.0045, 0.010), 0, side * (deep / 2 + 0.001), 0.058, "red tin", 0.0020)  # fmt: skip
+            for end in (-1, 1):
+                put((0.022, 0.022, 0.006), side * (long / 2 - 0.02), end * (deep / 2 - 0.02), -0.0015, "iron", 0.002)  # fmt: skip
+        # A plate with whose it is, and the hasps that hang.
+        put((0.110, 0.0012, 0.030), 0, -deep / 2 - 0.0030, 0.082, "tin", 0.0004)
+        self.words("ELECTRICIDAD", 0.0125, *there(0, -deep / 2 - 0.0040, 0.0972), (math.pi / 2, 0, turn))  # fmt: skip
+        for px in (-0.135, 0.135):
+            put((0.024, 0.003, 0.040), px, -deep / 2 - 0.0035, 0.074, "tin", 0.0010)
+            put((0.012, 0.005, 0.012), px, -deep / 2 - 0.0050, 0.066, "tin", 0.0016)
+        # Two trays on their arms, gone up and to the sides.
+        for side in (-1, 1):
+            mid, up = side * (deep / 2 + 0.052), 0.176
+            put((long - 0.01, 0.092, thin), 0, mid, up, "red tin", 0.0)
+            for edge in (-1, 1):
+                put((long - 0.01, thin, 0.040), 0, mid + edge * 0.046, up, "red tin", 0.0006)
+                put((thin, 0.092, 0.040), edge * (long / 2 - 0.006), mid, up, "red tin", 0.0006)
+                for reach in (0.0, 0.050):
+                    # A flat arm from the box to the tray, with a rivet at each end.
+                    foot, top = (side * (0.034 + reach), 0.092), (side * (0.114 + reach), 0.194)
+                    out = edge * (long / 2 + 0.0034)
+                    rise = math.atan2(top[1] - foot[1], top[0] - foot[0])
+                    reaches = math.dist(foot, top) + 0.014
+                    mid_y, mid_z = (foot[0] + top[0]) / 2, (foot[1] + top[1]) / 2
+                    put((0.0022, reaches, 0.0110), out, mid_y + 0.0055 * math.sin(rise), mid_z - 0.0055 * math.cos(rise), "tin", 0.0008, rise)  # fmt: skip
+                    head = [(0.0, 0.0), (0.0048, 0.0), (0.0040, 0.0018), (0.0, 0.0024)]
+                    for ry, rz in (foot, top):
+                        self.turned(head, *there(out + edge * 0.0010, ry, rz), "iron", (0, edge * math.pi / 2, turn), 16)  # fmt: skip
+            for k in (-0.10, 0.02, 0.12):
+                put((thin, 0.090, 0.036), k, mid, up, "red tin", 0.0)
+        # Its handle, laid down on one side.
+        self.line([there(-0.12, 0.0, 0.126), there(-0.12, 0.045, 0.150), there(0.0, 0.052, 0.156), there(0.12, 0.045, 0.150), there(0.12, 0.0, 0.126)], 0.0062, "iron", 6)  # fmt: skip
+        # In the box: a hammer, pliers and a roll of tape. In the trays, screwdrivers, fuses
+        # and what is always loose.
+        self._screwdriver(there, (-0.05, -deep / 2 - 0.066, 0.190), 0.10, 0.165, turn)
+        self._screwdriver(there, (-0.04, -deep / 2 - 0.038, 0.190), -0.06, 0.140, turn)
+        self._screwdriver(there, (0.02, 0.015, 0.060), 0.35, 0.190, turn)
+        put((0.022, 0.026, 0.058), -0.13, 0.02, 0.052, "iron", 0.004, 0.0, 0.0, -0.22)
+        # Of its head, the face that strikes, and the claw at the other side.
+        self.turned([(0.0, 0.0), (0.0125, 0.0), (0.0145, 0.0030), (0.0145, 0.0150), (0.0100, 0.0200), (0.0, 0.0200)], *there(-0.13, 0.02, 0.034), "iron", (0, 0, 0), 24)  # fmt: skip
+        for claw in (-0.0065, 0.0065):
+            self.line([there(-0.13, 0.02 + claw, 0.106), there(-0.128, 0.02 + claw * 1.3, 0.122), there(-0.118, 0.02 + claw * 1.7, 0.136)], 0.0038, "iron", 5)  # fmt: skip
+        grip = [(-0.143, 0.0232, 0.081), (-0.05, 0.0022, 0.073), (0.03, -0.0158, 0.064), (0.10, -0.0310, 0.058)]  # fmt: skip
+        self.line([there(*p) for p in grip], 0.0088, "oak", 8)
+        self.line([there(*p) for p in grip[2:]], 0.0112, "grip", 4)
+        for side in (-1, 1):
+            bow = [there(0.07 + 0.012 * side, 0.060, 0.075), there(0.02 + 0.020 * side, 0.052, 0.082), there(-0.05 + 0.012 * side, 0.048, 0.078)]  # fmt: skip
+            self.line(bow, 0.0060, "pin", 8)
+        ring = [(0.020, 0.0), (0.034, 0.0), (0.034, 0.018), (0.020, 0.018), (0.020, 0.0)]
+        self.turned(ring, *there(0.150, 0.030, 0.045), "black", (0.5, 0.2, 0), 32)
+        self.turned(ring, *there(0.150, deep / 2 + 0.052, 0.180), "tape", (0, 0, 0), 32)
+        for k in range(5):
+            spot = there(0.045 + (k % 3) * 0.022, deep / 2 + 0.036 + (k // 3) * 0.026, 0.186)
+            fuse = [(0.0, -0.017), (0.0052, -0.017), (0.0052, -0.011), (0.0044, -0.011), (0.0044, 0.011), (0.0052, 0.011), (0.0052, 0.017), (0, 0.017)]  # fmt: skip
+            self.turned(fuse, *spot, "white", (math.pi / 2, 0, turn + 0.4 * k), 16)
+        for k in range(22):
+            px, py = rng.uniform(-0.19, -0.11), deep / 2 + rng.uniform(0.02, 0.085)
+            self.turned([(0.0, 0.0), (0.0036, 0.0), (0.0030, 0.0022), (0.0014, 0.0026), (0.0011, 0.013), (0, 0.014)],
+                        *there(px, py, 0.1815), "tin", (rng.uniform(1.2, 1.9), 0, rng.uniform(0, 6.3)), 8)  # fmt: skip
+
+    def _screwdriver(self, there, spot, lean, long, turn):
+        px, py, z = spot
+        a, b = (px, py), (px + long * math.cos(lean), py + long * math.sin(lean))
+        # Its blade begins inside the handle, and ends flat.
+        near = tuple(p + (q - p) * 0.058 / long for p, q in zip(a, b, strict=True))
+        self.line([there(*near, z), there(*b, z)], 0.0028, "tin", 2)
+        tip = there(b[0] + 0.003 * math.cos(lean), b[1] + 0.003 * math.sin(lean), z - 0.0006)
+        self.put((0.012, 0.0070, 0.0012), *tip, "tin", 0.0003, (0, 0, turn + lean))
+        handle = [(0.0, 0.0), (0.0070, 0.001), (0.0098, 0.010), (0.0084, 0.030), (0.0100, 0.052), (0.0062, 0.066), (0, 0.067)]  # fmt: skip
+        self.turned(handle, *there(*a, z), "grip", (0, math.pi / 2, turn + lean), 8)
 
     def leaves(self):
         """The skylight doesn't shut well, and it is December."""
