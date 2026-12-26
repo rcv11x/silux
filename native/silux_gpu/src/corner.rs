@@ -14,25 +14,31 @@ use crate::panel::said;
 use crate::sensors::Seen;
 
 const WHITE: Ink = [0.95, 0.94, 0.92, 1.0];
-const GREY: Ink = [0.74, 0.73, 0.71, 1.0];
+const GREY: Ink = [0.84, 0.83, 0.81, 1.0];
 /// A valve's own light, only for the pictures a second.
 const LIT: Ink = [1.0, 0.62, 0.27, 1.0];
 
 /// How far from the edges it goes, and how much room there is round each part for its
 /// shade. All of this, for a picture of 1080 points high.
 const AWAY: f32 = 32.0;
-const ROOM: f32 = 16.0;
-const SOFT: f32 = 7.0;
-/// The figures: how wide the whole of them is, where their numbers end and their units
-/// begin, and how high each row is.
-const WIDE: f32 = 236.0;
-const ENDS: f32 = 160.0;
-const UNITS: f32 = 167.0;
-const ROW: f32 = 19.0;
-const HIGH: f32 = 232.0;
-const SHORT: f32 = 62.0;
-/// The curve of the last pictures, that the card draws.
+const ROOM: f32 = 20.0;
+const SOFT: f32 = 6.0;
+/// The figures: how wide the whole of them is; where the pictures a second stand; and of
+/// the rows under them, where the first stands, how high each is and how many there may be,
+/// in the simple figures and in all of them; where their numbers end and their units begin.
+const WIDE: f32 = 226.0;
+const TOP: f32 = 31.0;
+const FIRST: f32 = 59.0;
+const LINE: f32 = 22.0;
+const ROWS: (usize, usize) = (2, 7);
+const ENDS: f32 = 141.0;
+const UNITS: f32 = 147.0;
+/// The curve of the last pictures, that the card draws: how far under the last row it is,
+/// and how high.
+const GAP: f32 = 16.0;
 const CURVE: f32 = 30.0;
+/// How high each row of the keys is.
+const ROW: f32 = 19.0;
 
 /// How much bigger than for a picture of 1080 points all of it is. A picture is seen as big
 /// as the screen, and on a small one, as a Steam Deck's, letters can't be any smaller.
@@ -117,10 +123,9 @@ const NOTES: [(Note, Pair); 4] = [
 /// What it says at some moment.
 #[derive(Clone, Debug)]
 pub struct Now {
-    /// Pictures a second in the last half a second, and in the fastest and in the slowest
-    /// second there has been.
+    /// Pictures a second in the last half a second, and in the slowest second of those that
+    /// count.
     pub fps: f32,
-    pub most: Option<f32>,
     pub second: Option<f32>,
     pub seen: Seen,
     /// Bytes the engine has of the card's memory, and how many it has.
@@ -177,9 +182,12 @@ pub fn corner(s: f32, visits: bool) -> Corner {
         size: [whole(wide + 2.0 * ROOM), whole(high + 2.0 * ROOM)],
     };
     let with_room = |v: f32| v + 2.0 * ROOM + 2.0;
-    let all = patch(0.0, 0.0, WIDE, HIGH);
-    let simple = patch(0.0, with_room(HIGH), WIDE, SHORT);
-    let under = with_room(HIGH) + with_room(SHORT);
+    // As far down as the last row stands, and what hangs under it.
+    let down = |rows: usize| FIRST + LINE * (rows - 1) as f32 + 5.0;
+    let (short, high) = (down(ROWS.0), down(ROWS.1) + GAP + CURVE);
+    let all = patch(0.0, 0.0, WIDE, high);
+    let simple = patch(0.0, with_room(high), WIDE, short);
+    let under = with_room(high) + with_room(short);
     let test = patch(0.0, under, WIDE, 18.0);
     let (mut keys, mut notes) = ([test; 3], [Patch::default(); NOTES.len()]);
     let mut page = [WIDE, under + 18.0];
@@ -286,59 +294,40 @@ impl Pen<'_> {
         self.page.write_to((face, size * self.s), at, body, ink);
     }
 
-    /// The pictures a second and, under them, the heat and the watts. How far down it gets.
-    fn first(&mut self, now: &Now) -> f32 {
-        let big = (Face::Plain, 42.0);
-        // As much room as the most there has been, for what goes after not to come and go.
-        let figures = |fps: f32| said(Some(fps), 0).chars().count();
-        let most = figures(now.most.unwrap_or_default().max(now.fps));
-        let ends = width(big.0, big.1, &"8".repeat(most));
+    /// The pictures a second, with nothing beside them, and under them a row to each of the
+    /// first so many figures there may be: what it is, how much, and of what. How far down
+    /// the last one stands.
+    fn figures(&mut self, now: &Now, many: usize) -> f32 {
+        let (big, fps) = ((Face::Plain, 42.0), said(Some(now.fps), 0));
         // Its first figure has some air of its own on its left.
-        self.write(big, [-3.0, 31.0], &said(Some(now.fps), 0), LIT);
-        self.write((Face::Plain, 13.0), [ends + 3.0, 31.0], "FPS", GREY);
-        let mut x = 0.0;
-        let (value, unit) = ((Face::Plain, 16.0), (Face::Plain, 13.0));
-        for (what, how_many, name) in [(now.seen.degrees, 2, "°C"), (now.seen.watts, 3, "W")] {
-            let Some(what) = what else {
-                continue;
-            };
-            let body = said(Some(what), 0);
-            let slot = width(value.0, value.1, &"8".repeat(how_many));
-            let slot = slot.max(width(value.0, value.1, &body));
-            self.write_to(value, [x + slot, 57.0], &body, WHITE);
-            self.write(unit, [x + slot + 4.0, 57.0], name, GREY);
-            x += slot + 4.0 + width(unit.0, unit.1, name) + 18.0;
-        }
-        if x > 0.0 {
-            57.0
-        } else {
-            31.0
-        }
-    }
-
-    /// The rest of it, in columns: what each is, how much, and of what.
-    fn rest(&mut self, now: &Now, under: f32) {
+        let from = -3.0;
+        self.write(big, [from, TOP], &fps, LIT);
+        let ends = from + width(big.0, big.1, &fps);
+        self.write((Face::Plain, 15.0), [ends + 3.0, TOP], "FPS", LIT);
         let memory =
             gib(now.memory).map_or("GiB".into(), |all| format!("de {} GiB", said(Some(all), 1)));
         let worked = now.worked.map(|worked| worked * 1000.0);
-        let rows = [
+        let rows: [_; ROWS.1] = [
+            ("Temperatura", now.seen.degrees, 0, "°C".to_owned()),
+            ("Consumo", now.seen.watts, 0, "W".to_owned()),
             ("Peor segundo", now.second, 0, "FPS".to_owned()),
             ("Uso", now.seen.busy, 0, "%".to_owned()),
             ("Frecuencia", now.seen.megahertz, 0, "MHz".to_owned()),
             ("Memoria", gib(now.taken), 1, memory),
             ("Procesador", worked, 1, "ms".to_owned()),
         ];
-        let mut y = under + CURVE + 25.0;
-        for (name, value, after, unit) in rows {
+        let (mut last, mut y) = (TOP, FIRST);
+        for (name, value, after, unit) in rows.into_iter().take(many) {
             let Some(value) = value.filter(|value| value.is_finite()) else {
                 continue;
             };
-            self.write((Face::Plain, 12.5), [0.0, y], name, GREY);
+            self.write((Face::Plain, 14.0), [0.0, y], name, GREY);
             let body = said(Some(value), after);
-            self.write_to((Face::Plain, 13.5), [ENDS, y], &body, WHITE);
-            self.write((Face::Plain, 11.5), [UNITS, y], &unit, GREY);
-            y += ROW;
+            self.write_to((Face::Plain, 15.0), [ENDS, y], &body, WHITE);
+            self.write((Face::Plain, 13.0), [UNITS, y], &unit, GREY);
+            (last, y) = (y, y + LINE);
         }
+        last
     }
 
     /// One under another from `x`: the keys, and after the longest of them what each does.
@@ -385,11 +374,10 @@ pub fn written(now: &Now, s: f32, visits: bool) -> Written {
         page.shade(from, size, SOFT * s);
     };
     part(places.simple, &mut |pen| {
-        pen.first(now);
+        pen.figures(now, ROWS.0);
     });
     part(places.all, &mut |pen| {
-        under = pen.first(now) + 17.0;
-        pen.rest(now, under);
+        under = pen.figures(now, ROWS.1) + GAP;
     });
     if visits {
         part(places.keys[1], &mut |pen| {
@@ -472,7 +460,6 @@ mod tests {
     fn now() -> Now {
         Now {
             fps: 143.0,
-            most: Some(168.0),
             second: Some(98.0),
             seen: Seen {
                 busy: Some(97.0),
@@ -529,9 +516,74 @@ mod tests {
                     .all(|x| one.page.point(x, y)[..3] == other.page.point(x, y)[..3])
             })
         };
-        // The heat; the names of the rows; and their units.
-        assert!(same(16..50, 62..76) && same(16..110, 130..240) && same(182..260, 130..240));
-        assert!(!same(16..140, 16..50));
+        // The names of the rows, and their units.
+        assert!(same(16..115, 62..220) && same(166..260, 62..220));
+        assert!(!same(16..115, 16..52) && !same(116..165, 62..220));
+    }
+
+    /// Beside the pictures a second there is only what they are, right after them however
+    /// many figures they have.
+    #[test]
+    fn the_first_line_is_only_the_pictures_a_second() {
+        let ends = [7.0, 98.0, 143.0].map(|fps| {
+            let page = written(&Now { fps, ..now() }, 1.0, false).page;
+            let places = corner(1.0, false);
+            let from = places.simple.from.map(|v| v as usize);
+            let inked = |x: usize| (0..52).any(|y| page.point(from[0] + x, from[1] + y)[0] > 90);
+            let all: Vec<_> = (0..places.simple.size[0] as usize).map(inked).collect();
+            // No gap in it is wider than what goes between two letters.
+            let last = all.iter().rposition(|inked| *inked).unwrap_or_default();
+            let first = all.iter().position(|inked| *inked).unwrap_or_default();
+            let gaps = all[first..last].split(|inked| *inked).map(<[bool]>::len);
+            assert!(gaps.max() < Some(9), "{fps}");
+            last
+        });
+        assert!(ends[0] < ends[1] && ends[1] < ends[2] && ends[2] < 150);
+    }
+
+    /// Over a wall as white as it can be, every letter is told apart from what is right
+    /// beside it as well as any text is asked to be.
+    #[test]
+    fn it_is_read_over_white() {
+        let light = |v: f32| {
+            if v > 0.04045 {
+                ((v + 0.055) / 1.055).powf(2.4)
+            } else {
+                v / 12.92
+            }
+        };
+        for (s, visits) in [(1.0, false), (1.0, true), (2.0, true)] {
+            let places = corner(s, visits);
+            let page = written(&now(), s, visits).page;
+            let reach = (2.0 * s) as usize;
+            for part in [places.simple, places.all, places.keys[usize::from(visits)]] {
+                let [from, size] = [part.from, part.size].map(|two| two.map(|v| v as usize));
+                let inked = |x: usize, y: usize| page.point(x, y)[..3].iter().any(|c| *c > 90);
+                let (mut sum, mut many) = (0.0, 0.0);
+                for y in from[1] + reach..from[1] + size[1] - reach {
+                    for x in from[0] + reach..from[0] + size[0] - reach {
+                        if page.point(x, y)[..3] != [0; 3] {
+                            continue;
+                        }
+                        let beside = [
+                            (x - reach, y),
+                            (x + reach, y),
+                            (x, y - reach),
+                            (x, y + reach),
+                        ];
+                        if beside.iter().any(|(x, y)| inked(*x, *y)) {
+                            sum += light(1.0 - f32::from(page.point(x, y)[3]) / 255.0);
+                            many += 1.0;
+                        }
+                    }
+                }
+                let behind = sum / many;
+                let grey =
+                    0.2126 * light(GREY[0]) + 0.7152 * light(GREY[1]) + 0.0722 * light(GREY[2]);
+                let much = (grey + 0.05) / (behind + 0.05);
+                assert!(much > 4.5, "{s} {visits}: {much}");
+            }
+        }
     }
 
     /// What isn't known isn't there, nor is there a hole where it would be.
@@ -539,9 +591,9 @@ mod tests {
     fn what_is_not_known_is_not_said() {
         let places = corner(1.0, false);
         let all = written(&now(), 1.0, false);
-        // The pictures a second, the heat and the watts, and five rows.
-        assert_eq!(lines(&all.page, places.all), 7);
-        assert_eq!(lines(&all.page, places.simple), 2);
+        // The pictures a second and seven rows, or the heat and the watts.
+        assert_eq!(lines(&all.page, places.all), 8);
+        assert_eq!(lines(&all.page, places.simple), 3);
         let mut mute = now();
         (mute.seen, mute.second) = (Seen::default(), None);
         let some = written(&mute, 1.0, false);
@@ -572,8 +624,8 @@ mod tests {
                 point[0] > 200 && point[2] < 110
             })
         };
-        assert!((40..90).any(|y| orange(places.all, y)));
-        assert!(!(100..places.all.size[1] as usize).any(|y| orange(places.all, y)));
+        assert!((50..100).any(|y| orange(places.all, y)));
+        assert!(!(108..places.all.size[1] as usize).any(|y| orange(places.all, y)));
         assert!(!(0..places.keys[1].size[1] as usize).any(|y| orange(places.keys[1], y)));
     }
 

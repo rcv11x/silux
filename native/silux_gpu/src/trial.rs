@@ -5,6 +5,7 @@
 //! There is no score: it needs a computer of reference for each level, and none has
 //! been measured yet. What there is, is said as it is.
 
+use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::io::Read;
 use std::path::Path;
@@ -84,64 +85,85 @@ impl Figures {
 /// What the corner tells while it goes on, in a test or not.
 #[derive(Clone, Debug)]
 pub struct Tally {
-    /// The fastest half a second, in pictures a second.
-    pub most: Option<f32>,
-    /// The slowest whole second, and how its last half went, to know the next.
-    pub second: Option<f32>,
+    /// How each whole second went, in pictures a second, the last one last: two halves that
+    /// go together, so there is one more every half a second. And how many of them are
+    /// looked back at; without it, all.
+    seconds: VecDeque<f32>,
+    span: Option<usize>,
+    /// How the last half of a second went, to know the next second.
     last: Option<f32>,
-    /// How long the processor worked for a picture in the last half a second, in seconds;
-    /// and, of the half that goes on, how many pictures there are and how long for all.
+    /// How long the processor worked for a picture in the last half a second, in seconds,
+    /// if the kernel says it.
     pub worked: Option<f32>,
-    so_far: (u32, f32),
+    /// Pictures there have been in the half that goes on.
+    so_far: u32,
     /// How many halves of a second are still left out.
     unsettled: u32,
 }
 
-impl Default for Tally {
-    /// The first ones aren't of what is seen, but of the card waking up and of its
-    /// programs being made ready.
-    fn default() -> Self {
+impl Tally {
+    /// Walking about, what there was a while ago says nothing of where one is: only the last
+    /// half a minute counts. The first ones aren't of what is seen, but of the card waking up
+    /// and of its programs being made ready.
+    pub fn of_a_visit() -> Self {
         Self {
-            most: None,
-            second: None,
+            seconds: VecDeque::new(),
+            // As many as fit in thirty seconds, each beginning half a second after another.
+            span: Some(59),
             last: None,
             worked: None,
-            so_far: (0, 0.0),
-            unsettled: 3,
+            so_far: 0,
+            unsettled: 6,
         }
     }
-}
 
-impl Tally {
+    /// All of the round counts, from its first whole half of a second: what comes before is
+    /// the card waking up, and it is over by then.
+    pub fn of_a_round() -> Self {
+        Self {
+            span: None,
+            unsettled: 1,
+            ..Self::of_a_visit()
+        }
+    }
+
     pub fn is_settled(&self) -> bool {
         self.unsettled == 0
     }
 
-    /// Something that isn't of the scene is about to hold it back, as a change of window.
+    /// Something that isn't of the scene is about to hold it back: a change of window, a
+    /// photo that is kept, or that nobody is looking.
     pub fn unsettle(&mut self) {
+        (self.so_far, self.last) = (0, None);
         self.unsettled = self.unsettled.max(2);
     }
 
-    /// One more picture, that the processor worked so long for.
-    pub fn count(&mut self, worked: f32) {
-        self.so_far = (self.so_far.0 + 1, self.so_far.1 + worked);
+    /// One more picture.
+    pub fn count(&mut self) {
+        self.so_far += 1;
     }
 
-    /// How the last half a second went.
-    pub fn went(&mut self, fps: f32) {
-        let (many, long) = std::mem::take(&mut self.so_far);
-        self.worked = (many > 0).then(|| long / many as f32);
+    /// How the last half a second went, and how long the processor worked in it.
+    pub fn went(&mut self, fps: f32, worked: Option<f32>) {
+        let many = std::mem::take(&mut self.so_far);
+        self.worked = worked.filter(|_| many > 0).map(|long| long / many as f32);
         if !self.is_settled() {
             self.unsettled -= 1;
             self.last = None;
             return;
         }
-        self.most = Some(self.most.map_or(fps, |most| most.max(fps)));
-        // Two halves that go together. As long each, so as many pictures as the mean of both.
+        // As long each half, so as many pictures as the mean of both.
         if let Some(last) = self.last.replace(fps) {
-            let both = (last + fps) / 2.0;
-            self.second = Some(self.second.map_or(both, |second| second.min(both)));
+            self.seconds.push_back((last + fps) / 2.0);
         }
+        while self.span.is_some_and(|span| self.seconds.len() > span) {
+            self.seconds.pop_front();
+        }
+    }
+
+    /// The slowest whole second of those that count.
+    pub fn slowest(&self) -> Option<f32> {
+        self.seconds.iter().copied().reduce(f32::min)
     }
 }
 
@@ -731,27 +753,47 @@ mod tests {
     /// moment.
     #[test]
     fn waking_up_does_not_count() {
-        let mut tally = Tally::default();
-        let half = |tally: &mut Tally, took: f32| {
-            (0..8).for_each(|_| tally.count(took / 4.0));
-            tally.went(1.0 / took);
-        };
-        [0.25, 0.01, 0.01]
-            .iter()
-            .for_each(|took| half(&mut tally, *took));
-        assert!(tally.is_settled() && tally.most.is_none() && tally.second.is_none());
+        let mut tally = Tally::of_a_visit();
+        for took in [0.25, 0.25, 0.1, 0.02, 0.01, 0.01] {
+            assert!(!tally.is_settled());
+            half(&mut tally, took);
+        }
+        assert!(tally.is_settled() && tally.slowest().is_none());
         half(&mut tally, 0.01);
         tally.unsettle();
         [0.25, 0.02].iter().for_each(|took| half(&mut tally, *took));
         // Its halves are two that go together, and never one of before and one of after.
         half(&mut tally, 0.0125);
-        assert_eq!((tally.second, tally.most), (None, Some(100.0)));
+        assert_eq!(tally.slowest(), None);
         half(&mut tally, 0.02);
         half(&mut tally, 0.01);
-        assert_eq!((tally.second, tally.most), (Some(65.0), Some(100.0)));
+        assert_eq!(tally.slowest(), Some(65.0));
         assert!(tally
             .worked
             .is_some_and(|worked| (worked - 0.0025).abs() < 1e-6));
+        // Nor is it said if the kernel doesn't.
+        tally.went(100.0, None);
+        assert_eq!(tally.worked, None);
+    }
+
+    /// Half a second of pictures that take that long.
+    fn half(tally: &mut Tally, took: f32) {
+        (0..8).for_each(|_| tally.count());
+        tally.went(1.0 / took, Some(2.0 * took));
+    }
+
+    /// Who walks about is told how it goes where they are; a test, how all of it went.
+    #[test]
+    fn the_slowest_second_of_a_visit_is_of_the_last_half_a_minute() {
+        let seen = |mut tally: Tally, halves: usize| {
+            (0..6).for_each(|_| half(&mut tally, 0.01));
+            [0.05, 0.05].iter().for_each(|took| half(&mut tally, *took));
+            (0..halves).for_each(|_| half(&mut tally, 0.01));
+            tally.slowest()
+        };
+        assert_eq!(seen(Tally::of_a_visit(), 40), Some(20.0));
+        assert_eq!(seen(Tally::of_a_visit(), 61), Some(100.0));
+        assert_eq!(seen(Tally::of_a_round(), 61), Some(20.0));
     }
 
     #[test]

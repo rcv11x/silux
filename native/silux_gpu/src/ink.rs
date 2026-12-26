@@ -274,11 +274,14 @@ impl Page {
             .map(|n| f32::from(self.points[at(n)][3]) / 255.0)
             .collect();
         // One close to the letters and another further and fainter.
-        let near = blurred(&own, wide, (soft * 0.28).ceil() as usize);
+        let near = blurred(&own, wide, (soft * 0.5).ceil() as usize);
         let far = blurred(&own, wide, soft.ceil() as usize);
+        // A letter is mostly air: a stroke of it, spread, hardly weighs anything, and has to
+        // be read over a white wall as well. The more there is, the less more of it adds.
+        let grown = |much: f32, by: f32| 1.0 - (-by * much).exp();
         for n in 0..wide * high {
-            let (near, far) = ((near[n] * 1.5).min(1.0), (far[n] * 1.6).min(1.0));
-            let much = 1.0 - (1.0 - 0.58 * near) * (1.0 - 0.56 * far);
+            let (near, far) = (grown(near[n], 11.0), grown(far[n], 3.5));
+            let much = 1.0 - (1.0 - 0.82 * near) * (1.0 - 0.60 * far);
             let covers = own[n] + much * (1.0 - own[n]);
             let point = (top + n / wide) * self.wide + left + n % wide;
             self.points[point][3] = (covers * 255.0 + 0.5) as u8;

@@ -84,6 +84,7 @@ mod trace;
 mod trial;
 mod visit;
 mod walls;
+mod worked;
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -117,6 +118,7 @@ use sensors::Sensors;
 use setup::{Others, Tuning};
 use trace::Trace;
 use trial::{About, Picture, Print, Setup, Stage, Tally, Trial};
+use worked::Worked;
 
 /// All of an image, for the many calls that ask which part.
 pub fn whole(aspect: vk::ImageAspectFlags) -> vk::ImageSubresourceRange {
@@ -326,6 +328,14 @@ struct Pace {
 }
 
 impl Pace {
+    fn new() -> Self {
+        Self {
+            since: Instant::now(),
+            pictures: 0,
+            on_card: 0.0,
+        }
+    }
+
     /// With `room`, where one is goes after it. Pictures a second, each time there is
     /// something new to say.
     fn count(&mut self, on_card: Option<f32>, room: Option<&str>) -> Option<f32> {
@@ -344,7 +354,7 @@ impl Pace {
             said += &format!("  {room}");
         }
         println!("{said}  ({card:.2} ms on the card)");
-        (self.since, self.pictures, self.on_card) = (Instant::now(), 0, 0.0);
+        *self = Self::new();
         Some(1000.0 / each)
     }
 }
@@ -416,7 +426,8 @@ impl Figures {
             visits,
             scribe: Scribe::default(),
             under: None,
-            tally: Tally::default(),
+            // A test begins its own as its round does.
+            tally: Tally::of_a_visit(),
             trace: Trace::default(),
             age: 0.0,
             help: (0.6, if visits { Self::HELP } else { 7.0 }),
@@ -426,12 +437,12 @@ impl Figures {
         }
     }
 
-    /// The last picture came `since` after the one before, and the processor worked that
-    /// long for it; `reads`, whether there is a card in front.
-    fn count(&mut self, since: f32, worked: f32, reads: bool) {
+    /// The last picture came `since` after the one before; `reads`, whether there is a card
+    /// in front.
+    fn count(&mut self, since: f32, reads: bool) {
         let before = self.age.floor();
         self.age += since;
-        self.tally.count(worked);
+        self.tally.count();
         if self.tally.is_settled() {
             self.trace.add(since);
         }
@@ -515,6 +526,7 @@ struct Running {
     ahead: Vec<Ahead>,
     camera: Camera,
     pace: Pace,
+    worked: Worked,
     last: Instant,
     made: u32,
     dragging: bool,
@@ -653,11 +665,6 @@ impl Running {
             [first, last, ..] => (first, last),
             _ => return Err("the display case has no pictures to go between".into()),
         };
-        let pace = Pace {
-            since: Instant::now(),
-            pictures: 0,
-            on_card: 0.0,
-        };
         // What is measured is always the same way.
         let mut camera = Camera::new(first, last, wanted.museum.is_some() && !wanted.measure);
         camera.sways = !wanted.steady;
@@ -713,7 +720,8 @@ impl Running {
             canvas,
             ahead,
             camera,
-            pace,
+            pace: Pace::new(),
+            worked: Worked::here(),
             last: Instant::now(),
             made: 0,
             dragging: false,
@@ -911,7 +919,7 @@ impl Running {
             (self.drawing.went, self.rooms) = Default::default();
             if trial.stage == Stage::Going(0, 0.0) {
                 // What it took to get ready isn't of the round.
-                self.figures.tally = Tally::default();
+                self.figures.tally = Tally::of_a_round();
             }
         }
         if let (Stage::Going(_, gone), Some(room)) = (trial.stage, self.rooms.get_mut(picture.room))
@@ -934,8 +942,7 @@ impl Running {
         let tally = &self.figures.tally;
         Now {
             fps,
-            most: tally.most,
-            second: tally.second,
+            second: tally.slowest(),
             seen: self.sensors.last(),
             taken: self.memories.0,
             memory: self.memories.1,
@@ -1044,6 +1051,8 @@ impl Running {
             Ok(path)
         });
         self.drawing.over = over;
+        // What it takes to write it isn't of the scene.
+        self.start_counting_again();
         self.figures.say(match done {
             Ok(path) => {
                 println!("a photo is kept in {}", path.display());
@@ -1054,6 +1063,14 @@ impl Running {
                 Note::NotKept
             }
         });
+    }
+
+    /// What was being counted has something in it that isn't of the scene: a new half of a
+    /// second begins, and the first ones are left out.
+    fn start_counting_again(&mut self) {
+        self.pace = Pace::new();
+        self.worked.since();
+        self.figures.tally.unsettle();
     }
 
     /// What this window is open for.
@@ -1108,8 +1125,7 @@ impl Running {
         self.listen(since);
         let museum = self.scene.museum.as_ref().filter(|_| self.tested.is_none());
         let reads = museum.is_some_and(|museum| self.camera.card(museum).is_some());
-        let worked = (since - self.sent.waited).max(0.0);
-        self.figures.count(since, worked, reads);
+        self.figures.count(since, reads);
         if self.tested.is_some() {
             if self.focused || self.is_over() {
                 let ended = self.test(since);
@@ -1255,14 +1271,23 @@ impl Running {
         let museum = self.scene.museum.as_ref();
         let room = museum.map(|museum| museum.room(self.camera.view().at));
         let name = room.and_then(|room| ROOMS.get(room));
-        if let Some(fps) = self.pace.count(took, name.copied()) {
+        // Without the keyboard only a few pictures a second are made, and on purpose: that
+        // isn't how fast it goes, and what was said last stays.
+        if !self.focused && over.is_none() {
+            self.start_counting_again();
+        } else if let Some(fps) = self.pace.count(took, name.copied()) {
+            let worked = self.worked.since();
             if over.is_none() {
-                self.figures.tally.went(fps);
+                self.figures.tally.went(fps, worked);
                 let told = self.told(fps);
                 self.figures.scribe.ask(told, self.s, self.figures.visits);
             }
         }
-        if !self.screen.show(&self.gpu, image)? {
+        // To hand it over may wait for the screen too, inside the driver.
+        let since_waiting = Instant::now();
+        let fits = self.screen.show(&self.gpu, image)?;
+        self.sent.waited += since_waiting.elapsed().as_secs_f32();
+        if !fits {
             self.resize()?;
         }
         // Once it is all there, it is kept as it is seen.
