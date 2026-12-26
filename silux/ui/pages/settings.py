@@ -759,7 +759,12 @@ class SettingsPage(ScrollPage):
         self.desktop_path.setObjectName("Muted")
         self.desktop_path.setWordWrap(True)
         self.desktop_path.setFont(ui_font(m.small_pt))
+        self.desktop_fragile = Label(_("settings.shortcut.fragile"))
+        self.desktop_fragile.setObjectName("WarnText")
+        self.desktop_fragile.setWordWrap(True)
+        self.desktop_fragile.setFont(ui_font(m.small_pt))
         card = self._grupo(_("settings.group.desktop"), self.menu_row, self.shortcut_row, arreglo)
+        card.body.addWidget(self.desktop_fragile)
         card.body.addWidget(self.desktop_path)
         return card
 
@@ -1016,6 +1021,9 @@ class SettingsPage(ScrollPage):
         self.desktop_path.setText(_(clave).format(ruta=render.home_path(ruta)) if ruta else "")
         self.desktop_path.setToolTip(ruta)
         self.desktop_path.setVisible(bool(ruta))
+        self.desktop_fragile.setVisible(
+            lanzador.mode == "appimage" and bool(lanzador.command)
+            and desktop.gets_emptied(lanzador.command[0]) and desktop.points_here(lanzador))
 
     def _on_switch(self, cual: str, encendido: bool) -> None:
         menu = encendido if cual == "menu" else self.menu_switch.isChecked()
@@ -1024,10 +1032,12 @@ class SettingsPage(ScrollPage):
 
     def _poner(self, menu: bool, en_escritorio: bool, preguntar: bool) -> None:
         """Writes the shortcuts; turning one on (or pointing them here) from an
-        AppImage outside ~/AppImages first asks where to keep it."""
+        AppImage outside ~/AppImages first asks where to keep it. Not again
+        with a shortcut that opens this copy already: it was answered."""
         lanzador = desktop.current_launcher()
         if (preguntar and lanzador.mode == "appimage" and lanzador.command
-                and not desktop.in_appimages(lanzador.command[0])):
+                and not desktop.in_appimages(lanzador.command[0])
+                and not desktop.points_here(lanzador)):
             respuesta = self._preguntar_mover(lanzador.command[0])
             if respuesta is None:                   # cerrado: no se hace nada
                 self.refresh_desktop()

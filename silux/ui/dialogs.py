@@ -218,7 +218,9 @@ class MoveAppImageDialog(QDialog):
         self.hint.setWordWrap(True)
         layout.addWidget(self.hint)
 
-        self.leave_radio = QRadioButton(_("settings.shortcut.create.leave"))
+        self.leave_radio = QRadioButton(_(
+            "settings.shortcut.create.leave.fragile" if desktop.gets_emptied(path)
+            else "settings.shortcut.create.leave"))
         self.leave_path = self._path_label()
         self._show_path(self.leave_path, path)
         self.move_radio = QRadioButton(_("settings.shortcut.create.move"))
@@ -300,11 +302,15 @@ class MoveAppImageDialog(QDialog):
 
     def _update_hint(self) -> None:
         # Moved, Silux opens again from there: said only when it will, on a
-        # line of its own.
-        text = _("settings.shortcut.create.hint")
-        if self._moves():
-            text = f"{text}\n{_('settings.shortcut.create.reopen')}"
-        self.hint.setText(text)
+        # line of its own. And that the shortcut may stop working, only of a
+        # folder that gets emptied: not of one the user chose for it.
+        lines = [_("settings.shortcut.create.hint")]
+        moves = self._moves()
+        if moves:
+            lines.append(_("settings.shortcut.create.reopen"))
+        if desktop.gets_emptied(desktop.destination(self._path, self.folder) if moves else self._path):
+            lines.append(_("settings.shortcut.fragile"))
+        self.hint.setText("\n".join(lines))
         ajustar_tope(self)
 
     def _create(self) -> None:

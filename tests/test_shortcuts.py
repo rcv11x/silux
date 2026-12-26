@@ -35,7 +35,7 @@ class _FakeHome(unittest.TestCase):
         self.home = pathlib.Path(tmp.name)
         (self.home / "config").mkdir()
         (self.home / "config" / "user-dirs.dirs").write_text(
-            f'XDG_DESKTOP_DIR="{self.home}/Escritorio"\n')
+            f'XDG_DESKTOP_DIR="{self.home}/Escritorio"\nXDG_DOWNLOAD_DIR="$HOME/Descargas"\n')
         for patch in (mock.patch.dict(os.environ, {"HOME": str(self.home),
                                                    "XDG_DATA_HOME": str(self.home / "data"),
                                                    "XDG_CONFIG_HOME": str(self.home / "config")}),
@@ -129,6 +129,42 @@ class TestDestination(_FakeHome):
                          "silux-x86_64-2.AppImage")
 
 
+class TestWhereFilesDontLast(_FakeHome):
+
+    def _emptied(self, path):
+        return desktop.gets_emptied(path)
+
+    def test_downloads_in_its_own_language_and_what_is_in_it(self):
+        self.assertTrue(self._emptied(self.home / "Descargas" / "s.AppImage"))
+        self.assertTrue(self._emptied(self.home / "Descargas" / "silux" / "s.AppImage"))
+        for folder in ("AppImages", "Programas", "Descargas viejas", "."):
+            self.assertFalse(self._emptied(self.home / folder / "s.AppImage"), folder)
+
+    def test_without_user_dirs_it_is_downloads(self):
+        (self.home / "config" / "user-dirs.dirs").unlink()
+        self.assertTrue(self._emptied(self.home / "Downloads" / "s.AppImage"))
+        self.assertFalse(self._emptied(self.home / "Descargas" / "s.AppImage"))
+
+    def test_downloads_turned_off_is_not_the_whole_home(self):
+        (self.home / "config" / "user-dirs.dirs").write_text('XDG_DOWNLOAD_DIR="$HOME/"\n')
+        self.assertFalse(self._emptied(self.home / "s.AppImage"))
+        self.assertFalse(self._emptied(self.home / "Programas" / "s.AppImage"))
+
+    def test_the_systems_temporary_folders(self):
+        with mock.patch.dict(os.environ, {"HOME": "/home/user", "XDG_RUNTIME_DIR": "/run/user/1000",
+                                          "TMPDIR": "/scratch"}):
+            for path in ("/tmp/s.AppImage", "/var/tmp/a/s.AppImage", "/run/user/1000/s.AppImage",
+                         "/scratch/s.AppImage"):
+                self.assertTrue(self._emptied(path), path)
+            for path in ("/opt/s.AppImage", "/home/user/tmp/s.AppImage", "/tmpfs/s.AppImage"):
+                self.assertFalse(self._emptied(path), path)
+
+    def test_a_link_to_downloads(self):
+        (self.home / "Descargas").mkdir()
+        (self.home / "bajadas").symlink_to(self.home / "Descargas")
+        self.assertTrue(self._emptied(self.home / "bajadas" / "s.AppImage"))
+
+
 class TestOpeningItAgain(unittest.TestCase):
 
     def test_without_what_this_mount_added(self):
@@ -171,8 +207,8 @@ class TestInSettings(_FakeHome):
         self.assertTrue(desktop.shortcut_path("silux-dev").is_file())
         self.assertTrue(desktop.scalable_path("silux-dev").is_file())
 
-    def _as_appimage(self):
-        path = self.appimage()
+    def _as_appimage(self, folder="Descargas"):
+        path = self.appimage(folder)
         patch = mock.patch.dict(os.environ, {"APPIMAGE": str(path)})
         patch.start()
         self.addCleanup(patch.stop)
@@ -200,14 +236,45 @@ class TestInSettings(_FakeHome):
         self.assertIn(f"Exec={new}", desktop.desktop_path().read_text())
         self.assertEqual(opened, [str(new)])
 
-    def test_left_where_it_is_nothing_is_warned_or_created(self):
-        old = self._as_appimage()
-        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=False):
+    def test_left_where_it_is_it_warns_only_where_files_dont_last(self):
+        for folder, warned in (("Descargas", True), ("Programas", False)):
+            with self.subTest(folder=folder):
+                old = self._as_appimage(folder)
+                with mock.patch.object(type(self.page), "_preguntar_mover", return_value=False):
+                    self.page._poner(True, False, preguntar=True)
+                    self._wait()
+                self.assertIn(f"Exec={old}", desktop.desktop_path().read_text())
+                self.assertFalse((self.home / "AppImages").exists())
+                self.assertIs(self.page.desktop_fragile.isVisibleTo(self.page), warned)
+
+    def test_with_a_shortcut_to_this_copy_it_doesnt_ask_again(self):
+        self._as_appimage("Programas")
+        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=False) as ask:
             self.page.menu_switch.setChecked(True)
             self._wait()
-        self.assertIn(f"Exec={old}", desktop.desktop_path().read_text())
-        self.assertFalse((self.home / "AppImages").exists())
-        self.assertFalse(hasattr(self.page, "desktop_fragile"))
+            self.page.desktop_shortcut.setChecked(True)
+            self._wait()
+            ask.assert_called_once()
+            self.assertTrue(desktop.shortcut_path().is_file())
+            # Both off, it is a first time again.
+            self.page.menu_switch.setChecked(False)
+            self._wait()
+            self.page.desktop_shortcut.setChecked(False)
+            self._wait()
+            self.page.menu_switch.setChecked(True)
+            self._wait()
+            self.assertEqual(ask.call_count, 2)
+
+    def test_with_a_shortcut_to_another_copy_it_asks(self):
+        self._as_appimage("Programas")
+        other = self.appimage("Otra")
+        desktop.set_shortcuts(True, False, desktop.current_launcher({"APPIMAGE": str(other)}))
+        self.page.refresh_desktop()
+        self.assertFalse(self.page.desktop_fragile.isVisibleTo(self.page))
+        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=None) as ask:
+            self.page.desktop_shortcut.setChecked(True)
+            self._wait()
+        ask.assert_called_once()
 
     def test_another_appimage_in_the_menu_is_named_by_its_path(self):
         from silux import render
@@ -548,8 +615,8 @@ class TestTheQuestion(_FakeHome):
         self.assertIn("Elige la ubicación definitiva de Silux", texts)
         # A sentence to a line.
         self.assertIn("Los accesos directos abrirán Silux desde la carpeta de destino que elijas.\n"
-                      "Silux se reiniciará para instalarse en la carpeta elegida.", texts)
-        self.assertEqual(dialog.leave_radio.text(), "Carpeta actual")
+                      "Silux se moverá ahí y se volverá a abrir.", texts)
+        self.assertEqual(dialog.leave_radio.text(), "Carpeta actual (no recomendada)")
         self.assertEqual(dialog.move_radio.text(), "Carpeta AppImages (recomendada)")
         self.assertTrue(dialog.move_radio.isChecked())
         # The recommended one goes first.
@@ -567,7 +634,7 @@ class TestTheQuestion(_FakeHome):
 
     def test_reopening_is_announced_only_when_it_will_move(self):
         dialog = self._dialog()
-        announced = "se reiniciará"
+        announced = "se volverá a abrir"
         dialog.leave_radio.setChecked(True)
         self.assertNotIn(announced, dialog.hint.text())
         dialog.move_radio.setChecked(True)
@@ -577,6 +644,25 @@ class TestTheQuestion(_FakeHome):
                         return_value=str(self.old.parent)):
             dialog.browse_button.click()
         self.assertNotIn(announced, dialog.hint.text())
+
+    def test_it_says_so_where_the_shortcut_wont_last(self):
+        warning = _("settings.shortcut.fragile")
+        dialog = self._dialog()                             # from Downloads
+        self.assertNotIn(warning, dialog.hint.text())       # to ~/AppImages
+        dialog.leave_radio.setChecked(True)
+        self.assertIn(warning, dialog.hint.text())
+        # Moved from one folder that gets emptied to another.
+        other = self.home / "Descargas" / "programas"
+        other.mkdir()
+        with mock.patch("silux.ui.dialogs.QFileDialog.getExistingDirectory", return_value=str(other)):
+            dialog.browse_button.click()
+        self.assertIn(warning, dialog.hint.text())
+        # A folder the user keeps it in: as good as any other.
+        self.old = self.appimage("Programas")
+        dialog = self._dialog()
+        self.assertEqual(dialog.leave_radio.text(), "Carpeta actual")
+        dialog.leave_radio.setChecked(True)
+        self.assertNotIn(warning, dialog.hint.text())
 
     def test_in_english(self):
         from silux import i18n

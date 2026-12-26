@@ -364,8 +364,8 @@ def refresh_caches() -> None:
                 pass
 
 
-def desktop_dir() -> pathlib.Path:
-    """The user's desktop folder («Escritorio» in Spanish).
+def _user_dir(variable: str, fallback: str) -> pathlib.Path:
+    """One of the user's own folders, in whatever language it is.
 
     Read from `user-dirs.dirs`, as `xdg-user-dir` does, without launching
     anything: the interface asks this.
@@ -374,12 +374,17 @@ def desktop_dir() -> pathlib.Path:
     config = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     try:
         for line in (config / "user-dirs.dirs").read_text(encoding="utf-8").splitlines():
-            if line.startswith("XDG_DESKTOP_DIR="):
+            if line.startswith(f"{variable}="):
                 value = line.split("=", 1)[1].strip().strip('"')
                 return pathlib.Path(value.replace("$HOME", str(home)))
     except OSError:
         pass
-    return home / "Desktop"
+    return home / fallback
+
+
+def desktop_dir() -> pathlib.Path:
+    """The user's desktop folder («Escritorio» in Spanish)."""
+    return _user_dir("XDG_DESKTOP_DIR", "Desktop")
 
 
 def shortcut_path(app_id: str = APP_ID) -> pathlib.Path:
@@ -690,6 +695,37 @@ def _is_in(path, folder: pathlib.Path) -> bool:
 
 def in_appimages(path) -> bool:
     return _is_in(path, appimages_dir())
+
+
+def gets_emptied(path) -> bool:
+    """Whether the file is where files don't last: Downloads, or a folder the
+    system empties by itself. A folder the user picked for their programs
+    isn't one, whatever it is.
+
+    With Downloads turned off, `user-dirs.dirs` gives the home folder itself:
+    then there is none. A home inside a temporary folder (a live session, a
+    test) doesn't make everything in it temporary.
+    """
+    file = pathlib.Path(os.path.abspath(path)).parent.resolve()
+    home = pathlib.Path.home().resolve()
+    downloads = _user_dir("XDG_DOWNLOAD_DIR", "Downloads").resolve()
+    if downloads != home and file.is_relative_to(downloads):
+        return True
+    temporary = [pathlib.Path(folder).resolve() for folder in
+                 ("/tmp", "/var/tmp", os.environ.get("TMPDIR"), os.environ.get("XDG_RUNTIME_DIR")) if folder]
+    return any(file.is_relative_to(folder) and not home.is_relative_to(folder) for folder in temporary)
+
+
+def points_here(launcher: Optional[Launcher] = None) -> bool:
+    """Whether a shortcut the user sees opens this copy."""
+    launcher = launcher or current_launcher()
+    app_id = launcher.app_id
+    for visible, ruta in ((in_menu(app_id), desktop_path(app_id)),
+                          (on_desktop(app_id), shortcut_path(app_id))):
+        texto = _read(ruta) if visible else None
+        if texto is not None and _installed_command(texto) == (launcher.command, launcher.working_dir):
+            return True
+    return False
 
 
 @dataclass(frozen=True)
