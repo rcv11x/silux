@@ -9,7 +9,10 @@
 //! With `--museum` and its file, all the museum is round it, and it starts with
 //! the guard's round. W, A, S and D leave the guard and go wherever one wants,
 //! with the mouse to look and Shift to hurry; the space bar goes back to the
-//! round, from its start. B, or `--steady`, and the steps aren't felt.
+//! round, from its start. B, or `--steady`, and the steps aren't felt. The wheel or
+//! the right button get nearer, C crouches, Q goes on tiptoe, F puts the torch out, E
+//! reads the card in front, H hides all that is written, P keeps a photo and F1 says
+//! all this; a controller does the same: see `asked.rs`.
 //!
 //! `--level` says how much to ask of the card: `light`, `normal`, `normal-rays`,
 //! `extreme` or `custom`, which takes the `--size` one wants and `--rays`. Each
@@ -21,10 +24,11 @@
 //! but F3 and Esc. It ends on the guard's desk with what came out, and keeps it for
 //! Silux in `--results`: see `trial.rs`. `--leave`, and it ends by itself.
 //!
-//! F3, or Select on a controller, goes from all the figures in the corner to only the
-//! pictures a second and to none. A test begins with all of them, and the rest with
-//! none; `--figures all`, `fps` or `none` says another thing. `--flip` presses F3 every
-//! second, to see that it holds nothing back.
+//! F3, or Select on a controller, goes from the simple figures in the corner to all of them
+//! and to none; `--figures simple`, `all` or `none` says with which it begins. `--flip`
+//! presses F3 every second, to see that it holds nothing back. `--seen FILE`, with
+//! `--pictures`, keeps the last thing that was seen, with all that is written over it, and
+//! `--moment` begins the round there.
 //!
 //! `--ending` opens a prototype of how the round could end, that isn't in it: see
 //! `ending.rs`.
@@ -42,6 +46,7 @@ mod busy;
 mod camera;
 mod canvas;
 mod cast;
+mod corner;
 mod debris;
 mod draw;
 mod ending;
@@ -74,6 +79,7 @@ mod still;
 mod teletype;
 mod trace;
 mod trial;
+mod visit;
 mod walls;
 
 use std::path::{Path, PathBuf};
@@ -92,6 +98,7 @@ use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 use asked::{Asked, Mode};
 use camera::{Camera, Steps};
 use canvas::Canvas;
+use corner::{corner, Keys, Note, Now, Patch, Scribe, Shown};
 use draw::{Drawing, Written};
 use gpu::{Error, Gpu, Vulkan};
 use hour::Hour;
@@ -100,7 +107,7 @@ use levels::Level;
 use memory::{Like, Memory};
 use museum::{Which, ROOMS};
 use pad::Pad;
-use panel::{Heading, Now, Patch, Scribe, Shown, Stretches};
+use panel::{Heading, Stretches};
 use scene::{How, Scene};
 use screen::{Next, Screen, AHEAD};
 use sensors::Sensors;
@@ -158,6 +165,9 @@ struct Options {
     /// How much of the corner is seen at first, and whether it changes every second.
     figures: Option<Shown>,
     flip: bool,
+    /// Where to keep what is seen in the window as it is left, with all that is written
+    /// over it.
+    seen: Option<PathBuf>,
     /// The prototype of the end, over and over, instead of the round.
     ending: bool,
     /// Goes there and back once, says how fast and ends.
@@ -219,12 +229,13 @@ fn options() -> Result<Options, Error> {
             "--leave" => found.leave = true,
             "--figures" => {
                 found.figures = Some(match value()?.as_str() {
+                    "simple" => Shown::Simple,
                     "all" => Shown::All,
-                    "fps" => Shown::Pictures,
                     "none" => Shown::Nothing,
-                    _ => return Err("--figures is all, fps or none".into()),
+                    _ => return Err("--figures is simple, all or none".into()),
                 });
             }
+            "--seen" => found.seen = Some(value()?.into()),
             "--flip" => found.flip = true,
             "--ending" => found.ending = true,
             "--measure" => found.measure = true,
@@ -364,74 +375,128 @@ impl Sent {
     const AT_ONCE: f32 = 1e-4;
 }
 
-/// The corner with the figures. All of it is counted and written whether it is seen or
-/// not: F3 only changes which part of a page is shown, so it can't hold a picture back
-/// nor change what a test gives.
+/// What is written over the picture while it goes on. All of it is counted and written
+/// whether it is seen or not: F3 only changes which part of a page is shown, so it can't
+/// hold a picture back nor change what a test gives.
 struct Figures {
     shown: Shown,
     /// Whether it changes by itself every second.
     flips: bool,
+    /// Whether it is to walk about, and so there is more to say.
+    visits: bool,
     scribe: Scribe,
-    /// Whether there is something written yet.
-    written: bool,
+    /// How far down the curve goes in what is written, once there is something.
+    under: Option<f32>,
     tally: Tally,
     trace: Trace,
-    pad: Pad,
-    /// Seconds since it all began, for the keys to be told only at first.
+    /// Seconds since it all began, and from when to when of them the keys are told: at
+    /// first, and when they are asked for.
     age: f32,
+    help: (f32, f32),
+    /// Whether nothing at all is seen, for a clean picture.
+    hidden: bool,
+    /// What is said for a moment, and since when; and how much of the note that a card can
+    /// be read is seen.
+    note: Option<(Note, f32)>,
+    reads: f32,
 }
 
 impl Figures {
-    fn new(shown: Shown, flips: bool) -> Self {
+    /// For how long the keys are seen, and a note.
+    const HELP: f32 = 11.0;
+    const NOTE: f32 = 2.6;
+
+    fn new(shown: Shown, flips: bool, visits: bool) -> Self {
         Self {
             shown,
             flips,
+            visits,
             scribe: Scribe::default(),
-            written: false,
+            under: None,
             tally: Tally::default(),
             trace: Trace::default(),
-            pad: Pad::default(),
             age: 0.0,
+            help: (0.6, if visits { Self::HELP } else { 7.0 }),
+            hidden: false,
+            note: None,
+            reads: 0.0,
         }
     }
 
-    fn count(&mut self, since: f32) {
+    /// The last picture came `since` after the one before, and the processor worked that
+    /// long for it; `reads`, whether there is a card in front.
+    fn count(&mut self, since: f32, worked: f32, reads: bool) {
         let before = self.age.floor();
         self.age += since;
-        self.tally.count(since);
+        self.tally.count(worked);
         if self.tally.is_settled() {
             self.trace.add(since);
         }
-        let by_itself = u32::from(self.flips && self.age.floor() > before);
-        for _ in 0..self.pad.taken() + by_itself {
+        if self.flips && self.age.floor() > before {
             self.shown = self.shown.next();
         }
+        let wanted = f32::from(u8::from(reads));
+        self.reads += (wanted - self.reads) * (1.0 - (-since * 9.0).exp());
+        self.note = self.note.filter(|(_, from)| self.age - from < Self::NOTE);
     }
 
-    /// Which parts of its page go where, and where the curve does, on a picture that high.
-    fn placed(&self, high: u32) -> ([Written; 2], [[i32; 2]; 2]) {
-        if !self.written {
+    /// The keys, seen for a while or, if they already are, no longer.
+    fn ask_for_help(&mut self) {
+        self.hidden = false;
+        self.help = if self.helps() > 0.5 {
+            (self.help.0, self.age + 0.4)
+        } else {
+            (self.age, self.age + Self::HELP)
+        };
+    }
+
+    fn say(&mut self, note: Note) {
+        self.note = Some((note, self.age));
+    }
+
+    /// How much of the keys is seen.
+    fn helps(&self) -> f32 {
+        let eased = |from: f32, to: f32| ((self.age - from) / (to - from)).clamp(0.0, 1.0);
+        let (from, to) = self.help;
+        eased(from, from + 0.5) * (1.0 - eased(to - 0.7, to))
+    }
+
+    /// Which parts of its page go where, and where the curve does, on a picture that big.
+    fn placed(&self, size: (u32, u32), s: f32, pad: bool) -> ([Written; 3], [[i32; 2]; 2]) {
+        let Some(under) = self.under.filter(|_| !self.hidden) else {
             return Default::default();
-        }
-        let places = panel::corner(high);
-        let part = |patch: Patch, at, share| Written {
+        };
+        let places = corner(s, self.visits);
+        let part = |(patch, at): (Patch, [i32; 2]), share| Written {
             at,
             from: patch.from,
             size: patch.size,
             share,
         };
-        let away = places.away;
-        let top = part(self.shown.patch(&places), [away; 2], 1.0);
-        // Which keys there are: a few seconds, down in the other corner.
-        let eased = |from: f32, to: f32| ((self.age - from) / (to - from)).clamp(0.0, 1.0);
-        let share = eased(0.4, 1.0) * (1.0 - eased(6.0, 7.0));
-        let low = high as i32 - away - places.keys.size[1];
-        let keys = part(places.keys, [away, low], share);
+        let which = match (self.visits, pad) {
+            (false, _) => Keys::Test,
+            (true, false) => Keys::Board,
+            (true, true) => Keys::Pad,
+        };
+        let note = match self.note {
+            Some((note, from)) => {
+                let gone = self.age - from;
+                let share = (gone / 0.2).min((Self::NOTE - gone) / 0.5);
+                (note, share.clamp(0.0, 1.0))
+            }
+            None if pad => (Note::PadReads, self.reads),
+            None => (Note::Read, self.reads),
+        };
+        let all = [
+            part(places.figures(self.shown), 1.0),
+            part(places.keys(which, size.1), self.helps()),
+            part(places.note(note.0, size), note.1),
+        ];
         let curve = match self.shown {
-            Shown::All => [places.curve.from.map(|v| v + away), places.curve.size],
+            Shown::All => places.curve(under),
             _ => Default::default(),
         };
-        ([top, keys], curve)
+        (all, curve)
     }
 }
 
@@ -463,6 +528,11 @@ struct Running {
     /// known of, and what doesn't change: how the test is called, how the round is
     /// shared, and how much of the card's memory is taken, out of how much.
     figures: Figures,
+    /// How big what is written over the picture is: see `corner::scale`.
+    s: f32,
+    /// A controller, and how it was the last time.
+    pad: Pad,
+    held: pad::Told,
     on_card: Option<f32>,
     sent: Sent,
     /// Of each room in this round of a test, how many pictures and how long they took.
@@ -560,7 +630,9 @@ impl Running {
         let mut drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, how)?;
         // With nothing timed there is nothing to type of each room.
         drawing.went = Default::default();
-        let page = panel::corner(size.height).page;
+        drawing.measures = !wanted.test;
+        let s = corner::scale(size.height, screen.size.height);
+        let page = corner(s, !wanted.test).page;
         drawing.hang(&gpu, &mut memory, &scene, page)?;
         let taken = memory.taken_up().iter().map(|(_, size)| size).sum();
         if let Err(wrong) = level.fits(taken) {
@@ -584,6 +656,7 @@ impl Running {
         // What is measured is always the same way.
         let mut camera = Camera::new(first, last, wanted.museum.is_some() && !wanted.measure);
         camera.sways = !wanted.steady;
+        camera.begin(wanted.moment.filter(|_| !wanted.test).unwrap_or_default());
         let museum = scene.museum.as_ref();
         let tested = museum.filter(|_| wanted.test).map(|museum| Tested {
             trial: Trial::new(wanted.laps, museum.lasts()),
@@ -612,14 +685,13 @@ impl Running {
             tested,
             sensors: Sensors::of(gpu.card.bus.as_deref()),
             figures: Figures::new(
-                match wanted.figures {
-                    Some(shown) => shown,
-                    None if wanted.test => Shown::All,
-                    // Whoever only wants to see the museum sees nothing else.
-                    None => Shown::Nothing,
-                },
+                wanted.figures.unwrap_or(Shown::Simple),
                 wanted.flip,
+                !wanted.test,
             ),
+            s,
+            pad: Pad::new(!wanted.test),
+            held: pad::Told::default(),
             on_card: None,
             sent: Sent::default(),
             rooms: Default::default(),
@@ -654,12 +726,12 @@ impl Running {
             height: size.height,
         };
         self.screen.resize(&self.gpu, size)?;
-        if self.canvas.is_some() {
-            return Ok(());
-        }
-        let size = self.screen.size;
-        let changed = self.heading.size != (size.width, size.height);
-        self.heading.size = (size.width, size.height);
+        let screen = self.screen.size;
+        // What is drawn on a canvas is as big as before, but not as it is seen.
+        let size = self.canvas.as_ref().map_or(screen, |canvas| canvas.size);
+        let s = corner::scale(size.height, screen.height);
+        let changed = self.heading.size != (size.width, size.height) || self.s != s;
+        (self.heading.size, self.s) = ((size.width, size.height), s);
         self.drawing
             .resize(&self.gpu, &mut self.memory, &self.scene, size)?;
         if !changed {
@@ -669,9 +741,9 @@ impl Running {
         if self.is_over() {
             return self.say();
         }
-        self.figures.written = false;
+        self.figures.under = None;
         self.figures.tally.unsettle();
-        let page = panel::corner(size.height).page;
+        let page = corner(s, self.figures.visits).page;
         self.drawing
             .hang(&self.gpu, &mut self.memory, &self.scene, page)
     }
@@ -853,39 +925,130 @@ impl Running {
     }
 
     /// What there is to say in the corner, if there is something new.
-    fn told(&self, fps: f32, room: usize) -> Now {
-        let trial = self.tested.as_ref().map(|tested| &tested.trial);
-        let Tally {
-            spread,
-            least,
-            most,
-            ..
-        } = self.figures.tally.clone();
+    fn told(&self, fps: f32) -> Now {
+        let tally = &self.figures.tally;
         Now {
-            fps: Some(fps),
-            spread,
-            least,
-            most,
+            fps,
+            most: tally.most,
+            second: tally.second,
             seen: self.sensors.last(),
             taken: self.memories.0,
             memory: self.memories.1,
-            sent: self.drawing.sent(),
-            room,
-            stage: trial.map(|trial| trial.stage),
-            laps: trial.map_or(1, |trial| trial.laps),
-            left: trial.map_or(0.0, Trial::left),
-            height: self.figures.trace.height(),
+            worked: tally.worked,
         }
     }
 
+    /// With the keys, with a stick or with both.
     fn steps(&self) -> Steps {
         let [ahead, back, left, right, hurry] = self.down;
         let way = |one: bool, other: bool| f32::from(u8::from(one)) - f32::from(u8::from(other));
+        let [aside, down] = self.held.walks;
         Steps {
-            ahead: way(ahead, back),
-            aside: way(right, left),
+            ahead: way(ahead, back) - down,
+            aside: way(right, left) + aside,
             hurry,
         }
+    }
+
+    /// What has been done with a controller since the last picture: none of its buttons
+    /// leaves.
+    fn listen(&mut self, since: f32) {
+        /// Radians a second a stick turns the head as far as it goes, across and up.
+        const TURNS: [f32; 2] = [2.5, 1.7];
+        let mut told = self.pad.taken();
+        let mode = self.mode();
+        if !self.focused {
+            told = pad::Told {
+                there: told.there,
+                ..Default::default()
+            };
+        }
+        for (button, down) in std::mem::take(&mut told.buttons) {
+            if let Some(what) = asked::button(mode, button) {
+                self.go(what, down);
+            }
+        }
+        if mode == Mode::Visit {
+            if told.walks != [0.0; 2] {
+                self.leave_the_guard();
+            }
+            if self.camera.is_free() {
+                // Finer near the middle, for one to look at something without passing it.
+                let [x, y] = told.looks;
+                let much = x.hypot(y) * since.min(0.1);
+                self.camera.look(x * much * TURNS[0], y * much * TURNS[1]);
+                self.camera.hands.pull(told.pulls);
+            }
+            self.held = told;
+        }
+    }
+
+    /// Does what a key or a button asks for. Whether that is to leave.
+    fn go(&mut self, what: Asked, down: bool) -> bool {
+        if !down && !what.is_held() {
+            return false;
+        }
+        // What one does with one's own hands is done walking free.
+        let hands = [Asked::Stretch, Asked::Crouch, Asked::Torch, Asked::Read];
+        if down && hands.contains(&what) {
+            self.leave_the_guard();
+        }
+        let free = self.camera.is_free();
+        match what {
+            Asked::Leave => return true,
+            Asked::Walk(which) => self.walk(which, down),
+            Asked::Figures => {
+                self.figures.shown = self.figures.shown.next();
+                self.figures.hidden = false;
+            }
+            Asked::Help => self.figures.ask_for_help(),
+            Asked::Hide => self.figures.hidden = !self.figures.hidden,
+            Asked::Photo => self.photo(),
+            Asked::Round => {
+                self.camera.walk(self.scene.museum.is_some());
+                self.drawing.cut();
+                self.hold_mouse(false);
+            }
+            // Some get dizzy: the steps aren't felt, walking free.
+            Asked::Sways => self.camera.sways = !self.camera.sways,
+            Asked::Stand(other) => {
+                self.camera.stand(other);
+                self.drawing.cut();
+                self.hold_mouse(false);
+            }
+            _ if !free => {}
+            Asked::Stretch => self.camera.hands.stretch(down),
+            Asked::Crouch => self.camera.hands.crouch(),
+            Asked::Torch => self.camera.hands.torch = !self.camera.hands.torch,
+            Asked::Read => {
+                let museum = self.scene.museum.as_ref();
+                let card = museum.and_then(|museum| self.camera.card(museum));
+                self.camera.hands.read(card);
+            }
+        }
+        false
+    }
+
+    /// Keeps what is seen, with the figures if they are, but without the keys nor what is
+    /// only said for a moment.
+    fn photo(&mut self) {
+        let over = self.drawing.over;
+        (self.drawing.over[1], self.drawing.over[2]) = Default::default();
+        let done = kept::photo(Hour::now()).and_then(|path| {
+            self.keep_picture(&path)?;
+            Ok(path)
+        });
+        self.drawing.over = over;
+        self.figures.say(match done {
+            Ok(path) => {
+                println!("a photo is kept in {}", path.display());
+                Note::Kept
+            }
+            Err(wrong) => {
+                println!("the photo can't be kept: {wrong}");
+                Note::NotKept
+            }
+        });
     }
 
     /// What this window is open for.
@@ -899,8 +1062,19 @@ impl Running {
     /// A key that is held down to walk. Any of the first four leaves the guard.
     fn walk(&mut self, which: usize, down: bool) {
         self.down[which] = down;
+        if down && which < 4 {
+            self.leave_the_guard();
+            if self.camera.hands.is_reading() {
+                // Whoever walks on has read enough.
+                self.camera.hands.read(None);
+            }
+        }
+    }
+
+    /// From here on one goes wherever one wants.
+    fn leave_the_guard(&mut self) {
         let museum = self.scene.museum.is_some() && self.lap.is_none();
-        if down && which < 4 && museum && !self.camera.is_free() {
+        if museum && !self.camera.is_free() {
             self.camera.leave();
             self.drawing.cut();
             self.hold_mouse(true);
@@ -926,7 +1100,11 @@ impl Running {
     fn picture(&mut self) -> Result<(), Error> {
         let since = self.last.elapsed().as_secs_f32();
         self.last = Instant::now();
-        self.figures.count(since);
+        self.listen(since);
+        let museum = self.scene.museum.as_ref().filter(|_| self.tested.is_none());
+        let reads = museum.is_some_and(|museum| self.camera.card(museum).is_some());
+        let worked = (since - self.sent.waited).max(0.0);
+        self.figures.count(since, worked, reads);
         if self.tested.is_some() {
             if self.focused || self.is_over() {
                 let ended = self.test(since);
@@ -938,6 +1116,8 @@ impl Running {
         } else if self.focused {
             let museum = self.scene.museum.as_ref();
             let steps = self.steps();
+            let (wide, high) = self.heading.size;
+            self.camera.aspect = wide as f32 / high.max(1) as f32;
             if self.camera.go_on(since.min(0.1), museum, steps) {
                 self.drawing.cut();
             }
@@ -961,6 +1141,9 @@ impl Running {
         } else {
             None
         };
+        if self.drawing.measures && self.made >= AHEAD as u32 {
+            self.camera.measured = self.drawing.middle(now);
+        }
         self.on_card = took;
         // What came out fades in once the desk is seen; the corner, only if it is wanted.
         let over = self
@@ -979,21 +1162,25 @@ impl Running {
                 size: [wide as i32, high as i32],
                 share: share * share * (3.0 - 2.0 * share),
             };
-            ([came_out, Written::default()], Default::default())
+            let nothing = Written::default();
+            ([came_out, nothing, nothing], Default::default())
         } else {
-            let high = self.heading.size.1;
-            if let Some(page) = self.figures.scribe.done() {
+            if let Some(corner::Written { page, under }) = self.figures.scribe.done() {
                 // One of before the window changed isn't as big.
-                if (page.wide, page.high) == panel::corner(high).page {
+                if (page.wide, page.high) == corner(self.s, self.figures.visits).page {
                     self.drawing.write(now, &page)?;
-                    self.figures.written = true;
+                    self.figures.under = Some(under);
                 }
             }
             match self.lap {
                 Some(_) => Default::default(),
-                None => self.figures.placed(high),
+                None => {
+                    let size = self.heading.size;
+                    self.figures.placed(size, self.s, self.held.there)
+                }
             }
         };
+        self.drawing.thick = self.s;
         self.drawing.trace = self.figures.trace.told();
         let since_waiting = Instant::now();
         let next = self.screen.next(now)?;
@@ -1064,8 +1251,8 @@ impl Running {
         if let Some(fps) = self.pace.count(took, name.copied()) {
             if over.is_none() {
                 self.figures.tally.went(fps);
-                let told = self.told(fps, room.unwrap_or_default());
-                self.figures.scribe.ask(told, self.heading.size.1);
+                let told = self.told(fps);
+                self.figures.scribe.ask(told, self.s, self.figures.visits);
             }
         }
         if !self.screen.show(&self.gpu, image)? {
@@ -1172,28 +1359,9 @@ impl ApplicationHandler for App {
                 ..
             } => {
                 let down = state == ElementState::Pressed;
-                match asked::key(running.mode(), &logical_key.as_ref(), physical_key) {
-                    Some(Asked::Walk(which)) => running.walk(which, down),
-                    _ if !down => {}
-                    None => {}
-                    Some(Asked::Leave) => self.stop(events, None),
-                    Some(Asked::Figures) => {
-                        running.figures.shown = running.figures.shown.next();
-                    }
-                    Some(Asked::Round) => {
-                        running.camera.walk(running.scene.museum.is_some());
-                        running.drawing.cut();
-                        running.hold_mouse(false);
-                    }
-                    // Some get dizzy: the steps aren't felt, walking free.
-                    Some(Asked::Sways) => {
-                        running.camera.sways = !running.camera.sways;
-                    }
-                    Some(Asked::Stand(other)) => {
-                        running.camera.stand(other);
-                        running.drawing.cut();
-                        running.hold_mouse(false);
-                    }
+                let what = asked::key(running.mode(), &logical_key.as_ref(), physical_key);
+                if what.is_some_and(|what| running.go(what, down)) {
+                    self.stop(events, None);
                 }
             }
             WindowEvent::MouseInput { .. }
@@ -1207,6 +1375,18 @@ impl ApplicationHandler for App {
             } => {
                 running.dragging = state == ElementState::Pressed;
             }
+            // In the museum, the lens gets nearer; round the first case alone, one does.
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Right,
+                ..
+            } if running.scene.museum.is_some() => {
+                let held = state == ElementState::Pressed;
+                if held {
+                    running.leave_the_guard();
+                }
+                running.camera.hands.aim(held);
+            }
             WindowEvent::CursorMoved { position, .. } => {
                 let drags = running.dragging && !running.camera.is_free();
                 if let (true, Some((x, y))) = (drags, running.mouse) {
@@ -1216,15 +1396,24 @@ impl ApplicationHandler for App {
                 }
                 running.mouse = Some((position.x, position.y));
             }
-            WindowEvent::MouseWheel { .. } if running.camera.is_free() => {}
-            WindowEvent::MouseWheel { delta, .. } => running.camera.nearer(match delta {
-                MouseScrollDelta::LineDelta(_, lines) => lines,
-                MouseScrollDelta::PixelDelta(moved) => moved.y as f32 / 60.0,
-            }),
+            WindowEvent::MouseWheel { delta, .. } => {
+                let steps = match delta {
+                    MouseScrollDelta::LineDelta(_, lines) => lines,
+                    MouseScrollDelta::PixelDelta(moved) => moved.y as f32 / 60.0,
+                };
+                if running.scene.museum.is_some() {
+                    running.leave_the_guard();
+                    running.camera.hands.wheel(steps);
+                } else {
+                    running.camera.nearer(steps);
+                }
+            }
             WindowEvent::Focused(focused) => {
                 running.focused = focused;
                 running.figures.tally.unsettle();
                 (running.dragging, running.down) = (false, [false; 5]);
+                running.camera.hands.aim(false);
+                running.camera.hands.stretch(false);
                 running.hold_mouse(focused && running.camera.is_free());
                 println!(
                     "the window {} the focus",
@@ -1254,7 +1443,9 @@ impl ApplicationHandler for App {
                     if let Some((usual, slowest)) = running.lap.as_ref().and_then(Lap::result) {
                         println!("{usual:.1} FPS, and {slowest:.1} in the slowest hundredth");
                     }
-                    self.stop(events, None);
+                    let kept = self.wanted.seen.as_deref();
+                    let kept = kept.map_or(Ok(()), |path| running.keep_picture(path));
+                    self.stop(events, kept.err());
                 } else if running.focused && running.is_over() {
                     // There is nothing to time any more: as many as one can see.
                     let next = Instant::now() + Duration::from_millis(12);
@@ -1277,7 +1468,9 @@ impl ApplicationHandler for App {
         {
             let looks = asked::mouse(running.mode()) && running.camera.is_free();
             if running.focused && looks {
-                running.camera.look(x as f32, y as f32);
+                /// Radians for each point the mouse moves.
+                const EACH: f32 = 0.0022;
+                running.camera.look(x as f32 * EACH, y as f32 * EACH);
             }
         }
     }

@@ -178,12 +178,13 @@ pub fn smoke(moment: f32) -> [[Vec4; 4]; 2] {
 }
 
 /// What all of it adds to the scene: sparks, and the glass of the lamp. `slots`, how many
-/// ways there are already; and `swings`, where the lamp that has its moth hangs and what
-/// moves it.
+/// ways there are already; `swings`, where the lamp that has its moth hangs and what moves
+/// it; and `open`, whether the cabinet a tape gets out of is open.
 pub fn made(
     pile: &mut Pile,
     slots: usize,
     swings: Option<(Vec3, Option<usize>)>,
+    open: bool,
 ) -> (Vec<Shape>, Vec<Flight>) {
     let (mut shapes, mut flights) = (Vec::new(), Vec::new());
     let mut chance = Chance::new(28_1210);
@@ -309,7 +310,9 @@ pub fn made(
     if let Some((bulb, rides)) = swings {
         crate::moth::made(&mut heap, bulb, rides);
     }
-    crate::spill::made(&mut heap);
+    if open {
+        crate::spill::made(&mut heap);
+    }
     (shapes, flights)
 }
 

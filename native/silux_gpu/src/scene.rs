@@ -17,6 +17,7 @@ use crate::mirrors::MOST;
 use crate::mishaps;
 use crate::museum::{self, Museum, Spin, FINISHES};
 use crate::slip;
+use crate::visit::Card;
 
 const MAGIC: &[u8; 16] = b"SILUX CASE 2\0\0\0\0";
 /// Bytes to each corner, and how many of them, the first ones, say where it is.
@@ -223,6 +224,11 @@ impl Shape {
         self.is(8_388_608)
     }
 
+    /// The paper of the teletype: see `teletype.rs`.
+    fn page(&self) -> bool {
+        self.is(1_073_741_824)
+    }
+
     fn is(&self, flag: u32) -> bool {
         self.told.flags & flag != 0
     }
@@ -339,6 +345,54 @@ fn bounds(shape: &Shape, points: &[u8], order: &[u8]) -> Option<Bounds> {
         found = found.with(place(*which, points)?);
     }
     Some(found)
+}
+
+/// The cards of the museum's cases, to be read from near. All those of a room go together,
+/// plates and letters: a plate's triangles are big, and each plate is far from the next.
+fn cards(table: &[Shape], points: &[u8], order: &[u8]) -> Vec<Card> {
+    /// Square metres of the smallest triangle of a plate, that is more than any of a letter.
+    const PLATE: f32 = 1e-4;
+    let all = table.iter().filter(|shape| shape.card());
+    let all = all.filter_map(|shape| {
+        let (first, count) = (shape.first as usize * 4, shape.count as usize * 4);
+        order.get(first..first + count)
+    });
+    let threes: Vec<[Vec3; 3]> = all
+        .flat_map(|order| order.as_chunks::<12>().0)
+        .filter_map(|three| {
+            let [a, b, c] = std::array::from_fn(|k| three.as_chunks::<4>().0[k]);
+            Some([place(a, points)?, place(b, points)?, place(c, points)?])
+        })
+        .collect();
+    let middle = |three: &[Vec3; 3]| (three[0] + three[1] + three[2]) / 3.0;
+    let is_plate = |three: &[Vec3; 3]| {
+        let [a, b, c] = *three;
+        (b - a).cross(c - a).length() / 2.0 > PLATE
+    };
+    let mut found: Vec<(Vec3, Vec<Vec3>, Vec<Vec3>)> = Vec::new();
+    for three in threes.iter().filter(|three| is_plate(three)) {
+        let at = middle(three);
+        match found
+            .iter_mut()
+            .find(|(first, ..)| first.distance(at) < 0.6)
+        {
+            Some((_, corners, _)) => corners.extend(three),
+            None => found.push((at, three.to_vec(), Vec::new())),
+        }
+    }
+    for three in threes.iter().filter(|three| !is_plate(three)) {
+        let at = middle(three);
+        if let Some(near) = found
+            .iter_mut()
+            .find(|(first, ..)| first.distance(at) < 0.6)
+        {
+            near.2.push(at);
+        }
+    }
+    let found = found.iter();
+    found
+        .filter_map(|(_, corners, letters)| Card::of(corners, letters))
+        .collect()
 }
 
 /// Leaves out of a shape what isn't within the case. The room it was lit in had
@@ -671,11 +725,16 @@ impl Scene {
                 ending::made(&mut pile, slots)
             } else {
                 let swings = museum.lamps.first().map(crate::lamps::Lamp::hangs);
-                mishaps::made(&mut pile, slots, swings)
+                // In a museum of before the teletype typed, that cabinet was still shut.
+                let open = table.iter().any(Shape::page);
+                mishaps::made(&mut pile, slots, swings, open)
             };
             table.extend(shapes);
             museum.tracks.flights = [flights, more].concat();
             museum.ending = ending;
+            if !tested {
+                museum.cards = cards(&table, &points, &data);
+            }
             let (corners, order) = pile.done();
             points.extend(corners);
             data.extend(order.into_iter().flat_map(u32::to_le_bytes));

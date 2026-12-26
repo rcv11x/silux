@@ -15,7 +15,7 @@ const LETTERS: &str = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÁ.-:,";
 const PACE: f32 = 13.0;
 const FEEDS: f32 = 0.22;
 /// When each line is begun, in seconds of the round. The last ones, as the guard goes by.
-const BEGINS: [f32; 6] = [2.0, 10.0, 38.0, 63.4, 65.6, 67.8];
+const BEGINS: [f32; 6] = [2.0, 10.0, 38.0, 62.6, 64.9, 67.2];
 
 /// How fast each room went, if it has been gone through and there is anything to time.
 pub type Went = [Option<f32>; ROOMS.len()];
@@ -151,6 +151,6 @@ mod tests {
         for two in BEGINS.windows(2) {
             assert!(two[1] - two[0] > WIDE as f32 / PACE + FEEDS);
         }
-        assert!(!is_typed(2, 63.3) && is_typed(2, 63.5) && is_typed(0, 10.0));
+        assert!(!is_typed(2, 62.5) && is_typed(2, 62.7) && is_typed(0, 10.0));
     }
 }

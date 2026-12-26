@@ -691,6 +691,38 @@ impl Pile {
         }
     }
 
+    /// A cloth of so many rows with so many corners each, that its triangles share: with a
+    /// colour to each, there are no squares. If each row goes its own way, it bends.
+    pub fn cloth(
+        &mut self,
+        (rows, wide): (usize, usize),
+        corner: impl Fn(usize, usize) -> (Vec3, Vec3, Look),
+    ) {
+        let first = self.many();
+        for row in 0..rows {
+            for k in 0..wide {
+                let (at, normal, look) = corner(row, k);
+                self.corner(at, normal, [0.0; 2], look);
+            }
+        }
+        for row in 0..rows.saturating_sub(1) {
+            for k in 0..wide.saturating_sub(1) {
+                let one = first + (row * wide + k) as u32;
+                let under = one + wide as u32;
+                self.order
+                    .extend([one, one + 1, under + 1, one, under + 1, under]);
+            }
+        }
+    }
+
+    /// The same as `shape`, of cloths: `each`, how many corners go together, and `many`,
+    /// how many times.
+    pub fn cloths(&self, from: u32, slot: usize, each: usize, many: usize) -> Shape {
+        let mut shape = self.shape(from, (1, 0, 0), Some((slot, each as u32)));
+        shape.moves = Some(Moving::Flock(slot, many));
+        shape
+    }
+
     pub fn here(&self) -> u32 {
         self.first.1 + self.order.len() as u32
     }

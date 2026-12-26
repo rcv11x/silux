@@ -258,10 +258,64 @@ impl Page {
         self.write(how, [at[0] - half, at[1]], body, ink);
     }
 
+    /// Darkens a little what is behind all that is written in that part, for it to be read
+    /// over anything: nothing with an edge, only less light round the letters. `soft`, how
+    /// far it gets.
+    pub fn shade(&mut self, [left, top]: [usize; 2], [wide, high]: [usize; 2], soft: f32) {
+        let (wide, high) = (
+            wide.min(self.wide.saturating_sub(left)),
+            high.min(self.high.saturating_sub(top)),
+        );
+        if wide == 0 || high == 0 {
+            return;
+        }
+        let at = |n: usize| (top + n / wide) * self.wide + left + n % wide;
+        let own: Vec<f32> = (0..wide * high)
+            .map(|n| f32::from(self.points[at(n)][3]) / 255.0)
+            .collect();
+        // One close to the letters and another further and fainter.
+        let near = blurred(&own, wide, (soft * 0.28).ceil() as usize);
+        let far = blurred(&own, wide, soft.ceil() as usize);
+        for n in 0..wide * high {
+            let (near, far) = ((near[n] * 1.5).min(1.0), (far[n] * 1.6).min(1.0));
+            let much = 1.0 - (1.0 - 0.58 * near) * (1.0 - 0.56 * far);
+            let covers = own[n] + much * (1.0 - own[n]);
+            let point = (top + n / wide) * self.wide + left + n % wide;
+            self.points[point][3] = (covers * 255.0 + 0.5) as u8;
+        }
+    }
+
     #[cfg(test)]
     pub fn point(&self, x: usize, y: usize) -> [u8; 4] {
         self.points[y * self.wide + x]
     }
+}
+
+/// Each number, mixed with those `reach` places round it, three times each way: as good as
+/// a bell. Out of it there is nothing.
+fn blurred(own: &[f32], wide: usize, reach: usize) -> Vec<f32> {
+    let high = own.len() / wide.max(1);
+    let mut now = own.to_vec();
+    let share = 1.0 / (2 * reach + 1) as f32;
+    // A third of it each time.
+    let line = |now: &mut Vec<f32>, start: usize, step: usize, many: usize| {
+        let old: Vec<f32> = (0..many).map(|k| now[start + k * step]).collect();
+        let mut sum: f32 = old.iter().take(reach).sum();
+        for k in 0..many {
+            sum += old.get(k + reach).copied().unwrap_or(0.0);
+            now[start + k * step] = sum.max(0.0) * share;
+            sum -= if k >= reach { old[k - reach] } else { 0.0 };
+        }
+    };
+    for _ in 0..3 {
+        for y in 0..high {
+            line(&mut now, y * wide, 1, wide);
+        }
+        for x in 0..wide {
+            line(&mut now, x, wide, high);
+        }
+    }
+    now
 }
 
 /// Something round, going the same way as what `stroke` makes.
@@ -412,6 +466,27 @@ mod tests {
             }
         }
         assert_eq!(FACES.len(), 4);
+    }
+
+    /// The shade has no edge, doesn't touch the colours, and there is none far from the ink
+    /// nor out of its part.
+    #[test]
+    fn the_shade_is_soft_and_only_round_the_letters() {
+        let mut page = Page::new(120, 60);
+        page.plate([50.0, 25.0], [8.0, 8.0], 0.0, WHITE);
+        page.plate([112.0, 2.0], [4.0, 4.0], 0.0, WHITE);
+        page.shade([0, 0], [100, 60], 6.0);
+        let much = |x: usize| page.point(x, 29)[3];
+        assert_eq!(page.point(53, 28), [255; 4]);
+        assert!(much(60) > 25 && much(60) < 200, "{}", much(60));
+        assert_eq!((much(5), page.point(108, 4)[3]), (0, 0));
+        for x in 59..90 {
+            assert!(much(x + 1) <= much(x) && much(x) - much(x + 1) < 40, "{x}");
+        }
+        assert_eq!(page.point(61, 29)[..3], [0; 3]);
+        // On its very edge, too.
+        Page::new(10, 10).shade([8, 8], [50, 50], 9.0);
+        Page::new(10, 10).shade([20, 20], [5, 5], 9.0);
     }
 
     /// A line over itself is as dark as one.

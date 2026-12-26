@@ -1,19 +1,14 @@
-//! What a test shows: the figures in a corner while it goes on, and when it is over
-//! what came out, with its table and its curve, beside the strip of paper on the
-//! guard's desk. Only what it looks like: the sums are in `trial.rs`.
+//! What a test shows when it is over: what came out, with its table and its curve, beside
+//! the strip of paper on the guard's desk. Only what it looks like: the sums are in
+//! `trial.rs`, and what is seen while it goes on, in `corner.rs`.
 //!
 //! What isn't known is a dash. Silux will send these words already translated; until
 //! then they are here, all together.
 
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
-use std::sync::{Arc, Mutex};
-use std::thread::JoinHandle;
-
 use crate::ink::{width, At, Face, Ink, Page};
 use crate::museum::ROOMS;
-use crate::sensors::Seen;
 use crate::slip::{PAGE, PAPER};
-use crate::trial::{Moment, Part, Spread, Stage, Trial};
+use crate::trial::{Moment, Part, Trial};
 
 const PAPER_WHITE: Ink = [0.96, 0.93, 0.86, 1.0];
 const DIM: Ink = [0.75, 0.71, 0.63, 1.0];
@@ -22,7 +17,6 @@ const BRASS: Ink = [0.86, 0.71, 0.42, 1.0];
 /// A valve's own light.
 const LIT: Ink = [1.0, 0.62, 0.27, 1.0];
 const RED: Ink = [0.93, 0.42, 0.33, 1.0];
-const PLATE: Ink = [0.045, 0.040, 0.036, 0.74];
 
 pub const NAMES: [&str; ROOMS.len()] = [
     "Mesa del vigilante",
@@ -58,16 +52,6 @@ fn held_back(trial: &Trial) -> Option<String> {
     ))
 }
 
-/// How much is taken of the card's memory, counted as Silux does (`render.size`): a card
-/// of sixteen gigabytes doesn't say it has seventeen.
-fn memory(taken: u64, all: u64) -> String {
-    let gib = |bytes: u64| {
-        let some = (bytes > 0).then(|| bytes as f32 / (1u64 << 30) as f32);
-        said(some, 1)
-    };
-    format!("{} de {} GiB", gib(taken), gib(all))
-}
-
 /// A figure as it is read in Spanish, or a dash.
 pub fn said(value: Option<f32>, after: usize) -> String {
     let Some(value) = value.filter(|value| value.is_finite()) else {
@@ -97,12 +81,6 @@ fn with(value: Option<f32>, after: usize, unit: &str) -> String {
         Some(_) => format!("{} {unit}", said(value, after)),
         None => "—".into(),
     }
-}
-
-/// Minutes and seconds.
-fn time(seconds: f32) -> String {
-    let whole = seconds.max(0.0).ceil() as u32;
-    format!("{}:{:02}", whole / 60, whole % 60)
 }
 
 /// The words that fit in there, with dots for the rest.
@@ -150,152 +128,6 @@ impl Heading {
 
 /// How the round is shared among the rooms: which one, and from when to when.
 pub type Stretches = Vec<(usize, f32, f32)>;
-
-/// What the corner says at some moment.
-#[derive(Clone)]
-pub struct Now {
-    /// Pictures a second in the last half a second.
-    pub fps: Option<f32>,
-    pub spread: Spread,
-    pub least: Option<f32>,
-    pub most: Option<f32>,
-    pub seen: Seen,
-    /// Bytes the engine has of the card's memory and how many it has, and triangles sent
-    /// for the last picture.
-    pub taken: u64,
-    pub memory: u64,
-    pub sent: u64,
-    pub room: usize,
-    /// Of the test; or nothing, for whoever is only having a look round.
-    pub stage: Option<Stage>,
-    pub laps: usize,
-    pub left: f32,
-    /// How many milliseconds high the curve is.
-    pub height: f32,
-}
-
-/// Part of a page: from where, and how big.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Patch {
-    pub from: [i32; 2],
-    pub size: [i32; 2],
-}
-
-/// Where each thing of the corner is. Its page has all there may be, one under another:
-/// the whole box, the one with only the pictures a second, and which keys there are. Which
-/// is seen is only which part is shown, so a key changes nothing but that.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Corner {
-    pub page: (usize, usize),
-    pub whole: Patch,
-    pub short: Patch,
-    pub keys: Patch,
-    /// Of the curve, from the corner of the whole box.
-    pub curve: Patch,
-    /// How far from the edges of the picture all of it goes.
-    pub away: i32,
-}
-
-/// For a picture that high: always the same share of it, whatever it is.
-pub fn corner(high: u32) -> Corner {
-    let s = high as f32 / 1080.0;
-    let whole = |v: f32| (v * s).round() as i32;
-    let patch = |x, y, w, h| Patch {
-        from: [whole(x), whole(y)],
-        size: [whole(w), whole(h)],
-    };
-    Corner {
-        page: (
-            (226.0 * s).ceil() as usize + 1,
-            (331.0 * s).ceil() as usize + 1,
-        ),
-        whole: patch(0.0, 0.0, 226.0, 235.0),
-        short: patch(0.0, 239.0, 112.0, 44.0),
-        keys: patch(0.0, 287.0, 160.0, 42.0),
-        curve: patch(12.0, 167.0, 202.0, 40.0),
-        away: whole(20.0),
-    }
-}
-
-/// The pictures a second, big, always in the same place whatever they are.
-fn big(page: &mut Page, top: f32, fps: Option<f32>, s: f32) {
-    let how = (Face::Bold, 32.0 * s);
-    let end = 12.0 * s + width(how.0, how.1, "888");
-    page.write_to(how, [end, top + 33.0 * s], &said(fps, 0), PAPER_WHITE);
-    let at = [end + 5.0 * s, top + 33.0 * s];
-    page.write((Face::Plain, 11.5 * s), at, "FPS", DIM);
-}
-
-pub fn figures(now: &Now, high: u32) -> Page {
-    let places = corner(high);
-    let s = high as f32 / 1080.0;
-    let mut page = Page::new(places.page.0, places.page.1);
-    let plate = |page: &mut Page, patch: Patch| {
-        let [from, size] = [patch.from, patch.size].map(|two| two.map(|v| v as f32));
-        page.plate(from, size, 8.0 * s, PLATE);
-    };
-    let (left, right, middle) = (12.0 * s, 214.0 * s, 113.0 * s);
-    plate(&mut page, places.whole);
-    big(&mut page, 0.0, now.fps, s);
-    let took = now.fps.filter(|fps| *fps > 0.0).map(|fps| 1000.0 / fps);
-    let how = (Face::Bold, 14.0 * s);
-    page.write_to(how, [right, 33.0 * s], &with(took, 1, "ms"), PAPER_WHITE);
-
-    // A table of two columns: what each is on its left, and the figure ending always in
-    // the same place, for it not to dance.
-    let (name, value) = ((Face::Plain, 11.5 * s), (Face::Bold, 11.5 * s));
-    let mut pair = |y: f32, column: usize, what: &str, says: String| {
-        let (from, to) = match column {
-            0 => (left, middle - 7.0 * s),
-            1 => (middle + 7.0 * s, right),
-            _ => (left, right),
-        };
-        page.write(name, [from, y * s], what, DIM);
-        page.write_to(value, [to, y * s], &says, PAPER_WHITE);
-    };
-    let both = now.spread.figures();
-    pair(53.0, 0, "media", said(both.map(|(mean, _)| mean), 0));
-    pair(53.0, 1, "1 % bajo", said(both.map(|(_, low)| low), 0));
-    pair(68.0, 2, "mejor medio segundo", said(now.most, 0));
-    pair(83.0, 2, "peor medio segundo", said(now.least, 0));
-    pair(106.0, 0, "uso", with(now.seen.busy, 0, "%"));
-    pair(106.0, 1, "temp.", with(now.seen.degrees, 0, "°C"));
-    pair(121.0, 0, "gasto", with(now.seen.watts, 0, "W"));
-    pair(121.0, 1, "reloj", with(now.seen.megahertz, 0, "MHz"));
-    pair(136.0, 2, "VRAM", memory(now.taken, now.memory));
-    let millions = (now.sent > 0).then_some(now.sent as f32 / 1e6);
-    pair(151.0, 2, "triángulos", with(millions, 1, "M"));
-    let place = match now.stage {
-        Some(Stage::Warming(_)) => "Preparando".to_owned(),
-        Some(Stage::Going(lap, _)) if now.laps > 1 => {
-            format!("{} · {}/{}", SAID[now.room.min(3)], lap + 1, now.laps)
-        }
-        _ => SAID[now.room.min(3)].to_owned(),
-    };
-    let left_to_go = now.stage.map_or(String::new(), |_| time(now.left));
-    pair(224.0, 2, &place, left_to_go);
-
-    rule(&mut page, [left, 90.5 * s], right - left, s);
-    // Behind the curve, that the card draws; and how high it is.
-    let [from, size] = [places.curve.from, places.curve.size].map(|two| two.map(|v| v as f32));
-    page.plate(from, size, 3.0 * s, [0.96, 0.93, 0.86, 0.06]);
-    let high = with(Some(now.height), 0, "ms");
-    let at = [from[0] + 4.0 * s, from[1] + 10.0 * s];
-    page.write((Face::Plain, 9.0 * s), at, &high, DIM);
-
-    plate(&mut page, places.short);
-    big(&mut page, places.short.from[1] as f32, now.fps, s);
-
-    plate(&mut page, places.keys);
-    for (y, body, ink) in [
-        (17.0, "F3 datos · Esc salir", PAPER_WHITE),
-        (33.0, "F3 stats · Esc quit", DIM),
-    ] {
-        let at = [12.0 * s, places.keys.from[1] as f32 + y * s];
-        page.write(name, at, body, ink);
-    }
-    page
-}
 
 fn rule(page: &mut Page, at: At, wide: f32, s: f32) {
     page.plate(at, [wide, s.max(1.0)], 0.0, FAINT);
@@ -695,88 +527,10 @@ pub fn paper(trial: &Trial) -> Page {
     page
 }
 
-/// How much of the corner is seen: F3 goes from one to the next.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shown {
-    All,
-    Pictures,
-    Nothing,
-}
-
-impl Shown {
-    pub fn next(self) -> Self {
-        match self {
-            Self::All => Self::Pictures,
-            Self::Pictures => Self::Nothing,
-            Self::Nothing => Self::All,
-        }
-    }
-
-    /// Which part of its page that is.
-    pub fn patch(self, places: &Corner) -> Patch {
-        match self {
-            Self::All => places.whole,
-            Self::Pictures => places.short,
-            Self::Nothing => Patch::default(),
-        }
-    }
-}
-
-/// Writes the corner on a thread of its own, seen or not: a millisecond of letters would
-/// be one more for the picture it fell on.
-pub struct Scribe {
-    to: Option<SyncSender<(Now, u32)>>,
-    done: Arc<Mutex<Option<Page>>>,
-    thread: Option<JoinHandle<()>>,
-}
-
-impl Default for Scribe {
-    fn default() -> Self {
-        let (to, from): (_, Receiver<(Now, u32)>) = sync_channel(1);
-        let done = Arc::new(Mutex::new(None));
-        let into = done.clone();
-        let thread = std::thread::spawn(move || {
-            for (now, high) in from {
-                let page = figures(&now, high);
-                if let Ok(mut into) = into.lock() {
-                    *into = Some(page);
-                }
-            }
-        });
-        Self {
-            to: Some(to),
-            done,
-            thread: Some(thread),
-        }
-    }
-}
-
-impl Scribe {
-    /// If it is still at the one before, this one is left out.
-    pub fn ask(&self, now: Now, high: u32) {
-        if let Some(to) = &self.to {
-            let _ = to.try_send((now, high));
-        }
-    }
-
-    pub fn done(&self) -> Option<Page> {
-        self.done.try_lock().ok()?.take()
-    }
-}
-
-impl Drop for Scribe {
-    fn drop(&mut self) {
-        // With nobody to ask it anything, it ends.
-        self.to = None;
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sensors::Seen;
     use crate::trial::Picture;
 
     #[test]
@@ -790,14 +544,6 @@ mod tests {
             (with(None, 0, "W"), with(Some(300.0), 0, "W")),
             ("—".into(), "300 W".into())
         );
-        assert_eq!((time(71.2), time(-3.0)), ("1:12".into(), "0:00".into()));
-    }
-
-    /// What an RX 9070 XT says it has, as Silux tells it.
-    #[test]
-    fn a_card_of_sixteen_does_not_say_seventeen() {
-        assert_eq!(memory(4_402_341_478, 17_095_983_104), "4,1 de 15,9 GiB");
-        assert_eq!(memory(0, 0), "— de — GiB");
     }
 
     #[test]
@@ -863,60 +609,6 @@ mod tests {
         }
     }
 
-    fn nothing(laps: usize) -> Now {
-        Now {
-            fps: None,
-            spread: Spread::default(),
-            least: None,
-            most: None,
-            seen: Seen::default(),
-            taken: 0,
-            memory: 0,
-            sent: 0,
-            room: 1,
-            stage: (laps == 1).then_some(Stage::Warming(1.0)),
-            laps,
-            left: 60.0,
-            height: 20.0,
-        }
-    }
-
-    /// Whatever it says, each figure of the table ends where it did: only its own points
-    /// change, and never those beside it.
-    #[test]
-    fn the_figures_do_not_dance() {
-        let page = |fps: f32, watts: f32| {
-            let mut now = nothing(1);
-            (now.fps, now.seen.watts) = (Some(fps), Some(watts));
-            figures(&now, 1080)
-        };
-        let (one, other) = (page(98.0, 98.0), page(143.0, 304.0));
-        let same = |from: [usize; 2], to: [usize; 2]| {
-            (from[1]..to[1]).all(|y| (from[0]..to[0]).all(|x| one.point(x, y) == other.point(x, y)))
-        };
-        // The unit after the figure, and the names on its left.
-        assert!(same([80, 8], [112, 36]) && same([95, 111], [106, 123]));
-        assert!(same([12, 111], [44, 123]) && !same([50, 111], [94, 123]));
-    }
-
-    /// All of the corner fits in its page, and one thing isn't over another.
-    #[test]
-    fn each_part_of_the_corner_has_its_own_place() {
-        for high in [720, 800, 1080, 1440, 2160] {
-            let places = corner(high);
-            let end = |patch: Patch, k: usize| patch.from[k] + patch.size[k];
-            for patch in [places.whole, places.short, places.keys] {
-                assert!(end(patch, 0) as usize <= places.page.0);
-                assert!(end(patch, 1) as usize <= places.page.1);
-            }
-            assert!(end(places.whole, 1) <= places.short.from[1]);
-            assert!(end(places.short, 1) <= places.keys.from[1]);
-            assert!(end(places.curve, 1) <= end(places.whole, 1));
-            // Small: hardly more than a tenth of the picture across.
-            assert!(places.whole.size[0] * 7 < (high * 16 / 9) as i32);
-        }
-    }
-
     /// Of any size and with nothing known of the card, all of it is written in its page.
     #[test]
     fn it_is_written_whatever_there_is() {
@@ -929,19 +621,10 @@ mod tests {
             let ((wide, high), [x, y]) = sheet(size);
             assert_eq!((page.wide, page.high), (wide, high));
             assert!(x >= 0 && y >= 0 && x as usize + wide <= size.0 as usize);
-            let page = figures(&nothing(laps), size.1);
-            assert_eq!((page.wide, page.high), corner(size.1).page);
         }
         let page = paper(&trial(1));
         assert_eq!((page.wide, page.high), PAGE);
         assert_eq!(page.point(10, 10)[3], 255);
         assert!(page.point(PAPER + 6, 100)[3] > page.point(PAPER + 40, 100)[3]);
-    }
-
-    #[test]
-    fn the_scribe_leaves_what_it_writes() {
-        let scribe = Scribe::default();
-        assert!(scribe.done().is_none());
-        drop(scribe);
     }
 }

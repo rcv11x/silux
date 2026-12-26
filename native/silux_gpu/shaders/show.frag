@@ -19,7 +19,7 @@ layout(push_constant, scalar) uniform Text {
     float thick;      // points to a line of the curve
     ivec2 curve_at;   // where the curve goes, and how big it is
     ivec2 curve_size;
-    Written over[2];
+    Written over[3];
 } text;
 
 // How long the last pictures took: see `trace.rs`.
@@ -37,26 +37,34 @@ bool within(ivec2 on, ivec2 size) {
     return all(greaterThanEqual(on, ivec2(0))) && all(lessThan(on, size));
 }
 
-// The curve of the last pictures, over what is behind: a line with a little light under
-// it, another for their mean, and each jolt a stroke of its own.
+// How high the curve is there, from its foot, as a share of all it can be: a picture that
+// took much longer than the rest is a peak of its own. Under nought, nothing has been timed
+// yet as far back as that.
+float took_at(int n) {
+    vec2 one = trace.each[clamp(n, 0, 206)];
+    return one.x <= 0.0 ? -1.0 : min(max(one.x, one.y) / max(trace.height, 1e-3), 1.0);
+}
+
+// The curve of the last pictures, over what is behind: a thin line, with the same soft
+// shade as the letters have.
 vec3 curved(vec2 on, vec2 size, vec3 colour) {
-    const vec3 LIT = vec3(1.0, 0.62, 0.27), RED = vec3(0.95, 0.30, 0.22), PAPER = vec3(0.96, 0.93, 0.86);
-    const int LAST = 207;
-    float along = on.x / size.x * float(LAST) + trace.phase - 0.5;
-    int n = clamp(int(floor(along)), 0, LAST - 1);
-    vec2 a = trace.each[n], b = trace.each[min(n + 1, LAST - 1)];
-    float up = size.y / max(trace.height, 1e-3);
-    float jolt = trace.each[clamp(int(floor(along + 0.5)), 0, LAST)].y;
-    if (jolt > 0.0 && size.y - on.y < jolt * up) colour = mix(colour, RED, 0.85);
-    // Nothing has been timed yet as far back as this.
-    if (a.x <= 0.0 || b.x <= 0.0) return colour;
-    float line = size.y - mix(a.x, b.x, clamp(along - float(n), 0.0, 1.0)) * up;
-    float slope = (b.x - a.x) * up * float(LAST) / size.x;
-    float off = abs(on.y - line) / sqrt(1.0 + slope * slope);
-    if (on.y > line) colour = mix(colour, LIT, 0.16);
-    float mean = abs(on.y - (size.y - trace.mean * up));
-    if (mod(on.x, 6.0 * text.thick) < 3.5 * text.thick) colour = mix(colour, PAPER, 0.6 * clamp(0.5 * text.thick + 0.5 - mean, 0.0, 1.0));
-    return mix(colour, LIT, clamp(0.65 * text.thick + 0.5 - off, 0.0, 1.0));
+    const vec3 WHITE = vec3(0.95, 0.94, 0.92);
+    const float LAST = 207.0;
+    float along = on.x / size.x * LAST + trace.phase - 0.5, step_wide = size.x / LAST;
+    int n = int(floor(along));
+    // To the nearest of the few pieces round it: a peak is steep, and seen only from its own
+    // column it would be as thick as it is tall.
+    float off = 1e6;
+    int reach = int(ceil(5.0 * text.thick / step_wide));
+    for (int k = -reach; k <= reach; k++) {
+        float one = took_at(n + k), other = took_at(n + k + 1);
+        if (one < 0.0 || other < 0.0 || n + k < 0) continue;
+        vec2 a = vec2((float(n + k) - along) * step_wide, size.y * (1.0 - one) - on.y);
+        vec2 way = vec2(step_wide, size.y * (one - other));
+        off = min(off, length(a + way * clamp(-dot(a, way) / dot(way, way), 0.0, 1.0)));
+    }
+    colour *= 1.0 - 0.34 * (1.0 - smoothstep(0.5 * text.thick, 5.0 * text.thick, off));
+    return mix(colour, WHITE, 0.92 * clamp(0.62 * text.thick + 0.5 - off, 0.0, 1.0));
 }
 
 // How much of the light the lens spills, and how much darker its corners are.
@@ -112,7 +120,7 @@ void main() {
     float grain = (chance.x + chance.y - 1.0) * 0.020 * sqrt(clamp(grey, 0.0, 1.0)) * (1.0 - 0.7 * grey);
     if (frame.panes.z < 0.5) colour += grain + (noise_at(gl_FragCoord.xy) - 0.5) / 255.0;
 
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < 3; k++) {
         ivec2 on = here - text.over[k].at;
         if (text.over[k].share <= 0.0 || !within(on, text.over[k].size)) continue;
         vec4 ink = texelFetch(written, on + text.over[k].from, 0) * text.over[k].share;

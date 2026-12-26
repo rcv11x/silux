@@ -122,26 +122,26 @@ pub fn made(heap: &mut Heap, bulb: Vec3, rides: Option<usize>) {
         match part {
             Part::Body => body(heap, bulb, still),
             Part::Left | Part::Right => {
-                const OUT: usize = 14;
-                const BACK: usize = 10;
+                // Half a millimetre each: it can be looked at from as near as one wants.
+                const OUT: usize = 72;
+                const BACK: usize = 60;
                 let place = wing(if part == Part::Left { 1.0 } else { -1.0 });
-                let on = |i: usize, j: usize| {
-                    bulb + place(i as f32 / OUT as f32, j as f32 / BACK as f32)
-                };
-                for i in 0..OUT {
-                    for j in 0..BACK {
-                        let out = (i as f32 + 0.5) / OUT as f32;
-                        let ink = painted(out, (j as f32 + 0.5) / BACK as f32);
-                        let look = Look {
-                            diffuse: ink.map(|c| c.min(255.0) as u8),
-                            shine,
-                            still,
-                        };
-                        let four = [on(i, j), on(i + 1, j), on(i + 1, j + 1), on(i, j + 1)];
-                        heap.pile.flat([four[0], four[1], four[2]], look);
-                        heap.pile.flat([four[0], four[2], four[3]], look);
-                    }
-                }
+                heap.pile.cloth((OUT + 1, BACK + 1), |i, j| {
+                    let (out, back) = (i as f32 / OUT as f32, j as f32 / BACK as f32);
+                    let on = place(out, back);
+                    let across = place(out + 0.01, back) - place(out - 0.01, back);
+                    let along = place(out, back + 0.01) - place(out, back - 0.01);
+                    let normal = across.cross(along).normalize_or(Vec3::Z);
+                    let look = Look {
+                        diffuse: painted(out, back).map(|c| c.min(255.0) as u8),
+                        shine,
+                        still,
+                    };
+                    (bulb + on, normal * normal.z.signum(), look)
+                });
+                let each = (OUT + 1) * (BACK + 1);
+                heap.shapes.push(heap.pile.cloths(from, slot, each, 1));
+                continue;
             }
         }
         let each = heap.pile.here() - from;

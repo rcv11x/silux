@@ -2,10 +2,9 @@
 //! on, and it comes down by the open door in loops and piles up on the floor, on its edge.
 //! Every round, the same loops.
 //!
-//! It is made of short straight bits, one after another. Where each is depends only on how
-//! much tape has come out: still on the reel, on its way down, or in the pile.
+//! It is made of short bits, one after another. Where each is depends only on how much tape
+//! has come out: still on the reel, on its way down, or in the pile.
 
-use std::f32::consts::TAU;
 use std::sync::LazyLock;
 
 use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
@@ -18,8 +17,8 @@ pub const FROM: f32 = 53.6;
 const LASTS: f32 = 3.6;
 /// The rim of the reel it leaves (`great_tapes.py`, the cabinet that is wide open), and the
 /// middle of the pile, on the floor before it.
-const REEL: Vec3 = Vec3::new(7.605, 26.405, 1.505);
-const PILE: Vec2 = Vec2::new(7.50, 26.06);
+const REEL: Vec3 = Vec3::new(9.375, 26.405, 1.505);
+const PILE: Vec2 = Vec2::new(9.30, 26.05);
 /// How long each bit is and how wide the tape, in metres; how much hangs from the reel to the
 /// floor, and how many bits there are in the pile when it is over.
 const EACH: f32 = 0.0125;
@@ -164,23 +163,14 @@ pub fn made(heap: &mut Heap) {
         shine: [58, 54, 50, 70],
         still: Vec3::new(0.020, 0.020, 0.019),
     };
-    let (long, wide) = (EACH * 0.56, WIDE / 2.0);
-    for n in 0..many {
-        heap.flights.push(Flight::new(Vec3::ZERO, How::Tape(n)));
-        // A little hollow along it, for it not to shine all at once.
-        let bow = 0.0006 * (n as f32 * TAU / 9.0).sin();
-        let corner = |a: f32, b: f32| Vec3::new(a * long, bow * b, b * wide);
-        let four = [
-            corner(-1.0, -1.0),
-            corner(1.0, -1.0),
-            corner(1.0, 1.0),
-            corner(-1.0, 1.0),
-        ];
-        heap.pile.flat([four[0], four[1], four[2]], look);
-        heap.pile.flat([four[0], four[2], four[3]], look);
-    }
-    let shape = heap.pile.shape(from, (1, 0, 0), Some((slot, 6)));
-    heap.shapes.push(shape);
+    let flights = (0..many).map(|n| Flight::new(Vec3::ZERO, How::Tape(n)));
+    heap.flights.extend(flights);
+    // Its two edges, and what joins one bit to the next goes with both of them.
+    heap.pile.cloth((many, 2), |_, side| {
+        let edge = WIDE * (side as f32 - 0.5);
+        (Vec3::Z * edge, Vec3::Y, look)
+    });
+    heap.shapes.push(heap.pile.cloths(from, slot, 2, many));
 }
 
 /// Everywhere it may be, for the box that has it.

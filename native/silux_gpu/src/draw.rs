@@ -61,6 +61,9 @@ pub const BOTH: vk::ShaderStageFlags = vk::ShaderStageFlags::from_raw(
     vk::ShaderStageFlags::VERTEX.as_raw() | vk::ShaderStageFlags::FRAGMENT.as_raw(),
 );
 
+/// How many points round the middle of a picture are read to know how far what is there is.
+const MIDDLES: usize = 5;
+
 /// The same as `Frame` in `frame.glsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -138,7 +141,7 @@ struct Text {
     /// How many points a line of the curve is wide, and where the curve goes.
     thick: f32,
     curve: [[i32; 2]; 2],
-    over: [Written; 2],
+    over: [Written; 3],
 }
 
 /// A part of what is written: where it goes, from where on its page, how big it is and
@@ -276,18 +279,21 @@ pub struct Drawing {
     /// What is written over the picture, and which parts of it are seen; and the strip
     /// of paper of a test, if this is one.
     written: Board,
-    pub over: [Written; 2],
+    pub over: [Written; 3],
     /// The curve of the last pictures, where it goes, from its corner, and how big it
-    /// is: with nought, it isn't seen.
+    /// is: with nought, it isn't seen. `thick`, how many points its line is.
+    pub thick: f32,
     pub trace: Told,
     pub curve: [[i32; 2]; 2],
     /// What the teletype types of each room. As it begins, the same always: what is drawn to
     /// be compared can't depend on how fast it was.
     pub went: teletype::Went,
     traces: Vec<Buffer>,
+    /// How deep the middle of each picture on its way is, and whether anybody asks: a test
+    /// doesn't, that has nothing to focus on.
+    middles: Vec<Buffer>,
+    pub measures: bool,
     slip: Option<Board>,
-    /// Triangles sent to the card for this picture, in all of its steps.
-    sent: Cell<u64>,
 }
 
 pub type Place = (u32, u32, Mat4, Showing);
@@ -569,15 +575,23 @@ impl Drawing {
                 memory.buffer(gpu, "the curve", size, usage, MemoryLocation::CpuToGpu)
             })
             .collect::<Result<Vec<_>, _>>()?;
+        let middles = (0..AHEAD)
+            .map(|_| {
+                let (size, usage) = (MIDDLES as u64 * 4, vk::BufferUsageFlags::TRANSFER_DST);
+                memory.buffer(gpu, "the middle", size, usage, MemoryLocation::GpuToCpu)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let mut made = Self {
             written,
-            over: [Written::default(); 2],
+            middles,
+            measures: false,
+            over: [Written::default(); 3],
             trace: Told::zeroed(),
+            thick: 1.0,
             went: teletype::ALWAYS,
             curve: [[0; 2]; 2],
             traces,
             slip,
-            sent: Cell::default(),
             lamp_maps,
             lamps_drawn: Cell::new([Mat4::ZERO; lamps::MANY]),
             moved,
@@ -841,11 +855,6 @@ impl Drawing {
         slip.write(now, page)
     }
 
-    /// Triangles sent to the card for the last picture, counting each time they are.
-    pub fn sent(&self) -> u64 {
-        self.sent.get()
-    }
-
     /// What was drawn until now has nothing to do with what comes next.
     pub fn cut(&mut self) {
         self.count = 0;
@@ -1004,7 +1013,6 @@ impl Drawing {
         image: (vk::Image, vk::ImageView),
         shown: vk::ImageLayout,
     ) -> Result<(), Error> {
-        self.sent.set(0);
         let trace = self.traces.get_mut(now).ok_or("no such turn")?;
         copy_in(trace, bytemuck::bytes_of(&self.trace))?;
         self.written.take(gpu, commands);
@@ -1259,7 +1267,7 @@ impl Drawing {
         change(gpu, commands, image.0, flat, (NEW, ON_COLOUR), start, DRAWN);
         let text = Text {
             exposure: view.exposure.exp2(),
-            thick: t.size.height as f32 / 1080.0,
+            thick: self.thick,
             curve: self.curve,
             over: self.over,
         };
@@ -1280,8 +1288,75 @@ impl Drawing {
             DRAWN,
             next,
         );
+        if self.measures {
+            self.measure(gpu, commands, now);
+        }
         mark();
         Ok(())
+    }
+
+    /// Leaves how deep the middle of this picture is where `middle` reads it.
+    fn measure(&self, gpu: &Gpu, commands: vk::CommandBuffer, now: usize) {
+        let Some(into) = self.middles.get(now) else {
+            return;
+        };
+        let (depth, size) = (self.targets.depth.handle, self.targets.size);
+        let deep = whole(vk::ImageAspectFlags::DEPTH);
+        let copied = (
+            vk::PipelineStageFlags2::COPY,
+            vk::AccessFlags2::TRANSFER_READ,
+        );
+        let (mid, off) = ([size.width / 2, size.height / 2], (size.height / 90).max(1));
+        let points: [[i32; 2]; MIDDLES] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+        let parts: [_; MIDDLES] = std::array::from_fn(|n| {
+            let at = [0, 1].map(|k| mid[k] as i32 + points[n][k] * off as i32);
+            vk::BufferImageCopy::default()
+                .buffer_offset(n as u64 * 4)
+                .image_subresource(
+                    vk::ImageSubresourceLayers::default()
+                        .aspect_mask(vk::ImageAspectFlags::DEPTH)
+                        .layer_count(1),
+                )
+                .image_offset(vk::Offset3D {
+                    x: at[0].clamp(0, size.width as i32 - 1),
+                    y: at[1].clamp(0, size.height as i32 - 1),
+                    z: 0,
+                })
+                .image_extent(vk::Extent3D {
+                    width: 1,
+                    height: 1,
+                    depth: 1,
+                })
+        });
+        let from = vk::ImageLayout::TRANSFER_SRC_OPTIMAL;
+        let read = (READ.0, vk::AccessFlags2::NONE);
+        change(gpu, commands, depth, deep, (SEEN, from), read, copied);
+        let seen = [vk::MemoryBarrier2::default()
+            .src_stage_mask(vk::PipelineStageFlags2::COPY)
+            .src_access_mask(vk::AccessFlags2::TRANSFER_WRITE)
+            .dst_stage_mask(vk::PipelineStageFlags2::HOST)
+            .dst_access_mask(vk::AccessFlags2::HOST_READ)];
+        let seen = vk::DependencyInfo::default().memory_barriers(&seen);
+        // SAFETY: the buffer has room for all of the points, that are inside of the image,
+        // and it isn't read until this picture's fence has been waited for.
+        unsafe {
+            gpu.device
+                .cmd_copy_image_to_buffer(commands, depth, from, into.handle, &parts);
+            gpu.device.cmd_pipeline_barrier2(commands, &seen);
+        }
+        change(gpu, commands, depth, deep, (from, SEEN), copied, READ);
+    }
+
+    /// How many metres away what was in the middle of the last picture made in this turn
+    /// is. Its fence has been waited for.
+    pub fn middle(&self, now: usize) -> Option<f32> {
+        let raw = self.middles.get(now)?.room.mapped_slice()?;
+        let raw = raw.get(..MIDDLES * 4)?.as_chunks::<4>().0.iter();
+        // The nearer, the bigger, and nought is infinitely far.
+        let mut all: Vec<_> = raw.map(|four| f32::from_le_bytes(*four)).collect();
+        all.sort_by(f32::total_cmp);
+        let usual = all.get(MIDDLES / 2).copied()?;
+        (usual > NEAREST / 60.0).then(|| NEAREST / usual)
     }
 
     /// Draws these, with `with` and whatever is bound.
@@ -1326,7 +1401,6 @@ impl Drawing {
                     device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
                 }
                 let shown = shape.shown(self.moon.now);
-                self.sent.set(self.sent.get() + u64::from(shown / 3));
                 device.cmd_draw_indexed(commands, shown, 1, shape.first, 0, 0);
             }
         }
@@ -1922,7 +1996,7 @@ impl Drawing {
             rays.close(gpu, memory)?;
         }
         self.written.close(gpu, memory)?;
-        for trace in self.traces {
+        for trace in self.traces.into_iter().chain(self.middles) {
             memory.forget_buffer(gpu, trace)?;
         }
         if let Some(slip) = self.slip {
@@ -2261,7 +2335,9 @@ impl Targets {
         };
         let mut rough_depth = Like::flat(DEPTH, w, h, sunk | looked);
         rough_depth.samples = quality.samples;
-        let mut depth = Like::flat(DEPTH, w, h, sunk | read);
+        // How far its middle is, is read from here: see `measure`.
+        let back = vk::ImageUsageFlags::TRANSFER_SRC;
+        let mut depth = Like::flat(DEPTH, w, h, sunk | read | back);
         (rough_depth.aspect, depth.aspect) =
             (vk::ImageAspectFlags::DEPTH, vk::ImageAspectFlags::DEPTH);
         let light = Like::flat(LIGHT, w, h, colour | read);

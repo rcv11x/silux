@@ -61,6 +61,48 @@ impl Kept {
     }
 }
 
+/// Where whoever uses the computer keeps their pictures, out of what `user-dirs.dirs` says:
+/// each desktop calls that folder in its own language.
+fn pictures(says: &str, home: &Path) -> PathBuf {
+    let told = says.lines().find_map(|line| {
+        let path = line.trim().strip_prefix("XDG_PICTURES_DIR=")?;
+        let path = path.trim_matches('"');
+        match path.strip_prefix("$HOME") {
+            Some(under) => Some(home.join(under.trim_start_matches('/'))),
+            None => Some(PathBuf::from(path)).filter(|path| path.is_absolute()),
+        }
+    });
+    // One that is the home itself is how a desktop says there is none.
+    let told = told.filter(|path| path != home);
+    told.unwrap_or_else(|| home.join("Pictures"))
+}
+
+/// Where to keep a photo taken now, in a folder of Silux's own among the pictures. The
+/// folder is made if it isn't there, and no photo is written over another.
+pub fn photo(when: Option<Hour>) -> Result<PathBuf, Error> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let home = home.ok_or("there is no home folder")?;
+    let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    let config = config.filter(|path| path.is_absolute());
+    let config = config.unwrap_or_else(|| home.join(".config"));
+    let says = std::fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
+    let folder = pictures(&says, &home).join("Silux");
+    std::fs::create_dir_all(&folder)?;
+    let when = when.map_or("undated".into(), |hour| hour.plain());
+    let free = |n: u32| {
+        let more = if n > 1 {
+            format!("-{n}")
+        } else {
+            String::new()
+        };
+        let path = folder.join(format!("museum-{when}{more}.png"));
+        (!path.exists()).then_some(path)
+    };
+    Ok((1..1000)
+        .find_map(free)
+        .ok_or("there are too many photos")?)
+}
+
 /// Four bytes to a point, as they are: red, green, blue and nothing.
 pub fn picture(path: &Path, (wide, high): (u32, u32), points: &[u8]) -> Result<(), Error> {
     let mut png = png::Encoder::new(BufWriter::new(File::create(path)?), wide, high);
@@ -82,6 +124,24 @@ mod tests {
         let found = usual(path("not/whole"), path("/home/me"));
         assert_eq!(found, path("/home/me/.local/share/silux/gpu-tests"));
         assert_eq!(usual(None, None), None);
+    }
+
+    /// Wherever the desktop says, whatever it is called; and somewhere, if it doesn't.
+    #[test]
+    fn photos_go_where_the_pictures_are() {
+        let home = Path::new("/home/me");
+        let says = "# made by xdg-user-dirs\nXDG_MUSIC_DIR=\"$HOME/Música\"\n\
+                    XDG_PICTURES_DIR=\"$HOME/Imágenes\"\n";
+        assert_eq!(pictures(says, home), Path::new("/home/me/Imágenes"));
+        let apart = "XDG_PICTURES_DIR=\"/data/pictures\"";
+        assert_eq!(pictures(apart, home), Path::new("/data/pictures"));
+        for nothing in [
+            "",
+            "XDG_PICTURES_DIR=\"$HOME/\"",
+            "XDG_PICTURES_DIR=\"there\"",
+        ] {
+            assert_eq!(pictures(nothing, home), Path::new("/home/me/Pictures"));
+        }
     }
 
     #[test]

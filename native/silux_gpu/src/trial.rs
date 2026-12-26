@@ -81,51 +81,18 @@ impl Figures {
     }
 }
 
-/// How many pictures took each time, a hundredth more in each place than in the one
-/// before: what the slowest take can be told at any moment, with nothing to sort. What
-/// is kept is worked out from the pictures themselves.
-#[derive(Clone, Debug, Default)]
-pub struct Spread {
-    each: Vec<u32>,
-    many: u32,
-    seconds: f32,
-}
-
-impl Spread {
-    const FIRST: f32 = 1e-4;
-    const PLACES: usize = 1000;
-
-    fn count(&mut self, took: f32) {
-        self.each.resize(Self::PLACES, 0);
-        let place = ((took / Self::FIRST).max(1.0).ln() * 100.0) as usize;
-        if let Some(one) = self.each.get_mut(place.min(Self::PLACES - 1)) {
-            *one += 1;
-        }
-        self.many += 1;
-        self.seconds += took;
-    }
-
-    /// Pictures a second: all of them, and the slowest hundredth, more or less.
-    pub fn figures(&self) -> Option<(f32, f32)> {
-        let mut left = self.many.checked_sub(1)? / 100;
-        let slow = (0..self.each.len()).rev().find(|place| {
-            let here = self.each[*place];
-            let found = here > left;
-            left = left.saturating_sub(here);
-            found
-        })?;
-        let took = Self::FIRST * ((slow as f32 + 0.5) / 100.0).exp();
-        Some((self.many as f32 / self.seconds, 1.0 / took))
-    }
-}
-
 /// What the corner tells while it goes on, in a test or not.
 #[derive(Clone, Debug)]
 pub struct Tally {
-    pub spread: Spread,
-    /// The slowest half a second and the fastest, in pictures a second.
-    pub least: Option<f32>,
+    /// The fastest half a second, in pictures a second.
     pub most: Option<f32>,
+    /// The slowest whole second, and how its last half went, to know the next.
+    pub second: Option<f32>,
+    last: Option<f32>,
+    /// How long the processor worked for a picture in the last half a second, in seconds;
+    /// and, of the half that goes on, how many pictures there are and how long for all.
+    pub worked: Option<f32>,
+    so_far: (u32, f32),
     /// How many halves of a second are still left out.
     unsettled: u32,
 }
@@ -135,9 +102,11 @@ impl Default for Tally {
     /// programs being made ready.
     fn default() -> Self {
         Self {
-            spread: Spread::default(),
-            least: None,
             most: None,
+            second: None,
+            last: None,
+            worked: None,
+            so_far: (0, 0.0),
             unsettled: 3,
         }
     }
@@ -153,20 +122,26 @@ impl Tally {
         self.unsettled = self.unsettled.max(2);
     }
 
-    pub fn count(&mut self, took: f32) {
-        if self.is_settled() {
-            self.spread.count(took);
-        }
+    /// One more picture, that the processor worked so long for.
+    pub fn count(&mut self, worked: f32) {
+        self.so_far = (self.so_far.0 + 1, self.so_far.1 + worked);
     }
 
     /// How the last half a second went.
     pub fn went(&mut self, fps: f32) {
+        let (many, long) = std::mem::take(&mut self.so_far);
+        self.worked = (many > 0).then(|| long / many as f32);
         if !self.is_settled() {
             self.unsettled -= 1;
+            self.last = None;
             return;
         }
-        self.least = Some(self.least.map_or(fps, |least| least.min(fps)));
         self.most = Some(self.most.map_or(fps, |most| most.max(fps)));
+        // Two halves that go together. As long each, so as many pictures as the mean of both.
+        if let Some(last) = self.last.replace(fps) {
+            let both = (last + fps) / 2.0;
+            self.second = Some(self.second.map_or(both, |second| second.min(both)));
+        }
     }
 }
 
@@ -298,17 +273,6 @@ impl Trial {
 
     pub fn is_over(&self) -> bool {
         matches!(self.stage, Stage::Over(_))
-    }
-
-    /// Seconds left until all of it is over, more or less while it warms up.
-    pub fn left(&self) -> f32 {
-        let laps = |gone: usize| self.lasts * (self.laps - gone) as f32;
-        match self.stage {
-            Stage::Warming(gone) if self.laps >= LONG => (LEAST - gone).max(0.0) + laps(0),
-            Stage::Warming(gone) => (WAKING - gone).max(0.0) + laps(0),
-            Stage::Going(lap, gone) => laps(lap) - gone,
-            Stage::Over(_) => 0.0,
-        }
     }
 
     /// The last picture took so long, and it was of that room. Whether what is seen
@@ -769,18 +733,25 @@ mod tests {
     fn waking_up_does_not_count() {
         let mut tally = Tally::default();
         let half = |tally: &mut Tally, took: f32| {
-            (0..8).for_each(|_| tally.count(took));
+            (0..8).for_each(|_| tally.count(took / 4.0));
             tally.went(1.0 / took);
         };
         [0.25, 0.01, 0.01]
             .iter()
             .for_each(|took| half(&mut tally, *took));
-        assert!(tally.is_settled() && tally.least.is_none() && tally.spread.figures().is_none());
+        assert!(tally.is_settled() && tally.most.is_none() && tally.second.is_none());
         half(&mut tally, 0.01);
         tally.unsettle();
         [0.25, 0.02].iter().for_each(|took| half(&mut tally, *took));
+        // Its halves are two that go together, and never one of before and one of after.
         half(&mut tally, 0.0125);
-        assert_eq!((tally.least, tally.most), (Some(80.0), Some(100.0)));
+        assert_eq!((tally.second, tally.most), (None, Some(100.0)));
+        half(&mut tally, 0.02);
+        half(&mut tally, 0.01);
+        assert_eq!((tally.second, tally.most), (Some(65.0), Some(100.0)));
+        assert!(tally
+            .worked
+            .is_some_and(|worked| (worked - 0.0025).abs() < 1e-6));
     }
 
     #[test]
@@ -790,7 +761,7 @@ mod tests {
             let whole = trial.part(None).expect("it has pictures");
             assert!((whole.figures.seconds - 20.0).abs() <= took + 1e-2);
             assert!((whole.figures.mean - 1.0 / took).abs() / whole.figures.mean < 0.01);
-            assert!(trial.is_over() && trial.left() == 0.0);
+            assert!(trial.is_over());
             assert!(trial.entered.iter().all(|hour| *hour == Some(HOUR)));
         }
     }
@@ -831,19 +802,6 @@ mod tests {
         let one = Figures::of((0..1000).map(|n| if n == 7 { 0.5 } else { 0.01 }));
         assert!((one.expect("there are some").low - 100.0).abs() < 0.01);
         assert_eq!(Figures::of(std::iter::empty()), None);
-    }
-
-    /// What is said while it goes on is what will be said at the end.
-    #[test]
-    fn what_is_told_on_the_way_is_what_comes_out() {
-        let mut spread = Spread::default();
-        assert_eq!(spread.figures(), None);
-        let each = |n: usize| 0.004 + 0.003 * ((n * 7919) % 1000) as f32 / 1000.0;
-        (0..5000).for_each(|n| spread.count(each(n)));
-        let (mean, low) = spread.figures().expect("there are some");
-        let exact = Figures::of((0..5000).map(each)).expect("there are some");
-        assert!((mean - exact.mean).abs() < 0.1);
-        assert!((low / exact.low - 1.0).abs() < 0.015);
     }
 
     /// With three rounds it warms up at least a minute, and never more than a minute

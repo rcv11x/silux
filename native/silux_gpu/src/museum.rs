@@ -7,6 +7,7 @@ use crate::ending;
 use crate::lamps::{Lamp, Sparks, LAMP, MANY};
 use crate::moves::{Tracks, POSE, TRACK};
 use crate::scene::Shot;
+use crate::visit::Card;
 use crate::walls::{self, Wall};
 
 pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 6\0\0\0";
@@ -221,6 +222,8 @@ pub struct Museum {
     pub drip: Vec4,
     /// Whether it isn't the round what is seen, but the prototype of its end.
     pub ending: bool,
+    /// The cards of its cases, for whoever wants to read one: see `visit.rs`.
+    pub cards: Vec<Card>,
 }
 
 /// How many numbers each picture of the round has: `museum_to_engine.py` says
@@ -261,6 +264,8 @@ impl Museum {
             sparks: Sparks::read(&next(sparks * 2)?)?,
             drip: Vec4::from_slice(&drip),
             ending: false,
+            // They are looked for once all of it is there: see `scene.rs`.
+            cards: Vec::new(),
             tracks,
             lamps: lamps.as_chunks::<LAMP>().0.iter().map(Lamp::read).collect(),
             moon_way: -vec3(&head).normalize_or(Vec3::NEG_Z),
@@ -407,6 +412,17 @@ impl Museum {
         !self.solid.iter().any(|thing| thing.away(at) < WIDE)
     }
 
+    /// Whether one can lean as far as there: over a case, but not into a wall nor into
+    /// what is taller than somebody.
+    pub fn leans_to(&self, at: Vec2) -> bool {
+        let tall = |thing: &&Box2| (thing.high - thing.low).max_element() > 2.2;
+        !self
+            .solid
+            .iter()
+            .filter(tall)
+            .any(|thing| thing.away(at) < 0.12)
+    }
+
     /// Where one gets to: along what is in the way, not through it.
     pub fn walked(&self, from: Vec3, step: Vec2) -> Vec3 {
         let mut at = from.truncate();
@@ -532,6 +548,7 @@ mod tests {
             lamps: Vec::new(),
             sparks: Sparks::read(&[]).unwrap(),
             drip: Vec4::ZERO,
+            cards: Vec::new(),
             ending: false,
         }
     }

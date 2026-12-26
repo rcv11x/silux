@@ -6,6 +6,7 @@ use glam::{Vec2, Vec3};
 
 use crate::museum::{Museum, EYES};
 use crate::scene::Shot;
+use crate::visit::{in_front, Card, Hands};
 
 /// Seconds from one picture to the other, and standing still in each.
 const WAY: f32 = 10.0;
@@ -15,6 +16,7 @@ pub const LAP: f32 = 2.0 * (WAY + REST);
 /// Metres a second, walking and in a hurry.
 const WALKS: f32 = 1.5;
 const RUNS: f32 = 3.4;
+const CREEPS: f32 = 0.9;
 /// By then everything in the museum is switched on, and nothing has ended yet.
 const ALL_ON: f32 = 80.0;
 
@@ -56,6 +58,13 @@ pub struct Camera {
     turning: Vec2,
     /// Whether the steps are felt.
     pub sways: bool,
+    /// Walking free, all one does besides: see `visit.rs`. How bright one sees with the
+    /// torch on, how many times as wide as high the picture is, and how far what is in the
+    /// middle of it was when it was last measured.
+    pub hands: Hands,
+    bright: f32,
+    pub aspect: f32,
+    pub measured: Option<f32>,
 }
 
 fn eased(share: f32) -> f32 {
@@ -103,7 +112,16 @@ impl Camera {
             hand: Vec2::ZERO,
             turning: Vec2::ZERO,
             sways: true,
+            hands: Hands::default(),
+            bright: first.exposure,
+            aspect: 16.0 / 9.0,
+            measured: None,
         }
+    }
+
+    /// The round, from that second of it.
+    pub fn begin(&mut self, moment: f32) {
+        self.seconds = moment.max(0.0);
     }
 
     pub fn view(&self) -> Shot {
@@ -145,8 +163,19 @@ impl Camera {
             }
             (Mode::Free, Some(museum)) => {
                 let ahead = Vec2::from_angle(self.heading);
+                let steps = if self.hands.is_reading() {
+                    Steps::default()
+                } else {
+                    steps
+                };
                 let wanted = ahead * steps.ahead - ahead.perp() * steps.aside;
-                let wanted = wanted.normalize_or_zero() * if steps.hurry { RUNS } else { WALKS };
+                // A stick can ask for less than all of it.
+                let pace = match (steps.hurry, self.hands.low) {
+                    (_, true) => CREEPS,
+                    (true, _) => RUNS,
+                    _ => WALKS,
+                };
+                let wanted = wanted.clamp_length_max(1.0) * pace;
                 self.speed += (wanted - self.speed) * (1.0 - (-seconds * 9.0).exp());
                 let mut at = museum.walked(self.stands, self.speed * seconds);
                 at.z += (EYES - at.z) * (1.0 - (-seconds * 3.0).exp());
@@ -159,13 +188,18 @@ impl Camera {
                 } else {
                     (0.0, 0.0, 0.0, 0.0)
                 };
-                let at = at + (ahead.perp() * -aside).extend(up);
+                let free = museum.leans_to(at.truncate() + ahead * 0.42);
+                self.hands.go_on(seconds, self.measured, free);
+                let (high, leant) = self.hands.eyes();
+                let at = at + (ahead.perp() * -aside + ahead * leant).extend(up + high);
                 let way = heading_to(self.heading, self.tilt + down);
                 let hand = heading_to(self.hand.x + 0.6 * aside, self.hand.y + 1.6 * down);
-                let before = (self.far, self.view.exposure);
-                self.view = museum.seen_from(at, (way, hand), &self.first, before, seconds);
-                (self.view.time, self.view.roll) = (self.seconds, roll);
-                self.far = self.view.target.distance(at);
+                let before = (self.far, self.bright);
+                let mut view = museum.seen_from(at, (way, hand), &self.first, before, seconds);
+                (view.time, view.roll) = (self.seconds, roll);
+                (self.far, self.bright) = (view.target.distance(at), view.exposure);
+                view.exposure += self.hands.opened();
+                self.view = self.hands.seen(&view, self.aspect);
             }
             _ => self.view.time = self.seconds,
         }
@@ -213,12 +247,26 @@ impl Camera {
         (self.stands, self.gone) = (self.view.at, 0.0);
         self.hand = Vec2::new(self.heading, self.tilt);
         self.seconds = self.seconds.max(ALL_ON);
+        (self.hands, self.bright) = (Hands::default(), self.view.exposure);
+        self.measured = None;
     }
 
-    /// Looks somewhere else, walking free.
-    pub fn look(&mut self, x: f32, y: f32) {
-        self.heading = (self.heading - x * 0.0022) % std::f32::consts::TAU;
-        self.tilt = (self.tilt - y * 0.0022).clamp(-1.35, 1.35);
+    /// Looks somewhere else, walking free: so many radians to the right and down, with the
+    /// lens one walks with.
+    pub fn look(&mut self, right: f32, down: f32) {
+        if self.hands.is_reading() {
+            return;
+        }
+        let fine = self.hands.fine();
+        self.heading = (self.heading - right * fine) % std::f32::consts::TAU;
+        self.tilt = (self.tilt - down * fine).clamp(-1.35, 1.35);
+    }
+
+    /// The card that would be read from here, if there is one in front.
+    pub fn card(&self, museum: &Museum) -> Option<Card> {
+        let way = heading_to(self.heading, self.tilt);
+        let free = self.is_free() && !self.hands.is_reading();
+        free.then(|| in_front(&museum.cards, self.stands, way))?
     }
 
     /// The mouse takes over from wherever it was.
