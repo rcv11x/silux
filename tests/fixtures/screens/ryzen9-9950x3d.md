@@ -513,7 +513,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 - Temperatura (borde): 47.0 °C
-- Estado: limitada; el driver no dice por qué
+- Estado: no está limitada
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
 - Voltaje: 1.365 V
 
@@ -851,7 +851,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-Sensores: 145 en 7 dispositivos
+Sensores: 144 en 7 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 9 9950X3D
   - Temperaturas
@@ -1004,8 +1004,6 @@ Sensores: 145 en 7 dispositivos
 - Radeon 610M
   - Temperaturas
     - Borde · 47.0 °C
-  - Potencias
-    - Paquete (PPT) · 0.1 W
   - Uso
     - Uso del núcleo · 0.0 %
     - Uso del motor de vídeo · 0.0 %
@@ -1034,6 +1032,7 @@ Sensores: 145 en 7 dispositivos
 
 ### Lo que estos sensores no dicen
 
+* Radeon 610M: el consumo de todo el chip que da su driver no puede ser, porque es menor que el de sus partes, y no se enseña.
 * spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico

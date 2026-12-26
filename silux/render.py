@@ -4437,14 +4437,18 @@ def performance_state(state: Optional[int]) -> str:
 
 
 def throttle_state(gpu) -> str:
-    """Whether the card is throttling, and for what reasons."""
-    if gpu.throttled is None:
-        return DASH
+    """Whether the card is throttling, and for what reasons. An APU's whole
+    chip at a limit is said as the chip's, with the graphics' own state
+    beside it only when that holds them back too."""
+    chip = _("gpu.throttle.chip").format(
+        reasons=", ".join(_(r) for r in gpu.chip_throttle_reasons)) if gpu.chip_throttle_reasons else ""
     if not gpu.throttled:
-        return _("gpu.throttle.none")
+        return chip or (DASH if gpu.throttled is None else _("gpu.throttle.none"))
     if not gpu.throttle_reasons:
-        return _("gpu.throttle.some")
-    return _("gpu.throttle.why").format(motivos=", ".join(_(r) for r in gpu.throttle_reasons))
+        own = _("gpu.throttle.some")
+    else:
+        own = _("gpu.throttle.why").format(motivos=", ".join(_(r) for r in gpu.throttle_reasons))
+    return f"{own} · {chip}" if chip else own
 
 
 def throttle_tip(gpu) -> str:
@@ -4454,6 +4458,8 @@ def throttle_tip(gpu) -> str:
     tip = _("gpu.tip.state")
     if gpu.throttle_reasons and HEALTHY_REASONS.issuperset(gpu.throttle_reasons):
         tip += "\n\n" + _("gpu.tip.state.ceiling")
+    if gpu.chip_throttle_reasons:
+        tip += "\n\n" + _("gpu.tip.state.chip")
     return tip
 
 

@@ -381,10 +381,6 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistema · principal
 
-> **Esta versión no lo conoce todavía**
-> Su telemetría viene en una versión (2.2) que Silux aún no lee.
-> Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
-
 #### Por qué faltan algunos datos
 
 * Memoria y Memoria (máximo): En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».
@@ -464,6 +460,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 - Temperatura (borde): 31.0 °C
+- Estado: no está limitada
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
 - Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
 
@@ -908,7 +905,6 @@ Sensores: 57 en 8 dispositivos
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `gpus.1.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.2) que Silux aún no lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

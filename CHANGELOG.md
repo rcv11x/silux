@@ -20,9 +20,13 @@ que hace falta.
 
 - Ajustes: puedes desinstalar Silux y elegir qué quitar: accesos directos, programa, preferencias e historial, grabaciones e informes y permisos de administrador
 - Ajustes: al crear un acceso directo eliges dónde se queda Silux: `~/AppImages`, otra carpeta o la actual
+- Gráficos: en los Ryzen 4000 y 5000 con gráfica integrada y en la Steam Deck, dice si la gráfica o el chip entero están limitados y por qué
+- JSON: en `gpus`, `chip_throttle_reasons` da los límites que son de todo el chip y `package_power_unbelievable` avisa de un consumo imposible
 
 ### 🐛 Arreglos
 
+- Gráficos: una integrada de AMD ya no sale «limitada» cuando el límite es del procesador
+- Sensores: ya no sale un «Paquete (PPT)» de 0.1 W en procesadores como el Ryzen 9 9950X3D
 - Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
 - Permisos y accesos directos: en sus ventanas ya no se cortan el último botón ni la última línea
 

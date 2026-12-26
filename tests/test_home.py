@@ -637,8 +637,8 @@ class TestTheStatusLine(unittest.TestCase):
         self.assertEqual(home.status.focusPolicy(), Qt.FocusPolicy.NoFocus)
 
     def test_a_card_that_says_it_throttles_is_no_fault(self):
-        # A Radeon at 1 % and 40 °C says so too.
-        snapshot = shared_snapshot(EQUIPOS / "ryzen9-9950x3d")
+        # A Radeon that touches its hot spot's limit says so too.
+        snapshot = shared_snapshot(EQUIPOS / "7800x3d")
         self.assertTrue(any(g.throttled for g in snapshot.gpus))
         home = _home(self, snapshot)
         self.assertNotIn("nav.graphics", _links(home))

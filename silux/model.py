@@ -2052,6 +2052,12 @@ class Gpu:
     # a game performs worse than it should.
     throttled: Optional[bool] = None
     throttle_reasons: tuple[str, ...] = ()
+    # An APU's limits of the whole chip, processor and graphics together:
+    # apart, since the graphics may not be the ones that reached them.
+    chip_throttle_reasons: tuple[str, ...] = ()
+    # An APU's driver gives a package power that can't be, less than its
+    # parts': its sensor isn't shown.
+    package_power_unbelievable: bool = False
     compute_units: Optional[int] = None
     rops: Optional[int] = None
     shader_engines: Optional[int] = None

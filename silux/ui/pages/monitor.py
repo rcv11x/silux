@@ -336,6 +336,8 @@ class MonitorPage(ScrollPage):
                                                               driver=gpu.driver)
                    for gpu in snapshot.gpus
                    if gpu.temperature_unpublished and gpu.temp_c is None]
+        faltan += [_("sensors.absent.ppt").format(name=render.gpu_name(gpu))
+                   for gpu in snapshot.gpus if gpu.package_power_unbelievable]
         # Los canales que el driver no nombra: «Voltaje 0, 1, 2…». No se les
         # pone nombre aquí porque no se sabe: en un Super I/O, qué llega a cada
         # entrada lo decidió quien diseñó la placa. Se dice de qué chip son.
@@ -541,8 +543,7 @@ class MonitorPage(ScrollPage):
     def _apu_ppt(self, sensor: Sensor) -> bool:
         """Whether a row is an APU's PPT (amdgpu's `power1` on an integrated
         GPU), another count than the processor's «Package», RAPL's, which it
-        needn't match. What the PPT covers isn't the same on every APU: on a
-        Raphael desktop it read 0.1 W beside RAPL's 85 W."""
+        needn't match."""
         snapshot = getattr(self, "_last", None)
         if snapshot is None or sensor.chip != "amdgpu" or not sensor.key.endswith("/power1"):
             return False

@@ -228,11 +228,6 @@ Sin medir todavía.
 ### AMD Custom GPU 0405
 
 Integrada en el Custom APU 0405 · 8 unidades de cómputo · usa la RAM del sistema
-
-> **Esta versión no lo conoce todavía**
-> Su telemetría viene en una versión (2.4) que Silux aún no lee.
-> Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
-
 - Uso: 0 % (vídeo 0 %)
 - Frecuencia: 200 MHz (memoria 687 MHz)
 - Temperatura: 45.0 °C
@@ -307,6 +302,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 - Temperatura (borde): 45.0 °C
+- Estado: no está limitada
 - Límite de potencia: 15 W de fábrica
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
 - Voltaje: 0.015 V
@@ -732,7 +728,6 @@ Sensores: 48 en 10 dispositivos
 
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): El driver spd5118 no se ha quedado con lo que contesta: puede no ser un chip SPD.
-- `gpus.0.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.4) que Silux aún no lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

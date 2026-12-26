@@ -12,9 +12,13 @@ versions in Spanish.
 
 - Settings: you can uninstall Silux and choose what to remove: shortcuts, the program, settings and history, recordings and reports, and administrator permissions
 - Settings: when you create a shortcut, you choose where Silux stays: `~/AppImages`, another folder or the current one
+- Graphics: on Ryzen 4000 and 5000 integrated graphics and on the Steam Deck, it says whether the graphics or the whole chip are held back, and why
+- JSON: in `gpus`, `chip_throttle_reasons` gives the limits that are the whole chip's, and `package_power_unbelievable` flags a power reading that can't be right
 
 ### 🐛 Fixed
 
+- Graphics: AMD integrated graphics no longer show as "held back" when the limit is the processor's
+- Sensors: no more "Package (PPT)" of 0.1 W on processors like the Ryzen 9 9950X3D
 - Settings: creating the second shortcut no longer asks again where to put Silux
 - Permissions and shortcuts: their windows no longer cut off the last button and the last line
 

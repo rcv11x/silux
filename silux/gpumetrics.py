@@ -70,6 +70,26 @@ THROTTLE_REASONS = {
     57: "gpu.throttle.amd.fit",          # FIT
 }
 
+# An APU's firmware gives the limits of the one chip its processor and its
+# graphics share, all in the same field: whose each is. The rest it can give
+# are the processor's (TEMP_CORE, EDC_CPU, PROCHOT_CPU) or the vision
+# processor's (TDC_CVIP), and say nothing of the graphics. TDC_VDD goes with
+# the chip: no document says what that rail feeds.
+_GRAPHICS_LIMITS = sum(1 << bit for bit in (16, 22, 32, 47))
+_CHIP_LIMITS = sum(1 << bit for bit in (4, 5, 6, 7, 17, 19, 37))
+_OTHER_LIMITS = sum(1 << bit for bit in (20, 21, 33, 46))
+
+# `throttle_status` is the chip's own list. Every APU that fills it without
+# the independent one shares it (`THROTTLER_STATUS_BIT_*` in
+# smu12_driver_if.h, smu13_driver_if_yellow_carp.h, _v13_0_4.h and
+# _v13_0_5.h, Linux 7.0): the independent bit each is, in its order, as
+# `renoir_throttler_map` gives them (renoir_ppt.c).
+_APU_STATUS = (4, 5, 6, 7, 33, 32, 37, 19, 17, 46, 47, 21, 22)
+# Van Gogh's differs in the last two (smu11_driver_if_vangogh.h); Linux 5.13
+# alone gives it a 2.1.
+_VAN_GOGH_STATUS = (4, 5, 6, 7, 33, 32, 37, 19, 17, 16, 20)
+VAN_GOGH_FAMILY = 144                    # AMDGPU_FAMILY_VGH, amdgpu_drm.h
+
 # The offsets in each version of the table. v1.0 to v1.3 share the whole
 # first half (each added fields at the end), so each is built on the one
 # before; v1.4 and later reordered and don't fit.
@@ -130,7 +150,19 @@ _V2_1 = {
     "soc_clock": ("H", 78),
     "memory_clock": ("H", 80),
     "throttle_status": ("I", 108),
+    # Never shown: only to tell a package power that can't be (`rails_w`).
+    # average_cpu_power, average_soc_power and average_gfx_power, in mW.
+    "rail_cpu": ("H", 42), "rail_soc": ("H", 44), "rail_gfx": ("H", 46),
 }
+
+# 2.2 to 2.4 (Ryzen 4000 and 5000, the Steam Deck) keep 2.1's first 120 bytes
+# and add the independent status, the only thing read of them. The rest is in
+# hwmon and `pp_dpm_*` already, or isn't what it seems: `current_uclk` is
+# 6 MHz on every Renoir, `average_cpu_power` is the rail VDDCR_VDD and not the
+# processor, `average_socket_power` changes its unit with the firmware, and
+# 2.4's averages come all as zeros at times. Cyan Skillfish gives a 2.2 too
+# and leaves the independent status unfilled: nothing is said of it.
+_V2_2 = {"throttle_independent": ("Q", 120)}
 
 # 3.0 is the APUs' table from SMU 14.0 on (Strix Point), `gpu_metrics_v3_0`
 # in kgd_pp_interface.h of Linux 7.0, filled by
@@ -164,6 +196,9 @@ VERSIONS = {
     (1, 2): _V1_1,
     (1, 3): _V1_3,
     (2, 1): _V2_1,
+    (2, 2): _V2_2,
+    (2, 3): _V2_2,
+    (2, 4): _V2_2,
     (3, 0): _V3_0,
 }
 
@@ -207,10 +242,33 @@ class Metrics:
     voltage_memory_v: Optional[float] = None
     throttle_reasons: tuple[str, ...] = ()
     throttled: Optional[bool] = None
+    # An APU's limits that are the whole chip's, processor and graphics.
+    chip_throttle_reasons: tuple[str, ...] = ()
+    # What an APU's rails add up to.
+    rails_w: Optional[float] = None
 
 
-def parse(raw: bytes) -> Optional[Metrics]:
-    """None if the table is empty or of an unknown version."""
+def _apu_limits(flags: int) -> tuple[Optional[bool], tuple[str, ...], tuple[str, ...]]:
+    """Whether an APU's graphics are held back, why, and the whole chip's
+    limits, from the independent bits. The processor's own aren't the
+    graphics'; one the kernel doesn't define could be anybody's."""
+    own = _reasons(flags & _GRAPHICS_LIMITS)
+    held: Optional[bool] = bool(own)
+    if not own and flags & ~(_GRAPHICS_LIMITS | _CHIP_LIMITS | _OTHER_LIMITS):
+        held = None
+    return held, own, _reasons(flags & _CHIP_LIMITS)
+
+
+def _independent(status: int, order: tuple[int, ...]) -> int:
+    """A chip's own status, in the independent bits. What is past its list
+    goes to a bit the kernel doesn't define."""
+    flags = sum(1 << bit for place, bit in enumerate(order) if status & (1 << place))
+    return flags | (1 << 63 if status >> len(order) else 0)
+
+
+def parse(raw: bytes, family: Optional[int] = None) -> Optional[Metrics]:
+    """None if the table is empty or of an unknown version. `family`:
+    amdgpu's, for the one APU whose own status differs."""
     if len(raw) < 4:
         return None
     size, format_rev, content_rev = struct.unpack_from(HEADER, raw, 0)
@@ -253,13 +311,19 @@ def parse(raw: bytes) -> Optional[Metrics]:
 
     # The chip-independent one goes first; the other only makes sense knowing
     # the ASIC underneath, and then the reason can't be named.
-    flags = field("throttle_independent")
-    reasons = _reasons(flags) if flags is not None else ()
-    if flags is None:
-        status = field("throttle_status")
-        throttled = None if status is None else bool(status)
+    flags, status = field("throttle_independent"), field("throttle_status")
+    chip_reasons: tuple[str, ...] = ()
+    if format_rev == 2:
+        if flags is None and status is not None:
+            flags = _independent(status, _VAN_GOGH_STATUS if family == VAN_GOGH_FAMILY else _APU_STATUS)
+        throttled, reasons, chip_reasons = (None, (), ()) if flags is None else _apu_limits(flags)
+    elif flags is None:
+        throttled, reasons = None if status is None else bool(status), ()
     else:
-        throttled = bool(flags)
+        throttled, reasons = bool(flags), _reasons(flags)
+
+    rails = [watts for name in ("rail_cpu", "rail_soc", "rail_gfx")
+             if (watts := field(name)) is not None]
 
     width = field("link_width")
     speed = field("link_speed")
@@ -293,13 +357,15 @@ def parse(raw: bytes) -> Optional[Metrics]:
         voltage_memory_v=volts("voltage_mem"),
         throttle_reasons=reasons,
         throttled=throttled,
+        chip_throttle_reasons=chip_reasons,
+        rails_w=sum(rails) / 1000 if rails else None,
     )
 
 
-def read(device: pathlib.Path | str) -> Optional[Metrics]:
+def read(device: pathlib.Path | str, family: Optional[int] = None) -> Optional[Metrics]:
     """Read the table from a card's PCI node."""
     raw = raw_of(device)
-    return parse(raw) if raw else None
+    return parse(raw, family) if raw else None
 
 
 def raw_of(device: pathlib.Path | str) -> Optional[bytes]:

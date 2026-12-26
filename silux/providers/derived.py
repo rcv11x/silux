@@ -52,6 +52,9 @@ def _megabytes(byte: Optional[int]) -> Optional[float]:
 # (`Voltage[2]; //[mV] indices: VDDCR_VDD, VDDCR_SOC`, smu12_driver_if.h, 7.0).
 RENOIR_RAIL = "VDDCR_VDD"
 
+# A package power under its rails' divided by this isn't in the unit it says.
+LEAST_OF_ITS_RAILS = 50
+
 # The kernel names the power capping framework «intel-rapl» on AMD too.
 RAPL_CHIP = "intel-rapl"
 
@@ -85,6 +88,7 @@ class DerivedSensors(Provider):
         """On an AMD APU, the integrated graphics' PPT is «Package (PPT)»:
         beside it goes the processor's, RAPL's, as «Package (RAPL)», two
         counts of the same chip that needn't match (`_amd_apu`)."""
+        DerivedSensors._drop_a_ppt_that_cant_be(draft)
         if not _amd_apu(draft):
             return
         integrated = {f"gpu:{gpu['pci_slot']}" for gpu in draft.gpus
@@ -95,6 +99,25 @@ class DerivedSensors(Provider):
                 and sensor.kind is SensorKind.POWER and sensor.device_key in integrated)
             else sensor
             for sensor in draft.sensors]
+
+    @staticmethod
+    def _drop_a_ppt_that_cant_be(draft: Draft) -> None:
+        """Some APUs' firmware gives the package's power in watts where the
+        kernel expects milliwatts, and divides it by a thousand: 0.1 W on a
+        processor at 85. The rails of the same chip, in the firmware's table,
+        tell it: a whole can't be a fiftieth of its parts. Read a moment
+        apart they may differ, never by that much."""
+        for gpu in draft.gpus:
+            rails, slot = gpu.get("_rails_w"), gpu.get("pci_slot")
+            if not (rails and slot and gpu.get("integrated")):
+                continue
+            wrong = [sensor for sensor in draft.sensors
+                     if sensor.chip == "amdgpu" and sensor.chip_label == "PPT"
+                     and sensor.kind is SensorKind.POWER and sensor.device_key == f"gpu:{slot}"
+                     and sensor.value * LEAST_OF_ITS_RAILS < rails]
+            if wrong:
+                draft.sensors[:] = [sensor for sensor in draft.sensors if sensor not in wrong]
+                gpu["package_power_unbelievable"] = True
 
     @staticmethod
     def _renoir_as_it_is(draft: Draft) -> None:

@@ -5839,7 +5839,6 @@
    "amdgpu-0000:7c:00.0/freq1",
    "amdgpu-0000:7c:00.0/in0",
    "amdgpu-0000:7c:00.0/in1",
-   "amdgpu-0000:7c:00.0/power1",
    "amdgpu-0000:7c:00.0/temp1",
    "clock/cpu0",
    "clock/cpu1",

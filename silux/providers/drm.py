@@ -2115,21 +2115,26 @@ def _telemetry(gpu: dict, device: pathlib.Path,
     and this only on recent AMD ones, so it fills gaps and adds its own. The
     table read, or None: its energy counter is the caller's (`_amd_power`).
     """
-    measures = gpumetrics.read(device)
+    measures = gpumetrics.read(device, gpu.get("amd_family"))
     if measures is None:
         # A version that cannot be read is not the same as having no table,
         # and both ended in the same silence: the user saw empty throttle
         # reasons and voltages with nothing to explain them.
         if (new_value := gpumetrics.uninterpreted(device)) is not None:
             version, _size = new_value
+            # An APU's (2.x) never have regulators, nor voltages but in 2.4.
             draft.note(f"gpus.{index}.metrics", Need.DATABASE,
                        _("prov.drm.metricsnew").format(version=version),
-                       _("prov.drm.metricsnew.hint"))
+                       _("prov.drm.metricsnew.hint.apu" if version.startswith("2.")
+                         else "prov.drm.metricsnew.hint"))
             gpu["metrics_version"] = version
         return None
 
     gpu["throttled"] = measures.throttled
     gpu["throttle_reasons"] = measures.throttle_reasons
+    gpu["chip_throttle_reasons"] = measures.chip_throttle_reasons
+    # For the package's power in Sensors (`derived`), not for the model.
+    gpu["_rails_w"] = measures.rails_w
     gpu["vr_gfx_c"] = measures.temp_vr_gfx_c
     gpu["vr_soc_c"] = measures.temp_vr_soc_c
     gpu["vr_memory_c"] = measures.temp_vr_mem_c

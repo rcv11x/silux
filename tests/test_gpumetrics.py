@@ -107,8 +107,8 @@ class TestVersiones(unittest.TestCase):
         # Las v1.4 en adelante reordenaron los campos. Leerlas con las
         # posiciones de una v1.3 daría cifras creíbles y equivocadas.
         self.assertIsNone(gpumetrics.parse(tabla(version=(1, 4))))
-        # La 2.1 se añadió con la captura de una Radeon 740M; la 2.4 aún no.
-        self.assertIsNone(gpumetrics.parse(tabla(version=(2, 4))))
+        # A 2.0 is as long as a 2.1, with its fields elsewhere.
+        self.assertIsNone(gpumetrics.parse(tabla(version=(2, 0))))
 
     def test_pero_su_version_si_se_puede_saber(self):
         self.assertEqual(gpumetrics.version_of(tabla(version=(1, 4))), "1.4")
@@ -171,10 +171,9 @@ class TestUnaVersionQueNoSeSabeLeer(unittest.TestCase):
         self.assertEqual(version, "1.4")
         self.assertEqual(tamano, 120)
 
-    def test_una_2_x_que_todavía_no_está_también(self):
-        """La 2.1 ya se lee; las siguientes de las APU aún no."""
-        version, _tamano = gpumetrics.uninterpreted(self._tabla(2, 4, 200))
-        self.assertEqual(version, "2.4")
+    def test_an_apu_s_that_isnt_read_too(self):
+        version, _size = gpumetrics.uninterpreted(self._tabla(2, 0))
+        self.assertEqual(version, "2.0")
 
     def test_sin_tabla_no_hay_nada_que_declarar(self):
         self.assertIsNone(gpumetrics.uninterpreted(self.raiz))
@@ -254,7 +253,8 @@ class TestLaV2DeLasApu(unittest.TestCase):
         self.assertIsNone(medidas.gfx_activity_percent)
 
     def test_el_recorte_se_lee(self):
-        self.assertTrue(gpumetrics.parse(self._tabla(throttle=1 << 2)).throttled)
+        # THROTTLER_STATUS_BIT_THM_GFX (smu13_driver_if_v13_0_5.h).
+        self.assertTrue(gpumetrics.parse(self._tabla(throttle=1 << 5)).throttled)
         self.assertFalse(gpumetrics.parse(self._tabla(throttle=0)).throttled)
 
     def test_lo_que_una_apu_no_tiene_sale_vacio_y_no_inventado(self):
