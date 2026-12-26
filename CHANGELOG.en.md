@@ -12,9 +12,9 @@ versions in Spanish.
 
 - Settings: you can uninstall Silux and choose what to remove: shortcuts, the program, settings and history, recordings and reports, and administrator permissions. Your files go to the trash, and what isn't Silux's is left alone
 - Settings: when you create a shortcut, you choose where Silux stays: `~/AppImages`, another folder or the current one
-- Graphics: on Ryzen 4000 and 5000 integrated graphics and on the Steam Deck, it says whether the graphics or the whole chip are held back, and why
+- Graphics: on Ryzen 4000 and 5000 integrated graphics, it says whether the graphics or the whole chip are held back, and why
 - CPU, Graphics and Home: when you enlarge a usage, power or clock chart, it starts at zero and, if its limit is known, goes at least up to it
-- JSON: in `gpus`, `chip_throttle_reasons` gives the limits that are the whole chip's, and `package_power_unbelievable` flags a power reading that can't be right
+- JSON: in `gpus`, `chip_throttle_reasons` gives the limits that are the whole chip's, and `package_power_invalid` flags a power reading that isn't valid
 
 ### 🐛 Fixed
 

@@ -48,7 +48,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | Gráficas | Probado en | | Notas |
 |---|---|---|---|
 | AMD dedicadas, con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 7900 GRE, RX 7800 XT, RX 7600, RX 6900 XT, RX 6600, RX 5500 XT, RX 580, RX 570, RX 550 | ✅ | |
-| AMD integradas, con `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M y 610M, Vega 3, Vega 8, las Vega de los Ryzen 4000 y 5000, Steam Deck LCD | ✅ | La telemetría del firmware, en las versiones 2.1 y 3.0. Las demás se reconocen y no se leen, así que en unas cuantas faltan datos. |
+| AMD integradas, con `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M y 610M, Vega 3, Vega 8, las Vega de los Ryzen 4000 y 5000, Steam Deck LCD | ✅ | La telemetría del firmware, en las versiones 2.1 y 3.0. De las 2.2 a 2.4 se lee solo por qué se limitan, y las demás se reconocen y no se leen, así que en unas cuantas faltan datos. |
 | AMD con `radeon` | Radeon R4/R5, Radeon HD 4250 | ⚠️ | Menos datos que con `amdgpu`. |
 | Intel integradas, con `i915` | UHD 770, 630, 620, 615, 600 y G4, Iris Xe, HD 5500, 4600, 4000, 3000, 2500, 510 y 400, las de Arrow Lake y del N100, GM965, GMA 3150 | ⚠️ | Sin permisos, el nombre, los relojes y el reposo. El uso de cada motor y el consumo piden permisos, y todavía no se han comparado con `intel_gpu_top`. No tienen temperatura propia. En las del chipset (GM965), tampoco reloj ni consumo. |
 | Intel Arc dedicadas, con `i915` | Arc A770 | ⚠️ | Con temperatura, consumo y memoria. El uso no se lee todavía. |

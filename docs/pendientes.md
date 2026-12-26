@@ -592,8 +592,10 @@ lo necesita.
 * `providers/drm.py` · baja · una Van Gogh da 0,015 V en la gráfica con el
   reloj en su mínimo (GFXOFF); el 0 exacto ya se descarta, esto no
   (`custom-apu-0405`).
-* `gpumetrics.py` · media · la telemetría 2.4 (Van Gogh) no se lee: lo dice
-  su nota. El volcado `custom-apu-0405` la tiene.
+* `gpumetrics.py` · media · de la telemetría 2.4 (Van Gogh) solo se lee por
+  qué se limita, y los motivos están contrastados con el kernel y no con un
+  equipo: en los dos volcados de una Steam Deck el campo está a cero. Hace
+  falta un informe de una limitada, jugando.
 * `providers/hwmon.py` · baja · un HP OMEN de sobremesa publica dos
   ventiladores a 0 RPM con el equipo encendido. Sin confirmar si están
   conectados (`i9-12900k`).

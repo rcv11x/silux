@@ -48,7 +48,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | Graphics | Tested on | | Notes |
 |---|---|---|---|
 | Dedicated AMD, with `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 7900 GRE, RX 7800 XT, RX 7600, RX 6900 XT, RX 6600, RX 5500 XT, RX 580, RX 570, RX 550 | ✅ | |
-| Integrated AMD, with `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M and 610M, Vega 3, Vega 8, the Vega in the Ryzen 4000 and 5000, Steam Deck LCD | ✅ | Firmware telemetry in versions 2.1 and 3.0. The others are recognized but not read, so quite a few of these miss some data. |
+| Integrated AMD, with `amdgpu` | Radeon 8060S, 890M, 840M, 780M, 740M and 610M, Vega 3, Vega 8, the Vega in the Ryzen 4000 and 5000, Steam Deck LCD | ✅ | Firmware telemetry in versions 2.1 and 3.0. From 2.2 to 2.4 only why they are held back is read, and the others are recognized but not read, so quite a few of these miss some data. |
 | AMD with `radeon` | Radeon R4/R5, Radeon HD 4250 | ⚠️ | Less data than with `amdgpu`. |
 | Integrated Intel, with `i915` | UHD 770, 630, 620, 615, 600 and G4, Iris Xe, HD 5500, 4600, 4000, 3000, 2500, 510 and 400, Arrow Lake's and the N100's, GM965, GMA 3150 | ⚠️ | Without permissions, the name, the clocks and the idle time. Each engine's usage and the power need permissions, and haven't been checked against `intel_gpu_top` yet. They have no temperature of their own. Chipset ones (GM965) have no clock or power either. |
 | Dedicated Intel Arc, with `i915` | Arc A770 | ⚠️ | With temperature, power and memory. Usage isn't read yet. |
