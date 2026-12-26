@@ -18,7 +18,7 @@ use crate::gpu::{Error, Gpu, Vulkan};
 use crate::levels::Quality;
 use crate::memory::{Buffer, Image, Like, Memory};
 use crate::museum::ROOMS;
-use crate::scene::{Scene, Shot};
+use crate::scene::{How, Scene, Shot};
 use crate::screen::AHEAD;
 
 /// Pictures it takes for the edges to settle.
@@ -72,6 +72,8 @@ pub struct Wanted<'a> {
     pub weigh: bool,
     pub bus: Option<&'a str>,
     pub validate: bool,
+    /// Of the prototype of the end, and not of the round.
+    pub ending: bool,
 }
 
 /// Where the pictures are made, and what they are read back with.
@@ -90,7 +92,12 @@ impl Easel {
         let quality = wanted.quality;
         let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, false, quality.rays)?;
         let mut memory = Memory::new(&gpu)?;
-        let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, quality.drop)?;
+        let how = How {
+            drop: quality.drop,
+            ending: wanted.ending,
+            ..How::default()
+        };
+        let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, how)?;
         let size = vk::Extent2D {
             width: wanted.size.0,
             height: wanted.size.1,
@@ -124,7 +131,7 @@ impl Easel {
         let (gpu, drawing, scene) = (&self.gpu, &mut self.drawing, &self.scene);
         let mut drawn = Ok(());
         self.memory.at_once(gpu, |commands| {
-            drawn = drawing.picture(gpu, commands, turn % AHEAD, scene, view, target, from, "");
+            drawn = drawing.picture(gpu, commands, turn % AHEAD, scene, view, target, from);
             if !kept {
                 return;
             }

@@ -9,14 +9,18 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
+use crate::board::Board;
 use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::bounds::{joined, Bounds};
 use crate::cast::{self, Cast};
+use crate::ending;
 use crate::gpu::{Error, Gpu};
+use crate::ink::Page;
 use crate::lamps;
 use crate::levels::Quality;
 use crate::memory::{change, copy_in, halves, Buffer, Image, Like, Memory, FILLED};
 use crate::mirrors::{Look, Mirrors, KEPT, MOST};
+use crate::mishaps;
 use crate::moon::Moon;
 use crate::moves::Moved;
 use crate::museum::{Museum, FINISHES};
@@ -25,11 +29,13 @@ use crate::pipeline::{pipeline, working, Plan};
 use crate::rays::Rays;
 use crate::scene::{Scene, Shape, Shot};
 use crate::screen::AHEAD;
+use crate::slip;
+use crate::trace::Told;
 use crate::whole;
 
 pub const LIGHT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 pub const DEPTH: vk::Format = vk::Format::D32_SFLOAT;
-const SHEET_MAPS: u32 = 16;
+const SHEET_MAPS: u32 = 20;
 /// What tells the glass that is drawn after the lens's blur, being in focus:
 /// see `common.glsl`.
 const AFTER: u32 = 256;
@@ -49,7 +55,6 @@ const SPREADS: f32 = 0.62;
 const MARKS: u32 = STEPS.len() as u32 + 1;
 /// Nothing nearer than this is seen, in metres.
 pub const NEAREST: f32 = 0.02;
-const TEXT: usize = 96;
 pub const BOTH: vk::ShaderStageFlags = vk::ShaderStageFlags::from_raw(
     vk::ShaderStageFlags::VERTEX.as_raw() | vk::ShaderStageFlags::FRAGMENT.as_raw(),
 );
@@ -80,6 +85,14 @@ pub struct Frame {
     /// How much of all it has each of them gives.
     strong: Vec4,
     drip: Vec4,
+    /// Two corners of the pool; and where threads of water fall round a point: how far
+    /// from it and how many.
+    pool: Vec4,
+    falls: Vec4,
+    /// Where there is smoke and how it has risen, and the part of the museum that is left
+    /// in the dark for a while: see `mishaps.rs`.
+    smoke: [[Vec4; 4]; 2],
+    dark: Vec4,
 }
 
 impl Frame {
@@ -114,9 +127,21 @@ const FRAME: usize = std::mem::size_of::<Frame>().next_multiple_of(256);
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Text {
     exposure: f32,
-    scale: f32,
-    count: u32,
-    letters: [u8; TEXT],
+    /// How many points a line of the curve is wide, and where the curve goes.
+    thick: f32,
+    curve: [[i32; 2]; 2],
+    over: [Written; 2],
+}
+
+/// A part of what is written: where it goes, from where on its page, how big it is and
+/// how much of it is seen.
+#[repr(C)]
+#[derive(Clone, Copy, Default, Pod, Zeroable)]
+pub struct Written {
+    pub at: [i32; 2],
+    pub from: [i32; 2],
+    pub size: [i32; 2],
+    pub share: f32,
 }
 
 /// Things that go with the window's size.
@@ -220,6 +245,9 @@ pub struct Drawing {
     /// The lamps that change, as they are in this picture.
     lamps: [lamps::Told; lamps::MANY],
     strong: Vec4,
+    /// See `mishaps.rs`.
+    smoke: [[Vec4; 4]; 2],
+    dark: Vec4,
     mirrors: Mirrors,
     /// Where each was drawn from, and how many there are: see `frame.glsl`.
     places: [Vec4; MOST],
@@ -235,6 +263,18 @@ pub struct Drawing {
     /// it was.
     truth: Option<(Mat4, f32)>,
     pub showing: Showing,
+    /// What is written over the picture, and which parts of it are seen; and the strip
+    /// of paper of a test, if this is one.
+    written: Board,
+    pub over: [Written; 2],
+    /// The curve of the last pictures, where it goes, from its corner, and how big it
+    /// is: with nought, it isn't seen.
+    pub trace: Told,
+    pub curve: [[i32; 2]; 2],
+    traces: Vec<Buffer>,
+    slip: Option<Board>,
+    /// Triangles sent to the card for this picture, in all of its steps.
+    sent: Cell<u64>,
 }
 
 pub type Place = (u32, u32, Mat4, Showing);
@@ -363,10 +403,12 @@ impl Drawing {
             kinds.extend([(sampled, 1); 4]);
             kinds.extend([3, 2, 2, 2].map(|many| (sampled, many)));
         }
-        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..45).collect();
+        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..47).collect();
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, lamps::MANY as u32));
+        kinds.push((sampled, 1));
+        kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         let bindings: Vec<_> = places
             .into_iter()
             .zip(&kinds)
@@ -463,7 +505,8 @@ impl Drawing {
         like.aspect = vk::ImageAspectFlags::DEPTH;
         let shadow = memory.image(gpu, "shadow", like)?;
         let targets = Targets::new(gpu, memory, size, quality)?;
-        let pipelines = Pipelines::new(gpu, layout, shown_as, quality)?;
+        let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
+        let pipelines = Pipelines::new(gpu, layout, shown_as, (quality, ends))?;
         let rays = if quality.rays {
             Some(Rays::new(gpu, memory, scene)?)
         } else {
@@ -500,7 +543,27 @@ impl Drawing {
             }
         })?;
         let moved = Moved::new(gpu, memory, scene)?;
+        // The figures' colours are already those of a screen; the paper's, not.
+        let written = Board::new(gpu, memory, (vk::Format::R8G8B8A8_UNORM, 1), (1, 1))?;
+        let paper = (vk::Format::R8G8B8A8_SRGB, 6);
+        let slip = (!scene.slip.is_empty())
+            .then(|| Board::new(gpu, memory, paper, slip::PAGE))
+            .transpose()?;
+        let traces = (0..AHEAD)
+            .map(|_| {
+                let size = std::mem::size_of::<Told>() as u64;
+                let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
+                memory.buffer(gpu, "the curve", size, usage, MemoryLocation::CpuToGpu)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let mut made = Self {
+            written,
+            over: [Written::default(); 2],
+            trace: Told::zeroed(),
+            curve: [[0; 2]; 2],
+            traces,
+            slip,
+            sent: Cell::default(),
             lamp_maps,
             lamps_drawn: Cell::default(),
             moved,
@@ -521,6 +584,8 @@ impl Drawing {
             levels: [1.0; 4],
             lamps: bytemuck::Zeroable::zeroed(),
             strong: Vec4::ZERO,
+            smoke: [[Vec4::ZERO; 4]; 2],
+            dark: Vec4::ONE,
             mirrors,
             places,
             targets,
@@ -586,6 +651,7 @@ impl Drawing {
                 (24, self.moon.map.view),
                 (25, t.panes_depth.view),
                 (43, t.moves.view),
+                (45, self.written.image.view),
             ];
             let to_relight = [vk::DescriptorImageInfo::default()
                 .image_view(self.mirrors.to_relight)
@@ -604,6 +670,11 @@ impl Drawing {
             let sheets = scene.sheets.iter().zip(0..SHEET_MAPS);
             let sheets: Vec<_> = sheets
                 .filter_map(|(sheet, n)| Some((6, n, image(sheet.as_ref()?.view))))
+                .chain(self.slip.iter().map(|slip| {
+                    // Of its four maps, its colour.
+                    let which = scene.sheets.len() as u32 + 1;
+                    (6, which.min(SHEET_MAPS - 1), image(slip.image.view))
+                }))
                 .chain(
                     (0..)
                         .zip(&t.panes.images)
@@ -668,6 +739,18 @@ impl Drawing {
                     .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
                     .buffer_info(&moved),
             );
+            let trace: Vec<_> = (self.traces.get(now).iter())
+                .map(|buffer| {
+                    vk::DescriptorBufferInfo::default()
+                        .buffer(buffer.handle)
+                        .range(vk::WHOLE_SIZE)
+                })
+                .collect();
+            all.push(
+                write(46)
+                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                    .buffer_info(&trace),
+            );
             let list = self.rays.as_ref().and_then(|rays| rays.listed(now));
             let lists: Vec<_> = list.into_iter().collect();
             let mut listed = vk::WriteDescriptorSetAccelerationStructureKHR::default()
@@ -714,6 +797,38 @@ impl Drawing {
         self.count = 0;
         self.describe(gpu, scene);
         Ok(())
+    }
+
+    /// Makes room for something as big as this to be written over the picture. The card
+    /// has to be idle.
+    pub fn hang(
+        &mut self,
+        gpu: &Gpu,
+        memory: &mut Memory,
+        scene: &Scene,
+        size: (usize, usize),
+    ) -> Result<(), Error> {
+        let fresh = Board::new(gpu, memory, (vk::Format::R8G8B8A8_UNORM, 1), size)?;
+        let old = std::mem::replace(&mut self.written, fresh);
+        old.close(gpu, memory)?;
+        self.describe(gpu, scene);
+        Ok(())
+    }
+
+    /// What the picture of this turn will have written over it, as big as `hang` made
+    /// room for; and what the strip of paper says. Only with that turn waited for.
+    pub fn write(&mut self, now: usize, page: &Page) -> Result<(), Error> {
+        self.written.write(now, page)
+    }
+
+    pub fn print(&mut self, now: usize, page: &Page) -> Result<(), Error> {
+        let slip = self.slip.as_mut().ok_or("there is no paper to print on")?;
+        slip.write(now, page)
+    }
+
+    /// Triangles sent to the card for the last picture, counting each time they are.
+    pub fn sent(&self) -> u64 {
+        self.sent.get()
     }
 
     /// What was drawn until now has nothing to do with what comes next.
@@ -844,6 +959,10 @@ impl Drawing {
             lamps: self.lamps,
             strong: self.strong,
             drip: self.moon.drip,
+            pool: self.moon.pool,
+            falls: self.moon.falls,
+            smoke: self.smoke,
+            dark: self.dark,
         };
         self.before = now;
         self.count += 1;
@@ -863,14 +982,27 @@ impl Drawing {
         view: &Shot,
         image: (vk::Image, vk::ImageView),
         shown: vk::ImageLayout,
-        figures: &str,
     ) -> Result<(), Error> {
+        self.sent.set(0);
+        let trace = self.traces.get_mut(now).ok_or("no such turn")?;
+        copy_in(trace, bytemuck::bytes_of(&self.trace))?;
+        self.written.take(gpu, commands);
+        if let Some(slip) = &mut self.slip {
+            slip.take(gpu, commands);
+        }
         if let Some(museum) = &scene.museum {
             self.levels = std::array::from_fn(|n| museum.level(n as u32, view.time));
             let started = self.moon.started;
             for ((n, lamp), told) in (0..).zip(&museum.lamps).zip(&mut self.lamps) {
                 *told = lamp.told(&museum.tracks, &museum.sparks, view.time, started);
                 self.strong[n] = lamp.strong(&museum.sparks, view.time, started);
+            }
+            if museum.ending {
+                ending::lamps(view.time, &mut self.lamps);
+            } else {
+                mishaps::lamps(view.time, &mut self.lamps, &mut self.strong);
+                self.smoke = mishaps::smoke(view.time);
+                self.dark = mishaps::dark(view.time);
             }
         }
         // Where everything was in the picture before, for what moves by itself to
@@ -882,9 +1014,9 @@ impl Drawing {
         };
         self.moon.now = view.time;
         let moments = [self.moon.taken, self.moon.now, self.moon.was];
-        self.moved.tell(now, scene, moments)?;
+        self.moved.tell(now, scene, moments, view.at)?;
         let mut frame = self.told(view);
-        let half = self.targets.panes.size;
+        let panes = &self.targets.panes;
         let ground = scene.museum.as_ref().map(Museum::ground);
         // Rays find by themselves what the panes and the water reflect. Not what
         // the floor does: it is so rough that this way has no noise.
@@ -894,7 +1026,7 @@ impl Drawing {
             0
         };
         let seen: Vec<_> = (first..panes::COUNT)
-            .filter_map(|n| Some((n, panes::seen_in(n, &frame, half, ground)?)))
+            .filter_map(|n| Some((n, panes::seen_in(n, &frame, panes.size_of(n), ground)?)))
             .collect();
         frame.panes.x = seen.iter().map(|(n, _)| 1 << n).sum::<i32>() as f32;
         let mut told = vec![0u8; FRAME * (1 + panes::COUNT)];
@@ -944,10 +1076,12 @@ impl Drawing {
         };
         // Only what can be seen, from the torch, from behind each pane and from
         // the eye, and what is nearest first: it hides the rest.
+        let broken = scene.museum.as_ref().is_some_and(|museum| museum.ending)
+            && ending::is_broken(view.time);
         let there = |through: &Mat4| -> Vec<&Shape> {
             let all = scene.shapes.iter();
             let mut there: Vec<_> = all
-                .filter(|shape| shape.bounds.is_seen(through))
+                .filter(|shape| shape.is_there(broken) && shape.bounds.is_seen(through))
                 .map(|shape| (shape.bounds.away(through).0, shape))
                 .collect();
             there.sort_by(|one, other| one.0.total_cmp(&other.0));
@@ -962,7 +1096,8 @@ impl Drawing {
             if lamp.is_on() && !there_already && lamp.reaches().is_seen(&frame.now) {
                 if let Some(drawn) = drawn.get_mut(n as usize) {
                     // What one that never moves reaches is always the same.
-                    let lamps = scene.museum.as_ref().map(|museum| &museum.lamps);
+                    let round = scene.museum.as_ref().filter(|museum| !museum.ending);
+                    let lamps = round.map(|museum| &museum.lamps);
                     let lamp = lamps.and_then(|lamps| lamps.get(n as usize));
                     *drawn = lamp.is_some_and(lamps::Lamp::stays);
                 }
@@ -1090,7 +1225,12 @@ impl Drawing {
             start
         };
         change(gpu, commands, image.0, flat, (NEW, ON_COLOUR), start, DRAWN);
-        let text = written(figures, view.exposure.exp2(), t.size.height);
+        let text = Text {
+            exposure: view.exposure.exp2(),
+            thick: t.size.height as f32 / 1080.0,
+            curve: self.curve,
+            over: self.over,
+        };
         self.step(
             gpu,
             commands,
@@ -1130,7 +1270,10 @@ impl Drawing {
                 told.flags |= flags;
                 if shape.of_the_museum() && !shape.glass() {
                     let level = self.levels.get(shape.switch as usize);
-                    told.silver[0] = level.copied().unwrap_or(1.0);
+                    told.silver[0] = match shape.switch {
+                        ending::HOT => ending::heat(self.moon.now),
+                        _ => level.copied().unwrap_or(1.0),
+                    };
                 }
                 if let Some((slot, turned)) = self.moved.of(shape) {
                     told.flags |= TURNS;
@@ -1149,6 +1292,7 @@ impl Drawing {
                     device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
                 }
                 let shown = shape.shown(self.moon.now);
+                self.sent.set(self.sent.get() + u64::from(shown / 3));
                 device.cmd_draw_indexed(commands, shown, 1, shape.first, 0, 0);
             }
         }
@@ -1208,7 +1352,7 @@ impl Drawing {
         unsafe {
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &[set], &[frame]);
             device.cmd_begin_rendering(commands, &pass);
-            view_all(device, commands, t.panes.size);
+            view_all(device, commands, t.panes.size_of(n));
             device.cmd_set_scissor(commands, 0, &[part]);
             let [solid, leaf, silver, glass] = self.pipelines.turned;
             // In the water and the floor, all of the museum but its glass, that
@@ -1743,6 +1887,13 @@ impl Drawing {
         if let Some(rays) = self.rays {
             rays.close(gpu, memory)?;
         }
+        self.written.close(gpu, memory)?;
+        for trace in self.traces {
+            memory.forget_buffer(gpu, trace)?;
+        }
+        if let Some(slip) = self.slip {
+            slip.close(gpu, memory)?;
+        }
         memory.forget_image(gpu, self.shadow)?;
         for map in self.lamp_maps {
             memory.forget_image(gpu, map)?;
@@ -1766,7 +1917,7 @@ impl Pipelines {
         gpu: &Gpu,
         layout: vk::PipelineLayout,
         shown_as: vk::Format,
-        quality: Quality,
+        (quality, ends): (Quality, bool),
     ) -> Result<Self, Error> {
         let one = vk::SampleCountFlags::TYPE_1;
         let make = |plan: &Plan| pipeline(gpu, layout, plan);
@@ -1799,6 +1950,7 @@ impl Pipelines {
             over: false,
             shapes: true,
             only_where: false,
+            ends,
             onto: 1,
         };
         // With rays, the scene leaves something more to finish: see `cast.rs`.
@@ -1818,6 +1970,7 @@ impl Pipelines {
             over: false,
             shapes: false,
             only_where: false,
+            ends,
             onto: 1,
         };
         let single = Plan {
@@ -2044,7 +2197,7 @@ impl Pipelines {
     }
 }
 
-fn halved(size: vk::Extent2D) -> vk::Extent2D {
+pub fn halved(size: vk::Extent2D) -> vk::Extent2D {
     vk::Extent2D {
         width: (size.width / 2).max(1),
         height: (size.height / 2).max(1),
@@ -2079,15 +2232,17 @@ impl Targets {
             (vk::ImageAspectFlags::DEPTH, vk::ImageAspectFlags::DEPTH);
         let light = Like::flat(LIGHT, w, h, colour | read);
         let half = halved(size);
-        let mut half_depth = Like::flat(DEPTH, half.width, half.height, sunk | read);
-        half_depth.aspect = vk::ImageAspectFlags::DEPTH;
+        // The panes share one, as big as the floor's, that is the biggest of them.
+        let floor = if quality.mirror { size } else { half };
+        let mut floor_depth = Like::flat(DEPTH, floor.width, floor.height, sunk | read);
+        floor_depth.aspect = vk::ImageAspectFlags::DEPTH;
         let half = Like::flat(LIGHT, half.width, half.height, colour | read);
         let settled = (0..AHEAD)
             .map(|_| memory.image(gpu, "settled", light))
             .collect::<Result<Vec<_>, _>>()?;
         // The first picture finds something, though it won't use it, where the
         // one before it should be.
-        let panes_depth = memory.image(gpu, "how far that is", half_depth)?;
+        let panes_depth = memory.image(gpu, "how far that is", floor_depth)?;
         memory.at_once(gpu, |commands| {
             let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
             for image in &settled {
@@ -2118,7 +2273,7 @@ impl Targets {
             halved: memory.image(gpu, "halved", half)?,
             blurry: memory.image(gpu, "blurry", half)?,
             focused: memory.image(gpu, "focused", light)?,
-            panes: Panes::new(gpu, memory, halved(size))?,
+            panes: Panes::new(gpu, memory, size, floor)?,
             moves: memory.image(gpu, "what moves", Like::flat(MOVES, w, h, colour | read))?,
             panes_depth,
             glares: std::iter::successors(Some(halved(size)), |size| Some(halved(*size)))
@@ -2161,20 +2316,4 @@ pub unsafe fn view_all(device: &ash::Device, commands: vk::CommandBuffer, size: 
         device.cmd_set_viewport(commands, 0, &port);
         device.cmd_set_scissor(commands, 0, &[size.into()]);
     }
-}
-
-/// The figures, in the letters `show.frag` knows.
-fn written(figures: &str, exposure: f32, height: u32) -> Text {
-    const KNOWN: &str = "0123456789 ,FPSms-+ACDEGILMNOTUVÁ";
-    let mut text = Text {
-        exposure,
-        scale: (height as f32 / 480.0).round().max(1.0),
-        count: 0,
-        letters: [0; TEXT],
-    };
-    for (place, letter) in text.letters.iter_mut().zip(figures.chars()) {
-        *place = KNOWN.chars().position(|k| k == letter).unwrap_or(10) as u8;
-        text.count += 1;
-    }
-    text
 }

@@ -237,6 +237,95 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     return vec4(mix(clear + dust, mirror, thin) + still, covered);
 }
 
+#if !defined(TURNED) && !defined(ONLY_FLAT)
+// Whether this is the end, where the last case breaks (`Plan::ends`). In the round, the
+// little glass there is on the floor is drawn as any other.
+layout(constant_id = 0) const bool ENDS = true;
+
+// The S as a splinter reflects it when there are no rays: how much of the ray that goes
+// that way meets its wire. It looks at whoever stands before it (`last_valve.py`).
+const vec3 HEART = vec3(12.6, 8.0, 1.467);
+float meets_the_s(vec3 from, vec3 way) {
+    vec3 out_way = normalize(vec3(frame.eye.xy - HEART.xy, 0.0)), across = vec3(-out_way.y, out_way.x, 0.0);
+    float goes = dot(way, out_way);
+    if (abs(goes) < 0.05) return 0.0;
+    float gone = dot(HEART - from, out_way) / goes;
+    if (gone <= 0.0) return 0.0;
+    vec3 on = from + way * gone - HEART;
+    // From behind it is the other one, and reads as well.
+    vec2 p = vec2(dot(on, across) * sign(-goes) / 1.77, on.z / 1.65);
+    vec2 high = p - vec2(0.0, 0.066), low = p + vec2(0.0, 0.066);
+    float a = atan(high.y, high.x), b = atan(low.y, low.x);
+    float of_high = a > 0.49 || a < -1.71 ? abs(length(high) - 0.062) : 1.0;
+    float of_low = b < 1.43 && (b > -2.65) ? abs(length(low) - 0.070) : 1.0;
+    return 1.0 - smoothstep(0.0035, 0.0095, min(of_high, of_low));
+}
+
+// A splinter of a pane. `still` says where on it one looks: how far from its edge, from
+// nought to one, and whether it is the edge itself. Its face is a mirror that sees little
+// but the S and the moon; by the edge it bends what is behind, as a lens would; and the
+// edge, ground and green, only shines with what falls on it.
+vec4 splinter(vec3 v, vec3 n, float seen) {
+    vec3 l;
+    float far, shown;
+    vec3 got = torch_light(at + n * 0.0009, -1.0, l, far, shown);
+    // As it turns over, the moon runs along it: wide enough not to be a flash.
+    vec3 half_way = normalize(v + frame.moon_way.xyz);
+    float moon = in_the_moon(at, -1.0), aligned = max(dot(n, half_way), 0.0);
+    vec3 of_moon = frame.moon_light.rgb * moon;
+    float through = 1.0 / (1.0 + 90.0 * (1.0 - aligned) / 0.02);
+    if (still.y > 0.5) {
+        // Broken, and not cut: it goes in waves, and some of them are rough.
+        float chips = cloud(at * vec3(95.0, 95.0, 70.0), 2), waves = cloud(at * 31.0 + 4.7, 2);
+        vec3 rough = normalize(n + (vec3(chips, waves, cloud(at * 60.0 + 9.1, 2)) - 0.5) * 0.9);
+        float white = smoothstep(0.50, 0.85, 0.5 * chips + 0.6 * waves);
+        // What comes along inside it, that has gone through more glass than air: with no
+        // light on it, it is as dark as what is behind.
+        const vec3 GREEN = vec3(0.46, 0.76, 0.66);
+        vec3 inside = around(at, refract(-v, rough, 1.0 / 1.52), n, 0.30) * GREEN * 0.16;
+        vec4 on = frame.before * vec4(at - v * 0.35 - rough * 0.10, 1.0);
+        vec2 uv = on.w > 0.0 ? on.xy / on.w * 0.5 + 0.5 : vec2(-1.0);
+        float bends = frame.look.y > 0.5 && all(greaterThan(uv, vec2(0.002))) && all(lessThan(uv, vec2(0.998))) ? 1.0 : 0.0;
+        if (bends > 0.5) inside += capped(textureLod(sampler2D(past, smooth_sampler), uv, 0.0).rgb, 4.0) * GREEN * 0.72;
+        vec3 lit = (got * max(dot(rough, l), 0.0) + of_moon * max(dot(rough, frame.moon_way.xyz), 0.0)) * GREEN * mix(0.05, 0.34, white) / PI;
+        vec3 shines = around(at, reflect(-v, rough), n, 0.12) * (0.05 + 0.95 * pow(1.0 - seen, 5.0)) * 0.7;
+        shines += got * shown * torch_shine(rough, v, l, far, 0.16) * 0.08 + of_moon * through * 0.5;
+        return vec4(inside + lit + capped(shines, 4.0), mix(0.55, 0.90, bends));
+    }
+    // Which way its edge is, out of how what is said of it changes from point to point.
+    vec3 x = dFdx(at), y = dFdy(at);
+    vec2 less = vec2(dFdx(still.x), dFdy(still.x));
+    vec3 outwards = -(x * less.x / max(dot(x, x), 1e-12) + y * less.y / max(dot(y, y), 1e-12));
+    outwards -= n * dot(outwards, n);
+    float steep = length(outwards), ground = 1.0 - smoothstep(0.0, 0.16, still.x);
+    vec3 leans = steep > 1e-5 ? outwards / steep * ground : vec3(0.0);
+    // No pane is as flat as a mirror's.
+    vec3 wavy = (vec3(cloud(at * 9.0, 2), cloud(at * 9.0 + 7.3, 2), cloud(at * 9.0 + 3.1, 2)) - 0.5) * 0.035;
+    vec3 even = normalize(n + leans * 0.55 + wavy - n * dot(wavy, n));
+    float sends = 0.045 + 0.955 * pow(1.0 - clamp(dot(even, v), 0.0, 1.0), 5.0);
+    // Both faces send some back.
+    sends = 2.0 * sends / (1.0 + sends);
+    vec3 way = reflect(-v, even), shines = around(at, way, even, 0.02);
+#ifndef RAYS
+    shines += vec3(1.0, 0.36, 0.08) * 11.0 * meets_the_s(at, way);
+#endif
+    shines = capped(shines * sends, 5.0) + of_moon * through * 1.4 + got * shown * torch_shine(even, v, l, far, 0.05) * 0.05;
+    // By its edge, what is behind it comes from aside: as it was a picture ago.
+    float bends = ground * (1.0 - smoothstep(0.80, 1.0, ground));
+    vec3 behind = vec3(0.0);
+    if (bends > 0.01 && frame.look.y > 0.5) {
+        vec4 on = frame.before * vec4(at - v * 0.5 - leans * 0.16, 1.0);
+        vec2 uv = on.w > 0.0 ? on.xy / on.w * 0.5 + 0.5 : vec2(-1.0);
+        if (all(greaterThan(uv, vec2(0.002))) && all(lessThan(uv, vec2(0.998))))
+            behind = capped(textureLod(sampler2D(past, smooth_sampler), uv, 0.0).rgb, 6.0) * vec3(0.90, 0.95, 0.93);
+        else bends = 0.0;
+    } else bends = 0.0;
+    // Clean: it takes hardly anything away, or a hundred of them would be a brown fog.
+    float takes = 1.0 - (1.0 - sends) * 0.988;
+    return vec4(shines + behind * bends, mix(takes, 1.0, bends));
+}
+#endif
+
 void main() {
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v), bent = fwidth(n);
     bool flat_pane = (shape.flags & 32u) != 0u;
@@ -259,6 +348,9 @@ void main() {
     float back = two_faces(seen);
     if (flat_pane) light = pane(v, n, blur, back);
     else if ((shape.flags & 16u) != 0u) light = door(v, n, back);
+#if !defined(TURNED) && !defined(ONLY_FLAT)
+    else if (ENDS && (shape.flags & 16777216u) != 0u) light = splinter(v, n, seen);
+#endif
 #ifndef ONLY_FLAT
     else light = blown(v, n, seen, back, bent);
 #endif

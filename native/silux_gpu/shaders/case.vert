@@ -37,6 +37,13 @@ float chance_of(float one, float other) {
 // `great_machine.py` has the same ones. None changes three times in a second.
 float coming_on(float since, vec3 told) {
     // With the light it gives round it; dead, only its two ends are left warm.
+    // One that blows, `told.z` seconds after the machine: it goes white, and out. And the
+    // bulb over the way, that burns until it bursts: see `mishaps.rs`.
+    if (told.y > 8.5) return frame.moon_light.w < 66.9 ? 0.6 + 0.9 * smoothstep(65.8, 66.9, frame.moon_light.w) : 0.0;
+    if (told.y > 7.5) {
+        float gone = since - told.z, on = 1.0 - exp(-max(since - told.x, 0.0) / 0.45);
+        return gone < 0.0 ? on * (1.0 + 0.9 * smoothstep(-0.30, 0.0, gone)) : 1.9 * exp(-gone / 0.09) + 0.05 * exp(-gone / 2.0);
+    }
     if (told.y > 3.5) return max(frame.strong[int(told.y + 0.5) - 4], told.z);
     float gone = since - told.x;
     if (gone <= 0.0) return 0.0;
@@ -49,10 +56,24 @@ float coming_on(float since, vec3 told) {
     return on;
 }
 
+// Water that falls runs down its thread, and the lower the more it gathers into drops.
+// `along`: how far down it is, and which thread.
+vec3 running(vec3 way, vec2 along) {
+    float now = frame.moon_light.w, low = smoothstep(0.30, 1.0, along.x);
+    float wave = sin(along.x * 38.0 - now * 62.0 + along.y * 540.0) + 0.35 * sin(along.x * 91.0 - now * 105.0 + along.y * 971.0);
+    // Between one drop and the next there is nothing left of it. Of the three strands of
+    // each mouth, two are half as thick: see `debris.rs`.
+    float thick = mod(round(along.y * frame.falls.w * 3.0), 3.0) < 0.5 ? 0.90 : 0.45;
+    float gathered = -0.0050 + 0.0098 * smoothstep(-0.15, 0.95, wave);
+    return way * thick * mix(0.0006 * wave, gathered, low);
+}
+
 void main() {
+    vec3 point = point;
+    if ((shape.flags & 4194304u) != 0u) point += running(normal.xyz, place);
     at = standing(point);
     facing = looking(normal.xyz);
-    of_corner_later = (shape.flags & 1024u) != 0u ? shared_light(place) : vec3(0.0);
+    of_corner_later = (shape.flags & 2098176u) == 1024u ? shared_light(place) : vec3(0.0);
     on_sheet = place;
     of_corner_diffuse = linear(diffuse.rgb);
     of_corner_shine = vec4(linear(shine.rgb), shine.a);
@@ -63,5 +84,13 @@ void main() {
     // An ember flies off white, and is red by the time it lies still.
     if ((shape.flags & 528384u) == 528384u)
         of_corner_still = mix(of_corner_still, vec3(0.92, 0.74, 0.50) * of_corner_still.r, frame.strong.z * frame.strong.z);
+    // And one that cools by itself: as small as it gets, so red. See `ending.rs`.
+    if ((shape.flags & 67108864u) != 0u) {
+        uint first = piece() * 6u;
+        float hot = clamp(length(vec3(moved[first].x, moved[first + 1u].x, moved[first + 2u].x)), 0.0, 1.0);
+        vec3 cools = mix(vec3(0.075, 0.0060, 0.0010), vec3(0.62, 0.20, 0.035), smoothstep(0.12, 0.60, hot));
+        of_corner_still = still.r * mix(cools, vec3(1.0, 0.80, 0.52), smoothstep(0.60, 1.0, hot));
+    }
+    else if ((shape.flags & 1024u) != 0u) of_corner_still *= fed(at);
     gl_Position = frame.seen * vec4(standing(point), 1.0);
 }

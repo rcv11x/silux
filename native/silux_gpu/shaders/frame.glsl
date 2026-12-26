@@ -43,6 +43,13 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     Lamp lamps[4];    // the ones that change: see `lamps.rs`
     vec4 strong;      // and how much of all it has each gives now
     vec4 drip;        // where a drop falls on the water, how long after the round begins, and how often
+    vec4 pool;        // two corners of the courtyard's water
+    vec4 falls;       // round where threads of water fall on it, how far from there and how many: with none, nought
+    vec4 smoke[4];    // where there is smoke, its foot, and how thick
+    vec4 risen[4];    // for how long, how high it gets, how wide it opens, and how much warm light there is
+                      // round it: under nought, how dark it is itself
+    vec4 dark;        // what is left in the dark for a while: from which `x` to which, past which `y`, and
+                      // how much light there is left
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
@@ -50,8 +57,9 @@ layout(set = 0, binding = 2) uniform samplerShadow shadow_sampler;
 layout(set = 0, binding = 3) uniform texture2D shadow_map;
 layout(set = 0, binding = 4) uniform texture3D tones;
 layout(set = 0, binding = 5) uniform texture2D picture;   // this one's light and, after `smear.frag`, as it is shown
-// Four to a sheet: still, diffuse, shine and normal.
-layout(set = 0, binding = 6) uniform texture2D sheets[16];
+// Four to a sheet: still, diffuse, shine and normal. The last one is the strip of paper
+// a test ends with: see `slip.rs`.
+layout(set = 0, binding = 6) uniform texture2D sheets[20];
 layout(set = 0, binding = 7) uniform texture2D depths;
 layout(set = 0, binding = 8) uniform texture2D past;      // the one before, settled
 layout(set = 0, binding = 9) uniform texture2D settled;   // this one, settled
@@ -90,6 +98,8 @@ layout(set = 0, binding = 28) uniform texture2D glares[6];
 // lamps that change reaches. From 29 to 41 they are for the rays.
 layout(set = 0, binding = 43) uniform texture2D moves;
 layout(set = 0, binding = 44) uniform texture2D lamp_maps[4];
+// What is written over the picture, as a screen has it: see `ink.rs`.
+layout(set = 0, binding = 45) uniform texture2D written;
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;

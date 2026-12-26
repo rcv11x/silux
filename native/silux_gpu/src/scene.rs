@@ -9,10 +9,13 @@ use ash::vk;
 use glam::Vec3;
 
 use crate::bounds::Bounds;
+use crate::ending::{self, Pile};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{taken, Buffer, Image, Like, Memory};
 use crate::mirrors::MOST;
+use crate::mishaps;
 use crate::museum::{self, Museum, Spin, FINISHES};
+use crate::slip;
 
 const MAGIC: &[u8; 16] = b"SILUX CASE 2\0\0\0\0";
 /// Bytes to each corner, and how many of them, the first ones, say where it is.
@@ -191,6 +194,15 @@ impl Shape {
         self.is(1024)
     }
 
+    /// Whether it is there at all, with the last case whole or `broken`: see `ending.rs`.
+    pub fn is_there(&self, broken: bool) -> bool {
+        match self.switch {
+            ending::WHOLE => !broken,
+            ending::PIECES => broken,
+            _ => true,
+        }
+    }
+
     /// The water of the courtyard.
     pub fn water(&self) -> bool {
         self.is(8192)
@@ -199,6 +211,11 @@ impl Shape {
     /// In little pieces, each on its own way.
     pub fn flock(&self) -> bool {
         self.is(FLOCK)
+    }
+
+    /// The text of a case, that isn't seen in its glass.
+    pub fn card(&self) -> bool {
+        self.is(8_388_608)
     }
 
     fn is(&self, flag: u32) -> bool {
@@ -295,6 +312,9 @@ pub struct Scene {
     pub museum: Option<Museum>,
     /// What its floors, walls and ceilings repeat, two sheets to each.
     pub finishes: Vec<Image>,
+    /// The strip of paper of a test, that isn't among the shapes until it is over:
+    /// see `slip.rs`.
+    pub slip: Vec<Shape>,
 }
 
 /// Where a corner is.
@@ -536,16 +556,31 @@ impl Reader {
     }
 }
 
+/// What a scene is loaded for.
+#[derive(Clone, Copy, Default)]
+pub struct How {
+    /// How many of the biggest sizes of each sheet to do without.
+    pub drop: u32,
+    /// For a test, that ends with its strip of paper.
+    pub tested: bool,
+    /// For the prototype of the end, and not for the round.
+    pub ending: bool,
+}
+
 impl Scene {
-    /// The display case and, with `rooms`, the museum it is in. `drop`, how many
-    /// of the biggest sizes of each sheet to do without.
+    /// The display case and, with `rooms`, the museum it is in.
     pub fn load(
         gpu: &Gpu,
         memory: &mut Memory,
         path: &Path,
         rooms: Option<&Path>,
-        drop: u32,
+        how: How,
     ) -> Result<Self, Error> {
+        let How {
+            drop,
+            tested,
+            ending,
+        } = how;
         let mut from = Reader::open(path, drop)?;
         let rooms = rooms
             .map(|path| Rooms::read(gpu, memory, path, drop))
@@ -593,7 +628,7 @@ impl Scene {
         }
         let mut points = from.bytes(corners as usize * CORNER as usize)?;
         let mut data = from.bytes(used as usize * 4)?;
-        let museum = rooms.map(|mut rooms| {
+        let mut museum = rooms.map(|mut rooms| {
             // The room the case was lit in, with its cabinets' doors, gives way
             // to the museum's.
             table.retain(|shape| shape.told.flags & (16 | 128) == 0);
@@ -616,7 +651,37 @@ impl Scene {
         if mirrors.len() > MOST {
             return Err(format!("only {MOST} mirrors have room").into());
         }
+        // What goes wrong along the round. It has nothing to do at the end, that has its own.
+        if let (Some(museum), false) = (&mut museum, ending) {
+            let first = (points.len() as u32 / CORNER, data.len() as u32 / 4);
+            let mut pile = Pile::on(first);
+            let (shapes, flights) = mishaps::made(&mut pile, museum.tracks.len());
+            let (corners, order) = pile.done();
+            points.extend(corners);
+            data.extend(order.into_iter().flat_map(u32::to_le_bytes));
+            table.extend(shapes);
+            museum.tracks.flights = flights;
+        }
+        if let (Some(museum), true) = (&mut museum, ending) {
+            ending::mark(&mut table, &points, &mut data);
+            let first = (points.len() as u32 / CORNER, data.len() as u32 / 4);
+            let made = ending::made(first, museum.tracks.len());
+            points.extend(made.corners);
+            data.extend(made.order.into_iter().flat_map(u32::to_le_bytes));
+            table.extend(made.shapes);
+            (museum.tracks.flights, museum.ending) = (made.flights, true);
+        }
         let used = data.len() as u32 / 4;
+        let mut slip = Vec::new();
+        if let (Some(museum), Some(any), true) = (&museum, views.first(), tested) {
+            let desk = slip::desk(museum, any);
+            let first = (points.len() as u32 / CORNER, used);
+            let lit = slip::Lit::of(&points, desk);
+            let (corners, order, shapes) = slip::made(&lit, desk, first, sheets);
+            points.extend(corners);
+            data.extend(order.into_iter().flat_map(u32::to_le_bytes));
+            slip.extend(shapes);
+        }
         let usage = vk::BufferUsageFlags::VERTEX_BUFFER;
         let (mut where_at, mut others) = (Vec::new(), Vec::new());
         for corner in points.as_chunks::<{ CORNER as usize }>().0 {
@@ -690,6 +755,7 @@ impl Scene {
             used: many,
             museum,
             finishes,
+            slip,
         })
     }
 

@@ -110,6 +110,11 @@ impl Camera {
         self.view
     }
 
+    /// Seen from there and nowhere else: a test says it for each picture.
+    pub fn put(&mut self, view: Shot) {
+        (self.view, self.seconds) = (view, view.time);
+    }
+
     pub fn is_free(&self) -> bool {
         matches!(self.mode, Mode::Free)
     }
@@ -131,12 +136,12 @@ impl Camera {
                 self.view = self.first.between(&self.last, share);
             }
             (Mode::Guard, Some(museum)) => {
-                let over = self.seconds > museum.lasts() + REST;
+                let over = self.seconds > museum.lasts() + museum.rests();
                 if over {
                     self.seconds = 0.0;
                 }
                 self.view = museum.at(self.seconds, &self.first).0;
-                return over;
+                return over && museum.rests() > 0.0;
             }
             (Mode::Free, Some(museum)) => {
                 let ahead = Vec2::from_angle(self.heading);

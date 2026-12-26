@@ -6,4 +6,6 @@
 layout(set = 0, binding = 29) uniform accelerationStructureEXT all_of_it;
 
 // What hides all that is behind it, and what only hides the torch.
-const uint SOLID = 1u, DIM = 2u;
+// `CARD`, the ones with the text of each case: solid too, but in its own glass they would
+// be a white stain over what one looks at.
+const uint SOLID = 1u, DIM = 2u, CARD = 4u;

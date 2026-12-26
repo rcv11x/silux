@@ -17,6 +17,8 @@ pub struct Quality {
     pub drop: u32,
     /// Reflections and the torch's shadows, traced.
     pub rays: bool,
+    /// What the floor reflects, with as many points as the picture and not a quarter.
+    pub mirror: bool,
 }
 
 impl Quality {
@@ -26,6 +28,7 @@ impl Quality {
         moon: 4096,
         drop: 0,
         rays: false,
+        mirror: false,
     };
 }
 
@@ -71,6 +74,7 @@ const LIGHT: Quality = Quality {
     moon: 2048,
     drop: 1,
     rays: false,
+    mirror: false,
 };
 
 pub const LEVELS: [Level; 6] = [

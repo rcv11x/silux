@@ -370,7 +370,8 @@ impl Rays {
             let (mask, how) = if dims(shape) {
                 (DIM, BOTH_SIDES | LOOKED_AT)
             } else {
-                (SOLID, BOTH_SIDES | WHOLE)
+                let solid = if shape.card() { CARD } else { SOLID };
+                (solid, BOTH_SIDES | WHOLE)
             };
             let each = Placed {
                 matrix,
@@ -437,6 +438,7 @@ struct Placed {
 /// Which rays can meet it: the same as in `rays.glsl`.
 const SOLID: u32 = 1;
 const DIM: u32 = 2;
+const CARD: u32 = 4;
 /// Both sides of every triangle are met. Of what is solid none lets a ray through;
 /// of the rest, whoever traces it says.
 const BOTH_SIDES: u32 = vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE.as_raw();

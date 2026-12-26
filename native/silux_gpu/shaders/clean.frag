@@ -29,6 +29,17 @@ void main() {
     float a = spot.rough * spot.rough, reach = how.a * spot.far / (how.a + spot.far);
     float wide = min(reach * a * 1.6 * metre, 26.0) * mix(1.0, 0.45, smoothstep(2.0, 30.0, how.g))
         * smoothstep(0.022, 0.08, spot.rough);
+    // On what bends, each point beside it reflects something else: no further than what
+    // turns it as much as it is blurred anyway, or a brass ball would be left with nothing.
+    float turns = 0.0;
+    for (int k = 0; k < 4; k++) {
+        ivec2 way = k < 2 ? ivec2(2 - 4 * k, 0) : ivec2(0, 2 - 4 * (k - 2));
+        Spot other = spot_at(clamp(here + way, ivec2(0), last));
+        // Past an edge it is another thing, and says nothing of this one.
+        if (other.far > 0.0 && abs(other.far - spot.far) < 0.02 * spot.far && dot(other.n, spot.n) > 0.85)
+            turns = max(turns, length(other.n - spot.n) * 0.5);
+    }
+    wide = min(wide, 0.55 * a / max(turns, 1e-5));
     if (wide > 0.7) {
         vec3 sum = mine.rgb;
         float total = 1.0;

@@ -58,6 +58,23 @@ pub struct Told {
 }
 
 impl Told {
+    /// One that isn't in the file: from where to where it looks, its light, and how wide
+    /// it opens in degrees, how soft its edge is and how far it gets.
+    pub fn made(
+        (at, to): (Vec3, Vec3),
+        light: Vec3,
+        (opens, soft, reach): (f32, f32, f32),
+    ) -> Self {
+        Self {
+            through: crate::draw::from_a_lamp(opens + 2.0, at, to),
+            at: at.extend(reach),
+            way: (to - at)
+                .normalize_or(Vec3::NEG_Z)
+                .extend((opens / 2.0).to_radians().cos()),
+            light: light.extend(soft),
+        }
+    }
+
     pub fn is_on(&self) -> bool {
         self.light.truncate().max_element() > 0.0
     }

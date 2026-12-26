@@ -64,11 +64,13 @@ float alike(Spot one, Spot other) {
 }
 
 // Joined as light, one that shines a hundred times more than the rest would take
-// it all: each counts by how it will be seen.
+// it all: each counts by how it will be seen, but up to `ROOM` times what is white. With
+// less, a bank of valves in a dull brass counted as any other wall, and went out.
+const float ROOM = 10.0;
 vec3 held(vec3 light) {
     light *= frame.look.x;
-    return light / (1.0 + max(light.r, max(light.g, light.b)));
+    return light / (1.0 + max(light.r, max(light.g, light.b)) / ROOM);
 }
 vec3 let_go(vec3 light) {
-    return light / max(1.0 - max(light.r, max(light.g, light.b)), 0.004) / frame.look.x;
+    return light / max(1.0 - max(light.r, max(light.g, light.b)) / ROOM, 0.004) / frame.look.x;
 }

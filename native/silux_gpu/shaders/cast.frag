@@ -59,7 +59,7 @@ void main() {
         }
         way = normalize(way + spot.n * max(0.02 - dot(way, spot.n), 0.0) * 1.02);
         float far;
-        seen.rgb = capped(seen_along(from, way, far), mix(40.0, 8.0, smoothstep(0.02, 0.12, a)));
+        seen.rgb = capped(seen_along(from, way, SOLID | CARD, far),mix(40.0, 8.0, smoothstep(0.02, 0.12, a)));
         seen.a = far;
     }
 }

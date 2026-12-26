@@ -11,7 +11,10 @@ layout(push_constant, scalar) uniform Shape {
                     // 2048 it turns, 4096 it gives light, 8192 water, 16384 with one of `finishes`,
                     // 32768 it splits the light (`maps`: 1 a disc, 2 a wafer, 3 one of its dies; `turn`: its
                     // middle and which way its X and Y go), 65536 a piece in its case, 131072 hands and dust have
-                    // left their mark on it, 262144 velvet
+                    // left their mark on it, 262144 velvet, 2097152 the museum's, but with a sheet: see `slip.rs`,
+                    // 4194304 a thread of water that falls: see `ending.rs`, 8388608 the text of a case, that
+                    // isn't seen in its glass, 16777216 a splinter of a pane, 33554432 paper: light goes through it,
+                    // 67108864 sparks that cool as they get smaller
     vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is; in the
                     // museum, how much what is switched on in its room is
     mat3 turn;      // from the way its normals are painted to the scene; in a valve, by rows: how wide it is, where
@@ -20,6 +23,12 @@ layout(push_constant, scalar) uniform Shape {
                     // middle of the sheet one, and whether its grain goes up
     mat4 through;   // for `near.vert`, what it is seen through; for the rest, how what turns has turned
 } shape;
+
+// How much is left of the light of the lamps where the switchboard has blown.
+float fed(vec3 at) {
+    float there = smoothstep(frame.dark.x, frame.dark.y, at.x) * step(frame.dark.z, at.y);
+    return frame.dark.y > frame.dark.x ? mix(1.0, frame.dark.w, there) : 1.0;
+}
 
 // Three lights that share their exponent, in the four bytes the museum's shapes
 // have where others have their place in a sheet.

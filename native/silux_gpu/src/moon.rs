@@ -27,6 +27,9 @@ pub struct Moon {
     pub started: f32,
     /// Where a drop falls on the water, when for the first time and how often.
     pub drip: Vec4,
+    /// Two corners of the water, and where threads of it fall: see `ending.rs`.
+    pub pool: Vec4,
+    pub falls: Vec4,
 }
 
 impl Moon {
@@ -50,6 +53,8 @@ impl Moon {
             was: 0.0,
             started: 0.0,
             drip: Vec4::ZERO,
+            pool: Vec4::ZERO,
+            falls: Vec4::ZERO,
         };
         if let Some(museum) = &scene.museum {
             made.through = museum.seen_by_the_moon();
@@ -58,6 +63,11 @@ impl Moon {
             made.rooms = museum.corners();
             (made.taken, made.now) = (museum.taken, museum.taken);
             (made.started, made.drip) = (museum.begins(1), museum.drip);
+            let [(low, high), _] = museum.ground();
+            made.pool = Vec4::new(low.x, low.y, high.x, high.y);
+            if museum.ending {
+                made.falls = crate::debris::falls();
+            }
         }
         Ok(made)
     }

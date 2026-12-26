@@ -31,9 +31,9 @@ float size_from(float far, float per_metre, float side) {
     return log2(max(far * 0.0016 * per_metre * side, 1.0));
 }
 
-vec3 seen_along(vec3 from, vec3 way, out float far) {
+vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     rayQueryEXT ray;
-    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, SOLID, from, 0.0, way, 60.0);
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, what, from, 0.0, way, 60.0);
     while (rayQueryProceedEXT(ray)) {}
     far = 60.0;
     if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
@@ -65,7 +65,7 @@ vec3 seen_along(vec3 from, vec3 way, out float far) {
     vec3 there = from + way * far;
     float level = met.which == 0u ? 1.0 : frame.levels[met.which & 3u];
     // What gives light looks the same whatever falls on it.
-    if ((met.flags & 4096u) != 0u) return still * level;
+    if ((met.flags & 4096u) != 0u) return still * level * fed(from + way * far);
     bool sheet = met.kind == 0u;
     if (sheet && (met.maps & 2u) != 0u)
         diffuse = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u + 1u)], smooth_sampler), place, 1.0).rgb;
@@ -100,20 +100,20 @@ vec3 seen_along(vec3 from, vec3 way, out float far) {
     float away, shown;
     vec3 got = torch_light(there + n * 0.002, -1.0, l, away, shown);
     float lit = max(dot(n, l), 0.0);
-    return still + (diffuse / PI * lit + torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown) * got;
+    return still * fed(from + way * far) + (diffuse / PI * lit + torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown) * got;
 }
 
 // The same for clean glass: always the one way, that has no noise.
 vec3 traced(vec3 at, vec3 way, vec3 n) {
     float far;
-    return capped(seen_along(at + n * 0.0015, way, far), 40.0);
+    return capped(seen_along(at + n * 0.0015, way, SOLID, far), 40.0);
 }
 
 // How far what hides one place from another is, or nought. Of the glass, only
 // what no light goes through: the mica in a valve and its mirror.
 float hidden_at(vec3 from, vec3 way, float most) {
     rayQueryEXT ray;
-    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsTerminateOnFirstHitEXT, SOLID | DIM, from, 0.0, way, most);
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsTerminateOnFirstHitEXT, SOLID | DIM | CARD, from, 0.0, way, most);
     while (rayQueryProceedEXT(ray)) {
         Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, false)];
         float high = from.z + way.z * rayQueryGetIntersectionTEXT(ray, false);

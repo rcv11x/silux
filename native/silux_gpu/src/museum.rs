@@ -3,6 +3,7 @@
 
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 
+use crate::ending;
 use crate::lamps::{Lamp, Sparks, LAMP, MANY};
 use crate::moves::{Tracks, POSE, TRACK};
 use crate::scene::Shot;
@@ -12,6 +13,38 @@ pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 5\0\0\0";
 /// is the moon: see `sky.frag`.
 pub const FINISHES: usize = 12;
 
+/// How a scene's file ends, and before what: which one it is and its version.
+const SCENE: &[u8] = b"SILUX SCENE ";
+const FOOT: usize = 64;
+
+/// Which scene was drawn, for its results never to be mixed with another's: the museum
+/// is only the first of those there may be.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Which {
+    pub name: String,
+    pub version: String,
+}
+
+impl Which {
+    /// The one in that file, if it says so.
+    pub fn of(path: &std::path::Path) -> Option<Self> {
+        use std::io::{Read, Seek, SeekFrom};
+        let mut file = std::fs::File::open(path).ok()?;
+        file.seek(SeekFrom::End(-(FOOT as i64))).ok()?;
+        let mut foot = [0u8; FOOT];
+        file.read_exact(&mut foot).ok()?;
+        let told = std::str::from_utf8(foot.strip_prefix(SCENE)?).ok()?;
+        let (name, version) = told.trim_end_matches('\0').split_once(' ')?;
+        // Files are called by it, so nothing that means something in a path.
+        let plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
+        let fits = !name.is_empty() && name.chars().all(plain) && !version.is_empty();
+        fits.then(|| Self {
+            name: name.to_owned(),
+            version: version.to_owned(),
+        })
+    }
+}
+
 /// As they are said on the screen, in the order the file has them.
 pub const ROOMS: [&str; 4] = [
     "MESA DEL VIGILANTE",
@@ -19,6 +52,8 @@ pub const ROOMS: [&str; 4] = [
     "LAS CINTAS",
     "EL PATIO",
 ];
+/// Which of the switched lights the courtyard's lanterns are.
+const LANTERNS: u32 = 3;
 /// How bright each is seen by whoever walks free, as an eye gets used to it:
 /// what the round sees them at, on average (`tools/museum/exposures.json`).
 const BRIGHT: [f32; 4] = [2.2, 2.1, 2.4, 1.8];
@@ -99,6 +134,8 @@ pub struct Museum {
     pub sparks: Sparks,
     /// Where a drop falls on the water, when for the first time and how often.
     pub drip: Vec4,
+    /// Whether it isn't the round what is seen, but the prototype of its end.
+    pub ending: bool,
 }
 
 /// How many numbers each picture of the round has: `museum_to_engine.py` says
@@ -138,6 +175,7 @@ impl Museum {
         let made = Self {
             sparks: Sparks::read(&next(sparks * 2)?)?,
             drip: Vec4::from_slice(&drip),
+            ending: false,
             tracks,
             lamps: lamps.as_chunks::<LAMP>().0.iter().map(Lamp::read).collect(),
             moon_way: -vec3(&head).normalize_or(Vec3::NEG_Z),
@@ -165,9 +203,37 @@ impl Museum {
         [(self.water.low, self.water.high), floor]
     }
 
-    /// How long the round lasts.
+    /// How long the round lasts, and what comes between one and the next.
     pub fn lasts(&self) -> f32 {
+        if self.ending {
+            return ending::LONG;
+        }
         (self.round.len() - 1) as f32 / self.fps
+    }
+
+    pub fn rests(&self) -> f32 {
+        // The end begins where it ends: there is nothing to wait for.
+        if self.ending {
+            0.0
+        } else {
+            2.0
+        }
+    }
+
+    /// The rooms of the round, one after another: which one, and from when to when.
+    pub fn stretches(&self) -> Vec<(usize, f32, f32)> {
+        if self.ending {
+            return vec![(3, 0.0, ending::LONG)];
+        }
+        let mut found: Vec<(usize, f32, f32)> = Vec::new();
+        for (n, picture) in self.round.iter().enumerate() {
+            let (room, now) = (picture[15] as usize, n as f32 / self.fps);
+            match found.last_mut() {
+                Some((last, _, to)) if *last == room => *to = now,
+                _ => found.push((room, now, now)),
+            }
+        }
+        found
     }
 
     /// How much each switched light is on, by its number; the first is what is
@@ -176,6 +242,9 @@ impl Museum {
         let Some([from, to]) = self.switches.get((switch as usize).wrapping_sub(1)) else {
             return 1.0;
         };
+        if self.ending && switch == LANTERNS {
+            return ending::lanterns(moment);
+        }
         let share = ((moment - from) / (to - from)).clamp(0.0, 1.0);
         share * share * (3.0 - 2.0 * share)
     }
@@ -197,8 +266,15 @@ impl Museum {
         self.switches.get(switch - 1).map_or(0.0, |[from, _]| *from)
     }
 
-    /// The round at a moment of it, and which room it is in.
+    /// What is seen at a moment of the round, and in which room.
     pub fn at(&self, moment: f32, like: &Shot) -> (Shot, usize) {
+        if self.ending {
+            return (ending::view(self, moment, like), 3);
+        }
+        self.round_at(moment, like)
+    }
+
+    pub fn round_at(&self, moment: f32, like: &Shot) -> (Shot, usize) {
         let place = (moment * self.fps).clamp(0.0, (self.round.len() - 1) as f32);
         let (n, share) = (place as usize, place.fract());
         let one = &self.round[n];
@@ -362,7 +438,32 @@ mod tests {
             lamps: Vec::new(),
             sparks: Sparks::read(&[]).unwrap(),
             drip: Vec4::ZERO,
+            ending: false,
         }
+    }
+
+    /// The one it says at its end, or none: a file of before didn't.
+    #[test]
+    fn a_scene_says_which_one_it_is() {
+        let path = std::env::temp_dir().join(format!("silux-scene-{}", std::process::id()));
+        let told = |foot: &[u8]| {
+            let mut all = vec![7u8; 100];
+            all.extend(foot);
+            all.resize(100 + FOOT, 0);
+            std::fs::write(&path, all).unwrap();
+            Which::of(&path)
+        };
+        let found = told(b"SILUX SCENE museum 0.1").unwrap();
+        assert_eq!((&*found.name, &*found.version), ("museum", "0.1"));
+        for wrong in [
+            &b"something else"[..],
+            b"SILUX SCENE ../up 1",
+            b"SILUX SCENE museum",
+        ] {
+            assert_eq!(told(wrong), None);
+        }
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(Which::of(&path), None);
     }
 
     #[test]

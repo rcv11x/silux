@@ -59,6 +59,19 @@ impl Like {
 
 const AMD: u32 = 0x1002;
 
+/// How much memory of its own the card has, in bytes; an integrated one, how much of the
+/// computer's it may take.
+pub fn size(gpu: &Gpu) -> u64 {
+    // SAFETY: only a question about a card that is there.
+    let memory = unsafe {
+        gpu.instance
+            .get_physical_device_memory_properties(gpu.card.handle)
+    };
+    let all = memory.memory_heaps_as_slice().iter();
+    let own = all.filter(|heap| heap.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL));
+    own.map(|heap| heap.size).max().unwrap_or_default()
+}
+
 /// Where an image goes. All of the card's own memory, but for one case: on an
 /// RX 9070 XT with RADV 26.3.3, while another program computes with ROCm, now
 /// and then a block of an image with several samples to a point comes out
@@ -208,6 +221,55 @@ impl Memory {
             gpu.device.free_command_buffers(self.pool, &commands);
         }
         Ok(())
+    }
+
+    /// What `draw` leaves on a flat image, four bytes to a point. It is told which way to
+    /// leave it, and says which image it was.
+    pub fn read_back(
+        &mut self,
+        gpu: &Gpu,
+        like: Like,
+        draw: impl FnOnce(vk::CommandBuffer, vk::ImageLayout) -> Result<vk::Image, Error>,
+    ) -> Result<Vec<u8>, Error> {
+        let from = vk::ImageLayout::TRANSFER_SRC_OPTIMAL;
+        let bytes = like.size.width as u64 * like.size.height as u64 * 4;
+        let to = vk::BufferUsageFlags::TRANSFER_DST;
+        let back = self.buffer(gpu, "back", bytes, to, MemoryLocation::GpuToCpu)?;
+        let mut drawn = Err("nothing was drawn".into());
+        self.at_once(gpu, |commands| {
+            drawn = draw(commands, from);
+            let Ok(image) = &drawn else {
+                return;
+            };
+            let all = [vk::BufferImageCopy::default()
+                .image_subresource(
+                    vk::ImageSubresourceLayers::default()
+                        .aspect_mask(vk::ImageAspectFlags::COLOR)
+                        .layer_count(1),
+                )
+                .image_extent(like.size)];
+            let seen = [vk::MemoryBarrier2::default()
+                .src_stage_mask(vk::PipelineStageFlags2::COPY)
+                .src_access_mask(vk::AccessFlags2::TRANSFER_WRITE)
+                .dst_stage_mask(vk::PipelineStageFlags2::HOST)
+                .dst_access_mask(vk::AccessFlags2::HOST_READ)];
+            let seen = vk::DependencyInfo::default().memory_barriers(&seen);
+            // SAFETY: the buffer has room for every point of the image, and both are
+            // alive until the wait at the end.
+            unsafe {
+                gpu.device
+                    .cmd_copy_image_to_buffer(commands, *image, from, back.handle, &all);
+                gpu.device.cmd_pipeline_barrier2(commands, &seen);
+            }
+        })?;
+        let points = back
+            .room
+            .mapped_slice()
+            .and_then(|room| room.get(..bytes as usize));
+        let points = points.map(<[u8]>::to_vec);
+        self.forget_buffer(gpu, back)?;
+        drawn?;
+        points.ok_or_else(|| "the picture can't be read back".into())
     }
 
     /// How much of the card's memory each kind of thing takes up, in bytes, the

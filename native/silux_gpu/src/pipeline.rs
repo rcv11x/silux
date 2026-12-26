@@ -22,6 +22,9 @@ pub struct Plan<'a> {
     pub shapes: bool,
     /// Of its corners, only where they are.
     pub only_where: bool,
+    /// Whether it is for the end, where the last case breaks: what only that has costs
+    /// something to every pane of glass, even with no splinter in sight.
+    pub ends: bool,
     /// To how many of its images it does write, from the first: none, for what only
     /// leaves how far it is. The rest stay as they were.
     pub onto: usize,
@@ -67,8 +70,17 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
             .module(module)
             .name(c"main")
     };
+    // The only constant a program is told as it is put together: see `glass.frag`.
+    let ends = u32::from(plan.ends).to_ne_bytes();
+    let told = [vk::SpecializationMapEntry::default().size(ends.len())];
+    let told = vk::SpecializationInfo::default()
+        .map_entries(&told)
+        .data(&ends);
     let mut stages = vec![stage(vk::ShaderStageFlags::VERTEX, vertex)];
-    stages.extend(fragment.map(|module| stage(vk::ShaderStageFlags::FRAGMENT, module)));
+    stages
+        .extend(fragment.map(|module| {
+            stage(vk::ShaderStageFlags::FRAGMENT, module).specialization_info(&told)
+        }));
     // Where each corner is goes by itself: half of what is drawn needs no more,
     // and that is a third of what there is to read.
     let corners = [

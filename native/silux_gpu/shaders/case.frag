@@ -133,10 +133,11 @@ void grained(vec3 face, vec3 v, inout vec3 diffuse, inout vec4 shine, inout vec3
 
 // How the water of the courtyard slopes: slow and barely, as with no wind.
 vec2 slope(vec2 on, float now) {
-    const vec4 WAVES[5] = vec4[](vec4(2.1, 0.9, 1.1, 0.0016), vec4(-1.3, 2.7, 1.4, 0.0014), vec4(4.9, -3.1, 2.0, 0.0011),
-                                 vec4(-6.3, -5.2, 2.6, 0.0008), vec4(9.7, 8.4, 3.3, 0.0006));
+    const vec4 WAVES[7] = vec4[](vec4(2.1, 0.9, 1.1, 0.0026), vec4(-1.3, 2.7, 1.4, 0.0024), vec4(4.9, -3.1, 2.0, 0.0022),
+                                 vec4(-6.3, -5.2, 2.6, 0.0019), vec4(9.7, 8.4, 3.3, 0.0016), vec4(-17.0, 11.0, 4.4, 0.0015),
+                                 vec4(13.0, -27.0, 5.2, 0.0012));
     vec2 found = vec2(0.0);
-    for (int k = 0; k < 5; k++)
+    for (int k = 0; k < 7; k++)
         found += WAVES[k].xy / length(WAVES[k].xy) * WAVES[k].w * cos(dot(WAVES[k].xy, on) + WAVES[k].z * now);
     // And the rings of the drop that falls from the skylight: those of the last
     // one and what is left of the one before.
@@ -149,8 +150,57 @@ vec2 slope(vec2 on, float now) {
             found += off / away * high * exp(-behind * behind / (wide * wide)) * sin(behind * (52.0 / (1.0 + 0.5 * since)));
         }
     }
+    // Where threads of water fall, rings that never stop: those of the two nearest.
+    if (frame.falls.w > 0.0) {
+        vec2 off = on - frame.falls.xy;
+        float turn = 2.0 * PI / frame.falls.w, place = atan(off.y, off.x) / turn;
+        if (abs(length(off) - frame.falls.z) < 1.3)
+            for (int k = 0; k < 2; k++) {
+                float angle = (floor(place) + float(k)) * turn;
+                vec2 from = off - frame.falls.z * vec2(cos(angle), sin(angle));
+                float away = max(length(from), 1e-3);
+                float high = 0.055 * exp(-2.6 * away) * smoothstep(0.0, 0.03, away) * smoothstep(1.2, 0.8, away);
+                found += from / away * high * cos(away * 46.0 - now * 17.0 + angle * 5.0);
+            }
+    }
     return found;
 }
+
+#ifndef TURNED
+// What the pool sends back up of the moon, on what is over it: its waves gather it here
+// and spread it there, and it dances on the walls and under the balcony. From each point
+// one goes back to where on the water its light comes from.
+vec2 rippled(vec2 on, float now) {
+    const vec4 FINE[3] = vec4[](vec4(17.0, 6.0, 1.9, 0.0011), vec4(-9.0, 21.0, 2.3, 0.0010), vec4(26.0, -15.0, 2.9, 0.0007));
+    vec2 found = slope(on, now);
+    for (int k = 0; k < 3; k++)
+        found += FINE[k].xy / length(FINE[k].xy) * FINE[k].w * cos(dot(FINE[k].xy, on) + FINE[k].z * now);
+    return found;
+}
+
+vec3 danced(vec3 at, vec3 n) {
+    const float WATER = -0.16, ISLAND = 2.2, STEP = 0.05, MORE = 4.0;
+    vec3 way = frame.moon_way.xyz;
+    float lit = dot(n, vec3(way.xy, -way.z));
+    if (lit <= 0.0 || at.z < 0.35 || way.z < 0.05 || frame.pool.z <= frame.pool.x) return vec3(0.0);
+    float gone = (at.z - WATER) / way.z;
+    vec2 on = at.xy + way.xy * gone;
+    vec2 in_it = min(on - frame.pool.xy, frame.pool.zw - on);
+    float within = smoothstep(0.0, 0.4, min(in_it.x, in_it.y))
+        * smoothstep(ISLAND, ISLAND + 0.2, distance(on, (frame.pool.xy + frame.pool.zw) * 0.5));
+    if (within <= 0.0) return vec3(0.0);
+    float moon = in_the_moon(vec3(on, WATER + 0.02), -1.0);
+    if (moon <= 0.0) return vec3(0.0);
+    float now = frame.moon_light.w;
+    vec2 here = rippled(on, now);
+    vec2 aside = (rippled(on + vec2(STEP, 0.0), now) - here) / STEP, up = (rippled(on + vec2(0.0, STEP), now) - here) / STEP;
+    float spread = determinant(mat2(1.0) + 2.0 * gone * mat2(aside, up));
+    // More than the water does send back, that is little: about what a camera held there
+    // long enough would see.
+    float sent = 0.02 + 0.98 * pow(1.0 - way.z, 5.0);
+    return frame.moon_light.rgb * (lit / PI * moon * within * sent * MORE * min(1.0 / max(abs(spread), 1e-3), 5.0));
+}
+#endif
 
 // What a polished floor shows: the museum as it is seen from under it, looked at
 // where each of the tiny faces it has turns what is seen. The further from the
@@ -174,7 +224,7 @@ vec3 in_the_floor(vec3 v, vec3 n, float rough) {
     float apart = 4.0 * a * sqrt(0.92 / float(LOOKS)) * sqrt(max(dot(n, v), 0.05)) * a_radian;
     vec3 side = normalize(cross(n, vec3(0.0, 1.0, 0.0))), other = cross(n, side), found = vec3(0.0);
     vec2 uv = gl_FragCoord.xy / size;
-    float gone = 0.0;
+    float gone = 0.0, smallest = float(textureQueryLevels(sampler2D(in_pane[6], smooth_sampler)) - 1);
     for (int k = 0; k < LOOKS; k++) {
         // How far it is where the last look ended: the first, straight down.
         float depth = textureLod(sampler2D(in_floor_depth, exact_sampler), uv, 0.0).r;
@@ -191,8 +241,12 @@ vec3 in_the_floor(vec3 v, vec3 n, float rough) {
         vec4 on = frame.now * vec4(there.xy, 2.0 * at.z - there.z, 1.0);
         uv = clamp(on.xy / max(on.w, 1e-3) * 0.5 + 0.5, vec2(0.002), vec2(0.998));
         float wide = apart / (1.0 - share) * gone / (eye_far + gone);
-        float which = clamp(log2(max(wide, 1.0)) + 0.6, 0.0, 4.0);
-        found += capped(textureLod(sampler2D(in_pane[6], smooth_sampler), uv, which).rgb, 4.0);
+        float which = clamp(log2(max(wide, 1.0)) - 0.4, 0.0, smallest);
+        // Each look somewhere else inside its point: made smaller, these are wide,
+        // and the edge of a lamp would go from one to the next in steps.
+        vec2 aside = fract(chance.yx + float(k) * vec2(0.7548776662, 0.5698402910)) - 0.5;
+        aside *= exp2(which) / vec2(textureSize(sampler2D(in_pane[6], smooth_sampler), 0));
+        found += capped(textureLod(sampler2D(in_pane[6], smooth_sampler), uv + aside, which).rgb, 4.0);
     }
     return found / float(LOOKS);
 }
@@ -243,6 +297,10 @@ void main() {
         }
     }
 #endif
+#ifndef TURNED
+    // From behind, what a sheet has printed hardly shows through.
+    if ((shape.flags & 33554432u) != 0u && dot(n, v) < 0.0) diffuse = mix(diffuse, vec3(0.60, 0.55, 0.42), 0.82);
+#endif
     if (dot(n, v) < 0.0) n = reflect(n, v);
 #ifdef TURNED
     // Seen in a pane, a tenth of it at most: the edge of a shadow can be hard.
@@ -273,6 +331,9 @@ void main() {
     // What gives light comes from `case.vert` as bright as it is now.
     if ((shape.flags & 4096u) == 0u && (shape.flags & 1024u) != 0u) {
         fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance) * relief;
+#ifndef TURNED
+        fell += danced(at, n);
+#endif
         still = diffuse * fell;
         // The lamps aren't in any mirror: of a metal, about what it would send
         // of a light that came from all over. The rest hardly shines but where a
@@ -315,6 +376,10 @@ void main() {
     if (lit > 0.0) got = torch_light(at + smooth_way * hair, chance, l, far, shown);
 #endif
     if (got.r > 0.0) {
+        // By a wall or over a card, the torch would leave them white, and what they say
+        // with them: an eye shuts for that part. As a white paper would be seen there.
+        float falls = max(got.r, max(got.g, got.b)) * lit * frame.look.x / PI, over = max(falls - 0.9, 0.0);
+        got *= (falls - over + over / (1.0 + 0.9 * over)) / max(falls, 1e-6);
         float vh = max(dot(v, normalize(l + v)), 0.0);
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
         of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown) * got;
@@ -353,7 +418,8 @@ void main() {
         // Each point of the water sends its own ray where its wave turns it.
         even = normalize(vec3(slope(at.xy, frame.moon_light.w), 1.0));
         sends = vec3(mix(0.02, 1.0, pow(1.0 - clamp(dot(v, even), 0.0, 1.0), 5.0)));
-        (cast_share = 1.0, how_rough = 0.0);
+        // With one ray to each, what it reflects would end in teeth: a hair to each side.
+        (cast_share = 1.0, how_rough = 0.045);
     }
     if ((shape.flags & 1024u) != 0u && abs(at.z) < 0.002 && smooth_way.z > 0.99 && (int(frame.panes.x) >> 6 & 1) == 1)
         cast_share = 0.0;
@@ -404,5 +470,21 @@ void main() {
     }
     // Off a metal it comes back too, the more evenly the rougher it is.
     vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
+#ifndef TURNED
+    if ((shape.flags & 33554432u) != 0u) {
+        // Held up to a lamp, a sheet of paper lights up: what falls on its back.
+        vec3 passes = vec3(0.0), aside, from = at - smooth_way * 0.0006;
+        for (int k = 0; k < 4; k++)
+            if (frame.lamps[k].light.w >= 0.0) passes += of_the_lamp(k, from, -n, chance, aside);
+        if (lit < 0.0) passes += torch_open(from, l, far, shown) * -lit * in_the_torch(from, chance);
+        again += passes * diffuse * vec3(0.62, 0.50, 0.36) / PI;
+    }
+#endif
     light = vec4(still + of_torch + again + reflected * left, left);
+#ifdef TURNED
+    // The floor looks at this made smaller, the more the further what it reflects is.
+    // Held only there, a point that a lamp just touches would be as bright as one it
+    // fills, and its reflection would go in steps.
+    light.rgb = capped(light.rgb, 4.0);
+#endif
 }

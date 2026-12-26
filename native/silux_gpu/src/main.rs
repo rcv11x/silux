@@ -17,35 +17,61 @@
 //! `custom` at the window's size. `custom-light` is the same with the quality of
 //! `light`, for small cards. `--weigh` says what takes up its memory.
 //!
-//! Without it, dragging with the mouse goes round the case and the wheel gets
+//! `--test` times the round, once or as many as `--laps` says, with nothing to touch
+//! but F3 and Esc. It ends on the guard's desk with what came out, and keeps it for
+//! Silux in `--results`: see `trial.rs`. `--leave`, and it ends by itself.
+//!
+//! F3, or Select on a controller, goes from all the figures in the corner to only the
+//! pictures a second and to none. A test begins with all of them, and the rest with
+//! none; `--figures all`, `fps` or `none` says another thing. `--flip` presses F3 every
+//! second, to see that it holds nothing back.
+//!
+//! `--ending` opens a prototype of how the round could end, that isn't in it: see
+//! `ending.rs`.
+//!
+//! Without a museum, dragging with the mouse goes round the case and the wheel gets
 //! closer; 1 and 2 are the two pictures of reference, the space bar goes back to
 //! walking between them and Esc leaves. It ends with an error if the validation
 //! layers complain even once.
 
+mod board;
 mod bounce;
 mod bounds;
 mod busy;
 mod camera;
 mod canvas;
 mod cast;
+mod debris;
 mod draw;
+mod ending;
 mod flicker;
 mod gpu;
+mod hour;
+mod ink;
+mod kept;
 mod lamps;
 mod levels;
 mod memory;
 mod mirrors;
+mod mishaps;
 mod moon;
 mod moves;
 mod museum;
+mod pad;
+mod panel;
 mod panes;
 mod pipeline;
 mod rays;
 mod scene;
 mod screen;
+mod sensors;
+mod setup;
+mod slip;
 mod still;
+mod trace;
+mod trial;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use ash::{khr, vk};
@@ -61,13 +87,21 @@ use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
 use camera::{Camera, Steps};
 use canvas::Canvas;
-use draw::Drawing;
+use draw::{Drawing, Written};
 use gpu::{Error, Gpu, Vulkan};
+use hour::Hour;
+use kept::Kept;
 use levels::Level;
-use memory::Memory;
-use museum::ROOMS;
-use scene::Scene;
+use memory::{Like, Memory};
+use museum::{Which, ROOMS};
+use pad::Pad;
+use panel::{Heading, Now, Patch, Scribe, Shown, Stretches};
+use scene::{How, Scene};
 use screen::{Next, Screen, AHEAD};
+use sensors::Sensors;
+use setup::{Others, Tuning};
+use trace::Trace;
+use trial::{About, Picture, Print, Setup, Stage, Tally, Trial};
 
 /// All of an image, for the many calls that ask which part.
 pub fn whole(aspect: vk::ImageAspectFlags) -> vk::ImageSubresourceRange {
@@ -110,6 +144,17 @@ struct Options {
     window: bool,
     /// Walking free, the steps don't move the head. The B key changes it.
     steady: bool,
+    /// The round, timed, as many times as `laps`; where to keep what comes out, and
+    /// whether to leave as soon as it is over.
+    test: bool,
+    laps: usize,
+    results: Option<PathBuf>,
+    leave: bool,
+    /// How much of the corner is seen at first, and whether it changes every second.
+    figures: Option<Shown>,
+    flip: bool,
+    /// The prototype of the end, over and over, instead of the round.
+    ending: bool,
     /// Goes there and back once, says how fast and ends.
     measure: bool,
     validate: bool,
@@ -163,6 +208,20 @@ fn options() -> Result<Options, Error> {
             "--weigh" => found.weigh = true,
             "--window" => found.window = true,
             "--steady" => found.steady = true,
+            "--test" => found.test = true,
+            "--laps" => found.laps = value()?.parse()?,
+            "--results" => found.results = Some(value()?.into()),
+            "--leave" => found.leave = true,
+            "--figures" => {
+                found.figures = Some(match value()?.as_str() {
+                    "all" => Shown::All,
+                    "fps" => Shown::Pictures,
+                    "none" => Shown::Nothing,
+                    _ => return Err("--figures is all, fps or none".into()),
+                });
+            }
+            "--flip" => found.flip = true,
+            "--ending" => found.ending = true,
             "--measure" => found.measure = true,
             "--validate" => found.validate = true,
             "--pictures" => found.pictures = Some(value()?.parse()?),
@@ -245,27 +304,116 @@ struct Pace {
     since: Instant,
     pictures: u32,
     on_card: f32,
-    shown: String,
 }
 
 impl Pace {
-    /// With `room`, where one is goes after it.
-    fn count(&mut self, on_card: Option<f32>, room: Option<&str>) {
+    /// With `room`, where one is goes after it. Pictures a second, each time there is
+    /// something new to say.
+    fn count(&mut self, on_card: Option<f32>, room: Option<&str>) -> Option<f32> {
         self.pictures += 1;
         self.on_card += on_card.unwrap_or(0.0);
         let seconds = self.since.elapsed().as_secs_f32();
-        if seconds >= 0.5 {
-            let (each, card) = (
-                seconds * 1000.0 / self.pictures as f32,
-                self.on_card / self.pictures as f32,
-            );
-            self.shown = format!("{:.0} FPS  {each:.2} ms", 1000.0 / each).replace('.', ",");
-            if let Some(room) = room {
-                self.shown += &format!("  {room}");
-            }
-            println!("{}  ({card:.2} ms on the card)", self.shown);
-            (self.since, self.pictures, self.on_card) = (Instant::now(), 0, 0.0);
+        if seconds < 0.5 {
+            return None;
         }
+        let (each, card) = (
+            seconds * 1000.0 / self.pictures as f32,
+            self.on_card / self.pictures as f32,
+        );
+        let mut said = format!("{:.0} FPS  {each:.2} ms", 1000.0 / each).replace('.', ",");
+        if let Some(room) = room {
+            said += &format!("  {room}");
+        }
+        println!("{said}  ({card:.2} ms on the card)");
+        (self.since, self.pictures, self.on_card) = (Instant::now(), 0, 0.0);
+        Some(1000.0 / each)
+    }
+}
+
+/// What a test has besides its sums: where it will be kept, and what it is made with.
+struct Tested {
+    trial: Trial,
+    results: Option<PathBuf>,
+    /// The files it is made with, each known by its bytes, and which scene it is.
+    prints: [Option<Print>; 3],
+    scene: Option<Which>,
+    setup: Setup,
+    /// What the card had done for other programs before it began, and when that was.
+    others: Option<Others>,
+    since: Instant,
+    /// Once it is over, its files; and whether its picture is still to be made.
+    kept: Option<Kept>,
+    pending: bool,
+}
+
+/// The corner with the figures. All of it is counted and written whether it is seen or
+/// not: F3 only changes which part of a page is shown, so it can't hold a picture back
+/// nor change what a test gives.
+struct Figures {
+    shown: Shown,
+    /// Whether it changes by itself every second.
+    flips: bool,
+    scribe: Scribe,
+    /// Whether there is something written yet.
+    written: bool,
+    tally: Tally,
+    trace: Trace,
+    pad: Pad,
+    /// Seconds since it all began, for the keys to be told only at first.
+    age: f32,
+}
+
+impl Figures {
+    fn new(shown: Shown, flips: bool) -> Self {
+        Self {
+            shown,
+            flips,
+            scribe: Scribe::default(),
+            written: false,
+            tally: Tally::default(),
+            trace: Trace::default(),
+            pad: Pad::default(),
+            age: 0.0,
+        }
+    }
+
+    fn count(&mut self, since: f32) {
+        let before = self.age.floor();
+        self.age += since;
+        self.tally.count(since);
+        if self.tally.is_settled() {
+            self.trace.add(since);
+        }
+        let by_itself = u32::from(self.flips && self.age.floor() > before);
+        for _ in 0..self.pad.taken() + by_itself {
+            self.shown = self.shown.next();
+        }
+    }
+
+    /// Which parts of its page go where, and where the curve does, on a picture that high.
+    fn placed(&self, high: u32) -> ([Written; 2], [[i32; 2]; 2]) {
+        if !self.written {
+            return Default::default();
+        }
+        let places = panel::corner(high);
+        let part = |patch: Patch, at, share| Written {
+            at,
+            from: patch.from,
+            size: patch.size,
+            share,
+        };
+        let away = places.away;
+        let top = part(self.shown.patch(&places), [away; 2], 1.0);
+        // Which keys there are: a few seconds, down in the other corner.
+        let eased = |from: f32, to: f32| ((self.age - from) / (to - from)).clamp(0.0, 1.0);
+        let share = eased(0.4, 1.0) * (1.0 - eased(6.0, 7.0));
+        let low = high as i32 - away - places.keys.size[1];
+        let keys = part(places.keys, [away, low], share);
+        let curve = match self.shown {
+            Shown::All => [places.curve.from.map(|v| v + away), places.curve.size],
+            _ => Default::default(),
+        };
+        ([top, keys], curve)
     }
 }
 
@@ -291,6 +439,17 @@ struct Running {
     /// card to whatever one has gone to.
     focused: bool,
     lap: Option<Lap>,
+    tested: Option<Tested>,
+    sensors: Sensors,
+    /// The figures in the corner; how long the card worked on the last picture that is
+    /// known of, and what doesn't change: how the test is called, how the round is
+    /// shared, and how much of the card's memory is taken, out of how much.
+    figures: Figures,
+    on_card: Option<f32>,
+    level: Level,
+    heading: Heading,
+    stretches: Stretches,
+    memories: (u64, u64),
 }
 
 impl Running {
@@ -319,8 +478,10 @@ impl Running {
         let level = wanted.level()?;
         let gpu = vulkan.device(wanted.bus.as_deref(), true, level.quality.rays)?;
         // Before it has anything of ours to do.
-        let busy = gpu.card.bus.as_deref().filter(|_| wanted.measure);
-        if let Some(busy) = busy.and_then(busy::before).filter(|b| *b > busy::TOO_BUSY) {
+        let timed = wanted.measure || wanted.test;
+        let busy = gpu.card.bus.as_deref().filter(|_| timed);
+        let busy = busy.and_then(busy::before);
+        if let Some(busy) = busy.filter(|b| *b > busy::TOO_BUSY) {
             println!(
                 "Another program is already using this graphics card: it is {busy} % busy. \
                  Close it for the figure to be the card's own."
@@ -343,7 +504,22 @@ impl Running {
             .as_deref()
             .ok_or("--case says which display case to show")?;
         let rooms = wanted.museum.as_deref();
-        let scene = Scene::load(&gpu, &mut memory, path, rooms, level.quality.drop)?;
+        if (wanted.test || wanted.ending) && rooms.is_none() {
+            return Err("--test and --ending need a --museum".into());
+        }
+        if wanted.test && wanted.ending {
+            return Err("the prototype of the end isn't part of a test".into());
+        }
+        // Read whole before anything is timed.
+        let print = |path: Option<&Path>| Print::of(path.filter(|_| wanted.test)?).ok();
+        let itself = Path::new("/proc/self/exe");
+        let prints = [rooms, Some(path), Some(itself)].map(print);
+        let how = How {
+            drop: level.quality.drop,
+            tested: wanted.test && !wanted.ending,
+            ending: wanted.ending,
+        };
+        let scene = Scene::load(&gpu, &mut memory, path, rooms, how)?;
         println!(
             "{} triangles, loaded in {:.1?}",
             scene.triangles,
@@ -360,8 +536,11 @@ impl Running {
         };
         let size = canvas.as_ref().map_or(screen.size, |canvas| canvas.size);
         let how = (size, level.quality);
-        let drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, how)?;
-        if let Err(wrong) = level.fits(memory.taken_up().iter().map(|(_, size)| size).sum()) {
+        let mut drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, how)?;
+        let page = panel::corner(size.height).page;
+        drawing.hang(&gpu, &mut memory, &scene, page)?;
+        let taken = memory.taken_up().iter().map(|(_, size)| size).sum();
+        if let Err(wrong) = level.fits(taken) {
             println!("{wrong}");
         }
         if wanted.weigh {
@@ -378,12 +557,51 @@ impl Running {
             since: Instant::now(),
             pictures: 0,
             on_card: 0.0,
-            shown: String::new(),
         };
         // What is measured is always the same way.
         let mut camera = Camera::new(first, last, wanted.museum.is_some() && !wanted.measure);
         camera.sways = !wanted.steady;
+        let museum = scene.museum.as_ref();
+        let tested = museum.filter(|_| wanted.test).map(|museum| Tested {
+            trial: Trial::new(wanted.laps, museum.lasts()),
+            results: wanted.results.clone(),
+            prints,
+            scene: rooms.and_then(Which::of),
+            setup: Setup {
+                tuning: Tuning::of(gpu.card.bus.as_deref()),
+                processor: setup::processor(),
+                busy,
+                others: None,
+            },
+            others: Others::now(gpu.card.bus.as_deref()),
+            since: Instant::now(),
+            kept: None,
+            pending: false,
+        });
+        let heading = Heading {
+            level: level.name.to_owned(),
+            size: (size.width, size.height),
+            rays: level.quality.rays,
+            card: gpu.card.name.clone(),
+            driver: gpu.card.driver.clone(),
+        };
         Ok(Self {
+            tested,
+            sensors: Sensors::of(gpu.card.bus.as_deref()),
+            figures: Figures::new(
+                match wanted.figures {
+                    Some(shown) => shown,
+                    None if wanted.test => Shown::All,
+                    // Whoever only wants to see the museum sees nothing else.
+                    None => Shown::Nothing,
+                },
+                wanted.flip,
+            ),
+            on_card: None,
+            level,
+            heading,
+            stretches: museum.map(|museum| museum.stretches()).unwrap_or_default(),
+            memories: (taken, memory::size(&gpu)),
             window,
             gpu,
             memory,
@@ -414,8 +632,226 @@ impl Running {
         if self.canvas.is_some() {
             return Ok(());
         }
+        let size = self.screen.size;
+        let changed = self.heading.size != (size.width, size.height);
+        self.heading.size = (size.width, size.height);
         self.drawing
-            .resize(&self.gpu, &mut self.memory, &self.scene, self.screen.size)
+            .resize(&self.gpu, &mut self.memory, &self.scene, size)?;
+        if !changed {
+            return Ok(());
+        }
+        // What is written goes with the size of the picture, too.
+        if self.is_over() {
+            return self.say();
+        }
+        self.figures.written = false;
+        self.figures.tally.unsettle();
+        let page = panel::corner(size.height).page;
+        self.drawing
+            .hang(&self.gpu, &mut self.memory, &self.scene, page)
+    }
+
+    /// Whether there was a test, and what is seen now is what came out.
+    fn is_over(&self) -> bool {
+        let tested = self.tested.as_ref();
+        tested.is_some_and(|tested| tested.trial.is_over())
+    }
+
+    /// Whether there is nothing left to do but to look at it.
+    fn is_kept(&self) -> bool {
+        let tested = self.tested.as_ref();
+        tested.is_some_and(|tested| match tested.trial.stage {
+            Stage::Over(gone) => gone > 3.0 && !tested.pending,
+            _ => false,
+        })
+    }
+
+    /// The test is over: what came out is kept, printed on the strip of paper and
+    /// written beside it.
+    fn finish(&mut self) -> Result<(), Error> {
+        match self.keep() {
+            Ok(kept) => {
+                println!("kept in {}", kept.said());
+                if let Some(tested) = &mut self.tested {
+                    (tested.kept, tested.pending) = (Some(kept), true);
+                }
+            }
+            // That it can't be kept is no reason for not showing it.
+            Err(wrong) => println!("the result can't be kept: {wrong}"),
+        }
+        self.scene.shapes.append(&mut self.scene.slip);
+        self.say()
+    }
+
+    /// What there is of a test that didn't get to its end, that says so: it is no result,
+    /// but one may want to know how far it got.
+    fn cut_short(&mut self) {
+        let tested = self.tested.as_ref();
+        let begun = tested.is_some_and(|tested| !tested.trial.moments.is_empty());
+        if !begun || self.is_over() {
+            return;
+        }
+        match self.keep() {
+            Ok(kept) => println!("cut short: what there was is in {}", kept.said()),
+            Err(wrong) => println!("what there was can't be kept: {wrong}"),
+        }
+    }
+
+    /// Writes the file of the test, whole or not.
+    fn keep(&mut self) -> Result<Kept, Error> {
+        let tested = self.tested.as_mut().ok_or("there is no test")?;
+        let now = Others::now(self.gpu.card.bus.as_deref());
+        let gone = tested.since.elapsed().as_secs_f64();
+        let both = now.as_ref().zip(tested.others.as_ref());
+        tested.setup.others = both.and_then(|(now, before)| now.share_since(before, gone));
+        let level = self.level;
+        let scene = tested.scene.as_ref();
+        let called = scene.map_or("unknown", |scene| &scene.name);
+        let folder = tested.results.as_deref();
+        let kept = Kept::new(folder, called, level.name, tested.trial.began);
+        let [museum, case, engine] = tested.prints;
+        let about = About {
+            level: level.name,
+            size: self.heading.size,
+            rays: level.quality.rays,
+            samples: level.quality.samples.as_raw(),
+            screen: (self.screen.size.width, self.screen.size.height),
+            window: self.window.fullscreen().is_none(),
+            card: &self.gpu.card.name,
+            vendor: self.gpu.card.vendor,
+            driver: &self.gpu.card.driver,
+            vulkan: (
+                vk::api_version_major(self.gpu.card.version),
+                vk::api_version_minor(self.gpu.card.version),
+            ),
+            triangles: self.scene.triangles,
+            taken: self.memories.0,
+            engine,
+            scene,
+            files: [museum, case],
+            setup: &tested.setup,
+        };
+        println!("{}", panel::plainly(&tested.trial, &self.heading));
+        let kept = kept?;
+        // Only one that got to its end has a picture of it.
+        let chart = kept.picture_name().filter(|_| tested.trial.is_over());
+        std::fs::write(&kept.report, trial::report(&tested.trial, &about, chart))?;
+        Ok(kept)
+    }
+
+    /// Writes what came out, for the next picture to have it.
+    fn say(&mut self) -> Result<(), Error> {
+        let Some(tested) = &self.tested else {
+            return Ok(());
+        };
+        self.gpu.wait();
+        let now = self.made as usize % AHEAD;
+        let size = self.heading.size;
+        let (page, _) = panel::sheet(size);
+        self.drawing
+            .hang(&self.gpu, &mut self.memory, &self.scene, page)?;
+        let saved = tested.kept.as_ref().map(Kept::said);
+        let trial = &tested.trial;
+        let came_out = panel::results(
+            trial,
+            &self.heading,
+            &self.stretches,
+            saved.as_deref(),
+            size,
+        );
+        self.drawing.write(now, &came_out)?;
+        self.drawing.print(now, &panel::paper(trial))
+    }
+
+    /// The picture of the end, as it is seen, for whoever made the test.
+    fn keep_picture(&mut self, path: &Path) -> Result<(), Error> {
+        let (wide, high) = self.heading.size;
+        let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::TRANSFER_SRC;
+        let like = Like::flat(self.screen.format, wide, high, usage);
+        self.gpu.wait();
+        let image = self.memory.image(&self.gpu, "the end", like)?;
+        let onto = (image.handle, image.view);
+        let now = self.made as usize % AHEAD;
+        let (gpu, drawing, scene) = (&self.gpu, &mut self.drawing, &self.scene);
+        let view = self.camera.view();
+        let points = self.memory.read_back(gpu, like, |commands, left| {
+            drawing.picture(gpu, commands, now, scene, &view, onto, left)?;
+            Ok(image.handle)
+        });
+        self.memory.forget_image(&self.gpu, image)?;
+        // It was one more picture: the next turn is the other's.
+        self.made += 1;
+        let mut points = points?;
+        // As the screen has them, blue may go first.
+        let turned = [vk::Format::B8G8R8A8_UNORM, vk::Format::B8G8R8A8_SRGB];
+        if turned.contains(&self.screen.format) {
+            points
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .for_each(|p| p.swap(0, 2));
+        }
+        points
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .for_each(|p| p[3] = 255);
+        kept::picture(path, (wide, high), &points)
+    }
+
+    /// The test goes on: the last picture took so long. Whether it has just ended.
+    fn test(&mut self, since: f32) -> bool {
+        let (Some(tested), Some(museum)) = (&mut self.tested, &self.scene.museum) else {
+            return false;
+        };
+        let Some(any) = self.scene.shots.first() else {
+            return false;
+        };
+        let trial = &mut tested.trial;
+        let was_over = trial.is_over();
+        let picture = Picture {
+            took: since.min(1.0),
+            card: self.on_card.map(|took| took / 1000.0),
+            room: museum.at(trial.moment(), any).1,
+        };
+        if trial.go_on(picture, self.sensors.last(), Hour::now) {
+            self.drawing.cut();
+            if trial.stage == Stage::Going(0, 0.0) {
+                // What it took to get ready isn't of the round.
+                self.figures.tally = Tally::default();
+            }
+        }
+        self.camera.put(match trial.stage {
+            Stage::Over(gone) => slip::view(museum, any, gone),
+            _ => museum.at(trial.moment(), any).0,
+        });
+        trial.is_over() && !was_over
+    }
+
+    /// What there is to say in the corner, if there is something new.
+    fn told(&self, fps: f32, room: usize) -> Now {
+        let trial = self.tested.as_ref().map(|tested| &tested.trial);
+        let Tally {
+            spread,
+            least,
+            most,
+            ..
+        } = self.figures.tally.clone();
+        Now {
+            fps: Some(fps),
+            spread,
+            least,
+            most,
+            seen: self.sensors.last(),
+            taken: self.memories.0,
+            memory: self.memories.1,
+            sent: self.drawing.sent(),
+            room,
+            stage: trial.map(|trial| trial.stage),
+            laps: trial.map_or(1, |trial| trial.laps),
+            left: trial.map_or(0.0, Trial::left),
+            height: self.figures.trace.height(),
+        }
     }
 
     fn steps(&self) -> Steps {
@@ -466,8 +902,17 @@ impl Running {
     fn picture(&mut self) -> Result<(), Error> {
         let since = self.last.elapsed().as_secs_f32();
         self.last = Instant::now();
-        let museum = self.scene.museum.as_ref();
-        if self.focused {
+        self.figures.count(since);
+        if self.tested.is_some() {
+            if self.focused || self.is_over() {
+                let ended = self.test(since);
+                if ended {
+                    self.finish()?;
+                    self.drawing.cut();
+                }
+            }
+        } else if self.focused {
+            let museum = self.scene.museum.as_ref();
             let steps = self.steps();
             if self.camera.go_on(since.min(0.1), museum, steps) {
                 self.drawing.cut();
@@ -486,6 +931,40 @@ impl Running {
         } else {
             None
         };
+        self.on_card = took;
+        // What came out fades in once the desk is seen; the corner, only if it is wanted.
+        let over = self
+            .tested
+            .as_ref()
+            .and_then(|tested| match tested.trial.stage {
+                Stage::Over(gone) => Some(gone),
+                _ => None,
+            });
+        (self.drawing.over, self.drawing.curve) = if let Some(gone) = over {
+            let share = ((gone - 0.9) / 0.7).clamp(0.0, 1.0);
+            let ((wide, high), at) = panel::sheet(self.heading.size);
+            let came_out = Written {
+                at,
+                from: [0; 2],
+                size: [wide as i32, high as i32],
+                share: share * share * (3.0 - 2.0 * share),
+            };
+            ([came_out, Written::default()], Default::default())
+        } else {
+            let high = self.heading.size.1;
+            if let Some(page) = self.figures.scribe.done() {
+                // One of before the window changed isn't as big.
+                if (page.wide, page.high) == panel::corner(high).page {
+                    self.drawing.write(now, &page)?;
+                    self.figures.written = true;
+                }
+            }
+            match self.lap {
+                Some(_) => Default::default(),
+                None => self.figures.placed(high),
+            }
+        };
+        self.drawing.trace = self.figures.trace.told();
         let image = match self.screen.next(now)? {
             Next::Image(image) => image,
             Next::Changed => return self.resize(),
@@ -516,7 +995,6 @@ impl Running {
             &self.camera.view(),
             onto,
             left,
-            &self.pace.shown,
         )?;
         if let Some(canvas) = &self.canvas {
             canvas.show(&self.gpu, ahead.commands, target.0, self.screen.size);
@@ -540,10 +1018,30 @@ impl Running {
             device.queue_submit2(self.gpu.queue, &work, ahead.done)?;
         }
         self.made += 1;
-        let room = museum.and_then(|museum| ROOMS.get(museum.room(self.camera.view().at)));
-        self.pace.count(took, room.copied());
+        let museum = self.scene.museum.as_ref();
+        let room = museum.map(|museum| museum.room(self.camera.view().at));
+        let name = room.and_then(|room| ROOMS.get(room));
+        if let Some(fps) = self.pace.count(took, name.copied()) {
+            if over.is_none() {
+                self.figures.tally.went(fps);
+                let told = self.told(fps, room.unwrap_or_default());
+                self.figures.scribe.ask(told, self.heading.size.1);
+            }
+        }
         if !self.screen.show(&self.gpu, image)? {
             self.resize()?;
+        }
+        // Once it is all there, it is kept as it is seen.
+        let Some(tested) = self.tested.as_mut().filter(|t| t.pending) else {
+            return Ok(());
+        };
+        if over.is_some_and(|gone| gone > 2.6) {
+            tested.pending = false;
+            if let Some(path) = tested.kept.as_ref().map(|kept| kept.picture.clone()) {
+                if let Err(wrong) = self.keep_picture(&path) {
+                    println!("the picture can't be kept: {wrong}");
+                }
+            }
         }
         Ok(())
     }
@@ -558,8 +1056,10 @@ impl Running {
             screen,
             canvas,
             ahead,
+            sensors,
             ..
         } = self;
+        sensors.close();
         gpu.wait();
         for each in ahead {
             each.close(&gpu);
@@ -585,6 +1085,9 @@ struct App {
 
 impl App {
     fn stop(&mut self, events: &ActiveEventLoop, wrong: Option<Error>) {
+        if let Some(running) = &mut self.running {
+            running.cut_short();
+        }
         let closing = self
             .running
             .take()
@@ -625,10 +1128,18 @@ impl ApplicationHandler for App {
                 ..
             } => {
                 let down = state == ElementState::Pressed;
-                running.key(physical_key, down);
+                let tested = running.tested.is_some();
+                if !tested {
+                    running.key(physical_key, down);
+                }
                 match logical_key.as_ref() {
                     _ if !down => {}
                     Key::Named(NamedKey::Escape) => self.stop(events, None),
+                    Key::Named(NamedKey::F3) => {
+                        running.figures.shown = running.figures.shown.next();
+                    }
+                    // A test is the same for everybody: there is nothing else to touch.
+                    _ if tested => {}
                     Key::Named(NamedKey::Space) => {
                         running.camera.walk(running.scene.museum.is_some());
                         running.drawing.cut();
@@ -646,6 +1157,10 @@ impl ApplicationHandler for App {
                     _ => {}
                 }
             }
+            WindowEvent::MouseInput { .. }
+            | WindowEvent::CursorMoved { .. }
+            | WindowEvent::MouseWheel { .. }
+                if running.tested.is_some() => {}
             WindowEvent::MouseInput {
                 state,
                 button: MouseButton::Left,
@@ -669,6 +1184,7 @@ impl ApplicationHandler for App {
             }),
             WindowEvent::Focused(focused) => {
                 running.focused = focused;
+                running.figures.tally.unsettle();
                 (running.dragging, running.down) = (false, [false; 5]);
                 running.hold_mouse(focused && running.camera.is_free());
                 println!(
@@ -678,8 +1194,9 @@ impl ApplicationHandler for App {
                 if focused {
                     events.set_control_flow(ControlFlow::Wait);
                     running.window.request_redraw();
-                } else if running.lap.as_ref().is_some_and(|lap| !lap.over()) {
-                    // Half of its pictures would be of something else.
+                } else if running.lap.as_ref().is_some_and(|lap| !lap.over())
+                    || (running.tested.as_mut()).is_some_and(|tested| tested.trial.is_spoilt())
+                {
                     let why = "this measure doesn't count: another window took the focus";
                     self.stop(events, Some(why.into()));
                 }
@@ -689,6 +1206,7 @@ impl ApplicationHandler for App {
                 if let Err(wrong) = running.picture() {
                     self.stop(events, Some(wrong));
                 } else if lap
+                    || (self.wanted.leave && running.is_kept())
                     || self
                         .wanted
                         .pictures
@@ -698,6 +1216,10 @@ impl ApplicationHandler for App {
                         println!("{usual:.1} FPS, and {slowest:.1} in the slowest hundredth");
                     }
                     self.stop(events, None);
+                } else if running.focused && running.is_over() {
+                    // There is nothing to time any more: as many as one can see.
+                    let next = Instant::now() + Duration::from_millis(12);
+                    events.set_control_flow(ControlFlow::WaitUntil(next));
                 } else if running.focused {
                     running.window.request_redraw();
                 } else {
@@ -754,6 +1276,7 @@ fn run() -> Result<(), Error> {
             weigh: wanted.weigh,
             bus: wanted.bus.as_deref(),
             validate: wanted.validate,
+            ending: wanted.ending,
         })?;
     } else if wanted.case.is_some() {
         let events = EventLoop::new()?;

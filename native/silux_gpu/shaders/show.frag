@@ -5,61 +5,58 @@
 #include "chance.glsl"
 
 // From light to what a screen shows, with the same curve the pictures of
-// reference were made with, what a camera does to it, and the figures in a
-// corner.
+// reference were made with, what a camera does to it, and what is written over it.
+
+struct Written {
+    ivec2 at;         // where it goes
+    ivec2 from;       // from where on its page
+    ivec2 size;
+    float share;      // and how much of it is seen: with nought, there is nothing
+};
 
 layout(push_constant, scalar) uniform Text {
     float exposure;
-    float scale;      // screen points to each of a letter's
-    uint count;
-    uint letters[24]; // four to each
+    float thick;      // points to a line of the curve
+    ivec2 curve_at;   // where the curve goes, and how big it is
+    ivec2 curve_size;
+    Written over[2];
 } text;
+
+// How long the last pictures took: see `trace.rs`.
+layout(set = 0, binding = 46, scalar) readonly buffer Trace {
+    float phase;
+    float height;
+    float mean;
+    float unused;
+    vec2 each[208];
+} trace;
 
 layout(location = 0) out vec4 shown;
 
-// Letters of five by seven, a row to each number from the top.
-const uint ROWS[33 * 7] = uint[](
-    14, 17, 19, 21, 25, 17, 14,  // 0
-    4, 12, 4, 4, 4, 4, 14,       // 1
-    14, 17, 1, 2, 4, 8, 31,      // 2
-    31, 2, 4, 2, 1, 17, 14,      // 3
-    2, 6, 10, 18, 31, 2, 2,      // 4
-    31, 16, 30, 1, 1, 17, 14,    // 5
-    6, 8, 16, 30, 17, 17, 14,    // 6
-    31, 1, 2, 4, 8, 8, 8,        // 7
-    14, 17, 17, 14, 17, 17, 14,  // 8
-    14, 17, 17, 15, 1, 2, 12,    // 9
-    0, 0, 0, 0, 0, 0, 0,         // a space
-    0, 0, 0, 0, 0, 12, 8,        // ,
-    31, 16, 16, 30, 16, 16, 16,  // F
-    30, 17, 17, 30, 16, 16, 16,  // P
-    15, 16, 16, 14, 1, 1, 30,    // S
-    0, 0, 26, 21, 21, 21, 21,    // m
-    0, 0, 15, 16, 14, 1, 30,     // s
-    0, 0, 0, 31, 0, 0, 0,        // -
-    0, 4, 4, 31, 4, 4, 0,        // +
-    14, 17, 17, 31, 17, 17, 17,  // A
-    14, 17, 16, 16, 16, 17, 14,  // C
-    30, 17, 17, 17, 17, 17, 30,  // D
-    31, 16, 16, 30, 16, 16, 31,  // E
-    14, 17, 16, 23, 17, 17, 15,  // G
-    14, 4, 4, 4, 4, 4, 14,       // I
-    16, 16, 16, 16, 16, 16, 31,  // L
-    17, 27, 21, 21, 17, 17, 17,  // M
-    17, 17, 25, 21, 19, 17, 17,  // N
-    14, 17, 17, 17, 17, 17, 14,  // O
-    31, 4, 4, 4, 4, 4, 4,        // T
-    17, 17, 17, 17, 17, 17, 14,  // U
-    17, 17, 17, 17, 17, 10, 4,   // V
-    2, 4, 14, 17, 31, 17, 17);   // Á
+bool within(ivec2 on, ivec2 size) {
+    return all(greaterThanEqual(on, ivec2(0))) && all(lessThan(on, size));
+}
 
-bool inked(vec2 at) {
-    ivec2 cell = ivec2(floor(at));
-    if (cell.x < 0 || cell.y < 0 || cell.y >= 7) return false;
-    uint which = uint(cell.x) / 6u, column = uint(cell.x) % 6u;
-    if (which >= text.count || column >= 5u) return false;
-    uint letter = (text.letters[which / 4u] >> (8u * (which % 4u))) & 255u;
-    return (ROWS[letter * 7u + uint(cell.y)] >> (4u - column) & 1u) != 0u;
+// The curve of the last pictures, over what is behind: a line with a little light under
+// it, another for their mean, and each jolt a stroke of its own.
+vec3 curved(vec2 on, vec2 size, vec3 colour) {
+    const vec3 LIT = vec3(1.0, 0.62, 0.27), RED = vec3(0.95, 0.30, 0.22), PAPER = vec3(0.96, 0.93, 0.86);
+    const int LAST = 207;
+    float along = on.x / size.x * float(LAST) + trace.phase - 0.5;
+    int n = clamp(int(floor(along)), 0, LAST - 1);
+    vec2 a = trace.each[n], b = trace.each[min(n + 1, LAST - 1)];
+    float up = size.y / max(trace.height, 1e-3);
+    float jolt = trace.each[clamp(int(floor(along + 0.5)), 0, LAST)].y;
+    if (jolt > 0.0 && size.y - on.y < jolt * up) colour = mix(colour, RED, 0.85);
+    // Nothing has been timed yet as far back as this.
+    if (a.x <= 0.0 || b.x <= 0.0) return colour;
+    float line = size.y - mix(a.x, b.x, clamp(along - float(n), 0.0, 1.0)) * up;
+    float slope = (b.x - a.x) * up * float(LAST) / size.x;
+    float off = abs(on.y - line) / sqrt(1.0 + slope * slope);
+    if (on.y > line) colour = mix(colour, LIT, 0.16);
+    float mean = abs(on.y - (size.y - trace.mean * up));
+    if (mod(on.x, 6.0 * text.thick) < 3.5 * text.thick) colour = mix(colour, PAPER, 0.6 * clamp(0.5 * text.thick + 0.5 - mean, 0.0, 1.0));
+    return mix(colour, LIT, clamp(0.65 * text.thick + 0.5 - off, 0.0, 1.0));
 }
 
 // How much of the light the lens spills, and how much darker its corners are.
@@ -115,8 +112,13 @@ void main() {
     float grain = (chance.x + chance.y - 1.0) * 0.020 * sqrt(clamp(grey, 0.0, 1.0)) * (1.0 - 0.7 * grey);
     if (frame.panes.z < 0.5) colour += grain + (noise_at(gl_FragCoord.xy) - 0.5) / 255.0;
 
-    vec2 at = (gl_FragCoord.xy - vec2(9.0 * text.scale)) / text.scale;
-    if (inked(at)) colour = vec3(0.95);
-    else if (inked(at - vec2(0.5)) || inked(at + vec2(0.5, -0.5))) colour *= 0.15;
+    for (int k = 0; k < 2; k++) {
+        ivec2 on = here - text.over[k].at;
+        if (text.over[k].share <= 0.0 || !within(on, text.over[k].size)) continue;
+        vec4 ink = texelFetch(written, on + text.over[k].from, 0) * text.over[k].share;
+        colour = colour * (1.0 - ink.a) + ink.rgb;
+    }
+    ivec2 on = here - text.curve_at;
+    if (within(on, text.curve_size)) colour = curved(vec2(on) + 0.5, vec2(text.curve_size), colour);
     shown = vec4(colour, 1.0);
 }

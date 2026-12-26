@@ -6,6 +6,7 @@ use ash::vk;
 use glam::{Mat4, Quat, Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
+use crate::ending::{s_turns, Flight, HEART};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Memory};
 use crate::scene::{Moving, Scene, Shape};
@@ -33,6 +34,8 @@ struct Track {
 pub struct Tracks {
     tracks: Vec<Track>,
     poses: Vec<[f32; POSE]>,
+    /// After them, what flies by a sum of its own: only in the prototype of the end.
+    pub flights: Vec<Flight>,
 }
 
 impl Tracks {
@@ -58,11 +61,22 @@ impl Tracks {
         Some(Self {
             tracks: found,
             poses,
+            flights: Vec::new(),
         })
     }
 
     pub fn len(&self) -> usize {
-        self.tracks.len()
+        self.tracks.len() + self.flights.len()
+    }
+
+    /// Whether it is the one the S goes round with.
+    fn is_the_s(&self, n: usize) -> bool {
+        let track = self.tracks.get(n);
+        track.is_some_and(|track| track.pivot.truncate().distance(HEART.truncate()) < 0.02)
+    }
+
+    fn flight(&self, n: usize) -> Option<&Flight> {
+        self.flights.get(n.checked_sub(self.tracks.len())?)
     }
 
     /// Everywhere the `n`th thing is.
@@ -81,15 +95,17 @@ impl Tracks {
         let poses = track.map_or(0..0, |track| track.first..track.first + track.count);
         let pivot = track.map_or(Vec3::ZERO, |track| track.pivot);
         let poses = self.poses.get(poses).unwrap_or_default();
-        poses
+        let along = poses
             .iter()
-            .map(move |p| pivot + Vec3::new(p[4], p[5], p[6]))
+            .map(move |p| pivot + Vec3::new(p[4], p[5], p[6]));
+        along.chain(self.flight(n).into_iter().flat_map(Flight::middles))
     }
 
     /// Where the `n`th thing is, from where it was taken out of Blender.
     pub fn at(&self, n: usize, moment: f32) -> Mat4 {
         let Some(track) = self.tracks.get(n) else {
-            return Mat4::IDENTITY;
+            let flight = self.flight(n);
+            return flight.map_or(Mat4::IDENTITY, |flight| flight.at(moment));
         };
         let last = track.count as f32;
         let mut place = (moment - track.start) * track.rate;
@@ -122,6 +138,8 @@ pub struct Moved {
     pub places: Vec<Buffer>,
     told: Vec<[Vec4; 3]>,
     is: Vec<Mat4>,
+    /// How far the S had turned by itself in the picture before: see `ending::s_turns`.
+    turned: f32,
 }
 
 fn rows(of: &Mat4) -> [Vec4; 3] {
@@ -131,7 +149,7 @@ fn rows(of: &Mat4) -> [Vec4; 3] {
 
 impl Moved {
     pub fn new(gpu: &Gpu, memory: &mut Memory, scene: &Scene) -> Result<Self, Error> {
-        let many = Self::everything(scene, [0.0; 3]).count();
+        let many = Self::everything(scene, [0.0; 3], [0.0; 2]).count();
         let size = (many.max(1) * 2 * std::mem::size_of::<[Vec4; 3]>()) as u64;
         let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
         let places = (0..AHEAD)
@@ -141,18 +159,35 @@ impl Moved {
             places,
             told: Vec::with_capacity(many * 2),
             is: Vec::with_capacity(many),
+            turned: 0.0,
         })
     }
 
     /// Where each thing is and was. `moments`: when it was taken out of Blender,
-    /// this one and that of the picture before.
+    /// this one and that of the picture before; `turns`, how far the S has turned by
+    /// itself in these two.
     fn everything(
         scene: &Scene,
         [taken, now, was]: [f32; 3],
+        turns: [f32; 2],
     ) -> impl Iterator<Item = (Mat4, Mat4)> + '_ {
         let tracks = scene.museum.as_ref().map(|museum| &museum.tracks);
         let along = tracks.into_iter().flat_map(move |tracks| {
-            (0..tracks.len()).map(move |n| (tracks.at(n, now), tracks.at(n, was)))
+            (0..tracks.len()).map(move |n| {
+                let [is, before] = [(now, turns[0]), (was, turns[1])].map(|(when, turn)| {
+                    let at = tracks.at(n, when);
+                    if turn != 0.0 && tracks.is_the_s(n) {
+                        let middle = Vec3::new(HEART.x, HEART.y, 0.0);
+                        Mat4::from_translation(middle)
+                            * Mat4::from_rotation_z(turn)
+                            * Mat4::from_translation(-middle)
+                            * at
+                    } else {
+                        at
+                    }
+                });
+                (is, before)
+            })
         });
         let round = scene.shapes.iter().filter_map(move |shape| {
             let Some(Moving::Spin(spin, _)) = shape.moves else {
@@ -164,10 +199,20 @@ impl Moved {
     }
 
     /// Works out where everything is for the picture of that turn.
-    pub fn tell(&mut self, turn: usize, scene: &Scene, moments: [f32; 3]) -> Result<(), Error> {
+    /// `eye`: from where it is looked at.
+    pub fn tell(
+        &mut self,
+        turn: usize,
+        scene: &Scene,
+        moments: [f32; 3],
+        eye: Vec3,
+    ) -> Result<(), Error> {
         self.told.clear();
         self.is.clear();
-        for (is, was) in Self::everything(scene, moments) {
+        let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
+        let turns = if ends { s_turns(eye) } else { 0.0 };
+        let before = std::mem::replace(&mut self.turned, turns);
+        for (is, was) in Self::everything(scene, moments, [turns, before]) {
             self.told.extend([rows(&is), rows(&was)]);
             self.is.push(is);
         }

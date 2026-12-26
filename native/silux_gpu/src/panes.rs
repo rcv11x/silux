@@ -6,7 +6,7 @@ use ash::vk;
 use glam::{Mat4, Vec2, Vec3};
 
 use crate::bounds::{before, part_of};
-use crate::draw::{Frame, LIGHT, NEW, READ, SEEN};
+use crate::draw::{halved, Frame, LIGHT, NEW, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
 use crate::whole;
@@ -38,12 +38,13 @@ const FACES: [Vec3; COUNT] = [
 const FAR: f32 = 4.5;
 
 /// Which of them is the floor, the only one so rough that what it reflects is
-/// looked at in several sizes: from its own down to a sixteenth of it.
+/// looked at in several sizes: from its own down to the thirtieth part of the picture.
 pub const FLOOR: usize = COUNT - 1;
-const SIZES: u32 = 5;
+const SMALLEST: u32 = 32;
 
 pub struct Panes {
     pub images: Vec<Image>,
+    /// How big they are, but for the floor's.
     pub size: vk::Extent2D,
     /// What the floor's is like, and the largest of its sizes, to draw on.
     pub floor: Like,
@@ -51,11 +52,25 @@ pub struct Panes {
 }
 
 impl Panes {
-    pub fn new(gpu: &Gpu, memory: &mut Memory, size: vk::Extent2D) -> Result<Self, Error> {
+    /// Of a picture of that `size`: half of it, and the floor's half too, or whole.
+    pub fn new(
+        gpu: &Gpu,
+        memory: &mut Memory,
+        size: vk::Extent2D,
+        floor_size: vk::Extent2D,
+    ) -> Result<Self, Error> {
         let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
+        let picture = size;
+        let size = halved(size);
         let like = Like::flat(LIGHT, size.width, size.height, usage);
-        let mut floor = like;
-        floor.levels = SIZES.min(size.width.min(size.height).max(1).ilog2() + 1);
+        let mut floor = Like::flat(LIGHT, floor_size.width, floor_size.height, usage);
+        let sizes = (SMALLEST * floor_size.width)
+            .div_ceil(picture.width.max(1))
+            .max(1)
+            .ilog2()
+            + 1;
+        let most = floor_size.width.min(floor_size.height).max(1).ilog2() + 1;
+        floor.levels = sizes.min(most);
         floor.usage |= vk::ImageUsageFlags::TRANSFER_SRC | vk::ImageUsageFlags::TRANSFER_DST;
         let images = (0..COUNT)
             .map(|n| memory.image(gpu, "seen in a pane", if n == FLOOR { floor } else { like }))
@@ -82,6 +97,18 @@ impl Panes {
             floor,
             onto_floor,
         })
+    }
+
+    /// How big what the `n`th of them reflects is drawn.
+    pub fn size_of(&self, n: usize) -> vk::Extent2D {
+        if n == FLOOR {
+            vk::Extent2D {
+                width: self.floor.size.width,
+                height: self.floor.size.height,
+            }
+        } else {
+            self.size
+        }
     }
 
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
