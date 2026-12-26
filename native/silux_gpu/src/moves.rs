@@ -6,7 +6,7 @@ use ash::vk;
 use glam::{Mat4, Quat, Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
-use crate::ending::{s_turns, Flight, HEART};
+use crate::ending::{s_turns, Flight, HEART, STILL};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Memory};
 use crate::scene::{Moving, Scene, Shape};
@@ -34,7 +34,7 @@ struct Track {
 pub struct Tracks {
     tracks: Vec<Track>,
     poses: Vec<[f32; POSE]>,
-    /// After them, what flies by a sum of its own: only in the prototype of the end.
+    /// After them, what flies by a sum of its own: water, sparks, glass.
     pub flights: Vec<Flight>,
 }
 
@@ -104,8 +104,13 @@ impl Tracks {
     /// Where the `n`th thing is, from where it was taken out of Blender.
     pub fn at(&self, n: usize, moment: f32) -> Mat4 {
         let Some(track) = self.tracks.get(n) else {
-            let flight = self.flight(n);
-            return flight.map_or(Mat4::IDENTITY, |flight| flight.at(moment));
+            let Some(flight) = self.flight(n) else {
+                return Mat4::IDENTITY;
+            };
+            // A track, and never another flight.
+            let on = flight.rides.filter(|on| *on < self.tracks.len());
+            let with = on.map_or(Mat4::IDENTITY, |on| self.at(on, moment));
+            return with * flight.at(moment);
         };
         let last = track.count as f32;
         let mut place = (moment - track.start) * track.rate;
@@ -171,20 +176,20 @@ impl Moved {
         [taken, now, was]: [f32; 3],
         turns: [f32; 2],
     ) -> impl Iterator<Item = (Mat4, Mat4)> + '_ {
-        let tracks = scene.museum.as_ref().map(|museum| &museum.tracks);
-        let along = tracks.into_iter().flat_map(move |tracks| {
+        let museum = scene.museum.as_ref();
+        let along = museum.into_iter().flat_map(move |museum| {
+            let (tracks, ends) = (&museum.tracks, museum.ending);
             (0..tracks.len()).map(move |n| {
                 let [is, before] = [(now, turns[0]), (was, turns[1])].map(|(when, turn)| {
-                    let at = tracks.at(n, when);
-                    if turn != 0.0 && tracks.is_the_s(n) {
-                        let middle = Vec3::new(HEART.x, HEART.y, 0.0);
-                        Mat4::from_translation(middle)
-                            * Mat4::from_rotation_z(turn)
-                            * Mat4::from_translation(-middle)
-                            * at
-                    } else {
-                        at
+                    if !ends || !tracks.is_the_s(n) {
+                        return tracks.at(n, when);
                     }
+                    // From how it looked at whoever waited there, whatever the moment is.
+                    let middle = Vec3::new(HEART.x, HEART.y, 0.0);
+                    Mat4::from_translation(middle)
+                        * Mat4::from_rotation_z(turn)
+                        * Mat4::from_translation(-middle)
+                        * tracks.at(n, STILL)
                 });
                 (is, before)
             })
@@ -273,6 +278,24 @@ mod tests {
         // From the last it goes back to the first.
         let up = tracks.at(0, 11.5).transform_point3(Vec3::X).z;
         assert!((up - 0.5).abs() < 1e-5);
+    }
+
+    /// The moth goes with the lamp: what takes the lamp up takes it too, and as much.
+    #[test]
+    fn what_rides_goes_with_it() {
+        use crate::ending::How;
+        use crate::moth::Part;
+
+        let mut tracks = one(0.0);
+        let bulb = Vec3::new(1.0, 0.3, 0.0);
+        let alone = Flight::new(bulb, How::Moth(Part::Body));
+        tracks.flights = vec![alone, alone.riding(Some(0)), alone.riding(Some(9))];
+        for moment in [3.0, 10.0, 10.5, 11.0, 40.0] {
+            let with = tracks.at(0, moment) * tracks.at(1, moment);
+            assert!(tracks.at(2, moment).abs_diff_eq(with, 1e-5));
+            // With something that isn't there it stays where it is.
+            assert_eq!(tracks.at(3, moment), tracks.at(1, moment));
+        }
     }
 
     #[test]

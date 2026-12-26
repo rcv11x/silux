@@ -1,15 +1,17 @@
-//! What flies at the end: the panes in pieces with their dust, the sparks of the cable,
-//! the museum's leaflets and the water. Here is only what each is like and how it is
-//! thrown; when, and how time goes meanwhile, is in `ending.rs`.
+//! What flies: at the end, the panes in pieces with their cracks and their dust, the
+//! lightning, the sparks of the cable and the museum's leaflets; and always, the water of
+//! the fountain. Here is only what each is like and how it is thrown; when, and how time
+//! goes meanwhile, is in `ending.rs`.
 
 use std::f32::consts::{FRAC_PI_2, TAU};
 
-use glam::{Vec2, Vec3, Vec4};
+use glam::{Vec2, Vec3};
 
 use crate::ending::{
-    area, broken, on_the_cable, since, stands, Chance, Flight, How, Look, Pile, BROKEN, CASE, G,
-    HALF, HEART, HIGH, ISLAND, LONG, LOW, PIECES, RUN, TURN, TURNS, WATER,
+    area, broken, on_the_cable, since, stands, Chance, Flight, How, Look, Pile, BROKEN, CASE,
+    CRACKS, G, HALF, HEART, HIGH, LONG, LOW, MENDED, PIECES, RIM, RUN, TURN, TURNS, WATER,
 };
+use crate::museum::{Fountain, Threads};
 use crate::scene::Shape;
 
 const GLOWS: u32 = 4096;
@@ -20,6 +22,8 @@ const THREAD: u32 = 4_194_304;
 const SPLINTER: u32 = 16_777_216;
 const PAPER: u32 = 33_554_432;
 const COOLS: u32 = 67_108_864;
+/// A crack in a pane, that is only there once it has got that far.
+const CRACK: u32 = 134_217_728;
 
 /// What is being put together, for each of the ones here to add its own.
 pub struct Heap<'a> {
@@ -111,32 +115,45 @@ const THICK: f32 = 0.0048;
 /// `glass.frag` counts how far from its edge each point of a splinter is in these.
 const GROUND: f32 = 0.030;
 
-/// The least a way passes from where one looks, over all of the time it is in the air.
-fn clears(pivot: Vec3, way: Vec3) -> f32 {
-    let steps = (0..=40).map(|k| BROKEN + 0.1 + (TURNS + 1.6) * k as f32 / 40.0);
-    let each = steps.map(|now| {
+/// The least a way passes from where one looks, over all of the time it is in the air; and
+/// whether it ever gets between the eye and the S.
+fn clears(pivot: Vec3, way: Vec3) -> (f32, bool) {
+    let steps = (0..=40).map(|k| BROKEN + 0.1 + (MENDED - BROKEN) * k as f32 / 40.0);
+    steps.fold((f32::MAX, false), |(least, covers), now| {
         let gone = since(now).max(0.0);
         let at = pivot + crate::ending::fallen(way * (1.0 - 0.3 * gone), gone);
-        at.distance(stands(now))
-    });
-    each.fold(f32::MAX, f32::min)
+        let eye = stands(now);
+        (
+            least.min(at.distance(eye)),
+            covers || is_before_the_s(eye, at, 0.94),
+        )
+    })
+}
+
+/// Whether what is there is seen over the S, or right beside it: `near`, the cosine of how
+/// far aside.
+fn is_before_the_s(eye: Vec3, at: Vec3, near: f32) -> bool {
+    let (to_it, to_the_s) = (at - eye, HEART - eye);
+    let aside = to_it.normalize_or_zero().dot(to_the_s.normalize_or_zero());
+    to_it.length() < to_the_s.length() && aside > near
 }
 
 /// So that it doesn't land before all of it goes back.
 fn lifted(pivot: Vec3, mut way: Vec3) -> Vec3 {
-    let last = since(BROKEN + TURNS);
+    let last = since(TURNS);
     let slowed = 1.0 - 0.3 * last;
     let low = pivot.z + crate::ending::fallen(way * slowed, last).z;
-    way.z += (0.2 - low).max(0.0) / (slowed * last);
+    // On the parapet, or over the water inside it.
+    way.z += (0.75 - low).max(0.0) / (slowed * last);
     way
 }
 
-/// The five panes in pieces: each with its two faces and its edge, as thick as it was.
-pub fn splinters(heap: &mut Heap) {
+/// The five panes of the case. Each: its middle, which way its own across and up go, and
+/// half its size.
+fn panes() -> Vec<(Vec3, Vec3, Vec3, Vec2)> {
     let turn = Vec2::from_angle(TURN);
     let (middle, tall) = ((LOW + HIGH) / 2.0, (HIGH - LOW) / 2.0);
-    // Each: its middle, which way its own across and up go, and half its size.
-    let mut panes: Vec<(Vec3, Vec3, Vec3, Vec2)> = (0..4)
+    let mut panes: Vec<_> = (0..4)
         .map(|k| {
             let out = turn.rotate(Vec2::from_angle(k as f32 * FRAC_PI_2));
             let at = (CASE + out * HALF).extend(middle);
@@ -145,35 +162,62 @@ pub fn splinters(heap: &mut Heap) {
         .collect();
     let (x, y) = (turn.extend(0.0), turn.perp().extend(0.0));
     panes.push((CASE.extend(HIGH), x, y, Vec2::splat(HALF)));
+    panes
+}
+
+/// The five panes in pieces: each with its two faces and its edge, as thick as it was. And
+/// the cracks there are between them before they part.
+///
+/// Of the ones behind the S, seen through all the others, there are fewer; and some of the
+/// biggest come forward, past whoever looks, which is where a piece of glass is seen well.
+pub fn splinters(heap: &mut Heap) {
+    let looks = (stands(TURNS) - HEART).truncate().normalize_or(Vec2::X);
     let (slot, from) = (heap.slot(), heap.pile.here());
-    for (at, across, up, half) in &panes {
-        let out = across.cross(*up);
+    let mut cracks = Vec::new();
+    for (at, across, up, half) in panes() {
+        let out = across.cross(up);
         let chance = &mut *heap.chance;
-        let hit = Vec2::new(chance.from(-0.12, 0.12), chance.from(-0.10, 0.16));
-        for piece in broken(*half, hit, chance) {
+        let hit = Vec2::new(chance.from(-0.16, 0.16), chance.from(-0.20, 0.12));
+        let place = |p: Vec2| at + across * p.x + up * p.y;
+        let furthest = half.length() + hit.length();
+        // From nought, before whoever looks, to one, behind the S.
+        let behind = 0.5 - 0.5 * out.truncate().dot(looks);
+        for piece in broken(half, hit, chance) {
+            for (n, a) in piece.iter().enumerate() {
+                let b = piece[(n + 1) % piece.len()];
+                // Each is of two pieces, and once will do.
+                if a.x < b.x || (a.x == b.x && a.y < b.y) {
+                    let far = |p: Vec2| p.distance(hit) / furthest;
+                    cracks.push((place(*a), place(b), out, [far(*a), far(b)]));
+                }
+            }
+            if chance.next() < 0.62 * ((behind - 0.55) / 0.45).max(0.0) {
+                continue;
+            }
             let own = piece.iter().sum::<Vec2>() / piece.len() as f32;
             let big = area(&piece).sqrt();
-            let place = |p: Vec2| *at + *across * p.x + *up * p.y;
             let pivot = place(own);
             // From the middle, faster the nearer the blow and the smaller it is.
-            let near = 1.0 - (own.distance(hit) / 0.9).min(1.0);
-            let away = *across * (own.x - hit.x) + *up * (own.y - hit.y);
-            let fast = chance.from(1.1, 2.6) + 2.4 * near * chance.next() + 0.10 / (big + 0.05);
-            let mut way = out * fast + away * chance.from(0.8, 2.2) + chance.way() * 0.35;
-            // Towards where one looks from, only slow ones: none is to cover it all.
-            let faces = way.truncate().normalize_or_zero().dot(Vec2::X);
-            if faces > 0.45 {
-                way *= 1.0 - 0.62 * ((faces - 0.45) / 0.55);
+            let near = 1.0 - (own.distance(hit) / 1.2).min(1.0);
+            let away = across * (own.x - hit.x) + up * (own.y - hit.y);
+            let fast = chance.from(1.0, 2.4) + 2.2 * near * chance.next() + 0.10 / (big + 0.05);
+            let mut way = out * fast + away * chance.from(0.8, 2.0) + chance.way() * 0.35;
+            if behind < 0.35 && big > 0.12 && chance.next() < 0.30 {
+                way = out * chance.from(3.6, 5.6) + away * chance.from(2.2, 3.4);
             }
             let mut way = lifted(pivot, way);
-            // Nor to come at whoever looks, the more so the bigger it is.
-            for _ in 0..8 {
-                if clears(pivot, way) > 0.30 + 1.6 * big {
+            // None comes at whoever looks, the more so the bigger it is, nor covers the S.
+            for _ in 0..10 {
+                let (least, covers) = clears(pivot, way);
+                if least > 0.45 + 1.6 * big && !(covers && big > 0.10) {
                     break;
                 }
-                way = lifted(pivot, way * Vec3::new(0.72, 0.72, 0.9));
+                // Further aside, and slower towards the eye.
+                let ahead = way.truncate().dot(looks).max(0.0);
+                way -= (looks * ahead * 0.35).extend(0.0);
+                way = lifted(pivot, way + away * 0.5);
             }
-            let spin = chance.from(1.5, 5.0) + 0.35 / (big + 0.04);
+            let spin = chance.from(1.2, 4.2) + 0.30 / (big + 0.04);
             let axis = chance.way();
             heap.flights
                 .push(Flight::new(pivot, How::Thrown { way, axis, spin }));
@@ -185,6 +229,35 @@ pub fn splinters(heap: &mut Heap) {
         .pile
         .shape(from, (2, SPLINTER, PIECES), Some((slot, each)));
     heap.shapes.push(shape);
+    let from = heap.pile.here();
+    for (a, b, out, far) in cracks {
+        crack(heap.pile, (a, b), out, far);
+    }
+    let shape = heap.pile.shape(from, (2, CRACK | SHEETED, CRACKS), None);
+    heap.shapes.push(shape);
+}
+
+/// A crack from one place to another of a pane, seen from both sides of it: at each end,
+/// `far`, how far from where it was hit that is, as a share of all there is. The nearer the
+/// blow, the wider.
+fn crack(pile: &mut Pile, (a, b): (Vec3, Vec3), out: Vec3, far: [f32; 2]) {
+    let aside = (b - a).cross(out).normalize_or(Vec3::Z);
+    let wide = far.map(|far| aside * (0.0016 - 0.0009 * far));
+    let four = [(a, wide[0], 0), (b, wide[1], 1)];
+    let corners = four.map(|(at, wide, n)| [(at - wide, far[n]), (at + wide, far[n])]);
+    for (way, order) in [(1.0, [0, 1, 2, 2, 1, 3]), (-1.0, [0, 2, 1, 1, 2, 3])] {
+        let base = pile.many();
+        for (at, far) in corners.as_flattened() {
+            // A hair out of the glass, that is as flat as they are.
+            pile.corner(
+                *at + out * way * 0.0012,
+                out * way,
+                [*far, 0.0],
+                told(0.0, 0.0),
+            );
+        }
+        pile.order.extend(order.map(|n| base + n));
+    }
 }
 
 /// What is said of each corner of a splinter instead of its light: see `glass.frag`.
@@ -234,7 +307,7 @@ fn splinter(pile: &mut Pile, piece: &[Vec2], own: Vec2, place: impl Fn(Vec2) -> 
 pub fn dust(heap: &mut Heap) {
     let turn = Vec2::from_angle(TURN);
     let (slot, from) = (heap.slot(), heap.pile.here());
-    for n in 0..2600 {
+    for n in 0..1500 {
         let chance = &mut *heap.chance;
         let side = n % 9;
         let (aside, up) = (chance.from(-0.95, 0.95) * HALF, chance.from(0.05, 0.98));
@@ -247,11 +320,11 @@ pub fn dust(heap: &mut Heap) {
             (at.extend(HIGH), Vec3::Z)
         };
         // Many more of the smallest.
-        let size = 0.0007 + 0.0085 * chance.next().powi(5);
-        let fast = chance.from(0.4, 5.2) * (1.0 - size * 40.0);
+        let size = 0.0011 + 0.0110 * chance.next().powi(5);
+        let fast = chance.from(0.4, 5.2) * (1.0 - size * 30.0);
         let mut way = lifted(pivot, out * fast + chance.way() * chance.from(0.3, 1.6));
         for _ in 0..6 {
-            if clears(pivot, way) > 0.34 {
+            if clears(pivot, way).0 > 0.45 {
                 break;
             }
             way = lifted(pivot, way * 0.7);
@@ -267,6 +340,67 @@ pub fn dust(heap: &mut Heap) {
     let shape = heap
         .pile
         .shape(from, (2, SPLINTER, PIECES), Some((slot, 6)));
+    heap.shapes.push(shape);
+}
+
+/// Lightning inside the glass of the valve, from its S to its wall, as it goes white: one
+/// after another, each in its own place, so that nothing flashes; and the last ones, that
+/// are left there as all stops.
+pub fn lightning(heap: &mut Heap) {
+    const PARTS: usize = 9;
+    const COMES_AND_GOES: usize = 16;
+    const STAYS: usize = 5;
+    // As far as the wall of the glass, and as high as the S (`last_valve.py`).
+    const WALL: f32 = 0.355;
+    const TALL: f32 = 0.36;
+    let (slot, from) = (heap.slot(), heap.pile.here());
+    let look = Look {
+        diffuse: [0; 3],
+        shine: [0, 0, 0, 255],
+        still: Vec3::new(34.0, 40.0, 52.0),
+    };
+    for n in 0..COMES_AND_GOES + STAYS {
+        let chance = &mut *heap.chance;
+        // Each a third of a turn from the one before, more or less.
+        let round = Vec2::from_angle(n as f32 * 2.4 + chance.from(-0.4, 0.4));
+        let foot = HEART + (round * 0.05).extend(chance.from(-0.8, 0.8) * TALL);
+        let end = HEART + (round * WALL).extend(chance.from(-1.0, 1.1) * TALL);
+        let how = if n < COMES_AND_GOES {
+            How::Arc {
+                born: -2.0 + 1.85 * n as f32 / COMES_AND_GOES as f32,
+                life: chance.from(0.16, 0.30),
+            }
+        } else {
+            How::Arc {
+                born: chance.from(-0.16, -0.06),
+                life: 0.8,
+            }
+        };
+        heap.flights.push(Flight::new(foot, how));
+        let line: Vec<Vec3> = (0..=PARTS)
+            .map(|k| {
+                let share = k as f32 / PARTS as f32;
+                // It leaves the straight way in the middle, and never at its ends.
+                let off = chance.way() * 0.040 * (share * (1.0 - share) * 4.0).sqrt();
+                foot.lerp(end, share) + off
+            })
+            .collect();
+        for two in line.windows(2) {
+            let along = (two[1] - two[0]).normalize_or(Vec3::Z);
+            let (side, other) = along.any_orthonormal_pair();
+            let ring = |k: usize| {
+                let turned = Vec2::from_angle(k as f32 * TAU / 3.0) * 0.0030;
+                side * turned.x + other * turned.y
+            };
+            for k in 0..3 {
+                let (a, b) = (ring(k), ring(k + 1));
+                heap.pile.flat([two[0] + a, two[0] + b, two[1] + b], look);
+                heap.pile.flat([two[0] + a, two[1] + b, two[1] + a], look);
+            }
+        }
+    }
+    let each = PARTS as u32 * 18;
+    let shape = heap.pile.shape(from, (1, GLOWS, 0), Some((slot, each)));
     heap.shapes.push(shape);
 }
 
@@ -298,16 +432,26 @@ pub fn sparks(heap: &mut Heap) {
                 way.extend(chance.from(0.4, 4.2)),
             )
         };
-        let on_the_block = pivot.truncate().distance(CASE) < 0.62;
         let how = How::Spark {
             born,
             way,
-            floor: if on_the_block { LOW + 0.003 } else { 0.004 },
+            floor: under(pivot),
             life: chance.from(0.22, 0.75) + 0.75 * heavy,
         };
-        spark(heap, pivot, how, (way.length(), heavy), 2.5);
+        spark(heap, pivot, how, (way.length(), heavy), 4.4);
     }
     heap.close_sparks((slot, from));
+}
+
+/// How high what there is right under a place is, near the fountain: the stone the case
+/// stands on, the water, the parapet or the floor.
+pub fn under(at: Vec3) -> f32 {
+    match at.truncate().distance(CASE) {
+        far if far < 1.0 => LOW + 0.003,
+        far if far < RIM - 0.40 => WATER,
+        far if far < RIM => 0.403,
+        _ => 0.004,
+    }
 }
 
 type Ink = [f32; 3];
@@ -496,9 +640,9 @@ fn sheet(heap: &mut Heap, n: usize, leaf: bool, (across, down): (usize, usize), 
 fn blown(chance: &mut Chance, n: usize) -> (Vec3, How) {
     let mut last = None;
     for _ in 0..60 {
-        // On the stone, and not on the water: on the island, or beyond the pool.
+        // On the floor, and not on the water: by the parapet, or by the walls.
         let place = if n % 5 < 3 {
-            Vec2::from_angle(chance.from(0.0, TAU)) * chance.from(0.98, ISLAND - 0.2)
+            Vec2::from_angle(chance.from(0.0, TAU)) * chance.from(RIM + 0.15, 5.6)
         } else {
             let side = Vec2::from_angle((n % 4) as f32 * FRAC_PI_2);
             side.rotate(Vec2::new(chance.from(5.8, 6.6), chance.from(-4.8, 4.8)))
@@ -520,10 +664,8 @@ fn blown(chance: &mut Chance, n: usize) -> (Vec3, How) {
         let covers = |k: usize| {
             let now = LONG * k as f32 / 120.0;
             let (eye, at) = (stands(now), Flight::new(pivot, how).when(since(now)));
-            let (to_it, to_the_s) = (at - eye, HEART - eye);
-            let far = to_it.length();
-            let aside = to_it.normalize_or_zero().dot(to_the_s.normalize_or_zero());
-            far < 0.75 || (far < to_the_s.length() && aside > 0.965)
+            // By the S, that lights the whole room, it would be a white stain.
+            at.distance(eye) < 1.0 || at.distance(HEART) < 1.6 || is_before_the_s(eye, at, 0.93)
         };
         last = Some((pivot, how));
         if !(0..120).any(covers) {
@@ -539,127 +681,135 @@ fn blown(chance: &mut Chance, n: usize) -> (Vec3, How) {
     ))
 }
 
-/// How many threads of water there are round the island, and how they leave: outwards and
-/// up.
-pub const FALLS: usize = 14;
-const LEAVES: (f32, f32) = (1.35, 2.55);
+/// What water is like, so thin that it only shows by what it reflects.
+const OF_WATER: Look = Look {
+    diffuse: [255; 3],
+    shine: [44, 44, 44, 6],
+    // Hardly any light of its own: with more, it would seem to be of plastic.
+    still: Vec3::new(0.0007, 0.0010, 0.0013),
+};
+/// How many corners each drop has: see `drop`.
+const A_DROP: u32 = 90;
 
-/// How long something thrown up like that takes to get to the water.
-fn until(up: f32) -> f32 {
-    (up + (up * up + 2.0 * G * (0.03 - WATER)).sqrt()) / G
-}
-
-/// When a thread gets to the water, and how far from the middle of the island.
-pub fn lands() -> (f32, f32) {
-    let long = until(LEAVES.1);
-    (long, ISLAND - 0.06 + LEAVES.0 * long)
-}
-
-/// Where the water falls, for its rings: the middle, how far and how many.
-pub fn falls() -> Vec4 {
-    CASE.extend(lands().1).extend(FALLS as f32)
-}
-
-/// Threads of water from the edge of the island, each with its drops, what they splash,
-/// and the ones that the blow throws up.
-pub fn water(heap: &mut Heap) {
-    let look = Look {
-        diffuse: [255; 3],
-        shine: [44, 44, 44, 6],
-        still: Vec3::new(0.0030, 0.0042, 0.0056),
+/// The water of the fountain, that falls from its drum into its bowl and from its bowl
+/// into its pool: its threads, the drops that go with them and what they splash. `slots`,
+/// how many ways there are already.
+pub fn fountain(pile: &mut Pile, slots: usize, of: &Fountain) -> (Vec<Shape>, Vec<Flight>) {
+    let (mut shapes, mut flights) = (Vec::new(), Vec::new());
+    let mut chance = Chance::new(77_191);
+    let mut heap = Heap {
+        pile,
+        shapes: &mut shapes,
+        flights: &mut flights,
+        slots,
+        chance: &mut chance,
     };
-    threads(heap, look);
+    for some in &of.threads {
+        threads(&mut heap, of.middle, some);
+    }
     let (slot, from) = (heap.slot(), heap.pile.here());
-    let (_, far) = lands();
-    // The drops that go beside each thread and out of it, no two as big.
-    for n in 0..FALLS * 20 {
-        let chance = &mut *heap.chance;
-        let out = Vec2::from_angle((n % FALLS) as f32 * TAU / FALLS as f32);
-        let at = CASE + out * (ISLAND - 0.06);
-        let fast = LEAVES.0 * chance.from(0.90, 1.12);
-        let way = out * fast + out.perp() * chance.from(-0.09, 0.09);
-        let up = LEAVES.1 * chance.from(0.90, 1.05);
-        let how = How::Drip {
-            born: chance.from(0.0, 0.8),
-            way: way.extend(up),
-            every: 0.8,
-            lasts: until(up),
-        };
-        let wide = 0.0012 + 0.0036 * chance.next().powi(2);
-        drop(heap, at.extend(0.03), wide, how, look);
+    for some in &of.threads {
+        let (_, far) = some.lands();
+        for n in 0..some.many * 14 {
+            let chance = &mut *heap.chance;
+            let turn = ((n % some.many) as f32 + some.first) * TAU / some.many as f32;
+            let out = Vec2::from_angle(turn);
+            if n < some.many * 8 {
+                // The drops that go beside each thread and out of it, no two as big.
+                let at = (of.middle + out * some.far).extend(some.high);
+                let fast = some.out * chance.from(0.90, 1.12);
+                let up = some.up + chance.from(-0.05, 0.08);
+                let way = out * fast + out.perp() * chance.from(-0.07, 0.07);
+                let (lasts, _) = Threads { up, ..*some }.lands();
+                let how = How::Drip {
+                    born: chance.from(0.0, 0.8),
+                    way: way.extend(up),
+                    every: 0.8,
+                    lasts,
+                };
+                let wide = 0.0014 + 0.0038 * chance.next().powi(2);
+                drop(&mut heap, at, wide, how);
+            } else {
+                let at = of.middle + out * (far + chance.from(-0.05, 0.05));
+                let aside = Vec2::from_angle(chance.from(0.0, TAU)) * chance.from(0.10, 0.50);
+                let how = How::Splash {
+                    born: chance.from(0.0, 0.5),
+                    way: aside.extend(chance.from(0.4, 1.4)),
+                    every: 0.5,
+                };
+                let wide = 0.0011 + 0.0030 * chance.next().powi(2);
+                drop(&mut heap, at.extend(some.falls_on), wide, how);
+            }
+        }
     }
-    for n in 0..FALLS * 16 {
-        let chance = &mut *heap.chance;
-        let angle = (n % FALLS) as f32 * TAU / FALLS as f32;
-        let at = CASE + Vec2::from_angle(angle) * (far + chance.from(-0.07, 0.07));
-        let aside = Vec2::from_angle(chance.from(0.0, TAU)) * chance.from(0.15, 0.75);
-        let how = How::Splash {
-            born: chance.from(0.0, 0.5),
-            way: aside.extend(chance.from(0.5, 1.9)),
-            every: 0.5,
-        };
-        let wide = 0.0009 + 0.0030 * chance.next().powi(2);
-        drop(heap, at.extend(WATER), wide, how, look);
-    }
-    for _ in 0..260 {
+    let shape = heap.pile.shape(from, (2, 0, 0), Some((slot, A_DROP)));
+    heap.shapes.push(shape);
+    (shapes, flights)
+}
+
+/// What the blow throws up out of the pool, and hangs there with all the rest.
+pub fn thrown(heap: &mut Heap) {
+    let (slot, from) = (heap.slot(), heap.pile.here());
+    for _ in 0..220 {
         let chance = &mut *heap.chance;
         let round = Vec2::from_angle(chance.from(0.0, TAU));
-        let at = CASE + round * chance.from(ISLAND + 0.15, ISLAND + 1.3);
-        let way = round * chance.from(-1.3, 0.5);
+        let at = CASE + round * chance.from(1.95, RIM - 0.5);
+        let way = round * chance.from(-0.4, 1.1);
         let how = How::Thrown {
-            way: way.extend(chance.from(3.0, 7.5)),
+            way: way.extend(chance.from(3.0, 7.0)),
             axis: Vec3::Z,
             spin: 0.0,
         };
-        let wide = 0.0018 + 0.0080 * chance.next().powi(3);
-        drop(heap, at.extend(WATER - 0.03), wide, how, look);
+        let wide = 0.0022 + 0.0090 * chance.next().powi(3);
+        drop(heap, at.extend(WATER - 0.03), wide, how);
     }
-    let shape = heap.pile.shape(from, (2, 0, 0), Some((slot, 90)));
+    let shape = heap.pile.shape(from, (2, 0, 0), Some((slot, A_DROP)));
     heap.shapes.push(shape);
 }
 
-fn threads(heap: &mut Heap, look: Look) {
-    const ALONG: usize = 56;
-    const ROUND: usize = 7;
-    /// Out of each mouth, that open as they go.
-    const STRANDS: usize = 3;
+/// Each of those threads, as two strands that open as they go, one thinner.
+fn threads(heap: &mut Heap, middle: Vec2, some: &Threads) {
+    const ALONG: usize = 44;
+    const ROUND: usize = 6;
+    const STRANDS: usize = 2;
     let from = heap.pile.here();
-    for n in 0..FALLS * STRANDS {
-        let mouth = Vec2::from_angle((n / STRANDS) as f32 * TAU / FALLS as f32);
+    let all = some.many * STRANDS;
+    for n in 0..all {
+        let turn = ((n / STRANDS) as f32 + some.first) * TAU / some.many as f32;
+        let mouth = Vec2::from_angle(turn);
         // None goes as the next one, nor is as strong.
         let chance = &mut *heap.chance;
         let first = n.is_multiple_of(STRANDS);
-        let strong = if first {
-            chance.from(0.75, 1.10)
+        let (strong, spread) = if first {
+            (chance.from(0.80, 1.08), 0.012)
         } else {
-            chance.from(0.32, 0.62)
+            (chance.from(0.35, 0.60), 0.050)
         };
-        let spread = if first { 0.012 } else { 0.060 };
         let out = Vec2::from_angle(chance.from(-spread, spread)).rotate(mouth);
-        let leaves = (
-            LEAVES.0 * chance.from(1.0 - 1.4 * spread, 1.0 + 1.4 * spread),
-            LEAVES.1 * chance.from(1.0 - 1.6 * spread, 1.0 + 0.5 * spread),
-        );
-        let long = until(leaves.1);
+        let leaves = Threads {
+            out: some.out * chance.from(1.0 - 1.4 * spread, 1.0 + 1.4 * spread),
+            ..*some
+        };
+        let (long, _) = leaves.lands();
         let side = out.perp().extend(0.0);
         let at = |t: f32| {
-            let flat = CASE + mouth * (ISLAND - 0.06) + out * leaves.0 * t;
-            flat.extend(0.03 + leaves.1 * t - G / 2.0 * t * t)
+            let flat = middle + mouth * some.far + out * leaves.out * t;
+            flat.extend(some.high + some.up * t - G / 2.0 * t * t)
         };
         let base = heap.pile.many();
         for k in 0..=ALONG {
             let t = long * k as f32 / ALONG as f32;
-            let way = out.extend(0.0) * leaves.0 + Vec3::Z * (leaves.1 - G * t);
+            let way = out.extend(0.0) * leaves.out + Vec3::Z * (some.up - G * t);
             let up = side.cross(way.normalize_or(Vec3::Z));
             // Faster, it is thinner: as much water goes by everywhere.
-            let thin = (leaves.0.hypot(leaves.1) / way.length()).sqrt();
+            let thin = (leaves.out.hypot(some.up) / way.length()).sqrt();
             for j in 0..ROUND {
                 let turned = Vec2::from_angle(j as f32 * TAU / ROUND as f32);
                 let normal = side * turned.x + up * turned.y;
-                let which = n as f32 / (FALLS * STRANDS) as f32;
-                let along = [k as f32 / ALONG as f32, which];
-                let place = at(t) + normal * (0.0055 * thin * strong);
-                heap.pile.corner(place, normal, along, look);
+                // Which strand it is, for `case.vert`: right in the middle of its share.
+                let along = [k as f32 / ALONG as f32, (n as f32 + 0.5) / all as f32];
+                let place = at(t) + normal * (some.thick * thin * strong);
+                heap.pile.corner(place, normal, along, OF_WATER);
             }
         }
         for k in 0..ALONG as u32 {
@@ -672,12 +822,14 @@ fn threads(heap: &mut Heap, look: Look) {
             }
         }
     }
-    let shape = heap.pile.shape(from, (2, THREAD | SHEETED, 0), None);
+    let mut shape = heap.pile.shape(from, (2, THREAD | SHEETED, 0), None);
+    // How many strands there are, and how thick the threads.
+    shape.told.turn[0] = [all as f32, some.thick, 0.0];
     heap.shapes.push(shape);
 }
 
 /// A ball of water: two rings and two ends, smooth.
-fn drop(heap: &mut Heap, pivot: Vec3, wide: f32, how: How, look: Look) {
+fn drop(heap: &mut Heap, pivot: Vec3, wide: f32, how: How) {
     heap.flights.push(Flight::new(pivot, how));
     let on = |ring: usize, j: usize| {
         let (up, out) = [(1.0, 0.0), (0.45, 0.89), (-0.45, 0.89), (-1.0, 0.0)][ring];
@@ -689,7 +841,7 @@ fn drop(heap: &mut Heap, pivot: Vec3, wide: f32, how: How, look: Look) {
             let four = [(ring, j), (ring + 1, j), (ring + 1, j + 1), (ring, j + 1)];
             let [a, b, c, d] = four.map(|(ring, j)| on(ring, j));
             for n in [a, b, c, a, c, d] {
-                heap.pile.push(pivot + n * wide, n, look);
+                heap.pile.push(pivot + n * wide, n, OF_WATER);
             }
         }
     }

@@ -9,6 +9,7 @@ use ash::vk;
 use glam::Vec3;
 
 use crate::bounds::Bounds;
+use crate::debris;
 use crate::ending::{self, Pile};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{taken, Buffer, Image, Like, Memory};
@@ -45,6 +46,8 @@ pub struct Shot {
     pub time: f32,
     /// How much the head leans to the right, in radians.
     pub roll: f32,
+    /// How much of the day has come, from nought to one: only at the end (`ending.rs`).
+    pub dawn: f32,
 }
 
 impl Shot {
@@ -66,6 +69,7 @@ impl Shot {
             exposure: values[23],
             time: 80.0,
             roll: 0.0,
+            dawn: 0.0,
         }
     }
 
@@ -98,6 +102,7 @@ impl Shot {
             air: mix(self.air, other.air),
             time: mix(self.time, other.time),
             roll: mix(self.roll, other.roll),
+            dawn: mix(self.dawn, other.dawn),
         }
     }
 }
@@ -197,7 +202,7 @@ impl Shape {
     /// Whether it is there at all, with the last case whole or `broken`: see `ending.rs`.
     pub fn is_there(&self, broken: bool) -> bool {
         match self.switch {
-            ending::WHOLE => !broken,
+            ending::WHOLE | ending::CRACKS => !broken,
             ending::PIECES => broken,
             _ => true,
         }
@@ -381,7 +386,7 @@ impl Rooms {
         if from.bytes(16)? != museum::MAGIC {
             return Err(format!("{} isn't a museum this version knows", path.display()).into());
         }
-        let [corners, used, shapes, mirrors, frames, solid, dry, finishes] =
+        let [corners, used, shapes, mirrors, frames, solid, walls, finishes] =
             from.some::<8>()?.map(|n| n as usize);
         let more = from.some::<4>()?.map(|n| n as usize);
         // The last is the moon, and the sky counts on it.
@@ -393,7 +398,7 @@ impl Rooms {
             let all = raw.as_chunks::<4>().0.iter();
             Some(all.map(|four| f32::from_le_bytes(*four)).collect())
         };
-        let (museum, mirrors) = Museum::read(next, (frames, solid, dry), mirrors, more)
+        let (museum, mirrors) = Museum::read(next, (frames, solid, walls), mirrors, more)
             .ok_or("the museum's file ends too soon")?;
         let mut table = Vec::new();
         for _ in 0..shapes {
@@ -651,25 +656,29 @@ impl Scene {
         if mirrors.len() > MOST {
             return Err(format!("only {MOST} mirrors have room").into());
         }
-        // What goes wrong along the round. It has nothing to do at the end, that has its own.
-        if let (Some(museum), false) = (&mut museum, ending) {
+        if let Some(museum) = &mut museum {
+            // The water of the fountain always falls. What goes wrong along the round has
+            // nothing to do at the end, that has its own.
+            if ending {
+                ending::mark(&mut table, &points, &mut data);
+            }
             let first = (points.len() as u32 / CORNER, data.len() as u32 / 4);
-            let mut pile = Pile::on(first);
-            let (shapes, flights) = mishaps::made(&mut pile, museum.tracks.len());
+            let (mut pile, slots) = (Pile::on(first), museum.tracks.len());
+            let (shapes, flights) = debris::fountain(&mut pile, slots, &museum.fountain);
+            table.extend(shapes);
+            let slots = slots + flights.len();
+            let (shapes, more) = if ending {
+                ending::made(&mut pile, slots)
+            } else {
+                let swings = museum.lamps.first().map(crate::lamps::Lamp::hangs);
+                mishaps::made(&mut pile, slots, swings)
+            };
+            table.extend(shapes);
+            museum.tracks.flights = [flights, more].concat();
+            museum.ending = ending;
             let (corners, order) = pile.done();
             points.extend(corners);
             data.extend(order.into_iter().flat_map(u32::to_le_bytes));
-            table.extend(shapes);
-            museum.tracks.flights = flights;
-        }
-        if let (Some(museum), true) = (&mut museum, ending) {
-            ending::mark(&mut table, &points, &mut data);
-            let first = (points.len() as u32 / CORNER, data.len() as u32 / 4);
-            let made = ending::made(first, museum.tracks.len());
-            points.extend(made.corners);
-            data.extend(made.order.into_iter().flat_map(u32::to_le_bytes));
-            table.extend(made.shapes);
-            (museum.tracks.flights, museum.ending) = (made.flights, true);
         }
         let used = data.len() as u32 / 4;
         let mut slip = Vec::new();

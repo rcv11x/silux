@@ -14,13 +14,16 @@ layout(push_constant, scalar) uniform Shape {
                     // left their mark on it, 262144 velvet, 2097152 the museum's, but with a sheet: see `slip.rs`,
                     // 4194304 a thread of water that falls: see `ending.rs`, 8388608 the text of a case, that
                     // isn't seen in its glass, 16777216 a splinter of a pane, 33554432 paper: light goes through it,
-                    // 67108864 sparks that cool as they get smaller
+                    // 67108864 sparks that cool as they get smaller, 134217728 the cracks of a pane,
+                    // 268435456 the wool of a uniform, 536870912 the marble of the fountain
     vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is; in the
-                    // museum, how much what is switched on in its room is
+                    // museum, how much what is switched on in its room is and, over nought, that it is the S as
+                    // `frame.heart` has it
     mat3 turn;      // from the way its normals are painted to the scene; in a valve, by rows: how wide it is, where
                     // it stands and how tall it is, and the light of its mica in the middle and at the rim; with a
                     // finish, how many to a metre, how deep its bumps are and how dirty it gets, what makes the
-                    // middle of the sheet one, and whether its grain goes up
+                    // middle of the sheet one, and whether its grain goes up; in threads of water, how many
+                    // strands there are and how thick
     mat4 through;   // for `near.vert`, what it is seen through; for the rest, how what turns has turned
 } shape;
 
@@ -28,6 +31,19 @@ layout(push_constant, scalar) uniform Shape {
 float fed(vec3 at) {
     float there = smoothstep(frame.dark.x, frame.dark.y, at.x) * step(frame.dark.z, at.y);
     return frame.dark.y > frame.dark.x ? mix(1.0, frame.dark.w, there) : 1.0;
+}
+
+// And of what a shelf of the great machine gives, once its valves have blown.
+float shelved(vec3 at) {
+    if (frame.shelf[0].w >= 1.0) return 1.0;
+    vec3 within = smoothstep(vec3(-0.03), vec3(0.03), min(at - frame.shelf[0].xyz, frame.shelf[1].xyz - at));
+    return mix(1.0, frame.shelf[0].w, within.x * within.y * within.z);
+}
+
+// And how much with a cloud over the moon: `moonlit`, which part of it is what the moon
+// gives once it has bounced (`pack_museum.of_the_moon`).
+float clouded(float moonlit) {
+    return 1.0 - clamp(moonlit, 0.0, 1.0) * (1.0 - frame.moon_way.w);
 }
 
 // Three lights that share their exponent, in the four bytes the museum's shapes
@@ -41,7 +57,7 @@ vec3 shared_light(vec2 place) {
 // is switched on, for something white: what falls on its corners, worked out in
 // Blender, and the moon.
 vec3 of_the_museum(vec3 at, vec3 n, vec3 still, vec3 later, float level, float chance) {
-    vec3 found = still + later * level;
+    vec3 found = still + later * level * shelved(at);
     float lit = dot(n, frame.moon_way.xyz);
     if (lit > 0.0) found += frame.moon_light.rgb * lit / PI * in_the_moon(at + n * 0.012, chance);
     return found;

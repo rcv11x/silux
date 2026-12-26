@@ -43,13 +43,18 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     Lamp lamps[4];    // the ones that change: see `lamps.rs`
     vec4 strong;      // and how much of all it has each gives now
     vec4 drip;        // where a drop falls on the water, how long after the round begins, and how often
-    vec4 pool;        // two corners of the courtyard's water
-    vec4 falls;       // round where threads of water fall on it, how far from there and how many: with none, nought
+    vec4 pool;        // the fountain: its middle, how far its water goes and how high it is
+    vec4 falls;       // from how far, how far from the middle threads of water fall on it, how many, and how far
+                      // round the first one is, as a share of what there is between two
     vec4 smoke[4];    // where there is smoke, its foot, and how thick
     vec4 risen[4];    // for how long, how high it gets, how wide it opens, and how much warm light there is
                       // round it: under nought, how dark it is itself
     vec4 dark;        // what is left in the dark for a while: from which `x` to which, past which `y`, and
                       // how much light there is left
+    vec4 shelf[2];    // two corners of a shelf of the great machine and, with the first, how much is left of its light
+    vec4 heart[3];    // the S at the end (`ending.rs`): where it is and how far its case has cracked; how it shows and
+                      // how white it is; and what it gives round it, in watts per steradian
+    vec4 sky;         // what comes in by the skylight as the day breaks, and how much of the day there is
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;
@@ -236,7 +241,9 @@ vec3 of_the_lamp(int k, vec3 at, vec3 n, float chance, out vec3 to_lamp) {
                                vec3(uv + in_disc(n, TRIES, chance) * wide, here), 0.0);
         seen /= float(TRIES);
     }
-    return lamp.light.rgb * edge * fades * fades * lit * seen / (far * far + 0.004);
+    // The S of the end, that lights a whole room, is as big as an arm (`ending.rs`).
+    float big = lamp.at.w > 20.0 ? 0.35 : 0.004;
+    return lamp.light.rgb * edge * fades * fades * lit * seen / (far * far + big);
 }
 
 // And what the room sends back of it, that has no shadows: about that.
@@ -244,6 +251,8 @@ vec3 off_the_room(int k, vec3 at) {
     Lamp lamp = frame.lamps[k];
     if (lamp.light.r <= 0.0) return vec3(0.0);
     float far = distance(lamp.at.xyz, at), share = min(far / lamp.at.w, 1.0);
+    // The sun is as far from everything.
+    if (lamp.at.w > 100.0) return lamp.light.rgb * 0.06 / (far * far);
     return lamp.light.rgb * 0.035 * (1.0 - share * share) / (1.0 + 0.25 * far * far);
 }
 

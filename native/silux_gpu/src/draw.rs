@@ -31,6 +31,7 @@ use crate::scene::{Scene, Shape, Shot};
 use crate::screen::AHEAD;
 use crate::slip;
 use crate::trace::Told;
+use crate::walls::hidden;
 use crate::whole;
 
 pub const LIGHT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
@@ -85,14 +86,17 @@ pub struct Frame {
     /// How much of all it has each of them gives.
     strong: Vec4,
     drip: Vec4,
-    /// Two corners of the pool; and where threads of water fall round a point: how far
-    /// from it and how many.
+    /// The fountain: see `Fountain::told`.
     pool: Vec4,
     falls: Vec4,
     /// Where there is smoke and how it has risen, and the part of the museum that is left
     /// in the dark for a while: see `mishaps.rs`.
     smoke: [[Vec4; 4]; 2],
     dark: Vec4,
+    shelf: [Vec4; 2],
+    /// The S at the end, and the light of the day: see `ending.rs`.
+    heart: [Vec4; 3],
+    sky: Vec4,
 }
 
 impl Frame {
@@ -236,8 +240,8 @@ pub struct Drawing {
     moon: Moon,
     /// What each of the lamps that change reaches.
     lamp_maps: Vec<Image>,
-    /// Which of them need no drawing again.
-    lamps_drawn: Cell<[bool; lamps::MANY]>,
+    /// What was drawn in each: one that is where it was needs no drawing again.
+    lamps_drawn: Cell<[Mat4; lamps::MANY]>,
     /// Where everything that moves is.
     moved: Moved,
     /// How much each of the museum's switched lights is on in this picture.
@@ -248,6 +252,8 @@ pub struct Drawing {
     /// See `mishaps.rs`.
     smoke: [[Vec4; 4]; 2],
     dark: Vec4,
+    /// See `ending.rs`.
+    heart: [Vec4; 3],
     mirrors: Mirrors,
     /// Where each was drawn from, and how many there are: see `frame.glsl`.
     places: [Vec4; MOST],
@@ -565,7 +571,7 @@ impl Drawing {
             slip,
             sent: Cell::default(),
             lamp_maps,
-            lamps_drawn: Cell::default(),
+            lamps_drawn: Cell::new([Mat4::ZERO; lamps::MANY]),
             moved,
             quality,
             rays,
@@ -586,6 +592,7 @@ impl Drawing {
             strong: Vec4::ZERO,
             smoke: [[Vec4::ZERO; 4]; 2],
             dark: Vec4::ONE,
+            heart: [Vec4::ZERO; 3],
             mirrors,
             places,
             targets,
@@ -963,6 +970,9 @@ impl Drawing {
             falls: self.moon.falls,
             smoke: self.smoke,
             dark: self.dark,
+            shelf: mishaps::shelf(view.time),
+            heart: self.heart,
+            sky: ending::sky(view.dawn),
         };
         self.before = now;
         self.count += 1;
@@ -998,7 +1008,9 @@ impl Drawing {
                 self.strong[n] = lamp.strong(&museum.sparks, view.time, started);
             }
             if museum.ending {
-                ending::lamps(view.time, &mut self.lamps);
+                ending::lamps(view.time, view.dawn, &mut self.lamps);
+                self.heart = ending::heart(view.time);
+                self.strong = Vec4::ZERO;
             } else {
                 mishaps::lamps(view.time, &mut self.lamps, &mut self.strong);
                 self.smoke = mishaps::smoke(view.time);
@@ -1075,35 +1087,42 @@ impl Drawing {
             unsafe { device.cmd_write_timestamp2(commands, end, self.clocks, which) };
         };
         // Only what can be seen, from the torch, from behind each pane and from
-        // the eye, and what is nearest first: it hides the rest.
-        let broken = scene.museum.as_ref().is_some_and(|museum| museum.ending)
-            && ending::is_broken(view.time);
-        let there = |through: &Mat4| -> Vec<&Shape> {
+        // the eye, and what is nearest first: it hides the rest. Nor what is behind a wall:
+        // `from` is where one looks from, and over which floor or water, if it is from under.
+        let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
+        let broken = ends && ending::is_broken(view.time);
+        let walls = scene.museum.as_ref().map(|museum| museum.walls.as_slice());
+        let walls = walls.unwrap_or_default();
+        let there = |through: &Mat4, from: (Vec4, Option<f32>)| -> Vec<&Shape> {
             let all = scene.shapes.iter();
             let mut there: Vec<_> = all
                 .filter(|shape| shape.is_there(broken) && shape.bounds.is_seen(through))
+                .filter(|shape| !hidden(walls, from.0.truncate(), from.1, &shape.bounds))
                 .map(|shape| (shape.bounds.away(through).0, shape))
                 .collect();
             there.sort_by(|one, other| one.0.total_cmp(&other.0));
             there.into_iter().map(|(_, shape)| shape).collect()
         };
-        let lit = there(&frame.lit);
+        let lit = there(&frame.lit, (frame.torch_at, None));
         self.shadows(gpu, commands, &self.shadow, &lit, None);
         for (n, (lamp, map)) in (0..).zip(self.lamps.iter().zip(&self.lamp_maps)) {
             // Only of what is on, and where what it lights can be seen.
             let mut drawn = self.lamps_drawn.get();
-            let there_already = drawn.get(n as usize).copied().unwrap_or(false);
+            // Round the first one there is always a moth, but at the end.
+            let same = drawn.get(n as usize) == Some(&lamp.through);
+            let there_already = same && (n > 0 || ends);
             if lamp.is_on() && !there_already && lamp.reaches().is_seen(&frame.now) {
                 if let Some(drawn) = drawn.get_mut(n as usize) {
-                    // What one that never moves reaches is always the same.
-                    let round = scene.museum.as_ref().filter(|museum| !museum.ending);
-                    let lamps = round.map(|museum| &museum.lamps);
-                    let lamp = lamps.and_then(|lamps| lamps.get(n as usize));
-                    *drawn = lamp.is_some_and(lamps::Lamp::stays);
+                    // What it reaches is the same until it moves.
+                    *drawn = lamp.through;
                 }
                 self.lamps_drawn.set(drawn);
-                let near = there(&lamp.through);
-                let near: Vec<_> = near.into_iter().filter(|s| s.of_the_museum()).collect();
+                let near = there(&lamp.through, (lamp.at, None));
+                let mut near: Vec<_> = near.into_iter().filter(|s| s.of_the_museum()).collect();
+                if ends {
+                    // What flies would leave its shade behind.
+                    near.retain(|shape| !shape.flock() && !ending::is_of_the_s(&shape.bounds));
+                }
                 self.shadows(gpu, commands, map, &near, Some(n));
             }
         }
@@ -1113,11 +1132,13 @@ impl Drawing {
         self.mirrors.relight(gpu, commands, p.relight);
         mark();
         for (n, (turned, part)) in &seen {
-            let there = there(&turned.seen);
+            // The case's panes are looked at from behind them, and there is nothing under.
+            let over = (*n >= panes::WATER).then_some(turned.panes.y);
+            let there = there(&turned.seen, (turned.eye, over));
             self.mirrored(gpu, commands, &there, set[0], (*n, *part));
         }
         mark();
-        let there = there(&frame.now);
+        let there = there(&frame.now, (frame.eye, None));
         self.scene(gpu, commands, &there);
         self.followed(gpu, commands, &there);
         mark();
@@ -1270,9 +1291,11 @@ impl Drawing {
                 told.flags |= flags;
                 if shape.of_the_museum() && !shape.glass() {
                     let level = self.levels.get(shape.switch as usize);
-                    told.silver[0] = match shape.switch {
-                        ending::HOT => ending::heat(self.moon.now),
-                        _ => level.copied().unwrap_or(1.0),
+                    told.silver = match shape.switch {
+                        // How bright it is and, over nought, that it says itself what colour:
+                        // see `frame.heart`.
+                        ending::HOT => [1.0, 1.0],
+                        _ => [level.copied().unwrap_or(1.0), 0.0],
                     };
                 }
                 if let Some((slot, turned)) = self.moved.of(shape) {

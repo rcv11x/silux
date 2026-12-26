@@ -1,7 +1,8 @@
 //! What goes wrong along the round, a little more each time: valves of the great machine
-//! that blow one after another, the old switchboard that bursts as the television comes
-//! on and leaves half of the room in the dark, a lamp that explodes over the way to the
-//! courtyard, and the smoke each of them leaves. Every round, at the same moments.
+//! that blow one after another until their shelf goes out, the old switchboard that bursts as
+//! the television comes on and leaves half of the room in the dark, a lamp that explodes over
+//! the way to the courtyard, and the smoke each of them leaves. Every round, at the same
+//! moments.
 //!
 //! The light of the sparks is that of `SPARKS` in `moves.py`, that has the same times.
 
@@ -9,28 +10,33 @@ use std::f32::consts::TAU;
 
 use glam::{Vec2, Vec3, Vec4};
 
-use crate::debris::{chip, spark, Heap};
-use crate::ending::{Chance, Flight, How, Pile, BREAKS};
+use crate::debris::{chip, spark, under, Heap};
+use crate::ending::{on_the_cable, Chance, Flight, How, Pile, BREAKS};
 use crate::lamps::Told as Lamp;
 use crate::scene::Shape;
 
 /// The valves that blow: a row of the fifth rack, at the height of the eyes
-/// (`great_machine.POPS`). When, and where the first is and the way to the next.
-pub const POPS: [f32; 6] = [28.6, 29.0, 29.4, 29.8, 30.2, 30.6];
+/// (`great_machine.POPS`), as the guard comes to see what it is. When, and where the first
+/// is and the way to the next.
+pub const POPS: [f32; 6] = [28.8, 29.25, 29.65, 30.0, 30.35, 30.7];
 const VALVE: Vec3 = Vec3::new(-6.76, 6.629, 1.555);
 const NEXT: Vec3 = Vec3::new(0.0, 0.104, 0.0);
+/// When the rest of their shelf goes out with them, and two corners of what it lights.
+const SHELF_OUT: f32 = 30.85;
+const SHELF: [Vec3; 2] = [Vec3::new(-7.10, 6.40, 1.41), Vec3::new(-6.42, 7.35, 1.70)];
 /// The switchboard, with its loose cable by the black fuse (`traces.fuse_box`).
 pub const BOARD: f32 = 62.3;
 const FUSE: Vec3 = Vec3::new(20.37, 25.07, 1.60);
 /// The lamp over the way to the courtyard (`details.over_the_way`).
 pub const LAMP: f32 = 66.9;
 pub const BULB: Vec3 = Vec3::new(12.8, 16.9, 2.48);
-/// Where the cable that goes to the last case is worn, and when it throws sparks.
-const WORN: Vec3 = Vec3::new(10.96, 14.18, 0.05);
+/// Where along the cable that goes to the last case it is worn, as `grey_museum.py` has its
+/// tape, and when it throws sparks there.
+const WORN: f32 = 8.0 / 15.0;
 const ON_THE_WAY: [f32; 3] = [74.4, 83.4, 89.4];
 /// And by the S, closer and closer together.
 const LAST: [f32; 5] = [95.6, 98.0, 99.8, 101.3, 102.6];
-const BY_THE_S: Vec3 = Vec3::new(13.28, 8.70, 0.78);
+const BY_THE_S: f32 = 13.0 / 15.0;
 /// A pipe of the radiators that has never shut well.
 const PIPE: Vec3 = Vec3::new(-7.12, 12.60, 0.24);
 
@@ -79,6 +85,13 @@ pub fn dark(moment: f32) -> Vec4 {
     Vec4::new(3.6, 7.6, 18.0, fed(moment))
 }
 
+/// The shelf that goes out: two corners of what it lights and, with the first, how much is
+/// left of its light.
+pub fn shelf(moment: f32) -> [Vec4; 2] {
+    let left = 1.0 - 0.96 * eased((moment - SHELF_OUT) / 0.45);
+    [SHELF[0].extend(left), SHELF[1].extend(0.0)]
+}
+
 /// The lamp over the way, in the place of the one that swings, while it burns. What
 /// throws sparks has its own light (`lamps.rs`).
 pub fn lamps(moment: f32, lamps: &mut [Lamp], strong: &mut Vec4) {
@@ -90,7 +103,13 @@ pub fn lamps(moment: f32, lamps: &mut [Lamp], strong: &mut Vec4) {
         strong.x = 0.0;
     }
     if let (Some(lamp), Some((at, ahead, much))) = (lamps.get_mut(2), glow(moment)) {
-        let light = Vec3::new(2.3, 1.45, 0.72) * much;
+        // The switchboard's is nearly white; the valves', of coals.
+        let tone = if moment < BOARD {
+            Vec3::new(2.6, 1.05, 0.30)
+        } else {
+            Vec3::new(2.3, 1.45, 0.72)
+        };
+        let light = tone * much;
         *lamp = Lamp::made((at, at + ahead), light, (158.0, 0.9, 5.5));
     }
 }
@@ -111,7 +130,7 @@ fn glow(moment: f32) -> Option<(Vec3, Vec3, f32)> {
     Some((
         at,
         Vec3::X,
-        0.30 * eased(gone / 0.04) * (-gone / 0.13).exp(),
+        0.75 * eased(gone / 0.05) * (-gone / 0.17).exp(),
     ))
 }
 
@@ -133,17 +152,17 @@ pub fn smoke(moment: f32) -> [[Vec4; 4]; 2] {
     // The machine's: from the middle of the ones that have blown, before the racks and in
     // the light of all the others.
     let (foot, told) = plume(
-        VALVE + NEXT * 2.5 + Vec3::X * 0.16,
-        POPS[1],
-        0.9,
-        (1.5, 0.20),
-        12.0,
+        VALVE + NEXT * 2.5 + Vec3::X * 0.18,
+        POPS[0],
+        3.4,
+        (1.9, 0.33),
+        15.0,
     );
-    let blown = (foot, told.with_w(0.10));
+    let blown = (foot, told.with_w(0.22));
     // And what is always there: by the pipe, until one is far; then, by the worn cable.
     let pipe = plume(PIPE, -20.0, 0.42, (1.5, 0.17), 1e4);
     let last = ON_THE_WAY.iter().rfind(|when| moment > **when);
-    let worn = last.map(|when| plume(WORN, *when, 0.5, (1.1, 0.16), 8.0));
+    let worn = last.map(|when| plume(on_the_cable(WORN), *when, 0.7, (1.1, 0.16), 8.0));
     let always = if moment < 60.0 {
         pipe
     } else {
@@ -153,14 +172,19 @@ pub fn smoke(moment: f32) -> [[Vec4; 4]; 2] {
     let first = if moment < BOARD { blown } else { boarded };
     // And by the S, from the second time its cable throws sparks.
     // It has gone by the time one is on the other side, or it would veil the S.
-    let heats = plume(BY_THE_S, LAST[1], 0.7, (1.2, 0.13), 9.0);
+    let heats = plume(on_the_cable(BY_THE_S), LAST[1], 0.7, (1.2, 0.13), 9.0);
     let all = [first, burst, always, heats];
     [all.map(|one| one.0), all.map(|one| one.1)]
 }
 
 /// What all of it adds to the scene: sparks, and the glass of the lamp. `slots`, how many
-/// ways there are already.
-pub fn made(pile: &mut Pile, slots: usize) -> (Vec<Shape>, Vec<Flight>) {
+/// ways there are already; and `swings`, where the lamp that has its moth hangs and what
+/// moves it.
+pub fn made(
+    pile: &mut Pile,
+    slots: usize,
+    swings: Option<(Vec3, Option<usize>)>,
+) -> (Vec<Shape>, Vec<Flight>) {
     let (mut shapes, mut flights) = (Vec::new(), Vec::new());
     let mut chance = Chance::new(28_1210);
     let mut heap = Heap {
@@ -175,15 +199,27 @@ pub fn made(pile: &mut Pile, slots: usize) -> (Vec<Shape>, Vec<Flight>) {
         let blows = Thrown {
             from: VALVE + NEXT * n as f32,
             when,
-            long: 0.05,
-            lasts: 1.0,
-            many: 60,
-            ahead: Vec3::new(1.0, 0.0, 0.5),
-            fast: 1.5,
-            far: 11.0,
+            long: 0.12,
+            lasts: 1.5,
+            many: 130,
+            ahead: Vec3::new(1.0, 0.0, 0.45),
+            fast: 1.9,
+            far: 9.0,
         };
         blows.on(&mut heap);
     }
+    // And what drips from the shelf as it goes out.
+    let drips = Thrown {
+        from: VALVE + NEXT * 2.5 + Vec3::X * 0.10,
+        when: SHELF_OUT,
+        long: 1.0,
+        lasts: 1.4,
+        many: 90,
+        ahead: Vec3::new(0.55, 0.0, 0.10),
+        fast: 0.9,
+        far: 8.0,
+    };
+    drips.on(&mut heap);
     // First all at once and then as a rain, for more than a second.
     let board = Thrown {
         from: FUSE,
@@ -216,13 +252,14 @@ pub fn made(pile: &mut Pile, slots: usize) -> (Vec<Shape>, Vec<Flight>) {
     };
     lamp.on(&mut heap);
     for when in ON_THE_WAY {
+        // Up there, over one's head: they rain.
         let first = Thrown {
-            from: WORN,
+            from: on_the_cable(WORN),
             when,
             long: 0.12,
-            lasts: 1.0,
-            many: 70,
-            ahead: Vec3::new(0.45, 0.15, 0.88),
+            lasts: 1.3,
+            many: 90,
+            ahead: Vec3::new(0.10, -0.10, 0.35),
             fast: 1.9,
             far: 7.0,
         };
@@ -239,14 +276,14 @@ pub fn made(pile: &mut Pile, slots: usize) -> (Vec<Shape>, Vec<Flight>) {
     for (n, when) in (0..).zip(LAST) {
         // More each time, until it bursts.
         let at_last = Thrown {
-            from: BY_THE_S,
+            from: on_the_cable(BY_THE_S),
             when,
             long: 0.14,
-            lasts: 1.1,
-            many: 40 + 26 * n,
-            ahead: Vec3::new(0.40, -0.08, 0.90),
+            lasts: 1.2,
+            many: 50 + 30 * n,
+            ahead: Vec3::new(0.25, -0.30, 0.80),
             fast: 1.6 + 0.4 * n as f32,
-            far: 3.2,
+            far: 4.4,
         };
         at_last.on(&mut heap);
     }
@@ -269,6 +306,9 @@ pub fn made(pile: &mut Pile, slots: usize) -> (Vec<Shape>, Vec<Flight>) {
         chip(&mut heap, from, size, how, Vec3::splat(0.004));
     }
     heap.close_glass(glass);
+    if let Some((bulb, rides)) = swings {
+        crate::moth::made(&mut heap, bulb, rides);
+    }
     (shapes, flights)
 }
 
@@ -297,7 +337,7 @@ impl Thrown {
                 // Most at the beginning of it.
                 born: self.when - BREAKS + self.long * chance.next().powf(1.7),
                 way,
-                floor: 0.004,
+                floor: under(self.from),
                 life: (chance.from(0.25, 0.85) + 0.9 * heavy) * self.lasts,
             };
             let place = self.from + chance.way() * 0.012;
@@ -336,6 +376,9 @@ mod tests {
         assert!(burning(LAMP - 0.05) > 1.1 * burning(LAMP - 2.0));
         assert!(burning(LAMP + 0.3) < 0.06 && burning(LAMP + 0.7) == 0.0);
         assert!(!is_over_the_way(30.0) && is_over_the_way(LAMP) && !is_over_the_way(80.0));
+        // Its glass is told by the shader, that has the moment by itself: the same one.
+        let shader = include_str!("../shaders/case.vert");
+        assert!(shader.contains(&format!("frame.moon_light.w < {LAMP:.1} ?")));
     }
 
     /// No light of all of these gets brighter more than three times in a second, nor does
@@ -353,6 +396,19 @@ mod tests {
             assert!(rises.windows(4).all(|four| four[3] - four[0] > 60));
         }
         assert_eq!((much(20.0), much(BOARD - 0.1), much(90.0)), (0.0, 0.0, 0.0));
+    }
+
+    /// The shelf goes out after the last of its valves, not at once, and stays like that;
+    /// and all of them are in it.
+    #[test]
+    fn the_shelf_goes_out_after_its_valves() {
+        let left = |now: f32| shelf(now)[0].w;
+        assert!(left(POPS[5]) == 1.0 && left(SHELF_OUT + 0.2) > 0.1 && left(40.0) < 0.05);
+        let [low, high] = SHELF;
+        for n in 0..6 {
+            let at = VALVE + NEXT * n as f32;
+            assert!(at.cmpgt(low).all() && at.cmplt(high).all(), "{at}");
+        }
     }
 
     #[test]

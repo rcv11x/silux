@@ -59,6 +59,15 @@ void main() {
         vec3 face = textureGrad(sampler2D(finishes[ITS_FACE], smooth_sampler), place, across, down).rgb;
         sky = mix(sky, face * vec3(2.05, 2.00, 1.86) * mix(1.0, 0.55, cover) * (1.0 - 0.75 * veil), disc);
     }
+    // At the end the day breaks: from the side of the sun, orange low down and blue high up,
+    // and the clouds, pink. What there was of the night is left behind it.
+    if (frame.sky.a > 0.0) {
+        vec3 towards = normalize(frame.lamps[1].at.xyz - frame.heart[0].xyz);
+        float there = 0.5 + 0.5 * dot(normalize(way.xy + 1e-4), normalize(towards.xy));
+        vec3 low = mix(vec3(0.42, 0.30, 0.34), vec3(1.15, 0.52, 0.22), there), high = vec3(0.16, 0.25, 0.46);
+        vec3 day = mix(low, high, smoothstep(0.0, 0.62, up)) + vec3(0.42, 0.20, 0.17) * cover * (0.4 + 0.6 * there);
+        sky = mix(sky, day, frame.sky.a);
+    }
     // Past the roofs, the land: dark, and a little haze where it ends.
     sky = mix(sky, vec3(0.0022, 0.0026, 0.0036), smoothstep(0.004, -0.030, way.z));
     light = vec4(sky, 1.0);

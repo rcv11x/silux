@@ -7,8 +7,9 @@ use crate::ending;
 use crate::lamps::{Lamp, Sparks, LAMP, MANY};
 use crate::moves::{Tracks, POSE, TRACK};
 use crate::scene::Shot;
+use crate::walls::{self, Wall};
 
-pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 5\0\0\0";
+pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 6\0\0\0";
 /// As many finishes as `frame.glsl` has room for, with two sheets each. The last
 /// is the moon: see `sky.frag`.
 pub const FINISHES: usize = 12;
@@ -54,6 +55,13 @@ pub const ROOMS: [&str; 4] = [
 ];
 /// Which of the switched lights the courtyard's lanterns are.
 const LANTERNS: u32 = 3;
+/// The clouds that go over the moon in each round: how much of it each hides, when it
+/// begins to, when it is over it, when it begins to go and when it has gone.
+const CLOUDS: [(f32, [f32; 4]); 3] = [
+    (0.80, [20.0, 24.5, 28.5, 33.5]),
+    (0.72, [43.0, 47.0, 51.0, 55.5]),
+    (0.82, [76.0, 80.5, 86.0, 91.5]),
+];
 /// How bright each is seen by whoever walks free, as an eye gets used to it:
 /// what the round sees them at, on average (`tools/museum/exposures.json`).
 const BRIGHT: [f32; 4] = [2.2, 2.1, 2.4, 1.8];
@@ -115,6 +123,82 @@ impl Box2 {
     }
 }
 
+/// Threads of water, all alike, that leave from round the fountain: how many, how far round
+/// the first is (as a share of what there is between two), how far from the middle and how
+/// high they leave, how fast outwards and up, how high what they fall on is, and how thick.
+#[derive(Clone, Copy, Debug)]
+pub struct Threads {
+    pub many: usize,
+    pub first: f32,
+    pub far: f32,
+    pub high: f32,
+    pub out: f32,
+    pub up: f32,
+    pub falls_on: f32,
+    pub thick: f32,
+}
+
+impl Threads {
+    const NUMBERS: usize = 8;
+
+    fn read(v: &[f32]) -> Self {
+        Self {
+            many: v[0] as usize,
+            first: v[1],
+            far: v[2],
+            high: v[3],
+            out: v[4],
+            up: v[5],
+            falls_on: v[6],
+            thick: v[7],
+        }
+    }
+
+    /// How long the water takes to fall, and how far from the middle it does.
+    pub fn lands(&self) -> (f32, f32) {
+        let drop = 2.0 * ending::G * (self.high - self.falls_on).max(0.0);
+        let long = (self.up + (self.up * self.up + drop).sqrt()) / ending::G;
+        (long, self.far + self.out * long)
+    }
+}
+
+/// The fountain of the courtyard (`plan.py`): its middle, from how far to how far its water
+/// goes round it, and how high the water is. And the threads that fall into its bowl and,
+/// the last ones, into the pool.
+#[derive(Clone, Copy, Debug)]
+pub struct Fountain {
+    pub middle: Vec2,
+    pub from: f32,
+    pub to: f32,
+    pub level: f32,
+    pub threads: [Threads; 2],
+}
+
+impl Fountain {
+    const NUMBERS: usize = 5 + 2 * Threads::NUMBERS;
+
+    fn read(v: &[f32]) -> Self {
+        let threads = &v[5..];
+        Self {
+            middle: Vec2::new(v[0], v[1]),
+            from: v[2],
+            to: v[3],
+            level: v[4],
+            threads: std::array::from_fn(|n| Threads::read(&threads[n * Threads::NUMBERS..])),
+        }
+    }
+
+    /// As the programs of the card are told it: its middle, how far its water goes and how
+    /// high it is; and from how far, where its threads fall, how many and where the first.
+    pub fn told(&self) -> [Vec4; 2] {
+        let last = &self.threads[1];
+        [
+            self.middle.extend(self.to).extend(self.level),
+            Vec4::new(self.from, last.lands().1, last.many as f32, last.first),
+        ]
+    }
+}
+
 pub struct Museum {
     pub moon_way: Vec3,
     pub moon_light: Vec3,
@@ -124,10 +208,11 @@ pub struct Museum {
     /// From when to when each switched light comes on.
     switches: [[f32; 2]; 3],
     rooms: [Box2; 4],
-    water: Box2,
+    pub fountain: Fountain,
     round: Vec<[f32; TOLD]>,
     solid: Vec<Box2>,
-    dry: Vec<Vec3>,
+    /// What hides one room from another.
+    pub walls: Vec<Wall>,
     /// The ways of what moves, and the lamps that change.
     pub tracks: Tracks,
     pub lamps: Vec<Lamp>,
@@ -148,17 +233,17 @@ pub const EYES: f32 = 1.62;
 
 impl Museum {
     /// Out of the numbers of the file, one after another; `next` gives as many
-    /// as it is asked for.
+    /// as it is asked for. `walls`, how many numbers they have.
     pub fn read(
         mut next: impl FnMut(usize) -> Option<Vec<f32>>,
-        (frames, solid, dry): (usize, usize, usize),
+        (frames, solid, walls): (usize, usize, usize),
         mirrors: usize,
         [tracks, poses, lamps, sparks]: [usize; 4],
     ) -> Option<(Self, Vec<Vec3>)> {
         let head = next(8)?;
         let switches = next(6)?;
         let rooms = next(16)?;
-        let water = next(4)?;
+        let fountain = Fountain::read(&next(Fountain::NUMBERS)?);
         let vec3 = |v: &[f32]| Vec3::new(v[0], v[1], v[2]);
         let box2 = |v: &[f32]| Box2 {
             low: Vec2::new(v[0], v[1]),
@@ -167,7 +252,7 @@ impl Museum {
         let mirrors = next(mirrors * 3)?.chunks(3).map(vec3).collect();
         let round = next(frames * TOLD)?;
         let solid = next(solid * 4)?;
-        let dry = next(dry * 3)?;
+        let walls = walls::read(&next(walls)?)?;
         let tracks = next(tracks * TRACK)?;
         let tracks = Tracks::read(&tracks, &next(poses * POSE)?)?;
         let lamps = next(lamps.min(MANY) * LAMP)?;
@@ -184,23 +269,27 @@ impl Museum {
             fps: head[7].max(1.0),
             switches: std::array::from_fn(|n| [switches[n * 2], switches[n * 2 + 1]]),
             rooms: std::array::from_fn(|n| box2(&rooms[n * 4..])),
-            water: box2(&water),
+            fountain,
             round: round.as_chunks::<TOLD>().0.to_vec(),
             solid: solid.chunks(4).map(box2).collect(),
-            dry: dry.chunks(3).map(vec3).collect(),
+            walls,
         };
         (!made.round.is_empty()).then_some((made, mirrors))
     }
 
-    /// Two corners of the courtyard's water, and of all the floor there is.
-    pub fn ground(&self) -> [(Vec2, Vec2); 2] {
+    /// Two corners of the courtyard's water and how high it is, and of all the floor there is.
+    pub fn ground(&self) -> [(Vec2, Vec2, f32); 2] {
         let low = self.rooms.iter().map(|room| room.low);
         let high = self.rooms.iter().map(|room| room.high);
         let floor = (
             low.fold(Vec2::INFINITY, Vec2::min),
             high.fold(Vec2::NEG_INFINITY, Vec2::max),
+            0.0,
         );
-        [(self.water.low, self.water.high), floor]
+        let Fountain {
+            middle, to, level, ..
+        } = self.fountain;
+        [(middle - to, middle + to, level), floor]
     }
 
     /// How long the round lasts, and what comes between one and the next.
@@ -249,15 +338,18 @@ impl Museum {
         share * share * (3.0 - 2.0 * share)
     }
 
-    /// How much of the moon a cloud hides: it goes over it once in the round, as
-    /// one walks round the courtyard.
+    /// How much of the moon the clouds hide: they go over it in the round as the great
+    /// machine comes on, among the tapes, and as one walks round the courtyard. What it
+    /// gives once it has bounced goes with it: see `clouded` in `common.glsl`.
     pub fn veil(moment: f32) -> f32 {
-        let [comes, over, goes, gone] = [76.0, 80.5, 86.0, 91.5];
-        let eased = |from: f32, to: f32| {
-            let share = ((moment - from) / (to - from)).clamp(0.0, 1.0);
-            share * share * (3.0 - 2.0 * share)
+        let hides = |(much, [comes, over, goes, gone]): (f32, [f32; 4])| {
+            let eased = |from: f32, to: f32| {
+                let share = ((moment - from) / (to - from)).clamp(0.0, 1.0);
+                share * share * (3.0 - 2.0 * share)
+            };
+            much * (eased(comes, over) - eased(goes, gone))
         };
-        0.82 * (eased(comes, over) - eased(goes, gone))
+        CLOUDS.into_iter().map(hides).sum()
     }
 
     /// When a switched light comes on: from then on, each valve and each lamp
@@ -309,11 +401,10 @@ impl Museum {
             .unwrap_or_default()
     }
 
-    /// Whether somebody can stand there.
+    /// Whether somebody can stand there. The fountain has its parapet, that is one more
+    /// thing one bumps into.
     fn is_free(&self, at: Vec2) -> bool {
-        let wet = self.water.away(at) <= 0.0;
-        let dry = |place: &Vec3| place.truncate().distance(at) < place.z - 0.12;
-        !self.solid.iter().any(|thing| thing.away(at) < WIDE) && (!wet || self.dry.iter().any(dry))
+        !self.solid.iter().any(|thing| thing.away(at) < WIDE)
     }
 
     /// Where one gets to: along what is in the way, not through it.
@@ -430,10 +521,13 @@ mod tests {
             fps: 30.0,
             switches: [[25.0, 29.0], [61.0, 62.0], [-2.0, -1.0]],
             rooms: [room; 4],
-            water: wall(Vec2::new(6.0, 6.0), Vec2::new(9.0, 9.0)),
+            fountain: Fountain::read(&[
+                7.5, 7.5, 0.5, 1.5, 0.24, 10.0, 0.0, 0.68, 1.16, 1.0, 0.30, 0.756, 0.0085, 16.0,
+                0.5, 0.9, 0.81, 1.05, 0.05, 0.24, 0.0105,
+            ]),
             round: vec![[0.0; TOLD]; 31],
             solid: vec![wall(Vec2::new(4.0, 0.0), Vec2::new(4.2, 10.0))],
-            dry: vec![Vec3::new(7.0, 6.2, 0.6)],
+            walls: Vec::new(),
             tracks: Tracks::default(),
             lamps: Vec::new(),
             sparks: Sparks::read(&[]).unwrap(),
@@ -467,17 +561,30 @@ mod tests {
     }
 
     #[test]
-    fn nobody_goes_through_a_wall_or_onto_the_water() {
+    fn nobody_goes_through_a_wall() {
         let museum = small();
         let from = Vec3::new(3.0, 5.0, EYES);
         // However long the step, and sliding along it.
         let at = museum.walked(from, Vec2::new(5.0, 1.0));
         assert!(at.x < 4.0 - WIDE + 0.06 && at.y > 5.9);
-        let by_the_water = Vec3::new(5.5, 7.5, EYES);
-        assert!(museum.walked(by_the_water, Vec2::new(2.0, 0.0)).x < 6.0);
-        // But for the stones over it.
-        let by_the_stones = Vec3::new(7.0, 5.8, EYES);
-        assert!(museum.walked(by_the_stones, Vec2::new(0.0, 0.6)).y > 6.3);
+    }
+
+    /// The numbers of the fountain go where they should, and its water falls in it.
+    #[test]
+    fn the_water_of_the_fountain_falls_in_its_pool() {
+        let fountain = small().fountain;
+        let [bowl, pool] = fountain.threads;
+        assert_eq!((bowl.many, pool.many), (10, 16));
+        assert!(bowl.falls_on > pool.falls_on && pool.falls_on == fountain.level);
+        for threads in fountain.threads {
+            let (long, far) = threads.lands();
+            let high = threads.high + threads.up * long - ending::G / 2.0 * long * long;
+            assert!((high - threads.falls_on).abs() < 1e-4);
+            assert!((far - threads.far - threads.out * long).abs() < 1e-5);
+        }
+        let [middle, round] = fountain.told();
+        assert_eq!((middle.z, middle.w, round.x), (1.5, 0.24, 0.5));
+        assert!(round.x < round.y && round.y < middle.z);
     }
 
     #[test]
@@ -499,8 +606,12 @@ mod tests {
 
     #[test]
     fn a_cloud_goes_over_the_moon_and_away() {
-        assert!(Museum::veil(40.0) == 0.0 && Museum::veil(120.0) == 0.0);
-        assert!(Museum::veil(83.0) > 0.7 && Museum::veil(83.0) < 1.0);
+        assert!(Museum::veil(0.0) == 0.0 && Museum::veil(120.0) == 0.0);
+        for (much, [comes, over, goes, gone]) in CLOUDS {
+            assert!((Museum::veil((over + goes) / 2.0) - much).abs() < 1e-4 && much < 1.0);
+            // Between one and the next all of the moon is seen.
+            assert!(Museum::veil(comes).abs() < 1e-4 && Museum::veil(gone).abs() < 1e-4);
+        }
         // Slowly: nobody takes it for a lamp that fails.
         let quick = (0..1200).map(|n| {
             let now = n as f32 / 10.0;

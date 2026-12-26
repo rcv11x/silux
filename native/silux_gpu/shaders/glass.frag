@@ -9,6 +9,8 @@
 
 layout(location = 0) in vec3 at;
 layout(location = 1) centroid in vec3 facing;
+// Of a crack, how far from where the pane was hit it is.
+layout(location = 2) in vec2 on_sheet;
 // What it sends of the lights that never change, worked out in Blender.
 layout(location = 5) centroid in vec3 still;
 
@@ -244,16 +246,16 @@ layout(constant_id = 0) const bool ENDS = true;
 
 // The S as a splinter reflects it when there are no rays: how much of the ray that goes
 // that way meets its wire. It looks at whoever stands before it (`last_valve.py`).
-const vec3 HEART = vec3(12.6, 8.0, 1.467);
 float meets_the_s(vec3 from, vec3 way) {
-    vec3 out_way = normalize(vec3(frame.eye.xy - HEART.xy, 0.0)), across = vec3(-out_way.y, out_way.x, 0.0);
+    vec3 heart = frame.heart[0].xyz;
+    vec3 out_way = normalize(vec3(frame.eye.xy - heart.xy, 0.0)), across = vec3(-out_way.y, out_way.x, 0.0);
     float goes = dot(way, out_way);
     if (abs(goes) < 0.05) return 0.0;
-    float gone = dot(HEART - from, out_way) / goes;
+    float gone = dot(heart - from, out_way) / goes;
     if (gone <= 0.0) return 0.0;
-    vec3 on = from + way * gone - HEART;
+    vec3 on = from + way * gone - heart;
     // From behind it is the other one, and reads as well.
-    vec2 p = vec2(dot(on, across) * sign(-goes) / 1.77, on.z / 1.65);
+    vec2 p = vec2(dot(on, across) * sign(-goes) / 2.83, on.z / 2.64);
     vec2 high = p - vec2(0.0, 0.066), low = p + vec2(0.0, 0.066);
     float a = atan(high.y, high.x), b = atan(low.y, low.x);
     float of_high = a > 0.49 || a < -1.71 ? abs(length(high) - 0.062) : 1.0;
@@ -261,36 +263,69 @@ float meets_the_s(vec3 from, vec3 way) {
     return 1.0 - smoothstep(0.0035, 0.0095, min(of_high, of_low));
 }
 
+// A crack: a line that catches the light of the S along all of it, more where it runs across
+// the way that light comes. It gets no further than the cracks have gone.
+vec4 crack() {
+    float gone = frame.heart[0].w, front = (gone - on_sheet.x) / 0.05;
+    if (gone <= 0.0 || front <= 0.0) discard;
+    vec3 to_the_s = frame.heart[0].xyz - at;
+    float away = dot(to_the_s, to_the_s);
+    // Where it is opening, brighter for a moment.
+    float opens = 1.0 + 1.6 * exp(-front * 0.8), glints = 0.55 + 0.9 * lumps(at * 24.0);
+    vec3 lit = frame.heart[2].rgb / (away + 0.30) * 0.050 + NIGHT * 0.010;
+    return vec4(lit * opens * glints, 0.55) * min(front, 1.0);
+}
+
+// Further than this, nobody tells how the edge of a splinter was broken.
+const float NEAR = 3.4;
+
 // A splinter of a pane. `still` says where on it one looks: how far from its edge, from
 // nought to one, and whether it is the edge itself. Its face is a mirror that sees little
 // but the S and the moon; by the edge it bends what is behind, as a lens would; and the
-// edge, ground and green, only shines with what falls on it.
+// edge, ground and green, only shines with what falls on it: above all, what the S gives.
 vec4 splinter(vec3 v, vec3 n, float seen) {
     vec3 l;
     float far, shown;
+    bool near = distance(at, frame.eye.xyz) < NEAR;
     vec3 got = torch_light(at + n * 0.0009, -1.0, l, far, shown);
     // As it turns over, the moon runs along it: wide enough not to be a flash.
     vec3 half_way = normalize(v + frame.moon_way.xyz);
     float moon = in_the_moon(at, -1.0), aligned = max(dot(n, half_way), 0.0);
-    vec3 of_moon = frame.moon_light.rgb * moon;
+    // And, in the middle, the beam that falls on the fountain: cold, against the S.
+    float up = clamp((8.4 - at.z) / 7.45, 0.0, 1.0);
+    vec2 off = at.xy - frame.pool.xy - vec2(-1.02, 0.76) * (1.0 - up);
+    float beam = (1.0 - smoothstep(0.5, 1.7, length(off))) * frame.moon_way.w * (1.0 - frame.sky.a);
+    vec3 of_moon = frame.moon_light.rgb * moon + vec3(0.56, 0.72, 1.0) * 1.3 * beam;
     float through = 1.0 / (1.0 + 90.0 * (1.0 - aligned) / 0.02);
+    // What the S gives there, and which way it comes; and what the room sends back of it.
+    vec3 to_the_s = frame.heart[0].xyz - at;
+    float away = dot(to_the_s, to_the_s);
+    vec3 flood = frame.heart[2].rgb / (away + 0.25), room = frame.heart[2].rgb * 0.0016 + frame.sky.rgb * 0.10;
+    to_the_s /= sqrt(away);
     if (still.y > 0.5) {
+        const vec3 GREEN = vec3(0.46, 0.76, 0.66);
         // Broken, and not cut: it goes in waves, and some of them are rough.
-        float chips = cloud(at * vec3(95.0, 95.0, 70.0), 2), waves = cloud(at * 31.0 + 4.7, 2);
-        vec3 rough = normalize(n + (vec3(chips, waves, cloud(at * 60.0 + 9.1, 2)) - 0.5) * 0.9);
-        float white = smoothstep(0.50, 0.85, 0.5 * chips + 0.6 * waves);
+        float white = 0.45;
+        vec3 rough = n;
+        if (near) {
+            float chips = cloud(at * vec3(95.0, 95.0, 70.0), 2), waves = lumps(at * 31.0 + 4.7);
+            rough = normalize(n + (vec3(chips, waves, lumps(at * 60.0 + 9.1)) - 0.5) * 0.9);
+            white = smoothstep(0.50, 0.85, 0.5 * chips + 0.6 * waves);
+        }
         // What comes along inside it, that has gone through more glass than air: with no
         // light on it, it is as dark as what is behind.
-        const vec3 GREEN = vec3(0.46, 0.76, 0.66);
-        vec3 inside = around(at, refract(-v, rough, 1.0 / 1.52), n, 0.30) * GREEN * 0.16;
+        vec3 inside = room * GREEN;
         vec4 on = frame.before * vec4(at - v * 0.35 - rough * 0.10, 1.0);
         vec2 uv = on.w > 0.0 ? on.xy / on.w * 0.5 + 0.5 : vec2(-1.0);
         float bends = frame.look.y > 0.5 && all(greaterThan(uv, vec2(0.002))) && all(lessThan(uv, vec2(0.998))) ? 1.0 : 0.0;
         if (bends > 0.5) inside += capped(textureLod(sampler2D(past, smooth_sampler), uv, 0.0).rgb, 4.0) * GREEN * 0.72;
         vec3 lit = (got * max(dot(rough, l), 0.0) + of_moon * max(dot(rough, frame.moon_way.xyz), 0.0)) * GREEN * mix(0.05, 0.34, white) / PI;
-        vec3 shines = around(at, reflect(-v, rough), n, 0.12) * (0.05 + 0.95 * pow(1.0 - seen, 5.0)) * 0.7;
+        // The light that gets into the glass comes out by its edge, whichever way it looks.
+        lit += flood * mix(GREEN, vec3(1.0), 0.45) * mix(0.10, 0.34, white) * (0.45 + 0.55 * abs(dot(rough, to_the_s))) / PI;
+        vec3 shines = room * (0.05 + 0.95 * pow(1.0 - seen, 5.0));
+        if (near) shines += around(at, reflect(-v, rough), n, 0.12) * (0.05 + 0.95 * pow(1.0 - seen, 5.0)) * 0.7;
         shines += got * shown * torch_shine(rough, v, l, far, 0.16) * 0.08 + of_moon * through * 0.5;
-        return vec4(inside + lit + capped(shines, 4.0), mix(0.55, 0.90, bends));
+        return vec4(inside + capped(lit, 3.0) + capped(shines, 4.0), mix(0.55, 0.90, bends));
     }
     // Which way its edge is, out of how what is said of it changes from point to point.
     vec3 x = dFdx(at), y = dFdy(at);
@@ -300,16 +335,22 @@ vec4 splinter(vec3 v, vec3 n, float seen) {
     float steep = length(outwards), ground = 1.0 - smoothstep(0.0, 0.16, still.x);
     vec3 leans = steep > 1e-5 ? outwards / steep * ground : vec3(0.0);
     // No pane is as flat as a mirror's.
-    vec3 wavy = (vec3(cloud(at * 9.0, 2), cloud(at * 9.0 + 7.3, 2), cloud(at * 9.0 + 3.1, 2)) - 0.5) * 0.035;
+    vec3 wavy = near ? (vec3(lumps(at * 9.0), lumps(at * 9.0 + 7.3), lumps(at * 9.0 + 3.1)) - 0.5) * 0.045 : vec3(0.0);
     vec3 even = normalize(n + leans * 0.55 + wavy - n * dot(wavy, n));
     float sends = 0.045 + 0.955 * pow(1.0 - clamp(dot(even, v), 0.0, 1.0), 5.0);
     // Both faces send some back.
     sends = 2.0 * sends / (1.0 + sends);
-    vec3 way = reflect(-v, even), shines = around(at, way, even, 0.02);
-#ifndef RAYS
-    shines += vec3(1.0, 0.36, 0.08) * 11.0 * meets_the_s(at, way);
+    vec3 way = reflect(-v, even), shines = room;
+    // Of the ones far away, only what of the S there is in them: the rest is the room.
+    if (near) shines += around(at, way, even, 0.02);
+#ifdef RAYS
+    if (!near) shines += frame.heart[1].rgb * meets_the_s(at, way);
+#else
+    shines += frame.heart[1].rgb * meets_the_s(at, way);
 #endif
     shines = capped(shines * sends, 5.0) + of_moon * through * 1.4 + got * shown * torch_shine(even, v, l, far, 0.05) * 0.05;
+    // Some of what goes through it stays on it: dust, and what the edge sends inside.
+    shines += flood * (0.0022 + 0.020 * ground);
     // By its edge, what is behind it comes from aside: as it was a picture ago.
     float bends = ground * (1.0 - smoothstep(0.80, 1.0, ground));
     vec3 behind = vec3(0.0);
@@ -329,8 +370,8 @@ vec4 splinter(vec3 v, vec3 n, float seen) {
 void main() {
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v), bent = fwidth(n);
     bool flat_pane = (shape.flags & 32u) != 0u;
-    // Its far face is counted in the near one.
-    if (flat_pane && dot(n, v) < 0.0) discard;
+    // Its far face is counted in the near one. A splinter's too.
+    if ((flat_pane || (shape.flags & 16777216u) != 0u) && dot(n, v) < 0.0) discard;
 #ifdef ONLY_FLAT
     // Drawn over the finished picture, what is before it is looked at by hand.
     if (gl_FragCoord.z < texelFetch(depths, ivec2(gl_FragCoord.xy), 0).r) discard;
@@ -350,9 +391,18 @@ void main() {
     else if ((shape.flags & 16u) != 0u) light = door(v, n, back);
 #if !defined(TURNED) && !defined(ONLY_FLAT)
     else if (ENDS && (shape.flags & 16777216u) != 0u) light = splinter(v, n, seen);
+    else if (ENDS && (shape.flags & 134217728u) != 0u) light = crack();
 #endif
 #ifndef ONLY_FLAT
-    else light = blown(v, n, seen, back, bent);
+    else {
+        light = blown(v, n, seen, back, bent);
+        // At the end, the S lights the water and the glass there is round it.
+        if ((shape.flags & 1024u) != 0u && frame.heart[2].r > 0.0) {
+            vec3 to_the_s = frame.heart[0].xyz - at;
+            // Little of it, that the bulb round the S has to stay clear.
+            light.rgb += capped(frame.heart[2].rgb * (0.004 + 0.07 * pow(1.0 - seen, 3.0)) / (dot(to_the_s, to_the_s) + 0.55), 0.6);
+        }
+    }
 #endif
     // So that one over the other covers as much as the whole of it would.
     light *= after ? sharp : (1.0 - sharp) / max(1.0 - sharp * light.a, 1.0 - sharp);

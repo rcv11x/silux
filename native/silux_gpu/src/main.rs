@@ -56,6 +56,7 @@ mod memory;
 mod mirrors;
 mod mishaps;
 mod moon;
+mod moth;
 mod moves;
 mod museum;
 mod pad;
@@ -71,6 +72,7 @@ mod slip;
 mod still;
 mod trace;
 mod trial;
+mod walls;
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};

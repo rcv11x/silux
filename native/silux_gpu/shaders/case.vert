@@ -37,8 +37,13 @@ float chance_of(float one, float other) {
 // `great_machine.py` has the same ones. None changes three times in a second.
 float coming_on(float since, vec3 told) {
     // With the light it gives round it; dead, only its two ends are left warm.
-    // One that blows, `told.z` seconds after the machine: it goes white, and out. And the
-    // bulb over the way, that burns until it bursts: see `mishaps.rs`.
+    // One that blows, `told.z` seconds after the machine: it goes white, and out; and the
+    // ones of its shelf, that only go out. And the bulb over the way, that burns until it
+    // bursts: see `mishaps.rs`.
+    if (told.y > 9.5) {
+        float on = 1.0 - exp(-max(since - told.x, 0.0) / 0.45);
+        return on * mix(1.0, 0.03 * exp(-max(since - told.z, 0.0) / 3.0), smoothstep(0.0, 0.45, since - told.z));
+    }
     if (told.y > 8.5) return frame.moon_light.w < 66.9 ? 0.6 + 0.9 * smoothstep(65.8, 66.9, frame.moon_light.w) : 0.0;
     if (told.y > 7.5) {
         float gone = since - told.z, on = 1.0 - exp(-max(since - told.x, 0.0) / 0.45);
@@ -61,9 +66,10 @@ float coming_on(float since, vec3 told) {
 vec3 running(vec3 way, vec2 along) {
     float now = frame.moon_light.w, low = smoothstep(0.30, 1.0, along.x);
     float wave = sin(along.x * 38.0 - now * 62.0 + along.y * 540.0) + 0.35 * sin(along.x * 91.0 - now * 105.0 + along.y * 971.0);
-    // Between one drop and the next there is nothing left of it. Of the three strands of
-    // each mouth, two are half as thick: see `debris.rs`.
-    float thick = mod(round(along.y * frame.falls.w * 3.0), 3.0) < 0.5 ? 0.90 : 0.45;
+    // Between one drop and the next there is nothing left of it. Of the two strands of each
+    // mouth, one is half as thick: see `debris.rs`.
+    float thick = mod(floor(along.y * shape.turn[0].x), 2.0) < 0.5 ? 0.90 : 0.45;
+    thick *= shape.turn[0].y / 0.0055;
     float gathered = -0.0050 + 0.0098 * smoothstep(-0.15, 0.95, wave);
     return way * thick * mix(0.0006 * wave, gathered, low);
 }
@@ -81,6 +87,8 @@ void main() {
     if ((shape.flags & 5120u) == 5120u)
         of_corner_still *= of_corner_later.x > 0.0 || of_corner_later.y > 3.5
             ? coming_on(frame.levels.x, of_corner_later) : shape.silver.x;
+    // The S, once it is of the end.
+    if ((shape.flags & 4096u) != 0u && shape.silver.y > 0.0) of_corner_still = frame.heart[1].rgb;
     // An ember flies off white, and is red by the time it lies still.
     if ((shape.flags & 528384u) == 528384u)
         of_corner_still = mix(of_corner_still, vec3(0.92, 0.74, 0.50) * of_corner_still.r, frame.strong.z * frame.strong.z);
@@ -89,8 +97,8 @@ void main() {
         uint first = piece() * 6u;
         float hot = clamp(length(vec3(moved[first].x, moved[first + 1u].x, moved[first + 2u].x)), 0.0, 1.0);
         vec3 cools = mix(vec3(0.075, 0.0060, 0.0010), vec3(0.62, 0.20, 0.035), smoothstep(0.12, 0.60, hot));
-        of_corner_still = still.r * mix(cools, vec3(1.0, 0.80, 0.52), smoothstep(0.60, 1.0, hot));
+        of_corner_still = still.r * mix(cools, vec3(1.0, 0.66, 0.30), smoothstep(0.55, 1.0, hot));
     }
-    else if ((shape.flags & 1024u) != 0u) of_corner_still *= fed(at);
+    else if ((shape.flags & 1024u) != 0u) of_corner_still *= fed(at) * clouded(still.a);
     gl_Position = frame.seen * vec4(standing(point), 1.0);
 }

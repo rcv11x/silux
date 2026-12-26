@@ -6,6 +6,8 @@
 #include "cast.glsl"
 #endif
 #include "waves.glsl"
+#include "chance.glsl"
+#include "fountain.glsl"
 
 layout(location = 0) in vec3 at;
 // Read where the triangle does cover the point: on its edge the middle can be out
@@ -131,74 +133,87 @@ void grained(vec3 face, vec3 v, inout vec3 diffuse, inout vec4 shine, inout vec3
 }
 #endif
 
-// How the water of the courtyard slopes: slow and barely, as with no wind.
-vec2 slope(vec2 on, float now) {
-    const vec4 WAVES[7] = vec4[](vec4(2.1, 0.9, 1.1, 0.0026), vec4(-1.3, 2.7, 1.4, 0.0024), vec4(4.9, -3.1, 2.0, 0.0022),
-                                 vec4(-6.3, -5.2, 2.6, 0.0019), vec4(9.7, 8.4, 3.3, 0.0016), vec4(-17.0, 11.0, 4.4, 0.0015),
-                                 vec4(13.0, -27.0, 5.2, 0.0012));
-    vec2 found = vec2(0.0);
-    for (int k = 0; k < 7; k++)
-        found += WAVES[k].xy / length(WAVES[k].xy) * WAVES[k].w * cos(dot(WAVES[k].xy, on) + WAVES[k].z * now);
-    // And the rings of the drop that falls from the skylight: those of the last
-    // one and what is left of the one before.
-    if (frame.drip.w > 0.0) {
-        vec2 off = on - frame.drip.xy;
-        float away = max(length(off), 1e-3), since = mod(now - frame.drip.z, frame.drip.w);
-        for (int k = 0; k < 2; k++, since += frame.drip.w) {
-            float behind = 0.52 * since - away, wide = 0.055 + 0.075 * since;
-            float high = 0.085 * exp(-0.62 * since) / (1.0 + 2.2 * away) * smoothstep(0.0, 0.05, since);
-            found += off / away * high * exp(-behind * behind / (wide * wide)) * sin(behind * (52.0 / (1.0 + 0.5 * since)));
-        }
+#ifndef TURNED
+// Wool as a uniform is made of: a twill, whose ridges go up aslant, two to a millimetre and a
+// half; between them it is darker, and the nap on them is what light catches from the side.
+void woven(vec3 face, vec3 v, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
+    const float RIDGE = 0.00075;
+    vec3 share = abs(face);
+    vec2 on = share.z > max(share.x, share.y) ? at.xy : vec2(share.x > share.y ? at.y : at.x, at.z);
+    float across = (on.x * 0.55 + on.y * 0.835) / RIDGE, along = (on.x * 0.835 - on.y * 0.55) / RIDGE;
+    // Where a ridge is smaller than a point or two there is nothing to see but their mean.
+    float fades = 1.0 - smoothstep(0.25, 0.70, max(fwidth(across), fwidth(along) * 0.5));
+    float ridge = 0.5 + 0.5 * sin(6.2831853 * across + 0.7 * sin(3.14159265 * along));
+    // Some threads took more of the dye, a hand's breadth of them or a few.
+    vec2 cell = floor(vec2(along * 0.5, across));
+    float thread = chance_at(cell).x - 0.5;
+    float cloud = sin(at.x * 41.0 + 2.1 * sin(at.z * 33.0)) * sin(at.z * 37.0 + 1.7 * sin(at.y * 29.0));
+    diffuse *= mix(1.0, 0.62 + 0.76 * ridge + 0.34 * thread, fades) * (1.0 + 0.09 * cloud);
+    // The nap: looked at from the side, wool is paler.
+    float aslant = pow(1.0 - clamp(abs(dot(face, v)), 0.0, 1.0), 3.0);
+    diffuse += diffuse * 1.6 * aslant + vec3(0.010, 0.011, 0.013) * aslant;
+    vec3 side = normalize(cross(face, vec3(0.31, 0.22, 0.93)));
+    n = normalize(n + side * (0.30 * fades * cos(6.2831853 * across)));
+    shine = vec4(vec3(0.020), 0.95);
+}
+#endif
+
+#ifndef TURNED
+// The stone of the fountain, as `surfaces.fountain_marble` has it: veined all through and not
+// only on its face, for no sheet to show where it ends on what is round. Its veins are thinner
+// than its corners are apart.
+void veined(inout vec3 diffuse, inout vec4 shine) {
+    // From its middle, for the numbers to be small; and how big a point of the screen is there.
+    vec3 p = vec3(at.xy - frame.pool.xy, at.z);
+    float point = max(length(dFdx(at)), length(dFdy(at)));
+    float mottled = cloud(p * 7.0, point < 0.006 ? 3 : 2);
+    vec3 stone = mix(vec3(0.150, 0.144, 0.134), vec3(0.310, 0.294, 0.268), smoothstep(0.30, 0.64, mottled));
+    const vec4 VEINS[2] = vec4[](vec4(0.30, 0.030, 0.85, 0.5), vec4(0.12, 0.026, 0.50, 1.7));
+    float veins = 0.0;
+    for (int k = 0; k < 2; k++) {
+        // How big its folds are, how thin it is, how dark, and which way it goes.
+        float size = VEINS[k].x, thin = VEINS[k].y, c = cos(VEINS[k].w), s = sin(VEINS[k].w);
+        vec3 on = vec3(c * p.x - s * p.z, 0.45 * p.y + 0.3 * p.x, 1.6 * (s * p.x + c * p.z)) / size + 3.7 * float(k);
+        on += 0.9 * (vec3(lumps(on * 1.6), lumps(on * 1.6 + 5.2), lumps(on * 1.6 + 9.1)) - 0.5);
+        float slow = cloud(on, 2), wide = thin + 0.6 * point / size;
+        // Thinner than a point, as dark as what there is of it in it.
+        float vein = (1.0 - smoothstep(0.0, wide, abs(slow - 0.5))) * thin / wide;
+        veins = max(veins, vein * VEINS[k].z * mix(0.15, 1.0, smoothstep(0.35, 0.68, lumps(p / (1.6 * size) + 31.0))));
     }
-    // Where threads of water fall, rings that never stop: those of the two nearest.
-    if (frame.falls.w > 0.0) {
-        vec2 off = on - frame.falls.xy;
-        float turn = 2.0 * PI / frame.falls.w, place = atan(off.y, off.x) / turn;
-        if (abs(length(off) - frame.falls.z) < 1.3)
-            for (int k = 0; k < 2; k++) {
-                float angle = (floor(place) + float(k)) * turn;
-                vec2 from = off - frame.falls.z * vec2(cos(angle), sin(angle));
-                float away = max(length(from), 1e-3);
-                float high = 0.055 * exp(-2.6 * away) * smoothstep(0.0, 0.03, away) * smoothstep(1.2, 0.8, away);
-                found += from / away * high * cos(away * 46.0 - now * 17.0 + angle * 5.0);
-            }
-    }
-    return found;
+    stone = mix(stone, vec3(0.062, 0.060, 0.062), veins);
+    // What runs down it, and what is always under water or nearly.
+    float runs = smoothstep(0.50, 0.72, cloud(vec3(p.xy, p.z * 0.10) * 9.0 + 17.0, 2));
+    stone = mix(stone, vec3(0.105, 0.100, 0.072), 0.45 * runs);
+    stone = mix(stone, vec3(0.052, 0.058, 0.040), 0.75 * (1.0 - smoothstep(frame.pool.w + 0.02, frame.pool.w + 0.10, at.z)));
+    diffuse = stone;
+    shine.a = 0.16 + 0.20 * runs + 0.06 * veins;
+}
+#endif
+
+// Which way the water looks there: that of the bowl moves in its own way.
+vec3 of_the_waves(vec3 at) {
+    float now = frame.moon_light.w;
+    vec2 lean = at.z > frame.pool.w + BOWL ? slope_in_the_bowl(at.xy, now) : slope(at.xy, now);
+    return normalize(vec3(-lean, 1.0));
 }
 
 #ifndef TURNED
-// What the pool sends back up of the moon, on what is over it: its waves gather it here
-// and spread it there, and it dances on the walls and under the balcony. From each point
-// one goes back to where on the water its light comes from.
-vec2 rippled(vec2 on, float now) {
-    const vec4 FINE[3] = vec4[](vec4(17.0, 6.0, 1.9, 0.0011), vec4(-9.0, 21.0, 2.3, 0.0010), vec4(26.0, -15.0, 2.9, 0.0007));
-    vec2 found = slope(on, now);
-    for (int k = 0; k < 3; k++)
-        found += FINE[k].xy / length(FINE[k].xy) * FINE[k].w * cos(dot(FINE[k].xy, on) + FINE[k].z * now);
-    return found;
-}
-
-vec3 danced(vec3 at, vec3 n) {
-    const float WATER = -0.16, ISLAND = 2.2, STEP = 0.05, MORE = 4.0;
-    vec3 way = frame.moon_way.xyz;
-    float lit = dot(n, vec3(way.xy, -way.z));
-    if (lit <= 0.0 || at.z < 0.35 || way.z < 0.05 || frame.pool.z <= frame.pool.x) return vec3(0.0);
-    float gone = (at.z - WATER) / way.z;
-    vec2 on = at.xy + way.xy * gone;
-    vec2 in_it = min(on - frame.pool.xy, frame.pool.zw - on);
-    float within = smoothstep(0.0, 0.4, min(in_it.x, in_it.y))
-        * smoothstep(ISLAND, ISLAND + 0.2, distance(on, (frame.pool.xy + frame.pool.zw) * 0.5));
-    if (within <= 0.0) return vec3(0.0);
-    float moon = in_the_moon(vec3(on, WATER + 0.02), -1.0);
-    if (moon <= 0.0) return vec3(0.0);
-    float now = frame.moon_light.w;
-    vec2 here = rippled(on, now);
-    vec2 aside = (rippled(on + vec2(STEP, 0.0), now) - here) / STEP, up = (rippled(on + vec2(0.0, STEP), now) - here) / STEP;
-    float spread = determinant(mat2(1.0) + 2.0 * gone * mat2(aside, up));
-    // More than the water does send back, that is little: about what a camera held there
-    // long enough would see.
-    float sent = 0.02 + 0.98 * pow(1.0 - way.z, 5.0);
-    return frame.moon_light.rgb * (lit / PI * moon * within * sent * MORE * min(1.0 / max(abs(spread), 1e-3), 5.0));
+// The first light of the day, at the end: what the sky sends in by the skylight, as something
+// white would send it back. Under the balcony, only from where some of the sky is seen.
+vec3 dawned(vec3 at, vec3 n) {
+    // Two corners of the skylight and of the hole the balcony goes round (`plan.py`).
+    const vec4 SKYLIGHT = vec4(7.2, 2.6, 18.0, 13.4), HOLE = vec4(5.8, 1.2, 19.4, 14.8);
+    const float ROOF = 8.0, BALCONY = 4.3, WIDE = 90.0;
+    if (frame.sky.a <= 0.0 || at.x < 4.5 || at.y < -0.2 || at.y > 16.2) return vec3(0.0);
+    vec3 to = vec3(clamp(at.xy, SKYLIGHT.xy + 3.0, SKYLIGHT.zw - 3.0), ROOF) - at;
+    float open = 1.0;
+    if (at.z < BALCONY) {
+        vec2 past = at.xy + to.xy * ((BALCONY - at.z) / to.z), in_it = min(past - HOLE.xy, HOLE.zw - past);
+        open = smoothstep(-0.8, 0.8, min(in_it.x, in_it.y));
+    }
+    float away = dot(to, to), up = to.z / sqrt(away), lit = max(dot(n, to) / sqrt(away), 0.0);
+    // And what the room makes of it, that has no side.
+    return frame.sky.rgb * (open * lit * up * WIDE / (PI * away + WIDE) + 0.10 + 0.05 * n.z);
 }
 #endif
 
@@ -283,6 +298,8 @@ void main() {
     float bumpy = 0.0, relief = 1.0;
 #ifndef TURNED
     if ((shape.flags & 1048576u) != 0u) grained(smooth_way, v, diffuse, shine, n, bumpy, relief);
+    if ((shape.flags & 268435456u) != 0u) woven(smooth_way, v, diffuse, shine, n);
+    if ((shape.flags & 536870912u) != 0u) veined(diffuse, shine);
 #endif
 #ifndef TURNED
     if (sheet && (shape.maps & 8u) != 0u) {
@@ -332,9 +349,17 @@ void main() {
     if ((shape.flags & 4096u) == 0u && (shape.flags & 1024u) != 0u) {
         fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance) * relief;
 #ifndef TURNED
-        fell += danced(at, n);
+        fell += danced(at, n) + dawned(at, n);
 #endif
         still = diffuse * fell;
+#ifndef TURNED
+        if ((shape.flags & 8192u) != 0u) {
+            // Through the water: the bottom of the pool, or the stone of the bowl.
+            vec3 wave = of_the_waves(at);
+            float through = 1.0 - pow(1.0 - clamp(dot(v, wave), 0.0, 1.0), 5.0);
+            still = through * (at.z > frame.pool.w + BOWL ? vec3(0.16, 0.17, 0.15) * fell : under_the_water(at, v, wave, fell));
+        }
+#endif
         // The lamps aren't in any mirror: of a metal, about what it would send
         // of a light that came from all over. The rest hardly shines but where a
         // lamp is seen in it: with more, what is printed goes grey.
@@ -416,7 +441,7 @@ void main() {
     float how_rough = rough;
     if ((shape.flags & 8192u) != 0u) {
         // Each point of the water sends its own ray where its wave turns it.
-        even = normalize(vec3(slope(at.xy, frame.moon_light.w), 1.0));
+        even = of_the_waves(at);
         sends = vec3(mix(0.02, 1.0, pow(1.0 - clamp(dot(v, even), 0.0, 1.0), 5.0)));
         // With one ray to each, what it reflects would end in teeth: a hair to each side.
         (cast_share = 1.0, how_rough = 0.045);
@@ -431,9 +456,10 @@ void main() {
 #ifndef TURNED
     if ((shape.flags & 8192u) != 0u && (int(frame.panes.x) >> 5 & 1) == 1) {
         // The museum seen from under it, moved as its waves turn what it
-        // reflects: what is far, more. Up and down moves more than aside.
-        vec2 lean = slope(at.xy, frame.moon_light.w), size = vec2(textureSize(depths, 0));
-        vec4 moved = frame.now * vec4(at + reflect(-v, normalize(vec3(lean, 1.0))) * 3.0, 1.0);
+        // reflects: what is far, more. Up and down moves more than aside. The bowl is a
+        // little higher, and what it reflects, about there.
+        vec2 size = vec2(textureSize(depths, 0));
+        vec4 moved = frame.now * vec4(at + reflect(-v, of_the_waves(at)) * 3.0, 1.0);
         vec4 flat_way = frame.now * vec4(at + reflect(-v, vec3(0.0, 0.0, 1.0)) * 3.0, 1.0);
         vec2 aside = (moved.xy / moved.w - flat_way.xy / flat_way.w) * 0.5;
         vec2 uv = gl_FragCoord.xy / size + clamp(aside, -0.05, 0.05);

@@ -17,8 +17,6 @@ use crate::whole;
 /// far what it reflects is has to be kept.
 pub const COUNT: usize = 7;
 pub const WATER: usize = 5;
-/// How high the water and the floor are, as `grey_museum.py` has them.
-const LEVELS: [f32; 2] = [-0.16, 0.0];
 
 /// From where to where the glass goes, inside: `room.case`.
 const LOW: Vec3 = Vec3::new(-0.4385, -0.308, 0.84);
@@ -145,20 +143,20 @@ fn corners(faces: Vec3) -> [Vec3; 4] {
 /// What the programs are told to draw what the `n`th pane reflects, and which
 /// part of a picture of that `size` it takes up. Nothing, if it isn't seen from
 /// inside. With no museum there is no `ground`: its water and its floor, by two
-/// corners of each.
+/// corners of each and how high they are.
 pub fn seen_in(
     n: usize,
     frame: &Frame,
     size: vk::Extent2D,
-    ground: Option<[(Vec2, Vec2); 2]>,
+    ground: Option<[(Vec2, Vec2, f32); 2]>,
 ) -> Option<(Frame, vk::Rect2D)> {
     let faces = *FACES.get(n)?;
     let eye = frame.eye.truncate();
     // What is behind the pane isn't seen in it. In the case there is nothing.
     let mut level = f32::NEG_INFINITY;
     let corners = if let Some(which) = n.checked_sub(WATER) {
-        let (low, high) = *ground.as_ref()?.get(which)?;
-        level = *LEVELS.get(which)?;
+        let (low, high, up) = *ground.as_ref()?.get(which)?;
+        level = up;
         [
             low,
             Vec2::new(high.x, low.y),

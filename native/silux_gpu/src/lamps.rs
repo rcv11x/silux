@@ -50,7 +50,7 @@ pub struct Told {
     /// From the scene to its map.
     pub through: Mat4,
     /// Where it is, and how far it gets.
-    at: Vec4,
+    pub at: Vec4,
     /// Which way it looks, and the cosine of half of what it opens.
     way: Vec4,
     /// Its light now, and how soft its edge is.
@@ -187,6 +187,11 @@ impl Lamp {
         }
     }
 
+    /// Where it is while nothing moves it, and what does.
+    pub fn hangs(&self) -> (Vec3, Option<usize>) {
+        (self.at, self.track)
+    }
+
     /// How strong what gives it looks, from nought to one. `started`, when the
     /// machine did. Embers are seen for longer than what they light.
     pub fn strong(&self, sparks: &Sparks, moment: f32, started: f32) -> f32 {
@@ -196,11 +201,6 @@ impl Lamp {
             Way::Sparks => sparks.left(moment, EMBER),
             Way::Shine => 1.0,
         }
-    }
-
-    /// Whether what it reaches is always the same: once drawn, it will do.
-    pub fn stays(&self) -> bool {
-        self.track.is_none()
     }
 
     pub fn told(&self, tracks: &Tracks, sparks: &Sparks, moment: f32, started: f32) -> Told {

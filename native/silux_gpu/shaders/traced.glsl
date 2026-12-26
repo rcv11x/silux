@@ -58,15 +58,18 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
         diffuse += part * straight(unpackUnorm4x8(corner.diffuse).rgb);
         vec4 polish = unpackUnorm4x8(corner.shine);
         shine += part * vec4(straight(polish.rgb), polish.a);
-        still += part * vec3(unpackHalf2x16(corner.still), unpackHalf2x16(corner.still_blue).x);
+        vec2 blue = unpackHalf2x16(corner.still_blue);
+        float left = (met.flags & 1024u) != 0u ? clouded(blue.y) : 1.0;
+        still += part * left * vec3(unpackHalf2x16(corner.still), blue.x);
     }
     n = mat3(rayQueryGetIntersectionObjectToWorldEXT(ray, true)) * n;
     n = normalize(dot(n, n) > 1e-6 ? n : -way);
     if (dot(n, way) > 0.0) n = -n;
     vec3 there = from + way * far;
     float level = met.which == 0u ? 1.0 : frame.levels[met.which & 3u];
-    // What gives light looks the same whatever falls on it.
-    if ((met.flags & 4096u) != 0u) return still * level * fed(from + way * far);
+    // What gives light looks the same whatever falls on it; the S, as it is at the end.
+    if (met.which == 18u) return frame.heart[1].rgb;
+    if ((met.flags & 4096u) != 0u) return still * level * fed(from + way * far) * shelved(there);
     bool sheet = met.kind == 0u;
     if (sheet && (met.maps & 2u) != 0u)
         diffuse = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u + 1u)], smooth_sampler), place, 1.0).rgb;
@@ -90,7 +93,14 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     vec3 fell = vec3(0.0);
     if ((met.flags & 1024u) != 0u) {
         // On water, what it reflects is most of what is seen: about the sky's.
-        fell = still + later * level;
+        fell = still + later * level * shelved(there);
+        // And at the end, what the S gives to all there is round it, and the day.
+        if (frame.heart[2].r > 0.0) {
+            vec3 to_the_s = frame.heart[0].xyz - there;
+            float away = dot(to_the_s, to_the_s);
+            fell += frame.heart[2].rgb * max(dot(n, to_the_s) / sqrt(away), 0.0) / (PI * (away + 0.3));
+        }
+        fell += frame.sky.rgb * 0.25;
         float lit = dot(n, frame.moon_way.xyz);
         if (lit > 0.0) fell += frame.moon_light.rgb * lit / PI * in_the_moon(there + n * 0.012, -1.0);
         still = diffuse * fell + shine.rgb * fell * (0.10 + 0.55 * shine.a);

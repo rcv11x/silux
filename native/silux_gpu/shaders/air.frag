@@ -50,6 +50,24 @@ vec3 off_the_smoke(vec3 way, float far, float first, vec3 moon) {
     return found;
 }
 
+// The moon that comes in by the skylight right on the fountain: a cone of air that shines,
+// more in its middle. Worked out at once, by how near its axis one looks and how much of it
+// there is that way before `far`.
+vec3 on_the_fountain(vec3 way, float far) {
+    if (frame.pool.z <= 0.0) return vec3(0.0);
+    vec3 top = vec3(frame.pool.xy + vec2(-1.02, 0.76), 8.4), foot = vec3(frame.pool.xy, 0.95);
+    float tall = distance(top, foot);
+    vec3 axis = (foot - top) / tall, from = frame.eye.xyz - top;
+    float along = dot(way, axis), one = dot(way, from), other = dot(axis, from), level = max(1.0 - along * along, 0.02);
+    float gone = (along * other - one) / level, down = (other - along * one) / level;
+    float wide = mix(0.72, 1.18, clamp(down / tall, 0.0, 1.0));
+    float off = length(from + way * gone - axis * down) / wide;
+    if (off >= 1.0 || gone <= 0.0) return vec3(0.0);
+    float through = 2.0 * wide * sqrt((1.0 - off * off) / level), before = clamp((far - gone) / through + 0.5, 0.0, 1.0);
+    float ends = smoothstep(-0.2, 0.6, down) * smoothstep(tall + 0.2, tall - 1.2, down);
+    return vec3(0.56, 0.72, 1.0) * 0.010 * (1.0 - off * off) * through * before * ends * frame.moon_way.w * (1.0 - frame.sky.a);
+}
+
 void main() {
     ivec2 there = min(ivec2(gl_FragCoord.xy) * 2, textureSize(depths, 0) - 1);
     vec2 uv = (vec2(there) + 0.5) / vec2(textureSize(depths, 0));
@@ -82,10 +100,20 @@ void main() {
             float out_to = 0.24 * sqrt(fract(other.y + float(k) * 0.7548777));
             lit += moon * dense * in_the_moon(at + out_to * vec3(cos(turn), sin(turn), 0.0), -1.0);
         }
+        if (frame.heart[2].r > 0.0) {
+            // At the end, all the air there is round the S has some of its light.
+            vec3 to_the_s = frame.heart[0].xyz - at;
+            lit += frame.heart[2].rgb * dense * 0.6 / (4.0 * PI * (dot(to_the_s, to_the_s) + 0.25));
+        }
+        if (frame.sky.a > 0.0) {
+            // And by day the sun draws what comes in by the skylight.
+            vec3 to_sun, way_there = normalize(frame.lamps[1].at.xyz - at);
+            lit += of_the_lamp(1, at, way_there, -1.0, to_sun) * dense * 0.30;
+        }
         lit *= step;
         // Its wisps are the dear part, and with no light they aren't seen: all
         // the steps together would be a tenth of the least a screen can show.
         found += max(lit.r, max(lit.g, lit.b)) < 2e-6 ? lit : lit * wisps(at);
     }
-    light = vec4(found + off_the_smoke(way, whole, first, moon * 0.7), far);
+    light = vec4(found + off_the_smoke(way, whole, first, moon * 0.7) + on_the_fountain(way, whole), far);
 }
