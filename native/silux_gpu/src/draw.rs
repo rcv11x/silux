@@ -110,6 +110,11 @@ pub struct Frame {
 }
 
 impl Frame {
+    /// Whether the lens blurs anything: the same as in `fill.frag`. An eye's doesn't.
+    fn blurs(&self) -> bool {
+        self.lens.y >= 0.35
+    }
+
     /// Whether any of it may be in focus enough to be drawn after the lens: the
     /// same sum as in `glass.frag`.
     fn is_sharp(&self, bounds: &Bounds) -> bool {
@@ -1212,8 +1217,10 @@ impl Drawing {
         read(&t.picture);
         for (with, image) in [(p.halve, &t.halved), (p.focus, &t.blurry)] {
             drawn_on(image);
-            let onto = (image.view, halved(t.size));
-            self.step(gpu, commands, with, onto, whole_new, &[]);
+            if frame.blurs() {
+                let onto = (image.view, halved(t.size));
+                self.step(gpu, commands, with, onto, whole_new, &[]);
+            }
             read(image);
         }
         mark();

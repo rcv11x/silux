@@ -8,8 +8,8 @@ use crate::ending;
 use crate::floors::{self, Floor};
 use crate::lamps::{Lamp, Sparks, LAMP, MANY};
 use crate::moves::{Tracks, POSE, TRACK};
-use crate::scene::Shot;
-use crate::visit::Card;
+use crate::scene::{Shot, SHARP};
+use crate::visit::{Card, DIMS};
 use crate::walls::{self, Wall};
 
 pub const MAGIC: &[u8; 16] = b"SILUX ROOMS 6\0\0\0";
@@ -68,6 +68,19 @@ const CLOUDS: [(f32, [f32; 4]); 3] = [
 /// How bright each is seen by whoever walks free, as an eye gets used to it:
 /// what the round sees them at, on average (`tools/museum/exposures.json`).
 const BRIGHT: [f32; 4] = [2.2, 2.1, 2.4, 1.8];
+
+/// What the torch gives, in watts, for what is that far. Up close as much light gets to a
+/// thing however near it is, or what one leans over to look at would be burnt white; far
+/// away less and less gets there, as with any torch.
+fn torch(far: f32) -> f32 {
+    let far = far / 2.6;
+    let much = if far < 1.0 {
+        far * far
+    } else {
+        far.powf(1.3).min(6.0)
+    };
+    150.0 * much
+}
 
 /// What goes round: through where, along which axis, how many radians a second
 /// and since which moment of the round.
@@ -415,7 +428,7 @@ impl Museum {
     /// What doesn't change along it: the torch's spot, the lens and the haze.
     fn carried(&self, shot: &mut Shot) {
         (shot.spot, shot.spill, shot.share) = ((21.0, 0.16), (66.0, 0.30), 0.09);
-        (shot.focus, shot.stop, shot.air) = (shot.target, 8.0, 0.010);
+        (shot.focus, shot.stop, shot.air) = (shot.target, SHARP, 0.010);
     }
 
     /// Two corners of each room.
@@ -533,24 +546,26 @@ impl Museum {
 
     /// What somebody at `at` looking that way sees, with the torch in the hand,
     /// that points where `hand` says: `before`, how far what they looked at was
-    /// and how bright they saw.
+    /// and how bright they saw; `measured`, how far it is now, if the picture says it.
     pub fn seen_from(
         &self,
         at: Vec3,
         (way, hand): (Vec3, Vec3),
         like: &Shot,
-        before: (f32, f32),
+        (before, measured): ((f32, f32), Option<f32>),
         since: f32,
     ) -> Shot {
         let calm = 1.0 - (-since * 4.0).exp();
-        let far = before.0 + (self.looked_at(at, way) - before.0) * calm;
+        let measured = measured.filter(|far| far.is_finite() && *far > 0.0);
+        let there = measured.map_or_else(|| self.looked_at(at, way), |far| far.clamp(0.2, 16.0));
+        let far = before.0 + (there - before.0) * calm;
         let mut shot = *like;
         (shot.at, shot.target, shot.lens) = (at, at + way * far, 26.0);
         let left = Vec3::Z.cross(way).normalize_or(Vec3::X);
         let up = way.cross(left);
         shot.torch_at = at + left * 0.26 - up * 0.24 + way * 0.10;
         shot.torch_to = at + hand * far;
-        shot.watts = 150.0 * (far / 2.6).powf(1.3).clamp(0.25, 6.0);
+        shot.watts = torch(far);
         // Near the first case there is more light than anywhere.
         let near = 1.0 - ((at.truncate().length() - 1.0) / 2.0).clamp(0.0, 1.0);
         let bright = self.bright(at);
@@ -558,6 +573,21 @@ impl Museum {
         shot.exposure = before.1 + (bright - before.1) * (1.0 - (-since * 1.5).exp());
         self.carried(&mut shot);
         shot
+    }
+
+    /// What whoever walks free sees from a place, looking at another and once the eyes are
+    /// used to it; `lit`, with the torch on.
+    pub fn stood(&self, view: &Shot, lit: bool) -> Shot {
+        let away = view.target - view.at;
+        let way = away.normalize_or(Vec3::Y);
+        let measured = Some(away.length());
+        let mut seen = self.seen_from(view.at, (way, way), view, ((1.0, 0.0), measured), 1e3);
+        (seen.lens, seen.target) = (view.lens, view.target);
+        if !lit {
+            seen.watts = 0.0;
+            seen.exposure -= DIMS;
+        }
+        seen
     }
 
     /// From the scene to the moon's shadow map, all of the museum in it.
@@ -647,6 +677,21 @@ mod tests {
         }
         std::fs::remove_file(&path).unwrap();
         assert_eq!(Which::of(&path), None);
+    }
+
+    /// How much light gets to what one looks at: the same from a hand's breadth away as
+    /// from two metres and a half, and never more than that.
+    #[test]
+    fn the_torch_burns_nothing_up_close() {
+        let gets_there = |far: f32| torch(far) / (far * far);
+        let usual = gets_there(2.6);
+        for n in 1..160 {
+            let far = n as f32 * 0.1;
+            let much = gets_there(far) / usual;
+            assert!(much < 1.001 && (far > 2.6 || much > 0.999), "{far}: {much}");
+            // And no jump where it goes from one sum to the other.
+            assert!(torch(far + 0.01) / torch(far) < 1.25);
+        }
     }
 
     #[test]

@@ -91,8 +91,9 @@ void main() {
         float turned = dot(-l, -way), g = 0.3;
         float sent = (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * turned, 1.5));
         // Whoever carries it doesn't see the haze by their own hand: all of its
-        // light together there would veil half of what they look at.
-        vec3 lit = got * sent * dense * mix(0.12, 1.0, smoothstep(0.3, 2.2, away));
+        // light together there would veil half of what they look at. Nor much of the rest: a
+        // beam that is seen whole leaves what is behind it grey.
+        vec3 lit = got * sent * dense * mix(0.05, 0.50, smoothstep(0.4, 3.0, away));
         if (frame.moon_way.w > 0.0) {
             // Each step a little aside: what comes in by a window would end in a line as
             // straight as its frame, and seen along it looks like a pane of glass.

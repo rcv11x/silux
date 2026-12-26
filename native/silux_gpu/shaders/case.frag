@@ -27,8 +27,12 @@ layout(location = 2) out vec4 of_shine;
 layout(location = 3) out vec4 faces;
 #endif
 
+// Every point is looked at from several places, in this picture and in those before it
+// (`settle.frag`), so a sheet can be read finer than for one look: this much of a size.
+const float FINER = -0.6;
+
 vec4 map(uint which) {
-    return texture(sampler2D(sheets[shape.sheet * 4 + which], smooth_sampler), on_sheet);
+    return texture(sampler2D(sheets[shape.sheet * 4 + which], smooth_sampler), on_sheet, FINER);
 }
 
 // How much a surface sends back of what is all round it (Karis, 2014).
@@ -56,11 +60,11 @@ void finished(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
     }
     vec2 on = vec2(dot(at, one), dot(at, other)) * per_metre;
     uint which = shape.sheet * 2u;
-    diffuse *= texture(sampler2D(finishes[which], again_sampler), on).rgb * even;
+    diffuse *= texture(sampler2D(finishes[which], again_sampler), on, FINER).rgb * even;
 #ifndef TURNED
     // The same sheet, seven times as big, for no two metres to be alike.
     float broad = texture(sampler2D(finishes[which], again_sampler), on * 0.137 + 0.37).g * even;
-    vec3 touch = texture(sampler2D(finishes[which + 1u], again_sampler), on).rgb;
+    vec3 touch = texture(sampler2D(finishes[which + 1u], again_sampler), on, FINER).rgb;
     diffuse *= mix(1.0, broad, 0.6 * dirt);
     // What mops and shoes leave at the foot of a wall.
     float low = flat_one ? 0.0 : 1.0 - smoothstep(0.02, 0.45, at.z + (broad - 1.0) * 0.6);
@@ -450,8 +454,10 @@ void main() {
 #endif
     if (got.r > 0.0) {
         // By a wall or over a card, the torch would leave them white, and what they say
-        // with them: an eye shuts for that part. As a white paper would be seen there.
-        float falls = max(got.r, max(got.g, got.b)) * lit * frame.look.x / PI, over = max(falls - 0.9, 0.0);
+        // with them: an eye shuts for that part. As a white paper that faced it would be seen
+        // there, whichever way this one does: counted as it falls on each side of a thing, they
+        // would all end up as bright, and it would be flat.
+        float falls = max(got.r, max(got.g, got.b)) * frame.look.x / PI, over = max(falls - 0.9, 0.0);
         got *= (falls - over + over / (1.0 + 0.9 * over)) / max(falls, 1e-6);
         float vh = max(dot(v, normalize(l + v)), 0.0);
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);

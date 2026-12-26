@@ -6,7 +6,7 @@ use glam::{Vec2, Vec3};
 
 use crate::museum::{Museum, EYES};
 use crate::pilots::Inside;
-use crate::scene::Shot;
+use crate::scene::{Shot, SHARP};
 use crate::visit::{in_front, Card, Hands};
 
 /// Seconds from one picture to the other, and standing still in each.
@@ -207,16 +207,16 @@ impl Camera {
                     (0.0, 0.0, 0.0, 0.0)
                 };
                 let free = museum.leans_to(at.truncate() + ahead * 0.42);
-                self.hands.go_on(seconds, self.measured, free);
+                self.hands.go_on(seconds, free);
                 let (high, leant) = self.hands.eyes();
                 let at = at + (ahead.perp() * -aside + ahead * leant).extend(up + high);
                 let way = heading_to(self.heading, self.tilt + down);
                 let hand = heading_to(self.hand.x + 0.6 * aside, self.hand.y + 1.6 * down);
-                let before = (self.far, self.bright);
+                let before = ((self.far, self.bright), self.measured);
                 let mut view = museum.seen_from(at, (way, hand), &self.first, before, seconds);
                 (view.time, view.roll) = (self.seconds, roll);
                 (self.far, self.bright) = (view.target.distance(at), view.exposure);
-                view.exposure += self.hands.opened();
+                view.exposure -= self.hands.dimmed();
                 self.view = self.hands.seen(&view, self.aspect);
             }
             _ => self.view.time = self.seconds,
@@ -356,7 +356,7 @@ pub fn in_hand(view: &mut Shot) {
     let left = Vec3::Z.cross(ahead).normalize_or(Vec3::X);
     view.torch_at = view.at + left * 0.45 + Vec3::Z * 0.28;
     view.torch_to = view.target;
-    (view.focus, view.stop) = (view.target, 8.0);
+    (view.focus, view.stop) = (view.target, SHARP);
 }
 
 #[cfg(test)]

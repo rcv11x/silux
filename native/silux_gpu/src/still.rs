@@ -55,8 +55,10 @@ pub struct Wanted<'a> {
     pub jumps: bool,
     /// Where to write what each step of each of its pictures takes.
     pub times: Option<&'a Path>,
-    /// Where to look from, one to a line: see `read_views`.
+    /// Where to look from, one to a line: see `read_views`. In the museum, as whoever walks
+    /// free would see it, with the torch on or, `unlit`, without it.
     pub views: Option<&'a Path>,
+    pub unlit: bool,
     /// Along the way from the first picture, 0, to the second, 1.
     pub share: f32,
     /// How much of the way it goes from each picture to the next: nought,
@@ -373,13 +375,23 @@ fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
         // Aside and a little up, as one does looking for the best place.
         let ahead = (view.target - view.at).normalize_or(Vec3::Y);
         let aside = (ahead.cross(Vec3::Z).normalize_or(Vec3::X) + Vec3::Z * 0.3) * wanted.drift;
+        let museum = easel.scene.museum.take();
         let way = |left: usize| {
             let mut view = view;
             view.at -= aside * left as f32;
-            camera::in_hand(&mut view);
-            view
+            match &museum {
+                Some(museum) => museum.stood(&view, !wanted.unlit),
+                None => {
+                    camera::in_hand(&mut view);
+                    view
+                }
+            }
         };
-        one(easel, wanted, out.join(format!("{name}.png")), way)?;
+        let views: Vec<_> = (0..SETTLING).map(way).collect();
+        easel.scene.museum = museum;
+        one(easel, wanted, out.join(format!("{name}.png")), |left| {
+            views[left]
+        })?;
     }
     Ok(())
 }

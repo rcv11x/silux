@@ -2,22 +2,21 @@
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
 
-// A camera's shutter is open for half of the time between one picture and the
-// next, and what crosses it meanwhile leaves its light along the way. Only the
-// camera moves here fast enough for it to show: how far each point was, and
-// where it was seen from before, tell how much. Without it each picture is as
-// sharp as if the guard stood still, and a turn of his head goes by in jumps.
+// A film's shutter is open for part of the time between one picture and the
+// next, `panes.w` of it, and what crosses it meanwhile leaves its light along the
+// way. Only the camera moves here fast enough for it to show: how far each point
+// was, and where it was seen from before, tell how much. An eye has none: what it
+// follows as it goes by is as sharp as if it stood still.
 
 layout(location = 0) out vec4 light;
 
-const float OPEN = 0.5;
 // As far as that, of the picture's width: more would hide what one turns to.
 const float MOST = 0.022;
 
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
     vec2 size = vec2(textureSize(settled, 0)), uv = gl_FragCoord.xy / size;
-    vec2 way = way_gone(here, uv) * OPEN;
+    vec2 way = frame.panes.w > 0.0 ? way_gone(here, uv) * frame.panes.w : vec2(0.0);
     way *= min(1.0, MOST / max(length(way * vec2(1.0, size.y / size.x)), 1e-6));
     float points = length(way * size);
     if (points < 1.0) {

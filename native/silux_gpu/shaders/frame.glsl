@@ -29,8 +29,8 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
                       // the second is how many of a truth there are with this one: see `flicker.rs`
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
     vec4 panes;       // which of `panes.rs` have what they reflect drawn, one bit each; drawing that, under
-                      // which height there is nothing to be seen; and what to show: the picture, that
-                      // without its grain, or how it moves
+                      // which height there is nothing to be seen; what to show: the picture, that without
+                      // its grain, or how it moves; and for how much of a picture the shutter is open
     mat4 moon;        // from the museum to the moon's shadow map
     vec4 moon_way;    // towards it, and whether there is a museum
     vec4 moon_light;  // in watts per square metre, and the seconds of the round

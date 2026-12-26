@@ -25,6 +25,10 @@ const MAGIC: &[u8; 16] = b"SILUX CASE 2\0\0\0\0";
 pub const CORNER: u32 = 40;
 pub const POINT: u32 = 12;
 
+/// A lens closed as much as this has everything sharp, near and far, as an eye that goes
+/// from one thing to the next: only a film's blurs what is behind.
+pub const SHARP: f32 = 1e6;
+
 /// One of the pictures of reference: its camera and its torch.
 #[derive(Clone, Copy, Debug)]
 pub struct Shot {

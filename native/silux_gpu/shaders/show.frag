@@ -105,13 +105,15 @@ void main() {
     vec3 spilt = textureLod(sampler2D(glares[0], smooth_sampler), uv, 0.0).rgb;
     float open = 1.0 - CORNERS * pow(dot(from_middle, from_middle) * 0.5, 1.4);
     vec3 colour = on_screen(here, spilt, open);
-    // What joining many pictures takes from the finest detail is given back:
-    // less where there is a strong edge already.
+    // What joining many pictures takes from the finest detail is given back: less where
+    // there is a strong edge already, and more while one moves, for each picture is then
+    // read between the points of the one before.
     vec3 a = on_screen(here + ivec2(1, 0), spilt, open), b = on_screen(here - ivec2(1, 0), spilt, open);
     vec3 c = on_screen(here + ivec2(0, 1), spilt, open), d = on_screen(here - ivec2(0, 1), spilt, open);
     vec3 least = min(colour, min(min(a, b), min(c, d))), most = max(colour, max(max(a, b), max(c, d)));
     vec3 room = sqrt(clamp(min(least, 1.0 - most) / max(most, 1e-3), 0.0, 1.0));
-    float much = 0.16 * dot(room, vec3(0.333));
+    float moves_by = smoothstep(0.2, 2.0, length(way_gone(here, uv) * size));
+    float much = mix(0.22, 0.46, moves_by) * dot(room, vec3(0.333));
     colour = clamp((colour * (1.0 + 4.0 * much) - (a + b + c + d) * much), least, most);
     // The grain of a camera at night: more in the middle greys than in black or in
     // white. And half a step of noise, or eight bits draw bands in the dark.

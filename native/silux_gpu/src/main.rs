@@ -136,7 +136,10 @@ struct Options {
     museum: Option<PathBuf>,
     /// Where to leave one picture, instead of opening a window.
     out: Option<PathBuf>,
+    /// Several, from where a file says, as whoever walks free sees them; and without the
+    /// torch.
     views: Option<PathBuf>,
+    unlit: bool,
     share: f32,
     pace: f32,
     again: usize,
@@ -207,6 +210,7 @@ fn options() -> Result<Options, Error> {
                 found.size = Some((wide.parse()?, high.parse()?));
             }
             "--views" => found.views = Some(value()?.into()),
+            "--unlit" => found.unlit = true,
             "--again" => found.again = value()?.parse()?,
             "--drift" => found.drift = value()?.parse()?,
             "--moment" => found.moment = Some(value()?.parse()?),
@@ -1532,6 +1536,7 @@ fn run() -> Result<(), Error> {
             jumps: wanted.jumps,
             times: wanted.times.as_deref(),
             views: wanted.views.as_deref(),
+            unlit: wanted.unlit,
             share: wanted.share,
             pace: wanted.pace,
             again: wanted.again,

@@ -565,7 +565,6 @@ pub fn view(museum: &Museum, now: f32, like: &Shot) -> Shot {
     let aside = round.perp() * 0.12 * (turns * PI).sin();
     shot.target = HEART + aside.extend(-0.10);
     (shot.focus, shot.lens, shot.roll) = (shot.target, 31.0, 0.0);
-    shot.stop = 8.0;
     let left = Vec3::Z.cross(shot.target - shot.at).normalize_or(Vec3::X);
     shot.torch_at = shot.at + left * 0.26 - Vec3::Z * 0.24;
     // At its foot, and not at its glass, that would only show the torch.

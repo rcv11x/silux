@@ -69,7 +69,9 @@ void main() {
             least = min(least, c);
             most = max(most, c);
             vec2 off = vec2(x, y) - moved;
-            float near = exp(-2.29 * dot(off, off));
+            // Each point is already the mean of what there is in it: any wider, and it
+            // would be blurred twice.
+            float near = exp(-3.4 * dot(off, off));
             sum += c * near;
             weight += near;
         }
@@ -109,6 +111,8 @@ void main() {
     float beyond = max(share.x, max(share.y, share.z));
     if (beyond > 1.0) before = middle + off / beyond;
 
-    float part = max(1.0 / (frame.look.y + 1.0), mix(0.075, 0.030, still));
+    // Moving, the past is read between its points, and loses a little each time: the fewer
+    // times, the sharper.
+    float part = max(1.0 / (frame.look.y + 1.0), mix(0.095, 0.030, still));
     light = vec4(max(spread(together(mix(before, fresh, part))), vec3(0.0)), 1.0);
 }

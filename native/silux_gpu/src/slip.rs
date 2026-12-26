@@ -191,8 +191,7 @@ pub fn view(museum: &Museum, like: &Shot, gone: f32) -> Shot {
             up,
         );
     shot.target = desk + Vec3::new(0.030, -0.150, 0.0);
-    shot.focus = desk + Vec3::new(-0.125, -0.150, 0.0);
-    (shot.lens, shot.stop, shot.roll) = (40.0, 11.0, 0.0);
+    (shot.focus, shot.lens, shot.roll) = (shot.target, 40.0, 0.0);
     // The torch is on the desk, off: there is the lamp.
     (shot.torch_at, shot.torch_to) = (shot.at + Vec3::new(0.3, 0.0, 0.2), shot.target);
     shot.watts = 0.0;

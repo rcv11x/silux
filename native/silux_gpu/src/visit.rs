@@ -9,10 +9,8 @@ use glam::{Vec2, Vec3};
 
 use crate::scene::Shot;
 
-/// The lens one walks with and the longest there is, in millimetres; and how open each is.
-/// The second is no wider than this for what is a hand's breadth deep to be sharp whole.
+/// The lens one walks with and the longest there is, in millimetres.
 const LENS: (f32, f32) = (26.0, 85.0);
-const STOP: (f32, f32) = (8.0, 5.6);
 /// How much of the way a step of the wheel goes, and how far the right button does.
 const NOTCH: f32 = 0.16;
 const AIMS: f32 = 0.62;
@@ -25,7 +23,6 @@ const LEANS: f32 = 0.30;
 const ZOOMS: f32 = 7.0;
 const MOVES: f32 = 6.0;
 const LIGHTS: f32 = 26.0;
-const FOCUSES: f32 = 6.0;
 /// Seconds it takes to get to a card, and as many to come back.
 const READS: f32 = 0.55;
 /// From how far a card can be read, and how much aside it can be, as a cosine.
@@ -34,8 +31,9 @@ const ASIDE: f32 = 0.80;
 /// The lens a card is read with, and how much of the picture it takes up.
 const READING: f32 = 45.0;
 const FILLS: (f32, f32) = (0.84, 0.70);
-/// What the eyes do with the torch out: they open, in stops, and slowly.
-pub const OPENS: f32 = 0.9;
+/// How much darker all of it is seen with the torch out, in stops: whoever puts a light out
+/// wants the dark, so the eyes don't make up for it.
+pub const DIMS: f32 = 0.35;
 
 /// Something to be read: its middle, which way it looks, and half of how wide and high.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -133,8 +131,6 @@ pub struct Hands {
     /// Whether the torch is on, and how much of its light there is.
     pub torch: bool,
     lit: f32,
-    /// How far what is in the middle is, once it has been measured.
-    sharp: Option<f32>,
     /// What is being read, and how much of the way there it is; `leaves`, back from it.
     card: Option<Card>,
     gone: f32,
@@ -154,7 +150,6 @@ impl Default for Hands {
             leant: 0.0,
             torch: true,
             lit: 1.0,
-            sharp: None,
             card: None,
             gone: 0.0,
             leaves: false,
@@ -200,9 +195,8 @@ impl Hands {
         self.card.is_some() && !self.leaves
     }
 
-    /// `far`, how far what is in the middle of the picture is; `free`, whether there is
-    /// nothing tall where one would lean.
-    pub fn go_on(&mut self, seconds: f32, far: Option<f32>, free: bool) {
+    /// `free`, whether there is nothing tall where one would lean.
+    pub fn go_on(&mut self, seconds: f32, free: bool) {
         let aims = if self.aims { AIMS } else { 0.0 };
         let wanted = self.wheel.max(aims).max(self.pulled);
         self.zoom += (wanted - self.zoom) * eased(ZOOMS, seconds);
@@ -215,11 +209,6 @@ impl Hands {
         self.leant += (leant - self.leant) * eased(MOVES, seconds);
         let lit = f32::from(u8::from(self.torch));
         self.lit += (lit - self.lit) * eased(LIGHTS, seconds);
-        if let Some(far) = far.filter(|far| far.is_finite() && *far > 0.0) {
-            let sharp = self.sharp.unwrap_or(far);
-            // As much for what is near as for what is far: by how many times.
-            self.sharp = Some(sharp * (far / sharp).powf(eased(FOCUSES, seconds)));
-        }
         let way = if self.leaves { -1.0 } else { 1.0 };
         self.gone = (self.gone + way * seconds / READS).clamp(0.0, 1.0);
         if self.leaves && self.gone <= 0.0 {
@@ -243,9 +232,9 @@ impl Hands {
         LENS.0 * (LENS.1 / LENS.0).powf(self.zoom)
     }
 
-    /// How much the eyes have opened for want of the torch.
-    pub fn opened(&self) -> f32 {
-        OPENS * (1.0 - self.lit)
+    /// How many stops darker it is seen for want of the torch.
+    pub fn dimmed(&self) -> f32 {
+        DIMS * (1.0 - self.lit)
     }
 
     /// What is seen, out of what whoever only walks would see. `shot` looks along its way
@@ -254,21 +243,13 @@ impl Hands {
         let mut seen = *shot;
         let way = (shot.target - shot.at).normalize_or(Vec3::Y);
         (seen.lens, seen.watts) = (self.lens(), shot.watts * self.lit);
-        if let (true, Some(sharp)) = (self.zoom > 0.01, self.sharp) {
-            let zoom = self.zoom.min(1.0);
-            seen.stop = STOP.0 + (STOP.1 - STOP.0) * zoom;
-            // From where everything was sharp enough to where it matters.
-            let usual = shot.target.distance(shot.at);
-            let share = smooth(zoom / 0.25);
-            seen.focus = shot.at + way * (usual + (sharp - usual) * share);
-        }
         let Some(card) = self.card else {
             return seen;
         };
         let (at, target) = card.read_from(aspect);
         let mut read = seen;
         (read.at, read.target, read.focus) = (at, target, target);
-        (read.lens, read.stop, read.roll) = (READING, STOP.0, 0.0);
+        (read.lens, read.roll) = (READING, 0.0);
         // Its light comes from over the left shoulder, for it not to shine back at one.
         let left = Vec3::Z.cross(target - at).normalize_or(Vec3::X);
         read.torch_at = at + left * 0.50 + Vec3::Z * 0.38;
@@ -288,6 +269,7 @@ impl Hands {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scene::SHARP;
 
     /// One as they are in the museum: its middle, half a metre wide, leaning back.
     fn leaning() -> (Vec<Vec3>, Vec<Vec3>) {
@@ -319,14 +301,14 @@ mod tests {
     fn walking() -> Shot {
         let mut shot = Shot::nowhere();
         (shot.at, shot.target) = (Vec3::new(0.0, 2.0, 1.62), Vec3::new(1.2, 2.0, 0.9));
-        (shot.lens, shot.stop, shot.watts, shot.roll) = (26.0, 8.0, 150.0, 0.004);
-        shot.focus = shot.target;
+        (shot.lens, shot.watts, shot.roll) = (26.0, 150.0, 0.004);
+        (shot.focus, shot.stop) = (shot.target, SHARP);
         shot
     }
 
     fn after(hands: &mut Hands, seconds: f32, rate: f32) {
         for _ in 0..(seconds * rate).round() as usize {
-            hands.go_on(1.0 / rate, Some(1.1), true);
+            hands.go_on(1.0 / rate, true);
         }
     }
 
@@ -422,7 +404,7 @@ mod tests {
             hands.stretch(true);
             let mut before = hands.seen(&walking(), 1.78);
             for _ in 0..(0.4 * rate) as usize {
-                hands.go_on(1.0 / rate, Some(1.1), true);
+                hands.go_on(1.0 / rate, true);
                 let now = hands.seen(&walking(), 1.78);
                 assert!((now.lens / before.lens - 1.0).abs() < 4.5 / rate, "{rate}");
                 before = now;
@@ -445,9 +427,8 @@ mod tests {
         hands.wheel(40.0);
         after(&mut hands, 3.0, 60.0);
         let near = hands.seen(&walking(), 1.78);
-        assert!((near.lens - LENS.1).abs() < 0.1 && (near.stop - STOP.1).abs() < 0.01);
-        // What is in the middle is what is sharp, and not what was reckoned from the plan.
-        assert!((near.focus.distance(near.at) - 1.1).abs() < 0.01);
+        // However near one looks, nothing of what is behind is blurred.
+        assert!((near.lens - LENS.1).abs() < 0.1 && near.stop == SHARP);
         assert!((hands.fine() - LENS.0 / LENS.1).abs() < 0.01);
         hands.wheel(-90.0);
         after(&mut hands, 3.0, 60.0);
@@ -477,7 +458,7 @@ mod tests {
         after(&mut hands, 2.0, 60.0);
         assert!((hands.eyes().0 - TIPTOE).abs() < 0.01 && hands.eyes().1 > 0.29);
         for _ in 0..200 {
-            hands.go_on(0.02, None, false);
+            hands.go_on(0.02, false);
         }
         assert!(hands.eyes().1 < 0.01);
         hands.stretch(false);
@@ -486,15 +467,21 @@ mod tests {
     }
 
     #[test]
-    fn without_the_torch_there_is_none_of_its_light_and_the_eyes_open() {
+    fn without_the_torch_there_is_none_of_its_light_and_all_is_darker() {
         let mut hands = Hands::default();
         assert_eq!(
-            (hands.seen(&walking(), 1.78).watts, hands.opened()),
+            (hands.seen(&walking(), 1.78).watts, hands.dimmed()),
             (150.0, 0.0)
         );
         hands.torch = false;
-        after(&mut hands, 1.0, 60.0);
-        assert!(hands.seen(&walking(), 1.78).watts < 0.001 && hands.opened() > 0.89);
+        // Never lighter than with it, not even while it goes out.
+        let mut before = 0.0;
+        for _ in 0..60 {
+            hands.go_on(1.0 / 60.0, true);
+            assert!(hands.dimmed() >= before);
+            before = hands.dimmed();
+        }
+        assert!(hands.seen(&walking(), 1.78).watts < 0.001 && before > DIMS - 0.01);
         hands.torch = true;
         after(&mut hands, 1.0, 60.0);
         assert!(hands.seen(&walking(), 1.78).watts > 149.9);
