@@ -200,6 +200,19 @@ class TestTheComparisonNoticesADifference(unittest.TestCase):
                         text.replace('href="#download"', 'href="docs/usage.md"')):
             self.assertNotEqual(sections(read("README.es.md"), True), sections(changed))
 
+    def test_the_button_downloads_and_the_line_under_it_says_which_one(self):
+        """The button gives the normal AppImage; who needs the other is sent
+        to the section that tells them apart."""
+        releases = "https://github.com/rcv11x/silux/releases"
+        for language, section in (("en", "#download"), ("es", "#descargar")):
+            lines = read(READMES[language]).splitlines()
+            button = next(n for n, line in enumerate(lines) if "download.svg" in line)
+            with self.subTest(language=language):
+                self.assertIn(f'<a href="{releases}/latest/download/silux-x86_64.AppImage">'
+                              f'<img src="capturas/{language}/download.svg"', lines[button])
+                self.assertEqual(re.findall(r'href="([^"]+)"', lines[button + 1]),
+                                 [section, releases])
+
     def test_a_badge_may_say_it_in_its_language_and_nothing_else(self):
         text = read("README.es.md")
         self.assertIn("label=descargas&", text)

@@ -3,7 +3,8 @@
 <h1 align="center"><img src="silux/ui/assets/silux.svg" width="110" alt=""><br>Silux</h1>
 <p align="center">Silux shows what hardware a Linux PC has and what it is doing: processor, memory, graphics, disks, network, battery and sensors.<br>It does what CPU-Z, GPU-Z and HWMonitor do on Windows, in one program, and when it can't read something it tells you why.</p>
 <p align="center"><a href="https://github.com/rcv11x/silux/actions/workflows/appimage.yml"><img src="https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg" alt="CI"></a> <a href="https://github.com/rcv11x/silux/releases/latest"><img src="https://img.shields.io/github/v/release/rcv11x/silux?label=release&color=B04E0C" alt="Latest release"></a> <a href="https://github.com/rcv11x/silux/releases"><img src="https://img.shields.io/github/downloads/rcv11x/silux/total?label=downloads&color=B04E0C" alt="Downloads"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-B04E0C" alt="License: GPL-3.0-or-later"></a></p>
-<p align="center"><a href="#download"><img src="capturas/en/download.svg" alt="Download"></a></p>
+<p align="center"><a href="https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage"><img src="capturas/en/download.svg" alt="Download"></a></p>
+<p align="center"><sub>Older PC or system? <a href="#download">See which one you need</a> · <a href="https://github.com/rcv11x/silux/releases">All versions</a></sub></p>
 
 ![Silux's Home](capturas/en/inicio.webp)
 
