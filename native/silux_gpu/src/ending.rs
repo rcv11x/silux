@@ -325,6 +325,8 @@ pub enum How {
     Hinged { axis: Vec3, open: f32 },
     /// A moth round its pivot: see `moth.rs`.
     Moth(crate::moth::Part),
+    /// A bit of the tape that gets out, the so many-th: see `spill.rs`.
+    Tape(usize),
 }
 
 /// How much air there is, and all that has gone by until then.
@@ -470,6 +472,7 @@ impl Flight {
                     * crate::moth::at(part, moment)
                     * Mat4::from_translation(-self.pivot)
             }
+            How::Tape(n) => crate::spill::at(n, moment),
         }
     }
 
@@ -506,6 +509,9 @@ impl Flight {
             } else {
                 BREAKS + since(share * LONG)
             };
+            if let How::Tape(_) = self.how {
+                return crate::spill::reaches()[k % 2];
+            }
             // Where it isn't seen it is as small as nothing.
             let there = self.at(moment).transform_point3(self.pivot);
             // What takes it with it takes it no further than this, to each side.

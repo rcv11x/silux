@@ -69,7 +69,9 @@ mod screen;
 mod sensors;
 mod setup;
 mod slip;
+mod spill;
 mod still;
+mod teletype;
 mod trace;
 mod trial;
 mod walls;
@@ -463,6 +465,8 @@ struct Running {
     figures: Figures,
     on_card: Option<f32>,
     sent: Sent,
+    /// Of each room in this round of a test, how many pictures and how long they took.
+    rooms: [(u32, f32); ROOMS.len()],
     level: Level,
     heading: Heading,
     stretches: Stretches,
@@ -554,6 +558,8 @@ impl Running {
         let size = canvas.as_ref().map_or(screen.size, |canvas| canvas.size);
         let how = (size, level.quality);
         let mut drawing = Drawing::new(&gpu, &mut memory, &scene, screen.format, how)?;
+        // With nothing timed there is nothing to type of each room.
+        drawing.went = Default::default();
         let page = panel::corner(size.height).page;
         drawing.hang(&gpu, &mut memory, &scene, page)?;
         let taken = memory.taken_up().iter().map(|(_, size)| size).sum();
@@ -616,6 +622,7 @@ impl Running {
             ),
             on_card: None,
             sent: Sent::default(),
+            rooms: Default::default(),
             level,
             heading,
             stretches: museum.map(|museum| museum.stretches()).unwrap_or_default(),
@@ -824,9 +831,18 @@ impl Running {
         };
         if trial.go_on(picture, self.sensors.last(), Hour::now) {
             self.drawing.cut();
+            (self.drawing.went, self.rooms) = Default::default();
             if trial.stage == Stage::Going(0, 0.0) {
                 // What it took to get ready isn't of the round.
                 self.figures.tally = Tally::default();
+            }
+        }
+        if let (Stage::Going(_, gone), Some(room)) = (trial.stage, self.rooms.get_mut(picture.room))
+        {
+            // For the teletype: each room as it goes, until its line is typed.
+            (room.0, room.1) = (room.0 + 1, room.1 + picture.took);
+            if !teletype::is_typed(picture.room, gone) {
+                self.drawing.went[picture.room] = Some(room.0 as f32 / room.1);
             }
         }
         self.camera.put(match trial.stage {

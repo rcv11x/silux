@@ -294,8 +294,9 @@ vec4 splinter(vec3 v, vec3 n, float seen) {
     // And, in the middle, the beam that falls on the fountain: cold, against the S.
     float up = clamp((8.4 - at.z) / 7.45, 0.0, 1.0);
     vec2 off = at.xy - frame.pool.xy - vec2(-1.02, 0.76) * (1.0 - up);
-    float beam = (1.0 - smoothstep(0.5, 1.7, length(off))) * frame.moon_way.w * (1.0 - frame.sky.a);
-    vec3 of_moon = frame.moon_light.rgb * moon + vec3(0.56, 0.72, 1.0) * 1.3 * beam;
+    // Wider than it is seen: what flies past it still catches some.
+    float beam = (1.0 - smoothstep(0.6, 3.0, length(off))) * frame.moon_way.w * (1.0 - frame.sky.a);
+    vec3 of_moon = frame.moon_light.rgb * moon + vec3(0.56, 0.72, 1.0) * 3.2 * beam;
     float through = 1.0 / (1.0 + 90.0 * (1.0 - aligned) / 0.02);
     // What the S gives there, and which way it comes; and what the room sends back of it.
     vec3 to_the_s = frame.heart[0].xyz - at;
@@ -400,7 +401,7 @@ void main() {
         if ((shape.flags & 1024u) != 0u && frame.heart[2].r > 0.0) {
             vec3 to_the_s = frame.heart[0].xyz - at;
             // Little of it, that the bulb round the S has to stay clear.
-            light.rgb += capped(frame.heart[2].rgb * (0.004 + 0.07 * pow(1.0 - seen, 3.0)) / (dot(to_the_s, to_the_s) + 0.55), 0.6);
+            light.rgb += capped(frame.heart[2].rgb * (0.0012 + 0.05 * pow(1.0 - seen, 4.0)) / (dot(to_the_s, to_the_s) + 0.55), 0.5);
         }
     }
 #endif

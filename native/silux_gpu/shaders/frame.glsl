@@ -55,6 +55,8 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 heart[3];    // the S at the end (`ending.rs`): where it is and how far its case has cracked; how it shows and
                       // how white it is; and what it gives round it, in watts per steradian
     vec4 sky;         // what comes in by the skylight as the day breaks, and how much of the day there is
+    uvec4 typed[11];  // what the teletype has on its paper, four letters to a number (`teletype.rs`)
+    vec4 typing;      // and how many lines have gone up
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;

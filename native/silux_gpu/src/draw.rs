@@ -30,6 +30,7 @@ use crate::rays::Rays;
 use crate::scene::{Scene, Shape, Shot};
 use crate::screen::AHEAD;
 use crate::slip;
+use crate::teletype;
 use crate::trace::Told;
 use crate::walls::hidden;
 use crate::whole;
@@ -97,6 +98,9 @@ pub struct Frame {
     /// The S at the end, and the light of the day: see `ending.rs`.
     heart: [Vec4; 3],
     sky: Vec4,
+    /// What the teletype has typed: see `teletype.rs`.
+    typed: [[u32; 4]; 11],
+    typing: Vec4,
 }
 
 impl Frame {
@@ -277,6 +281,9 @@ pub struct Drawing {
     /// is: with nought, it isn't seen.
     pub trace: Told,
     pub curve: [[i32; 2]; 2],
+    /// What the teletype types of each room. As it begins, the same always: what is drawn to
+    /// be compared can't depend on how fast it was.
+    pub went: teletype::Went,
     traces: Vec<Buffer>,
     slip: Option<Board>,
     /// Triangles sent to the card for this picture, in all of its steps.
@@ -566,6 +573,7 @@ impl Drawing {
             written,
             over: [Written::default(); 2],
             trace: Told::zeroed(),
+            went: teletype::ALWAYS,
             curve: [[0; 2]; 2],
             traces,
             slip,
@@ -930,6 +938,7 @@ impl Drawing {
         let lens = view.lens / 1000.0;
         let disc = lens * lens / (view.stop * (focus - lens).max(0.01)) / 0.036 * wide / 2.0;
         let veil = Museum::veil(view.time);
+        let typed = teletype::typed(&self.went, view.time);
         let frame = Frame {
             seen,
             back: seen.inverse(),
@@ -973,6 +982,8 @@ impl Drawing {
             shelf: mishaps::shelf(view.time),
             heart: self.heart,
             sky: ending::sky(view.dawn),
+            typed: typed.letters,
+            typing: Vec4::X * typed.up,
         };
         self.before = now;
         self.count += 1;

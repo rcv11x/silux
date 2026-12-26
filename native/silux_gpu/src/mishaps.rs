@@ -309,6 +309,7 @@ pub fn made(
     if let Some((bulb, rides)) = swings {
         crate::moth::made(&mut heap, bulb, rides);
     }
+    crate::spill::made(&mut heap);
     (shapes, flights)
 }
 

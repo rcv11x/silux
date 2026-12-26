@@ -190,6 +190,53 @@ void veined(inout vec3 diffuse, inout vec4 shine) {
 }
 #endif
 
+#ifndef TURNED
+// The letters of the teletype, five dots by seven: the first six rows of each, five bits to a
+// row from the top, and the last one. In the order `teletype.rs` has them.
+const uvec2 TYPES[42] = uvec2[](
+    uvec2(0u, 0u), uvec2(597347886u, 14u), uvec2(138547588u, 14u), uvec2(545457710u, 31u), uvec2(571672110u, 14u), uvec2(100214978u, 2u),
+    uvec2(571537951u, 14u), uvec2(589250822u, 14u), uvec2(276957247u, 8u), uvec2(588727854u, 14u), uvec2(68666926u, 12u), uvec2(589284910u, 17u),
+    uvec2(589252158u, 30u), uvec2(587743790u, 14u), uvec2(588826174u, 30u), uvec2(554648095u, 31u), uvec2(554648095u, 16u), uvec2(589021742u, 15u),
+    uvec2(589284913u, 17u), uvec2(138547342u, 14u), uvec2(606144583u, 12u), uvec2(625758801u, 17u), uvec2(554189328u, 31u), uvec2(588961649u, 17u),
+    uvec2(588896049u, 17u), uvec2(588826158u, 14u), uvec2(554649150u, 16u), uvec2(626574894u, 13u), uvec2(625952318u, 17u), uvec2(35078671u, 30u),
+    uvec2(138547359u, 4u), uvec2(588826161u, 14u), uvec2(353945137u, 4u), uvec2(928695857u, 17u), uvec2(581052977u, 17u), uvec2(138553905u, 4u),
+    uvec2(545392703u, 31u), uvec2(603502722u, 17u), uvec2(402653184u, 12u), uvec2(458752u, 0u), uvec2(415248768u, 0u), uvec2(146800640u, 8u));
+
+// Whether there is ink on that place of its paper, in metres from its lower left corner.
+float inked(vec2 on) {
+    // How wide and tall a letter is with what goes before the next, how far from the side they
+    // begin and how high the one being typed is.
+    const vec2 CELL = vec2(0.00905, 0.0190), FROM = vec2(0.0085, 0.0235);
+    vec2 cell = (on - FROM) / CELL + vec2(0.0, 1.0 - frame.typing.x);
+    // From the line being typed up, each older than the one under it.
+    int line = int(floor(-cell.y)) + 1, column = int(floor(cell.x));
+    if (line < 0 || line > 7 || column < 0 || column > 21) return 0.0;
+    int n = line * 22 + column;
+    uint which = frame.typed[n / 16][(n % 16) / 4] >> uint(n % 4 * 8) & 0xffu;
+    // Six dots by nine, with the last ones empty.
+    vec2 dot_at = vec2(fract(cell.x) * 6.0, 9.0 - fract(cell.y) * 9.0 - 1.0);
+    ivec2 dots = ivec2(floor(dot_at));
+    if (which == 0u || dots.x > 4 || dots.y < 0 || dots.y > 6) return 0.0;
+    uvec2 type = TYPES[min(which, 41u)];
+    uint row = dots.y < 6 ? type.x >> uint(dots.y * 5) & 31u : type.y;
+    // A little more than a dot each, for them to touch.
+    vec2 off = abs(fract(dot_at) - 0.5);
+    return (row >> uint(4 - dots.x) & 1u) == 1u && length(off) < 0.62 ? 1.0 : 0.0;
+}
+
+// The paper of the teletype, with what it has typed. As dark as how much of each point of the
+// screen is ink: a dot is hardly as big as one of them.
+void typed(inout vec3 diffuse) {
+    vec3 from = at - shape.turn[0];
+    vec2 on = vec2(dot(from, shape.turn[1]), dot(from, shape.turn[2]));
+    vec2 x = dFdx(on), y = dFdy(on);
+    float ink = 0.0;
+    for (int j = 0; j < 3; j++)
+        for (int k = 0; k < 3; k++) ink += inked(on + x * (float(j) - 1.0) / 3.0 + y * (float(k) - 1.0) / 3.0) / 9.0;
+    diffuse = mix(diffuse, vec3(0.022, 0.020, 0.030), 0.92 * ink);
+}
+#endif
+
 // Which way the water looks there: that of the bowl moves in its own way.
 vec3 of_the_waves(vec3 at) {
     float now = frame.moon_light.w;
@@ -300,6 +347,7 @@ void main() {
     if ((shape.flags & 1048576u) != 0u) grained(smooth_way, v, diffuse, shine, n, bumpy, relief);
     if ((shape.flags & 268435456u) != 0u) woven(smooth_way, v, diffuse, shine, n);
     if ((shape.flags & 536870912u) != 0u) veined(diffuse, shine);
+    if ((shape.flags & 1073741824u) != 0u) typed(diffuse);
 #endif
 #ifndef TURNED
     if (sheet && (shape.maps & 8u) != 0u) {

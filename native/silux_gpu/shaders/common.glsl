@@ -15,7 +15,8 @@ layout(push_constant, scalar) uniform Shape {
                     // 4194304 a thread of water that falls: see `ending.rs`, 8388608 the text of a case, that
                     // isn't seen in its glass, 16777216 a splinter of a pane, 33554432 paper: light goes through it,
                     // 67108864 sparks that cool as they get smaller, 134217728 the cracks of a pane,
-                    // 268435456 the wool of a uniform, 536870912 the marble of the fountain
+                    // 268435456 the wool of a uniform, 536870912 the marble of the fountain,
+                    // 1073741824 the paper of the teletype (`turn`: its lower left corner and its two ways)
     vec2 silver;    // between which heights a valve's mirror starts; in other glass, how cloudy it is; in the
                     // museum, how much what is switched on in its room is and, over nought, that it is the S as
                     // `frame.heart` has it
