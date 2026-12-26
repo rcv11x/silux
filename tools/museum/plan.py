@@ -129,7 +129,8 @@ THINGS = (
     (9, "card punch", (1.6, 32.0), (0.80, 1.20, 1.05), 0.0),
     (10, "boxes of cards", (2.4, 36.0), (0.90, 0.60, 0.80), 0.0),
     (11, "console", (12.4, 29.2), (2.20, 0.90, 1.25), 0.0),
-    (12, "teletype", (23.6, 29.6), (0.60, 0.65, 0.95), 0.0),
+    # Where the guard goes by, near enough to read what it types.
+    (12, "teletype", (21.50, 30.05), (0.65, 0.60, 0.95), 0.0),
     (13, "stacked discs", (26.0, 36.0), (0.75, 0.75, 1.10), 0.0),
     # Between four joints of the floor, that repeats from the first case every 60 cm.
     (14, "lifted floor tile", (15.5, 33.7), (0.60, 0.60, 0.04), 0.0),
@@ -160,7 +161,15 @@ THINGS = (
     (0, "plant", (22.40, 25.40), (0.50, 0.50, 1.10), 0.0),
     (0, "litter bin", (9.42, 25.36), (0.31, 0.31, 0.36), 0.0),
     (0, "crate", (23.70, 36.86), (1.30, 0.90, 0.92), 0.0),
+    # Whoever changes the tapes: see `pieces/tapes_work.py`.
+    (0, "operator's table", (4.75, 37.12), (1.46, 0.66, 1.15), 0.0),
+    (0, "trolley", (5.85, 35.50), (0.86, 0.62, 0.95), 0.0),
+    (0, "open boxes", (3.42, 36.35), (0.62, 1.10, 0.55), 0.0),
+    # What is being got ready behind the shut door: see `corners.py`.
+    (0, "ladder and paint", (27.35, 36.35), (0.60, 1.20, 1.10), 0.0),
 )
+# How far the trolley was left from being straight, in degrees.
+TROLLEY_TURN = 20
 # Which way it was left looking, in degrees: to where he went.
 CHAIR_TURN = 131
 # The heater looks at the chair, and this is where it is plugged in, on the wall behind it.

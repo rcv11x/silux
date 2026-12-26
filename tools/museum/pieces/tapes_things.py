@@ -10,6 +10,7 @@ it in the room turns it. What moves says how: `track` and `spin` are read by
 import math
 
 import numpy as np
+import punched
 import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, lathe, lathe_mesh, material, rod, smooth, text, tube
@@ -41,6 +42,7 @@ def materials():
         "disc": surfaces.valve_metal("office disc", (0.46, 0.27, 0.15), 1.0, 0.16),
         "card": material("office card", (0.560, 0.470, 0.300), 0.78),
         "paper": material("office paper", (0.660, 0.640, 0.580), 0.80),
+        "page": material("teletype page", (0.660, 0.640, 0.580), 0.80),
         "carton": material("office carton", (0.270, 0.190, 0.105), 0.85),
         "ink": material("office ink", (0.020, 0.018, 0.022), 0.7),
         "key": material("office key", (0.026, 0.026, 0.028), 0.30),
@@ -133,27 +135,27 @@ class Room:
         self.put("punch deck", (1.00, 0.16, 0.012), 0, -0.02, 0.815, "chrome", 0.003, (0.30, 0, 0))
         self.put("punch slit", (0.90, 0.006, 0.090), 0, -0.004, 0.835, "black", 0.0, (-0.18, 0, 0))
         for k in range(3):
-            x = -0.26 + k * 0.25
-            self.put("card", (0.187, 0.0014, 0.083), x, -0.011, 0.840, "card", 0.0, (-0.18, 0, 0))
-            for n in range(26):
-                hole = (-0.085 + self.rng.integers(0, 38) * 0.0045, self.rng.integers(0, 10) * 0.0070)  # fmt: skip
-                self.put("hole", (0.0022, 0.0008, 0.0046), x + hole[0], -0.0125 + 0.18 * hole[1], 0.846 + hole[1], "ink",
-                         0.0, (-0.18, 0, 0))  # fmt: skip
+            # Each with its holes through it: behind them, the dark of the slit.
+            points, faces = punched.flat(*punched.punched(np.random.default_rng(29 + k)))
+            points = punched.bent(points, 0.0006 * (k - 1), 0.05)
+            spot, lean = self.on(-0.26 + k * 0.25, -0.0110, 0.8690), (math.pi / 2 - 0.18, 0, 0)
+            add("card", _mesh("card", points.tolist(), faces), self.mats["card"], spot, lean)
         # Where they wait, a hand high, and where they end up.
         for x, high, lean in ((0.44, 0.105, 0.0), (-0.44, 0.060, 0.12)):
             self.put("hopper", (0.215, 0.115, 0.014), x, 0.17, 0.938, "chrome", 0.003)
             for side in (-1, 1):
                 self.put("hopper", (0.010, 0.110, 0.150), x + side * 0.104, 0.17, 0.945, "chrome", 0.003)  # fmt: skip
-            count = int(high / 0.0042)
-            for k in range(count):
-                slip = self.rng.normal(0, 0.0012, 2)
-                self.put("card", (0.187, 0.083, 0.0036), x + slip[0], 0.17 + slip[1], 0.952 + k * 0.0042, "card", 0.0,
-                         (0, 0, lean * self.rng.normal(0, 0.15)))  # fmt: skip
+            pile, slips = [], np.random.default_rng(int(high * 1000))
+            for k in range(int(high / 0.0015)):
+                slip = slips.normal(0, 0.0009, 2)
+                spot = self.on(x + slip[0], 0.17 + slip[1], 0.952 + k * 0.0015)
+                pile.append((spot, Matrix.Rotation(lean * slips.normal(0, 0.15), 3, "Z")))
+            self._pile(pile)
         self._way_out()
         # Its keyboard, on a flex of its own.
         self.put("keyboard", (0.40, 0.21, 0.045), -0.05, -0.235, 0.740, "grey", 0.012, (0.10, 0, 0))
         self._punch_keys()
-        self.words(f"{MAKER} · PERFORADORA · CARD PUNCH", 0.026, 0, -0.0012, 0.915, "ink")
+        self.words(f"{MAKER} · PERFORADORA · CARD PUNCH", 0.0200, 0, -0.0012, 0.9235, "ink")
         lens, rim = self.stamp("lens", self.lens(0.0075), "lamp"), self.stamp("rim", [(0.0078, 0), (0.0115, 0), (0.0105, 0.003), (0.0078, 0.0035)], "chrome")  # fmt: skip
         for k, how in enumerate((STEADY, BLINKS, STEADY)):
             spot = self.on(0.24 + k * 0.036, -0.0010, 0.900)
@@ -225,6 +227,43 @@ class Room:
         rim.done()
         lens.done()
 
+    def _pile(self, places, mat="card", thick=0.0011, size=(0.0935, 0.0415)):
+        """Many cards as one shape, each with its corner cut: `places`, the middle of each
+        and the way it was left, as a matrix that takes its long side to X and its face to Z."""
+        long, wide, cut = *size, 0.010
+        flat = [(-long, -wide), (long, -wide), (long, wide), (cut - long, wide), (-long, wide - cut)]  # fmt: skip
+        one = np.array([(x, y, z) for z in (0.0, thick) for x, y in flat])
+        sides = [(k, (k + 1) % 5, 5 + (k + 1) % 5, 5 + k) for k in range(5)]
+        verts, faces = [], []
+        for k, (spot, turn) in enumerate(places):
+            verts.append(one @ np.array(turn).T + np.array(spot))
+            for face in ((4, 3, 2, 1, 0), (5, 6, 7, 8, 9), *sides):
+                faces.append(tuple(10 * k + n for n in face))
+        mesh = _mesh("card", np.concatenate(verts).tolist(), faces)
+        return add("card", mesh, self.mats[mat])
+
+    def _filed(self, there, turn):
+        """What is in the box somebody left open: two rows on their long edge, each card with
+        its own lean, with a gap where some were taken; and a divider here and there."""
+        round_it, rng = Matrix.Rotation(turn, 3, "Z"), np.random.default_rng(1890)
+        cards, taller = [], []
+        for row in range(2):
+            x, lean = -0.200, 0.06
+            while x < 0.186:
+                if row and 0.028 < x < 0.052:
+                    # The ones next to the gap lean into it.
+                    x, lean = 0.053, 0.24
+                lean += (0.05 - lean) * 0.10 + rng.normal(0, 0.008)
+                up = 0.0955 + rng.normal(0, 0.0009) + (0.010 if rng.random() < 0.02 else 0.0)
+                # On edge: its long side goes up, its short one across the box, its face along it.
+                stands = round_it @ Matrix.Rotation(lean, 3, "Y") @ Matrix(((0, 0, 1), (0, 1, 0), (-1, 0, 0)))  # fmt: skip
+                divides = rng.random() < 0.035
+                spot = self.on(*there(x, -0.052 + row * 0.104 + rng.normal(0, 0.0008), 0.026 + up + (0.007 if divides else 0.0)))  # fmt: skip
+                (taller if divides else cards).append((spot, stands))
+                x += rng.uniform(0.0016, 0.0027)
+        self._pile(cards)
+        self._pile(taller, "blue", 0.0014)
+
     def cards(self, at):
         """Boxes of them, two thousand to each, and one left open."""
         self.at = Vector(at)
@@ -245,13 +284,7 @@ class Room:
                 for size, x, y in (((0.42, 0.004, 0.225), 0, -0.118), ((0.42, 0.004, 0.225), 0, 0.118),
                                    ((0.004, 0.24, 0.225), -0.208, 0), ((0.004, 0.24, 0.225), 0.208, 0)):  # fmt: skip
                     self.put("carton", size, *there(x, y, 0), "carton", 0.0, rot)
-                for row in range(2):
-                    for k in range(60):
-                        if 34 < k < 38 and row:
-                            continue
-                        lean = self.rng.normal(0.05, 0.02)
-                        self.put("card", (0.0036, 0.083, 0.187), *there(-0.198 + k * 0.0066, -0.052 + row * 0.104, 0.024), "card",
-                                 0.0, (0, lean, turn))  # fmt: skip
+                self._filed(there, turn)
             self.put("carton label", (0.15, 0.0012, 0.070), *there(0, -0.1212, 0.055), "paper", 0.0, rot)  # fmt: skip
             x, y, z = there(0, -0.1224, 0.102)
             self.words(("NÓMINAS", "CENSO", "INVENTARIO", "TARJETAS", "PRUEBAS")[n], 0.022, x, y, z, "ink", (math.pi / 2, 0, turn))  # fmt: skip
@@ -261,88 +294,15 @@ class Room:
     # -- the console ----------------------------------------------------------
 
     def console(self, at):
-        """Where whoever ran the machine sat: a hundred lamps nobody could read
-        but him."""
-        self.at = Vector(at)
-        out = Matrix.Rotation(math.pi / 2, 3, "X")
-        self.put("console", (2.20, 0.62, 0.050), 0, -0.10, 0.700, "ivory", 0.012)
-        for x in (-0.86, 0.86):
-            self.put("console", (0.44, 0.52, 0.62), x, -0.06, 0.08, "green", 0.008)
-            self.put("console foot", (0.40, 0.46, 0.08), x, -0.06, 0, "rubber", 0.0)
-            for k in range(3):
-                self.put("drawer", (0.40, 0.012, 0.18), x, -0.322, 0.10 + k * 0.195, "green", 0.004)
-                self.put("drawer pull", (0.11, 0.014, 0.014), x, -0.332, 0.230 + k * 0.195, "chrome", 0.003)  # fmt: skip
-        self.put("console back", (2.20, 0.34, 0.700), 0, 0.27, 0.0, "green", 0.010)
-        lean = -0.16
-        tilt = Matrix.Rotation(lean, 3, "X")
-        low = Vector((0, 0.105, 0.750))
-        self.put(
-            "console panel", (2.16, 0.040, 0.500), 0, 0.125, 0.750, "ivory", 0.010, (lean, 0, 0)
-        )
-        self.put("console top", (2.20, 0.20, 0.030), 0, 0.300, 1.228, "ivory", 0.010)
-        self.put("console body", (2.14, 0.17, 0.470), 0, 0.330, 0.760, "green", 0.0)
+        """Where whoever ran the machine sat, with a hundred lamps nobody else could read."""
+        from pieces import control_desk
 
-        def there(px, up, off=0.0):
-            return low + tilt @ Vector((px, -off, up))
-
-        face = tilt @ out
-        stamps = {
-            name: self.stamp(name, self.lens(0.0066), name, 10) for name in ("neon", "lamp", "off")
-        }
-        rim = self.stamp("rim", [(0.0068, 0), (0.0100, 0), (0.0092, 0.0026), (0.0068, 0.0030)], "chrome", 12)  # fmt: skip
-        for block, x in enumerate((-0.80, -0.27, 0.26, 0.79)):
-            spot = there(x, 0.235, 0.0008)
-            box("console field", (0.480, 0.0030, 0.230), self.at + spot, self.mats["black"], 0.001, (lean, 0, 0))  # fmt: skip
-            for row in range(8):
-                for k in range(17):
-                    chance = self.rng.random()
-                    told, name = None, "off"
-                    if chance < 0.50:
-                        name = "lamp" if block == 2 else "neon"
-                        how = BLINKS if self.rng.random() < 0.40 else STEADY
-                        told = (0.05 + self.rng.random() * 0.2, how, self.rng.random())
-                    place = self.at + there(x - 0.216 + k * 0.027, 0.256 + row * 0.0262, 0.0042)
-                    stamps[name].put(place, face, 1.0, told or (0.0, 0.0, 0.0))
-                    rim.put(place, face)
-            words = ("REGISTRO A · REGISTER A", "REGISTRO B · REGISTER B", "NÚCLEOS · CORE", "CINTAS · TAPES")[block]  # fmt: skip
-            self.words(words, 0.019, *there(x, 0.478, 0.0012), "ink", face.to_euler())
-        for stamp in (*stamps.values(), rim):
-            stamp.done()
-        levers = self.stamp("lever", [(0.0062, 0), (0.0062, 0.004), (0.0030, 0.005), (0.0044, 0.026), (0, 0.028)], "chrome", 10)  # fmt: skip
-        for k in range(48):
-            up = self.rng.random() < 0.5
-            place = self.at + there(-0.94 + k * 0.040, 0.165, 0.001)
-            levers.put(place, face @ Matrix.Rotation(0.42 if up else -0.42, 3, "X"))
-        levers.done()
-        for k, (mat, word) in enumerate(
-            (("go", "MARCHA"), ("pale", "PASO"), ("pale", "CARGAR"), ("red", "PARO"))
-        ):
-            x = 0.56 + k * 0.125
-            key = box("console key", (0.090, 0.016, 0.050), self.at + there(x, 0.060, 0.0), self.mats[mat], 0.004, (lean, 0, 0))  # fmt: skip
-            if mat == "go":
-                tell(key, (0.05, STEADY, 0.0))
-            self.words(word, 0.013, *there(x, 0.045, 0.0008), "ink", face.to_euler())
-        # What is left on it: a binder, open, and a cup.
-        for side in (-1, 1):
-            self.put("binder", (0.225, 0.290, 0.018), -0.32 + side * 0.114, -0.17, 0.750, "paper", 0.003, (0, side * -0.05, 0.0))  # fmt: skip
-        self.put("binder cover", (0.470, 0.300, 0.004), -0.32, -0.17, 0.750, "blue", 0.001)
-        for side, page in ((-1, MANUAL[0]), (1, MANUAL[1])):
-            lean = Matrix.Rotation(side * -0.05, 3, "Y")
-            for k, line in enumerate(page):
-                off = lean @ Vector((-0.094, 0.0, 0.0184))
-                says = self.words(line, 0.0135 if k else 0.0165, -0.32 + side * 0.114 + off.x, -0.045 - k * 0.0195, 0.750 + off.z, "ink",
-                                  lean.to_euler())  # fmt: skip
-                says.data.align_x = "LEFT"
-        cup = [(0.030, 0.0), (0.036, 0.004), (0.040, 0.085), (0.0375, 0.085), (0.034, 0.010), (0, 0.010)]  # fmt: skip
-        self.turned("cup", cup, 0.24, -0.22, 0.750, "pale", steps=32)
-        ring = [self.on(0.24 + 0.038 + 0.026 * math.sin(a), -0.22, 0.792 + 0.026 * math.cos(a)) for a in np.linspace(0.2, 2.9, 9)]  # fmt: skip
-        tube("cup", ring, 0.0042, self.mats["pale"], 5)
+        control_desk.console(self, at)
 
     # -- the teletype ---------------------------------------------------------
 
-    def teletype(self, at, tracks, paper):
-        """It types by itself, a line and another, and the paper goes up. `paper`
-        gives the way of what is written on it."""
+    def teletype(self, at):
+        """It types by itself, a line and another, and the paper goes up."""
         self.at = Vector(at)
         out = Matrix.Rotation(math.pi / 2, 3, "X")
         self.put("teletype", (0.46, 0.40, 0.62), 0, 0.04, 0.03, "ivory", 0.014)
@@ -368,15 +328,9 @@ class Room:
         for side in (-1, 1):
             tube("paper arm", [self.on(side * 0.122, 0.044, 1.190), self.on(side * 0.126, 0.075, 1.02), self.on(side * 0.126, 0.085, 0.872)],
                  0.0032, self.mats["chrome"], 6)  # fmt: skip
-        # Three lines that come again and again.
-        step, lines = 0.0118, 3
-        track = paper(tracks, step, lines, 1.7, 0.0)
-        rows = ("SALA 3 .... SIN NOVEDAD", "ROOM 3 .... ALL QUIET", "03:14 ... 5 OK  1 ERROR")
-        for k in range(29):
-            z = 0.842 + k * step
-            made = self.words(rows[(-k) % lines], 0.0098, 0, 0.0494, z, "ink", bold=0.00018)
-            made.data.resolution_u = 2
-            made["track"] = track
+        # What it types is the engine's (`teletype.rs`): here, only the face it goes on.
+        page = [(-0.108, 0.0492, 0.872), (0.108, 0.0492, 0.872), (0.108, 0.0492, 1.202), (-0.108, 0.0492, 1.202)]  # fmt: skip
+        add("page", _mesh("page", page, [(0, 1, 2, 3)]), self.mats["page"], self.at)
         # And the tape it punches at its side, in a bin by now.
         rng, points = self.rng, []
         for k in range(46):
@@ -715,17 +669,15 @@ def around():
 
 def build(at):
     """All of them in a row, to be looked at."""
-    import moves
-
     x, y, z = at
-    room, tracks = Room(), moves.Tracks()
+    room = Room()
     screen = {
         "back": lit("screen", (0.10, 0.20, 0.55), 1.4),
         "words": lit("screen words", (0.55, 0.78, 1.0), 5.0),
     }
     room.punch((x - 3.9, y, z))
     room.cards((x - 2.6, y, z))
-    room.teletype((x - 1.8, y, z), tracks, moves.paper)
+    room.teletype((x - 1.8, y, z))
     room.home_computer((x - 0.6, y, z), screen)
     room.fan((x + 0.4, y, z))
     room.discs((x + 1.2, y, z))

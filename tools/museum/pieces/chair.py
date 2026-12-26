@@ -34,14 +34,14 @@ def materials():
         "wood": surfaces.varnished_wood("chair wood", 0.46, 0.16),
         "steel": surfaces.valve_metal("chair steel", (0.44, 0.43, 0.41), 1.0, 0.34),
         "dark": material("chair dark", (0.012, 0.012, 0.012), 0.55),
-        # Navy that has been through many winters, or no light would find it.
-        # And bluer than it is: by the light there is in there, any less would look grey.
-        "cloth": _wool("jacket serge", (0.0200, 0.0360, 0.0880)),
-        "patch": _wool("jacket patch", (0.0720, 0.0420, 0.0240)),
-        "lining": material("jacket satin", (0.095, 0.032, 0.029), 0.42),
+        # Navy that has been through many winters, or no light would find it. The stove and the
+        # lamp are orange, and what red there is in a blue comes back violet: hardly any.
+        "cloth": _wool("jacket navy", (0.0062, 0.0250, 0.0560)),
+        "patch": _wool("jacket elbow", (0.0420, 0.0400, 0.0250)),
+        "lining": material("jacket lining", (0.0240, 0.0330, 0.0310), 0.42),
         "brass": surfaces.brass("jacket brass", 0.05),
         "mark": material("jacket mark", (0.016, 0.013, 0.010), 0.55),
-        "thread": material("jacket stitch", (0.105, 0.125, 0.180), 0.85),
+        "thread": material("jacket thread", (0.060, 0.105, 0.150), 0.85),
         "pen": material("jacket pen", (0.012, 0.030, 0.026), 0.18),
     }
 
@@ -53,8 +53,9 @@ def _wool(name, tone):
     cloud = g.noise(0.060, 4.0)
     colour = g.blend(twill, tuple(c * 0.75 for c in tone), tuple(c * 1.35 for c in tone))
     colour = g.blend(g.times(cloud, 0.30), colour, tuple(c * 1.7 for c in tone))
-    fluff = g.times(g.specks(hairs=False), 0.10)
-    colour = g.blend(fluff, colour, (0.200, 0.190, 0.180))
+    # Of the cloth's own, and little: a pale one would take all of its colour away.
+    fluff = g.times(g.specks(hairs=False), 0.05)
+    colour = g.blend(fluff, colour, tuple(0.02 + c * 2.2 for c in tone))
     shader = g.principled(
         base_color=colour,
         roughness=0.88,

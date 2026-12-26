@@ -15,6 +15,7 @@ import cables
 import courtyard
 import numpy as np
 import plan
+import punched
 import room as display
 from mathutils import Euler, Matrix, Quaternion, Vector
 from moves import (
@@ -229,7 +230,6 @@ class Museum:
             self.mats["paper"] = self.mats["grey card"]
             self.mats["flying card"] = material("flying card", (0.560, 0.470, 0.300), 0.8)
             self.mats["card stripe"] = material("card stripe", (0.360, 0.075, 0.045), 0.8)
-            self.mats["card holes"] = material("card holes", (0.020, 0.016, 0.012), 0.8)
             self.mats["drop"] = material("drop", (0.30, 0.34, 0.36), 0.05)
             self.mats["trim"] = material("case brass", (0.40, 0.265, 0.115), 0.30, 0.9)
             building.Building(self)
@@ -838,11 +838,11 @@ class Museum:
 
     def _tapes_things(self):
         """Everything there is on the floor of that room."""
-        from moves import paper
         from pieces.great_machine import lit
         from pieces.tapes_things import Room
 
         room = Room()
+        self._tapes_work()
 
         def there(number, high=0.0):
             x, y = plan.thing(number)[2]
@@ -851,7 +851,7 @@ class Museum:
         self._placed(room.punch, there(9), 90, 9)
         self._placed(room.cards, there(10), 0, 10)
         self._placed(room.console, there(11), 180, 11)
-        self._placed(lambda foot: room.teletype(foot, self.tracks, paper), there(12), -108, 12)
+        self._placed(room.teletype, there(12), -104, 12)
         self._placed(room.discs, there(13), -52, 13)
         self._placed(room.tile, there(14), 0, 14)
         self._placed(room.fan, there(15), 170, 15)
@@ -862,6 +862,21 @@ class Museum:
         self.screen = self._placed(
             lambda foot: room.home_computer(foot, screen), there(16), -90, 16
         )
+
+    def _tapes_work(self):
+        """The table of whoever works there, with its lamp, and what is half done round it."""
+        from pieces import tapes_work
+
+        work = tapes_work.Work()
+        spots = {name: where for number, name, where, _size, _up in plan.THINGS if not number}
+        x, y = spots["operator's table"]
+        place, way = self._placed(work.table, (x, y, 0.0), 0, 50)
+        light = lamp("SPOT", "work lamp", TABLE, tapes_work.WARM, place, spot_size=2.1, spot_blend=0.6, shadow_soft_size=0.03)  # fmt: skip
+        aim(light, place + way)
+        x, y = spots["trolley"]
+        self._placed(work.trolley, (x, y, 0.0), plan.TROLLEY_TURN, 51)
+        x, y = spots["open boxes"]
+        self._placed(work.boxes, (x, y, 0.0), 0, 52)
 
     def _valves_things(self):
         from moves import swinging
@@ -1181,40 +1196,26 @@ class Museum:
         return Cards(self.tracks, of_the_punch(px, py, z), way, CARDS_FLY, rng, solids, (eye, 0.9))
 
     def _flock_of(self, flying):
-        """The cards on the floor, where they end up, with what is printed on them
-        and their holes: both go with the same tracks."""
-        long, wide = Cards.LONG, Cards.WIDE
-        # One corner of a card is cut, for whoever piles them.
-        cut = 0.010
-        along = np.array([-long, -long + cut, -0.045, 0.0, 0.045, long])
-        low, high = np.full(6, -wide), np.array([wide - cut, *[wide] * 5])
-        card = np.concatenate([np.stack([along, low], 1), np.stack([along, high], 1)])
-        stripe = np.concatenate([np.stack([along[1:], high[1:] - back], 1) for back in (0.0052, 0.0010)])  # fmt: skip
+        """The cards on the floor, where they end up, and the stripe each has along its
+        edge: both go with the same tracks. What each is like is in `punched.py`."""
         rng = np.random.default_rng(80)
-        body, holes, stripes = [], [], []
+        body, stripes = [], []
         for where, turn in flying.rest:
-            # None is flat after going through a machine, and no two are bent alike.
-            bend, twist = rng.normal(0, 0.0042), rng.normal(0, 0.6)
+            card, across = punched.flat(*punched.punched(rng))
+            how = punched.spoiled(rng)
+            # Bent, some of it would be under what it lies on: up by as much.
+            lies = turned(card * (1, 1, 0), turn)[:, 2].min()
+            sinks = lies - turned(punched.bent(card, *how), turn)[:, 2].min()
+            up = where + (0, 0, max(sinks, 0.0) + punched.THICK / 2)
 
-            def curved(points, up=0.0, bend=bend, twist=twist, where=where, turn=turn):
-                u, v = np.asarray(points).T
-                over = bend * (u / long) ** 2 + twist * u * v + max(-bend, 0) + up
-                return turned(np.stack([u, v, over], axis=1), turn) + where
+            def curved(points, how=how, turn=turn, up=up):
+                return turned(punched.bent(points, *how), turn) + up
 
             body.append(curved(card))
-            marks = []
-            for _k in range(12):
-                a = (rng.integers(0, 40) - 19.5) * 0.0045
-                b = (rng.integers(0, 10) - 4.5) * 0.0072
-                marks += [(a - 0.0010, b - 0.0024), (a + 0.0010, b - 0.0024), (a + 0.0010, b + 0.0024), (a - 0.0010, b + 0.0024)]  # fmt: skip
-            holes.append(np.concatenate([curved(marks, up) for up in (0.0004, -0.0004)]))
-            stripes.append(np.concatenate([curved(stripe, up) for up in (0.0003, -0.0003)]))
-        quads = [tuple(range(4 * k, 4 * k + 4)) for k in range(24)]
-        across = [(k, k + 1, k + 7, k + 6) for k in range(5)]
-        bands = [(s + k, s + k + 1, s + k + 6, s + k + 5) for s in (0, 10) for k in range(4)]
+            stripe, bands = punched.stripe((0.0052, 0.0010))
+            stripes.append(curved(stripe))
         for name, pieces, faces, mat in (
             ("flying cards", body, across, "flying card"),
-            ("card holes", holes, quads, "card holes"),
             ("card stripes", stripes, bands, "card stripe"),
         ):
             made = Flock(name, np.array(pieces), faces, self.mats[mat]).object

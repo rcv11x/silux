@@ -11,9 +11,10 @@ import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, emission, lathe, lathe_mesh, material, rod, smooth, tube
 
+from pieces import phones
 from pieces.great_machine import Stamp, enamel
 from pieces.great_sketches import shot
-from pieces.parts import MAKER, coiled, name_plate, outline_plate, rounded
+from pieces.parts import MAKER, name_plate
 from pieces.tapes_things import UPRIGHT, Room
 
 SHOT = shot((0.0, -1.9, 1.55), (0.0, 0.0, 1.05), 32)
@@ -216,40 +217,7 @@ class Things(Room):
         """Of bakelite, on the wall behind it, with its dial; what one speaks into
         hangs from its cord. `hang` gives the way it swings; `at`, the middle of
         its back."""
-        self.at = Vector(at)
-        self.put("telephone back", (0.200, 0.020, 0.290), 0, -0.010, -0.145, "wood", 0.004)
-        self.put("telephone", (0.165, 0.085, 0.235), 0, -0.060, -0.120, "bakelite", 0.022)
-        self.put("telephone", (0.120, 0.050, 0.060), 0, -0.085, 0.080, "bakelite", 0.014)
-        dial = [(0.044, 0.0), (0.046, 0.004), (0.042, 0.008), (0.018, 0.008), (0.017, 0.005), (0, 0.005)]  # fmt: skip
-        lathe("telephone dial", dial, self.mats["steel"], self.on(0, -0.1020, -0.010), UPRIGHT, 44)
-        lathe("telephone face", [(0.0165, 0.0056), (0, 0.0056)], self.mats["paper"], self.on(0, -0.1020, -0.010), UPRIGHT, 28)  # fmt: skip
-        holes = self.stamp("dial hole", [(0.0062, 0.0004), (0, 0.0004)], "ink", 14)
-        out = Matrix.Rotation(math.pi / 2, 3, "X")
-        for k in range(10):
-            a = math.radians(60 + k * 27)
-            holes.put(self.on(0.031 * math.cos(a), -0.1100, -0.010 + 0.031 * math.sin(a)), out)
-        holes.done()
-        # The empty hook, up.
-        for side in (-1, 1):
-            tube("telephone hook", [self.on(0, -0.085, 0.140), self.on(side * 0.035, -0.105, 0.158), self.on(side * 0.052, -0.135, 0.156), self.on(side * 0.050, -0.142, 0.176)],
-                 0.0042, self.mats["chrome"], 8)  # fmt: skip
-        nail = self.on(-0.050, -0.080, -0.118)
-        long = 0.62
-        foot = nail + Vector((0, -0.010, -long))
-        track = hang(nail, long + 0.10)
-        parts = [coiled("telephone cord", [nail + Vector((0, 0.004, 0.012)), nail + Vector((0, -0.002, -0.05)), nail + Vector((0.004, -0.004, -0.30)), foot + Vector((0, -0.008, -0.022))],
-                        0.0058, 0.0019, 0.0062, self.mats["rubber"])]  # fmt: skip
-        grip = [foot + Vector((0.002 * math.sin(s * 3), -0.014 * math.sin(math.pi * s), -0.022 - 0.150 * s)) for s in np.linspace(0, 1, 9)]  # fmt: skip
-        parts.append(tube("handset", grip, 0.0130, self.mats["bakelite"], 10))
-        for up, way in ((-0.018, -1), (-0.178, 1)):
-            cup = [(0.012, -0.012), (0.026, -0.004), (0.030, 0.008), (0.024, 0.020), (0, 0.021)]
-            turn = (math.pi / 2 + way * -0.35, 0, 0)
-            parts.append(lathe("handset", cup, self.mats["bakelite"], foot + Vector((0, -0.010, up)), turn, 28))  # fmt: skip
-        for part in parts:
-            part["track"] = track
-        outline_plate("telephone card", rounded(0.070, 0.030, 0.003), [], 0.0010, self.mats["paper"], self.on(0, -0.1030, -0.085), UPRIGHT, 0.0002)  # fmt: skip
-        self.words("GUARDIA · 11", 0.0085, 0, -0.1042, -0.080, "ink")
-        self.words("NIGHT DESK · 11", 0.0070, 0, -0.1042, -0.092, "ink")
+        phones.on_the_wall(self, at, hang)
 
 
 def around():

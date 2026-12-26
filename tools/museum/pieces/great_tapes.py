@@ -21,13 +21,25 @@ from pieces.parts import MAKER, outline_plate, rounded
 SHOT = shot((0.95, -4.40, 1.62), (0.20, 0.0, 1.05), 28)
 UPRIGHT = (math.pi / 2, 0, 0)
 COUNT, WIDE, TALL = 16, 0.95, 1.88
-# Which are off, and the one somebody left open.
-ASLEEP, OPEN = (0, 3, 9, 12, 14), 5
+# Which are off, and the ones somebody left open, with how far, in degrees: one ajar, and
+# another right back, that is the one its tape gets out of (`spill.rs`).
+ASLEEP, OPEN = (0, 3, 9, 12, 14), {5: -104, 10: -164}
 # Where the front is, from the middle of the row.
 FRONT = -0.33
 REEL, UP, ASIDE = 0.168, 1.545, 0.200
 # The columns: where, how wide, from where to where, and how far their loop goes.
 COLUMN, SLOT, LOW, HIGH = 0.268, 0.124, 0.515, 1.325
+# What each key over the glass says, what there is on each tape, and what the first one has
+# on its door: the words, how tall, how high and in which ink.
+KEYS = ("LISTA READY", "CARGA LOAD", "EN LÍNEA ON LINE", "PROTEGIDA", "ERROR")
+HOLDS = ("—", "NÓMINAS", "CENSO 1960", "—", "MAREAS", "INVENTARIO", "ÓRBITAS", "PRUEBAS",
+         "ALMACÉN", "—", "METEOROLOGÍA", "SOCIOS", "—", "COPIA DEL 07", "—", "NADA AÚN")  # fmt: skip
+NOTICE = (
+    ("FUERA DE SERVICIO", 0.0220, 0.034, "ink"),
+    ("OUT OF ORDER", 0.0220, 0.004, "ink"),
+    ("Se comió la cinta del 14 de marzo.", 0.0100, -0.028, "red"),
+    ("It ate the tape of 14 March.", 0.0100, -0.045, "red"),
+)
 
 
 def materials():
@@ -44,6 +56,8 @@ def materials():
         "ink": material("tape ink", (0.016, 0.014, 0.012), 0.5),
         "chalk": material("tape chalk", (0.62, 0.58, 0.48), 0.6),
         "red": material("tape red", (0.420, 0.030, 0.015), 0.35),
+        "card": material("tape card", (0.560, 0.500, 0.370), 0.80),
+        "gum": material("tape gum", (0.520, 0.360, 0.130), 0.35),
         "pane": surfaces.valve_glass("tape glass", None, 0.0),
         "strip": emission("tape strip", (1.0, 0.86, 0.64), 5.0),
         "amber": emission("tape amber", (1.0, 0.62, 0.22), 2.4),
@@ -69,10 +83,15 @@ class Tapes:
         self.holes = Stamp(
             "column hole", lathe_mesh("column hole", hole, None, 12), self.mats["ink"]
         )
+        head = [(0.0044, 0.0), (0.0044, 0.0014), (0.0034, 0.0024), (0.0012, 0.0024), (0.0010, 0.0012), (0, 0.0012)]  # fmt: skip
+        self.screws = Stamp("tape screw", lathe_mesh("tape screw", head, None, 14), self.mats["steel"])  # fmt: skip
+        mark = _mesh("tape mark", [(-0.007, 0, -0.0006), (0.007, 0, -0.0006), (0.007, 0, 0.0006), (-0.007, 0, 0.0006)], [(0, 1, 2, 3)])  # fmt: skip
+        self.marks = Stamp("tape mark", mark, self.mats["chalk"])
         self._shapes()
         for n in range(COUNT):
             self.cabinet(n)
-        self.holes.done()
+        for stamp in (self.holes, self.screws, self.marks):
+            stamp.done()
 
     def here(self, n, x, y, z):
         return self.at + Vector(((n - (COUNT - 1) / 2) * WIDE + x, FRONT + y, z))
@@ -127,13 +146,65 @@ class Tapes:
         made.append(dot)
         self.reels.append((made, n, side))
 
+    def trim(self, n, here, door, way, face):
+        """What says somebody made it and somebody looks after it: its hinges, its lock, the
+        screws of its panel, the card with what is on its tape, and its number."""
+        mats, out = self.mats, Matrix.Rotation(math.pi / 2, 3, "X")
+        for x in (-0.386, 0.386):
+            for z in (0.492, 0.905, 1.700):
+                self.screws.put(here(x, 0.0420, z), out)
+        # Beside each column, a mark where each of its holes is, for a tape to be judged by.
+        for side in (-1, 1):
+            for k in range(8):
+                x = side * (COLUMN - SLOT / 2 - 0.022)
+                self.marks.put(here(x, 0.0412, LOW + 0.09 + k * 0.092), None, 1.5 if k % 4 == 3 else 1.0)  # fmt: skip
+        swung = way.to_matrix()
+        for z in (0.560, 1.140, 1.720):
+            pin = rod("tape hinge", 0.0085, 0.090, door(-0.468, 0.012, z), mats["edge"], "Z", 0.002, 18)  # fmt: skip
+            pin.rotation_euler = face
+            for up in (-0.022, 0.022):
+                box("tape hinge gap", (0.0180, 0.0180, 0.0012), door(-0.468, 0.012, z + up), mats["ink"], 0.0, face)  # fmt: skip
+        lock = [(0.0130, 0.0), (0.0130, 0.0030), (0.0112, 0.0048), (0.0080, 0.0050), (0.0076, 0.0038), (0, 0.0038)]  # fmt: skip
+        add("tape lock", lathe_mesh("tape lock", lock, mats["edge"], 28), None, door(0.436, 0.0038, 1.010), way)  # fmt: skip
+        outline_plate("tape keyhole", rounded(0.0018, 0.0090, 0.0007), [], 0.0003, mats["ink"], door(0.436, -0.0001, 1.010), way, 0.00005)  # fmt: skip
+        for x in (-0.452, 0.452):
+            for z in (0.428, 1.852):
+                self.screws.put(door(x, 0.0040, z), swung)
+        # On the rail of its door, the card with what there is in it.
+        spot = door(-0.300, 0.0038, 0.442)
+        outer, inner = rounded(0.150, 0.034, 0.004), rounded(0.140, 0.024, 0.002)
+        outline_plate("tape card frame", outer, [inner], 0.0024, mats["edge"], spot, way, 0.0006)
+        outline_plate("tape card", inner, [], 0.0006, mats["card"], spot, way, 0.0001)
+        words = f"{700 + 7 * n:04d} · {HOLDS[n]}"
+        text("tape card ink", words, 0.0100, mats["ink"], door(-0.300, 0.0031, 0.442), way, 0.0001)  # fmt: skip
+        # Under the louvres, what it is called, and a strip its foot goes behind.
+        plate = here(0.330, 0.0448, 0.118)
+        outline_plate("tape plate", rounded(0.180, 0.026, 0.003), [], 0.0012, mats["dark"], plate, UPRIGHT, 0.0003)  # fmt: skip
+        text("tape words", f"{MAKER} 729 · N.º {2417 + 13 * n}", 0.0098, mats["chalk"], here(0.330, 0.0434, 0.118), UPRIGHT)  # fmt: skip
+        box("tape kick", (WIDE - 0.05, 0.004, 0.014), here(0, 0.058, 0.074), mats["edge"], 0.001)
+        if n == 0:
+            self.out_of_order(door, way)
+
+    def out_of_order(self, door, way):
+        """The first one hasn't worked for years. It says so, on a card stuck to its glass."""
+        turn = way.to_matrix() @ Matrix.Rotation(0.05, 3, "Z")
+        rot, spot = turn.to_euler(), door(0.0, -0.0044, 1.085)
+        outline_plate("tape notice", rounded(0.250, 0.150, 0.003), [], 0.0008, self.mats["card"], spot, rot, 0.0001)  # fmt: skip
+        for k, (words, size, up, mat) in enumerate(NOTICE):
+            made = text("tape card ink", words, size, self.mats[mat], spot + turn @ Vector((0, up, 0.0009)), rot, size * 0.02)  # fmt: skip
+            made.data.resolution_u = 4 if k < 2 else 3
+        for side in (-1, 1):
+            # Two bits of tape, that have gone yellow.
+            stuck = turn @ Matrix.Rotation(side * -0.7, 3, "Z")
+            outline_plate("tape stuck", rounded(0.060, 0.018, 0.001), [], 0.0003, self.mats["gum"], spot + turn @ Vector((side * 0.122, 0.072, 0.0009)), stuck.to_euler(), 0.00005)  # fmt: skip
+
     def cabinet(self, n):
         mats, awake = self.mats, n not in ASLEEP
+        turned_out = Matrix.Rotation(math.pi / 2, 3, "X")
         here = lambda x, y, z: self.here(n, x, y, z)  # noqa: E731
         box("tape foot", (WIDE - 0.05, 0.56, 0.09), here(0, 0.34, 0), mats["rubber"], 0.0)
         box("tape cabinet", (WIDE - 0.006, 0.61, 1.79), here(0, 0.350, 0.09), mats["cream"], 0.010)
-        swung = n == OPEN
-        hinge, turn = here(-0.465, 0.030, 0), Matrix.Rotation(math.radians(-104 if swung else 0), 3, "Z")  # fmt: skip
+        hinge, turn = here(-0.465, 0.030, 0), Matrix.Rotation(math.radians(OPEN.get(n, 0)), 3, "Z")  # fmt: skip
 
         def door(x, y, z):
             """What goes with the door, open or shut."""
@@ -153,12 +224,24 @@ class Tapes:
         for side, wound in ((-1, full), (1, 1.12 - full)):
             self.reel(n, side, min(max(wound, 0.05), 0.95))
             self.column(n, side, awake)
-        # Where it is read, between both.
-        box("tape head", (0.150, 0.052, 0.120), here(0, 0.018, 1.235), mats["steel"], 0.008)
-        box("tape cover", (0.092, 0.060, 0.060), here(0, 0.010, 1.300), mats["edge"], 0.010)
+        # Where it is read, between both: the head under its cover, the three gaps in it, and on
+        # each side what pulls the tape and the rubber that holds it there.
+        box("tape head", (0.150, 0.038, 0.120), here(0, 0.024, 1.235), mats["steel"], 0.006)
+        box("tape cover", (0.092, 0.038, 0.060), here(0, 0.022, 1.300), mats["edge"], 0.009)
+        for k in range(3):
+            box("tape gap", (0.0022, 0.0010, 0.030), here(-0.018 + k * 0.018, 0.0046, 1.246), mats["ink"], 0.0)  # fmt: skip
+        for x in (-0.062, 0.062):
+            self.screws.put(here(x, 0.0050, 1.340), turned_out)
         for side in (-1, 1):
+            rod("tape capstan", 0.0062, 0.030, here(side * 0.094, 0.024, 1.262), mats["edge"], "Y", 0.001, 18)  # fmt: skip
+            rod("tape rubber", 0.0135, 0.022, here(side * 0.094, 0.026, 1.240), mats["rubber"], "Y", 0.002, 24)  # fmt: skip
+            rod("tape axle", 0.0040, 0.028, here(side * 0.094, 0.023, 1.240), mats["edge"], "Y", 0.001, 12)  # fmt: skip
             for up, r in ((1.372, 0.017), (1.288, 0.012)):
-                rod("tape roller", r, 0.034, here(side * 0.118, 0.022, up), mats["steel"], "Y", 0.002, 20)  # fmt: skip
+                rod("tape roller", r, 0.034, here(side * 0.118, 0.022, up), mats["steel"], "Y", 0.002, 28)  # fmt: skip
+                # Each with its rims and the screw it turns on.
+                for y in (0.0385, 0.0060):
+                    rod("tape rim", r + 0.0030, 0.0020, here(side * 0.118, y, up), mats["edge"], "Y", 0.0005, 28)  # fmt: skip
+                self.screws.put(here(side * 0.118, 0.0050, up), turned_out)
             path = [here(side * dx, 0.022, dz) for dx, dz in ((0.218, 1.345), (0.134, 1.390), (0.100, 1.340), (0.074, 1.286), (0.0, 1.283))]  # fmt: skip
             strip(path, 0.0125, mats["tape"])
         words = f"{MAKER} · UNIDAD DE CINTA · TAPE UNIT"
@@ -173,6 +256,8 @@ class Tapes:
             if awake and k == 4 and n % 4 == 2:
                 tone = "lit red"
             box("tape key", (0.074, 0.012, 0.028), here(-0.130 + k * 0.088, 0.025, 1.758), mats[tone], 0.003)  # fmt: skip
+            text("tape words", KEYS[k], 0.0060, mats["chalk"], here(-0.130 + k * 0.088, 0.0286, 1.7495), UPRIGHT)  # fmt: skip
+        self.trim(n, here, door, way, face)
         text("tape number", f"{n + 1:02d}", 0.050, mats["chalk"], here(-0.320, 0.0286, 1.773), UPRIGHT, 0.0006)  # fmt: skip
         for k in range(10):
             box("tape louvre", (0.70, 0.016, 0.0095), here(0, 0.040, 0.150 + k * 0.026), mats["cream"], 0.0,

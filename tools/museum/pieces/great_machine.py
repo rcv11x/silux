@@ -10,6 +10,7 @@ comes on: see `lit`.
 """
 
 import math
+import types
 
 import bpy
 import numpy as np
@@ -30,6 +31,7 @@ from shapes import (
     tube,
 )
 
+from pieces import moth
 from pieces.great_sketches import shot
 from pieces.parts import MAKER, outline_plate, rounded
 
@@ -133,6 +135,8 @@ def materials():
         "lino": enamel("machine lino", (0.020, 0.052, 0.038), 0.55, 0.30),
         "leather": enamel("machine leather", (0.030, 0.046, 0.034), 0.42, 0.20),
         "wood": material("machine pine", (0.235, 0.140, 0.066), 0.55),
+        # The same, for the boards that lie: their grain goes along them.
+        "board": material("machine board", (0.235, 0.140, 0.066), 0.55),
         "worn": material("machine tread", (0.350, 0.235, 0.130), 0.60),
         "box": material("machine carton", (0.300, 0.215, 0.120), 0.85),
     }  # fmt: skip
@@ -611,51 +615,18 @@ class Machine:
             add("slope side", _mesh("slope side", verts, faces), self.mats["black"], foot)
         self.put("slope back", (1.110, 0.010, 0.266), x + 0.10, y + 0.240, top, "black", 0.0)
         self.put("slope top", (1.110, 0.076, 0.010), x + 0.10, y + 0.207, top + 0.258, "black", 0.0)
-        long = math.hypot(0.170, 0.228)
-        tilt = math.atan2(0.170, 0.228)
-        face = Matrix.Rotation(-tilt, 3, "X")
-        low = foot + Vector((0, -0.020, 0.040))
-        box("slope face", (1.112, 0.010, long), low + face @ Vector((0, 0.005, 0)), self.mats["deck"], 0.0,
-            face.to_euler())  # fmt: skip
-        out = face @ Matrix.Rotation(math.pi / 2, 3, "X")
+        from pieces import control_desk
 
-        def there(px, up, off=0.0):
-            return low + face @ Vector((px, -off, up)) - self.at
-
-        for k in range(18):
-            told = None
-            if self.rng.random() < 0.5:
-                told = (
-                    0.1 + k * 0.05,
-                    BLINKS if self.rng.random() < 0.5 else STEADY,
-                    self.rng.random(),
-                )
-            spot = there(-0.500 + k * 0.0425 + (k // 6) * 0.020, 0.240)
-            self.pilot(*spot, told, out)
-        for row in range(2):
-            for k in range(20):
-                spot = there(-0.500 + k * 0.0385 + (k // 5) * 0.014, 0.176 - row * 0.062)
-                up = self.rng.random() < 0.5
-                push = out @ Matrix.Rotation(0.42 if up else -0.42, 3, "X")
-                self.stamps["lever"].put(self.on(*spot), push, 1.35)
-        for k in range(3):
-            self.stamps["knob"].put(self.on(*there(0.400 + k * 0.058, 0.070)), out, 0.95)
-        dial_at = there(0.445, 0.178, 0.001)
-        rim = [(0.050, 0.0), (0.054, 0.004), (0.054, 0.012), (0.047, 0.016)]
-        add("desk dial", lathe_mesh("desk dial", rim, self.mats["chrome"], 36), None, self.on(*dial_at), out.to_euler())  # fmt: skip
-        clock = add("tube dial", lathe_mesh("desk dial face", [(0.049, 0.004), (0, 0.004)], None, 32),
-                    self.mats["dial"], self.on(*dial_at), out.to_euler())  # fmt: skip
-        tell(clock, (0.1, STEADY, 0.0))
-        hand = self.on(*there(0.445, 0.178, 0.0065))
-        box("desk needle", (0.0016, 0.0008, 0.038), hand, self.mats["red"], 0.0, (face @ Matrix.Rotation(0.5, 3, "Y")).to_euler())  # fmt: skip
-        plate = self.on(*there(0.0, 0.021, 0.0004))
-        text("slope word", f"{MAKER} · PUPITRE DE MANDO · CONTROL DESK", 0.0145, self.mats["ink"], plate, out.to_euler())  # fmt: skip
+        keys = types.SimpleNamespace(
+            mats=control_desk.of_the_machine(self.mats), rng=np.random.default_rng(704)
+        )
+        control_desk.slope(keys, foot)
         self.on_the_desk(x, y, top + 0.002)
 
     def on_the_desk(self, x, y, top):
         """What was left there: the log, open, with its pencil; the valve that came
         out, and a telephone nobody answers."""
-        bx, by = x - 0.05, y - 0.165
+        bx, by, found = x - 0.05, y - 0.165, moth.materials()
         for side in (-1, 1):
             tilt = Matrix.Rotation(0.12, 3, "Z") @ Matrix.Rotation(side * -0.05, 3, "Y")
             page = self.on(bx, by, top + 0.004) + tilt @ Vector((side * 0.103, 0, 0))
@@ -665,41 +636,25 @@ class Machine:
                 says = text("log line", line, 0.0118, self.mats["ink"], self.on(bx, by, top + 0.004) + tilt @ off,
                             tilt.to_euler(), 0.0001)  # fmt: skip
                 says.data.align_x, says.data.resolution_u = "LEFT", 3
+
+            # At its foot, what was found that night: see `moth.py`.
+            def on_it(px, py, off, side=side, tilt=tilt):
+                spot = Vector((side * 0.103 + px, py, 0.0102 + off))
+                return self.on(bx, by, top + 0.004) + tilt @ spot
+
+            moth.note(lambda a, b, c, to=on_it: to(a - 0.088, b - 0.064, c), found, side)
+            if side > 0:
+                moth.stuck(lambda a, b, c, to=on_it: to(a + 0.055, b - 0.072, c), found)
         self.put("log cover", (0.424, 0.212, 0.004), bx, by, top, "red", 0.001, (0, 0, 0.12))
         pencil = rod("pencil", 0.0036, 0.165, self.on(bx + 0.13, by - 0.02, top + 0.021), self.mats["red"], "X", 0.001, 6)  # fmt: skip
         pencil.rotation_euler = (0, math.pi / 2, 0.75)
         lying = Matrix.Rotation(-0.5, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "Y")
         self.valve(self.on(x + 0.40, y - 0.185, top + R), lying, 1.0, dead=True)
         # The telephone, with its dial and its fork.
-        px, py = x - 0.59, y + 0.02
-        body = [(-0.085, 0.0), (0.085, 0.0), (0.080, 0.030), (0.045, 0.090), (0.040, 0.112), (-0.040, 0.112),
-                (-0.045, 0.090), (-0.080, 0.030)]  # fmt: skip
-        verts = [(a, d * s, b) for d in (-1, 1) for a, b in body for s in (0.085 - b * 0.28,)]
-        n = len(body)
-        faces = [tuple(range(n)), tuple(range(n, 2 * n))[::-1]]
-        faces += [(k, n + k, n + (k + 1) % n, (k + 1) % n) for k in range(n)]
-        phone = add("telephone", _mesh("telephone", verts, faces), self.mats["rubber"], self.on(px, py, top), (0, 0, 0.25), 0.008)  # fmt: skip
-        phone.data.update()
-        turn = Matrix.Rotation(0.25, 3, "Z")
+        from pieces import phones
 
-        def about(dx, dy, dz):
-            return self.on(px, py, top) + turn @ Vector((dx, dy, dz))
-
-        grip = [about(a, -0.005 * math.cos(a * 14), 0.142 + 0.012 * math.cos(a * 14)) for a in np.linspace(-0.082, 0.082, 9)]  # fmt: skip
-        tube("handset", grip, 0.0125, self.mats["rubber"], 10)
-        for side in (-1, 1):
-            cup = [(0.026, 0.0), (0.029, 0.006), (0.024, 0.026), (0.010, 0.034), (0, 0.034)]
-            lathe("handset cup", cup, self.mats["rubber"], about(side * 0.090, -0.004, 0.114), steps=20)  # fmt: skip
-        wheel = turn @ Matrix.Rotation(math.radians(62), 3, "X")
-        ring = [(0.036, 0.0), (0.038, 0.003), (0.034, 0.006), (0.014, 0.006), (0.013, 0.004), (0, 0.004)]  # fmt: skip
-        lathe("telephone dial", ring, self.mats["steel"], about(0, -0.070, 0.050), wheel.to_euler(), 36)  # fmt: skip
-        coil, a = [], about(-0.088, 0.0, 0.112)
-        for k in range(120):
-            share, spin = k / 119, 2 * math.pi * k / 6
-            drop = 0.090 * math.sin(math.pi * min(share * 1.15, 1.0))
-            way = a.lerp(about(-0.030, 0.095, 0.012), share)
-            coil.append(way + Vector((0.006 * math.cos(spin) - 0.03 * math.sin(math.pi * share), 0.006 * math.sin(spin), -drop * (1 - share))))  # fmt: skip
-        tube("telephone cord", coil, 0.0018, self.mats["rubber"], 3)
+        black = types.SimpleNamespace(mats=self.mats | {"paper": self.mats["card"]})
+        phones.on_a_desk(black, self.on(x - 0.59, y + 0.02, top), Matrix.Rotation(0.25, 3, "Z"))
 
     def chair(self, x, y):
         """Steel and green leather, turned as it was left."""
@@ -792,8 +747,8 @@ class Machine:
         for side in (-1, 1):
             for k in range(2):
                 z = 0.012 + k * 0.130
-                self.put("crate", (wide, thick, 0.120), x, y + side * (deep - thick) / 2, z, "wood", 0.002)  # fmt: skip
-                self.put("crate", (thick, deep - 2 * thick, 0.120), x + side * (wide - thick) / 2, y, z, "wood", 0.002)  # fmt: skip
+                self.put("crate", (wide, thick, 0.120), x, y + side * (deep - thick) / 2, z, "board", 0.002)  # fmt: skip
+                self.put("crate", (thick, deep - 2 * thick, 0.120), x + side * (wide - thick) / 2, y, z, "board", 0.002)  # fmt: skip
                 self.put("crate post", (0.030, 0.030, tall), x + side * (wide / 2 - thick - 0.015), y + (2 * k - 1) * (deep / 2 - thick - 0.015),
                          0.0, "wood", 0.0)  # fmt: skip
         self.put("crate floor", (wide - 0.03, deep - 0.03, 0.012), x, y, 0.012, "wood", 0.0)
@@ -826,7 +781,7 @@ class Machine:
         lid = Matrix.Rotation(math.radians(-15), 3, "X")
         for k in range(3):
             spot = self.on(x + 0.03, FRONT - 0.17, 0.004) + lid @ Vector((0, 0, k * 0.150))
-            box("crate lid", (wide, 0.014, 0.144), spot, self.mats["wood"], 0.002, lid.to_euler())
+            box("crate lid", (wide, 0.014, 0.144), spot, self.mats["board"], 0.002, lid.to_euler())
         for side in (-1, 1):
             spot = self.on(x + 0.03 + side * 0.24, FRONT - 0.184, 0.012) + lid @ Vector((0, 0, 0.0))
             box("crate lid", (0.050, 0.014, 0.430), spot, self.mats["wood"], 0.002, lid.to_euler())

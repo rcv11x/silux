@@ -134,19 +134,6 @@ def when_it_hits(high, water):
     return math.sqrt(2 * (high - water) / G)
 
 
-def paper(tracks, step, lines, every, starts):
-    """Paper a printer pushes up a line at a time: after as many lines as its
-    drawing has before it repeats, it is where it was and nobody can tell."""
-    rate = 30.0
-    now = np.arange(int(rate * every * lines)) / rate
-    line, share = np.floor(now / every), (now / every) % 1.0
-    # Still while it types, and a quick pull at the end of each line.
-    pulled = np.clip((share - 0.86) / 0.14, 0, 1)
-    up = (line + pulled * pulled * (3 - 2 * pulled)) * step
-    moved = up[:, None] * np.array([[0.0, 0.0, 1.0]])
-    return tracks.add((0, 0, 0), starts, rate, [(0, 0, 0, 1)], moved, again=True)
-
-
 # When something throws sparks, how strong each time and where: one as the machine
 # starts, a few more along the round, and closer and closer together at its end.
 SPARKS = (
@@ -239,11 +226,11 @@ def flashing(tracks, places):
 BURSTS = (
     (0.00, 1, 0.0),
     (0.55, 2, 0.10),
-    (0.95, 24, 0.32),
-    (1.60, 7, 0.14),
-    (2.05, 78, 0.75),
-    (3.10, 9, 0.18),
-    (3.50, 118, 0.95),
+    (0.95, 44, 0.36),
+    (1.60, 12, 0.16),
+    (2.05, 142, 0.85),
+    (3.10, 16, 0.20),
+    (3.50, 224, 1.15),
     (4.90, 2, 0.25),
 )
 
@@ -364,18 +351,15 @@ def check():
     lamp = swinging(tracks, (0, 0, 4.5), 1.8, 20.0, 90.0)
     loop = looping(tracks, 50.0, 1, rng)
     hand = needle(tracks, (0, 0, 2), 0.6, 25.0, True, (0, 1, 0), rng)
-    sheet = paper(tracks, 0.0118, 3, 1.7, 0.0)
-    for n, most in ((lamp, 0.05), (loop, 0.05), (hand, 0.60), (sheet, 0.03)):
+    for n, most in ((lamp, 0.05), (loop, 0.05), (hand, 0.60)):
         told, poses = steps(tracks, n)
         jump = np.abs(np.diff(poses, axis=0)).max()
         assert jump < most, f"track {n} jumps {jump:.3f}"
         assert np.allclose(np.linalg.norm(poses[:, :4], axis=1), 1.0, atol=1e-5)
-        if told[7] and n != sheet:
+        if told[7]:
             assert np.abs(poses[0] - poses[-1]).max() < most, f"track {n} begins again with a jump"
     # The lamp is still where it was taken out of Blender.
     assert abs(steps(tracks, lamp)[1][-1][3]) > 0.99999
-    # The paper goes up as much as its drawing takes to repeat.
-    assert abs(steps(tracks, sheet)[1][-1][6] - 3 * 0.0118) < 0.002
 
     # Out of a machine a metre high, with somebody looking from four metres away.
     machine = [((-0.35, -0.6, 0.0), (0.3, 0.6, 0.95))]

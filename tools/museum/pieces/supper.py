@@ -1,14 +1,14 @@
 """The guard's supper: a flask with its cup of coffee, and half a sandwich in brown
-paper, ham and cheese, with the last bite still showing."""
+paper, ham and cheese with lettuce and tomato, with the last bite still showing."""
 
 import math
 
-import bmesh
-import bpy
 import numpy as np
 import surfaces
 from mathutils import Vector
 from shapes import _mesh, add, lathe, material, smooth, tube
+
+from pieces import filling
 
 # -- the flask ----------------------------------------------------------------
 
@@ -110,8 +110,9 @@ def cup(mats, at):
 # -- the sandwich -------------------------------------------------------------
 
 LONG, HALF = 0.150, 0.0330
-# The flat of each half: the lower one's, and the upper one's. Between them, ham.
-FLAT, LID = 0.0230, 0.0315
+# The flat of each half: the lower one's, and the upper one's. Between them, all the rest:
+# the cheese and the ham below, and from `GREENS` up, the tomato and the lettuce.
+FLAT, GREENS, LID = 0.0230, 0.0312, 0.0388
 
 
 def food_materials():
@@ -121,6 +122,7 @@ def food_materials():
         "crumb": _crumb("bread crumb"),
         "ham": _ham("ham"),
         "cheese": material("cheese", (0.610, 0.370, 0.085), 0.42),
+        **filling.materials(),
     }
 
 
@@ -257,8 +259,14 @@ def sandwich(mats, at):
     across = HALF * np.sin(np.linspace(-math.pi / 2, math.pi / 2, 61))
     _bread(mats, placed, across, front, lift, rng)
     _filling(mats, placed, front, lift, rng)
+
+    def bitten(x):
+        return _bitten(x, True)
+
+    filling.tomato(mats, placed, front, LONG, GREENS + lift, bitten, rng)
+    filling.lettuce(mats, placed, front, LONG, GREENS + 0.0052 + lift, bitten, rng)
     _sleeve(mats, placed, front, lift, rng)
-    _crumbs(mats, at, front, rng)
+    filling.crumbs(mats, at, front, rng)
 
 
 def _bread(mats, placed, across, front, lift, rng):
@@ -369,25 +377,3 @@ def _sleeve(mats, placed, front, lift, rng):
     z = np.maximum(z, 0.0030 + 0.0012 * (folds + 1))
     made = _grid("supper paper", placed(x, y, z), mats["paper"], closed=True)
     _thickened(made, 0.00022)
-
-
-def _crumbs(mats, at, front, rng):
-    verts, faces = [], []
-    for _ in range(46):
-        far = rng.gamma(2.2, 0.011)
-        turn = rng.uniform(math.pi * 1.02, math.pi * 1.98)
-        x, y = rng.normal(0, 0.020) + far * math.cos(turn), front + 0.012 + far * math.sin(turn)
-        size = 0.0005 + rng.gamma(1.6, 0.00042)
-        shape = bmesh.new()
-        bmesh.ops.create_icosphere(shape, subdivisions=1, radius=size)
-        first = len(verts)
-        for vert in shape.verts:
-            push = rng.uniform(0.65, 1.25)
-            place = vert.co * push
-            verts.append((at.x + x + place.x, at.y + y + place.y, at.z + 0.0062 + place.z * 0.8))
-        shape.verts.index_update()
-        faces += [tuple(first + vert.index for vert in face.verts) for face in shape.faces]
-        shape.free()
-    mesh = bpy.data.meshes.new("crumbs")
-    mesh.from_pydata(verts, [], faces)
-    add("crumbs", smooth(mesh, 60), mats["crumb"])

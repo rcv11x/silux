@@ -55,7 +55,8 @@ WAY = (
     (13.80, 32.70),
     # The home computer, by the door with the neon under it.
     (60.0, 64.4, 18.20, 31.70, EYES),
-    (19.70, 30.70),
+    # By the teletype.
+    (20.00, 30.35),
     (20.20, 28.80),
     # The courtyard, from its door.
     (70.7, 73.2, 20.20, 26.30, EYES),
@@ -95,14 +96,17 @@ LOOKS = (
     # The boxes of cards, and then what makes them.
     (40.4, 41.2, (2.6, 36.0, 0.80)),
     (43.8, 47.4, (1.7, 32.0, 1.15)),
-    (49.2, 49.6, (4.6, 36.4, 1.70)),
+    # The lamp somebody left on over the tapes.
+    (49.2, 49.6, (4.75, 36.9, 1.15)),
     # The open disc and the first microprocessor.
     (51.6, 53.6, (11.8, 35.1, 1.06)),
     (55.8, 57.4, (18.4, 35.1, 1.04)),
     # The television, and what it makes blow.
     (60.2, 62.35, (26.9, 32.6, 1.30)),
     (62.9, 64.0, (27.4, 34.4, 1.45)),
-    (66.7, 68.4, (20.2, 24.0, 1.85)),
+    # What the teletype is typing just then: see `teletype.rs`.
+    (65.3, 66.4, (21.46, 30.06, 1.00)),
+    (69.0, 69.5, (20.2, 24.0, 1.85)),
     (70.2, 73.0, (20.0, 18.0, 2.10)),
     (75.4, 76.8, (18.6, 16.5, 5.20)),
     # The suitcase computer, and the compact disc.
@@ -141,6 +145,10 @@ LENSES = (
     (52.6, 34),
     (56.6, 34),
     (61.0, 26),
+    (64.0, 26),
+    (65.6, 46),
+    (66.6, 46),
+    (70.4, 26),
     (76.8, 26),
     (79.6, 36),
     (82.8, 36),
