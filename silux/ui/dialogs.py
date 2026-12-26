@@ -376,18 +376,20 @@ class UninstallDialog(QDialog):
         if program is not None:
             self.program_box = box(_("uninstall.program"), True)
             self.program_path = small(render.home_path(program))
+        # Every Silux of this user's keeps its things in the same folders, and
+        # the helper is one: said once, before all of them.
+        self.shared_note = None
+        if other_copy:
+            self.shared_note = small(_("uninstall.shared").format(path=render.home_path(other_copy)))
+            self.shared_note.setContentsMargins(0, 6, 0, 0)
         self.data_box = box(_("uninstall.data"), False)
         self.saved_box = box(_("uninstall.saved").format(
             recordings=saved[0], reports=saved[1]), False) if any(saved) else None
         # The whole machine's: they go by default only with the program, and
         # not with another copy that uses them.
-        alone = not other_copy
-        self.helper_box = box(_("uninstall.helper"), program is not None and alone) if helper else None
-        self.helper_shared = None
-        if self.helper_box is not None and not alone:
-            self.helper_shared = small(_("uninstall.helper.shared").format(
-                path=render.home_path(other_copy)))
-        elif self.helper_box is not None and self.program_box is not None:
+        self.helper_box = box(_("uninstall.helper"),
+                              program is not None and not other_copy) if helper else None
+        if self.helper_box is not None and self.program_box is not None and not other_copy:
             self.program_box.toggled.connect(self.helper_box.setChecked)
 
         self.cancel = Button(_("uninstall.cancel"))

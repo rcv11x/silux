@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import desktop, history, presence, settings, uninstall
+from silux import desktop, history, presence, registro, settings, uninstall
 from silux.i18n import _
 from tests import qt
 
@@ -354,15 +354,33 @@ class TestTheDialog(_InATemporaryHome):
                               other_copy=str(self.home / "Otra" / "silux.AppImage"))
         self.assertTrue(dialog.program_box.isChecked())
         self.assertFalse(dialog.helper_box.isChecked())
-        self.assertEqual(dialog.helper_shared.text().replace("\u200b", ""),
-                         "También los usa la otra copia de Silux: ~/Otra/silux.AppImage")
         # Nor does the program's box tick it.
         dialog.program_box.setChecked(False)
         dialog.program_box.setChecked(True)
         self.assertFalse(dialog.helper_box.isChecked())
-        self.assertIsNone(self._dialog(helper=True).helper_shared)
-        # Without the helper there is nothing to warn of.
-        self.assertIsNone(self._dialog(other_copy="/b/silux.AppImage").helper_shared)
+
+    def test_what_both_copies_use_is_said_once_before_it(self):
+        dialog = self._dialog(helper=True, program=self.home / "s.AppImage", saved=(2, 1),
+                              other_copy=str(self.home / "Otra" / "silux.AppImage"))
+        self.assertEqual(dialog.shared_note.text().replace("\u200b", ""),
+                         "Lo que sigue también lo usa la otra copia de Silux: ~/Otra/silux.AppImage")
+        layout = dialog.layout()
+        order = [layout.itemAt(n).widget() for n in range(layout.count())]
+        note = order.index(dialog.shared_note)
+        self.assertGreater(note, order.index(dialog.program_path))
+        self.assertEqual(order[note + 1:note + 4], [dialog.data_box, dialog.saved_box, dialog.helper_box])
+        # The settings and the history are there without the helper too.
+        self.assertIsNotNone(self._dialog(other_copy="/b/silux.AppImage").shared_note)
+        self.assertIsNone(self._dialog(helper=True).shared_note)
+
+    def test_every_copy_keeps_its_things_in_the_same_folders(self):
+        def folders():
+            return settings.config_dir(), history.data_dir(), registro.folder(), history.reports_dir()
+        with mock.patch.dict(os.environ):
+            os.environ.pop("APPIMAGE", None)
+            here = folders()
+            os.environ["APPIMAGE"] = str(self.home / "Otra" / "silux.AppImage")
+            self.assertEqual(folders(), here)
 
     def test_the_paths_are_shown_from_the_home_folder(self):
         # A picture of it is shared, and that folder has the user's name.

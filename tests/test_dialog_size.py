@@ -29,7 +29,8 @@ def _dialogs():
     yield "shortcut", lambda: dialogs.MoveAppImageDialog(PROGRAM)
     # With all it can say.
     yield "uninstall", lambda: dialogs.UninstallDialog(
-        pathlib.Path(PROGRAM), True, shortcuts=desktop.Shortcuts(own=True, other=PROGRAM), saved=(12, 7))
+        pathlib.Path(PROGRAM), True, shortcuts=desktop.Shortcuts(own=True, other=PROGRAM), saved=(12, 7),
+        other_copy=PROGRAM)
 
 
 def cut(dialog) -> list[str]:
