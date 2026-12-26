@@ -20,6 +20,7 @@ used here, to make things: Silux doesn't carry it or need it.
 | `exposure.py` | How bright each moment of the round is seen, out of how much light there is in it |
 | `flashes.py` | Checks that nothing in the round flashes more than it may |
 | `courtyard_sketches.py` | Pictures of how the courtyard and the end could be, to choose from |
+| `render_dawn.py` | A picture of another way it could end: it dawns over the last case |
 | `check_corners.py` | Checks that the corners of the pieces get to the engine as they were: which way they look and what of them is metal |
 | `blocks.py` | Keeps the sheets in the blocks a card reads, a fourth of their size, unless it would show |
 | `render_samples.py` | One picture of each material, under the museum's light |
@@ -31,6 +32,7 @@ used here, to make things: Silux doesn't carry it or need it.
 | `pieces/valves_things.py`, `pieces/tapes_things.py`, `pieces/traces.py` | Everything else on the floor and the walls of the rooms, and what people left in them |
 | `passes.py` | Keeps each pass of the light as it is done, so that stopping halfway loses little |
 | `before.py` | Which corners are as they were in another museum, for their light not to be worked out again |
+| `under_ink.py` | The light of a printed page, without the shade its ink throws on it |
 | `ordinary.py`, `details.py` | What every building has and nobody looks at: extinguishers, sockets, benches, the guards' coffee, the plants, and the door of the room that isn't open yet |
 | `falling.py` | How a punched card falls: it turns over, slides on the air and bounces |
 | `letters.py` | The letters the engine writes with, out of a font's own outlines |
