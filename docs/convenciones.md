@@ -267,7 +267,8 @@ código, no de quien publica, y se niega si la versión ya está publicada o es
 más vieja, si no encabeza los dos CHANGELOG, si una AppImage dice otra, no
 coincide con `SHA256SUMS` o no se construyó desde ese commit, si el commit no
 es el último de `master` o no tiene un CI en verde, si la etiqueta ya existe
-en otro commit, o si las notas están sin acabar.
+en otro commit, o si las notas están sin acabar o les falta algún punto del
+CHANGELOG de la versión en cualquiera de los dos idiomas.
 
 El CI hace su parte (`tools/check_version.py`), también para quien publique a
 mano: con una etiqueta que no sea la versión del código no construye ninguna

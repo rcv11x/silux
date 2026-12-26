@@ -31,7 +31,7 @@ class TestTheOnlyWay(unittest.TestCase):
     def publish(self, *words, version="2026.12.23", built=None, published="2026.12.19 2026.12.17",
                 head=HEAD, master=HEAD, changes="", notes=None, changelog=None,
                 answer="publicar 2026.12.23", terminal=True, mark="", drafts="",
-                runs="success", tagged="", today=datetime.date(2026, 12, 23)):
+                runs="success", tagged="", today=datetime.date(2026, 12, 23), left_out=None):
         where = folder(self, {name: built or version for name in APPIMAGES}, mark=mark)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -60,6 +60,8 @@ class TestTheOnlyWay(unittest.TestCase):
                 mock.patch.object(tool, "today", return_value=today), \
                 mock.patch.object(tool.check_version, "tagged_commit", return_value=tagged), \
                 mock.patch.object(tool, "problems_with_the_changelogs", return_value=heads), \
+                mock.patch.object(tool, "problems_with_what_is_left_out",
+                                  return_value=[left_out] if left_out else []), \
                 mock.patch("builtins.print", side_effect=lambda *a, **_k: said.append(a[0])), \
                 mock.patch.object(tool.sys, "stdin", mock.Mock(isatty=lambda: terminal)), \
                 mock.patch("builtins.input", side_effect=[answer]), \
@@ -157,6 +159,9 @@ class TestTheOnlyWay(unittest.TestCase):
     def test_an_old_changelog_is_refused(self):
         self.refused(changelog="CHANGELOG.md empieza por «Sin publicar»")
 
+    def test_notes_with_a_point_left_out_are_refused(self):
+        self.assertIn("les faltan 17", self.refused(left_out="a las notas les faltan 17 de los 27"))
+
     def test_a_title_of_another_version_is_refused(self):
         for title in ("2026.12.19 «Hopper»", "2026.12.239", "«Hopper»"):
             with self.subTest(title=title):
@@ -178,6 +183,52 @@ class TestTheChangelogs(unittest.TestCase):
                 with self.subTest(spanish=spanish):
                     self.assertEqual(
                         len(tool.problems_with_the_changelogs("2026.12.23", root)), wrong)
+
+
+class TestNothingLeftOut(unittest.TestCase):
+    """2026.12.26 came out with 10 of its 27 points, and nothing said so."""
+
+    ENGLISH = ("### Improved\n\n- One thing in `x`\n- Another, told\n  in two lines\n\n### Fixed\n\n- A third\n")
+    SPANISH = "### Mejoras\n\n- Una cosa en `x`\n- Otra\n\n### Arreglos\n\n- La tercera\n"
+
+    def _problems(self, english=ENGLISH, spanish=SPANISH, version="2026.12.23", notes=None):
+        with tempfile.TemporaryDirectory() as where:
+            root = pathlib.Path(where)
+            for name, entry in (("CHANGELOG.en.md", self.ENGLISH), ("CHANGELOG.md", self.SPANISH)):
+                (root / name).write_text(
+                    f"# C\n\n- of the introduction\n\n## 2026.12.23 «Hopper» (2026-12-23)\n\n{entry}\n"
+                    "## 2026.12.2 (2026-12-02)\n\n- an older one\n", encoding="utf-8")
+            return tool.problems_with_what_is_left_out(
+                version, notes or f"| File |\n\n{english}\n<details><summary>Español</summary>\n\n"
+                                  f"{spanish}\n</details>\n", root)
+
+    def test_whole_in_both_languages(self):
+        self.assertEqual(self._problems(), [])
+        # The order and where a line breaks are the notes' own.
+        self.assertEqual(self._problems(english="- A third\n- Another, told in two lines\n"
+                                                "- One thing in `x`\n"), [])
+
+    def test_one_missing_in_either_is_named(self):
+        [said] = self._problems(english=self.ENGLISH.replace("- A third\n", ""))
+        self.assertIn("faltan 1 de los 3 puntos de CHANGELOG.en.md", said)
+        self.assertIn("«A third»", said)
+        [said] = self._problems(spanish=self.SPANISH.replace("- Otra\n", ""))
+        self.assertIn("CHANGELOG.md", said)
+        self.assertIn("«Otra»", said)
+
+    def test_one_told_otherwise_is_missing(self):
+        self.assertEqual(len(self._problems(english=self.ENGLISH.replace("A third", "A 3rd"))), 1)
+
+    def test_one_language_s_dont_stand_for_the_other_s(self):
+        # The Spanish in the open and no <details>: what 2026.12.26's notes
+        # were for a moment.
+        self.assertEqual(len(self._problems(notes=self.SPANISH)), 2)
+        self.assertEqual(len(self._problems(notes=self.ENGLISH + self.SPANISH)), 1)
+
+    def test_a_version_with_nothing_to_tell_is_a_mistake(self):
+        # Nor is 2026.12.2 taken for 2026.12.23.
+        self.assertEqual(len(self._problems(version="2026.12.24")), 2)
+        self.assertEqual(self._problems(version="2026.12.2", notes="- an older one\n<details>\n- an older one"), [])
 
 
 if __name__ == "__main__":

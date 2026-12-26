@@ -13,7 +13,8 @@ offer the release forever.
 It refuses unless the version is newer than the last one published, heads
 both CHANGELOGs, and is what both AppImages say; unless they were built from
 this very commit, it is `master`'s and its CI passed; and unless the notes
-are finished. Without `--publicar` it publishes nothing: it shows what it
+are finished and have every point of the version's CHANGELOG, in English and
+in Spanish. Without `--publicar` it publishes nothing: it shows what it
 would. With it, the author writes the OK at that moment, «publicar
 2026.12.23», at a terminal. That stops a slip or a script that didn't mean
 to, not somebody set on it: with their GitHub session anyone could publish
@@ -147,6 +148,41 @@ def problems_with_the_notes(version: str, notes: str) -> list[str]:
     return found
 
 
+def points(text: str) -> list[str]:
+    """The lines of its lists, whole: one that goes on in the next is one."""
+    found: list[str] = []
+    going_on = False
+    for line in text.splitlines():
+        if re.match(r"- ", line):
+            found.append(line[2:].strip())
+            going_on = True
+        elif going_on and re.match(r"\s+\S", line):
+            found[-1] += " " + line.strip()
+        else:
+            going_on = False
+    return [" ".join(point.split()) for point in found]
+
+
+def problems_with_what_is_left_out(version: str, notes: str, root: pathlib.Path = ROOT) -> list[str]:
+    """Every point of the version's entry, in both CHANGELOGs, is in the
+    notes as written there: the English in the open, the Spanish in the
+    <details> under it."""
+    english, _mark, spanish = notes.partition("<details>")
+    found = []
+    for name, said in zip(("CHANGELOG.en.md", "CHANGELOG.md"), (english, spanish)):
+        entry = re.search(rf"^## {re.escape(version)}(?=\s|$).*?(?=^## |\Z)",
+                          (root / name).read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+        wanted = points(entry[0]) if entry else []
+        if not wanted:
+            found.append(f"no hay ningún punto de la {version} en {name}")
+            continue
+        there = set(points(said))
+        if left_out := [point for point in wanted if point not in there]:
+            found.append(f"a las notas les faltan {len(left_out)} de los {len(wanted)} puntos de {name}, "
+                         "o no están igual: " + " · ".join(f"«{point}»" for point in left_out))
+    return found
+
+
 def releases(drafts: bool) -> Optional[list[str]]:
     """The tags of the published releases, or of the drafts."""
     said = ask("gh", "release", "list", "--repo", updates.REPO, "--limit", "100",
@@ -198,6 +234,7 @@ def main(argv: list[str] | None = None) -> int:
         found.append(f"no se pueden leer las notas: {error}")
     else:
         found += problems_with_the_notes(version, notes)
+        found += problems_with_what_is_left_out(version, notes)
     title = args.titulo or version
     if title.split()[:1] != [version]:
         found.append(f"el título «{title}» no empieza por {version}")
