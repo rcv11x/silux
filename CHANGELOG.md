@@ -29,6 +29,9 @@ que hace falta.
 - Sensores: ya no sale un «Paquete (PPT)» de 0.1 W en procesadores como el Ryzen 9 9950X3D
 - Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
 - Permisos y accesos directos: en sus ventanas ya no se cortan el último botón ni la última línea
+- Sensores: con una letra ancha ya no se cortan los títulos de las columnas ni el botón «Curvas»
+- Inicio y Sistema: en el tema oscuro, los logos oscuros (Alpine, EndeavourOS, MX) van sobre una placa clara y se leen
+- Sistema: un contenedor de Podman con la imagen de Ubuntu ya no sale como Docker
 
 ## 2026.12.26 (2026-12-26)
 

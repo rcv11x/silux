@@ -21,6 +21,9 @@ versions in Spanish.
 - Sensors: no more "Package (PPT)" of 0.1 W on processors like the Ryzen 9 9950X3D
 - Settings: creating the second shortcut no longer asks again where to put Silux
 - Permissions and shortcuts: their windows no longer cut off the last button and the last line
+- Sensors: with a wide font, the column titles and the "Curves" button are no longer cut off
+- Home and System: on the dark theme, dark logos (Alpine, EndeavourOS, MX) go on a light plate so you can see them
+- System: a Podman container with Ubuntu's image no longer shows as Docker
 
 ## 2026.12.26 (2026-12-26)
 
