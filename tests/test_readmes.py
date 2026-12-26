@@ -17,7 +17,9 @@ PAIRS = (("README.md", "README.es.md"),
          ("docs/usage.md", "docs/uso.md"),
          ("docs/compatibility.md", "docs/compatibilidad.md"))
 READMES = {"en": "README.md", "es": "README.es.md"}
-TARGET = re.compile(r"\]\(([^)\s]+)\)|\bsrc=\"([^\"]+)\"")
+TARGET = re.compile(r"\]\(([^)\s]+)\)|\b(?:src|href)=\"([^\"]+)\"")
+# What a badge says on its left, in its document's language.
+BADGE_LABEL = re.compile(r"(?<=[?&]label=)[^&]*")
 
 
 def switcher(english: str, spanish: str, language: str) -> str:
@@ -47,6 +49,8 @@ def comparable(target: str, spanish: bool) -> str:
     own language («#on-a-server», «#en-un-servidor»), so only whether the link
     has one is compared."""
     path, anchor, _heading = target.partition("#")
+    if path.startswith("https://img.shields.io/"):
+        path = BADGE_LABEL.sub("", path)
     return (english_target(path) if spanish else path) + anchor
 
 
@@ -187,6 +191,22 @@ class TestTheComparisonNoticesADifference(unittest.TestCase):
         self.assertEqual(sections(read("README.md")), sections(text, True))
         text = read("README.es.md").replace("capturas/es/cpu.webp", "capturas/es/placa.webp")
         self.assertNotEqual(sections(read("README.md")), sections(text, True))
+
+    def test_a_link_written_in_html(self):
+        """The heading's are: Markdown isn't read inside a centred paragraph."""
+        text = read("README.md")
+        self.assertIn('href="LICENSE"', text)
+        for changed in (text.replace('href="LICENSE"', 'href="NOTICE"'),
+                        text.replace('href="#download"', 'href="docs/usage.md"')):
+            self.assertNotEqual(sections(read("README.es.md"), True), sections(changed))
+
+    def test_a_badge_may_say_it_in_its_language_and_nothing_else(self):
+        text = read("README.es.md")
+        self.assertIn("label=descargas&", text)
+        self.assertEqual(sections(read("README.md")), sections(text, True))
+        for changed in (text.replace("color=B04E0C", "color=blue", 1),
+                        text.replace("/downloads/rcv11x/silux/total", "/stars/rcv11x/silux")):
+            self.assertNotEqual(sections(read("README.md")), sections(changed, True))
 
     def test_an_anchor_counts_by_being_there(self):
         english = "switcher\n## Download\n[on a server](docs/usage.md#on-a-server)"

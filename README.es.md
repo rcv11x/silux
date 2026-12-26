@@ -1,11 +1,9 @@
 [English](README.md) · **Español**
 
-# <img src="silux/ui/assets/silux.svg" width="40" align="top" alt=""> Silux
-
-[![CI](https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg)](https://github.com/rcv11x/silux/actions/workflows/appimage.yml) [![Última versión](https://img.shields.io/github/v/release/rcv11x/silux?label=release)](https://github.com/rcv11x/silux/releases/latest) [![Licencia: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-
-Silux enseña qué hardware tiene un PC con Linux y qué está haciendo: procesador, memoria, gráficas, discos, red, batería y sensores.
-Hace lo que en Windows hacen CPU-Z, GPU-Z y HWMonitor, en un solo programa, y cuando no puede leer un dato te dice por qué.
+<h1 align="center"><img src="silux/ui/assets/silux.svg" width="110" alt=""><br>Silux</h1>
+<p align="center">Silux enseña qué hardware tiene un PC con Linux y qué está haciendo: procesador, memoria, gráficas, discos, red, batería y sensores.<br>Hace lo que en Windows hacen CPU-Z, GPU-Z y HWMonitor, en un solo programa, y cuando no puede leer un dato te dice por qué.</p>
+<p align="center"><a href="https://github.com/rcv11x/silux/actions/workflows/appimage.yml"><img src="https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg" alt="CI"></a> <a href="https://github.com/rcv11x/silux/releases/latest"><img src="https://img.shields.io/github/v/release/rcv11x/silux?label=release&color=B04E0C" alt="Última versión"></a> <a href="https://github.com/rcv11x/silux/releases"><img src="https://img.shields.io/github/downloads/rcv11x/silux/total?label=descargas&color=B04E0C" alt="Descargas"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-B04E0C" alt="Licencia: GPL-3.0-or-later"></a></p>
+<p align="center"><a href="#descargar"><img src="capturas/es/download.svg" alt="Descargar"></a></p>
 
 ![El inicio de Silux](capturas/es/inicio.webp)
 
