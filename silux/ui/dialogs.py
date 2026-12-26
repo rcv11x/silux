@@ -279,7 +279,7 @@ class MoveAppImageDialog(QDialog):
     def _show_path(label: Label, path) -> None:
         # A path has no spaces to wrap at: a break point after each slash, or
         # a long one would widen the window.
-        label.setText(str(path).replace("/", "/\u200b"))
+        label.setText(render.home_path(path).replace("/", "/\u200b"))
 
     def _browse(self) -> None:
         # The proposed folder is only made on «Create»: start at home until then.
@@ -326,12 +326,13 @@ class UninstallDialog(QDialog):
     recordings and reports only if there are any. Keeping Silux is the
     default, and Esc.
 
-    `saved`: how many recordings and reports there are."""
+    `saved`: how many recordings and reports there are. `other_copy`: where
+    another Silux is (`desktop.other_copy`)."""
 
     def __init__(self, program: Optional[pathlib.Path] = None, helper: bool = False,
                  parent: Optional[QWidget] = None, *,
                  shortcuts: desktop.Shortcuts = desktop.Shortcuts(own=True),
-                 saved: tuple[int, int] = (0, 0)):
+                 saved: tuple[int, int] = (0, 0), other_copy: str = ""):
         super().__init__(parent)
         self.setWindowTitle(_("uninstall.title"))
         self.setModal(True)
@@ -374,14 +375,19 @@ class UninstallDialog(QDialog):
         self.program_box = self.program_path = None
         if program is not None:
             self.program_box = box(_("uninstall.program"), True)
-            self.program_path = small(str(program))
+            self.program_path = small(render.home_path(program))
         self.data_box = box(_("uninstall.data"), False)
         self.saved_box = box(_("uninstall.saved").format(
             recordings=saved[0], reports=saved[1]), False) if any(saved) else None
-        # The whole machine's: another copy or another user may be using
-        # them, so they go by default only with the program.
-        self.helper_box = box(_("uninstall.helper"), program is not None) if helper else None
-        if self.helper_box is not None and self.program_box is not None:
+        # The whole machine's: they go by default only with the program, and
+        # not with another copy that uses them.
+        alone = not other_copy
+        self.helper_box = box(_("uninstall.helper"), program is not None and alone) if helper else None
+        self.helper_shared = None
+        if self.helper_box is not None and not alone:
+            self.helper_shared = small(_("uninstall.helper.shared").format(
+                path=render.home_path(other_copy)))
+        elif self.helper_box is not None and self.program_box is not None:
             self.program_box.toggled.connect(self.helper_box.setChecked)
 
         self.cancel = Button(_("uninstall.cancel"))

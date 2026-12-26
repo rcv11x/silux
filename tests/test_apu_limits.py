@@ -107,7 +107,13 @@ class TestOnTheDumps(unittest.TestCase):
         self.assertEqual(gpu.chip_throttle_reasons, ("gpu.throttle.amd.fppt",))
         self.assertEqual(render.throttle_state(gpu),
                          "el chip entero está limitado: límite de potencia rápido (FPPT)")
-        self.assertIn(_("gpu.tip.state.chip"), render.throttle_tip(gpu))
+        # On hover, first of all, that it is shared and normal.
+        self.assertTrue(render.throttle_tip(gpu).startswith(_("gpu.tip.state.chip")))
+        # Not of a temperature.
+        hot = dataclasses.replace(gpu, chip_throttle_reasons=("gpu.throttle.amd.fppt",
+                                                              "gpu.throttle.amd.tsoc"))
+        self.assertTrue(render.throttle_tip(hot).startswith(_("gpu.tip.state.chip.hot")))
+        self.assertNotIn(_("gpu.tip.state.chip"), render.throttle_tip(hot))
 
     def test_both_at_once(self):
         gpu = dataclasses.replace(integrated("ryzen7-5825u"), throttled=True,

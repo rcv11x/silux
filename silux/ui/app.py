@@ -2685,7 +2685,8 @@ class MainWindow(QMainWindow):
         helper = PrivilegedClient.installed() or (
             left is not None and PrivilegedClient.leftover_removable(left))
         dialog = UninstallDialog(updates.own_appimage(), helper, self,
-                                 shortcuts=desktop.shortcuts(), saved=uninstall.saved())
+                                 shortcuts=desktop.shortcuts(), saved=uninstall.saved(),
+                                 other_copy=desktop.other_copy())
         accepted = dialog.exec() == UninstallDialog.DialogCode.Accepted
         choices = dialog.choices()
         dialog.deleteLater()

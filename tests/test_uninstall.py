@@ -221,6 +221,32 @@ class TestTheShortcuts(_InATemporaryHome):
         desktop.remove_own(self.this)
         self.assertFalse(desktop.desktop_path().exists())
 
+    def test_another_copy_by_its_shortcut_its_folder_or_its_package(self):
+        self.assertEqual(desktop.other_copy(self.this), "")
+        # Beside this one, and only what can be run and is called so.
+        self._file("this", "silux-old.AppImage")
+        self._file("this", "other.AppImage").chmod(0o755)
+        self.assertEqual(desktop.other_copy(self.this), "")
+        beside = self._file("this", "silux-x86_64.AppImage")
+        beside.chmod(0o755)
+        self.assertEqual(desktop.other_copy(self.this), str(beside))
+        beside.unlink()
+        # In ~/AppImages; a link there to this very one isn't another.
+        (self.home / "AppImages").mkdir()
+        (self.home / "AppImages" / "silux.AppImage").symlink_to(self.this.command[0])
+        self.assertEqual(desktop.other_copy(self.this), "")
+        kept = self._file("AppImages", "Silux-2026.AppImage")
+        kept.chmod(0o755)
+        self.assertEqual(desktop.other_copy(self.this), str(kept))
+        # The one another shortcut opens, before any.
+        desktop.set_shortcuts(True, False, self.that)
+        self.assertEqual(desktop.other_copy(self.this), self.that.command[0])
+        desktop.remove_own(self.that)
+        kept.unlink()
+        package = self._file("usr", "bin", "silux")
+        with mock.patch.object(desktop.shutil, "which", return_value=str(package)):
+            self.assertEqual(desktop.other_copy(self.this), str(package))
+
     def test_one_the_user_hid_stays(self):
         entry = desktop.desktop_path()
         entry.parent.mkdir(parents=True)
@@ -322,6 +348,47 @@ class TestTheDialog(_InATemporaryHome):
         self.assertFalse(dialog.choices().helper)
         dialog.helper_box.setChecked(True)
         self.assertTrue(dialog.choices().helper)
+
+    def test_with_another_copy_the_helper_isnt_ticked_and_is_said_why(self):
+        dialog = self._dialog(helper=True, program=self.home / "s.AppImage",
+                              other_copy=str(self.home / "Otra" / "silux.AppImage"))
+        self.assertTrue(dialog.program_box.isChecked())
+        self.assertFalse(dialog.helper_box.isChecked())
+        self.assertEqual(dialog.helper_shared.text().replace("\u200b", ""),
+                         "También los usa la otra copia de Silux: ~/Otra/silux.AppImage")
+        # Nor does the program's box tick it.
+        dialog.program_box.setChecked(False)
+        dialog.program_box.setChecked(True)
+        self.assertFalse(dialog.helper_box.isChecked())
+        self.assertIsNone(self._dialog(helper=True).helper_shared)
+        # Without the helper there is nothing to warn of.
+        self.assertIsNone(self._dialog(other_copy="/b/silux.AppImage").helper_shared)
+
+    def test_the_paths_are_shown_from_the_home_folder(self):
+        # A picture of it is shared, and that folder has the user's name.
+        from PySide6.QtWidgets import QLabel
+
+        dialog = self._dialog(
+            helper=True, program=self.home / "AppImages" / "s.AppImage",
+            other_copy=str(self.home / "a.AppImage"),
+            shortcuts=desktop.Shortcuts(own=False, other=str(self.home / "a.AppImage")))
+        said = [label.text().replace("\u200b", "") for label in dialog.findChildren(QLabel)]
+        self.assertIn("~/AppImages/s.AppImage", said)
+        self.assertFalse([text for text in said if str(self.home) in text])
+
+    def test_nothing_ticked_from_the_start_or_later_leaves_it_off(self):
+        dialog = self._dialog(helper=True, program=self.home / "s.AppImage", saved=(1, 1))
+        boxes = (dialog.shortcuts_box, dialog.program_box, dialog.data_box, dialog.saved_box,
+                 dialog.helper_box)
+        for box in boxes:
+            box.setChecked(False)
+        self.assertFalse(dialog.action.isEnabled())
+        for box in boxes:
+            box.setChecked(True)
+            self.assertTrue(dialog.action.isEnabled(), box.text())
+            for other in boxes:
+                other.setChecked(False)
+            self.assertFalse(dialog.action.isEnabled(), box.text())
 
     def test_the_recordings_and_reports_have_their_box_unticked(self):
         self.assertIsNone(self._dialog().saved_box)

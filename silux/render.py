@@ -4459,7 +4459,10 @@ def throttle_tip(gpu) -> str:
     if gpu.throttle_reasons and HEALTHY_REASONS.issuperset(gpu.throttle_reasons):
         tip += "\n\n" + _("gpu.tip.state.ceiling")
     if gpu.chip_throttle_reasons:
-        tip += "\n\n" + _("gpu.tip.state.chip")
+        # First, as it is what the row says; and that it's normal, only of a
+        # limit of power or current, never of a temperature.
+        hot = set(gpu.chip_throttle_reasons) & {"gpu.throttle.amd.tsoc"}
+        tip = _("gpu.tip.state.chip.hot" if hot else "gpu.tip.state.chip") + "\n\n" + tip
     return tip
 
 

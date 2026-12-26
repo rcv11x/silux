@@ -583,6 +583,32 @@ def shortcuts(launcher: Optional[Launcher] = None) -> Shortcuts:
     return Shortcuts(bool(own), others[0] if others else "")
 
 
+def other_copy(launcher: Optional[Launcher] = None) -> str:
+    """Where another Silux is, or nothing: the one another shortcut opens, a
+    package's, or an AppImage in ~/AppImages or beside this one. The disk
+    isn't searched: one kept elsewhere without a shortcut isn't known."""
+    launcher = launcher or current_launcher()
+    if other := shortcuts(launcher).other:
+        return other
+    mine = launcher.command[0] if launcher.command else ""
+    found = [path for path in (shutil.which("silux"),) if path]
+    folders = [appimages_dir()] + ([pathlib.Path(mine).parent] if launcher.mode == "appimage" and mine else [])
+    for folder in folders:
+        try:
+            found += sorted(str(path) for path in folder.iterdir()
+                            if re.fullmatch(r"silux.*\.appimage", path.name, re.IGNORECASE)
+                            and path.is_file() and os.access(path, os.X_OK))
+        except OSError:
+            continue
+    for path in found:
+        try:
+            if not (mine and os.path.samefile(path, mine)):
+                return path
+        except OSError:
+            continue
+    return ""
+
+
 def remove_own(launcher: Optional[Launcher] = None) -> None:
     """Removes the shortcuts that open this copy, or a file that is no longer
     there. Another copy's stay."""

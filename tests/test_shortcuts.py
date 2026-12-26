@@ -623,9 +623,9 @@ class TestTheQuestion(_FakeHome):
         layout = dialog.layout()
         options = [layout.itemAt(i).layout().itemAt(0).widget() for i in (2, 3)]
         self.assertEqual(options, [dialog.move_radio, dialog.leave_radio])
-        self.assertEqual(self._shown(dialog.leave_path), str(self.old))
-        self.assertEqual(self._shown(dialog.move_path),
-                         str(self.home / "AppImages" / self.old.name))
+        # From the home folder, which has the user's name in it.
+        self.assertEqual(self._shown(dialog.leave_path), f"~/Descargas/{self.old.name}")
+        self.assertEqual(self._shown(dialog.move_path), f"~/AppImages/{self.old.name}")
         self.assertEqual(sorted(b.text() for b in dialog.findChildren(QPushButton)),
                          sorted(["No crear", "Crear", "Cambiar…"]))
         self.assertTrue(dialog.create_button.isDefault())
@@ -711,7 +711,7 @@ class TestTheQuestion(_FakeHome):
         self.assertEqual(ask.call_args.args[2], str(self.home))
         self.assertTrue(dialog.move_radio.isChecked())
         self.assertEqual(dialog.move_radio.text(), "Carpeta elegida")
-        self.assertEqual(self._shown(dialog.move_path), str(other / self.old.name))
+        self.assertEqual(self._shown(dialog.move_path), f"~/Programas/{self.old.name}")
         self.assertFalse((self.home / "AppImages").exists())
 
     def test_choosing_appimages_again_is_the_recommended_one(self):
