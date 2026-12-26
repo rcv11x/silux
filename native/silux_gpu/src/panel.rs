@@ -33,8 +33,30 @@ pub const NAMES: [&str; ROOMS.len()] = [
 const SHORT: [&str; ROOMS.len()] = ["MESA", "VÁLVULAS", "CINTAS", "PATIO"];
 const SAID: [&str; ROOMS.len()] = ["La mesa", "Las válvulas", "Las cintas", "El patio"];
 pub const NO_SCORE: &str = "Sin puntuación oficial todavía: el museo está en pruebas.";
-const HELD_BACK: &str =
-    "Limitado por el procesador: la gráfica ha pasado parte del tiempo esperándolo.";
+
+/// That the processor held the card back, in which rooms and for how much of the time: what
+/// comes out then isn't what the card can do. Nothing, if it didn't.
+fn held_back(trial: &Trial) -> Option<String> {
+    let with_its_share = |name: &str, part: Option<Part>| {
+        let part = part.filter(Part::is_held_back)?;
+        let share = said(part.waits.map(|waits| 100.0 * waits), 0);
+        Some(format!("{} ({share} %)", name.to_lowercase()))
+    };
+    let rooms: Vec<_> = SAID
+        .iter()
+        .enumerate()
+        .filter_map(|(n, name)| with_its_share(name, trial.part(Some(n))))
+        .collect();
+    let (last, others) = rooms.split_last()?;
+    let there = match others {
+        [] => last.clone(),
+        _ if rooms.len() == SAID.len() => with_its_share("toda la ronda", trial.part(None))?,
+        _ => format!("{} y {last}", others.join(", ")),
+    };
+    Some(format!(
+        "Ha frenado el procesador: la gráfica lo esperó en {there}. No mide solo tu gráfica."
+    ))
+}
 
 /// How much is taken of the card's memory, counted as Silux does (`render.size`): a card
 /// of sixteen gigabytes doesn't say it has seventeen.
@@ -347,12 +369,12 @@ pub fn results(
         page.write(plain(13.0), [x, 224.0 * s], name, DIM);
     }
 
-    let held_back = (0..ROOMS.len()).any(|n| trial.part(Some(n)).is_some_and(|p| p.is_held_back()));
-    let notes = [Some(NO_SCORE), held_back.then_some(HELD_BACK)];
+    // First what changes what all the rest means.
+    let notes = [held_back(trial), Some(NO_SCORE.to_owned())];
     let mut y = 262.0;
     for note in notes.into_iter().flatten() {
         page.plate([left, (y - 14.0) * s], [3.0 * s, 18.0 * s], 1.5 * s, RED);
-        page.write(plain(14.5), [left + 14.0 * s, y * s], note, RED);
+        page.write(plain(14.5), [left + 14.0 * s, y * s], &note, RED);
         y += 26.0;
     }
 
@@ -578,6 +600,18 @@ pub fn plainly(trial: &Trial, heading: &Heading) -> String {
             with(of(|p| p.hottest), 0, "°C"),
         );
     }
+    let whole = trial.part(None);
+    if let Some((mean, slow)) = whole.as_ref().and_then(|part| part.worked) {
+        made += &format!(
+            "Procesador: {} ms por imagen ({} en el 1 % más lento); él solo llegaría a {} FPS\n",
+            said(Some(1000.0 * mean), 2),
+            said(Some(1000.0 * slow), 2),
+            said(whole.and_then(|part| part.at_most()), 0),
+        );
+    }
+    if let Some(held) = held_back(trial) {
+        made += &format!("{held}\n");
+    }
     made + NO_SCORE
 }
 
@@ -788,12 +822,45 @@ mod tests {
         while !trial.is_over() {
             let picture = Picture {
                 took: 0.02,
-                card: None,
                 room: (trial.moment() / 5.0) as usize % 4,
+                ..Picture::default()
             };
             trial.go_on(picture, Seen::default(), || None);
         }
         trial
+    }
+
+    /// It is said where and how much, it fits in its line, and nothing is said if the card
+    /// never waited.
+    #[test]
+    fn what_the_processor_held_back_is_said() {
+        let held = |rooms: &[usize]| {
+            let mut trial = Trial::new(1, 20.0);
+            while !trial.is_over() {
+                let room = (trial.moment() / 5.0) as usize % 4;
+                let starved = rooms.contains(&room);
+                let picture = Picture {
+                    took: 0.02,
+                    card: Some(if starved { 0.0176 } else { 0.0199 }),
+                    room,
+                    worked: 0.015,
+                    starved,
+                };
+                trial.go_on(picture, Seen::default(), || None);
+            }
+            held_back(&trial)
+        };
+        assert_eq!(held(&[]), None);
+        let one = held(&[1]).expect("it was held back");
+        assert!(one.contains("en las válvulas (12 %)."), "{one}");
+        let three = held(&[0, 1, 3]).expect("it was held back");
+        let there = "en la mesa (12 %), las válvulas (12 %) y el patio (12 %).";
+        assert!(three.contains(there), "{three}");
+        let all = held(&[0, 1, 2, 3]).expect("it was held back");
+        assert!(all.contains("en toda la ronda (12 %)."), "{all}");
+        for said in [one, three, all] {
+            assert!(width(Face::Plain, 14.5, &said) <= 1060.0 - 94.0, "{said}");
+        }
     }
 
     fn nothing(laps: usize) -> Now {

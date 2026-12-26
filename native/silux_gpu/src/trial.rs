@@ -30,11 +30,16 @@ const WAITS: f32 = 0.03;
 
 /// One picture: how long after the one before, how long the card worked on it, and
 /// which room it was of.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct Picture {
     pub took: f32,
     pub card: Option<f32>,
     pub room: usize,
+    /// How long the processor worked for it, that is all it took but what it waited.
+    pub worked: f32,
+    /// Whether the card had finished all it had when this one got to it, and it wasn't for
+    /// the screen: it is seen as the picture is sent, and nothing is worked out.
+    pub starved: bool,
 }
 
 /// Half a second of a round.
@@ -175,8 +180,13 @@ pub struct Part {
     pub watts: Option<f32>,
     pub hottest: Option<f32>,
     pub megahertz: Option<f32>,
-    /// What share of the time the card had nothing to do.
+    /// What share of the time the card had nothing to do, whoever was to blame; and, of
+    /// that, what it was waiting for the processor.
+    pub idle: Option<f32>,
     pub waits: Option<f32>,
+    /// How long the processor works for a picture, in seconds: as a mean, and what only a
+    /// hundredth of them takes longer than.
+    pub worked: Option<(f32, f32)>,
 }
 
 fn mean(values: impl Iterator<Item = f32>) -> Option<f32> {
@@ -192,7 +202,14 @@ impl Part {
         let rates = || moments.iter().map(|m| m.fps);
         let card = pictures.iter().map(|p| p.card);
         let card: Option<f32> = card.sum();
+        // Only the pictures the card was seen waiting for: what else holds it back, as the
+        // screen or another program, isn't the processor's fault.
+        let starved = pictures.iter().filter(|p| p.starved);
+        let starved: Option<f32> = starved
+            .map(|p| p.card.map(|card| (p.took - card).max(0.0)))
+            .sum();
         let figures = Figures::of(pictures.iter().map(|p| p.took))?;
+        let worked = Figures::of(pictures.iter().map(|p| p.worked));
         Some(Self {
             figures,
             least: rates().reduce(f32::min),
@@ -200,13 +217,24 @@ impl Part {
             watts: mean(moments.iter().filter_map(|m| m.seen.watts)),
             hottest: (moments.iter().filter_map(|m| m.seen.degrees)).reduce(f32::max),
             megahertz: mean(moments.iter().filter_map(|m| m.seen.megahertz)),
-            waits: card.map(|card| (1.0 - card / figures.seconds).max(0.0)),
+            idle: card.map(|card| (1.0 - card / figures.seconds).max(0.0)),
+            waits: card
+                .and(starved)
+                // Of none at all the sum is less than nothing: `-0.0`.
+                .map(|waited| (waited / figures.seconds).min(1.0) + 0.0),
+            worked: worked.map(|worked| (1.0 / worked.mean, 1.0 / worked.low)),
         })
     }
 
     /// Whether what is measured is the processor, and not the card.
     pub fn is_held_back(&self) -> bool {
         self.waits.is_some_and(|waits| waits > WAITS)
+    }
+
+    /// As many pictures a second as the processor could get ready, if the card took no time
+    /// at all: how far it is from holding it back.
+    pub fn at_most(&self) -> Option<f32> {
+        self.worked.map(|(mean, _)| 1.0 / mean)
     }
 }
 
@@ -542,6 +570,14 @@ fn told(part: Option<Part>) -> String {
     made.put("watts_mean", Json::number(part.watts, 1));
     made.put("celsius_max", Json::number(part.hottest, 1));
     made.put("mhz_mean", Json::number(part.megahertz, 0));
+    let thousandths = |of: fn((f32, f32)) -> f32| part.worked.map(|both| 1000.0 * of(both));
+    made.put("cpu_ms_mean", Json::number(thousandths(|both| both.0), 3));
+    made.put(
+        "cpu_ms_high_1_percent",
+        Json::number(thousandths(|both| both.1), 3),
+    );
+    made.put("cpu_fps_limit", Json::number(part.at_most(), 1));
+    made.put("card_idle", Json::number(part.idle, 4));
     made.put("waiting_for_cpu", Json::number(part.waits, 4));
     made.put("held_back_by_cpu", part.is_held_back().to_string());
     made.0 + "}"
@@ -719,6 +755,8 @@ mod tests {
                 took,
                 card: Some(took * 0.99),
                 room: (trial.moment() / 5.0) as usize % 4,
+                worked: took * 0.25,
+                starved: false,
             };
             trial.go_on(picture, hot(60.0), || Some(HOUR));
         }
@@ -820,8 +858,8 @@ mod tests {
                 gone += 0.1;
                 let picture = Picture {
                     took: 0.1,
-                    card: None,
                     room: 1,
+                    ..Picture::default()
                 };
                 trial.go_on(picture, hot(50.0 + rises * gone), || None);
             }
@@ -836,8 +874,7 @@ mod tests {
     fn another_window_only_spoils_what_counts() {
         let picture = |took| Picture {
             took,
-            card: None,
-            room: 0,
+            ..Picture::default()
         };
         let mut trial = Trial::new(1, 20.0);
         trial.go_on(picture(3.0), hot(60.0), || Some(HOUR));
@@ -850,18 +887,51 @@ mod tests {
 
     #[test]
     fn what_waits_for_the_processor_is_marked() {
-        let made = |card| {
+        let made = |card, starved| {
             let picture = Picture {
                 took: 0.01,
                 card,
-                room: 0,
+                worked: 0.004,
+                starved,
+                ..Picture::default()
             };
             Part::of(&[picture; 9], &[], None).expect("there are some")
         };
-        assert!(made(Some(0.005)).is_held_back());
-        assert!(!made(Some(0.0099)).is_held_back());
+        let held = made(Some(0.005), true);
+        assert!(held.is_held_back() && held.waits.is_some_and(|w| (w - 0.5).abs() < 1e-3));
+        assert!(!made(Some(0.0099), true).is_held_back());
+        // Half of the time with nothing to do, but not for the processor: it is told apart,
+        // and nobody is accused.
+        let other = made(Some(0.005), false);
+        assert!(!other.is_held_back() && other.waits == Some(0.0));
+        assert!(other.idle.is_some_and(|idle| (idle - 0.5).abs() < 1e-3));
         // A card that doesn't say how long it works isn't accused of anything.
-        assert_eq!((made(None).waits, made(None).is_held_back()), (None, false));
+        let silent = made(None, true);
+        assert_eq!((silent.waits, silent.is_held_back()), (None, false));
+        // It gets four pictures ready in what the others take for one and a bit.
+        assert!(held
+            .at_most()
+            .is_some_and(|most| (most - 250.0).abs() < 0.5));
+    }
+
+    /// Some rooms can be held back and others not: only the pictures of each count for it.
+    #[test]
+    fn each_room_waits_for_itself() {
+        let picture = |room, starved| Picture {
+            took: 0.01,
+            card: Some(if starved { 0.006 } else { 0.0098 }),
+            room,
+            worked: 0.002,
+            starved,
+        };
+        let all: Vec<_> = (0..400).map(|n| picture(n / 100, n / 100 == 2)).collect();
+        let held = |room| Part::of(&all, &[], room).is_some_and(|part| part.is_held_back());
+        assert_eq!(
+            [0, 1, 2, 3].map(|n| held(Some(n))),
+            [false, false, true, false]
+        );
+        // A quarter of the round at four tenths: a tenth of all of it.
+        assert!(held(None));
     }
 
     #[test]
@@ -910,6 +980,8 @@ mod tests {
             "\"clocks_and_voltage\": {\"OD_VDDGFX_OFFSET\": [\"-75mV\"]}",
             "\"other_programs_share\": null",
             "\"mhz_mean\": null",
+            "\"cpu_ms_mean\": 2.500, \"cpu_ms_high_1_percent\": 2.500, \"cpu_fps_limit\": 400.0",
+            "\"waiting_for_cpu\": 0.0000, \"held_back_by_cpu\": false",
             "\"chart\": null",
             "\"made\": \"2026-12-26T09:00:00+01:00\"",
         ] {

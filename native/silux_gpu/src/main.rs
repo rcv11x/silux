@@ -34,6 +34,7 @@
 //! walking between them and Esc leaves. It ends with an error if the validation
 //! layers complain even once.
 
+mod asked;
 mod board;
 mod bounce;
 mod bounds;
@@ -82,9 +83,9 @@ use winit::event::{
     WindowEvent,
 };
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::{Key, KeyCode, NamedKey, PhysicalKey};
 use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
+use asked::{Asked, Mode};
 use camera::{Camera, Steps};
 use canvas::Canvas;
 use draw::{Drawing, Written};
@@ -346,6 +347,19 @@ struct Tested {
     pending: bool,
 }
 
+/// How the last picture was sent: how long nothing was done, for the card to finish one or
+/// for the screen to give room for the next, and whether the card had nothing else to do.
+#[derive(Clone, Copy, Debug, Default)]
+struct Sent {
+    waited: f32,
+    starved: bool,
+}
+
+impl Sent {
+    /// What takes less than this hasn't waited, in seconds.
+    const AT_ONCE: f32 = 1e-4;
+}
+
 /// The corner with the figures. All of it is counted and written whether it is seen or
 /// not: F3 only changes which part of a page is shown, so it can't hold a picture back
 /// nor change what a test gives.
@@ -446,6 +460,7 @@ struct Running {
     /// shared, and how much of the card's memory is taken, out of how much.
     figures: Figures,
     on_card: Option<f32>,
+    sent: Sent,
     level: Level,
     heading: Heading,
     stretches: Stretches,
@@ -598,6 +613,7 @@ impl Running {
                 wanted.flip,
             ),
             on_card: None,
+            sent: Sent::default(),
             level,
             heading,
             stretches: museum.map(|museum| museum.stretches()).unwrap_or_default(),
@@ -683,21 +699,8 @@ impl Running {
         self.say()
     }
 
-    /// What there is of a test that didn't get to its end, that says so: it is no result,
-    /// but one may want to know how far it got.
-    fn cut_short(&mut self) {
-        let tested = self.tested.as_ref();
-        let begun = tested.is_some_and(|tested| !tested.trial.moments.is_empty());
-        if !begun || self.is_over() {
-            return;
-        }
-        match self.keep() {
-            Ok(kept) => println!("cut short: what there was is in {}", kept.said()),
-            Err(wrong) => println!("what there was can't be kept: {wrong}"),
-        }
-    }
-
-    /// Writes the file of the test, whole or not.
+    /// Writes the file of the test. Only of one that got to its end: half of a round is no
+    /// result.
     fn keep(&mut self) -> Result<Kept, Error> {
         let tested = self.tested.as_mut().ok_or("there is no test")?;
         let now = Others::now(self.gpu.card.bus.as_deref());
@@ -733,8 +736,7 @@ impl Running {
         };
         println!("{}", panel::plainly(&tested.trial, &self.heading));
         let kept = kept?;
-        // Only one that got to its end has a picture of it.
-        let chart = kept.picture_name().filter(|_| tested.trial.is_over());
+        let chart = kept.picture_name();
         std::fs::write(&kept.report, trial::report(&tested.trial, &about, chart))?;
         Ok(kept)
     }
@@ -813,6 +815,10 @@ impl Running {
             took: since.min(1.0),
             card: self.on_card.map(|took| took / 1000.0),
             room: museum.at(trial.moment(), any).1,
+            // All of it but what was waited for: getting the last picture ready, sending
+            // it, and whatever the system did meanwhile.
+            worked: (since - self.sent.waited).max(0.0),
+            starved: self.sent.starved,
         };
         if trial.go_on(picture, self.sensors.last(), Hour::now) {
             self.drawing.cut();
@@ -864,16 +870,16 @@ impl Running {
         }
     }
 
-    /// A key that is held down to walk. Any of the four leaves the guard.
-    fn key(&mut self, key: PhysicalKey, down: bool) {
-        let which = match key {
-            PhysicalKey::Code(KeyCode::KeyW | KeyCode::ArrowUp) => 0,
-            PhysicalKey::Code(KeyCode::KeyS | KeyCode::ArrowDown) => 1,
-            PhysicalKey::Code(KeyCode::KeyA | KeyCode::ArrowLeft) => 2,
-            PhysicalKey::Code(KeyCode::KeyD | KeyCode::ArrowRight) => 3,
-            PhysicalKey::Code(KeyCode::ShiftLeft | KeyCode::ShiftRight) => 4,
-            _ => return,
-        };
+    /// What this window is open for.
+    fn mode(&self) -> Mode {
+        match self.tested {
+            Some(_) => Mode::Test,
+            None => Mode::Visit,
+        }
+    }
+
+    /// A key that is held down to walk. Any of the first four leaves the guard.
+    fn walk(&mut self, which: usize, down: bool) {
         self.down[which] = down;
         let museum = self.scene.museum.is_some() && self.lap.is_none();
         if down && which < 4 && museum && !self.camera.is_free() {
@@ -924,8 +930,14 @@ impl Running {
         let now = self.made as usize % AHEAD;
         let ahead = &self.ahead[now];
         let device = &self.gpu.device;
+        let since_waiting = Instant::now();
         // SAFETY: the fence is this turn's own.
         unsafe { device.wait_for_fences(&[ahead.done], true, u64::MAX)? };
+        let for_the_card = since_waiting.elapsed().as_secs_f32();
+        self.sent = Sent {
+            waited: for_the_card,
+            starved: false,
+        };
         let took = if self.made >= AHEAD as u32 {
             self.drawing.took(&self.gpu, now)
         } else {
@@ -965,7 +977,11 @@ impl Running {
             }
         };
         self.drawing.trace = self.figures.trace.told();
-        let image = match self.screen.next(now)? {
+        let since_waiting = Instant::now();
+        let next = self.screen.next(now)?;
+        let for_the_screen = since_waiting.elapsed().as_secs_f32();
+        self.sent.waited += for_the_screen;
+        let image = match next {
             Next::Image(image) => image,
             Next::Changed => return self.resize(),
             Next::NotYet => return Ok(()),
@@ -1012,9 +1028,15 @@ impl Running {
             .command_buffer_infos(&commands)
             .wait_semaphore_infos(&free)
             .signal_semaphore_infos(&ready)];
-        // SAFETY: the commands are whole and what they use is alive.
+        let last = &self.ahead[(self.made as usize + AHEAD - 1) % AHEAD];
+        // SAFETY: the commands are whole and what they use is alive; and the fence of the
+        // last picture is only looked at.
         unsafe {
             device.end_command_buffer(ahead.commands)?;
+            // The card has already done all it had, and this is only coming now: unless it
+            // was the screen that gave no room for it, it has been waiting for this.
+            let idle = self.made > 0 && device.get_fence_status(last.done)?;
+            self.sent.starved = idle && for_the_screen < Sent::AT_ONCE;
             device.queue_submit2(self.gpu.queue, &work, ahead.done)?;
         }
         self.made += 1;
@@ -1085,8 +1107,12 @@ struct App {
 
 impl App {
     fn stop(&mut self, events: &ActiveEventLoop, wrong: Option<Error>) {
-        if let Some(running) = &mut self.running {
-            running.cut_short();
+        if self
+            .running
+            .as_ref()
+            .is_some_and(|r| r.tested.is_some() && !r.is_over())
+        {
+            println!("the test is cancelled: nothing of it is kept");
         }
         let closing = self
             .running
@@ -1128,39 +1154,34 @@ impl ApplicationHandler for App {
                 ..
             } => {
                 let down = state == ElementState::Pressed;
-                let tested = running.tested.is_some();
-                if !tested {
-                    running.key(physical_key, down);
-                }
-                match logical_key.as_ref() {
+                match asked::key(running.mode(), &logical_key.as_ref(), physical_key) {
+                    Some(Asked::Walk(which)) => running.walk(which, down),
                     _ if !down => {}
-                    Key::Named(NamedKey::Escape) => self.stop(events, None),
-                    Key::Named(NamedKey::F3) => {
+                    None => {}
+                    Some(Asked::Leave) => self.stop(events, None),
+                    Some(Asked::Figures) => {
                         running.figures.shown = running.figures.shown.next();
                     }
-                    // A test is the same for everybody: there is nothing else to touch.
-                    _ if tested => {}
-                    Key::Named(NamedKey::Space) => {
+                    Some(Asked::Round) => {
                         running.camera.walk(running.scene.museum.is_some());
                         running.drawing.cut();
                         running.hold_mouse(false);
                     }
                     // Some get dizzy: the steps aren't felt, walking free.
-                    Key::Character("b" | "B") => {
+                    Some(Asked::Sways) => {
                         running.camera.sways = !running.camera.sways;
                     }
-                    Key::Character(which @ ("1" | "2")) => {
-                        running.camera.stand(which == "2");
+                    Some(Asked::Stand(other)) => {
+                        running.camera.stand(other);
                         running.drawing.cut();
                         running.hold_mouse(false);
                     }
-                    _ => {}
                 }
             }
             WindowEvent::MouseInput { .. }
             | WindowEvent::CursorMoved { .. }
             | WindowEvent::MouseWheel { .. }
-                if running.tested.is_some() => {}
+                if !asked::mouse(running.mode()) => {}
             WindowEvent::MouseInput {
                 state,
                 button: MouseButton::Left,
@@ -1236,7 +1257,8 @@ impl ApplicationHandler for App {
         if let (Some(running), DeviceEvent::MouseMotion { delta: (x, y) }) =
             (self.running.as_mut(), event)
         {
-            if running.focused && running.camera.is_free() {
+            let looks = asked::mouse(running.mode()) && running.camera.is_free();
+            if running.focused && looks {
                 running.camera.look(x as f32, y as f32);
             }
         }
