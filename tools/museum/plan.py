@@ -71,6 +71,49 @@ WALLS = (
     ("y", 21.6, 26.0, 28.0, 3.2, ()),
 )
 THICK = 0.24
+# What there is between the rooms: behind the glass of the courtyard, and the way to it from
+# the tapes. And how high its ceiling is.
+BETWEEN = ((10.0, 8.0, 12.0, 28.0), (12.0, 26.0, 28.0, 28.0))
+BETWEEN_HIGH = 4.6
+
+
+def reach(which):
+    """From where to where the floor and the ceiling of a room go, or those of what is
+    between them, by its number. To the middle of a wall there is something else behind,
+    under the strip of brass if it has a door: any further, and the two floors would be in
+    the same place. And under all of a wall that has only the night on its other side."""
+    rooms = {**ROOMS, **dict(enumerate(BETWEEN))}
+    left, bottom, right, top = rooms.pop(which)[:4]
+    if which not in ROOMS:
+        return left, bottom, right, top
+    more = THICK / 2 - 0.01
+    beside = [each[:4] for each in rooms.values()]
+    over_x = [each for each in beside if each[0] < right and each[2] > left]
+    over_y = [each for each in beside if each[1] < top and each[3] > bottom]
+    return (
+        left - more * all(each[2] != left for each in over_y),
+        bottom - more * all(each[3] != bottom for each in over_x),
+        right + more * all(each[0] != right for each in over_y),
+        top + more * all(each[1] != top for each in over_x),
+    )
+
+
+def seen(x, y, z):
+    """Whether somebody can get to see that place: in a room or between two, or in the hole
+    of a door or a window; not inside a wall, nor under a floor or over a ceiling."""
+    if z < 0:
+        return False
+    half = THICK / 2
+    for axis, across, start, end, high, holes in WALLS:
+        along, off = (x, abs(y - across)) if axis == "x" else (y, abs(x - across))
+        if off < half and start - half <= along <= end + half and z <= high:
+            # A door has its frame, and what is behind it isn't seen.
+            return any(
+                a + 0.022 <= along <= b - 0.022 and low <= z <= top for a, b, low, top in holes
+            )
+    spaces = [*ROOMS.values(), *((*each, BETWEEN_HIGH) for each in BETWEEN)]
+    return any(a <= x <= c and b <= y <= d and z < high for a, b, c, d, high in spaces)
+
 
 # What is in the rooms: number, name, middle, its size (x, y, z) and how high
 # it stands or hangs. The numbers are those of the plan the author chose.

@@ -49,6 +49,15 @@ def room_beside(x, y):
     return None
 
 
+def ceiling_beside(x, y):
+    """How high what is over that place is; nothing, where there is only the sky."""
+    room = room_beside(x, y)
+    if room:
+        return plan.ROOMS[room][4]
+    between = any(a <= x <= c and b <= y <= d for a, b, c, d in plan.BETWEEN)
+    return plan.BETWEEN_HIGH if between else None
+
+
 class Building:
     def __init__(self, museum):
         self.put, self.light, self.mats = museum.put, museum.light, museum.mats
@@ -111,6 +120,22 @@ class Building:
             mid, off = (p + q) / 2, across + side * 0.3
             room = room_beside(*((mid, off) if axis == "x" else (off, mid)))
             plaster, enamel, skirting, *_ = ROOMS.get(room, ("other plaster", None, None))
+            if room in ("guard", "valves") and top == high:
+                ceiling = plan.ROOMS[room][4]
+                for deep, tall in ((0.05, 0.15), (0.11, 0.07)):
+                    here = front + side * deep / 2
+                    self.along(axis, p, q, here, deep, ceiling - tall, ceiling, "ceiling", 0.006)
+            # A wall can go on over the ceiling, for a taller room behind it. What is up there
+            # is another piece: in one with what is seen, the night's light over the roof would
+            # come down with it, under the ceiling.
+            roof = ceiling_beside(*((mid, off) if axis == "x" else (off, mid)))
+            if roof and top > roof + 0.1:
+                self.along(
+                    axis, p, q, middle, THICK / 2, max(roof + 0.1, low), top, "other plaster"
+                )
+                top = roof + 0.05
+                if top <= low:
+                    continue
             split = min(max(ENAMEL, low), top) if enamel else low
             if split > low:
                 self.along(axis, p, q, middle, THICK / 2, low, split, enamel)
@@ -122,11 +147,6 @@ class Building:
             if skirting and low == 0 and top > 0.4:
                 tall = 0.10 if skirting == "rubber" else 0.17
                 self.along(axis, p, q, front + side * 0.010, 0.022, 0, tall, skirting, 0.005)
-            if room in ("guard", "valves") and top == high:
-                ceiling = plan.ROOMS[room][4]
-                for deep, tall in ((0.05, 0.15), (0.11, 0.07)):
-                    here = front + side * deep / 2
-                    self.along(axis, p, q, here, deep, ceiling - tall, ceiling, "ceiling", 0.006)
 
     def window(self, axis, across, a, b, sill, head):
         """A steel frame, its bars, its pane and a sill. As many bars as in the
@@ -157,7 +177,7 @@ class Building:
         deep = THICK + 0.03
         for low, far in ((a, a + 0.022), (b - 0.022, b)):
             self.along(axis, low, far, across, deep, 0, head, "door", 0.002)
-        self.along(axis, a, b, across, deep, head - 0.022, head, "walnut", 0.002)
+        self.along(axis, a + 0.022, b - 0.022, across, deep, head - 0.022, head, "walnut", 0.002)
         for side in (-1, 1):
             on = across + side * (THICK / 2 + 0.014)
             for low, far in ((a - 0.10, a + 0.012), (b - 0.012, b + 0.10)):
@@ -167,28 +187,27 @@ class Building:
 
     # -- floors and ceilings --------------------------------------------------
 
+    def slab(self, name, z, mat):
+        """What a room has under it or over it: see `plan.reach`."""
+        left, bottom, right, top = plan.reach(name)
+        size = (right - left, top - bottom, 0.1)
+        self.put(size, (left + right) / 2, (bottom + top) / 2, z, mat, 0.0)
+
     def floors(self):
-        for name, (left, bottom, right, top, _high) in plan.ROOMS.items():
-            if name != "courtyard":
-                size = (right - left + THICK, top - bottom + THICK, 0.1)
-                self.put(size, (left + right) / 2, (bottom + top) / 2, -0.1, ROOMS[name][4], 0.0)
+        for name in ("guard", "valves", "tapes"):
+            self.slab(name, -0.1, ROOMS[name][4])
         # Between the rooms: the way to the courtyard, and what is behind glass.
-        e = THICK / 2
-        for left, bottom, right, top in ((10 + e, 8, 12 - e, 28 - e), (12 - e, 26, 28, 28 - e)):
-            size = (right - left, top - bottom, 0.1)
-            self.put(size, (left + right) / 2, (bottom + top) / 2, -0.1, "marble", 0.0)
+        for n in range(len(plan.BETWEEN)):
+            self.slab(n, -0.1, "marble")
         # Where one floor ends and another starts, a strip of brass.
         for x, y, long in ((5.2, 8.0, 2.4), (5.2, 28.0, 2.4), (20.2, 28.0, 2.8)):
             self.put((long, 0.045, 0.004), x, y, 0.0, "brass", 0.0015)
 
     def ceilings(self):
-        for name, (left, bottom, right, top, high) in plan.ROOMS.items():
-            if name != "courtyard":
-                size = (right - left + THICK, top - bottom + THICK, 0.1)
-                self.put(size, (left + right) / 2, (bottom + top) / 2, high, ROOMS[name][3], 0.0)
-        for left, bottom, right, top in ((10, 8, 12, 28), (12, 26, 28, 28)):
-            size = (right - left, top - bottom, 0.1)
-            self.put(size, (left + right) / 2, (bottom + top) / 2, 4.6, "ceiling", 0.0)
+        for name in ("guard", "valves", "tapes"):
+            self.slab(name, plan.ROOMS[name][4], ROOMS[name][3])
+        for n in range(len(plan.BETWEEN)):
+            self.slab(n, plan.BETWEEN_HIGH, "ceiling")
         for y in BEAMS:
             self.put((10.0, 0.26, 0.34), 5.0, y, 4.6 - 0.34, "concrete", 0.012)
 
@@ -300,8 +319,9 @@ class Building:
         self.put((right - left, thick, tall), middle, back - thick / 2, 0, "tapes plaster", 0.0)
         # Painted up to one's shoulder, as in any stairwell, with a line where it ends.
         inside, painted = back - thick, 1.90
-        self.put((right - left - 0.12, 0.006, painted), middle, inside - 0.003, 0, "green enamel", 0.0)  # fmt: skip
-        self.put((right - left - 0.12, 0.010, 0.022), middle, inside - 0.005, painted, "rail", 0.002)  # fmt: skip
+        # A little into the wall, for its back not to be where the back of the steps is.
+        self.put((right - left - 0.12, 0.010, painted), middle, inside - 0.001, 0, "green enamel", 0.0)  # fmt: skip
+        self.put((right - left - 0.12, 0.014, 0.022), middle, inside - 0.003, painted, "rail", 0.002)  # fmt: skip
         # It is its second flight: the first one wouldn't get as high as the panes are.
         foot, start, tread, rise, wide = 0.80, 8.10, 0.215, 0.185, 0.62
         steps = int((right - thick - start) / tread) + 1
