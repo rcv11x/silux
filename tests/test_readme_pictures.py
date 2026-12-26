@@ -1,5 +1,5 @@
-"""What the README's pictures don't show: Spanish in the English ones, an IP
-address, or CPU's and Graphics' charts without their guides.
+"""What the README's pictures don't show: Spanish in the English ones, or an
+IP address.
 
 The anonymizer names what it covers in Spanish whatever the window's
 language («/media/unidad1»), and one of the first English pictures showed it.
@@ -44,9 +44,10 @@ class TestWhatIsWrong(unittest.TestCase):
         from silux.ui.app import MainWindow
 
         i18n.set_language(language)
-        theme.apply(qt.app(), "dark", "normal", theme.letter_size("normal", *size))
+        letter = capturas_readme.LETTER
+        theme.apply(qt.app(), "dark", "normal", theme.letter_size(letter, *size))
         window = MainWindow(Preferences(window_width=size[0], window_height=size[1],
-                                        font_scale="normal", language=language).normalized())
+                                        font_scale=letter, language=language).normalized())
         self.addCleanup(qt.close_and_delete, window)
         window.resize(*size)
         window.show()
@@ -64,10 +65,6 @@ class TestWhatIsWrong(unittest.TestCase):
         for language in ("es", "en"):
             with self.subTest(language=language):
                 self.assertFalse(any(self._said(language, size, language).values()))
-
-    def test_a_narrower_window_has_no_guides(self):
-        said = self._said("es", (1280, 800), "es")
-        self.assertIn("una gráfica sin sus guías", said["nav.cpu"])
 
     def test_a_window_in_spanish_isnt_an_english_picture(self):
         size = tuple(map(int, capturas_readme.SIZE.split("x")))

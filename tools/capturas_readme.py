@@ -19,7 +19,8 @@ shows it at less than its pixels, and it stays sharp opened whole.
 It refuses if the machine isn't at rest: a game or a build in the
 background shows in every figure. Then it gives it a light load of its own
 while the charts fill, so they aren't flat lines: real readings all the
-same. Nothing asks for a password, and what the pictures leave out is the
+same. The graphics card gets `vkcube`, in a window of its own on this
+desktop. Nothing asks for a password, and what the pictures leave out is the
 notices (permissions, a missing driver, the ask for a report) and any IP
 address, the anonymizer's examples too: one there reads as somebody's. Each
 page in Spanish and in English, with this user's settings and tests copied
@@ -55,8 +56,11 @@ CPU_TEST = "prueba-cpu"
 # How long the CPU test renders before it's taken: past the first tiles,
 # with most of the picture in.
 CPU_TEST_S = 35.0
-# Wide enough for CPU's and Graphics' tiles to have room for their guides.
-SIZE = "1440x900"
+# GitHub shows them at half their width or less: a small window, and the next
+# letter after the normal one. CPU's and Graphics' charts have no room there
+# for their guides.
+SIZE = "1280x800"
+LETTER = "grande"
 SCALE = 2
 # How much of the picture's foot may be left empty so that no line of text
 # is cut there, in the window's pixels: a table's row and its header.
@@ -144,6 +148,20 @@ while True:
     time.sleep(max(0.0, now + 0.1 - time.monotonic()))
 """
 
+# The same for the graphics card: a cube turning as fast as it can, let go and
+# held in waves, never held for long so that the clock doesn't fall to zero.
+GPU_LOAD = """
+import math, signal, subprocess, time
+cube = subprocess.Popen(["vkcube", "--present_mode", "0", "--width", "1280", "--height", "720"],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+while cube.poll() is None:
+    share = 0.55 + 0.3 * math.sin(time.monotonic() / 8) + 0.1 * math.sin(time.monotonic() / 2.7)
+    time.sleep(0.05 * share)
+    cube.send_signal(signal.SIGSTOP)
+    time.sleep(0.05 * (1 - share))
+    cube.send_signal(signal.SIGCONT)
+"""
+
 
 def settings_for(language: str, folder: pathlib.Path) -> pathlib.Path:
     """A config folder with this user's settings in `language`, the default
@@ -157,7 +175,7 @@ def settings_for(language: str, folder: pathlib.Path) -> pathlib.Path:
     except (OSError, ValueError):
         mine = {}
     mine.update(language=language, accent="amber", theme="dark", welcome_shown=True,
-                nav_folded=False, font_scale="normal", density="normal",
+                nav_folded=False, font_scale=LETTER, density="normal",
                 last_run_version=__version__, report_pending="",
                 permission_notice_dismissed=True, check_updates=False)
     config = folder / f"config-{language}"
@@ -354,23 +372,19 @@ def in_spanish(texts, spanish: dict[str, str], english: dict[str, str]) -> list[
 
 
 def what_is_wrong(page, language: str) -> list[str]:
-    """What the author doesn't want in a picture, to take it again: a chart
-    without its guides, or Spanish in the English ones."""
+    """What the author doesn't want in a picture, to take it again: Spanish in
+    the English ones."""
     from PySide6.QtWidgets import QLabel
 
     from silux import i18n
-    from silux.ui.widgets import Sparkline
 
-    wrong = ["una gráfica sin sus guías" for chart in page.findChildren(Sparkline)
-             if chart.isVisibleTo(page) and chart._guide_shown is not None
-             and chart._values and not chart._guide_room]
-    if language == "en":
-        folder = pathlib.Path(i18n.__file__).parent / "db" / "lang"
-        files = [json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
-                 for name in ("es", "en")]
-        shown = [label.text() for label in page.findChildren(QLabel) if label.isVisibleTo(page)]
-        wrong += [f"en español: «{text}»" for text in in_spanish(shown, *files)]
-    return wrong
+    if language != "en":
+        return []
+    folder = pathlib.Path(i18n.__file__).parent / "db" / "lang"
+    files = [json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+             for name in ("es", "en")]
+    shown = [label.text() for label in page.findChildren(QLabel) if label.isVisibleTo(page)]
+    return [f"en español: «{text}»" for text in in_spanish(shown, *files)]
 
 
 def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -> None:
@@ -384,6 +398,7 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
     from silux.collector import Collector
     from silux.privacidad import anonymize
     from silux.ui import app as appmod
+    from silux.ui.widgets import Glide
 
     # Not `--anonymous`: it is for `--screenshot`. Every sample shown here is
     # covered by `sample`, and the window's own sampler isn't started.
@@ -407,6 +422,9 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
             time.sleep(0.02)
 
     def save(name: str) -> None:
+        # The open section's mark and the open tab's slide to their place.
+        while any(glide._running() for glide in window.findChildren(Glide)):
+            application.processEvents()
         window._blocked.hide()
         page = window.stack.currentWidget()
         if page is window.benchmarks_page:
@@ -484,6 +502,10 @@ def main() -> int:
             print(f"Falta {program} (en el paquete webp, libwebp o libwebp-tools): hace los "
                   "WebP y les pone la marca de anónima.", file=sys.stderr)
             return 1
+    if shutil.which("vkcube") is None:
+        print("Falta vkcube (en el paquete vulkan-tools): sin él, la gráfica sale parada.",
+              file=sys.stderr)
+        return 1
     if not args.sin_comprobar and (why := at_rest()):
         print(why, file=sys.stderr)
         return 1
@@ -516,14 +538,15 @@ def main() -> int:
 
         # The pages first, both languages under one load; the CPU test last,
         # as it heats, and with the processor to itself.
-        load = subprocess.Popen([sys.executable, "-c", LOAD, str(folder)],
-                                start_new_session=True)
+        loads = [subprocess.Popen([sys.executable, "-c", program, str(folder)], start_new_session=True)
+                 for program in (LOAD, GPU_LOAD)]
         try:
             taken = children("home" if args.solo_inicio else "pages")
             failed = [child for child in taken if child.wait()]
         finally:
-            os.killpg(load.pid, signal.SIGKILL)
-            load.wait()
+            for load in loads:
+                os.killpg(load.pid, signal.SIGKILL)
+                load.wait()
         if not failed and not args.solo_inicio:
             failed = [child for child in children("cputest") if child.wait()]
         if failed:
