@@ -103,6 +103,58 @@ def guided_ends(unit: str, low: float, high: float, limit: Optional[float] = Non
     return zero, (top - plus) / factor
 
 
+def home_end(unit: str, high: float, ceiling: Optional[float] = None,
+             before: Optional[float] = None) -> float:
+    """Where the axis of one of Home's two big charts ends, from zero: a round
+    figure over the range's own end when its card gives one (a usage's 100 %,
+    a clock's maximum), or over its points, kept as in `guided_ends`."""
+    if ceiling is not None:
+        return guide_top(ceiling)
+    need = max(LEAST_TOP.get(unit, 0.0), high)
+    if before is not None and need <= before and guide_top(need) > before * GUIDED_SHRINK:
+        return before
+    return guide_top(need)
+
+
+# What the figures of a big view go by, times a power of ten.
+MARK_STEPS = (1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.5, 8.0)
+# How far under its end the figure before it stays, as a share of the axis:
+# closer, one is written on the other.
+MARKS_APART = 0.06
+
+
+def five_marks(top: float, ends_there: bool = False) -> tuple[float, ...]:
+    """The five figures of a big view from zero, all round.
+
+    With an end that means something (`ends_there`: a usage's 100 %, a power's
+    limit) the axis ends at it: 0, 25, 50, 75 and 100 %, and where its quarter
+    isn't round, four round ones and the limit: 0, 100, 200, 300 and 340 W.
+    Otherwise the four steps are even and the axis ends at the last, the
+    first that holds `top`: 0, 1.5, 3, 4.5 and 6 GHz for one of 5."""
+    decade = 10.0 ** math.floor(math.log10(top / 4))
+    steps = [float(f"{step * scale:.6g}") for scale in (decade, decade * 10) for step in MARK_STEPS]
+    if not ends_there:
+        step = next(step for step in steps if 4 * step >= top * (1 - 1e-9))
+        return tuple(float(f"{step * n:.6g}") for n in range(5))
+    step = next((step for step in steps if math.isclose(4 * step, top)), None)
+    if step is None:
+        least, most = top / 4, top * (1 - MARKS_APART) / 3
+        # The roundest that fits: tens before fives, and those before units.
+        step = next(first for unit in (decade * 10, decade * 5, decade, decade / 2, decade / 10)
+                    if (first := math.ceil(least / unit - 1e-9) * unit) <= most)
+    return (*(float(f"{step * n:.6g}") for n in range(4)), top)
+
+
+class Guides(NamedTuple):
+    """A chart's scale for whoever draws the same thing bigger: `ends(low,
+    high, before)`, as `guided_ends` gives them, `marks(top)`, the figures of
+    an axis that ends there, and `figure(value, top)`, how one is written."""
+
+    ends: Callable[[float, float, Optional[float]], Optional[tuple[float, float]]]
+    marks: Callable[[float], tuple[float, ...]]
+    figure: Callable[[float, float], str]
+
+
 class Series(NamedTuple):
     """What a chart draws: one quantity, of one thing, in one unit.
 

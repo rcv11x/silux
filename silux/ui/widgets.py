@@ -75,13 +75,14 @@ from PySide6.QtWidgets import (
 
 from .. import render
 from ..charts import (
-    GUIDED_SHRINK,
-    LEAST_TOP,
     ChartHistory,
+    Guides,
     Series,
     Shown,
+    five_marks,
     guide_top,
     guided_ends,
+    home_end,
 )
 from ..i18n import _
 from ..model import Need
@@ -2050,6 +2051,32 @@ class Sparkline(QWidget):
         """How much of the chart's height isn't its scale's, with guides."""
         return self.PEAK_HALO + self.air_above + self._under_the_guides() + 1
 
+    def big_guides(self) -> Optional[Guides]:
+        """The scale of its big view, from zero too, with the room for more
+        figures. It outlives this widget: it takes the history's limit of the
+        moment, not the chart's. None for a temperature: from zero to 100 °C,
+        whether it goes up or down couldn't be seen, which is what the big
+        view is opened for."""
+        series, figure = self.series, self._guide_figure
+        if figure is None or series is None or series.unit == "°C":
+            return None
+        history, chart, own_page = self._history, self._chart, self._guide_shown is not None
+
+        def limit() -> Optional[float]:
+            now = history.shown(chart)
+            limits = now.limits if now is not None and now.series == series else None
+            return limits[1] if limits else None
+
+        def ends(low: float, high: float, before: Optional[float]):
+            if own_page:
+                return guided_ends(series.unit, low, high, limit(), before)
+            # Home's. A stretch of before can have gone past its end of now.
+            return 0.0, max(home_end(series.unit, high, limit(), before), guide_top(high))
+
+        def marks(top: float) -> tuple[float, ...]:
+            return five_marks(top, series.unit == "%" or series.unit == "W" and top == limit())
+        return Guides(ends, marks, lambda value, top: figure(value, series.unit, top))
+
     def _fit_the_guides(self) -> None:
         """The figures' column, for this unit and size. Worked out when one
         of them changes: every frame asks for it (`_geometria`)."""
@@ -2081,15 +2108,9 @@ class Sparkline(QWidget):
         return ui_font(max(7, theme.METRICS.small_pt - 2))
 
     def _guided_top(self, values: list[float]) -> float:
-        """Where the axis of one of Home's charts ends, always a round figure:
-        the range's own end when the page gave one, or what its points ask."""
-        if self._ceiling is not None:
-            return guide_top(self._ceiling)
-        need = max(LEAST_TOP.get(self.series.unit, 0.0), *values)
-        before = self._escala[1] if self._escala is not None else 0.0
-        if need <= before and guide_top(need) > before * GUIDED_SHRINK:
-            return before
-        return guide_top(need)
+        """Where the axis of one of Home's charts ends (`charts.home_end`)."""
+        return home_end(self.series.unit, max(values), self._ceiling,
+                        self._escala[1] if self._escala is not None else None)
 
     def _guided_scale(self, values: list[float]) -> Optional[tuple[float, float]]:
         """The axis of a chart with guides, or None where its points can't
