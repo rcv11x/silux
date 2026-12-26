@@ -876,6 +876,9 @@ class GpuSection(QWidget):
         etiqueta.setFont(ui_font(theme.METRICS.small_pt))
         etiqueta.setVisible(False)
         card.body.addWidget(etiqueta)
+        # A card with a line of these has rows that share a why: once in the
+        # report, not after each «—» (`full_report._why_once`).
+        card.setProperty("report_why_once", True)
         return etiqueta
 
     def _build_sensor_card(self) -> Card:

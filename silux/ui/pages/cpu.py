@@ -157,6 +157,9 @@ class TypeSection(QWidget):
 
         clocks_card = self.clocks_card = Card(_("cpu.card.clocks"), kind="topic.clocks",
                                               color=palette.muted)
+        # The kernel's minimum and maximum are missing for one reason: once
+        # in the report (`full_report._why_once`).
+        clocks_card.setProperty("report_why_once", True)
         self.clocks = InfoGrid()
         # The highest clock seen, for `render.turbo_deduction`.
         self._reached_hz: Optional[float] = None
