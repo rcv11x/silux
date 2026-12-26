@@ -34,7 +34,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Callable, Mapping, Optional
 
 from . import updates
@@ -499,9 +499,12 @@ def status(launcher: Optional[Launcher] = None) -> DesktopStatus:
     if (command, folder) != (launcher.command, launcher.working_dir):
         state = "elsewhere" if _runs(command, folder) else "broken"
         return DesktopStatus(state, launcher, target, on_the_desktop)
-    up_to_date = (text == entry_text(launcher) and _icons_up_to_date(launcher.app_id)
-              and not legacy_files(launcher))
-    if on_the_desktop and _read(shortcut_path(launcher.app_id)) != entry_text(launcher):
+    # A link is as the user wants it, and one that opens another copy isn't an
+    # old one of this.
+    entry, shortcut = desktop_path(launcher.app_id), shortcut_path(launcher.app_id)
+    up_to_date = ((text == entry_text(launcher) or entry.is_symlink())
+                  and _icons_up_to_date(launcher.app_id) and not legacy_files(launcher))
+    if on_the_desktop and not _is_anothers(shortcut, launcher) and _read(shortcut) != entry_text(launcher):
         up_to_date = False
     return DesktopStatus("current" if up_to_date else "outdated", launcher, target, on_the_desktop)
 
@@ -563,7 +566,10 @@ def set_shortcuts(menu: bool, on_desktop: bool,
             icon.unlink()
     if write_menu:
         write_desktop(launcher)
-        _drop_kde_exclusion(app_id)
+        # Moved to another submenu it is excluded from one too, and that is
+        # how the user has it.
+        if "menu" in asked and _kde_excluded(app_id):
+            _drop_kde_exclusion(app_id)
     if write_shortcut:
         _write_shortcut(launcher)
     refresh_caches()
@@ -572,11 +578,8 @@ def set_shortcuts(menu: bool, on_desktop: bool,
 def uninstall(launcher: Optional[Launcher] = None) -> int:
     """Remove this copy's entry, icons and desktop shortcut, as `remove_own`;
     return how many files were removed."""
-    from .uninstall import Trash
-
-    launcher = launcher or current_launcher()
-    own = _find(launcher).own
-    remove_own(launcher, Trash())
+    own = own_shortcuts(launcher)
+    remove_own(own=own)
     return len(own)
 
 
@@ -626,9 +629,6 @@ class _Found:
     # The files that go with this copy, and which each one is: the entries
     # that open it, their icons, and what the project's former name left.
     own: dict[pathlib.Path, Optional[tuple[int, ...]]]
-    # Of them, the entries that aren't as Silux writes them now: the user may
-    # have changed them, so they go to the trash.
-    edited: list[pathlib.Path]
     # What those of another copy open.
     others: list[str]
     # Those that stay without opening another copy that is there: hidden by
@@ -660,7 +660,6 @@ def _find(launcher: Launcher) -> _Found:
     """The icons stay while any shortcut that may need them does."""
     app_id = launcher.app_id
     own: dict[pathlib.Path, Optional[tuple[int, ...]]] = {}
-    edited: list[pathlib.Path] = []
     others: list[str] = []
     left: list[pathlib.Path] = []
     former = desktop_path(LEGACY_ID)
@@ -682,10 +681,6 @@ def _find(launcher: Launcher) -> _Found:
             left.append(path)
         elif _opens_this(command, folder, launcher):
             own[path] = seen
-            # As Silux writes it for what it opens, by whichever path.
-            written, where = _installed_command(text)
-            if text != entry_text(replace(launcher, command=written, working_dir=where)):
-                edited.append(path)
         elif _is_a_silux(command, folder):
             others.append(folder or command[0])
         else:
@@ -698,7 +693,7 @@ def _find(launcher: Launcher) -> _Found:
     # A link, or one of a size Silux doesn't write.
     if hicolor().is_dir():
         left += sorted(path for path in hicolor().glob(f"*/apps/{app_id}.*") if path not in icons)
-    return _Found(own, edited, others, left)
+    return _Found(own, others, left)
 
 
 def shortcuts(launcher: Optional[Launcher] = None) -> Shortcuts:
@@ -743,24 +738,32 @@ def other_copy(launcher: Optional[Launcher] = None) -> str:
     return ""
 
 
+def own_shortcuts(launcher: Optional[Launcher] = None) -> dict[pathlib.Path, Optional[tuple[int, ...]]]:
+    """What `remove_own` removes, and which file each one is. The entries
+    first."""
+    own = _find(launcher or current_launcher()).own
+    return dict(sorted(own.items(), key=lambda item: item[0].suffix != ".desktop"))
+
+
 def remove_own(launcher: Optional[Launcher] = None,
-               trash: Optional[Callable[[pathlib.Path], None]] = None) -> None:
-    """Removes the shortcuts that open this copy. Another's stay, and so do
-    those that may be the user's. One the user may have changed goes to the
-    `trash`; without one, it stays. One that can't be removed doesn't keep
-    the rest."""
+               trash: Optional[Callable[[pathlib.Path], None]] = None,
+               own: Optional[dict[pathlib.Path, Optional[tuple[int, ...]]]] = None) -> None:
+    """Removes the shortcuts that open this copy, or `own`, found before.
+    Another's stay, and so do those that may be the user's. The entries go to
+    the trash, since the user may have changed them, and only if all of them
+    could, the icons, which Silux draws, are deleted."""
+    from .uninstall import Trash
+
+    trash = trash or Trash()
     failed: Optional[OSError] = None
-    found = _find(launcher or current_launcher())
-    for path, seen in found.own.items():
+    for path, seen in (own_shortcuts(launcher) if own is None else own).items():
+        entry = path.suffix == ".desktop"
+        if failed is not None and not entry:
+            break
         try:
             if seen is None or identity(path) != seen:
                 raise FileExistsError(f"{path} has changed")
-            if path not in found.edited:
-                path.unlink()
-            elif trash is not None:
-                trash(path)
-            else:
-                raise PermissionError(f"{path} has been edited")
+            trash(path) if entry else path.unlink()
         except OSError as error:
             failed = failed or error
     refresh_caches()
@@ -777,9 +780,10 @@ def install(launcher: Optional[Launcher] = None,
     leaves it as it is, updated if it exists.
     """
     launcher = launcher or current_launcher()
+    asked = ("menu",) if on_desktop is None else ("menu", "desktop")
     if on_desktop is None:
         on_desktop = shortcut_path(launcher.app_id).is_file()
-    set_shortcuts(True, on_desktop, launcher)
+    set_shortcuts(True, on_desktop, launcher, asked)
     return icon_files(launcher.app_id), desktop_path(launcher.app_id)
 
 

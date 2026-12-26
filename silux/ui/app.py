@@ -2764,7 +2764,7 @@ class MainWindow(QMainWindow):
             # The status bar is one line, and this is to be read.
             QMessageBox.information(self, _("uninstall.title"), said)
         else:
-            self._status.set_full_text(_("uninstall.done").format(items=_uninstall_items(choices.items())))
+            self._status.set_full_text(said.replace("\n", " "))
 
     @staticmethod
     def _orden_de_desinstalacion() -> list[str]:
@@ -3503,7 +3503,7 @@ def _what_was_removed(choices, failed, trash) -> str:
     if failed:
         lines.append(_("uninstall.failed").format(items=_uninstall_items(failed)))
     if trash.failed:
-        lines.append(_("uninstall.notrash"))
+        lines.append(_("uninstall.notrash.some" if trash.sent else "uninstall.notrash"))
     if trash.sent:
         lines.append(_("uninstall.done.trash"))
     if left := uninstall.stayed(choices):

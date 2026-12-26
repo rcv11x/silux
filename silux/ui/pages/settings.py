@@ -754,8 +754,7 @@ class SettingsPage(ScrollPage):
         # Only when an entry opens another copy, a file that is gone or an
         # older version: there is something to put right.
         self.desktop_fix = Button(_("settings.shortcut.fix"))
-        self.desktop_fix.clicked.connect(lambda: self._poner(
-            self.menu_switch.isChecked(), self.desktop_shortcut.isChecked(), preguntar=True))
+        self.desktop_fix.clicked.connect(self._point_here)
         arreglo = QWidget()
         fila = QHBoxLayout(arreglo)
         fila.setContentsMargins(0, 0, 0, 0)
@@ -1043,6 +1042,14 @@ class SettingsPage(ScrollPage):
         menu = encendido if cual == "menu" else self.menu_switch.isChecked()
         en_escritorio = encendido if cual == "desktop" else self.desktop_shortcut.isChecked()
         self._poner(menu, en_escritorio, preguntar=encendido, asked=(cual,))
+
+    def _point_here(self) -> None:
+        """«Usar esta AppImage»: both shortcuts that are on open this copy,
+        but for one on the desktop that is a link of the user's."""
+        on_desktop = self.desktop_shortcut.isChecked()
+        link = desktop.shortcut_path(desktop.current_launcher().app_id).is_symlink()
+        self._poner(self.menu_switch.isChecked(), on_desktop, preguntar=True,
+                    asked=("menu", "desktop") if on_desktop and not link else ("menu",))
 
     def _poner(self, menu: bool, en_escritorio: bool, preguntar: bool,
                asked: tuple[str, ...] = ("menu",)) -> None:

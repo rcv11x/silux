@@ -5,6 +5,7 @@ writes has to be below; and the parts that write are run in an empty HOME,
 and everything they leave there has to be on the list."""
 
 import ast
+import collections
 import contextlib
 import datetime
 import os
@@ -26,6 +27,7 @@ ONLY_THE_FOLDER = "a folder: it goes if it is empty"
 TEMPORARY = "a temporary folder or file of its own, gone when it is done with"
 DEVICE = "a device or the null one, not a file"
 ROOT = "the permissions', as root: `instalar.uninstall` removes both"
+NOT_A_FILE = "an address, a picture in memory or one of Silux's own, to read"
 TOOL = "a tool of the repository"
 SHORTCUT = "the shortcuts and the icons, `desktop._find`"
 
@@ -89,6 +91,28 @@ WRITES = {
         "cover_names_again", "cover_port_links", "describe", "directory", "drop_absent_traffic",
         "drop_serial_interfaces", "dump", "mounted", "rename_interfaces", "utc_time_zone"), TEMPORARY),
     "xe.py": {"query": DEVICE},
+    # Opened, with something that isn't a mode: it can't be told by reading.
+    "report_upload.py": {"post": NOT_A_FILE},
+    "ui/circuit.py": {"_drawn": NOT_A_FILE},
+    "ui/icons.py": {"_read_svg": NOT_A_FILE},
+}
+WRITES["ui/pages/monitor.py"]["_registrar"] = "`registro.open`"
+WRITES["updates.py"]["open_url"] = NOT_A_FILE
+
+# How many times, where it is more than one: another in the same function has
+# to be looked at too. Not of what is only in a temporary folder.
+TIMES = {
+    ("cli.py", "_write_as_root"): 2,
+    ("desktop.py", "_drop_kde_exclusion"): 2, ("desktop.py", "_write_entry"): 2,
+    ("desktop.py", "move_appimage"): 7, ("desktop.py", "render_icons"): 2,
+    ("desktop.py", "render_png"): 2,
+    ("history_store.py", "_connect"): 2, ("history_store.py", "_rescue_and_set_aside"): 3,
+    ("history_store.py", "_set_aside"): 2,
+    ("privileged/instalar.py", "_write_both"): 4,
+    ("registro.py", "open"): 2, ("saved.py", "save"): 2, ("settings.py", "save"): 3,
+    ("ui/app.py", "_send_report"): 2,
+    ("ui/theme.py", "_arrow_icon"): 2, ("ui/theme.py", "_check_icon"): 2, ("ui/theme.py", "sensor_icon"): 2,
+    ("uninstall.py", "_move"): 2, ("updates.py", "install"): 2,
 }
 
 
@@ -99,11 +123,22 @@ class _Writes(ast.NodeVisitor):
     ALWAYS = {"write_text", "write_bytes", "touch", "mkstemp", "mkdtemp", "NamedTemporaryFile",
               "TemporaryFile", "TemporaryDirectory", "symlink_to", "hardlink_to", "symlink", "link",
               "makedirs", "mkdir", "copyfile", "copytree", "copy2", "copyfileobj", "rename", "renames",
-              "mkfifo", "mknod", "QSettings", "QSaveFile", "QLockFile", "QTemporaryFile", "QFile"}
+              "mkfifo", "mknod", "QSettings", "QSaveFile", "QLockFile", "QTemporaryFile", "QFile",
+              "QImageWriter", "QPdfWriter", "ZipFile", "FileHandler", "RotatingFileHandler",
+              "TimedRotatingFileHandler"}
+    # Those whose `open` takes the path before the mode, as the built-in one.
+    OPENERS = ("", "io", "gzip", "lzma", "bz2", "codecs", "tarfile")
 
     def __init__(self) -> None:
         self.where = ["<module>"]
-        self.found: set[str] = set()
+        self.found: collections.Counter = collections.Counter()
+
+    def visit_ImportFrom(self, node) -> None:  # noqa: N802
+        # Without the module in front, the calls wouldn't be told.
+        if (node.module, True) in ((module, name in names) for module, names in (
+                ("os", ("replace", "open")), ("sqlite3", ("connect",)), ("shutil", ("copy", "move")))
+                for name in (alias.name for alias in node.names)):
+            self.found[self.where[-1]] += 1
 
     def visit_FunctionDef(self, node) -> None:  # noqa: N802
         self.where.append(node.name)
@@ -125,24 +160,27 @@ class _Writes(ast.NodeVisitor):
                 # An image's: a painter's takes none.
                 or (name == "save" and node.args)
                 or (name == "open" and self._writes(node, of))):
-            self.found.add(self.where[-1])
+            self.found[self.where[-1]] += 1
         self.generic_visit(node)
 
-    @staticmethod
-    def _writes(node, of: str) -> bool:
+    @classmethod
+    def _writes(cls, node, of: str) -> bool:
+        """One whose mode isn't written there may."""
         if of == "os":
-            return any(getattr(part, "attr", "") in ("O_CREAT", "O_WRONLY", "O_RDWR")
-                       for argument in node.args[1:] for part in ast.walk(argument))
+            flags = {getattr(part, "attr", "") for argument in node.args[1:2] for part in ast.walk(argument)}
+            return not {"O_RDONLY", "O_PATH"} & flags
+        path_first = of in cls.OPENERS and (of or isinstance(node.func, ast.Name))
         modes = [keyword.value for keyword in node.keywords if keyword.arg == "mode"]
-        modes += node.args[0 if of not in ("", "io", "gzip", "lzma") else 1:][:1]
-        return any(isinstance(mode, ast.Constant) and isinstance(mode.value, str)
-                   and re.search(r"[wax+]", mode.value) for mode in modes)
+        modes += node.args[1 if path_first else 0:][:1]
+        return any(not (isinstance(mode, ast.Constant) and isinstance(mode.value, str))
+                   or re.search(r"[wax+]", mode.value) for mode in modes)
 
 
-def writes_in(source: str) -> set[str]:
+def writes_in(source: str) -> dict[str, int]:
+    """How many times each function does."""
     visitor = _Writes()
     visitor.visit(ast.parse(source))
-    return visitor.found
+    return dict(visitor.found)
 
 
 class _InAnEmptyHome(unittest.TestCase):
@@ -174,10 +212,15 @@ class TestTheCode(_InAnEmptyHome):
         found = {}
         for path in sorted(PACKAGE.rglob("*.py")):
             if where := writes_in(path.read_text(encoding="utf-8")):
-                found[path.relative_to(PACKAGE).as_posix()] = sorted(where)
-        self.assertEqual(found, {module: sorted(where) for module, where in WRITES.items()},
-                         "something new writes: put its file on the uninstaller's list "
-                         "(`uninstall.closed_list`) and here, or say why it doesn't go")
+                module = path.relative_to(PACKAGE).as_posix()
+                found[module] = {function: 1 if WRITES.get(module, {}).get(function) == TEMPORARY else times
+                                 for function, times in where.items()}
+        self.maxDiff = None
+        self.assertEqual(found, {
+            module: {function: TIMES.get((module, function), 1) for function in where}
+            for module, where in WRITES.items()},
+            "something new writes: put its file on the uninstaller's list "
+            "(`uninstall.closed_list`) and here, or say why it doesn't go")
 
     def test_what_they_write_is_on_the_list(self):
         for module, functions in WRITES.items():
@@ -190,11 +233,16 @@ class TestTheCode(_InAnEmptyHome):
         for line in ("path.write_text(x)", "open(p, 'w')", "p.open('ab')", "open(p, mode='x')",
                      "os.open(p, os.O_WRONLY | os.O_CREAT)", "tempfile.mkstemp()", "a.replace(b)",
                      "os.replace(a, b)", "sqlite3.connect(p)", "pixmap.save(p, 'PNG')",
-                     "shutil.copyfile(a, b)", "QSettings('silux')"):
-            self.assertEqual(writes_in(f"def new():\n    {line}"), {"new"}, line)
+                     "shutil.copyfile(a, b)", "QSettings('silux')", "open(p, mode)", "p.open(mode)",
+                     "open(p, 'a' if x else 'w')", "os.open(p, flags)", "tarfile.open(p, 'w')",
+                     "bz2.open(p, 'wb')", "zipfile.ZipFile(p, 'w')", "from os import replace"):
+            self.assertEqual(writes_in(f"def new():\n    {line}"), {"new": 1}, line)
+        # A second one where there was one already.
+        self.assertEqual(writes_in("def new():\n    a.touch()\n    b.touch()"), {"new": 2})
         for line in ("open(p)", "text.replace('a', 'b')", "replace(prefs, theme='dark')",
-                     "painter.save()", "os.open(p, os.O_RDONLY)", "p.open('rb')", "p.unlink()"):
-            self.assertEqual(writes_in(f"def new():\n    {line}"), set(), line)
+                     "painter.save()", "os.open(p, os.O_RDONLY)", "p.open('rb')", "p.unlink()",
+                     "tarfile.open(p)", "gzip.open(p, 'rb')"):
+            self.assertEqual(writes_in(f"def new():\n    {line}"), {}, line)
 
     def test_the_native_module_makes_one_file(self):
         # And with the name the list has.

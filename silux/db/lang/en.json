@@ -3194,6 +3194,7 @@
   "uninstall.item.saved": "recordings and reports",
   "uninstall.item.shortcuts": "shortcuts",
   "uninstall.notrash": "The trash couldn't be used, and Silux deletes nothing without it.",
+  "uninstall.notrash.some": "Something couldn't be moved to the trash and is still where it was.",
   "uninstall.open": "Another Silux window is open. Close it before uninstalling.",
   "uninstall.program": "The program (moved to the trash)",
   "uninstall.row": "Remove Silux from this computer",

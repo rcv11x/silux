@@ -156,7 +156,12 @@ def closed_list(program: Optional[pathlib.Path] = None) -> list[Place]:
               Place("data", cache, ("silux", "send"), SENT_FILES),
               Place("data", cache, ("silux", "icons"), ICON_FILES),
               Place("data", cache, ("silux",), DISK_TEST_FILES),
-              Place("shortcuts", desktop.kde_menu_file().parent, (), MENU_PART_FILES)]
+              # Where the file is, if it is a link: it is written beside it.
+              Place("shortcuts", pathlib.Path(os.path.realpath(desktop.kde_menu_file())).parent, (),
+                    MENU_PART_FILES)]
+    if cache != pathlib.Path.home() / ".cache":
+        # The disk test uses this one whatever the variable says.
+        places.append(Place("data", pathlib.Path.home() / ".cache", ("silux",), DISK_TEST_FILES))
     if program is not None:
         places.append(Place("program", program.parent, (), PART_FILES))
     if runtime := os.environ.get("XDG_RUNTIME_DIR"):
@@ -299,8 +304,8 @@ def _remove_data(trash: Callable[[pathlib.Path], None]) -> None:
     _remove_box("data", trash)
 
 
-def remove_shortcuts(trash: Callable[[pathlib.Path], None]) -> None:
-    desktop.remove_own(trash=trash)
+def remove_shortcuts(trash: Callable[[pathlib.Path], None], own: Optional[dict] = None) -> None:
+    desktop.remove_own(trash=trash, own=own)
     _remove_box("shortcuts", trash)
 
 
@@ -317,21 +322,24 @@ def _remove_program(choices: Choices, trash: Callable[[pathlib.Path], None]) -> 
 
 def remove(choices: Choices,
            trash: Optional[Callable[[pathlib.Path], None]] = None) -> list[str]:
-    """Removes what was chosen; returns which of «saved», «data», «shortcuts»
-    and «program» could not be, whole or in part.
+    """Removes what was chosen; returns which of «saved», «data», «program»
+    and «shortcuts» could not be, whole or in part.
 
-    The shortcuts and the program, the last, stay if anything else did: they
-    are what to try again with."""
+    The program and then its shortcuts stay if anything before did: they are
+    what to try again with, and a program without its shortcut is hard to
+    find."""
     trash = trash or Trash()
     failed = []
+    # Which ones open it is known while it is there.
+    shortcuts = desktop.own_shortcuts() if choices.shortcuts else None
     # The recordings before the data: its folder goes only if left empty.
     for name, step in (("saved", lambda: _remove_box("saved", trash)),
                        ("data", lambda: _remove_data(trash)),
-                       ("shortcuts", lambda: remove_shortcuts(trash)),
-                       ("program", lambda: _remove_program(choices, trash))):
+                       ("program", lambda: _remove_program(choices, trash)),
+                       ("shortcuts", lambda: remove_shortcuts(trash, shortcuts))):
         if not getattr(choices, name):
             continue
-        if failed and name in ("shortcuts", "program"):
+        if failed and name in ("program", "shortcuts"):
             failed.append(name)
             continue
         try:

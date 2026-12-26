@@ -1368,7 +1368,8 @@ class _Anonymizer:
             folder = link.resolve()
             if link.is_symlink():
                 link.unlink()
-            if folder.is_dir() and self.target in folder.parents:
+            # Resolved both: the temporary folder may be behind a link.
+            if folder.is_dir() and self.target.resolve() in folder.parents:
                 _drop_folder(folder)
         for table in ("route", "if_inet6"):
             for path in (self.target / "proc").glob(f"*/net/{table}"):

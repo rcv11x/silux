@@ -96,9 +96,10 @@ class TestRemoving(_InATemporaryHome):
         self.assertEqual(failed, [])
         self.assertEqual([p for p in self.mine if p.exists()], [])
         self.assertFalse(self.shortcut.exists())
-        # The program the last: with something left, it is what to try again with.
+        # The program and its shortcut the last: with something left, they are
+        # what to try again with.
         self.assertEqual(self.trashed[:3], [*self.saved[1:], self.saved[0]])
-        self.assertEqual(self.trashed[-1], self.appimage)
+        self.assertEqual(self.trashed[-2:], [self.appimage, self.shortcut])
         # Of the rest, all but what is no use to anybody.
         self.assertEqual({p.name for p in self.mine} - {p.name for p in self.trashed}, {
             "silux.db.lock", "silux-open.lock", "silux-chips.lock", "arrow-8A94A6-down-5x3.2.png",
@@ -114,7 +115,7 @@ class TestRemoving(_InATemporaryHome):
         self._remove(shortcuts=True)
         self.assertEqual([p for p in self.mine if not p.exists()], [])
         self.assertFalse(self.shortcut.exists())
-        self.assertEqual(self.trashed, [])
+        self.assertEqual(self.trashed, [self.shortcut])
 
     def test_the_data_leaves_the_recordings_and_the_reports(self):
         self._everything()
@@ -340,9 +341,24 @@ class TestRemoving(_InATemporaryHome):
 
         failed = uninstall.remove(uninstall.Choices(
             shortcuts=True, program=self.appimage, data=True, saved=True), trash=refuse)
-        self.assertEqual(failed, ["saved", "data", "shortcuts", "program"])
+        self.assertEqual(failed, ["saved", "data", "program", "shortcuts"])
         kept = [*self.mine, *self.saved, self.appimage, self.shortcut]
         self.assertEqual([p for p in kept if not p.exists()], [])
+
+    def test_the_shortcuts_stay_with_a_program_that_cant_go(self):
+        # On a disk without a trash of its own: the program without its
+        # shortcut would be hard to find.
+        self._everything()
+
+        def trash(path):
+            if path == self.appimage:
+                raise OSError("no trash on that disk")
+            self._to_the_trash(path)
+
+        self.assertEqual(uninstall.remove(
+            uninstall.Choices(shortcuts=True, program=self.appimage), trash=trash), ["program", "shortcuts"])
+        self.assertTrue(self.appimage.exists() and self.shortcut.exists())
+        self.assertEqual(self.trashed, [])
 
     def test_one_that_cant_go_doesnt_keep_the_rest(self):
         self._everything()
@@ -471,7 +487,7 @@ class TestNeverAWholeFolder(_InATemporaryHome):
             uninstall.Choices(shortcuts=True, program=program.parent, data=True, saved=True),
             trash=trashed.append)
         self.assertEqual([path for path in (*theirs, program) if not path.exists()], [])
-        self.assertEqual((failed, trashed), (["program"], []))
+        self.assertEqual((failed, trashed), (["program", "shortcuts"], []))
 
 
 class TestTheShortcuts(_InATemporaryHome):
@@ -583,17 +599,30 @@ class TestTheShortcuts(_InATemporaryHome):
         desktop.remove_own(self.this)
         self.assertTrue(entry.exists())
 
-    def test_one_the_user_changed_goes_to_the_trash(self):
+    def test_they_go_to_the_trash_as_the_user_left_them(self):
+        # With an option added too, which the entry still opens this copy with.
         desktop.set_shortcuts(True, True, self.this)
         entry, shortcut = desktop.desktop_path(), desktop.shortcut_path()
-        entry.write_text(entry.read_text().replace("Name=Silux", "Name=Mi Silux"))
+        program = self.this.command[0]
+        entry.write_text(entry.read_text().replace(f"Exec={program}", f"Exec={program} --compact"))
+        kept = {path.name: path.read_text() for path in (entry,)}
+        desktop.remove_own(self.this)
+        trash = self.home / ".local" / "share" / "Trash" / "files"
+        self.assertIn(kept[entry.name], [path.read_text() for path in trash.iterdir()])
+        self.assertEqual(len(list(trash.iterdir())), 2)
+        self.assertFalse(entry.exists() or shortcut.exists())
+
+    def test_without_a_trash_they_stay_with_their_icons(self):
+        desktop.set_shortcuts(True, True, self.this)
+
+        def only_one(path):
+            if path == desktop.shortcut_path():
+                raise OSError("no trash here")
+            path.unlink()
+
         with self.assertRaises(OSError):
-            desktop.remove_own(self.this)
-        self.assertTrue(entry.exists())
-        trashed = []
-        desktop.remove_own(self.this, trash=trashed.append)
-        self.assertEqual(trashed, [entry])
-        self.assertFalse(shortcut.exists())
+            desktop.remove_own(self.this, trash=only_one)
+        self.assertEqual(self._there(), (False, True, True))
 
     def test_one_changed_meanwhile_stays(self):
         desktop.set_shortcuts(True, False, self.this)
@@ -981,6 +1010,7 @@ class TestTheWindow(_InATemporaryHome):
             window.settings_page.wait_for_tasks()
             qt.app().processEvents()
         self.assertIn(_("uninstall.item.shortcuts"), window._status.text())
+        self.assertIn(_("uninstall.done.trash"), window._status.toolTip() or window._status.text())
         close.assert_not_called()
         self.assertIsNone(window.uninstall_choices)
         self.assertFalse(window.settings_page.menu_switch.isChecked())
@@ -1099,7 +1129,7 @@ class TestTheWindow(_InATemporaryHome):
             "Se ha quitado: las grabaciones y los informes, los permisos de administrador.",
             "No se ha podido quitar todo. Queda por quitar: las preferencias, el historial, las pruebas y "
             "el registro de fallos, el programa.",
-            _("uninstall.notrash"),
+            "Algo no se ha podido enviar a la papelera y sigue donde estaba.",
             _("uninstall.done.trash"),
             "No se ha tocado lo que puede ser tuyo: " + ", ".join(
                 f"~/.config/silux/mine-{n}" for n in range(6)) + " y 2 más."])

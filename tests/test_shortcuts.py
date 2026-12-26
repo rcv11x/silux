@@ -145,6 +145,41 @@ class TestWhatIsTheUsers(_FakeHome):
         for path in (desktop.desktop_path(), desktop.shortcut_path()):
             self.assertEqual(path.read_text(), desktop.entry_text(there))
 
+    def test_use_this_one_points_both_here(self):
+        from tests.test_ajustes import _pagina
+
+        desktop.set_shortcuts(True, True, self.that)
+        with mock.patch.dict(os.environ, running_from(self.this.command[0])):
+            page = _pagina(qt.app())
+            self.addCleanup(page.deleteLater)
+            page.refresh_desktop()
+            self.assertEqual(page.desktop_state, "elsewhere")
+            with mock.patch.object(type(page), "_preguntar_mover", return_value=False):
+                page.desktop_fix.click()
+                page.wait_for_tasks()
+                qt.app().processEvents()
+            # Put right, there is nothing else to press.
+            self.assertEqual(page.desktop_state, "current")
+        for path in (desktop.desktop_path(), desktop.shortcut_path()):
+            self.assertEqual(path.read_text(), desktop.entry_text(self.this))
+
+    def test_another_s_on_the_desktop_isnt_an_old_one(self):
+        # The notice of «another version» with a button that changed nothing.
+        desktop.set_shortcuts(False, True, self.that)
+        desktop.set_shortcuts(True, True, self.this, asked=("menu",))
+        self.assertEqual(desktop.status(self.this).state, "current")
+        self._linked(desktop.shortcut_path(), "[Desktop Entry]\nExec=/bin/true\n")
+        self.assertEqual(desktop.status(self.this).state, "current")
+
+    def test_moved_to_another_submenu_it_stays_there(self):
+        menu = desktop.kde_menu_file()
+        menu.parent.mkdir(parents=True)
+        name = "<Filename>silux.desktop</Filename>"
+        text = f"<Menu><Exclude>{name}</Exclude><Menu><Include>{name}</Include></Menu></Menu>"
+        menu.write_text(text)
+        desktop.set_shortcuts(True, True, self.this)
+        self.assertEqual(menu.read_text(), text)
+
     def test_one_hidden_on_the_desktop_stays(self):
         path = desktop.shortcut_path()
         path.parent.mkdir(parents=True)

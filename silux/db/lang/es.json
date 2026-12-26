@@ -3194,6 +3194,7 @@
   "uninstall.item.saved": "las grabaciones y los informes",
   "uninstall.item.shortcuts": "los accesos directos",
   "uninstall.notrash": "No se ha podido usar la papelera, y Silux no borra nada sin ella.",
+  "uninstall.notrash.some": "Algo no se ha podido enviar a la papelera y sigue donde estaba.",
   "uninstall.open": "Hay otro Silux abierto. Ciérralo antes de desinstalar.",
   "uninstall.program": "El programa (se envía a la papelera)",
   "uninstall.row": "Quitar Silux de este equipo",
