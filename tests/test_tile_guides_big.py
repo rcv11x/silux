@@ -72,6 +72,7 @@ class TestFiveMarks(unittest.TestCase):
 
     def test_without_one_the_steps_are_even_and_all_in_one_unit(self):
         self.assertEqual(self._said(5e9, "Hz"), ["0 GHz", "1.5 GHz", "3 GHz", "4.5 GHz", "6 GHz"])
+        self.assertEqual(self._said(3e9, "Hz"), ["0 GHz", "0.8 GHz", "1.6 GHz", "2.4 GHz", "3.2 GHz"])
         self.assertEqual(self._said(2e9, "Hz"), ["0 GHz", "0.5 GHz", "1 GHz", "1.5 GHz", "2 GHz"])
         for scale in (100e6, 1e9):
             for step in GUIDE_STEPS:

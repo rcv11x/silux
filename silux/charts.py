@@ -134,7 +134,9 @@ def five_marks(top: float, ends_there: bool = False) -> tuple[float, ...]:
     decade = 10.0 ** math.floor(math.log10(top / 4))
     steps = [float(f"{step * scale:.6g}") for scale in (decade, decade * 10) for step in MARK_STEPS]
     if not ends_there:
-        step = next(step for step in steps if 4 * step >= top * (1 - 1e-9))
+        # Not by 0.75: «2.25 GHz» isn't read at a glance.
+        step = next(step for step in steps if 4 * step >= top * (1 - 1e-9)
+                    and f"{step:.1e}"[:3] != "7.5")
         return tuple(float(f"{step * n:.6g}") for n in range(5))
     step = next((step for step in steps if math.isclose(4 * step, top)), None)
     if step is None:
