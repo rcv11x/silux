@@ -24,6 +24,17 @@ ROOMS = {
 }
 SKYLIGHT = (14.6, 12.6, 25.4, 23.4)
 BALCONY = (13.2, 11.2, 26.8, 24.8, 4.3)
+# The spiral staircase up to it: its post, from how far to how far from it its steps go, where
+# the first one is, how far round it goes to the left going up, in degrees, and how high. It
+# ends looking north, where the balcony is.
+SPIRAL = (14.55, 23.45, 0.075, 1.30, 0.0, 450.0, BALCONY[4] + 0.22)
+
+# The rooms that go apart (`room_to_engine.py`): where the nought of each is, and how it is
+# turned, in degrees. The servers, behind the door with the blue light; the hall, past the
+# guard's room; and the lavatories, past the hall.
+SERVERS = ((28.0 + 0.24, 14.4), 0.0)
+HALL = ((10.0 + 0.24, 0.0), 0.0)
+BATHS = ((10.24 + 12.0 + 0.24, 0.30), 0.0)
 
 # The hole behind the way out, for its stairs to be seen through the panes of the door.
 PEEP = (8.50, 9.20, 1.25, 1.95)

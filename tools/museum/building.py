@@ -385,12 +385,10 @@ class Building:
         """Bare trees near the windows and, behind them, roofs with somebody
         still up. The sky is the engine's."""
         rng = np.random.default_rng(1224)
-        for x, y, tall in (
-            (-5.2, 7.0, 9.5), (-6.4, 17.6, 11.0), (-4.6, 26.2, 9.0), (-7.5, 35.0, 11.5),
-            (5.0, 43.5, 10.0), (14.5, 42.0, 9.0), (23.0, 44.5, 11.0),
-        ):  # fmt: skip
+        for x, y, tall in ((5.0, 43.5, 10.0), (14.5, 42.0, 9.0), (23.0, 44.5, 11.0)):
             self.tree(rng, x, y, tall)
-        for k in range(17):
+        # To the west there is a street, that is worked out by itself: see `street.py`.
+        for k in range(8, 17):
             # Round the west and the north, where the windows look.
             angle = math.radians(205 - k * 8.2)
             far = rng.uniform(50, 64)
