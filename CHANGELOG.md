@@ -27,7 +27,11 @@ que hace falta.
 ### 🐛 Arreglos
 
 - Gráficos: una integrada de AMD ya no sale «limitada» cuando el límite es del procesador
+- Gráficos y Placa base: una gráfica en reposo con menos líneas PCIe de las que admite ya no dice que es lo normal, y explica cuándo no lo es
+- Sensores: el ventilador de la gráfica ya no sale al 0 % mientras gira
 - Sensores: ya no sale un «Paquete (PPT)» de 0.1 W en procesadores como el Ryzen 9 9950X3D
+- Almacenamiento: en algunos SSD decía que el disco no publica cuánta vida le queda; ahora dice que es Silux quien no sabe leerla
+- Informe: si a varios datos de una tarjeta de Gráficos o de CPU les falta el valor por lo mismo, el motivo sale una sola vez
 - Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
 - Ajustes: si cambias a mano el acceso directo de Silux (nombre, icono, opciones), al mover la AppImage solo se actualiza la ruta
 - Ajustes: un acceso directo que abre otra copia de Silux ya no se cambia sin pedírtelo, aunque esté en un disco sin montar
