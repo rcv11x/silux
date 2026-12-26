@@ -6,6 +6,7 @@ What moves is worked out from the time alone, so any picture can be made on
 its own and in any order: `Museum.show(t)` puts everything where it is at `t`.
 """
 
+import functools
 import math
 import random
 
@@ -17,6 +18,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 from moves import (
     Cards,
     Tracks,
+    about,
     dripping,
     flashing,
     looping,
@@ -27,8 +29,8 @@ from moves import (
 )
 from pieces.great_machine import tell
 from plan import at
-from shapes import add, aim, box, emission, lamp, lathe, material, rod, text, tube
-from walk import ENDING, eased
+from shapes import _mesh, add, aim, box, emission, lamp, lathe, material, rod, text, tube
+from walk import ENDING, LENGTH, Way, eased
 
 NIGHT = display.NIGHT
 WARM, ORANGE = (1.0, 0.80, 0.56), (1.0, 0.30, 0.055)
@@ -58,13 +60,31 @@ HEART = 18.0
 
 
 def last_turn(t):
-    """How far round the last valve is, for one of its two faces to look at the
-    door as one comes in, and at whoever stands before it at each of the two
-    stops there."""
-    return LAST_PACE * (t - 71.5) + math.pi
+    """How far round the last valve is. Its S always looks at the guard: at the door until
+    somebody comes in, and then it turns as they go round it, swaying a little."""
+    each, angles = _looks()
+    return float(np.interp(t * each, np.arange(len(angles)), angles))
 
 
-LAST_PACE = math.radians(7.7)
+@functools.cache
+def _looks(each=10):
+    way, (x, y) = Way(), plan.LAST_CASE
+    wanted = []
+    for k in range(round(LENGTH * each) + 1):
+        px, py = way.spot(way.gone(k / each)[0])
+        if k / each < 66:
+            px, py = 20.2, 26.3
+        wanted.append(math.atan2(py - y, px - x) + math.pi / 2)
+    wanted = np.unwrap(wanted)
+    # It has its weight: it begins before and ends after.
+    reach = np.exp(-0.5 * (np.arange(-30, 31) / each / 1.1) ** 2)
+    found = np.convolve(np.pad(wanted, 30, mode="edge"), reach / reach.sum(), mode="valid")
+    now = np.arange(len(found)) / each
+    return each, found + math.radians(5) * np.sin(2 * math.pi * now / 11.0)
+
+
+# When everything is taken out of Blender for the engine.
+TAKEN = 80.0
 
 
 def _glow(name, colour, strength):
@@ -199,7 +219,8 @@ class Museum:
             # one saw in each room.
             self.mats["thing"], self.mats["dark"] = self.mats["grey thing"], self.mats["dark grey"]
             self.mats["paper"] = self.mats["grey card"]
-            self.mats["flying card"] = material("flying card", (0.480, 0.400, 0.255), 0.8)
+            self.mats["flying card"] = material("flying card", (0.560, 0.470, 0.300), 0.8)
+            self.mats["card stripe"] = material("card stripe", (0.360, 0.075, 0.045), 0.8)
             self.mats["card holes"] = material("card holes", (0.020, 0.016, 0.012), 0.8)
             self.mats["drop"] = material("drop", (0.30, 0.34, 0.36), 0.05)
             self.mats["trim"] = material("case brass", (0.40, 0.265, 0.115), 0.30, 0.9)
@@ -370,6 +391,7 @@ class Museum:
         self.light("SPOT", 22, WARM, x, y, 2.9, (x, y, 0.9), spot_size=0.52, spot_blend=0.85)
         self.number(number, x, y, 1.52)
         if self.finished:
+            import alive
             import cards
             import showcase
 
@@ -378,7 +400,7 @@ class Museum:
             mats = {name[5:]: mat for name, mat in self.mats.items() if name.startswith("card ")}
             cards.stand(mats, number, where, showcase.looks_at(x, y, along))
             if number in showcase.PIECES:
-                showcase.fill(number, where, along)
+                alive.wake(self, number, showcase.fill(number, where, along))
                 return
         sizes = ((0.42, 0.30, 0.26), (0.30, 0.30, 0.34), (0.50, 0.34, 0.16), (0.36, 0.26, 0.30))
         running = {22: self._paper_tape, 23: self._drum}.get(number)
@@ -728,7 +750,9 @@ class Museum:
         self.number(13, x, y, 1.32)
         x, y = plan.thing(14)[2]
         self.stand_in((0.60, 0.60, 0.006), x, y, 0.0, "dark", 0.0)
-        self.put((0.60, 0.60, 0.035), x + 0.75, y + 0.12, 0, "floor", 0.0, 0.35)
+        # Its own piece of floor, and not the joints of what is under it.
+        loose = "loose tile" if self.finished else "floor"
+        self.put((0.594, 0.594, 0.035), x + 0.75, y + 0.12, 0, loose, 0.002, 0.35)
         self.number(14, x, y, 0.32, 0.14)
         self._fan()
         self._home_computer()
@@ -870,11 +894,19 @@ class Museum:
         self.drop = rod("drop", 0.012, 0.03, at(x, y, 4), self.mats["pane"], "Z", steps=12)
         self.number(19, x, y, 0.35, 0.14)
         x, y = plan.thing(17)[2]
-        self.put((1.80, 0.12, 1.60), x, y, 0.9, "dark")
-        for k in range(24):
-            px, pz = x - 0.75 + (k % 8) * 0.21, 1.12 + (k // 8) * 0.48
-            self.put((0.13, 0.02, 0.13), px, y - 0.07, pz, "metal", 0.0)
-        self.light("SPOT", 8, WARM, x - 0.4, y - 1.6, 3.6, (x, y, 1.6), spot_size=0.8)
+        if self.finished:
+            from pieces import chip_wall
+
+            wall = 26.0 - plan.THICK / 2
+            self._placed(chip_wall.build, (x, wall, 1.02), 0, 17)
+            # What the tube of its lamp gives.
+            self.light("AREA", 7, WARM, x, wall - 0.235, 1.95, (x, wall, 1.35), shape="RECTANGLE", size=1.05, size_y=0.03)  # fmt: skip
+        else:
+            self.put((1.80, 0.12, 1.60), x, y, 0.9, "dark")
+            for k in range(24):
+                px, pz = x - 0.75 + (k % 8) * 0.21, 1.12 + (k // 8) * 0.48
+                self.put((0.13, 0.02, 0.13), px, y - 0.07, pz, "metal", 0.0)
+            self.light("SPOT", 8, WARM, x - 0.4, y - 1.6, 3.6, (x, y, 1.6), spot_size=0.8)
         self.number(17, x, y - 0.1, 2.75)
         x, y = plan.thing(18)[2]
         if not self.finished:
@@ -887,6 +919,8 @@ class Museum:
         self.lanterns = []
         for x, y in spots:
             face = self.put((0.16, 0.16, 0.30), x, y, 2.45, "lantern", 0.03)
+            if self.finished:
+                self._bracket(x, y)
             nx, ny = 20.0 - x, 18.0 - y
             long = math.hypot(nx, ny)
             px, py = x + nx / long * 0.3, y + ny / long * 0.3
@@ -906,21 +940,59 @@ class Museum:
         # For `courtyard_sketches.py`, that puts something else there.
         self.last = set(bpy.data.objects) - before
 
+    def _bracket(self, x, y):
+        """What holds a lantern: its caps of dark brass, the bars between them, and the
+        arm that comes out of the plate on the wall."""
+        out = (1, 0) if x < 13 else (-1, 0) if x > 27 else (0, 1) if y < 11 else (0, -1)
+        back = 0.300 - 0.120
+        for z, high in ((2.438, 0.016), (2.746, 0.016)):
+            self.put((0.176, 0.176, high), x, y, z, "brass", 0.004)
+        self.put((0.110, 0.110, 0.020), x, y, 2.762, "brass", 0.005)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                self.put((0.010, 0.010, 0.300), x + sx * 0.081, y + sy * 0.081, 2.450, "brass", 0.001)  # fmt: skip
+        px, py = x - out[0] * back, y - out[1] * back
+        wide = (0.014, 0.110) if out[0] else (0.110, 0.014)
+        self.put((*wide, 0.240), px + out[0] * 0.007, py + out[1] * 0.007, 2.560, "brass", 0.003)  # fmt: skip
+        arm = [at(px, py, 2.70), at(px + out[0] * 0.05, py + out[1] * 0.05, 2.79), at(x - out[0] * 0.03, y - out[1] * 0.03, 2.810), at(x, y, 2.775)]  # fmt: skip
+        tube("lantern arm", arm, 0.0075, self.mats["brass"], 8)
+
     def _path(self):
         """The stone way over the water, under the feet of the round."""
-        from walk import Way
-
         way = Way()
-        far = next(stop[2] for stop in way.stops if stop[0] > 70)
-        steps = np.arange(far + 0.5, way.stops[-2][2] + 0.4, 0.16)
-        for k, along in enumerate(steps):
-            (x, y), (x1, y1) = way.spot(along), way.spot(min(along + 0.05, way.far[-1]))
-            turn = math.atan2(y1 - y, x1 - x)
-            self.put((0.26, 1.30, 0.20), x, y, -0.20 - 0.0004 * (k % 3), "stone", 0.0, turn)
-        # The island reaches the way, which goes half round it.
-        rod("island", 2.20, 0.20, at(*plan.LAST_CASE, -0.099), self.mats["stone"], "Z", steps=96)
+        far = next(stop[2] for stop in way.stops if stop[0] > 70) + 0.40
+        reach = np.arange(far, way.far[-1], 0.02)
+        away = [math.dist(way.spot(along), plan.LAST_CASE) for along in reach]
+        ends = next(a for a, d in zip(reach, away, strict=True) if d < plan.ISLAND - 0.30)
+        slabs = max(round((ends - far) / 0.82), 1)
+        for k in range(slabs):
+            long = (ends - far) / slabs
+            self._slab(way, far + k * long, far + (k + 1) * long - 0.007, 0.65, -0.0025)
+        # The island, with a ring let into it where its case has its own ground.
+        wide = plan.ISLAND
+        edge = [(wide - 0.05, -0.20), (wide, -0.20), (wide, -0.016), (wide - 0.005, -0.004), (wide - 0.018, 0.001), (0, 0.001)]  # fmt: skip
+        lathe("island", edge, self.mats["stone"], at(*plan.LAST_CASE), steps=192)
+        ring = [(2.262, 0.0), (2.262, 0.0022), (2.238, 0.0022), (2.238, 0.0)]
+        lathe("inlay", ring, self.mats["trim"], at(*plan.LAST_CASE), steps=192)
         # And a way to the door that is still shut.
         self.put((7.7, 1.20, 0.20), 24.15, 14.45, -0.203, "stone", 0.0)
+
+    def _slab(self, way, start, end, half, top, deep=0.20):
+        """One stone of the way, cut to the curve it follows."""
+        left, right = [], []
+        for along in np.linspace(start, end, 9):
+            (x, y), (x1, y1) = way.spot(along - 0.02), way.spot(along + 0.02)
+            long = math.dist((x, y), (x1, y1)) or 1.0
+            aside = (-(y1 - y) / long * half, (x1 - x) / long * half)
+            middle = (x + x1) / 2, (y + y1) / 2
+            left.append((middle[0] + aside[0], middle[1] + aside[1]))
+            right.append((middle[0] - aside[0], middle[1] - aside[1]))
+        round_it = [*right, *reversed(left)]
+        count = len(round_it)
+        verts = [at(x, y, z) for z in (top, top - deep) for x, y in round_it]
+        faces = [tuple(range(count))]
+        faces += [(k, k + count, (k + 1) % count + count, (k + 1) % count) for k in range(count)]
+        add("slab", _mesh("slab", verts, faces), self.mats["stone"], bevel=0.004, segments=2)
 
     def _last_case(self):
         """The processor with its S under a glass box, whole and in pieces."""
@@ -968,7 +1040,8 @@ class Museum:
         # From the wall behind it, so that they are seen coming.
         self.cable = [
             at(18.2, 25.8, 2.30), at(18.2, 25.6, 0.60), at(18.3, 24.6, 0.03), at(18.6, 22.6, 0.03),
-            at(19.6, 21.0, 0.02), at(20.6, 19.9, 0.02), at(20.75, 19.0, 0.03), at(20.68, 18.68, 0.82),
+            at(19.6, 21.0, 0.02), at(20.5, 20.0, 0.02), at(20.80, 19.35, 0.022), at(20.85, 19.05, 0.026),
+            at(20.83, 18.93, 0.060), at(20.78, 18.86, 0.200), at(20.72, 18.76, 0.520), at(20.68, 18.68, 0.82),
         ]  # fmt: skip
         tube("cable", self.cable, 0.014, self.mats["dark"])
         self.sparks = [
@@ -1084,9 +1157,13 @@ class Museum:
                     tuple(axis),
                     rng,
                 )
-        x, y = plan.thing(9)[2]
-        flying = Cards(self.tracks, at(x + 0.30, y, 1.02), CARDS_FLY, rng)
-        self._flock_of(flying)
+        self._flock_of(self._jammed())
+        if self.valve:
+            each, angles = _looks()
+            turns = about((0, 0, 1), angles - last_turn(TAKEN))
+            track = self.tracks.add(self.valve.middle, 0.0, each, turns, [(0, 0, 0)])
+            for obj in self.valve.turning:
+                obj["track"] = track
         x, y = plan.thing(19)[2]
         bead = [(0, -0.013), (0.0075, -0.010), (0.0100, -0.003), (0.0070, 0.006), (0.0020, 0.017), (0, 0.022)]  # fmt: skip
         middle = at(x, y, -1.2)
@@ -1098,28 +1175,73 @@ class Museum:
         drop = lathe("detail", bead, self.mats["drop"], middle, steps=12)
         drop["track"] = dripping(self.tracks, middle, 7.92, 0.13, 4.7)
 
+    def _jammed(self):
+        """The punch spits its cards out, and they fall round what there is there: the
+        punch itself, the wall, and the stand with its text, that none is to cover."""
+        from pieces.tapes_things import Room
+        from walk import EYES
+
+        x, y = plan.thing(9)[2]
+
+        def of_the_punch(px, py, z=0.0):
+            """From its own frame, that looks to its -Y, to the scene's: it looks to +X."""
+            return np.array(at(x - py, y + px, z))
+
+        def solid(low, high):
+            a, b = of_the_punch(*low, 0.0), of_the_punch(*high)
+            return np.minimum(a, b), np.maximum(a, b)
+
+        solids = [
+            solid((-0.58, -0.34), (0.58, 0.36, 0.75)),
+            solid((-0.56, 0.0), (0.56, 0.34, 0.94)),
+            solid((-0.55, 0.10), (-0.33, 0.25, 1.09)),
+            solid((0.33, 0.10), (0.55, 0.25, 1.09)),
+            solid((-0.14, 0.04), (0.14, 0.24, 1.055)),
+            (np.array(at(-0.4, 28.0)), np.array(at(0.14, 37.6, 4.2))),
+            (np.array(at(2.18, 32.68)), np.array(at(2.52, 33.02, 3.0))),
+        ]
+        px, py, z = Room.OUT
+        way = of_the_punch(*Room.WAY[:2]) - of_the_punch(0, 0) + (0, 0, Room.WAY[2])
+        rng = np.random.default_rng(80)
+        eye = np.array(at(5.90, 31.30, EYES))
+        return Cards(self.tracks, of_the_punch(px, py, z), way, CARDS_FLY, rng, solids, (eye, 0.9))
+
     def _flock_of(self, flying):
         """The cards on the floor, where they end up, with what is printed on them
         and their holes: both go with the same tracks."""
         long, wide = Cards.LONG, Cards.WIDE
         # One corner of a card is cut, for whoever piles them.
         cut = 0.010
-        card = [(-long + cut, wide, 0), (-long, wide - cut, 0), (-long, -wide, 0), (long, -wide, 0), (long, wide, 0)]  # fmt: skip
+        along = np.array([-long, -long + cut, -0.045, 0.0, 0.045, long])
+        low, high = np.full(6, -wide), np.array([wide - cut, *[wide] * 5])
+        card = np.concatenate([np.stack([along, low], 1), np.stack([along, high], 1)])
+        stripe = np.concatenate([np.stack([along[1:], high[1:] - back], 1) for back in (0.0052, 0.0010)])  # fmt: skip
         rng = np.random.default_rng(80)
-        body, holes = [], []
+        body, holes, stripes = [], [], []
         for where, turn in flying.rest:
-            body.append(turned(card, turn) + where)
+            # None is flat after going through a machine, and no two are bent alike.
+            bend, twist = rng.normal(0, 0.0042), rng.normal(0, 0.6)
+
+            def curved(points, up=0.0, bend=bend, twist=twist, where=where, turn=turn):
+                u, v = np.asarray(points).T
+                over = bend * (u / long) ** 2 + twist * u * v + max(-bend, 0) + up
+                return turned(np.stack([u, v, over], axis=1), turn) + where
+
+            body.append(curved(card))
             marks = []
             for _k in range(12):
                 a = (rng.integers(0, 40) - 19.5) * 0.0045
                 b = (rng.integers(0, 10) - 4.5) * 0.0072
-                for up in (0.0004, -0.0004):
-                    marks += [(a - 0.0010, b - 0.0024, up), (a + 0.0010, b - 0.0024, up), (a + 0.0010, b + 0.0024, up), (a - 0.0010, b + 0.0024, up)]  # fmt: skip
-            holes.append(turned(marks, turn) + where)
+                marks += [(a - 0.0010, b - 0.0024), (a + 0.0010, b - 0.0024), (a + 0.0010, b + 0.0024), (a - 0.0010, b + 0.0024)]  # fmt: skip
+            holes.append(np.concatenate([curved(marks, up) for up in (0.0004, -0.0004)]))
+            stripes.append(np.concatenate([curved(stripe, up) for up in (0.0003, -0.0003)]))
         quads = [tuple(range(4 * k, 4 * k + 4)) for k in range(24)]
+        across = [(k, k + 1, k + 7, k + 6) for k in range(5)]
+        bands = [(s + k, s + k + 1, s + k + 6, s + k + 5) for s in (0, 10) for k in range(4)]
         for name, pieces, faces, mat in (
-            ("flying cards", body, [tuple(range(5))], "flying card"),
+            ("flying cards", body, across, "flying card"),
             ("card holes", holes, quads, "card holes"),
+            ("card stripes", stripes, bands, "card stripe"),
         ):
             made = Flock(name, np.array(pieces), faces, self.mats[mat]).object
             made["flock"] = [flying.first, flying.count]
@@ -1360,12 +1482,12 @@ class Museum:
             return
         turn = 0.5 + 0.10 * t if t < BREAKS else 0.5 + 0.10 * (BREAKS + self.slowed(t))
         turn = turn if t < WHOLE else 0.5 + 0.10 * (BREAKS + t - WHOLE)
-        for part, out, about in (
+        for part, out, more in (
             (self.chip, 0.0, 0.0),
             (self.mark, 0.032, 0.0),
             (self.back, 0.032, math.pi),
         ):
-            a = turn + about
+            a = turn + more
             part.location = self.middle + Vector((math.sin(a) * out, -math.cos(a) * out, 0))
         self.chip.location.z -= 0.21
         self.chip.rotation_euler = (0, 0, turn)

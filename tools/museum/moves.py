@@ -9,6 +9,7 @@ Blender. See `moves.rs`, that reads them.
 
 import math
 
+import falling
 import numpy as np
 
 G = 9.81
@@ -68,10 +69,11 @@ def undone(turn):
 # -- each thing -------------------------------------------------------------------
 
 
-def swinging(tracks, nail, long, begins, taken, along=(1, 0, 0), much=1.0):
+def swinging(tracks, nail, long, begins, taken=None, along=(1, 0, 0), much=1.0):
     """A lamp on its cord, that somebody brushes against on going by, or a handset
     on its own: it swings round its nail, `along` one way and a little askew, and
-    dies away. `much`, how much of what the lamp does."""
+    dies away. `much`, how much of what the lamp does. `taken`, when its light is
+    worked out, if it has any."""
     rate, lasts = 24.0, 58.0
     gone = np.arange(int(rate * lasts) + 1) / rate
     pace = math.sqrt(G / long)
@@ -80,7 +82,8 @@ def swinging(tracks, nail, long, begins, taken, along=(1, 0, 0), much=1.0):
     calm = 1 - np.clip((gone - lasts + 8) / 8, 0, 1) ** 2
     across = np.cross((0, 0, 1), along)
     turns = times(about(across, -swing * calm), about(along, other * calm))
-    assert taken > begins + lasts, "it has to be still when it is taken"
+    still = taken is None or taken > begins + lasts
+    assert still, "it has to be still when it is taken"
     return tracks.add(nail, begins, rate, turns, [(0, 0, 0)])
 
 
@@ -147,9 +150,10 @@ def paper(tracks, step, lines, every, starts):
 # When something throws sparks, how strong each time and where: one as the machine
 # starts, a few more along the round, and closer and closer together at its end.
 SPARKS = (
-    (29.2, 0.6, "machine"),
-    (50.4, 0.8, "panel"),
-    (62.9, 0.8, "panel"),
+    (28.6, 0.6, "machine"),
+    (50.4, 0.7, "panel"),
+    # The television comes on, and the old switchboard can't take it: `mishaps.rs`.
+    (62.3, 1.0, "panel"),
     (74.4, 0.8, "way"),
     (83.4, 0.9, "way"),
     (89.4, 0.9, "way"),
@@ -230,56 +234,113 @@ def flashing(tracks, places):
     return base, tracks.add(base, 0.0, rate, turns, moved)
 
 
+# When the punch jams, by fits and starts: since the first one, how many come out and for
+# how long. It coughs, it chokes and at last it lets go of all it had.
+BURSTS = (
+    (0.00, 1, 0.0),
+    (0.55, 2, 0.10),
+    (0.95, 24, 0.32),
+    (1.60, 7, 0.14),
+    (2.05, 78, 0.75),
+    (3.10, 9, 0.18),
+    (3.50, 118, 0.95),
+    (4.90, 2, 0.25),
+)
+
+
 class Cards:
-    """Cards of 187 by 83 mm that a punch throws up and the air slows down, each
-    with its track. `floor`, how high the ground is."""
+    """The punch jams and spits its cards out through its slot, one behind another, each
+    with its track: how they fall is worked out in `falling.py`. The last one stays
+    halfway out."""
 
-    LONG, WIDE = 0.0935, 0.0415
+    LONG, WIDE = falling.LONG / 2, falling.WIDE / 2
+    # How long the slot leads them, and how deep they wait.
+    LED, DEEP = 0.105, 0.150
 
-    def __init__(self, tracks, mouth, begins, rng, count=520):
-        """`mouth`, where they come out of, in the scene's metres."""
-        rate, lasts = 24.0, 4.6
-        heading, speed = rng.normal(-0.10, 0.62, count), rng.uniform(3.0, 11.0, count)
-        launch = np.stack(
-            [np.cos(heading) * speed, np.sin(heading) * speed, rng.uniform(3.5, 9.5, count)], axis=1
+    def __init__(self, tracks, mouth, way, begins, rng, solids=(), keep_off=None, bursts=BURSTS):
+        """`mouth`, the middle of the slot, in the scene's metres, and `way`, where it
+        looks. `solids` and `keep_off`, as in `falling.py`."""
+        starts, strong = [], []
+        for since, many, long in bursts:
+            starts += [begins + since + long * (k + 0.5) / many for k in range(many)]
+            # Each fit begins weakly and gets stronger.
+            strong += [min(0.35 + many / 40, 1) * (0.7 + 0.3 * (k + 1) / many) for k in range(many)]
+        starts, strong = np.array(starts), np.array(strong)
+        count = len(starts)
+        way = np.asarray(way, dtype=np.float64) / np.linalg.norm(way)
+        aside = np.cross((0, 0, 1), way)
+        aside /= np.linalg.norm(aside)
+        # The rollers don't grip two alike: some come out askew.
+        yaw, pitch = rng.normal(0, 0.09, count), rng.normal(0, 0.08, count)
+        ahead = way + aside * yaw[:, None] + np.cross(way, aside) * pitch[:, None]
+        ahead /= np.linalg.norm(ahead, axis=1, keepdims=True)
+        normal = np.cross(ahead, aside)
+        normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+        axes = np.stack([ahead, np.cross(normal, ahead), normal], axis=2)
+        fast = rng.uniform(5.4, 8.2, count) * strong
+        # As thick as they are together, that is as wide as they come out.
+        out = np.asarray(mouth) + normal * rng.uniform(-0.004, 0.004, (count, 1))
+        spin = rng.normal(0, 1, (count, 3)) * (1.5, 5.0, 2.0) + (0, -3.0, 0)
+        low, high = (np.asarray(mouth) + (dx, dy, 0) for dx, dy in ((-2.5, -4.5), (6.5, 5.5)))
+        ground = falling.Ground(low, high, solids)
+
+        def dragged(where, now):
+            """The air each fit of them takes along: those behind go through it more
+            easily than those ahead."""
+            strong = 0.0
+            for since, many, long in bursts:
+                gone = now - begins - since
+                if many > 5 and gone > 0:
+                    rises = min(gone / 0.10, 1.0)
+                    strong += min(many / 50, 1.0) * rises * math.exp(-max(gone - long, 0) / 0.18)
+            to = where - np.asarray(mouth)
+            far = to @ way
+            beside = np.linalg.norm(to - far[:, None] * way, axis=1)
+            wide = 0.10 + 0.16 * np.maximum(far, 0)
+            blows = 4.6 * strong * np.exp(-np.maximum(far, 0) / 1.5 - (beside / wide) ** 2)
+            return (blows * (far > -0.1))[:, None] * way
+
+        ways = falling.fall(
+            out + ahead * self.LED, axes, ahead * fast[:, None], spin, starts, ground, rng,
+            keep_off=keep_off, wind=dragged,
+        )  # fmt: skip
+        self.rest, self.first, self.ends = [], None, []
+        for n, (where, turned) in enumerate(ways):
+            # Out of the slot, as fast as it will fly: until then it waits inside.
+            led = max(math.ceil((self.LED + self.DEEP) / fast[n] * falling.RATE), 2)
+            share = np.linspace(0, 1, led, endpoint=False)[:, None]
+            inside = out[n] - ahead[n] * self.DEEP
+            where = np.concatenate([inside * (1 - share) + where[0] * share, where])
+            turned = np.concatenate([np.repeat(turned[:1], led, axis=0), turned])
+            self._add(tracks, starts[n] - led / falling.RATE, where, turned)
+            self.ends.append(starts[n] + (len(where) - led) / falling.RATE)
+        # The one that doesn't come out: it pushes, and there it stays.
+        when = begins + bursts[-1][0] + 0.75
+        share = eased_to(np.linspace(0, 1, 14))[:, None]
+        inside, half = (np.asarray(mouth) + way * far for far in (-self.DEEP, 0.030))
+        turned = np.repeat(
+            falling.quaternions(axes[:1] * 0 + self._straight(way, aside)), 14, axis=0
         )
-        start = begins + np.sort(rng.uniform(0, 1, count)) ** 1.4 * 3.2
-        axes = rng.normal(size=(count, 3))
-        axes /= np.linalg.norm(axes, axis=1, keepdims=True)
-        spin = rng.uniform(3, 11, count)
-        base = np.asarray(mouth) + rng.uniform(-0.07, 0.07, (count, 3)) * (1, 1, 0.3)
-        now = np.arange(int(rate * lasts) + 1) / rate
-        # Air slows a card down so much that it falls at 1.9 m/s and no more.
-        k, self.rest, self.first = G / 1.9, [], None
-        for n in range(count):
-            slowed = 1 - np.exp(-k * now)
-            where = base[n] + launch[n] * slowed[:, None] / k * np.array([2.4, 2.4, 1.6])
-            where[:, 2] += (G / k**2) * slowed - G / k * now
-            # A card slides from side to side as it comes down.
-            side = 0.10 * np.sin(now * (3.0 + 2.0 * (n % 5) / 5) + n) * np.clip(now - 0.6, 0, 1)
-            where[:, 0] += side * math.cos(n)
-            where[:, 1] += side * math.sin(n)
-            lies = 0.003 + 0.009 * ((n * 7) % 11) / 11
-            down = np.nonzero(where[:, 2] <= lies)[0]
-            last = int(down[0]) if len(down) else len(now) - 1
-            where[last:] = where[last]
-            where[last:, 2] = lies
-            flat = about((0, 0, 1), rng.uniform(0, 2 * math.pi))
-            if rng.random() < 0.5:
-                flat = times(flat, about((1, 0, 0), math.pi))
-            flying = about(axes[n], spin[n] * now)
-            # In the last tenths of a second it settles as it will lie.
-            share = np.clip((now - now[last] + 0.35) / 0.35, 0, 1)[:, None]
-            near = np.where(np.sum(flying * flat, axis=1, keepdims=True) < 0, -flat, flat)
-            turned = flying * (1 - share) + near * share
-            turned /= np.linalg.norm(turned, axis=1, keepdims=True)
-            # Until it is thrown it waits inside.
-            where = np.concatenate([[base[n] - (0, 0, 0.12)], where])
-            turned = np.concatenate([[flat], turned])
-            track = tracks.add(where[-1], start[n] - 1 / rate, rate, times(turned, undone(flat)), where - where[-1])  # fmt: skip
-            self.first = track if self.first is None else self.first
-            self.rest.append((where[-1], flat))
-        self.count = count
+        self._add(tracks, when, inside * (1 - share) + half * share, turned)
+        self.count = count + 1
+
+    @staticmethod
+    def _straight(way, aside):
+        normal = np.cross(way, aside)
+        return np.stack([way, np.cross(normal, way), normal], axis=1)[None]
+
+    def _add(self, tracks, start, where, turned):
+        rest = turned[-1]
+        track = tracks.add(
+            where[-1], start, falling.RATE, times(turned, undone(rest)), where - where[-1]
+        )
+        self.first = track if self.first is None else self.first
+        self.rest.append((where[-1], rest))
+
+
+def eased_to(share):
+    """Fast at first, and slower until it stops."""
+    return 1 - (1 - share) ** 3
 
 
 def turned(points, turn):
@@ -316,11 +377,22 @@ def check():
     # The paper goes up as much as its drawing takes to repeat.
     assert abs(steps(tracks, sheet)[1][-1][6] - 3 * 0.0118) < 0.002
 
-    cards = Cards(tracks, (0, 0, 1.0), 44.6, rng, 120)
+    # Out of a machine a metre high, with somebody looking from four metres away.
+    machine = [((-0.35, -0.6, 0.0), (0.3, 0.6, 0.95))]
+    eye, few = (4.3, -0.7, 1.6), ((0.0, 1, 0.0), (0.5, 60, 0.8))
+    cards = Cards(tracks, (0, 0, 1.0), (0.65, 0, 0.76), 44.6, rng, machine, (eye, 0.7), few)
+    high = []
     for k in range(cards.count):
         told, poses = steps(tracks, cards.first + k)
-        assert (told[2] + poses[1:, 6]).min() > 0, f"card {k} goes under the floor"
+        where = told[:3] + poses[:, 4:7]
+        assert where[:, 2].min() > -0.01, f"card {k} goes under the floor"
+        assert np.linalg.norm(where - eye, axis=1).min() > 0.35, f"card {k} goes into the eye"
         assert np.abs(poses[-1] - (0, 0, 0, 1, 0, 0, 0)).max() < 1e-4 or abs(poses[-1][3]) > 0.999
+        jump = np.linalg.norm(np.diff(where, axis=0), axis=1).max() * told[4]
+        assert jump < 12.0, f"card {k} jumps at {jump:.1f} m/s"
+        high.append(where[-1][2])
+    # On the floor nearly all, some on the machine, and one still in its slot.
+    assert 0.90 < high[-1] < 1.10 and np.mean(np.array(high) < 0.1) > 0.7
 
     apart = np.diff([when for when, _strong, _place in SPARKS])
     assert apart.min() >= 1.0, "two sparks come too close together"
