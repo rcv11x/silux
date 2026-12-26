@@ -137,9 +137,9 @@ a test fails with a new name or comment in Spanish (`tools/code_language.py`).
 What is saved or used by people keeps its name: settings' keys, files, the
 history's columns, the JSON's fields and the terminal's options. A comment
 explains what the code doesn't say: the why, a hardware or kernel trap. ruff
-(rules F and import order) runs in the CI and with `pre-commit`. Never connect a child widget's signal to a
-`lambda` that keeps the window or the page: use a bound method. A device is
-told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
+(rules F and import order) runs in the CI and with `pre-commit`. Never
+connect a child widget's signal to a `lambda` that keeps the window or the
+page: use a bound method. A device is told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1». Files are changed with an editor's or an
 assistant's editing tools, which show each line added and taken away, never
