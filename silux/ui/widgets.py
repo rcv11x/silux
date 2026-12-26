@@ -1139,10 +1139,20 @@ class Button(QPushButton):
     def text(self) -> str:
         return self._whole
 
+    def _letter(self) -> QFontMetrics:
+        """The letter it is drawn with. One that can be on is semibold while
+        it is (`:checked` in the style sheet), which its font doesn't say: it
+        always has that room, so it isn't cut nor moves the rest."""
+        if not self.isCheckable():
+            return self.fontMetrics()
+        font = QFont(self.font())
+        font.setWeight(QFont.Weight.DemiBold)
+        return QFontMetrics(font)
+
     def _size_for(self, lines: list[str]) -> QSize:
         from PySide6.QtWidgets import QStyleOptionButton
 
-        metrics = self.fontMetrics()
+        metrics = self._letter()
         option = QStyleOptionButton()
         self.initStyleOption(option)
         option.text = "\n".join(lines)
@@ -1157,7 +1167,7 @@ class Button(QPushButton):
         if not words or self._size_for([self._whole]).width() <= width:
             return [self._whole]
         room = width - self._size_for([""]).width()
-        metrics = self.fontMetrics()
+        metrics = self._letter()
         lines: list[str] = []
         for word in words:
             if lines and metrics.horizontalAdvance(f"{lines[-1]} {word}") <= room:

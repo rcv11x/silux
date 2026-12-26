@@ -859,11 +859,16 @@ class SensorTree(QTreeWidget):
         """
         label_metrics = QFontMetrics(self._label_font)
         value_metrics = QFontMetrics(self._value_font)
-        header_metrics = QFontMetrics(self.header().font())
+        # As the style sheet paints the header: the widget's own font says the
+        # desktop's size, and with a wide letter «Average» was cut.
+        header_metrics = QFontMetrics(theme.ui_font(theme.METRICS.base_pt, QFont.Weight.Medium))
+        around = 2 * theme.RELLENO_DE_CELDA + theme.ITEM_TEXT_MARGIN + 1
 
-        widest = [header_metrics.horizontalAdvance(_(name) if name else "") + 18
+        widest = [header_metrics.horizontalAdvance(_(name) if name else "") + around
                   for name in self.COLUMNS]
-        figures = widest[1:1 + self.VALUE_COLUMNS]
+        # In a narrow window each gets `TIGHT_GAP` more, which a title has in
+        # its own margins.
+        figures = [width - self.TIGHT_GAP for width in widest[1:1 + self.VALUE_COLUMNS]]
 
         stack = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
         while stack:
