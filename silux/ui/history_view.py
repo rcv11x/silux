@@ -495,6 +495,9 @@ class HistoryPlot(QWidget):
     def _figure_on_scale(self, value: float) -> str:
         if self._guided_end is not None:
             return self._guides.figure(value, self._scale.high)
+        if self._unit == "°C":
+            # Round ones, without the decimal a reading has.
+            return render.temperature_whole(value, self._shown()[1] != 0)
         # A clock's own formatter says «0 MHz (en reposo)»: true of a
         # reading, not of the scale.
         return render.hz(value) if self._unit == "Hz" else self._formatter(value)

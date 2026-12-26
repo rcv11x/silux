@@ -113,6 +113,10 @@ class TestItsScale(_Opened):
                 self.assertGreater(plot._scale.low, 0.0)
                 self.assertLess(plot._scale.high - plot._scale.low, 30.0)
                 self.assertTrue(plot._scale.low <= low <= high <= plot._scale.high)
+                # «80 °C», as the other scales, and not «80.0 °C».
+                for mark in said(plot):
+                    self.assertRegex(mark, r"^\d+ °[CF]$")
+                self.assertEqual(len(set(said(plot))), len(said(plot)))
 
     def test_homes_too(self):
         """A usage, an Arc's power, and an Intel's clock, which ended at its
