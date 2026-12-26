@@ -2055,8 +2055,8 @@ class Gpu:
     # An APU's limits of the whole chip, processor and graphics together:
     # apart, since the graphics may not be the ones that reached them.
     chip_throttle_reasons: tuple[str, ...] = ()
-    # An APU's driver gives a package power that can't be, less than its
-    # parts': its sensor isn't shown.
+    # An APU's firmware gives its package power in another unit than the one
+    # its driver takes it in: its sensor isn't shown.
     package_power_unbelievable: bool = False
     compute_units: Optional[int] = None
     rops: Optional[int] = None

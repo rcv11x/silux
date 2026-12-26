@@ -153,6 +153,27 @@ class TestAPackagePowerThatCantBe(unittest.TestCase):
         self.assertEqual(self._ppt("ryzen9-9950x3d"), [])
         self.assertTrue(integrated("ryzen9-9950x3d").package_power_unbelievable)
 
+    @staticmethod
+    def _valid(package, *rails):
+        raw = bytearray(table("2.1"))
+        struct.pack_into("<4H", raw, 40, package, *rails)
+        return gpumetrics.parse(bytes(raw)).package_power_valid
+
+    def test_by_its_field_and_never_by_a_low_figure(self):
+        unfilled = 0xFFFF
+        # At rest: 0.1 W of 0.09 is a tenth of a watt, and shown.
+        self.assertIs(self._valid(100, unfilled, 30, 60), True)
+        self.assertIs(self._valid(11527, unfilled, 1056, 11199), True)
+        # In watts, with much load and with almost none.
+        self.assertIs(self._valid(87, unfilled, 17171, 54157), False)
+        self.assertIs(self._valid(5, unfilled, 1500, 3200), False)
+        self.assertIs(self._valid(0, unfilled, 1500, 3200), False)
+        # Nothing to tell it by.
+        self.assertIsNone(self._valid(87, unfilled, unfilled, unfilled))
+        self.assertIsNone(self._valid(87, 0, 0, 0))
+        self.assertIsNone(self._valid(unfilled, unfilled, 1500, 3200))
+        self.assertIsNone(gpumetrics.parse(table("2.2", independent=0)).package_power_valid)
+
     def test_the_others_keep_theirs(self):
         # On the 8745HS the rails add up to more than the whole: 12.3 W of
         # 11.5, being averages.

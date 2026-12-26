@@ -150,10 +150,19 @@ _V2_1 = {
     "soc_clock": ("H", 78),
     "memory_clock": ("H", 80),
     "throttle_status": ("I", 108),
-    # Never shown: only to tell a package power that can't be (`rails_w`).
-    # average_cpu_power, average_soc_power and average_gfx_power, in mW.
+    # Never shown: only to tell whether the package's is in the unit the
+    # kernel takes it in (`package_power_valid`). average_socket_power, and
+    # its parts: average_cpu_power, average_soc_power and average_gfx_power.
+    "package_power": ("H", 40),
     "rail_cpu": ("H", 42), "rail_soc": ("H", 44), "rail_gfx": ("H", 46),
 }
+# smu13_driver_if_v13_0_5.h (Linux 7.0) says all four are in mW, and the
+# kernel divides the first by a thousand for hwmon. Some firmwares write it in
+# watts. Both come in one read of one table, so it is the field that is wrong
+# and not a low reading: at rest the parts are as low. In the same unit it is
+# about their sum (0.94 to 1.44 times on three APUs) and in watts a
+# thousandth: under a fiftieth it isn't in the same unit.
+LEAST_OF_ITS_RAILS = 50
 
 # 2.2 to 2.4 (Ryzen 4000 and 5000, the Steam Deck) keep 2.1's first 120 bytes
 # and add the independent status, the only thing read of them. The rest is in
@@ -244,8 +253,9 @@ class Metrics:
     throttled: Optional[bool] = None
     # An APU's limits that are the whole chip's, processor and graphics.
     chip_throttle_reasons: tuple[str, ...] = ()
-    # What an APU's rails add up to.
-    rails_w: Optional[float] = None
+    # Whether an APU's package power is in the milliwatts the kernel takes it
+    # in; None where the table can't tell.
+    package_power_valid: Optional[bool] = None
 
 
 def _apu_limits(flags: int) -> tuple[Optional[bool], tuple[str, ...], tuple[str, ...]]:
@@ -322,8 +332,8 @@ def parse(raw: bytes, family: Optional[int] = None) -> Optional[Metrics]:
     else:
         throttled, reasons = bool(flags), _reasons(flags)
 
-    rails = [watts for name in ("rail_cpu", "rail_soc", "rail_gfx")
-             if (watts := field(name)) is not None]
+    package = field("package_power")
+    rails = sum(field(name) or 0 for name in ("rail_cpu", "rail_soc", "rail_gfx"))
 
     width = field("link_width")
     speed = field("link_speed")
@@ -358,7 +368,7 @@ def parse(raw: bytes, family: Optional[int] = None) -> Optional[Metrics]:
         throttle_reasons=reasons,
         throttled=throttled,
         chip_throttle_reasons=chip_reasons,
-        rails_w=sum(rails) / 1000 if rails else None,
+        package_power_valid=package * LEAST_OF_ITS_RAILS >= rails if package is not None and rails else None,
     )
 
 

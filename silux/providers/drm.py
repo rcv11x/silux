@@ -2133,8 +2133,7 @@ def _telemetry(gpu: dict, device: pathlib.Path,
     gpu["throttled"] = measures.throttled
     gpu["throttle_reasons"] = measures.throttle_reasons
     gpu["chip_throttle_reasons"] = measures.chip_throttle_reasons
-    # For the package's power in Sensors (`derived`), not for the model.
-    gpu["_rails_w"] = measures.rails_w
+    gpu["package_power_unbelievable"] = measures.package_power_valid is False
     gpu["vr_gfx_c"] = measures.temp_vr_gfx_c
     gpu["vr_soc_c"] = measures.temp_vr_soc_c
     gpu["vr_memory_c"] = measures.temp_vr_mem_c
