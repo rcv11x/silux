@@ -1029,13 +1029,13 @@ def stale_shortcuts(launcher: Optional[Launcher] = None) -> tuple[bool, bool]:
         return False, False
 
     def stale(path: pathlib.Path) -> bool:
-        texto = _read(path)
+        text = _read(path)
         # A link is the user's: nothing is written through it.
-        if texto is None or path.is_symlink():
+        if text is None or path.is_symlink():
             return False
-        if opens_this(texto, launcher):
+        if opens_this(text, launcher):
             return _is_old(path, launcher) or not _icons_up_to_date(launcher.app_id)
-        return _follows(texto, launcher)
+        return _follows(text, launcher)
 
     app_id = launcher.app_id
     return (in_menu(app_id) and stale(desktop_path(app_id)),
@@ -1240,54 +1240,54 @@ def move_appimage(path, folder: pathlib.Path) -> Moved:
     permission to remove the old one, it is copied, and the old one stays. So
     does one opened through a link: the link is the user's.
     """
-    origen = pathlib.Path(path)
-    carpeta = pathlib.Path(folder)
-    carpeta.mkdir(parents=True, exist_ok=True)
-    while not origen.is_symlink():
-        destino = _free_name(carpeta, origen.name)
+    source = pathlib.Path(path)
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    while not source.is_symlink():
+        target = _free_name(folder, source.name)
         try:
-            os.link(origen, destino)
+            os.link(source, target)
         except FileExistsError:
             continue
         except OSError:
             break
         try:
             # Only the name of the very file that has the new one now.
-            if not os.path.samestat(origen.lstat(), destino.lstat()):
-                return Moved(destino, copied=True)
-            origen.unlink()
+            if not os.path.samestat(source.lstat(), target.lstat()):
+                return Moved(target, copied=True)
+            source.unlink()
         except OSError:
-            return Moved(destino, copied=True)
-        return Moved(destino, copied=False)
+            return Moved(target, copied=True)
+        return Moved(target, copied=False)
     # Whole or not at all: under a name of its own until it is, so that a
     # power cut or a full disk never leaves half an AppImage with its name.
-    descriptor, name = tempfile.mkstemp(prefix=".silux-", suffix=".part", dir=carpeta)
+    descriptor, name = tempfile.mkstemp(prefix=".silux-", suffix=".part", dir=folder)
     part = pathlib.Path(name)
     try:
-        with open(origen, "rb") as fuente, os.fdopen(descriptor, "wb") as copia:
-            shutil.copyfileobj(fuente, copia, 1 << 20)
+        with open(source, "rb") as original, os.fdopen(descriptor, "wb") as copy:
+            shutil.copyfileobj(original, copy, 1 << 20)
         part.chmod(0o755)
         while True:
-            destino = _free_name(carpeta, origen.name)
+            target = _free_name(folder, source.name)
             try:
-                os.link(part, destino)
+                os.link(part, target)
             except FileExistsError:
                 continue
             except OSError:
                 # A file system without hard links (FAT, exFAT): the name is
                 # taken first, so that what is replaced is only ours.
                 try:
-                    open(destino, "xb").close()
+                    open(target, "xb").close()
                 except FileExistsError:
                     continue
                 try:
-                    part.replace(destino)
+                    part.replace(target)
                 except OSError:
                     # The empty one just made.
-                    if destino.lstat().st_size == 0:
-                        destino.unlink()
+                    if target.lstat().st_size == 0:
+                        target.unlink()
                     raise
-            return Moved(destino, copied=True)
+            return Moved(target, copied=True)
     finally:
         part.unlink(missing_ok=True)
 

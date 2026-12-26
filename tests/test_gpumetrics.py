@@ -103,9 +103,9 @@ class TestFrenos(unittest.TestCase):
 
 
 class TestVersiones(unittest.TestCase):
-    def test_una_version_desconocida_se_rechaza(self):
-        # Las v1.4 en adelante reordenaron los campos. Leerlas con las
-        # posiciones de una v1.3 daría cifras creíbles y equivocadas.
+    def test_an_unknown_version_is_refused(self):
+        # From v1.4 on the fields are in another order. Read with v1.3's
+        # offsets they would give figures that look right and aren't.
         self.assertIsNone(gpumetrics.parse(tabla(version=(1, 4))))
         # A 2.0 is as long as a 2.1, with its fields elsewhere.
         self.assertIsNone(gpumetrics.parse(tabla(version=(2, 0))))
@@ -252,7 +252,7 @@ class TestLaV2DeLasApu(unittest.TestCase):
         self.assertIsNone(medidas.video_activity_percent)
         self.assertIsNone(medidas.gfx_activity_percent)
 
-    def test_el_recorte_se_lee(self):
+    def test_the_throttling_is_read(self):
         # THROTTLER_STATUS_BIT_THM_GFX (smu13_driver_if_v13_0_5.h).
         self.assertTrue(gpumetrics.parse(self._tabla(throttle=1 << 5)).throttled)
         self.assertFalse(gpumetrics.parse(self._tabla(throttle=0)).throttled)

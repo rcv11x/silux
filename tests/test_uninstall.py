@@ -1032,7 +1032,7 @@ class TestTheWindow(_InATemporaryHome):
     def test_the_shortcuts_wait_for_a_change_under_way(self):
         window = self._window()
         page = window.settings_page
-        page._aplicar(True, False, ("menu",))
+        page._write_shortcuts(True, False, ("menu",))
         window._remove_staying_open(uninstall.Choices(shortcuts=True))
         for _twice in range(2):
             page.wait_for_tasks()

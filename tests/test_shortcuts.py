@@ -334,7 +334,7 @@ class TestWhatIsTheUsers(_FakeHome):
             self.addCleanup(page.deleteLater)
             page.refresh_desktop()
             self.assertEqual(page.desktop_state, "elsewhere")
-            with mock.patch.object(type(page), "_preguntar_mover", return_value=False):
+            with mock.patch.object(type(page), "_ask_where", return_value=False):
                 page.desktop_fix.click()
                 page.wait_for_tasks()
                 qt.app().processEvents()
@@ -386,7 +386,7 @@ class TestWhatIsTheUsers(_FakeHome):
         page = _pagina(qt.app())
         self.addCleanup(page.deleteLater)
         self._linked(desktop.desktop_path())
-        page._mover_y_aplicar(self.this.command[0], self.home / "Programas", True, False, ("menu",))
+        page._move_and_write(self.this.command[0], self.home / "Programas", True, False, ("menu",))
         page.wait_for_tasks()
         qt.app().processEvents()
         self.assertTrue(pathlib.Path(self.this.command[0]).exists())
@@ -615,7 +615,7 @@ class TestInSettings(_FakeHome):
         old = self._as_appimage()
         opened = []
         self.page.relaunch_requested.connect(opened.append)
-        with mock.patch.object(type(self.page), "_preguntar_mover",
+        with mock.patch.object(type(self.page), "_ask_where",
                                return_value=self.home / "Programas"):
             self.page.menu_switch.setChecked(True)
             self._wait()
@@ -629,8 +629,8 @@ class TestInSettings(_FakeHome):
         for folder, warned in (("Descargas", True), ("Programas", False)):
             with self.subTest(folder=folder):
                 old = self._as_appimage(folder)
-                with mock.patch.object(type(self.page), "_preguntar_mover", return_value=False):
-                    self.page._poner(True, False, preguntar=True)
+                with mock.patch.object(type(self.page), "_ask_where", return_value=False):
+                    self.page._set_shortcuts(True, False, ask=True)
                     self._wait()
                 self.assertIn(f"Exec={old}", desktop.desktop_path().read_text())
                 self.assertFalse((self.home / "AppImages").exists())
@@ -638,7 +638,7 @@ class TestInSettings(_FakeHome):
 
     def test_with_a_shortcut_to_this_copy_it_doesnt_ask_again(self):
         self._as_appimage("Programas")
-        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=False) as ask:
+        with mock.patch.object(type(self.page), "_ask_where", return_value=False) as ask:
             self.page.menu_switch.setChecked(True)
             self._wait()
             self.page.desktop_shortcut.setChecked(True)
@@ -660,7 +660,7 @@ class TestInSettings(_FakeHome):
         desktop.set_shortcuts(True, False, desktop.current_launcher({"APPIMAGE": str(other)}))
         self.page.refresh_desktop()
         self.assertFalse(self.page.desktop_fragile.isVisibleTo(self.page))
-        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=None) as ask:
+        with mock.patch.object(type(self.page), "_ask_where", return_value=None) as ask:
             self.page.desktop_shortcut.setChecked(True)
             self._wait()
         ask.assert_called_once()
@@ -698,7 +698,7 @@ class TestInSettings(_FakeHome):
 
     def test_closing_the_question_changes_nothing(self):
         self._as_appimage()
-        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=None):
+        with mock.patch.object(type(self.page), "_ask_where", return_value=None):
             self.page.menu_switch.setChecked(True)
             self._wait()
         self.assertFalse(desktop.desktop_path().exists())
@@ -708,7 +708,7 @@ class TestInSettings(_FakeHome):
         old = self._as_appimage()
         opened = []
         self.page.relaunch_requested.connect(opened.append)
-        with mock.patch.object(type(self.page), "_preguntar_mover",
+        with mock.patch.object(type(self.page), "_ask_where",
                                return_value=self.home / "AppImages"), \
              mock.patch.object(desktop, "set_shortcuts", side_effect=OSError("disk full")):
             self.page.menu_switch.setChecked(True)
@@ -721,7 +721,7 @@ class TestInSettings(_FakeHome):
         desktop.set_shortcuts(True, False, other)
         self.page.refresh_desktop()
         self.assertEqual(self.page.desktop_state, "elsewhere")
-        with mock.patch.object(type(self.page), "_preguntar_mover", return_value=False) as ask:
+        with mock.patch.object(type(self.page), "_ask_where", return_value=False) as ask:
             self.page.desktop_fix.click()
             self._wait()
         ask.assert_called_once()
@@ -764,7 +764,7 @@ class TestInSettings(_FakeHome):
     def test_already_in_appimages_it_does_not_ask(self):
         path = self.appimage("AppImages")
         with mock.patch.dict(os.environ, running_from(path)), \
-             mock.patch.object(type(self.page), "_preguntar_mover") as ask:
+             mock.patch.object(type(self.page), "_ask_where") as ask:
             self.page.refresh_desktop()
             self.page.menu_switch.setChecked(True)
             self._wait()

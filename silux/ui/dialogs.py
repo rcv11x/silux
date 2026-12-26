@@ -48,7 +48,7 @@ def keep_readable(window: QWidget) -> None:
                           metrics.lineSpacing() * READABLE_LINES)
 
 
-def ajustar_tope(dialogo: QDialog) -> None:
+def fix_size(dialog: QDialog) -> None:
     """A small dialog's size, fixed: a comfortable reading width, or what its
     buttons ask for, and the height its paragraphs need at it. Fixed, the
     window manager offers no maximize button. Worked out again before each
@@ -57,21 +57,21 @@ def ajustar_tope(dialogo: QDialog) -> None:
     # Qt gives a widget its style when it is first shown, which is after this:
     # measured without it, the letter and the buttons' room were smaller than
     # the ones painted, and the last button and line came out cut.
-    for widget in (dialogo, *dialogo.findChildren(QWidget)):
+    for widget in (dialog, *dialog.findChildren(QWidget)):
         widget.ensurePolished()
-    dialogo.layout().invalidate()
+    dialog.layout().invalidate()
     # A dialog widens to what it needs: its buttons keep their text on one
     # line, which the height worked out below counts on.
-    for boton in dialogo.findChildren(Button):
-        boton.setMinimumWidth(boton.sizeHint().width())
-    pide = dialogo.layout().minimumSize().width()
-    narrowest = max(theme.METRICS.base_pt * 40, pide)
-    widest = max(theme.METRICS.base_pt * 52, pide)
-    ancho = min(max(dialogo.layout().sizeHint().width(), narrowest), widest)
+    for button in dialog.findChildren(Button):
+        button.setMinimumWidth(button.sizeHint().width())
+    needed = dialog.layout().minimumSize().width()
+    narrowest = max(theme.METRICS.base_pt * 40, needed)
+    widest = max(theme.METRICS.base_pt * 52, needed)
+    width = min(max(dialog.layout().sizeHint().width(), narrowest), widest)
     # The height the paragraphs take at that width: the minimum Qt works out
     # counts each as one line, and on Wayland the window opened that short,
     # paragraphs and buttons cut off. It doesn't show without a screen.
-    dialogo.setFixedSize(ancho, dialogo.layout().totalHeightForWidth(ancho))
+    dialog.setFixedSize(width, dialog.layout().totalHeightForWidth(width))
 
 
 class PermissionsDialog(QDialog):
@@ -175,11 +175,11 @@ class PermissionsDialog(QDialog):
         layout.addLayout(botones)
         layout.addWidget(self.window_note)
 
-        ajustar_tope(self)
+        fix_size(self)
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802
         if visible:
-            ajustar_tope(self)
+            fix_size(self)
         super().setVisible(visible)
 
     def _dar(self) -> None:
@@ -264,7 +264,7 @@ class MoveAppImageDialog(QDialog):
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802
         if visible:
-            ajustar_tope(self)
+            fix_size(self)
         super().setVisible(visible)
 
     @staticmethod
@@ -312,7 +312,7 @@ class MoveAppImageDialog(QDialog):
         if desktop.gets_emptied(desktop.destination(self._path, self.folder) if moves else self._path):
             lines.append(_("settings.shortcut.fragile"))
         self.hint.setText("\n".join(lines))
-        ajustar_tope(self)
+        fix_size(self)
 
     def _create(self) -> None:
         self.choice = "move" if self._moves() else "leave"
@@ -411,11 +411,11 @@ class UninstallDialog(QDialog):
         buttons.addWidget(self.action)
         layout.addLayout(buttons)
         self._sync()
-        ajustar_tope(self)
+        fix_size(self)
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802
         if visible:
-            ajustar_tope(self)
+            fix_size(self)
         super().setVisible(visible)
 
     def choices(self) -> uninstall.Choices:

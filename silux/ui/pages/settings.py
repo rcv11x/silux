@@ -1038,55 +1038,55 @@ class SettingsPage(ScrollPage):
             lanzador.mode == "appimage" and bool(lanzador.command)
             and desktop.gets_emptied(lanzador.command[0]) and desktop.points_here(lanzador))
 
-    def _on_switch(self, cual: str, encendido: bool) -> None:
-        menu = encendido if cual == "menu" else self.menu_switch.isChecked()
-        en_escritorio = encendido if cual == "desktop" else self.desktop_shortcut.isChecked()
-        self._poner(menu, en_escritorio, preguntar=encendido, asked=(cual,))
+    def _on_switch(self, which: str, on: bool) -> None:
+        menu = on if which == "menu" else self.menu_switch.isChecked()
+        on_desktop = on if which == "desktop" else self.desktop_shortcut.isChecked()
+        self._set_shortcuts(menu, on_desktop, ask=on, asked=(which,))
 
     def _point_here(self) -> None:
         """«Usar esta AppImage»: both shortcuts that are on open this copy,
         but for one on the desktop that is a link of the user's."""
         on_desktop = self.desktop_shortcut.isChecked()
         link = desktop.shortcut_path(desktop.current_launcher().app_id).is_symlink()
-        self._poner(self.menu_switch.isChecked(), on_desktop, preguntar=True,
-                    asked=("menu", "desktop") if on_desktop and not link else ("menu",))
+        self._set_shortcuts(self.menu_switch.isChecked(), on_desktop, ask=True,
+                            asked=("menu", "desktop") if on_desktop and not link else ("menu",))
 
-    def _poner(self, menu: bool, en_escritorio: bool, preguntar: bool,
-               asked: tuple[str, ...] = ("menu",)) -> None:
+    def _set_shortcuts(self, menu: bool, on_desktop: bool, ask: bool,
+                       asked: tuple[str, ...] = ("menu",)) -> None:
         """Writes the shortcuts; turning one on (or pointing them here) from an
         AppImage outside ~/AppImages first asks where to keep it. Not again
         with a shortcut that opens this copy already: it was answered.
         `asked`: which one the user has touched, the menu's by default."""
-        lanzador = desktop.current_launcher()
-        if (preguntar and lanzador.mode == "appimage" and lanzador.command
-                and not desktop.in_appimages(lanzador.command[0])
-                and not desktop.points_here(lanzador)):
-            respuesta = self._preguntar_mover(lanzador.command[0])
-            if respuesta is None:                   # cerrado: no se hace nada
+        launcher = desktop.current_launcher()
+        if (ask and launcher.mode == "appimage" and launcher.command
+                and not desktop.in_appimages(launcher.command[0])
+                and not desktop.points_here(launcher)):
+            answer = self._ask_where(launcher.command[0])
+            if answer is None:                      # closed: nothing is done
                 self.refresh_desktop()
                 return
-            if respuesta:
-                self._mover_y_aplicar(lanzador.command[0], respuesta, menu, en_escritorio, asked)
+            if answer:
+                self._move_and_write(launcher.command[0], answer, menu, on_desktop, asked)
                 return
-        self._aplicar(menu, en_escritorio, asked)
+        self._write_shortcuts(menu, on_desktop, asked)
 
     def add_to_menu(self) -> None:
         """The menu entry, as its switch here puts it: asking first where to
         keep an AppImage outside ~/AppImages."""
-        self._poner(True, self.desktop_shortcut.isChecked(), preguntar=True)
+        self._set_shortcuts(True, self.desktop_shortcut.isChecked(), ask=True)
 
-    def _preguntar_mover(self, ruta: str) -> Union[pathlib.Path, bool, None]:
+    def _ask_where(self, path: str) -> Union[pathlib.Path, bool, None]:
         """The folder to move it to; False: leave it where it is; None:
         cancelled."""
         from ..dialogs import MoveAppImageDialog
 
         # On the window, not on this page: the sheet makes a scroll area's
         # grandchildren transparent, and its folder chooser came up black.
-        dialogo = MoveAppImageDialog(ruta, self.window())
-        self._caja_mover = dialogo
-        dialogo.exec()
-        dialogo.deleteLater()
-        return {"move": dialogo.folder, "leave": False}.get(dialogo.choice)
+        dialog = MoveAppImageDialog(path, self.window())
+        self._caja_mover = dialog
+        dialog.exec()
+        dialog.deleteLater()
+        return {"move": dialog.folder, "leave": False}.get(dialog.choice)
 
     def repoint_shortcuts(self) -> None:
         """On start: shortcuts to an AppImage the user moved follow it, and
@@ -1135,8 +1135,8 @@ class SettingsPage(ScrollPage):
         if movido is not None:
             self._abrir_desde(movido)
 
-    def _aplicar(self, menu: bool, en_escritorio: bool, asked: tuple[str, ...]) -> None:
-        self._en_segundo_plano(lambda: desktop.set_shortcuts(menu, en_escritorio, asked=asked))
+    def _write_shortcuts(self, menu: bool, on_desktop: bool, asked: tuple[str, ...]) -> None:
+        self._en_segundo_plano(lambda: desktop.set_shortcuts(menu, on_desktop, asked=asked))
 
     def remove_shortcuts(self, trash: Callable[[pathlib.Path], None],
                          done: Callable[[str], None]) -> None:
@@ -1155,17 +1155,17 @@ class SettingsPage(ScrollPage):
         trash = self._trash
         self._en_segundo_plano(lambda: remove_shortcuts(trash))
 
-    def _mover_y_aplicar(self, ruta: str, folder: pathlib.Path,
-                         menu: bool, en_escritorio: bool, asked: tuple[str, ...]) -> None:
+    def _move_and_write(self, path: str, folder: pathlib.Path,
+                        menu: bool, on_desktop: bool, asked: tuple[str, ...]) -> None:
         """Moves the AppImage into `folder`, points the shortcuts there and,
         when it is done, opens Silux from the new place."""
-        def trabajo() -> None:
+        def job() -> None:
             desktop.refuse_links(asked)
-            movido = desktop.move_appimage(ruta, folder)
-            self._movido = (ruta, movido)
-            lanzador = desktop.current_launcher({"APPIMAGE": str(movido.path)})
-            desktop.set_shortcuts(menu, en_escritorio, lanzador, asked, former=ruta)
-        self._en_segundo_plano(trabajo)
+            moved = desktop.move_appimage(path, folder)
+            self._movido = (path, moved)
+            launcher = desktop.current_launcher({"APPIMAGE": str(moved.path)})
+            desktop.set_shortcuts(menu, on_desktop, launcher, asked, former=path)
+        self._en_segundo_plano(job)
 
     def _abrir_desde(self, movido) -> None:
         from PySide6.QtWidgets import QMessageBox
