@@ -51,8 +51,14 @@ def ajustar_tope(dialogo: QDialog) -> None:
     """A small dialog's size, fixed: a comfortable reading width, or what its
     buttons ask for, and the height its paragraphs need at it. Fixed, the
     window manager offers no maximize button. Worked out again before each
-    showing, once the theme has been through the buttons.
+    showing, in case the theme or the letter changed.
     """
+    # Qt gives a widget its style when it is first shown, which is after this:
+    # measured without it, the letter and the buttons' room were smaller than
+    # the ones painted, and the last button and line came out cut.
+    for widget in (dialogo, *dialogo.findChildren(QWidget)):
+        widget.ensurePolished()
+    dialogo.layout().invalidate()
     # A dialog widens to what it needs: its buttons keep their text on one
     # line, which the height worked out below counts on.
     for boton in dialogo.findChildren(Button):
