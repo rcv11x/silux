@@ -44,6 +44,16 @@ class TestWhichContainer(unittest.TestCase):
         with machine({"/.dockerenv": ""}):
             self.assertEqual(container.kind(), "docker")
 
+    def test_the_engine_s_mark_before_what_an_image_brought_written(self):
+        # Ubuntu's official image, run by Podman.
+        with machine({"/run/systemd/container": "docker\n", "/run/.containerenv": ""}):
+            self.assertEqual(container.kind(), "podman")
+        with machine({"/run/systemd/container": "docker\n"}):
+            self.assertEqual(container.kind(), "docker")
+        # What isn't an engine is a container of its own inside another's.
+        with machine({"/run/host/container-manager": "systemd-nspawn\n", "/run/.containerenv": ""}):
+            self.assertEqual(container.kind(), "systemd-nspawn")
+
     def test_toolbx_and_distrobox_by_their_own_names(self):
         # Each with the marks its version leaves: Distrobox 1.6 on, its own
         # /.containersetupdone and Toolbx's /run/.toolboxenv, so it goes

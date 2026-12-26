@@ -32,6 +32,7 @@ NAMED_BY = ("/run/host/container-manager", "/run/systemd/container")
 # The marks Podman and Docker leave, looked at for being there and never
 # opened: Podman's holds the container's name and id.
 MARKS = (("/run/.containerenv", "podman"), ("/.dockerenv", "docker"))
+ENGINES = frozenset(name for _mark, name in MARKS)
 # The tools that run a whole distribution in a Podman or Docker container,
 # by the empty file each one leaves, looked at first and in this order.
 # Distrobox's distrobox-init writes /.containersetupdone once it has set the
@@ -80,6 +81,10 @@ def kind() -> Optional[str]:
         if said == "oci":
             # As systemd's translate_name: an OCI runtime, by its marks.
             return marked or "container-other"
+        if marked and said in ENGINES:
+            # Ubuntu's official image carries the file with «docker» in it,
+            # whoever runs it. The mark is written by the engine as it starts.
+            return marked
         if said:
             return said if said in KNOWN else "container-other"
     if marked:
