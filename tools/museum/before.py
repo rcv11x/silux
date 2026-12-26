@@ -148,7 +148,7 @@ class Before:
         found[found == len(self.marks)] = 0
         found = np.where(self.marks[found] == marks, self.speaks[found], -1)
         self.asked[found[found >= 0]] = True
-        return found
+        return found.astype(np.int32)
 
     def gone(self):
         """Where there was something that there isn't: all the corners of a kind that
@@ -164,6 +164,11 @@ class Before:
             if not self.shapes[n].endswith(PRINTED)
         ]
         return np.concatenate(points) if points else np.empty((0, 3), dtype=np.float32)
+
+    def forget(self):
+        """What tells the corners apart, once it is known which is which: from then on it is
+        only memory, and working the light out needs all there is."""
+        self.marks = self.speaks = self.asked = None
 
     def values(self, found, names):
         """What the corners it was given had, of each of the `names`."""
@@ -231,6 +236,7 @@ def check():
         assert (found[0] >= 0).all() and (found[1] < 0).all()
         assert faces[0].tolist() == [False, False, True, False, False, True, False, False]
         assert faces[1].all()
+        before.forget()
         steady, _later = before.values(found[0], LIGHT)
         assert np.allclose(steady, floor[1] + 5)
         # What the moon gives is kept too, if it was told.

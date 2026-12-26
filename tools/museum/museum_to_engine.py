@@ -46,6 +46,7 @@ from moves import SPARKS  # noqa: E402
 from passes import Passes  # noqa: E402
 from plan import at  # noqa: E402
 from render_case import SHOTS  # noqa: E402
+from shapes import box  # noqa: E402
 from walk import brightness, eased, round_of  # noqa: E402
 
 # The moment of the round everything is taken at: with all of it switched on,
@@ -76,8 +77,9 @@ FINE |= {
     "lantern": 0.022,
 }
 USUAL = 0.13
-# How many corners are worked out at once, when it can be by parts: a third of them all.
-AT_ONCE = 9_000_000
+# How many corners are worked out at once, when it can be by parts: a tenth of them all. Each
+# is there twice while it is its turn, and with more there wouldn't be memory left.
+AT_ONCE = 3_000_000
 # The pieces in the cases carry their colours at their corners too.
 OF_A_PIECE = 0.007
 # Those with a grain worth seeing, finer.
@@ -92,13 +94,13 @@ GRAINED |= {
     "puzzle page": 0.0120,
     "chair wood": 0.0120,
     "chair steel": 0.0140,
-    "jacket satin": 0.02,
+    "jacket lining": 0.02,
 }
 # The guard's heater, his glove and what is sewn on his jacket.
 GRAINED |= {f"fire {what}": 0.030 for what in ("enamel", "dark", "chrome", "flex")}
 GRAINED |= {f"fire {what}": 1.0 for what in ("ink", "wire", "clay")}
 GRAINED |= {f"fire trough {k}": 1.0 for k in range(8)}
-GRAINED |= {"mitten wool": 0.200, "mitten darn": 0.200, "jacket stitch": 0.200, "jacket pen": 0.020}
+GRAINED |= {"mitten wool": 0.200, "mitten darn": 0.200, "jacket thread": 0.200, "jacket pen": 0.020}
 # The watchman's paint, chipped finer than the rest; his brass, and the cushion
 # that sinks in creases.
 GRAINED |= {
@@ -141,6 +143,15 @@ GRAINED |= {
 }
 GRAINED |= {f"office {what}": 0.200 for what in ("tape", "flex", "wool", "ember")}
 GRAINED |= {f"office wax {what}": 0.200 for what in ("red", "blue", "green", "sun")}
+GRAINED |= {"teletype page": 0.035, "telephone wheel": 0.035, "office dial": 0.200}
+# What there is in the sandwich. Its bread and its ham, `grain.glsl` draws.
+GRAINED |= {"lettuce": 0.0022, "tomato": 0.0016, "tomato skin": 0.0060}
+# The operator's table, and the moth stuck in the log of the great machine.
+GRAINED |= {f"work {what}": 0.030 for what in ("tape", "flange", "ring", "shade", "shade inside")}
+GRAINED |= {f"work {what}": 0.020 for what in ("china", "pencil")}
+GRAINED |= {f"work {what}": 0.200 for what in ("coffee", "stain ink", "stripe ink")}
+GRAINED |= {"work bulb": 1.0}
+GRAINED |= {f"moth {what}": 0.200 for what in ("wing", "band", "eye", "fur", "tape", "pen ink")}
 # No light is worked out for what is clear, nor for what gives it.
 GRAINED |= {f"{what} glass": 1.0 for what in ("machine", "tape", "last")}
 GRAINED |= {f"tape {what}": 1.0 for what in ("strip", "amber", "lit green", "lit red")}
@@ -153,8 +164,8 @@ GRAINED |= {"fountain marble": 0.026}
 GRAINED |= {"chip board": 0.070, "chip frame": 0.016, "chip mount": 0.050, "chip words": 0.200}
 GRAINED |= {f"chip die {n}": 0.060 for n in range(6)}
 # And cloth, whose threads are thinner than all of that, all of one colour.
-EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth", "jacket serge")
-EVEN += ("jacket patch",)
+EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth", "jacket navy")
+EVEN += ("jacket elbow",)
 # What a bulb in its middle lights the same all round: each height, all of one
 # light.
 ALL_ROUND = ("lamp inside",)
@@ -291,20 +302,23 @@ def collect(museum, bare=False):
             moves = (SPIN, *(round(float(v), 6) for v in (*pivot, *axis, speed, start)))
         elif "spin" in obj:
             moves = (SPIN, *obj["spin"])
-        key = (name, piece, room_of(float(middle[0]), float(middle[1])), moves)
-        together.setdefault(key, []).append(new)
-    # Not before: some are cut by others.
-    for obj in done:
-        bpy.data.objects.remove(obj)
+        # What is as long as a street goes in stretches, for the rest not to be drawn.
+        where = room_of(float(middle[0]), float(middle[1])), obj.get("stretch", 0)
+        together.setdefault((name, piece, where, moves), []).append(new)
+    # Not before: some are cut by others. All at once: one by one, Blender looks through
+    # everything there is for each of them.
+    bpy.data.batch_remove(done)
     for mat in asked:
         showcase.by_attribute(mat)
-    for (name, _piece, _room, moves), group in sorted(together.items()):
+    for (name, _piece, _where, moves), group in sorted(together.items()):
         if len(group) > 1:
             with bpy.context.temp_override(
                 active_object=group[0], selected_editable_objects=group, object=group[0]
             ):
                 bpy.ops.object.join()
         found.append((group[0], name, list(moves) or None))
+    # What each was made out of, that nobody has any more, takes gigabytes.
+    bpy.data.batch_remove([mesh for mesh in bpy.data.meshes if not mesh.users])
     near, pilots = _by_the_glow(found), _by_the_pilots(found)
     for obj, name, moves in found:
         if moves and moves[0] == FLOCK:
@@ -332,14 +346,15 @@ def _by_the_glow(found):
             a, b = (points[v] for v in edge.vertices)
             steps = max(int((b - a).length / 0.04), 1)
             spots += [a.lerp(b, k / steps) for k in range(steps)]
-    return _tree_of(spots, 2), 0.30, 0.022
+    # On the service stairs there is nothing of the kind.
+    return (_tree_of(spots, 2), 0.30, 0.022) if spots else None
 
 
 def _by_the_pilots(found):
     """The same of the hundreds of little lamps of the panels: what each gives ends two
     fingers away, and with corners further apart than that it lit where there was none."""
     spots = [v.co for obj, name, _spin in found if name in PILOTS for v in obj.data.vertices]
-    return _tree_of(spots, 3), 0.55, 0.0080
+    return (_tree_of(spots, 3), 0.55, 0.0080) if spots else None
 
 
 def _tree_of(spots, digits):
@@ -603,6 +618,47 @@ def nothing_glows():
         setattr(whose, what, was)
 
 
+@contextlib.contextmanager
+def dusty_skylight():
+    """The glass over the courtyard, with a hundred years on it: of the night and of what the
+    moon sends in, less than half gets through. Only for the light: what is seen of it, and
+    the moon on the floor, are the engine's."""
+    mat = bpy.data.materials.new("dusty skylight")
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    nodes.clear()
+    clear, out = nodes.new("ShaderNodeBsdfTransparent"), nodes.new("ShaderNodeOutputMaterial")
+    clear.inputs["Color"].default_value = (0.38, 0.40, 0.44, 1.0)
+    mat.node_tree.links.new(clear.outputs[0], out.inputs["Surface"])
+    a, b, c, d = plan.SKYLIGHT
+    pane = box("dusty skylight", (c - a, d - b, 0.01), at((a + c) / 2, (b + d) / 2, 8.15), mat, 0.0)
+    yield
+    bpy.data.objects.remove(pane)
+
+
+def idle(found, objects, faces):
+    """All there is of the pieces that nothing is worked out of and that give no light: they
+    are most of what there is in the museum, and nobody can tell from the rest whether they
+    are there. `faces`, those that are worked out of each of the `objects`."""
+    busy = {obj["piece"] for obj, of in zip(objects, faces) if obj.get("piece") and of.any()}
+    for obj, name, _spin in found:
+        nodes = obj.data.materials[0].node_tree.nodes
+        if name in SWITCHED or any(node.type == "EMISSION" for node in nodes):
+            busy.add(obj.get("piece"))
+    return [obj for obj, _n, _s in found if obj.get("piece") and obj["piece"] not in busy]
+
+
+@contextlib.contextmanager
+def without(objects):
+    """With those out of the scene, that takes gigabytes."""
+    told = [(obj, obj.hide_render) for obj in objects]
+    for obj in objects:
+        obj.hide_render = True
+    yield
+    for obj, was in told:
+        obj.hide_render = was
+
+
 def light(museum, found, samples, passes, before=None, spheres=()):
     """What falls on everything: of the lamps that are always lit and of what
     the moon bounces, and apart, of what is switched on. With what there was
@@ -639,7 +695,7 @@ def light(museum, found, samples, passes, before=None, spheres=()):
     # The one that swings, the engine lights.
     others = {*switched, museum.moon, museum.moonbeam, museum.bulb}
     always = {lamp for lamp in lamps if lamp not in others}
-    names = [plain(obj.name) for obj in objects]
+    names, everything = [plain(obj.name) for obj in objects], found
 
     def by_parts(faces, *works):
         """What each of the `works` gives for those faces, a share of the objects at a time:
@@ -650,15 +706,17 @@ def light(museum, found, samples, passes, before=None, spheres=()):
         todo = [int(size * of.mean()) if len(of) else 0 for size, of in zip(sizes, faces)]
         found = [[np.zeros((size, 3), np.float32) for size in sizes] for _ in works]
         done = [np.zeros(size, dtype=bool) for size in sizes]
+        away = idle(everything, objects, faces)
         for k, some in enumerate(shares(todo)):
             whole = Whole(objects, passes, [of & (n in some) for n, of in enumerate(faces)])
             if whole.whole:
                 _painted_over(whole.whole.data)
-            said("put together")
-            for into, work in zip(found, works, strict=True):
-                for n, part in enumerate(work(whole, k)):
-                    if n in some:
-                        into[n] = part
+            said(f"put together, without {len(away)} shapes")
+            with without(away):
+                for into, work in zip(found, works, strict=True):
+                    for n, part in enumerate(work(whole, k)):
+                        if n in some:
+                            into[n] = part
             for n in some:
                 done[n] = whole.done[n]
             whole.close()
@@ -696,6 +754,8 @@ def light(museum, found, samples, passes, before=None, spheres=()):
     if before and not told:
         ((night,), _all) = by_parts(None, moon)
     had, faces = changed(before, names, objects, spheres)
+    if before:
+        before.forget()
     if before and not told:
         (more, steady, later), done = by_parts(faces, beam, always_on, switched_on)
     else:
@@ -729,11 +789,14 @@ def looks(found, passes, before=None):
     names = [plain(obj.name) for obj in objects]
     had, faces = changed(before, names, objects, around=False)
     whole = Whole(objects, passes, faces)
-    every = [
-        whole.kept("colour", 16, {"COLOR"}),
-        whole.kept("shine", 16, {"COLOR"}, "GLOSSY"),
-        whole.kept("rough", 16, set(), "ROUGHNESS"),
-    ]
+    working = {obj["piece"] for obj, of in zip(objects, faces or ()) if of.any()}
+    others = [obj for obj, _n, _s in found if faces and obj.get("piece") not in working]
+    with without(others):
+        every = [
+            whole.kept("colour", 16, {"COLOR"}),
+            whole.kept("shine", 16, {"COLOR"}, "GLOSSY"),
+            whole.kept("rough", 16, set(), "ROUGHNESS"),
+        ]
     every = with_before(before, had, whole.done, every, LIKE)
     whole.close()
     print(f"what the pieces are like: {time.monotonic() - began:.0f} s", flush=True)
@@ -944,7 +1007,8 @@ def main():
     # What was asked for of the pieces isn't what is gone of the museum.
     if before:
         before.asked[:] = False
-    lit = light(museum, found, args.samples, passes, before, spheres)
+    with dusty_skylight():
+        lit = light(museum, found, args.samples, passes, before, spheres)
     data, about = arrays(found, lit, like)
     data["tracks"], data["poses"] = museum.tracks.packed()
     np.savez(folder / "museum.npz", **data)

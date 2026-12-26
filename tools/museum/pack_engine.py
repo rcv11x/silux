@@ -123,6 +123,34 @@ def settled(values, group, points, triangles, times=3):
     return each[group]
 
 
+def calmed(light, group, triangles, times=3):
+    """Light worked out corner by corner, without its stray samples: a corner that got one
+    is many times as bright as all those beside it, and on a wall or a ceiling, where they
+    are a hand apart, it is a stain. Each is left no brighter than most of those round it,
+    nor darker; where light really ends it ends as it did, and what goes little by little
+    from more to less doesn't change. Its colour stays."""
+    many = group.max() + 1
+    each = np.stack([np.bincount(group, column, many) for column in light.T], axis=1)
+    each /= np.bincount(group, minlength=many)[:, None]
+    ends = group[triangles.reshape(-1, 3)]
+    one, other = ends[:, [0, 1, 2]].ravel(), ends[:, [1, 2, 0]].ravel()
+    pairs = np.concatenate([one * many + other, other * many + one])
+    one, other = np.divmod(np.unique(pairs), many)
+    how_many = np.bincount(one, minlength=many)
+    begins = np.concatenate([[0], np.cumsum(how_many)[:-1]])
+    some = how_many > 2
+    for _ in range(times):
+        bright = each.mean(axis=1)
+        order = np.lexsort((bright[other], one))
+        beside = bright[other][order]
+        # The one a fourth of the way up and the one three fourths of it.
+        low = beside[begins[some] + (how_many[some] - 1) // 4]
+        high = beside[begins[some] + (3 * (how_many[some] - 1) + 3) // 4]
+        now = bright[some]
+        each[some] *= (np.clip(now, low, high) / np.maximum(now, 1e-9))[:, None]
+    return each[group]
+
+
 def inside(shape, points, mica, ways, light):
     """What the glass of a valve sees inside it, for its reflections: how wide
     it is, where it stands and how tall it is, as `valve.py` has it, and the

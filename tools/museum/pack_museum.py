@@ -2,7 +2,12 @@
 reads beside the first case's. Like `pack_engine.py`, it needs numpy:
 
     ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 \\
-        tools/museum/pack_museum.py ../museo/salas
+        tools/museum/pack_museum.py ../museo/salas [../museo/calle ...]
+        tools/museum/pack_museum.py --apart ../museo/banos [...] ../museo/salas
+
+After the museum's own folder, those of what was worked out by itself and is part of it, as
+the street: see `room_to_engine.py`. With `--apart`, the rooms only whoever walks free goes
+into, each in a file of its own in the museum's folder: see `apart.py`.
 """
 
 import json
@@ -10,13 +15,17 @@ import pathlib
 import struct
 import sys
 
+import apart
 import blocks
+import cut
+import logo
+import made_of
 import numpy as np
 import plan
 import under_ink
 from blocks import shared
 from finishes import FINISHES, LINEN, OF_LINEN, OF_WALNUT, SHEETS, WALNUT
-from pack_engine import bytes_of, curved, evened, settled
+from pack_engine import bytes_of, calmed, curved, evened, settled
 from plan import at
 
 MAGIC = b"SILUX ROOMS 6\0\0\0"
@@ -31,10 +40,16 @@ FLOCK = 3
 LAMP = 16
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
+# A door of smoked glass, that is dark.
+SMOKED = 16
 FINISHED, SPLITS, PIECE, HANDLED, VELVET = 16384, 32768, 65536, 131072, 262144
 LEATHER, CARD, WOOL, MARBLE = 1048576, 8388608, 268435456, 536870912
+PAGE, PILOT = 1073741824, 2147483648
+# The pilots of the servers: which come and go as they have work, 1, and which don't, 2.
+PILOTS = {"server green pilot": 1, "server amber pilot": 1, "server white pilot": 1}
+PILOTS["server blue pilot"] = 2
 # Whose grain is finer than its corners are apart: `case.frag` draws it.
-OF_LEATHER, OF_WOOL = ("desk leather",), ("jacket serge", "jacket patch")
+OF_LEATHER, OF_WOOL = ("desk leather",), ("jacket navy", "jacket elbow")
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.
 MIDDLE = 0.36
 # What writes itself: letters a second, when it begins, for the guard to see it
@@ -66,6 +81,12 @@ ACROSS = ("modem wood",)
 PRINTED = ("news", "puzzle", "moon print")
 # Only for what Blender draws: the engine throws its own sparks (`mishaps.rs`).
 NOT_FOR_THE_ENGINE = ("flying embers",)
+# What is of solid glass and alight inside, the big one and the shop's, and which kind of
+# thing that is: `amber.glsl`.
+OF_GLASS, OF_AMBER = ("the S", "hall amber s"), 3
+# How high the banners hang from, and how far from the last case its cables leave the
+# balcony, more or less (`courtyard.py`, `cables.py`).
+BANNERS_FROM, CABLES, CABLES_TO = 4.62, ("balcony cable", "balcony flex"), 7.2
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -132,8 +153,28 @@ def behind_glass(points):
     return np.where(away.min(axis=1) < 2 * half, bright, 1.0)
 
 
-def corners(shapes, about):
-    vertices, indices, table, first, base = [], [], [], 0, 0
+def a_number_each(points, order):
+    """Between nought and one, for all the corners of what is in one piece to have the same
+    and each piece its own, always the same one."""
+    _, place = np.unique(points.round(5), axis=0, return_inverse=True)
+    place = place.ravel()
+    three, least = place[order].reshape(-1, 3), np.arange(place.max() + 1)
+    while True:
+        # Each triangle gives all its corners the least of theirs, until none changes.
+        before = least.copy()
+        np.minimum.at(least, three.ravel(), np.repeat(least[three].min(axis=1), 3))
+        if (least == before).all():
+            break
+    _, piece = np.unique(least, return_inverse=True)
+    many = piece.max() + 1
+    # In sixty-fourths: finer than that, it doesn't fit beside what kind it is.
+    return (np.random.default_rng(7).integers(1, 64, many) / 64)[piece.ravel()][place]
+
+
+def corners(shapes, about, base=0, first=0):
+    """The shapes as the engine wants them, after `base` corners and `first` places in the
+    order they go in: those of what was put before."""
+    vertices, indices, table = [], [], []
     # How many letters what writes itself has.
     typed = [n for n, shape in enumerate(about) if shape.get("typed") == 1]
     letters = sum(shapes[f"{n}-corner"].size for n in typed) / EACH
@@ -146,23 +187,30 @@ def corners(shapes, about):
         made["point"] = points
         made["normal"][:, :3] = np.round(normals * 32767)
         steady, later = (shapes[f"{n}-{what}"].astype(np.float32) for what in ("steady", "later"))
-        moonlit = of_the_moon(steady, shapes.get(f"{n}-night"))
+        # What is one corner was lit once for each of its faces.
+        same = np.concatenate([points.round(4), made["normal"][:, :3] // 256], axis=1)
+        _, group = np.unique(same, axis=0, return_inverse=True)
+        group = group.ravel()
+        night = shapes.get(f"{n}-night")
+        # On what is as big as a wall a stray sample is a stain, and there is nothing small
+        # to lose: it is evened out more. What is in the cases has its light a hair apart.
+        times = 2 if shape["piece"] else 4
+        if not shape["piece"] and not shape["glow"]:
+            steady, later = (calmed(light, group, order) for light in (steady, later))
+            night = None if night is None else calmed(night.astype(np.float32), group, order)
+        moonlit = of_the_moon(steady, night)
         if shape["name"] == WRITTEN_ON:
             steady, later = (
                 np.tile(np.percentile(a, 10, axis=0), (len(a), 1)) for a in (steady, later)
             )
         if shape["name"] == "newsprint":
             steady, later = under_ink.cleared(points, normals, steady, later)
-        # What is one corner was lit once for each of its faces.
         most = BESIDE_A_BULB.get(shape["name"], MOST_LIGHT)
-        same = np.concatenate([points.round(4), made["normal"][:, :3] // 256], axis=1)
-        _, group = np.unique(same, axis=0, return_inverse=True)
-        group = group.ravel()
         steady, later = (
-            settled(evened(np.minimum(light, most), group), group, points, order, 2)
+            settled(evened(np.minimum(light, most), group), group, points, order, times)
             for light in (steady, later)
         )
-        moonlit = settled(evened(moonlit, group), group, points, order, 2)[:, 0]
+        moonlit = settled(evened(moonlit, group), group, points, order, times)[:, 0]
         flags = OF_THE_ROOM | OF_THE_MUSEUM | (PIECE if shape["piece"] else 0)
         flags |= CARD if shape["name"] in ("card enamel", "card print", "card accent") else 0
         kind, cloudy, split = 1, shape.get("cloudy"), shape.get("split", 0)
@@ -173,8 +221,12 @@ def corners(shapes, about):
             steady = np.tile(np.array(shape["glow"], dtype=np.float32), (len(points), 1))
             if shape["name"] == "lantern":
                 steady *= behind_glass(points)[:, None].astype(np.float32)
-        elif shape["name"] == "grey pane":
-            flags, kind = flags | PANE, 2
+            if shape["name"] in PILOTS:
+                flags |= PILOT
+                later = np.zeros_like(steady)
+                later[:, 0], later[:, 1] = PILOTS[shape["name"]], a_number_each(points, order)
+        elif glazed := how_glazed(shape):
+            flags, kind = flags | glazed, 2
         elif cloudy is not None:
             kind = 2
         elif shape["name"] == "water":
@@ -187,6 +239,8 @@ def corners(shapes, about):
             finish = WALNUT if walnut else LINEN if shape["name"] in OF_LINEN else None
         if "typed" in shape:
             split, told[:5] = shape["typed"], (*WRITTEN, EACH, letters)
+        elif shape["name"] in OF_GLASS:
+            kind, told = OF_AMBER, stands(points)
         elif split:
             flags, sheet, told = flags | SPLITS, SHEETS.index("wafer"), shape["frame"]
         elif cloudy is not None:
@@ -208,6 +262,9 @@ def corners(shapes, about):
                 flags |= HANDLED
         elif shape["name"] in OF_WOOL:
             flags |= WOOL
+        elif shape["name"] == "teletype page":
+            flags |= PAGE
+            told = page(points, normals)
         elif shape["name"] in UNTOUCHED:
             flags |= VELVET if shape["name"].endswith("velvet") else 0
             flags |= MARBLE if shape["name"] == "fountain marble" else 0
@@ -215,6 +272,8 @@ def corners(shapes, about):
             # On what turns it would stay behind.
             flags, sheet = flags | HANDLED, SHEETS.index("handled")
             flags |= LEATHER if shape["name"] in OF_LEATHER else 0
+        if kind == 1 and not (split or shape["glow"] or flags & PAGE):
+            told[6:] = seen_from_near(shape)
         made["later"] = shared(later)
         diffuse, shine, rough = (np.array(shape[what]) for what in ("diffuse", "shine", "rough"))
         if f"{n}-diffuse" in shapes:
@@ -267,6 +326,58 @@ def corners(shapes, about):
     return b"".join(vertices), b"".join(indices), b"".join(table), base, first
 
 
+def how_glazed(shape):
+    """What of the flat glass of the rooms it is, or nought: a pane, or a door of smoked
+    glass. What there is in the cases says by itself that it is glass."""
+    if shape["name"].endswith(" pane"):
+        return PANE
+    if shape["name"] == "server glass":
+        return SMOKED
+    # Neither a colour, nor a shine, nor a light: glass, and it would be drawn as a black wall.
+    nothing = not any(shape["diffuse"]) and not any(shape["shine"]) and shape["glow"] is None
+    if nothing and not shape["piece"] and shape["name"] != "water":
+        raise ValueError(f"{shape['name']}: nobody says what kind of glass it is")
+    return 0
+
+
+def seen_from_near(shape):
+    """Three numbers no finish uses: what it is made of, for `grain.glsl`, that isn't for what
+    moves, or it would slide over it; nothing; and what hangs and the blow of the end pushes,
+    for `standing.glsl`: over a hundred, the cloth that hangs from as high as what is left,
+    and over two hundred, a cable whose far end is that far from the last case."""
+    hangs = 0.0
+    if shape["name"].startswith("banner "):
+        hangs = 100.0 + BANNERS_FROM
+    elif shape["name"] in CABLES:
+        hangs = 200.0 + CABLES_TO
+    return [0.0 if shape["moves"] else float(made_of.made_of(shape["name"])), 0.0, hangs]
+
+
+def stands(points):
+    """Where the S of the fountain is, for `amber.glsl` to look into it: its middle, and its
+    right and its up, each as long as there are units of `logo.py` to a metre."""
+    low, high = points.min(axis=0), points.max(axis=0)
+    middle, units = (low + high) / 2, 2 * logo.TALL / (high[2] - low[2])
+    aside = points[:, :2] - middle[:2]
+    _, ways = np.linalg.eigh(aside.T @ aside)
+    right = ways[:, 1]
+    # Of all that is as high as this there is only its upper ring, that is on the right.
+    ring = (points[:, 2] - middle[2]) * units > logo.RINGS[0][1] + logo.HALF + 0.5
+    right = right * np.sign((aside[ring] @ right).mean())
+    return [float(v) for v in (*middle, *(right * units), 0.0, 0.0, 0.0, units)]
+
+
+def page(points, normals):
+    """Where the paper of the teletype is, for `case.frag` to write on it: its lower corner on
+    the left of whoever reads it, and the two ways its lines and its letters go. It stands
+    upright, and looks at them."""
+    x, y, _z = normals.mean(axis=0)
+    right = np.array((-y, x, 0.0)) / np.hypot(x, y)
+    along, low = points @ right, points[:, 2].min()
+    corner = points[along.argmin()]
+    return [float(v) for v in (*corner[:2], low, *right, 0.0, 0.0, 1.0)]
+
+
 def fountain():
     """Its middle, from how far to how far its water goes, how high it is, and its threads:
     see `museum.Fountain`."""
@@ -288,21 +399,94 @@ def walls():
     return [float(number) for number in told]
 
 
+def numbers(values):
+    return np.array(values, dtype="<f4").tobytes()
+
+
+def round_the_doors(museum, ways, gone, made, used):
+    """What is left of the museum round the doors to a room, for its file to bring it: the
+    engine leaves out all that touches them. After `made` corners and `used` places in the
+    order, as `corners` gives them. `gone`, the names of what isn't brought back."""
+    vertices, indices, table = [], [], []
+    about = json.loads((museum / "museum.json").read_text(encoding="utf-8"))["shapes"]
+    with np.load(museum / "museum.npz") as shapes:
+        for n, shape in enumerate(about):
+            if shape["moves"] or shape["name"] in (*NOT_FOR_THE_ENGINE, *gone) or "typed" in shape:
+                continue
+            three = shapes[f"{n}-point"][shapes[f"{n}-corner"].reshape(-1, 3)]
+            if not cut.touched(three, ways).any():
+                continue
+            # As the museum's file has it, for its light to be the same to the last bit.
+            one = {name.split("-", 1)[1]: name for name in shapes.files if name.startswith(f"{n}-")}
+            one = {f"0-{what}": shapes[name] for what, name in one.items()}
+            points, order, row, _made, _used = corners(one, [shape])
+            points = np.frombuffer(points, dtype=LAYOUT)
+            left = cut.remains(points, np.frombuffer(order, dtype="<u4"), ways, shared)
+            if left is None or not len(left[1]):
+                continue
+            vertices.append(left[0].tobytes())
+            indices.append((left[1] + made).astype("<u4").tobytes())
+            table.append(struct.pack("<2I", used, len(left[1])) + row[8:])
+            made, used = made + len(left[0]), used + len(left[1])
+    return b"".join(vertices), b"".join(indices), b"".join(table), made, used
+
+
+def one_apart(folder, beside):
+    """A room the round doesn't go into, in a file of its own beside the museum's: the test
+    never reads it. See `apart.py`."""
+    told = json.loads((folder / "museum.json").read_text(encoding="utf-8"))
+    room = told["room"]
+    many, ground = apart.ground(room)
+    with np.load(folder / "museum.npz") as shapes:
+        vertices, indices, table, made, used = corners(shapes, told["shapes"])
+    if many[2]:
+        ways = ground[-6 * many[2] :]
+        gone = apart.GONE.get(room, ())
+        *parts, made, used = round_the_doors(beside, ways, gone, made, used)
+        vertices, indices, table = (
+            a + b for a, b in zip((vertices, indices, table), parts, strict=True)
+        )
+    going = len(table) // struct.calcsize("<8I8f9f")
+    path = beside / f"{room}.room"
+    with path.with_suffix(".part").open("wb") as file:
+        file.write(apart.MAGIC)
+        file.write(struct.pack("<8I", made, used, going, *many, 0, 0))
+        for part in (numbers(ground), table, vertices, indices):
+            file.write(part)
+    path.with_suffix(".part").replace(path)
+    print(f"{path.name}: {used // 3} triangles, {path.stat().st_size / 1e6:.0f} MB")
+
+
 def main():
+    if sys.argv[1] == "--apart":
+        *rooms, museum = map(pathlib.Path, sys.argv[2:])
+        for folder in rooms:
+            one_apart(folder, museum)
+        return
     folder = pathlib.Path(sys.argv[1])
     told = json.loads((folder / "museum.json").read_text(encoding="utf-8"))
     ground = told["ground"]
     with np.load(folder / "museum.npz") as shapes:
         vertices, indices, table, made, used = corners(shapes, told["shapes"])
         tracks, poses = shapes["tracks"], shapes["poses"]
+    # The rooms that were worked out by themselves: see `room_to_engine.py`.
+    every = list(told["shapes"])
+    for more in map(pathlib.Path, sys.argv[2:]):
+        room = json.loads((more / "museum.json").read_text(encoding="utf-8"))
+        had = made, used, len(vertices) + len(indices) + len(table)
+        with np.load(more / "museum.npz") as shapes:
+            *parts, made, used = corners(shapes, room["shapes"], made, used)
+        vertices, indices, table = (
+            a + b for a, b in zip((vertices, indices, table), parts, strict=True)
+        )
+        every += room["shapes"]
+        weighs = (len(vertices) + len(indices) + len(table) - had[2]) / 1e6
+        print(f"{room['room']}: {(used - had[1]) // 3} triangles, {weighs:.0f} MB")
     lamps = [[*lamp, *[0.0] * (LAMP - len(lamp))] for lamp in told["lamps"]]
-
-    def numbers(values):
-        return np.array(values, dtype="<f4").tobytes()
 
     with (folder / "museum.part").open("wb") as file:
         file.write(MAGIC)
-        going = sum(shape["name"] not in NOT_FOR_THE_ENGINE for shape in told["shapes"])
+        going = sum(shape["name"] not in NOT_FOR_THE_ENGINE for shape in every)
         counts = (made, used, going, len(MIRRORS), len(told["round"]))
         hidden = walls()
         more = (len(ground["solid"]), len(hidden), len(SHEETS))
@@ -354,7 +538,50 @@ def check():
     night = np.array([[0.1, 0.1, 0.1], [0.2, 0.2, 0.2], [0, 0, 0]], dtype=np.float32)
     assert np.allclose(of_the_moon(steady, night).ravel(), [0.25, 1, 0])
     assert not of_the_moon(steady, None).any()
-    print("the lanterns have their bulb inside, and a cloud knows what is the moon's")
+    # A wall as bright as it is far along, half of it in a shadow, with a stray sample in
+    # each half: they go, and the slope and the edge of the shadow stay where they were.
+    side = 24
+    y, x = np.mgrid[:side, :side]
+    wall = np.where(x < 12, 0.02, 0.5 + 0.01 * x)
+    light, group = np.repeat(wall.ravel()[:, None], 3, axis=1), np.arange(side * side)
+    first = (y * side + x)[:-1, :-1].ravel()
+    square = [first, first + 1, first + side + 1, first, first + side + 1, first + side]
+    order = np.stack(square, axis=1).ravel()
+    stray = light.copy()
+    stray[[5 * side + 4, 9 * side + 18]] = 9.0
+    kept = calmed(stray.astype(np.float32), group, order)
+    inner = ((y > 1) & (y < side - 2) & (x > 1) & (x < side - 2)).ravel()
+    assert np.abs(kept - light)[inner].max() < 0.021, np.abs(kept - light)[inner].max()
+    # The S, turned any way: a place of it is where it was before.
+    for degrees in (0, 45, 130, 260):
+        verts, _faces = logo.mesh()
+        c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+        x, y, z = verts.T * 0.0124
+        told = np.array(stands(np.stack([x * c + z * s + 3, x * s - z * c + 1, y + 2], 1)))
+        assert np.allclose(told[:3], (3, 1, 2), atol=1e-3), told
+        assert np.allclose(told[3:] * 0.0124, (c, s, 0, 0, 0, 1), atol=1e-3), (degrees, told)
+    # A sheet that looks west: whoever reads it has the south on their right.
+    sheet = np.array([(2.0, y, z) for y in (1.1, 0.9) for z in (0.9, 1.2)])
+    told = page(sheet, np.tile((-1.0, 0.0, 0.0), (4, 1)))
+    assert np.allclose(told, [2.0, 1.1, 0.9, 0, -1, 0, 0, 0, 1]), told
+    # All the flat glass is seen through, wherever it is; and what isn't told of is said.
+    glass = {"diffuse": (0, 0, 0), "shine": (0, 0, 0), "glow": None, "piece": 0}
+    kinds = {name: how_glazed(glass | {"name": name}) for name in ("hall pane", "server glass")}
+    assert kinds == {"hall pane": PANE, "server glass": SMOKED}
+    assert how_glazed(glass | {"name": "hall walnut", "diffuse": (0.1, 0.1, 0.1)}) == 0
+    try:
+        how_glazed(glass | {"name": "new glass"})
+        raise AssertionError("glass nobody told of went by")
+    except ValueError:
+        pass
+    # Two squares that share nothing, the first in triangles that don't share their corners.
+    square = np.array([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 0, 0), (1, 1, 0), (0, 1, 0)], "f4")
+    told = a_number_each(np.concatenate([square, square + (5, 0, 0)]), np.arange(12))
+    assert len(set(told[:6])) == len(set(told[6:])) == 1 and told[0] != told[6], told
+    packed = shared(np.array([[2.0, told[0], 0.0]], dtype=np.float32))
+    assert np.allclose(cut.light_of(packed), [[2.0, told[0], 0.0]])
+    print("the lanterns have their bulb inside, a cloud knows what is the moon's, and")
+    print("the teletype, where its paper is")
 
 
 if __name__ == "__main__":
