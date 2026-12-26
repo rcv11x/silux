@@ -47,6 +47,23 @@ float clouded(float moonlit) {
     return 1.0 - clamp(moonlit, 0.0, 1.0) * (1.0 - frame.moon_way.w);
 }
 
+// And how much of all the light there always is is still seen when the S of the end lights the
+// room by itself: see `ending.rest`.
+float beside_the_s() {
+    return frame.heart[2].w > 0.0 ? frame.heart[2].w : 1.0;
+}
+
+// How open a place is to what the S of the end sends round the room: under the board it
+// stands on, among its legs, hardly at all, or they would come out as one yellow block. Where
+// the board is, `ending.rs` and `last_valve.py` say.
+float open_to_the_s(vec3 at) {
+    if (frame.heart[2].r <= 0.0) return 1.0;
+    vec3 off = at - frame.heart[0].xyz;
+    float far = length(off.xy), under = step(-0.895, off.z) * step(off.z, -0.680) * step(far, 0.80);
+    float outer = smoothstep(0.34, 0.74, far), low = smoothstep(-0.690, -0.880, off.z);
+    return mix(1.0, mix(0.07, 0.80, outer) * mix(0.35, 1.0, low), under);
+}
+
 // Three lights that share their exponent, in the four bytes the museum's shapes
 // have where others have their place in a sheet.
 vec3 shared_light(vec2 place) {
@@ -61,7 +78,7 @@ vec3 of_the_museum(vec3 at, vec3 n, vec3 still, vec3 later, float level, float c
     vec3 found = still + later * level * shelved(at);
     float lit = dot(n, frame.moon_way.xyz);
     if (lit > 0.0) found += frame.moon_light.rgb * lit / PI * in_the_moon(at + n * 0.012, chance);
-    return found;
+    return found * beside_the_s();
 }
 
 // No brighter than that, and still of its colour: with each channel cut by
@@ -356,5 +373,5 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
     // They were drawn with everything on: until the great machine starts, what it
     // gives its room isn't there, and what is left is mostly the moon's.
     if (apart && mine == 1.0) found *= mix(vec3(0.10, 0.20, 0.40), vec3(1.0), frame.levels.y);
-    return mix(found + high.aside, found_by_ray, by_ray);
+    return mix(found * beside_the_s() + high.aside, found_by_ray, by_ray);
 }

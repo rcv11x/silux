@@ -18,6 +18,7 @@ use crate::debris::{self, Heap};
 use crate::lamps::Told as Lamp;
 use crate::museum::Museum;
 use crate::scene::{Moving, Shape, Shot, Told, CORNER};
+use crate::shatter;
 
 /// How long it takes, and which moment of the round it breaks at: everything is on by
 /// then.
@@ -119,11 +120,20 @@ pub fn is_broken(moment: f32) -> bool {
     moment > BREAKS
 }
 
-/// How far the cracks have gone over the panes, from nought to one: slowly at first, and
-/// all of a sudden at the end.
+/// How far the cracks have gone over the glass, from nought to one. One blow leaves a star
+/// as big as a hand, that stays there for a while; and then they run, faster and faster.
 pub fn cracked(moment: f32) -> f32 {
-    let share = ((moment - BREAKS + 0.62) / 0.60).clamp(0.0, 1.0);
-    share.powf(1.7)
+    let gone = moment - BREAKS;
+    let star = 0.10 * eased((gone + 1.75) / 0.10);
+    let runs = ((gone + 1.15) / 1.13).clamp(0.0, 1.0);
+    star + 0.90 * runs.powf(2.6)
+}
+
+/// How much is left of all the light there was before the S lights the room: against it, the
+/// eye hardly sees the rest, and what the S doesn't reach is dark.
+pub fn rest(moment: f32) -> f32 {
+    let gone = moment - BREAKS;
+    1.0 - 0.80 * eased((gone + 4.2) / 3.6) * (1.0 - 0.30 * spent(gone))
 }
 
 /// How much of the day has come, `now` seconds into the prototype.
@@ -137,12 +147,24 @@ fn shutter(now: f32) -> f32 {
     eased(now / 0.7) * eased((LONG - now) / 0.7)
 }
 
-/// How much the lanterns give: they falter, and are left almost out.
+/// How long ago the case broke, for the water and the cloth to say it: nought before, and in
+/// the round, where there is no `rest`.
+pub fn broke(moment: f32, rest: f32) -> f32 {
+    if rest > 0.0 {
+        (moment - BREAKS).max(0.0)
+    } else {
+        0.0
+    }
+}
+
+/// How much the lanterns give: they falter, and are left low; and when the blow gets to
+/// them, almost out.
 pub fn lanterns(moment: f32) -> f32 {
     let gone = moment - BREAKS;
     let falls = eased((gone + 6.2) / 4.2);
     let falters = 0.13 * (gone * 5.1).sin() * eased((gone + 6.5) / 2.0) * eased(-gone / 1.5);
-    (1.0 + 0.20 * eased((gone + 6.8) / 1.0) - 1.12 * falls + falters).max(0.04)
+    let blown = 0.17 * eased((gone - 0.05) / 0.12);
+    (1.0 + 0.20 * eased((gone + 6.8) / 1.0) - 0.98 * falls + falters - blown).max(0.04)
 }
 
 /// How bright the S is, for one that is as always: first it is left almost out, as if it
@@ -173,9 +195,10 @@ pub fn white(moment: f32) -> f32 {
 pub fn floods(moment: f32) -> Vec3 {
     let gone = moment - BREAKS;
     // Enough to see all of the room, and not so much that nothing in it is dark.
-    let much = 3.0 * eased((gone + 4.4) / 2.4) + 17.0 * eased((gone + 1.8) / 1.75);
+    let much = 6.0 * eased((gone + 4.4) / 2.4) + 40.0 * eased((gone + 1.8) / 1.75);
     let much = much * (1.0 + 0.20 * eased(gone / 0.05)) * (1.0 - 0.66 * spent(gone));
-    Vec3::new(1.0, 0.42, 0.12).lerp(Vec3::new(1.0, 0.87, 0.71), white(moment)) * much
+    // As white as a lamp gets, and not as snow: any less yellow, and the walls would be grey.
+    Vec3::new(1.0, 0.42, 0.12).lerp(Vec3::new(1.0, 0.79, 0.54), white(moment)) * much
 }
 
 /// What the programs of the card are told of it: where the S is and how far the cracks have
@@ -185,7 +208,7 @@ pub fn heart(moment: f32) -> [Vec4; 3] {
     [
         HEART.extend(cracked(moment)),
         (shows * heat(moment)).extend(white(moment)),
-        floods(moment).extend(0.0),
+        floods(moment).extend(rest(moment)),
     ]
 }
 
@@ -243,8 +266,9 @@ const FAR: f32 = 32.0;
 /// Whether that is part of the S or of the valve it is in: right round what lights all the
 /// rest, its shade would be as big as the room.
 pub fn is_of_the_s(bounds: &Bounds) -> bool {
+    // Not the board under it nor its legs: it is their shade that is seen on the stone.
     let far = (bounds.low - HEART).abs().max((bounds.high - HEART).abs());
-    far.truncate().max_element() < 0.68 && far.z < 1.1
+    far.truncate().max_element() < 0.68 && far.z < 0.60
 }
 
 /// Numbers by chance, always the same ones.
@@ -312,6 +336,9 @@ pub enum How {
     },
     /// The same, again and again: what splashes where water falls.
     Splash { born: f32, way: Vec3, every: f32 },
+    /// Once, so long after it broke, and until it is back at that height: what a piece of
+    /// glass splashes.
+    Flung { born: f32, way: Vec3, floor: f32 },
     /// Lightning: it grows out of its foot at once, stays for a while and goes back.
     Arc { born: f32, life: f32 },
     /// Lying on the floor until the air takes it round the S.
@@ -381,12 +408,25 @@ impl Flight {
             How::Thrown { way, axis, spin } => {
                 let gone = gone.max(0.0);
                 // The air holds it back a little.
-                let moved = fallen(way * (1.0 - 0.3 * gone), gone);
-                gone_there(
-                    self.pivot + moved,
-                    Quat::from_axis_angle(axis, spin * gone),
-                    1.0,
-                )
+                let flown = |gone: f32| self.pivot + fallen(way * (1.0 - 0.3 * gone), gone);
+                let (mut at, mut turned) = (flown(gone), spin * gone);
+                if at.z < WATER && self.pivot.z > WATER {
+                    // What falls on the fountain goes on through the water, much slower.
+                    let (mut dry, mut wet) = (0.0, gone);
+                    for _ in 0..16 {
+                        let half = (dry + wet) / 2.0;
+                        if flown(half).z > WATER {
+                            dry = half;
+                        } else {
+                            wet = half;
+                        }
+                    }
+                    if flown(wet).truncate().distance(CASE) < RIM {
+                        let sinks = (at - flown(wet)) * 0.06;
+                        (at, turned) = (flown(wet) + sinks, spin * (wet + (gone - wet) * 0.25));
+                    }
+                }
+                gone_there(at, Quat::from_axis_angle(axis, turned), 1.0)
             }
             How::Spark {
                 born,
@@ -438,6 +478,13 @@ impl Flight {
                 let lasts = 2.0 * way.z / G;
                 let size = if gone < lasts { 1.0 } else { 0.0 };
                 gone_there(self.pivot + fallen(way, gone), Quat::IDENTITY, size)
+            }
+            How::Flung { born, way, floor } => {
+                let gone = gone - born;
+                let at = self.pivot + fallen(way, gone.max(0.0));
+                let size = f32::from(u8::from(gone > 0.0 && at.z >= floor));
+                // It grows as it leaves the water, and doesn't come out of nowhere.
+                gone_there(at, Quat::IDENTITY, size * eased(gone / 0.02))
             }
             How::Arc { born, life } => {
                 let gone = gone - born;
@@ -532,18 +579,24 @@ fn goes_round(now: f32) -> f32 {
 
 /// Which way one stands from the S, as an angle on the plan.
 fn stands_at(now: f32) -> f32 {
-    WAITS + 55.0 / 180.0 * PI * goes_round(now)
+    WAITS + 74.0 / 180.0 * PI * goes_round(now)
 }
 
-/// Where the eyes are, out of the fountain: nearer and nearer, then round the pieces, and at
-/// last a step back, to see all of it by daylight.
+/// How much one is in among the pieces, over the water: only while time crawls, and out of
+/// there before they come home.
+fn within(now: f32) -> f32 {
+    eased((now - BROKEN - 0.7) / 2.4) * (1.0 - eased((now - TURNS + 1.0) / 2.6))
+}
+
+/// Where the eyes are: out of the fountain, nearer and nearer; with time still, in among the
+/// pieces and round the S; and at last a step back, to see all of it by daylight.
 pub fn stands(now: f32) -> Vec3 {
     let turns = goes_round(now);
     let comes = eased(now / (BROKEN + 0.4));
     let leaves = eased((now - MENDED - 0.6) / 6.5);
-    let far = 4.85 - 0.45 * comes - 0.28 * turns + 0.75 * leaves;
+    let far = 4.85 - 0.45 * comes - 0.28 * turns + 0.75 * leaves - 1.45 * within(now);
     let breath = 0.004 * (now * 1.65).sin();
-    let high = 1.62 - 0.10 * turns * (1.0 - leaves) + breath;
+    let high = 1.62 - 0.10 * turns * (1.0 - leaves) + 0.52 * within(now) + breath;
     (CASE + Vec2::from_angle(stands_at(now)) * far).extend(high)
 }
 
@@ -743,87 +796,6 @@ impl Pile {
     }
 }
 
-/// What a flat piece with corners is once it is cut by where the pane ends.
-fn cut(piece: Vec<Vec2>, half: Vec2) -> Vec<Vec2> {
-    let sides = [
-        (Vec2::X, half.x),
-        (Vec2::NEG_X, half.x),
-        (Vec2::Y, half.y),
-        (Vec2::NEG_Y, half.y),
-    ];
-    sides.into_iter().fold(piece, |piece, (way, most)| {
-        let mut kept = Vec::new();
-        for (n, a) in piece.iter().enumerate() {
-            let b = piece[(n + 1) % piece.len()];
-            let (one, other) = (most - way.dot(*a), most - way.dot(b));
-            if one >= 0.0 {
-                kept.push(*a);
-            }
-            if one * other < 0.0 {
-                kept.push(a.lerp(b, one / (one - other)));
-            }
-        }
-        kept
-    })
-}
-
-/// How a pane as big as that breaks: long knives from where it is hit, smaller the
-/// nearer they are.
-pub fn broken(half: Vec2, hit: Vec2, chance: &mut Chance) -> Vec<Vec<Vec2>> {
-    const RINGS: [f32; 8] = [0.0, 0.07, 0.17, 0.30, 0.47, 0.70, 1.00, 1.70];
-    let spokes = 15;
-    let mut angles: Vec<f32> = (0..spokes)
-        .map(|k| (k as f32 + chance.from(-0.36, 0.36)) / spokes as f32 * TAU)
-        .collect();
-    angles.sort_by(f32::total_cmp);
-    // Each ring isn't round: it breaks where it wants along each spoke.
-    let rings: Vec<Vec<Vec2>> = RINGS
-        .iter()
-        .map(|far| {
-            let each = angles.iter();
-            each.map(|angle| {
-                let off = angle + chance.from(-0.05, 0.05);
-                hit + Vec2::from_angle(off) * far * chance.from(0.80, 1.22)
-            })
-            .collect()
-        })
-        .collect();
-    let mut found = Vec::new();
-    for two in rings.windows(2) {
-        for k in 0..spokes {
-            let next = (k + 1) % spokes;
-            let whole = [two[0][k], two[1][k], two[1][next], two[0][next]];
-            // Some go on in one piece, and some are split along again, into knives.
-            let parts = if chance.next() < 0.55 {
-                let (a, b) = (chance.from(0.3, 0.7), chance.from(0.3, 0.7));
-                let (low, high) = (whole[0].lerp(whole[3], a), whole[1].lerp(whole[2], b));
-                vec![
-                    vec![whole[0], whole[1], high, low],
-                    vec![low, high, whole[2], whole[3]],
-                ]
-            } else {
-                vec![whole.to_vec()]
-            };
-            for part in parts {
-                let mut part = cut(part, half);
-                part.dedup_by(|a, b| a.distance(*b) < 1e-4);
-                if part.len() >= 3 && area(&part) > 2e-5 {
-                    found.push(part);
-                }
-            }
-        }
-    }
-    found
-}
-
-pub fn area(piece: &[Vec2]) -> f32 {
-    let all = piece.iter().enumerate();
-    let twice: f32 = all
-        .map(|(n, a)| a.perp_dot(piece[(n + 1) % piece.len()]))
-        .sum();
-    twice.abs() / 2.0
-}
-
 /// All it adds to the scene: its shapes and their flights. `slots`, how many of these there
 /// are already.
 pub fn made(pile: &mut Pile, slots: usize) -> (Vec<Shape>, Vec<Flight>) {
@@ -835,9 +807,10 @@ pub fn made(pile: &mut Pile, slots: usize) -> (Vec<Shape>, Vec<Flight>) {
         flights: &mut flights,
         slots,
         chance: &mut chance,
+        falls: Vec::new(),
     };
     for each in [
-        debris::splinters,
+        shatter::splinters,
         debris::dust,
         debris::lightning,
         debris::sparks,
@@ -943,7 +916,10 @@ pub fn mark(shapes: &mut Vec<Shape>, points: &[u8], order: &mut [u8]) {
             }
             continue;
         }
-        // The valve's own glass is blown; the panes are flat.
+        // The valve's own glass is blown, and breaks too; the panes are flat.
+        if shape.glass() && !shape.flat() && all.as_chunks::<4>().0.iter().all(within) {
+            shape.switch = WHOLE;
+        }
         if !shape.glass() || !shape.flat() {
             continue;
         }
@@ -1039,19 +1015,26 @@ mod tests {
         let gives = |gone: f32| floods(BREAKS + gone).x;
         // It gives most as it breaks; with all in the air, a third of it, and orange again.
         let still = since(TURNS);
-        assert!(gives(-6.0) == 0.0 && gives(0.0) > 18.0);
-        assert!((4.0..10.0).contains(&gives(still)) && white(BREAKS + still) < 0.25);
+        assert!(gives(-6.0) == 0.0 && gives(0.0) > 40.0);
+        assert!((10.0..20.0).contains(&gives(still)) && white(BREAKS + still) < 0.25);
         assert!(dawn(TURNS) == 0.0 && dawn(LONG) == 1.0 && gives(since(DAWN)) == 0.0);
         assert!(shutter(0.0) == 0.0 && shutter(LONG) == 0.0 && shutter(BROKEN) == 1.0);
     }
 
-    /// One stands out of the fountain all the time, and the paper never gets before the S.
+    /// One only goes over the water while the glass is in the air, never as far as the case,
+    /// and is out before it is whole; and the paper never gets before the S.
     #[test]
     fn nothing_is_between_the_eye_and_the_s() {
         for now in each().step_by(24) {
             let from = stands(now).truncate().distance(CASE);
-            assert!(from > RIM + 0.35, "{from} at {now}");
+            if (BROKEN + 0.7..MENDED - 1.0).contains(&now) {
+                assert!(from > 2.5, "{from} at {now}");
+            } else {
+                assert!(from > RIM + 0.35, "{from} at {now}");
+            }
         }
+        // And with time still, right in among the pieces.
+        assert!(stands(12.6).truncate().distance(CASE) < 3.0);
         for flight in flights() {
             let How::Blown { .. } = flight.how else {
                 continue;
@@ -1068,15 +1051,9 @@ mod tests {
         }
     }
 
-    /// Whole, each piece is where the glass was, and together they are as big.
+    /// Before it breaks, and once time is back there, each piece is where the glass was.
     #[test]
-    fn the_pieces_are_the_panes() {
-        let mut chance = Chance(7);
-        let half = Vec2::new(HALF, (HIGH - LOW) / 2.0);
-        let pieces = broken(half, Vec2::new(0.1, -0.05), &mut chance);
-        let all: f32 = pieces.iter().map(|piece| area(piece)).sum();
-        assert!((all / (4.0 * half.x * half.y) - 1.0).abs() < 0.06, "{all}");
-        assert!(pieces.len() > 80 && pieces.iter().all(|piece| piece.len() <= debris::MOST));
+    fn every_piece_comes_from_its_place() {
         for flight in flights() {
             if let How::Thrown { .. } = flight.how {
                 let still = flight.at(BREAKS).transform_point3(flight.pivot + Vec3::X);
@@ -1085,11 +1062,12 @@ mod tests {
         }
     }
 
-    /// Nothing gets to the floor while time crawls, and nothing big comes at whoever
-    /// looks.
+    /// Nothing gets to the floor while time crawls: only a few pieces, to the water, clear of
+    /// the bowl. Two go by right before one's eyes, and none touches them.
     #[test]
-    fn no_splinter_lands_nor_hits_the_eye() {
+    fn some_glass_falls_on_the_water_and_none_hits_the_eye() {
         let last = BREAKS + since(TURNS);
+        let (mut wet, mut close) = (0, 0);
         for flight in flights() {
             let How::Thrown { spin, .. } = flight.how else {
                 continue;
@@ -1098,13 +1076,70 @@ mod tests {
                 continue;
             }
             let at = flight.at(last).transform_point3(flight.pivot);
-            assert!(at.z > 0.45, "{at}");
-            for k in 0..=60 {
-                let now = BROKEN + (MENDED - BROKEN) * k as f32 / 60.0;
-                let at = flight.when(since(now));
-                assert!(stands(now).distance(at) > 0.35, "{at} at {now}");
+            if at.z < 0.40 {
+                let from = at.truncate().distance(CASE);
+                assert!(from > 1.7 && from < RIM, "{at}");
+                wet += 1;
             }
+            let nearest = (0..=60).map(|k| {
+                let now = BROKEN + (MENDED - BROKEN) * k as f32 / 60.0;
+                stands(now).distance(flight.when(since(now)))
+            });
+            let nearest = nearest.fold(f32::MAX, f32::min);
+            assert!(nearest > 0.20, "{nearest}");
+            close += usize::from(nearest < 0.85);
         }
+        assert!((6..=16).contains(&wet), "{wet}");
+        assert!(close >= 2, "{close}");
+    }
+
+    /// What a piece splashes is there from when it falls, and until it is back in the water.
+    #[test]
+    fn a_splash_goes_up_and_comes_down_once() {
+        let how = How::Flung {
+            born: 0.2,
+            way: Vec3::new(0.3, 0.0, 1.5),
+            floor: WATER,
+        };
+        let drop = Flight::new(Vec3::new(1.0, 2.0, WATER), how);
+        let size = |gone: f32| drop.at(BREAKS + gone).x_axis.length();
+        assert_eq!((size(0.19), size(0.6)), (0.0, 0.0));
+        assert!(size(0.25) > 0.99 && size(0.45) > 0.99);
+    }
+
+    /// Walking free, the S goes after whoever is there the short way round, never past them,
+    /// and looks at the door when they leave.
+    #[test]
+    fn the_s_goes_after_whoever_walks() {
+        let at = |degrees: f32| (CASE + Vec2::from_angle(degrees.to_radians()) * 4.0).extend(1.62);
+        let same = |a: f32, b: f32| ((a - b + PI).rem_euclid(TAU) - PI).abs() < 1e-3;
+        assert!(same(s_follows(at(30.0), None, 0.0), s_turns(at(30.0))));
+        // From one side of the turn's end to the other: it doesn't go all the way back.
+        let mut turned = s_follows(at(170.0), None, 0.0);
+        let begins = turned;
+        for _ in 0..600 {
+            let next = s_follows(at(-170.0), Some(turned), 1.0 / 60.0);
+            assert!(
+                (0.0..0.01).contains(&(next - turned)),
+                "{next} after {turned}"
+            );
+            turned = next;
+        }
+        assert!(same(turned, s_turns(at(-170.0))) && (turned - begins - 0.349).abs() < 1e-2);
+        let gone = Vec3::new(-3.0, -8.0, 1.62);
+        assert!(same(s_follows(gone, None, 0.0), s_turns(FROM_THE_DOOR)));
+    }
+
+    /// With the S at its brightest there is hardly anything left of the light there was, and
+    /// at both ends, all of it.
+    #[test]
+    fn only_the_s_lights_the_room() {
+        assert!(rest(BREAKS - 7.0) == 1.0 && rest(BREAKS) < 0.25);
+        assert!(rest(BREAKS + since(LONG)) == 1.0);
+        let all: Vec<f32> = each().map(|now| rest(BREAKS + since(now))).collect();
+        assert!(all
+            .windows(2)
+            .all(|two| (two[1] - two[0]).abs() < 2.0 / 240.0));
     }
 
     /// What isn't seen is gone, and what is born again does it in the same place.
@@ -1177,28 +1212,5 @@ mod tests {
             [0.0, 1.0, 0.5, 65504.0].map(half),
             [0, 0x3c00, 0x3800, 0x7bff]
         );
-    }
-
-    /// Walking free, the S goes after whoever is there the short way round, never past them,
-    /// and looks at the door when they leave.
-    #[test]
-    fn the_s_goes_after_whoever_walks() {
-        let at = |degrees: f32| (CASE + Vec2::from_angle(degrees.to_radians()) * 4.0).extend(1.62);
-        let same = |a: f32, b: f32| ((a - b + PI).rem_euclid(TAU) - PI).abs() < 1e-3;
-        assert!(same(s_follows(at(30.0), None, 0.0), s_turns(at(30.0))));
-        // From one side of the turn's end to the other: it doesn't go all the way back.
-        let mut turned = s_follows(at(170.0), None, 0.0);
-        let begins = turned;
-        for _ in 0..600 {
-            let next = s_follows(at(-170.0), Some(turned), 1.0 / 60.0);
-            assert!(
-                (0.0..0.01).contains(&(next - turned)),
-                "{next} after {turned}"
-            );
-            turned = next;
-        }
-        assert!(same(turned, s_turns(at(-170.0))) && (turned - begins - 0.349).abs() < 1e-2);
-        let gone = Vec3::new(-3.0, -8.0, 1.62);
-        assert!(same(s_follows(gone, None, 0.0), s_turns(FROM_THE_DOOR)));
     }
 }

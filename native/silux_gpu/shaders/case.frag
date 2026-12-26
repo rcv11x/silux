@@ -540,7 +540,7 @@ void main() {
     }
     if ((shape.flags & 1024u) != 0u && abs(at.z) < 0.002 && smooth_way.z > 0.99 && (int(frame.panes.x) >> 6 & 1) == 1)
         cast_share = 0.0;
-    of_shine = vec4(sends * cast_share * left, left);
+    of_shine = vec4(sends * cast_share * left * open_to_the_s(at), left);
     faces = vec4(folded(even), how_rough, 1.0);
     if (cast_share >= 1.0) reflected = vec3(0.0);
     else
@@ -562,7 +562,7 @@ void main() {
         reflected = in_the_floor(v, n, rough) * of_around(shine.rgb, rough, seen);
     } else
 #endif
-    reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);
+    reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen) * open_to_the_s(at);
 #ifdef RAYS
     reflected *= 1.0 - cast_share;
 #endif
@@ -589,7 +589,7 @@ void main() {
             // Of one that never changes only its shine is missing: what it lights
             // was worked out in Blender.
             bool only_shine = frame.lamps[k].light.w < 0.0;
-            if (!only_shine) still += (diffuse / PI + shine.rgb * rough * 0.3) * off_the_room(k, at) * PI;
+            if (!only_shine) still += (diffuse / PI + shine.rgb * rough * 0.3) * off_the_room(k, at) * PI * open_to_the_s(at);
             if (falls.r <= 0.0) continue;
             // As a ball of light a hand wide would shine on it (GGX).
             vec3 half_way = normalize(v + to_lamp);

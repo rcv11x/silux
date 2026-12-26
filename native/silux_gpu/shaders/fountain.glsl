@@ -29,8 +29,16 @@ vec2 slope(vec2 on, float now) {
             found += off / away * high * exp(-behind * behind / (wide * wide)) * sin(behind * (52.0 / (1.0 + 0.5 * since)));
         }
     }
-    // Where threads of water fall, rings that never stop: those of the two nearest.
     vec2 off = on - frame.pool.xy;
+    // The blow of the case that breaks over it, at the end: a ring that opens from under it
+    // as fast as the glass flies, and behind it the water all in ripples.
+    if (frame.typing.y > 0.0) {
+        float away = max(length(off), 1e-3), behind = 0.9 + 6.5 * frame.typing.y - away;
+        float high = 0.30 * exp(-behind * behind / 0.030) + 0.055 * smoothstep(0.0, 0.25, behind) * exp(-0.8 * max(behind, 0.0));
+        float round_it = atan(off.y, off.x);
+        found += off / away * high * sin(behind * 34.0 + 0.9 * sin(round_it * 7.0 + 1.0) + 0.5 * sin(round_it * 17.0));
+    }
+    // Where threads of water fall, rings that never stop: those of the two nearest.
     float turn = 2.0 * PI / max(frame.falls.z, 1.0), place = atan(off.y, off.x) / turn - frame.falls.w;
     if (frame.falls.z > 0.0 && abs(length(off) - frame.falls.y) < 1.3)
         for (int k = 0; k < 2; k++) {

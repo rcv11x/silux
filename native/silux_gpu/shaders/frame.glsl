@@ -56,7 +56,7 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
                       // how white it is; and what it gives round it, in watts per steradian
     vec4 sky;         // what comes in by the skylight as the day breaks, and how much of the day there is
     uvec4 typed[11];  // what the teletype has on its paper, four letters to a number (`teletype.rs`)
-    vec4 typing;      // and how many lines have gone up
+    vec4 typing;      // and how many lines have gone up; and how long ago the case of the end broke, or nought
     vec4 apart;       // in the rooms that go apart, how much is on of what has a switch, by its number from 40; and
                       // with the third, how much the pilots of the servers beat together: see `pilots.rs`
     vec4 amber[2];    // the S of amber glass that is nearest to the torch: its middle and how many of its units there
@@ -236,8 +236,18 @@ vec3 of_the_lamp(int k, vec3 at, vec3 n, float chance, out vec3 to_lamp) {
     float edge = smoothstep(lamp.way.w, mix(lamp.way.w, 1.0, abs(lamp.light.w)), round_it);
     if (lit <= 0.0 || edge <= 0.0) return vec3(0.0);
     // It gets no further than that, and not all of a sudden.
-    float fades = 1.0 - share * share * share * share;
-    vec4 on = lamp.through * vec4(at + n * (0.004 + 0.006 * far * (1.0 - lit)), 1.0);
+    float fades = 1.0 - share * share * share * share, over = 0.004 + 0.006 * far * (1.0 - lit);
+    if (lamp.at.w > 20.0 && lamp.at.w < 100.0) {
+        // The S of the end sees the whole courtyard in three maps, and far from it a point of
+        // them is as big as a hand: a wall that is aslant would shade itself, in stripes.
+        float metre = 0.5 * length(vec3(lamp.through[0][0], lamp.through[1][0], lamp.through[2][0]));
+        float point = dot(-way, lamp.way.xyz) / (metre * float(textureSize(lamp_maps[k], 0).x));
+        over += 2.7 * point * sqrt(max(1.0 - lit * lit, 0.0));
+        // And it is what is by it that it lights: the walls and the corners stay in the dark,
+        // or there would be only white and grey.
+        fades /= 1.0 + 0.018 * far * far;
+    }
+    vec4 on = lamp.through * vec4(at + n * over, 1.0);
     vec2 uv = on.xy / on.w * 0.5 + 0.5;
     float here = on.z / on.w * 1.002, seen = 0.0;
     if (chance < 0.0) seen = textureLod(sampler2DShadow(lamp_maps[k], shadow_sampler), vec3(uv, here), 0.0);
@@ -261,7 +271,10 @@ vec3 off_the_room(int k, vec3 at) {
     float far = distance(lamp.at.xyz, at), share = min(far / lamp.at.w, 1.0);
     // The sun is as far from everything.
     if (lamp.at.w > 100.0) return lamp.light.rgb * 0.06 / (far * far);
-    return lamp.light.rgb * 0.035 * (1.0 - share * share) / (1.0 + 0.25 * far * far);
+    // Of the S of the end, much less: what it doesn't reach is left dark, or there would be no
+    // shape to anything.
+    float sent = lamp.at.w > 20.0 ? 0.010 : 0.035;
+    return lamp.light.rgb * sent * (1.0 - share * share) / (1.0 + 0.25 * far * far);
 }
 
 // What a torch's reflector makes of its bulb, `on` the way from it: across and

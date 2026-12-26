@@ -194,6 +194,7 @@ pub fn made(
         flights: &mut flights,
         slots,
         chance: &mut chance,
+        falls: Vec::new(),
     };
     let sparks = heap.open();
     for (n, when) in (0..).zip(POPS) {

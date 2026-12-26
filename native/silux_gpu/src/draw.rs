@@ -1006,7 +1006,7 @@ impl Drawing {
             heart: self.heart,
             sky: ending::sky(view.dawn),
             typed: typed.letters,
-            typing: Vec4::X * typed.up,
+            typing: Vec4::X * typed.up + Vec4::Y * ending::broke(view.time, self.heart[2].w),
             apart: self.apart,
             amber: [Vec4::ZERO; 2],
         };

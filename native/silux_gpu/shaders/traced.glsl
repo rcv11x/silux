@@ -94,6 +94,9 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     if ((met.flags & 1024u) != 0u) {
         // On water, what it reflects is most of what is seen: about the sky's.
         fell = still + later * level * shelved(there);
+        float lit = dot(n, frame.moon_way.xyz);
+        if (lit > 0.0) fell += frame.moon_light.rgb * lit / PI * in_the_moon(there + n * 0.012, -1.0);
+        fell *= beside_the_s();
         // And at the end, what the S gives to all there is round it, and the day.
         if (frame.heart[2].r > 0.0) {
             vec3 to_the_s = frame.heart[0].xyz - there;
@@ -101,8 +104,6 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
             fell += frame.heart[2].rgb * max(dot(n, to_the_s) / sqrt(away), 0.0) / (PI * (away + 0.3));
         }
         fell += frame.sky.rgb * 0.25;
-        float lit = dot(n, frame.moon_way.xyz);
-        if (lit > 0.0) fell += frame.moon_light.rgb * lit / PI * in_the_moon(there + n * 0.012, -1.0);
         still = diffuse * fell + shine.rgb * fell * (0.10 + 0.55 * shine.a);
     } else if (sheet && (met.maps & 1u) != 0u) {
         still = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u)], smooth_sampler), place, 0.0).rgb;

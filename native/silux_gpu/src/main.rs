@@ -77,6 +77,7 @@ mod scene;
 mod screen;
 mod sensors;
 mod setup;
+mod shatter;
 mod slip;
 mod spill;
 mod still;
