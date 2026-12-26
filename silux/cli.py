@@ -330,9 +330,9 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                    if gpu.energy_counter not in (None, "checking") else None)
         if origin or counter:
             lines.append(_row(style, "", style.dim(" · ".join(p for p in (origin, counter) if p))))
+        duty = render.fan_duty(gpu.fan_rpm, gpu.fan_percent)
         lines.append(_row(style, _("gpu.sensor.fan"), f"{render.rpm(gpu.fan_rpm)}"
-                          + (f"  ({render.percent(gpu.fan_percent)})"
-                             if gpu.fan_percent is not None else "")))
+                          + (f"  ({render.percent(duty)})" if duty is not None else "")))
         units = " · ".join(p for p in (
             render.compute_units(gpu) if gpu.compute_units else None,
             f"{gpu.rops} ROP" if gpu.rops else None,

@@ -1464,6 +1464,12 @@ def rpm(value: Optional[int]) -> str:
     return DASH if _none(value) else f"{int(value)} RPM"
 
 
+def fan_duty(rpm_value: Optional[int], percent_value: Optional[float]) -> Optional[float]:
+    """The duty asked of a fan, or None for a 0 with the fan turning: some
+    amdgpu cards read it so, and «0 %» beside 1621 RPM said it had stopped."""
+    return None if percent_value == 0 and rpm_value else percent_value
+
+
 def fan(rpm_value: Optional[int], percent_value: Optional[float],
         fans: Optional[int] = None) -> str:
     """The fan, with both figures or whichever there is, and how many fans
