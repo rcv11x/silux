@@ -19,7 +19,7 @@ versions in Spanish.
 ### 🐛 Fixed
 
 - Graphics: AMD integrated graphics no longer show as "held back" when the limit is the processor's
-- Graphics and Motherboard: an idle graphics card with fewer PCIe lanes than it supports no longer says that's normal, and explains when it isn't
+- Graphics and Motherboard: an idle graphics card with fewer PCIe lanes than it supports no longer says that's normal, and explains when it may not be
 - Sensors: the graphics card's fan no longer shows 0 % while it's spinning
 - Sensors: no more "Package (PPT)" of 0.1 W on processors like the Ryzen 9 9950X3D
 - Storage: on some SSDs it said the drive doesn't publish how much life it has left; now it says it's Silux that can't read it
