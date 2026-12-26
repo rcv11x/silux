@@ -100,6 +100,10 @@ impl Easel {
             ending: wanted.ending,
             // Looking from anywhere one can look into any room; the round goes into none.
             apart: wanted.views.is_some() && !wanted.ending,
+            // As a test has it, when it is its round that is looked at.
+            coarser: quality
+                .coarser(wanted.size.0)
+                .filter(|_| wanted.views.is_none()),
             ..How::default()
         };
         let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, how)?;

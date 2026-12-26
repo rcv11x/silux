@@ -343,6 +343,12 @@ impl Museum {
         (self.round.len() - 1) as f32 / self.fps
     }
 
+    /// From where each picture of the round looks, and through which lens.
+    pub fn looks(&self) -> impl Iterator<Item = (Vec3, f32)> + '_ {
+        let told = self.round.iter();
+        told.map(|v| (Vec3::new(v[0], v[1], v[2]), v[6]))
+    }
+
     pub fn rests(&self) -> f32 {
         // The end begins where it ends: there is nothing to wait for.
         if self.ending {

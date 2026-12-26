@@ -8,6 +8,7 @@ use std::path::Path;
 use ash::vk;
 use glam::Vec3;
 
+use crate::afar::{self, Looks};
 use crate::apart::{self, Ground, Many};
 use crate::bounds::Bounds;
 use crate::debris;
@@ -232,6 +233,13 @@ impl Shape {
     /// The paper of the teletype: see `teletype.rs`.
     fn page(&self) -> bool {
         self.is(1_073_741_824)
+    }
+
+    /// Whether its corners say nothing but where it is and how it looks, and it stays where
+    /// it is: some of them can go. See `afar.rs`.
+    pub fn can_be_coarser(&self) -> bool {
+        let says_more = self.is(32768) || self.typed() || self.page() || self.water();
+        self.told.kind == 1 && self.moves.is_none() && !says_more
     }
 
     fn is(&self, flag: u32) -> bool {
@@ -704,6 +712,9 @@ pub struct How {
     pub ending: bool,
     /// With the rooms the round doesn't go into, for whoever walks free.
     pub apart: bool,
+    /// Without what can't be told apart from the round in a picture of so many points
+    /// across: see `afar.rs`.
+    pub coarser: Option<u32>,
 }
 
 impl Scene {
@@ -720,12 +731,22 @@ impl Scene {
             tested,
             ending,
             apart,
+            coarser,
         } = how;
         let mut from = Reader::open(path, drop)?;
         let beside = rooms.filter(|_| apart).map(apart::beside);
         let mut rooms = rooms
             .map(|path| Rooms::read(gpu, memory, path, drop))
             .transpose()?;
+        if let (Some(rooms), Some(wide)) = (&mut rooms, coarser) {
+            let looks = Looks::of(rooms.museum.looks(), wide);
+            afar::coarser(
+                &mut rooms.shapes,
+                &mut rooms.points,
+                &mut rooms.order,
+                &looks,
+            )?;
+        }
         for (rooms, path) in rooms.iter_mut().zip(beside) {
             path.iter().try_for_each(|path| rooms.joined(path))?;
         }

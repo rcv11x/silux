@@ -38,6 +38,7 @@
 //! walking between them and Esc leaves. It ends with an error if the validation
 //! layers complain even once.
 
+mod afar;
 mod apart;
 mod asked;
 mod board;
@@ -630,6 +631,11 @@ impl Running {
             ending: wanted.ending,
             // What is measured is the same whatever rooms there are to walk in.
             apart: !wanted.test && !wanted.ending && !wanted.measure,
+            // Whoever walks free gets as near as they like to anything.
+            coarser: level
+                .quality
+                .coarser(level.size.0)
+                .filter(|_| wanted.test || wanted.ending),
         };
         let scene = Scene::load(&gpu, &mut memory, path, rooms, how)?;
         println!(

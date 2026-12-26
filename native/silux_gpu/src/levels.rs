@@ -30,6 +30,12 @@ impl Quality {
         rays: false,
         mirror: false,
     };
+
+    /// How many points across the round is seen with, for what can't be told apart from it
+    /// to be left out of the card's memory: only the lightest needs to. See `afar.rs`.
+    pub fn coarser(&self, wide: u32) -> Option<u32> {
+        (self.drop > 0 && wide > 0).then_some(wide)
+    }
 }
 
 impl Default for Quality {
