@@ -135,7 +135,6 @@ class TestAnInstalledHelperThatDies(unittest.TestCase):
         for patch in (mock.patch.object(client, "INSTALLED_HELPER", self.helper),
                       mock.patch.object(client, "INSTALLED_POLICY", policy),
                       mock.patch.object(client, "pkexec_path", lambda: "/usr/bin/env"),
-                      mock.patch.object(client, "clean_old_copies", lambda: None),
                       mock.patch.object(C, "supported", staticmethod(lambda: True)),
                       mock.patch.object(C, "up_to_date", classmethod(lambda cls: True)),
                       mock.patch.object(C, "_broken", None)):

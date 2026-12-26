@@ -437,11 +437,10 @@ def uninstall_command() -> str:
 
 
 def leftover_path(kind: str) -> pathlib.Path:
-    """What to remove of what an install left half done: the helper's own
-    folder, which ends in `silux`, or the rule. Only ever these two fixed
-    paths, never one worked out from what was found: it goes in a
-    `sudo rm -r` the user may copy."""
-    return TARGET.parent if kind == "helper" else POLICY
+    """What to remove of what an install left half done: the helper or the
+    rule. Only ever these two fixed files, never a folder nor a path worked
+    out from what was found: it goes in a `sudo rm` the user may copy."""
+    return TARGET if kind == "helper" else POLICY
 
 
 def uninstall() -> None:

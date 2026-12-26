@@ -278,9 +278,8 @@ class TestWhatAnInstallLeft(unittest.TestCase):
         asked.assert_not_called()
 
     def test_the_path_to_remove_is_the_installer_s_own(self):
-        # It goes in a `sudo rm -r` someone may copy: only ever these two.
-        self.assertEqual(instalar.leftover_path("helper"), instalar.TARGET.parent)
-        self.assertEqual(instalar.leftover_path("helper").name, "silux")
+        # It goes in a `sudo rm` someone may copy: only ever these two files.
+        self.assertEqual(instalar.leftover_path("helper"), instalar.TARGET)
         self.assertEqual(instalar.leftover_path("policy"), instalar.POLICY)
 
 
@@ -313,7 +312,7 @@ class TestWhatTheWindowOffers(unittest.TestCase):
     def test_a_helper_without_its_rule_can_be_removed(self):
         page = self._settings(PrivilegedState(supported=True), left="helper")
         text = page.permission_row.explicacion.text()
-        self.assertIn(_("settings.perm.leftover.helper").format(path=instalar.TARGET.parent), text)
+        self.assertIn(_("settings.perm.leftover.helper").format(path=instalar.TARGET), text)
         self.assertFalse(page.remove_helper_button.isHidden())
 
     def test_a_rule_without_its_helper_can_be_removed(self):
@@ -323,10 +322,10 @@ class TestWhatTheWindowOffers(unittest.TestCase):
         self.assertFalse(page.remove_helper_button.isHidden())
 
     def test_without_pkexec_the_command_from_the_installer_s_paths(self):
-        # Wherever the helper was found, the `sudo rm -r` names the
-        # installer's fixed folder, which ends in `silux`; the rule is a file,
-        # and goes without `-r`.
-        for left, command in (("helper", f"sudo rm -r {instalar.TARGET.parent}"),
+        # Wherever the helper was found, the command names the installer's
+        # fixed files, and their folder only with `rmdir`, which doesn't take
+        # one with something in it.
+        for left, command in (("helper", f"sudo rm {instalar.TARGET} && sudo rmdir {instalar.TARGET.parent}"),
                               ("policy", f"sudo rm {instalar.POLICY}")):
             with self.subTest(left=left), tempfile.TemporaryDirectory() as tmp, \
                  mock.patch.object(client, "INSTALLED_HELPER", pathlib.Path(tmp) / "silux-helper"), \
@@ -336,12 +335,8 @@ class TestWhatTheWindowOffers(unittest.TestCase):
                 self.assertIn(command, text)
                 self.assertNotIn(tmp, text)
                 self.assertTrue(page.remove_helper_button.isHidden())
-                # `-r` only before a path that ends in the helper's folder.
-                for removal in text.split("sudo rm")[1:]:
-                    words = removal.split()
-                    if words[0] == "-r":
-                        self.assertEqual(words[1].rstrip("."), str(instalar.TARGET.parent))
-                        self.assertTrue(words[1].rstrip(".").endswith("/silux"))
+                # Never a folder with what is in it.
+                self.assertNotRegex(text, r"\brm\s+-")
 
     def test_the_dialog_offers_only_this_time(self):
         from silux.ui.dialogs import PermissionsDialog

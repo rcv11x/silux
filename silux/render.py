@@ -78,8 +78,8 @@ def helper_failure(failure) -> str:
 
 
 # What an install left half done, by what is left (`PrivilegedClient.leftover`),
-# and the command that removes it: `rm -r` only for the helper's own folder,
-# which ends in `silux`; the rule is a file.
+# and the command that removes it: the file alone, and the helper's own folder
+# with `rmdir`, which only takes an empty one.
 HELPER_LEFTOVER = {
     "helper": ("settings.perm.leftover.helper", "settings.perm.leftover.byhand.helper"),
     "policy": ("settings.perm.leftover.policy", "settings.perm.leftover.byhand.policy"),
@@ -92,7 +92,7 @@ def helper_leftover(kind: str, path, by_hand: bool) -> str:
     said, command = HELPER_LEFTOVER[kind]
     text = _(said).format(path=path)
     if by_hand:
-        text = f"{text} {_(command).format(path=path)}"
+        text = f"{text} {_(command).format(path=path, folder=pathlib.Path(path).parent)}"
     return text
 
 

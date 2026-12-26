@@ -411,42 +411,26 @@ class TestElInstaladorNoAceptaUnaRuta(unittest.TestCase):
                 instalar.main(["--from-stdin"])
 
 
-class TestSeRecogeLoQueDejaronLasVersionesViejas(unittest.TestCase):
-    """Los guiones que se copiaban a ~/.cache/silux ya no los ejecuta nadie,
-    pero eran la superficie del agujero y no hay motivo para dejarlos ahí."""
+class TestAskingRemovesNothing(unittest.TestCase):
 
-    def test_se_borran_los_tres_y_la_carpeta_si_queda_vacia(self):
+    def test_a_script_in_the_cache_stays(self):
+        # Old versions left three there, and asking for permissions removed
+        # them by name: with XDG_CACHE_HOME at the home folder, `~/silux` is
+        # any folder of the user's, and `helper.py` may be theirs.
+        import pathlib
         import tempfile
 
-        with tempfile.TemporaryDirectory() as base:
-            with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": base}):
-                carpeta = client._cache_dir()
-                carpeta.mkdir(parents=True)
-                for nombre in client.OLD_COPIES:
-                    (carpeta / nombre).write_text("# de antes\n", encoding="utf-8")
-                client.clean_old_copies()
-                self.assertFalse(carpeta.exists())
-
-    def test_no_se_lleva_por_delante_lo_que_no_es_suyo(self):
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as base:
-            with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": base}):
-                carpeta = client._cache_dir()
-                carpeta.mkdir(parents=True)
-                ajeno = carpeta / "algo-de-otro.json"
-                ajeno.write_text("{}", encoding="utf-8")
-                (carpeta / "helper.py").write_text("# de antes\n", encoding="utf-8")
-                client.clean_old_copies()
-                self.assertTrue(ajeno.is_file())
-                self.assertFalse((carpeta / "helper.py").exists())
-
-    def test_sin_carpeta_no_se_queja(self):
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as base:
-            with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": base}):
-                client.clean_old_copies()      # no debe lanzar nada
+        with tempfile.TemporaryDirectory() as base, \
+             mock.patch.dict(os.environ, {"XDG_CACHE_HOME": base}), \
+             mock.patch.object(PrivilegedClient, "supported", staticmethod(lambda: False)):
+            theirs = [pathlib.Path(base) / "silux" / name
+                      for name in ("helper.py", "instalar.py", "cargar_modulo.py")]
+            theirs[0].parent.mkdir()
+            for path in theirs:
+                path.write_text("# mine\n", encoding="utf-8")
+            with self.assertRaises(client.HelperUnavailable):
+                PrivilegedClient()._open()
+            self.assertEqual([path for path in theirs if not path.exists()], [])
 
 
 

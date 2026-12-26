@@ -64,7 +64,7 @@ class TestPreparacion(unittest.TestCase):
                                staticmethod(lambda: empaquetado)), \
              mock.patch.object(PrivilegedClient, "installed",
                                staticmethod(lambda: False)), \
-             mock.patch.object(mod, "_cache_dir", lambda: self.cache):
+             mock.patch.dict(os.environ, {"HOME": str(self.cache), "XDG_CACHE_HOME": str(self.cache)}):
             return PrivilegedClient()._command()
 
     def test_no_se_copia_nada_a_ninguna_parte(self):

@@ -54,12 +54,6 @@ def pkexec_path() -> str:
 SYSTEM_PYTHON = ("/usr/bin/python3", "/bin/python3", "/usr/local/bin/python3")
 
 
-def _cache_dir() -> pathlib.Path:
-    """The program's cache folder, by the system's convention."""
-    base = os.environ.get("XDG_CACHE_HOME") or (pathlib.Path.home() / ".cache")
-    return pathlib.Path(base) / "silux"
-
-
 # What's passed to `python3 -c` to run a script that's in no file. It gets
 # through argv the name to compile it under and its whole source, and leaves
 # in `sys.argv` what comes after, which is what the script expects.
@@ -100,26 +94,6 @@ def inline_command(interpreter: str, name: str, source: str,
     # `site` either, whose .pth files in the system's site-packages run code
     # at start. What runs this way uses only the standard library.
     return [interpreter, "-I", "-S", "-c", BOOTSTRAP, name, source, *arguments]
-
-
-# What the versions that copied the scripts into the cache to launch them
-# with pkexec left there. Nothing writes or runs them now, but they were the
-# hole's surface and there's no reason to leave them on an updater's disk.
-OLD_COPIES = ("helper.py", "instalar.py", "cargar_modulo.py")
-
-
-def clean_old_copies() -> None:
-    """Delete the scripts earlier versions left in the cache."""
-    folder = _cache_dir()
-    for name in OLD_COPIES:
-        try:
-            (folder / name).unlink()
-        except OSError:
-            pass
-    try:
-        folder.rmdir()          # only if nothing else is left inside
-    except OSError:
-        pass
 
 
 def interpreter() -> str:
@@ -375,9 +349,6 @@ class PrivilegedClient:
         self.asked = "granted"
 
     def _open(self) -> None:
-        # This is where earlier versions wrote the copy, so this is where it's
-        # collected.
-        clean_old_copies()
         if not self.supported():
             raise HelperUnavailable(
                 "Falta pkexec. Se instala con el paquete polkit de la distribución."

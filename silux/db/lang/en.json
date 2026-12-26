@@ -2716,7 +2716,7 @@
   "settings.perm.installed.connected": "Helper installed and reading",
   "settings.perm.installed.connected.help": "Reads what is reserved to the administrator while Silux stays open. Next time they are asked for again.",
   "settings.perm.installed.help": "Asked with the password when you press the button.",
-  "settings.perm.leftover.byhand.helper": "To remove it: sudo rm -r {path}",
+  "settings.perm.leftover.byhand.helper": "To remove it: sudo rm {path} && sudo rmdir {folder}",
   "settings.perm.leftover.byhand.policy": "To remove it: sudo rm {path}",
   "settings.perm.leftover.helper": "A Silux helper was left without its polkit rule, in {path}. It opens nothing; it can be removed.",
   "settings.perm.leftover.policy": "A Silux polkit rule was left without its helper, in {path}. It can be removed.",

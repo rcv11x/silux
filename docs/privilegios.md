@@ -145,7 +145,8 @@ por motivo (`instalar.EXIT_*`), y la interfaz lo dice en el idioma de la
 sesión: nunca enseña lo que el instalador escribió. Lo que dejaron a medias
 las versiones de antes (un ayudante sin su regla en Silverblue) lo ve Ajustes,
 y lo ofrece quitar. Sin pkexec, da la orden con la ruta fija del instalador
-(`instalar.leftover_path`).
+(`instalar.leftover_path`): borra solo ese archivo, y la carpeta con `rmdir`,
+que no quita una con algo dentro.
 
 El texto de la regla va en `instalar.MESSAGES`, en español y en inglés, porque
 la escribe root sin poder leer el AppImage; `tests/test_privileged.py` lo
