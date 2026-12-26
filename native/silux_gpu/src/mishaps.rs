@@ -120,7 +120,11 @@ fn glow(moment: f32) -> Option<(Vec3, Vec3, f32)> {
     let gone = moment - BOARD;
     if (0.0..4.0).contains(&gone) {
         let much = (-gone / 0.16).exp() + 0.42 * (-gone / 0.75).exp();
-        let at = FUSE - Vec3::X * 0.12;
+        // It goes with them: ahead and down, until they roll on the floor. What it lights
+        // comes from lower and lower, and the shadows go up the walls.
+        let ahead = Vec3::NEG_X * (0.12 + 0.62 * eased(gone / 1.1));
+        let falls = (2.2 * gone * gone).min(FUSE.z - 0.30).max(0.0);
+        let at = FUSE + ahead - Vec3::Z * falls;
         return Some((at, Vec3::NEG_X, eased(gone / 0.03) * much));
     }
     let last = (0..).zip(POPS).filter(|(_, when)| moment >= *when).last();
@@ -146,17 +150,18 @@ pub fn smoke(moment: f32) -> [[Vec4; 4]; 2] {
     };
     // What burns there is rubber and cloth: dark smoke.
     let from = FUSE + Vec3::new(-0.16, 0.0, 0.10);
-    let (foot, told) = plume(from, BOARD, 7.0, (2.4, 0.42), 20.0);
-    let boarded = (foot, told.with_w(-0.80));
-    let burst = plume(BULB, LAMP, 1.2, (1.1, 0.16), 9.0);
+    let (foot, told) = plume(from, BOARD, 9.0, (2.9, 0.55), 20.0);
+    // Dark, but not so much that a light behind it isn't seen in it.
+    let boarded = (foot, told.with_w(-0.62));
+    let burst = plume(BULB, LAMP, 1.8, (1.3, 0.20), 9.0);
     // The machine's: from the middle of the ones that have blown, before the racks and in
     // the light of all the others.
     let (foot, told) = plume(
         VALVE + NEXT * 2.5 + Vec3::X * 0.18,
         POPS[0],
-        3.4,
-        (1.9, 0.33),
-        15.0,
+        5.0,
+        (2.3, 0.44),
+        16.0,
     );
     let blown = (foot, told.with_w(0.22));
     // And what is always there: by the pipe, until one is far; then, by the worn cable.
@@ -201,11 +206,11 @@ pub fn made(
         let blows = Thrown {
             from: VALVE + NEXT * n as f32,
             when,
-            long: 0.12,
-            lasts: 1.5,
-            many: 130,
+            long: 0.16,
+            lasts: 1.7,
+            many: 230,
             ahead: Vec3::new(1.0, 0.0, 0.45),
-            fast: 1.9,
+            fast: 2.2,
             far: 9.0,
         };
         blows.on(&mut heap);
@@ -214,9 +219,9 @@ pub fn made(
     let drips = Thrown {
         from: VALVE + NEXT * 2.5 + Vec3::X * 0.10,
         when: SHELF_OUT,
-        long: 1.0,
-        lasts: 1.4,
-        many: 90,
+        long: 1.3,
+        lasts: 1.6,
+        many: 170,
         ahead: Vec3::new(0.55, 0.0, 0.10),
         fast: 0.9,
         far: 8.0,
@@ -226,19 +231,19 @@ pub fn made(
     let board = Thrown {
         from: FUSE,
         when: BOARD,
-        long: 0.10,
-        lasts: 1.6,
-        many: 300,
+        long: 0.14,
+        lasts: 1.9,
+        many: 540,
         ahead: Vec3::new(-0.93, -0.10, 0.30),
-        fast: 3.6,
+        fast: 3.9,
         far: 10.0,
     };
     board.on(&mut heap);
     let rains = Thrown {
-        long: 1.5,
-        lasts: 1.3,
-        many: 260,
-        fast: 1.3,
+        long: 2.0,
+        lasts: 1.5,
+        many: 460,
+        fast: 1.4,
         ..board
     };
     rains.on(&mut heap);
@@ -259,8 +264,8 @@ pub fn made(
             from: on_the_cable(WORN),
             when,
             long: 0.12,
-            lasts: 1.3,
-            many: 90,
+            lasts: 1.4,
+            many: 160,
             ahead: Vec3::new(0.10, -0.10, 0.35),
             fast: 1.9,
             far: 7.0,
@@ -282,7 +287,7 @@ pub fn made(
             when,
             long: 0.14,
             lasts: 1.2,
-            many: 50 + 30 * n,
+            many: 80 + 45 * n,
             ahead: Vec3::new(0.25, -0.30, 0.80),
             fast: 1.6 + 0.4 * n as f32,
             far: 4.4,
