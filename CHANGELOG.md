@@ -18,7 +18,7 @@ que hace falta.
 
 ### ✨ Mejoras
 
-- Ajustes: puedes desinstalar Silux y elegir qué quitar: accesos directos, programa, preferencias e historial, grabaciones e informes y permisos de administrador
+- Ajustes: puedes desinstalar Silux y elegir qué quitar: accesos directos, programa, preferencias e historial, grabaciones e informes y permisos de administrador. Tus archivos van a la papelera, y lo que no es de Silux no se toca
 - Ajustes: al crear un acceso directo eliges dónde se queda Silux: `~/AppImages`, otra carpeta o la actual
 - Gráficos: en los Ryzen 4000 y 5000 con gráfica integrada y en la Steam Deck, dice si la gráfica o el chip entero están limitados y por qué
 - CPU, Gráficos e Inicio: al ampliar una gráfica de uso, consumo o frecuencia, empieza en cero y, si se conoce su límite, llega al menos hasta él
