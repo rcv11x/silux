@@ -29,6 +29,12 @@ used here, to make things: Silux doesn't carry it or need it.
 | `pieces/chair.py` | His chair, and the jacket he left on it: Blender works out how it falls |
 | `pieces/great_machine.py`, `pieces/great_tapes.py`, `pieces/last_valve.py` | What each room is about: the machine of valves with its operator's desk, the row of tape cabinets, and the valve with the S |
 | `pieces/valves_things.py`, `pieces/tapes_things.py`, `pieces/traces.py` | Everything else on the floor and the walls of the rooms, and what people left in them |
+| `passes.py` | Keeps each pass of the light as it is done, so that stopping halfway loses little |
+| `before.py` | Which corners are as they were in another museum, for their light not to be worked out again |
+| `ordinary.py`, `details.py` | What every building has and nobody looks at: extinguishers, sockets, benches, the guards' coffee, the plants, and the door of the room that isn't open yet |
+| `falling.py` | How a punched card falls: it turns over, slides on the air and bounces |
+| `letters.py` | The letters the engine writes with, out of a font's own outlines |
+| `alive.py` | What the things in the cases do as the guard comes by |
 | `moves.py` | The way of everything that moves by itself, and when sparks fly: worked out once, for every round to be the same |
 | `moon.py` | The side of the moon that is seen from here, out of NASA's map, for the sky and the newspaper |
 | `render_piece.py` | A picture of one of them in its case, or of the desk |
@@ -110,6 +116,9 @@ enough to look at a change, and takes half a minute with a Radeon.
 tools/museum/blender.sh tools/museum/sheets_to_engine.py --out ../museo/salas
 tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/salas --device HIP --samples 1536
 ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 tools/museum/pack_museum.py ../museo/salas
+# When little has changed, only the light of that: the rest comes from the museum there was.
+tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/new --device HIP --samples 384 \
+  --before ../museo/salas --again 27.7,32.8,2.0,9    # and round a lamp that is new: where, and how far
 cd native/silux_gpu
 cargo run --release -- --case ../../../museo/motor/case.bin --museum ../../../museo/salas/museum.bin
 cargo run --release -- --case CASE --museum MUSEUM --round 0:120:60    # how long the card takes, room by room
