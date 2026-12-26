@@ -19,13 +19,14 @@
 
 ## Qué hace
 
-- Identificar el hardware: procesador, cachés, placa base, memoria, gráficos, almacenamiento, red, dispositivos, batería y sistema
+- El hardware: procesador, cachés, placa base, memoria, gráficos, almacenamiento, red, dispositivos, batería y sistema
 - Sensores con su mínimo, máximo y media, y un registro en CSV
 - Prueba del procesador: renderiza una escena, comprueba cada cuadro y da una puntuación que se compara entre equipos (experimental)
 - Prueba de memoria: la latencia de cada nivel de caché y de la RAM, y el ancho de banda (experimental)
 - Prueba de disco, comparada con fio (experimental)
 - Español e inglés, y la terminal: el volcado, JSON, los sensores y el informe
 - Compartir el resultado de la prueba de disco y de la de memoria como imagen
+- Elegir un disco en las gráficas de lectura y escritura de Almacenamiento
 
 ## Descargar
 
@@ -51,9 +52,8 @@ Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anón
 
 ## Hoja de ruta
 
-- [ ] Elegir un disco en las gráficas de lectura y escritura de Almacenamiento
 - [ ] Grabar una sesión: empezar, pausar y parar
-- [ ] La última hora de cada sensor, y un modo bandeja
+- [ ] La última hora en Sensores, y un modo bandeja
 - [ ] Una prueba de la gráfica
 - [ ] Los límites de potencia de AMD (PPT, TDC, EDC)
 - [ ] Procesadores ARM, probados en uno de verdad (está escrito, nunca se ha ejecutado en uno)

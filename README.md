@@ -19,13 +19,14 @@
 
 ## What it does
 
-- Identify the hardware: processor, caches, motherboard, memory, graphics, storage, network, devices, battery and system
+- The hardware: processor, caches, motherboard, memory, graphics, storage, network, devices, battery and system
 - Sensors with their minimum, maximum and average, and a log to CSV
 - Processor benchmark: renders a scene, checks every tile and gives a score that compares between PCs (experimental)
 - Memory benchmark: latency of each cache level and the RAM, and bandwidth (experimental)
 - Disk benchmark, checked against fio (experimental)
 - English and Spanish, and the terminal: a dump, JSON, the sensors and a report
 - Share a disk or memory test's result as an image
+- Choose one disk in Storage's reading and writing charts
 
 ## Download
 
@@ -51,9 +52,8 @@ The other thing it sends, only when you press "Send" on the report: the anonymou
 
 ## Roadmap
 
-- [ ] Choose one disk in Storage's reading and writing charts
 - [ ] Record a session: start, pause and stop
-- [ ] The last hour of each sensor, and a tray mode
+- [ ] The last hour in Sensors, and a tray mode
 - [ ] A graphics benchmark
 - [ ] AMD power limits (PPT, TDC, EDC)
 - [ ] ARM processors, tested on real hardware (written, never run on one)
