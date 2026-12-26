@@ -7,21 +7,31 @@
 Silux enseña qué hardware tiene un PC con Linux y qué está haciendo: procesador, memoria, gráficas, discos, red, batería y sensores.
 Hace lo que en Windows hacen CPU-Z, GPU-Z y HWMonitor, en un solo programa, y cuando no puede leer un dato te dice por qué.
 
-![La prueba de procesador mientras renderiza](capturas/es/prueba-cpu.webp)
+![El inicio de Silux](capturas/es/inicio.webp)
 
-| Inicio | CPU |
+| CPU | Cachés |
 |:---:|:---:|
-| ![Inicio](capturas/es/inicio.webp) | ![CPU](capturas/es/cpu.webp) |
-| **Cachés** | **Placa base** |
-| ![Cachés](capturas/es/caches.webp) | ![Placa base](capturas/es/placa.webp) |
-| **Gráficos** | **Almacenamiento** |
-| ![Gráficos](capturas/es/graficos.webp) | ![Almacenamiento](capturas/es/almacenamiento.webp) |
-| **Sensores** | **Prueba de memoria** |
-| ![Sensores](capturas/es/sensores.webp) | ![Prueba de memoria](capturas/es/prueba-memoria.webp) |
+| ![CPU](capturas/es/cpu.webp) | ![Cachés](capturas/es/caches.webp) |
+| **Placa base** | **Gráficos** |
+| ![Placa base](capturas/es/placa.webp) | ![Gráficos](capturas/es/graficos.webp) |
+| **Almacenamiento** | **Sensores** |
+| ![Almacenamiento](capturas/es/almacenamiento.webp) | ![Sensores](capturas/es/sensores.webp) |
+| **Prueba de procesador** | **Prueba de memoria** |
+| ![Prueba de procesador](capturas/es/prueba-cpu.webp) | ![Prueba de memoria](capturas/es/prueba-memoria.webp) |
+
+## Qué hace
+
+- Identificar el hardware: procesador, cachés, placa base, memoria, gráficos, almacenamiento, red, dispositivos, batería y sistema
+- Sensores con su mínimo, máximo y media, y un registro en CSV
+- Prueba del procesador: renderiza una escena, comprueba cada cuadro y da una puntuación que se compara entre equipos (experimental)
+- Prueba de memoria: la latencia de cada nivel de caché y de la RAM, y el ancho de banda (experimental)
+- Prueba de disco, comparada con fio (experimental)
+- Español e inglés, y la terminal: el volcado, JSON, los sensores y el informe
+- Compartir el resultado de la prueba de disco y de la de memoria como imagen
 
 ## Descargar
 
-Silux es rolling release: cada versión se llama por el día en que sale (2026.11.28), y la [última](https://github.com/rcv11x/silux/releases/latest) es la que hay que usar ([descarga directa](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). Trae dos AppImage:
+Silux es rolling release: cada versión se llama por el día en que sale (2026.12.26), y la [última](https://github.com/rcv11x/silux/releases/latest) es la que hay que usar ([descarga directa](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). Trae dos AppImage:
 
 | Archivo | Cuál |
 |---|---|
@@ -43,13 +53,6 @@ Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anón
 
 ## Hoja de ruta
 
-- [x] Identificar el hardware: procesador, cachés, placa base, memoria, gráficos, almacenamiento, red, dispositivos, batería y sistema
-- [x] Sensores con su mínimo, máximo y media, y un registro en CSV
-- [x] Prueba del procesador: renderiza una escena, comprueba cada cuadro y da una puntuación que se compara entre equipos (experimental)
-- [x] Prueba de memoria: la latencia de cada nivel de caché y de la RAM, y el ancho de banda (experimental)
-- [x] Prueba de disco, comparada con fio (experimental)
-- [x] Español e inglés, y la terminal: el volcado, JSON, los sensores y el informe
-- [x] Compartir el resultado de la prueba de disco y de la de memoria como imagen
 - [ ] Elegir un disco en las gráficas de lectura y escritura de Almacenamiento
 - [ ] Grabar una sesión: empezar, pausar y parar
 - [ ] La última hora de cada sensor, y un modo bandeja
