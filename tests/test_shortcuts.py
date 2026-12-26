@@ -10,6 +10,8 @@ to keep Silux, proposing to move it to ~/AppImages and open it from there.
 import errno
 import os
 import pathlib
+import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -29,6 +31,25 @@ except ImportError:                                    # pragma: no cover
 def running_from(path) -> dict:
     """What an AppImage's runtime and its AppRun leave in the environment."""
     return {"APPIMAGE": str(path), "SILUX_APPDIR": str(desktop.ROOT)}
+
+
+ENTRIES = pathlib.Path(__file__).parent / "fixtures" / "entries"
+
+
+def former_entry(version, path, mode="appimage") -> str:
+    """The entry an earlier version wrote, by its own code, with that path."""
+    form = {"2026.12.1": "0.4.0rc11", "2026.12.26": "2026.12.4"}.get(version, version)
+    text = (ENTRIES / f"{form}-{mode}.desktop").read_text(encoding="utf-8")
+    return text.replace('"/home/ana/Mis programas/silux.AppImage"', str(path)).replace(
+        "/home/ana/Mis programas/silux.AppImage", str(path))
+
+
+def changed(text, path) -> str:
+    """An entry as a user may leave it: its name, its icon, an option, a
+    variable, a line of their own and an action."""
+    return (text.replace("Name=Silux", "Name=Mi Silux").replace("Icon=silux", "Icon=/home/ana/mio.png")
+            .replace(f"Exec={path}", f"Exec=env QT_SCALE_FACTOR=2 {path} --compact %U", 1)
+            + "X-Mine=1\n\n[Desktop Action Terminal]\nName=En la terminal\nExec=konsole -e top\n")
 
 
 class _FakeHome(unittest.TestCase):
@@ -75,6 +96,166 @@ class TestEachShortcutOnItsOwn(_FakeHome):
                 self.assertEqual(self._there(), (menu, on_desktop, menu or on_desktop))
 
 
+class TestWhoseAnEntryIs(_FakeHome):
+
+    def setUp(self):
+        super().setUp()
+        self.path = self.appimage("Mis programas")
+        self.this = desktop.current_launcher({"APPIMAGE": str(self.path)})
+        self.entry = desktop.desktop_path()
+        self.entry.parent.mkdir(parents=True)
+
+    def _changes(self, text):
+        yield text.replace("Name=Silux", "Name=Mi Silux", 1)
+        yield text.replace("Icon=", "Icon=mine-", 1)
+        yield text.replace("Terminal=false", "Terminal=true")
+        yield re.sub(r"^(Exec=.*)$", r"\1 --compact", text, flags=re.M)
+        yield re.sub(r"^Exec=", "Exec=env A=1 ", text, flags=re.M)
+        yield text + "NoDisplay=true\n"
+        yield text + "\n[Desktop Action a]\nName=a\nExec=true\n"
+
+    def test_the_versions_before_the_print(self):
+        # The nine texts, of the three forms there have been, for an
+        # AppImage, a package and the source.
+        entries = sorted(ENTRIES.iterdir())
+        self.assertEqual(len(entries), 9)
+        for file in entries:
+            text = file.read_text(encoding="utf-8")
+            with self.subTest(file=file.name):
+                self.assertTrue(desktop.by_silux(text))
+                for new in self._changes(text):
+                    self.assertNotEqual(new, text)
+                    self.assertFalse(desktop.by_silux(new), new)
+
+    def test_this_one_s(self):
+        for launcher in (self.this, desktop.current_launcher({}),
+                         desktop.Launcher("package", desktop.APP_ID, "Silux", "Silux", ("/usr/bin/silux-gui",))):
+            text = desktop.written_text(launcher)
+            self.assertTrue(desktop.by_silux(text))
+            for new in (*self._changes(text), text.replace("X-Silux=", "X-Silux=0")):
+                self.assertFalse(desktop.by_silux(new), new)
+        # Without its line it isn't known, when in doubt.
+        self.assertFalse(desktop.by_silux(re.sub(r"^X-Silux=.*\n", "", desktop.written_text(self.this),
+                                                 flags=re.M)))
+
+    def test_with_another_template_it_is_still_known(self):
+        self.entry.write_text(desktop.written_text(self.this))
+        with mock.patch.object(desktop, "DESKTOP_TEMPLATE",
+                               desktop.DESKTOP_TEMPLATE.replace("Terminal=false", "Terminal=false\nX-New=1")), \
+             mock.patch.object(desktop, "_icons_up_to_date", return_value=True):
+            self.assertEqual(desktop.stale_shortcuts(self.this), (True, False))
+            desktop.repoint(self.this)
+            self.assertEqual(self.entry.read_text(), desktop.written_text(self.this))
+            self.assertIn("X-New=1", self.entry.read_text())
+
+    def test_the_desktop_takes_the_two_lines(self):
+        if shutil.which("desktop-file-validate") is None:
+            self.skipTest("no desktop-file-validate")
+        self.entry.write_text(desktop.written_text(self.this))
+        done = subprocess.run(["desktop-file-validate", str(self.entry)], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout), (0, ""))
+
+    def test_only_the_path_changes_whatever_is_around_it(self):
+        there = desktop.current_launcher({"APPIMAGE": "/new/a b/silux.AppImage"})
+        old, new = f'"{self.path}"', '"/new/a b/silux.AppImage"'
+        for before, after in (
+                (old, new), (f"{old} --compact %U", f"{new} --compact %U"),
+                (f"%f {old} %U -x", f"%f {new} %U -x"),
+                (f"env A=1 B=2 {old}", f"env A=1 B=2 {new}"),
+                (f"gamemoderun --config=/x/silux.conf {old} --page CPU",
+                 f"gamemoderun --config=/x/silux.conf {new} --page CPU"),
+                (f'{old} --name "100%% mío"', f'{new} --name "100%% mío"')):
+            with self.subTest(before=before):
+                text = f"[Desktop Entry]\nExec={before}\nTryExec=gamemoderun\nPath=/mine\nName=x\r\n"
+                self.assertTrue(desktop.opens_this(text, self.this))
+                self.assertEqual(desktop.pointed(text, there), text.replace(before, after))
+
+    def test_from_the_source_to_an_appimage_and_back(self):
+        source = desktop.Launcher("development", "silux-dev", "S", "S", ("/v/python", "-m", desktop.MODULE), "/repo")
+        text = "[Desktop Entry]\nName=mine\nExec=/v/python -m silux.ui.app --compact\nPath=/repo\n"
+        self.assertTrue(desktop.opens_this(text, source))
+        there = desktop.pointed(text, self.this)
+        self.assertEqual(there, f'[Desktop Entry]\nName=mine\nExec="{self.path}" --compact\nPath=\n')
+        self.assertTrue(desktop.opens_this(there, self.this))
+
+    def test_a_full_disk_leaves_the_one_there_was(self):
+        self.entry.write_text(changed(desktop.written_text(self.this), self.path))
+        before = self.entry.read_text()
+        with mock.patch.object(desktop.os, "replace", side_effect=OSError(errno.ENOSPC, "full")), \
+             self.assertRaises(OSError):
+            desktop._replace_text(self.entry, "new", 0o755)
+        self.assertEqual(self.entry.read_text(), before)
+        self.assertEqual([path.name for path in self.entry.parent.iterdir()], [self.entry.name])
+
+
+@unittest.skipIf(QApplication is None, "no PySide6")
+class TestTurningAChangedOne(_FakeHome):
+    """The switches and «Usar esta AppImage», with an entry the user changed."""
+
+    def setUp(self):
+        super().setUp()
+        qt.app()
+        self.this = desktop.current_launcher({"APPIMAGE": str(self.appimage())})
+        self.that = desktop.current_launcher({"APPIMAGE": str(self.appimage("Otra"))})
+        desktop.set_shortcuts(True, False, self.that)
+        self.entry = desktop.desktop_path()
+        self.entry.write_text(changed(self.entry.read_text(), self.that.command[0]))
+
+    def test_use_this_one_changes_only_the_path(self):
+        before = self.entry.read_text()
+        desktop.set_shortcuts(True, False, self.this, asked=("menu",))
+        after = [line for line in self.entry.read_text().splitlines()
+                 if not line.startswith(desktop.FILE_KEY)]
+        self.assertEqual(after, [
+            line.replace(self.that.command[0], self.this.command[0]) for line in before.splitlines()
+            if not line.startswith(desktop.FILE_KEY)])
+        self.assertEqual(desktop.status(self.this).state, "current")
+
+    def test_byte_by_byte(self):
+        # Line endings of Windows, and a name that isn't in UTF-8.
+        raw = self.entry.read_bytes().replace(b"\n", b"\r\n").replace(b"X-Mine=1", "X-Mine=año".encode("latin-1"))
+        self.entry.write_bytes(raw)
+        desktop.set_shortcuts(True, False, self.this, asked=("menu",))
+        mark = re.compile(rb"X-Silux-File=\S+")
+        self.assertEqual(mark.sub(b"", self.entry.read_bytes()), mark.sub(b"", raw.replace(
+            self.that.command[0].encode(), self.this.command[0].encode())))
+
+    def test_one_that_opens_nothing_goes_to_the_trash(self):
+        text = "[Desktop Entry]\nType=Link\nURL=https://example.org\n"
+        self.entry.write_text(text)
+        # Not by itself, on starting.
+        self.assertFalse(desktop.repoint(self.this))
+        self.assertEqual(self.entry.read_text(), text)
+        desktop.set_shortcuts(True, False, self.this, asked=("menu",))
+        self.assertEqual(self.entry.read_text(), desktop.written_text(self.this))
+        trash = desktop.data_home() / "Trash" / "files"
+        self.assertEqual([path.read_text() for path in trash.iterdir()], [text])
+
+    def test_off_it_goes_to_the_trash_and_hidden_it_is_shown_again(self):
+        text = self.entry.read_text()
+        self.entry.write_text(text.replace("Terminal=false", "Terminal=false\nNoDisplay=true"))
+        desktop.set_shortcuts(True, False, self.that, asked=("menu",))
+        self.assertEqual(self.entry.read_text(), text)
+        desktop.set_shortcuts(False, False, self.that, asked=("menu",))
+        self.assertFalse(self.entry.exists())
+        trash = desktop.data_home() / "Trash" / "files"
+        self.assertEqual([path.read_text() for path in trash.iterdir()], [text])
+
+    def test_one_of_silux_s_own_doesnt_fill_the_trash(self):
+        self.entry.unlink()
+        desktop.set_shortcuts(True, True, self.this)
+        desktop.set_shortcuts(False, False, self.this)
+        self.assertFalse((desktop.data_home() / "Trash").exists())
+
+    def test_copied_to_another_disk_by_silux_it_follows_it(self):
+        with mock.patch.object(desktop.os, "link", side_effect=OSError(errno.EXDEV, "cross-device")):
+            moved = desktop.move_appimage(self.that.command[0], self.home / "Programas")
+        there = desktop.current_launcher({"APPIMAGE": str(moved.path)})
+        desktop.set_shortcuts(True, True, there, asked=("desktop",), former=self.that.command[0])
+        self.assertIn(f"Exec=env QT_SCALE_FACTOR=2 {moved.path} --compact %U", self.entry.read_text())
+        self.assertIn("Name=Mi Silux", self.entry.read_text())
+
+
 @unittest.skipIf(QApplication is None, "no PySide6")
 class TestWhatIsTheUsers(_FakeHome):
     """Writing the shortcuts, as moving and starting do, never goes over
@@ -101,8 +282,7 @@ class TestWhatIsTheUsers(_FakeHome):
         kept = [self._linked(icon) for icon in icons]
         # On start, without asking; and by hand.
         self.assertEqual(desktop.stale_shortcuts(self.this), (False, False))
-        entry = desktop.desktop_path()
-        entry.write_text(entry.read_text().replace("Terminal=false", "Terminal=true"))
+        desktop.desktop_path().write_text(former_entry("2026.12.1", self.this.command[0]))
         self.assertTrue(desktop.repoint(self.this))
         desktop.set_shortcuts(True, True, self.this)
         desktop.set_shortcuts(False, False, self.this)
@@ -134,7 +314,7 @@ class TestWhatIsTheUsers(_FakeHome):
                 desktop.set_shortcuts(True, True, self.this, asked=(name,))
                 self.assertEqual(path.read_text(), before)
                 desktop.set_shortcuts(True, True, self.this, asked=(other,))
-                self.assertEqual(path.read_text(), desktop.entry_text(self.this))
+                self.assertEqual(path.read_text(), desktop.written_text(self.this))
                 desktop.set_shortcuts(False, False, self.this)
 
     def test_its_own_follows_it_when_it_moves(self):
@@ -143,7 +323,7 @@ class TestWhatIsTheUsers(_FakeHome):
         there = desktop.current_launcher({"APPIMAGE": str(moved.path)})
         desktop.set_shortcuts(True, True, there, asked=("menu",))
         for path in (desktop.desktop_path(), desktop.shortcut_path()):
-            self.assertEqual(path.read_text(), desktop.entry_text(there))
+            self.assertEqual(path.read_text(), desktop.written_text(there))
 
     def test_use_this_one_points_both_here(self):
         from tests.test_ajustes import _pagina
@@ -161,7 +341,7 @@ class TestWhatIsTheUsers(_FakeHome):
             # Put right, there is nothing else to press.
             self.assertEqual(page.desktop_state, "current")
         for path in (desktop.desktop_path(), desktop.shortcut_path()):
-            self.assertEqual(path.read_text(), desktop.entry_text(self.this))
+            self.assertEqual(path.read_text(), desktop.written_text(self.this))
 
     def test_another_s_on_the_desktop_isnt_an_old_one(self):
         # The notice of «another version» with a button that changed nothing.
@@ -690,10 +870,58 @@ class TestMovedByTheUser(_FakeHome):
 
     def test_one_from_an_older_version_is_brought_up_to_date(self):
         launcher = desktop.current_launcher({"APPIMAGE": str(self.old)})
-        older = desktop.entry_text(launcher).replace(f"TryExec={self.old}\n", "")
-        desktop.desktop_path().write_text(older)
-        self.assertEqual(desktop.status(launcher).state, "outdated")
+        for version in ("0.4.0rc1", "0.4.0rc11"):
+            with self.subTest(version=version):
+                desktop.desktop_path().write_text(former_entry(version, self.old))
+                self.assertEqual(desktop.status(launcher).state, "outdated")
+                self.assertEqual(self._open_from(self.old).state, "current")
+                self.assertEqual(desktop.desktop_path().read_text(), desktop.written_text(launcher))
+
+    def test_after_an_update_it_still_follows_it(self):
+        # Another file in its place, and moved by hand later. Nothing of what
+        # is seen changes with the update, so the desktop isn't told.
+        update = self.old.with_name("new.part")
+        update.write_bytes(b"silux, the next")
+        update.chmod(0o755)
+        os.replace(update, self.old)
+        with mock.patch.object(desktop, "refresh_caches") as told:
+            self._open_from(self.old)
+        told.assert_not_called()
+        os.rename(self.old, self.new)
+        self.assertEqual(self._open_from(self.new).state, "current")
+        self.assertIn(f"Exec={self.new}", desktop.desktop_path().read_text())
+
+    def test_what_the_user_changed_stays_as_it_is(self):
+        # In place, not a byte; moved, only the path.
+        entry = desktop.desktop_path()
+        entry.write_text(changed(entry.read_text(), self.old))
+        entry.chmod(0o600)
+        before = entry.read_text()
         self.assertEqual(self._open_from(self.old).state, "current")
+        self.assertEqual(entry.read_text(), before)
+        os.rename(self.old, self.new)
+        self.assertEqual(self._open_from(self.new).state, "current")
+        after = entry.read_text()
+        self.assertEqual(after, before.replace(str(self.old), str(self.new)))
+        self.assertEqual(entry.stat().st_mode & 0o777, 0o600)
+        self.assertIn("Name=Mi Silux", after)
+        self.assertIn(f"Exec=env QT_SCALE_FACTOR=2 {self.new} --compact %U", after)
+
+    def test_a_copy_on_a_disk_that_isnt_mounted_is_left_alone(self):
+        # Even one copied with its times: it isn't the same file.
+        shutil.copy2(self.old, self.new)
+        self.old.unlink()
+        for text in (desktop.desktop_path().read_text(),
+                     changed(desktop.desktop_path().read_text(), self.old),
+                     former_entry("2026.12.4", self.old)):
+            for path in (desktop.desktop_path(), desktop.shortcut_path()):
+                path.write_text(text)
+            self.assertEqual(self._open_from(self.new).state, "broken")
+            # Nor by turning the other one on, or moving this one.
+            there = desktop.current_launcher({"APPIMAGE": str(self.new)})
+            desktop.set_shortcuts(True, True, there, asked=())
+            self.assertEqual([desktop.desktop_path().read_text(), desktop.shortcut_path().read_text()],
+                             [text, text])
 
     def test_a_copy_that_still_exists_is_left_alone(self):
         self.new.write_bytes(self.old.read_bytes())

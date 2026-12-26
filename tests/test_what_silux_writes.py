@@ -43,8 +43,10 @@ WRITES = {
     "cli.py": {"_write_as_root": CHOSEN, "_write_report": CHOSEN},
     "cpu_ranking.py": {"save": TOOL},
     "cputest.py": {"save_history": [f"{DATA}/cpu-tests.json"]},
-    "desktop.py": {"_drop_kde_exclusion": [".config/menus/.silux-ab12cd_9"],
-                   "_write_entry": SHORTCUT, "render_icons": SHORTCUT, "render_png": SHORTCUT,
+    "desktop.py": {"_replace_text": [".config/menus/.silux-ab12cd_9",
+                                     ".local/share/applications/.silux-ab12cd_9",
+                                     "Desktop/.silux-ab12cd_9"],
+                   "_write_entry": ONLY_THE_FOLDER, "render_icons": SHORTCUT, "render_png": SHORTCUT,
                    "move_appimage": ["AppImages/.silux-ab12cd_9.part"]},
     "disktest.py": {"save_history": [f"{DATA}/disk-tests.json"]},
     "gpuapi.py": {"_capturing": TEMPORARY, "_silenced": DEVICE, "_vaapi_of": DEVICE},
@@ -103,7 +105,7 @@ WRITES["updates.py"]["open_url"] = NOT_A_FILE
 # to be looked at too. Not of what is only in a temporary folder.
 TIMES = {
     ("cli.py", "_write_as_root"): 2,
-    ("desktop.py", "_drop_kde_exclusion"): 2, ("desktop.py", "_write_entry"): 2,
+    ("desktop.py", "_replace_text"): 2,
     ("desktop.py", "move_appimage"): 7, ("desktop.py", "render_icons"): 2,
     ("desktop.py", "render_png"): 2,
     ("history_store.py", "_connect"): 2, ("history_store.py", "_rescue_and_set_aside"): 3,

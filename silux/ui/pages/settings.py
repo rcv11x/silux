@@ -1095,6 +1095,11 @@ class SettingsPage(ScrollPage):
         its icons and caches, goes to the background."""
         if any(desktop.stale_shortcuts()):
             self._en_segundo_plano(desktop.repoint)
+            return
+        try:
+            desktop.refresh_marks()
+        except OSError:
+            pass                    # moved by hand, it won't be known: no more
 
     def _en_segundo_plano(self, trabajo: Callable[[], object]) -> None:
         if self._tarea is not None:
@@ -1159,7 +1164,7 @@ class SettingsPage(ScrollPage):
             movido = desktop.move_appimage(ruta, folder)
             self._movido = (ruta, movido)
             lanzador = desktop.current_launcher({"APPIMAGE": str(movido.path)})
-            desktop.set_shortcuts(menu, en_escritorio, lanzador, asked)
+            desktop.set_shortcuts(menu, en_escritorio, lanzador, asked, former=ruta)
         self._en_segundo_plano(trabajo)
 
     def _abrir_desde(self, movido) -> None:

@@ -26,6 +26,7 @@ plugin is.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import pathlib
 import re
@@ -169,8 +170,10 @@ def icon_files(app_id: str) -> list[pathlib.Path]:
 
 
 def _read(path: pathlib.Path) -> Optional[str]:
+    """Its text, that `_replace_text` writes back byte by byte: with its line
+    endings and with what isn't UTF-8."""
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        return path.read_bytes().decode("utf-8", "surrogateescape")
     except OSError:
         return None
 
@@ -196,6 +199,14 @@ def legacy_files(launcher: Launcher) -> list[pathlib.Path]:
     return old_files
 
 
+def _remove_legacy(launcher: Launcher) -> None:
+    for old in legacy_files(launcher):
+        if old.suffix == ".desktop":
+            _take_away(old)
+        else:
+            old.unlink()
+
+
 # -- the command --------------------------------------------------------------
 
 # What makes an argument need quotes under the desktop entry specification.
@@ -205,12 +216,14 @@ _NEEDS_BACKSLASH = re.compile(r'(["`$\\])')
 
 
 def _quote(argument: str) -> str:
-    if argument and not (_SHELL_SPECIAL & set(argument)):
-        quoted = argument
-    else:
-        quoted = '"' + _NEEDS_BACKSLASH.sub(r"\\\1", argument) + '"'
     # `%` starts a field code (`%f`, `%U`); a literal one is written twice.
-    return quoted.replace("%", "%%")
+    return _quoted(argument).replace("%", "%%")
+
+
+def _quoted(argument: str) -> str:
+    if argument and not (_SHELL_SPECIAL & set(argument)):
+        return argument
+    return '"' + _NEEDS_BACKSLASH.sub(r"\\\1", argument) + '"'
 
 
 def exec_line(command: tuple[str, ...]) -> str:
@@ -278,7 +291,191 @@ def entry_text(launcher: Launcher) -> str:
     return text
 
 
+# -- whose an entry is ----------------------------------------------------------
+#
+# Two lines of Silux's own at the end of each entry it writes. `X-Silux-File`,
+# which file the AppImage is, so that one moved is known from another copy;
+# and `X-Silux`, the print of all the rest: with it as it was, nobody has
+# changed the entry.
+FILE_KEY, PRINT_KEY = "X-Silux-File=", "X-Silux="
+
+# The entries of the versions without a print, with the values that change
+# taken out (`_form`): from 0.4.0rc1, from 0.4.0rc11 and from 2026.12.4, each
+# as «Silux» and as «Silux (desarrollo)». `tests/fixtures/entries` has them as
+# each version's own code wrote them.
+FORMER_FORMS = frozenset({
+    "e4c6465cde12e6ab", "3a6c1a7a4a6a62c7", "f2da803695813e6b",
+    "e7684c4b148869a5", "0a804c2fddd0d760", "53a5d7b803bf2278"})
+
+
+def _file_mark(launcher: Launcher) -> str:
+    """Which file the AppImage is: the same one moved in its disk keeps the
+    three, and a copy of it doesn't. Empty if it isn't one or isn't there."""
+    if launcher.mode != "appimage" or not launcher.command:
+        return ""
+    seen = identity(pathlib.Path(os.path.realpath(launcher.command[0])))
+    return "" if seen is None else "-".join(map(str, seen[1:]))
+
+
+def _print_of(text: str) -> str:
+    rest = "\n".join(line for line in text.splitlines() if not line.startswith(PRINT_KEY))
+    return hashlib.sha256(rest.encode("utf-8", "surrogateescape")).hexdigest()[:32]
+
+
+def written_text(launcher: Launcher) -> str:
+    """The entry as Silux writes it on this computer: with its two lines."""
+    text = entry_text(launcher)
+    if mark := _file_mark(launcher):
+        text += f"{FILE_KEY}{mark}\n"
+    return f"{text}{PRINT_KEY}{_print_of(text)}\n"
+
+
+def _value(text: str, key: str) -> Optional[str]:
+    """A key's, in the entry's own group."""
+    group = ""
+    for line in text.splitlines():
+        if line.startswith("["):
+            group = line.strip()
+        elif group == "[Desktop Entry]" and line.startswith(key):
+            return line[len(key):]
+    return None
+
+
+def _form(text: str) -> str:
+    """The print of an entry with the values that change taken out."""
+    blank = re.sub(r"^(Exec|TryExec|Path)=.*$", r"\1=", text, flags=re.M)
+    return hashlib.sha256(blank.encode("utf-8", "surrogateescape")).hexdigest()[:16]
+
+
+def by_silux(text: str) -> bool:
+    """Whether the entry is as Silux wrote it, this version or another: then
+    nothing of the user's is lost by writing it again."""
+    kept = _value(text, PRINT_KEY)
+    if kept is not None:
+        return kept == _print_of(text)
+    if _form(text) not in FORMER_FORMS:
+        return False
+    command, _folder = _installed_command(text)
+    # An option added is the user's.
+    if not command or command[1:] not in ((), ("-m", MODULE)):
+        return False
+    tried = _value(text, "TryExec=")
+    return _value(text, "Exec=") == exec_line(command) and tried in (None, _string_value(command[0]))
+
+
+def _silux_in(words: list[str]) -> tuple[int, int]:
+    """Where in a command Silux is, from one word to another: past an `env`
+    and its variables, or run by a program of the user's. Without anything
+    called so, the program."""
+    start = 0
+    if words and os.path.basename(words[0]) == "env":
+        start = 1
+        while start < len(words) - 1 and (words[start].startswith("-") or "=" in words[start]):
+            start += 1
+    names = [os.path.basename(word).lower() for word in words]
+    for number in range(start, len(words)):
+        if tuple(words[number + 1:number + 3]) == ("-m", MODULE):
+            return number, number + 3
+        if names[number].endswith(".appimage") or names[number] in ("silux", "silux-gui"):
+            return number, number + 1
+    return start, start + 1
+
+
+def _opened_by(text: str) -> tuple[tuple[str, ...], str]:
+    """What Silux an entry opens and in which folder, whatever is around it."""
+    command, folder = _installed_command(text)
+    start, end = _silux_in(list(command))
+    words = list(command[start:end])
+    if words and os.sep not in words[0]:
+        words[0] = shutil.which(words[0]) or words[0]
+    return tuple(words), folder
+
+
+def opens_this(text: str, launcher: Launcher) -> bool:
+    command, folder = _opened_by(text)
+    return _opens_this(command, folder if len(command) > 1 else launcher.working_dir, launcher)
+
+
+def _follows(text: str, launcher: Launcher, former: str = "") -> bool:
+    """Whether the entry is this copy's: it opens it, or opened it where it
+    was, `former`, or from where the user has moved it. One that opens a file
+    that isn't there and isn't known to be this one is another copy's: it may
+    be on a disk not mounted now."""
+    if opens_this(text, launcher):
+        return True
+    command, _folder = _opened_by(text)
+    if not command:
+        return False
+    if former and command[0] == former:
+        return True
+    mark = _file_mark(launcher)
+    return bool(mark) and _value(text, FILE_KEY) == mark and not os.path.lexists(command[0])
+
+
+def pointed(text: str, launcher: Launcher) -> str:
+    """An entry the user has changed, opening this copy: only the path, and
+    the rest as they have it."""
+    command, _folder = _installed_command(text)
+    start, end = _silux_in(list(command))
+    old = command[start] if command else ""
+    module = end - start > 1 or len(launcher.command) > 1
+    lines, group = [], ""
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        ending = line[len(body):]
+        if body.startswith("["):
+            group = body.strip()
+        elif group == "[Desktop Entry]":
+            if body.startswith("Exec="):
+                # The field codes (`%U`) as they are.
+                raw = _split(re.sub(r"\\(.)", lambda m: "\\" if m.group(1) == "\\" else m.group(0),
+                                    body[len("Exec="):]))
+                # Where `command`, which leaves them out, has each word.
+                at = [number for number, word in enumerate(raw) if not re.fullmatch(r"%[a-zA-Z]", word)]
+                words = [*(_quoted(word) for word in raw[:at[start]]),
+                         *(_quote(word) for word in launcher.command),
+                         *(_quoted(word) for word in raw[at[end - 1] + 1:])]
+                body = "Exec=" + " ".join(words).replace("\\", "\\\\")
+            elif body.startswith("TryExec=") and body == f"TryExec={_string_value(old)}":
+                body = f"TryExec={_string_value(launcher.command[0])}"
+            elif body.startswith("Path=") and module:
+                body = f"Path={launcher.working_dir}"
+            elif body.startswith(FILE_KEY) and (mark := _file_mark(launcher)):
+                body = f"{FILE_KEY}{mark}"
+        lines.append(body + ending)
+    return "".join(lines)
+
+
+def _shown(text: str) -> str:
+    """The entry without what hides it."""
+    lines, group = [], ""
+    for line in text.splitlines(keepends=True):
+        if line.startswith("["):
+            group = line.strip()
+        if group == "[Desktop Entry]" and re.fullmatch(r"(?:Hidden|NoDisplay)\s*=\s*true\s*", line):
+            continue
+        lines.append(line)
+    return "".join(lines)
+
+
 # -- writing ------------------------------------------------------------------
+
+
+def _replace_text(path: pathlib.Path, text: str, mode: int) -> None:
+    """`path` with that text, whole or as it was: a full disk or a power cut
+    never leaves half of it."""
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=".silux-")
+    try:
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(text.encode("utf-8", "surrogateescape"))
+        os.chmod(temporary, mode)
+        os.replace(temporary, path)
+    except OSError:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
 
 
 def _gui_application():
@@ -335,13 +532,34 @@ def render_icons(app_id: str = APP_ID) -> list[pathlib.Path]:
 
 
 def _write_entry(target: pathlib.Path, launcher: Launcher) -> None:
-    """The entry at `target`, never through a link: that would write over the
-    user's file it leads to."""
+    """The entry at `target`, opening this copy and seen. Written anew if it
+    is as Silux wrote it; one the user has changed only gets the path. Never
+    through a link: that would write over the user's file it leads to."""
     if target.is_symlink():
         raise DesktopError(_("settings.shortcut.link").format(path=target))
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(entry_text(launcher), encoding="utf-8")
-    target.chmod(0o755)
+    text = _read(target)
+    if text is not None and not by_silux(text) and not _installed_command(text)[0]:
+        # It opens nothing, so there is no path to change.
+        _take_away(target)
+        text = None
+    if text is None or by_silux(text):
+        _replace_text(target, written_text(launcher), 0o755)
+        return
+    new = text if opens_this(text, launcher) else pointed(text, launcher)
+    new = _shown(new)
+    if new != text:
+        _replace_text(target, new, target.stat().st_mode & 0o777)
+
+
+def _take_away(entry: pathlib.Path) -> None:
+    """An entry the user turns off: to the trash if they have changed it."""
+    if by_silux(_read(entry) or ""):
+        entry.unlink()
+        return
+    from .uninstall import Trash
+
+    Trash()(entry)
 
 
 def write_desktop(launcher: Launcher) -> pathlib.Path:
@@ -494,35 +712,43 @@ def status(launcher: Optional[Launcher] = None) -> DesktopStatus:
     text = _read(desktop_path(launcher.app_id))
     if text is None or not in_menu(launcher.app_id):
         return DesktopStatus("missing", launcher, on_desktop=on_the_desktop)
-    command, folder = _installed_command(text)
-    target = folder or (command[0] if command else "")
-    if (command, folder) != (launcher.command, launcher.working_dir):
+    command, folder = _opened_by(text)
+    target = (folder or (command[0] if command else "")).encode("utf-8", "replace").decode("utf-8")
+    if not opens_this(text, launcher):
         state = "elsewhere" if _runs(command, folder) else "broken"
         return DesktopStatus(state, launcher, target, on_the_desktop)
-    # A link is as the user wants it, and one that opens another copy isn't an
-    # old one of this.
+    # A link, and one that opens another copy, aren't old ones of this.
     entry, shortcut = desktop_path(launcher.app_id), shortcut_path(launcher.app_id)
-    up_to_date = ((text == entry_text(launcher) or entry.is_symlink())
-                  and _icons_up_to_date(launcher.app_id) and not legacy_files(launcher))
-    if on_the_desktop and not _is_anothers(shortcut, launcher) and _read(shortcut) != entry_text(launcher):
-        up_to_date = False
+    up_to_date = (not _is_old(entry, launcher) and _icons_up_to_date(launcher.app_id)
+                  and not legacy_files(launcher)
+                  and not (on_the_desktop and _is_old(shortcut, launcher)))
     return DesktopStatus("current" if up_to_date else "outdated", launcher, target, on_the_desktop)
+
+
+def _is_old(path: pathlib.Path, launcher: Launcher) -> bool:
+    """Whether the entry opens this copy as another version wrote it. One the
+    user has changed is as they want it."""
+    text = _read(path)
+    if text is None or path.is_symlink() or not by_silux(text) or not opens_this(text, launcher):
+        return False
+    return _without_marks(text) != entry_text(launcher)
+
+
+def _without_marks(text: str) -> str:
+    return "".join(line for line in text.splitlines(keepends=True)
+                   if not line.startswith((FILE_KEY, PRINT_KEY)))
 
 
 # -- installing and removing -------------------------------------------------
 
 
-def _is_anothers(path: pathlib.Path, launcher: Launcher) -> bool:
+def _is_anothers(path: pathlib.Path, launcher: Launcher, former: str = "") -> bool:
     """Whether what is at `path` isn't this copy's to change without being
-    asked for it: a link the user made, or an entry that opens something else
-    that is there."""
+    asked for it: a link the user made, or an entry of another copy."""
     if path.is_symlink():
         return True
     text = _read(path)
-    if text is None:
-        return False
-    command, folder = _what_it_runs(text)
-    return not _opens_this(command, folder, launcher) and _runs(command, folder)
+    return text is not None and not _follows(text, launcher, former)
 
 
 def refuse_links(asked: tuple[str, ...], app_id: str = APP_ID) -> None:
@@ -535,12 +761,13 @@ def refuse_links(asked: tuple[str, ...], app_id: str = APP_ID) -> None:
 
 def set_shortcuts(menu: bool, on_desktop: bool,
                   launcher: Optional[Launcher] = None,
-                  asked: tuple[str, ...] = ("menu", "desktop")) -> None:
+                  asked: tuple[str, ...] = ("menu", "desktop"), former: str = "") -> None:
     """Each shortcut on its own: the menu entry and the one on the desktop.
 
     `asked`: which of the two the user has just turned on or off. The other
-    only follows this copy (it may have moved): opening another copy, or
-    being a link, it stays as it is. The icons stay while either needs them.
+    only follows this copy, which may have been moved, from `former`: opening
+    another copy, or being a link, it stays as it is. What the user changed
+    in either stays (`_write_entry`). The icons stay while either needs them.
     What an older version left is removed whenever something is written.
     """
     launcher = launcher or current_launcher()
@@ -549,16 +776,15 @@ def set_shortcuts(menu: bool, on_desktop: bool,
     app_id = launcher.app_id
     entry, shortcut = desktop_path(app_id), shortcut_path(app_id)
     refuse_links(asked, app_id)
-    for old in legacy_files(launcher):
-        old.unlink()
+    _remove_legacy(launcher)
     # Only a visible one is removed: a file the user hid is theirs, and
     # removing it could uncover a system entry it was hiding.
-    write_menu = menu and ("menu" in asked or not _is_anothers(entry, launcher))
+    write_menu = menu and ("menu" in asked or not _is_anothers(entry, launcher, former))
     if not menu and "menu" in asked and in_menu(app_id):
-        entry.unlink()
-    write_shortcut = on_desktop and ("desktop" in asked or not _is_anothers(shortcut, launcher))
+        _take_away(entry)
+    write_shortcut = on_desktop and ("desktop" in asked or not _is_anothers(shortcut, launcher, former))
     if not on_desktop and "desktop" in asked and on_the_desktop(app_id):
-        shortcut.unlink()
+        _take_away(shortcut)
     if write_menu or write_shortcut:
         render_icons(app_id)
     elif not os.path.lexists(entry) and not os.path.lexists(shortcut):
@@ -792,10 +1018,11 @@ def install(launcher: Optional[Launcher] = None,
 def stale_shortcuts(launcher: Optional[Launcher] = None) -> tuple[bool, bool]:
     """Which shortcuts of this AppImage to rewrite on start: (menu, desktop).
 
-    One that opens a file that is no longer there (the user moved the
-    AppImage), or that opens this one but is from an older version. Not one
-    the user deleted or hid, and not one that opens another copy that still
-    exists. Only `$APPIMAGE` is looked at: the disk is never searched.
+    One that opened this very file where it was before the user moved it, or
+    that opens this one but is as an older version wrote it. Not one the user
+    deleted or hid, and not one that opens another copy, there or not: it may
+    be on a disk not mounted now. Only `$APPIMAGE` is looked at: the disk is
+    never searched.
     """
     launcher = launcher or current_launcher()
     if launcher.mode != "appimage" or not launcher.command:
@@ -806,10 +1033,9 @@ def stale_shortcuts(launcher: Optional[Launcher] = None) -> tuple[bool, bool]:
         # A link is the user's: nothing is written through it.
         if texto is None or path.is_symlink():
             return False
-        orden, carpeta = _installed_command(texto)
-        if (orden, carpeta) == (launcher.command, launcher.working_dir):
-            return texto != entry_text(launcher) or not _icons_up_to_date(launcher.app_id)
-        return not _runs(orden, carpeta)
+        if opens_this(texto, launcher):
+            return _is_old(path, launcher) or not _icons_up_to_date(launcher.app_id)
+        return _follows(texto, launcher)
 
     app_id = launcher.app_id
     return (in_menu(app_id) and stale(desktop_path(app_id)),
@@ -823,15 +1049,30 @@ def repoint(launcher: Optional[Launcher] = None) -> bool:
     menu, escritorio = stale_shortcuts(launcher)
     if not (menu or escritorio):
         return False
-    for viejo in legacy_files(launcher):
-        viejo.unlink()
-    render_icons(launcher.app_id)
+    _remove_legacy(launcher)
+    if not _icons_up_to_date(launcher.app_id):
+        render_icons(launcher.app_id)
     if menu:
         write_desktop(launcher)
     if escritorio:
         _write_shortcut(launcher)
+    refresh_marks(launcher)
     refresh_caches()
     return True
+
+
+def refresh_marks(launcher: Optional[Launcher] = None) -> None:
+    """Which file this copy is, in the entries of Silux's that open it: an
+    update puts another in its place. Nothing the desktop shows changes, so
+    it isn't told."""
+    launcher = launcher or current_launcher()
+    if launcher.mode != "appimage" or not launcher.command:
+        return
+    for path in (desktop_path(launcher.app_id), shortcut_path(launcher.app_id)):
+        text = _read(path)
+        if (text is not None and not path.is_symlink() and by_silux(text) and opens_this(text, launcher)
+                and text != written_text(launcher) and not _is_old(path, launcher)):
+            _replace_text(path, written_text(launcher), path.stat().st_mode & 0o777)
 
 
 # -- what the user deleted or hid ---------------------------------------------
@@ -891,19 +1132,7 @@ def _drop_kde_exclusion(app_id: str) -> None:
     nuevo = _EXCLUDE.sub(limpiar, texto)
     if nuevo == texto:
         return
-    modo = ruta.stat().st_mode & 0o777
-    descriptor, temporal = tempfile.mkstemp(dir=ruta.parent, prefix=".silux-")
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as archivo:
-            archivo.write(nuevo)
-        os.chmod(temporal, modo)
-        os.replace(temporal, ruta)
-    except OSError:
-        try:
-            os.unlink(temporal)
-        except OSError:
-            pass
-        raise
+    _replace_text(ruta, nuevo, ruta.stat().st_mode & 0o777)
 
 
 def in_menu(app_id: str = APP_ID) -> bool:
@@ -967,7 +1196,7 @@ def points_here(launcher: Optional[Launcher] = None) -> bool:
     for visible, ruta in ((in_menu(app_id), desktop_path(app_id)),
                           (on_desktop(app_id), shortcut_path(app_id))):
         texto = _read(ruta) if visible else None
-        if texto is not None and _installed_command(texto) == (launcher.command, launcher.working_dir):
+        if texto is not None and opens_this(texto, launcher):
             return True
     return False
 

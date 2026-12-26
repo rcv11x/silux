@@ -159,6 +159,9 @@ def closed_list(program: Optional[pathlib.Path] = None) -> list[Place]:
               # Where the file is, if it is a link: it is written beside it.
               Place("shortcuts", pathlib.Path(os.path.realpath(desktop.kde_menu_file())).parent, (),
                     MENU_PART_FILES)]
+    # An entry half written, beside it.
+    places += [Place("shortcuts", folder, (), MENU_PART_FILES)
+               for folder in (desktop.desktop_path().parent, desktop.desktop_dir())]
     if cache != pathlib.Path.home() / ".cache":
         # The disk test uses this one whatever the variable says.
         places.append(Place("data", pathlib.Path.home() / ".cache", ("silux",), DISK_TEST_FILES))

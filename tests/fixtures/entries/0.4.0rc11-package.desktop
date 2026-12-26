@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Silux
+Name[en]=Silux
+GenericName=Información y sensores del equipo
+GenericName[en]=Hardware information and sensors
+Comment=Qué hardware tienes y qué está haciendo ahora mismo
+Comment[en]=What hardware you have and what it is doing right now
+Exec=/usr/bin/silux-gui
+TryExec=/usr/bin/silux-gui
+Icon=silux
+Terminal=false
+Categories=System;Monitor;
+Keywords=hardware;cpu;procesador;processor;gpu;grafica;gráfica;graphics;tarjeta;radeon;geforce;vram;memoria;memory;ram;dimm;cache;caché;placa;motherboard;bios;uefi;red;network;ethernet;wifi;ip;monitor;pantalla;display;edid;sensor;sensores;temperatura;temperature;ventilador;fan;rpm;voltaje;voltage;vatios;watts;frecuencia;frequency;mhz;ghz;reloj;clock;monitorizacion;monitorización;monitoring;diagnostico;diagnóstico;info;sistema;system;
+StartupNotify=true
+StartupWMClass=silux
