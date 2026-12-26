@@ -102,8 +102,9 @@ class DerivedSensors(Provider):
         """Some APUs' firmware gives the package's power in watts where the
         kernel expects milliwatts, and hwmon's comes out a thousand times
         lower: 0.1 W on a processor at 85. The firmware's table says it of
-        its own field (`gpumetrics.Metrics.package_power_valid`), which is
-        the one hwmon reads: never by how low the figure is."""
+        its own field (`gpumetrics.Metrics.package_power_valid`), the one
+        hwmon reads or, on 13.0.4, its average by the same firmware: never
+        by how low the figure is."""
         wrong = {f"gpu:{gpu['pci_slot']}" for gpu in draft.gpus
                  if gpu.get("package_power_unbelievable") and gpu.get("pci_slot")}
         if wrong:

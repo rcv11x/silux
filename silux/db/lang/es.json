@@ -2563,7 +2563,7 @@
   "sensor.vram": "Memoria de vídeo",
   "sensors.absent.gputemp": "{nombre}: no tiene sensor de temperatura propio.",
   "sensors.absent.gputemp.driver": "{nombre}: {driver} no publica su temperatura.",
-  "sensors.absent.ppt": "{name}: el consumo de todo el chip que da su driver no puede ser, porque es menor que el de sus partes, y no se enseña.",
+  "sensors.absent.ppt": "{name}: su firmware da el consumo de todo el chip en otra unidad y saldría unas mil veces menor, así que no se enseña.",
   "sensors.alarm.crit": "⚠  Ha llegado al umbral crítico. Es donde el equipo empieza a protegerse solo.",
   "sensors.alarm.fans": "Por encima del punto en que el firmware pide todos los ventiladores. No es un límite del procesador: el suyo es el crítico.",
   "sensors.alarm.high": "⚠  Por encima del umbral alto. No es una avería, pero conviene saberlo.",

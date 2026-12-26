@@ -131,15 +131,15 @@ códecs que acelera, de VA-API atada a su nodo de render. Su temperatura no
 existe por ningún camino. Queda pendiente:
 
 - **Las versiones de `gpu_metrics` de la 1.4 en adelante**, que reordenaron los
-  campos, y las 2.x de las APU a partir de la 2.1. Se reconocen y se dejan
-  pasar en vez de interpretarlas mal, y ahora se dice cuál es y sale en el
-  informe: con eso y el modelo se puede escribir su tabla sin tener la pieza.
-  La 2.1 ya se lee: la trajo la captura de un usuario con una Radeon 740M
+  campos. Se reconocen y se dejan pasar en vez de interpretarlas mal, y se
+  dice cuál es y sale en el informe: con eso y el modelo se puede escribir su
+  tabla sin tener la pieza. De las 2.2 a 2.4 de las APU se lee solo por qué se
+  limitan. La 2.1 se lee entera: la trajo la captura de un usuario con una Radeon 740M
   donde los recortes salían a guiones. Su segunda temperatura es la del SoC,
   no un punto caliente de la gráfica, y no se enseña como tal. Hay volcados
   de la 1.3 (cinco tarjetas RDNA 3 y RDNA 4), de la 2.1 (la integrada de un
-  Ryzen 9 7900) y de la 3.0 (una Radeon 890M); de la 1.4 en adelante y del
-  resto de las 2.x no hay pieza a la que preguntar.
+  Ryzen 9 7900) y de la 3.0 (una Radeon 890M); de la 1.4 en adelante no hay
+  pieza a la que preguntar.
 
 **Los motores de la RX 9070 XT, validados el 18 de noviembre de 2026**
 (docs/motores-de-graficas.md): «Render / 3D» coincide con la ficha «Uso» y,

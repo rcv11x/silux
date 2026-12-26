@@ -156,12 +156,12 @@ _V2_1 = {
     "package_power": ("H", 40),
     "rail_cpu": ("H", 42), "rail_soc": ("H", 44), "rail_gfx": ("H", 46),
 }
-# smu13_driver_if_v13_0_5.h (Linux 7.0) says all four are in mW, and the
-# kernel divides the first by a thousand for hwmon. Some firmwares write it in
-# watts. Both come in one read of one table, so it is the field that is wrong
-# and not a low reading: at rest the parts are as low. In the same unit it is
-# about their sum (0.94 to 1.44 times on three APUs) and in watts a
-# thousandth: under a fiftieth it isn't in the same unit.
+# smu13_driver_if_v13_0_5.h (Linux 7.0) has the package's, the SoC's and the
+# graphics' in mW, and the kernel divides the first by a thousand for hwmon.
+# Some firmwares write it in watts. Both come in one read of one table, so it
+# is the field that is wrong and not a low reading: at rest the parts are as
+# low. In the same unit it is about their sum (0.94 to 1.44 times on three
+# APUs) and in watts a thousandth: under a fiftieth it isn't in the same unit.
 LEAST_OF_ITS_RAILS = 50
 
 # 2.2 to 2.4 (Ryzen 4000 and 5000, the Steam Deck) keep 2.1's first 120 bytes

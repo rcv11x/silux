@@ -2563,7 +2563,7 @@
   "sensor.vram": "Video memory",
   "sensors.absent.gputemp": "{nombre}: has no temperature sensor of its own.",
   "sensors.absent.gputemp.driver": "{nombre}: {driver} publishes no temperature for it.",
-  "sensors.absent.ppt": "{name}: its driver gives a power for the whole chip that can't be right, as it's lower than that of its parts, so it isn't shown.",
+  "sensors.absent.ppt": "{name}: its firmware gives the whole chip's power in another unit, so it would read about a thousand times too low. It isn't shown.",
   "sensors.alarm.crit": "⚠  It has reached the critical threshold. That is where the machine starts protecting itself.",
   "sensors.alarm.fans": "Above the point at which the firmware asks for every fan. It isn't a limit of the processor: its own is the critical one.",
   "sensors.alarm.high": "⚠  Above the high threshold. Not a fault, but worth knowing.",

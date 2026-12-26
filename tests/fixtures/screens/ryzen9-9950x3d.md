@@ -1032,7 +1032,7 @@ Sensores: 144 en 7 dispositivos
 
 ### Lo que estos sensores no dicen
 
-* Radeon 610M: el consumo de todo el chip que da su driver no puede ser, porque es menor que el de sus partes, y no se enseña.
+* Radeon 610M: su firmware da el consumo de todo el chip en otra unidad y saldría unas mil veces menor, así que no se enseña.
 * spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
