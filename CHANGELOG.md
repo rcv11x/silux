@@ -29,6 +29,8 @@ que hace falta.
 - Gráficos: una integrada de AMD ya no sale «limitada» cuando el límite es del procesador
 - Sensores: ya no sale un «Paquete (PPT)» de 0.1 W en procesadores como el Ryzen 9 9950X3D
 - Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
+- Ajustes: si cambias a mano el acceso directo de Silux (nombre, icono, opciones), al mover la AppImage solo se actualiza la ruta
+- Ajustes: un acceso directo que abre otra copia de Silux ya no se cambia sin pedírtelo, aunque esté en un disco sin montar
 - Permisos y accesos directos: en sus ventanas ya no se cortan el último botón ni la última línea
 - Sensores: con una letra ancha ya no se cortan los títulos de las columnas ni el botón «Curvas»
 - Sistema: un contenedor de Podman con la imagen de Ubuntu ya no sale como Docker

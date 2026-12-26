@@ -21,6 +21,8 @@ versions in Spanish.
 - Graphics: AMD integrated graphics no longer show as "held back" when the limit is the processor's
 - Sensors: no more "Package (PPT)" of 0.1 W on processors like the Ryzen 9 9950X3D
 - Settings: creating the second shortcut no longer asks again where to put Silux
+- Settings: if you edit Silux's shortcut (name, icon, options), moving the AppImage now only updates its path
+- Settings: a shortcut that opens another copy of Silux is no longer changed without asking, even when it's on an unmounted drive
 - Permissions and shortcuts: their windows no longer cut off the last button and the last line
 - Sensors: with a wide font, the column titles and the "Curves" button are no longer cut off
 - System: a Podman container with Ubuntu's image no longer shows as Docker
