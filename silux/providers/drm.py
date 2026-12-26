@@ -42,6 +42,7 @@ from ..model import (
 from ..pci_address import PCIE_WIDTHS, VIRTUAL_PORTS, is_pci_name
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..uevents import DeviceChanges, Discovery
+from . import devicetree
 from .base import (
     Draft,
     Provider,
@@ -61,7 +62,6 @@ from .rapl import Discarded, package_ceiling_w
 
 SYS_DRM = "/sys/class/drm"
 SYS_PCI = "/sys/bus/pci/devices"
-DEVICE_TREE_COMPATIBLE = "/sys/firmware/devicetree/base/compatible"
 
 # Who makes the chip, not always who sells the card.
 VENDORS = {
@@ -277,15 +277,12 @@ class DrmGpus(Provider):
         # card takes the first one on the bus.
         no_driver = _gpus_on_bus()
         if not nodes and not no_driver:
-            if os.path.isfile(sysroot.path(DEVICE_TREE_COMPATIBLE)):
+            if devicetree.is_described():
                 # A machine described by a device tree (ARM's, most of them)
                 # may have its GPU on the platform bus, not PCI (vc4,
                 # panfrost, lima, msm, etnaviv): with its driver not loaded,
                 # nothing lists it, and none being seen says nothing about
-                # none. Its root's `compatible`, not the folder: the kernel
-                # makes that with CONFIG_OF on any machine, an arm64 server
-                # booted by ACPI or x86's empty root too (drivers/of/base.c,
-                # of_core_init; drivers/of/empty_root.dts).
+                # none.
                 draft.note("gpus", Need.DRIVER, _("prov.drm.nogpu"),
                            _("prov.drm.nogpu.devicetree"), key="prov.drm.nogpu.devicetree")
             else:

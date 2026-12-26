@@ -19,10 +19,11 @@ from typing import Optional
 
 from .. import db, rawcpuid, sysroot
 from ..i18n import _
-from .base import Draft, Provider, read_text
+from . import devicetree
+from .base import Draft, Provider
 
 CPUINFO = "/proc/cpuinfo"
-DEVICE_TREE = "/sys/firmware/devicetree/base"
+
 
 def is_arm() -> bool:
     return rawcpuid.machine().lower().startswith(("aarch64", "arm"))
@@ -77,25 +78,6 @@ def midr_by_cpu() -> dict[int, tuple[Optional[int], Optional[int]]]:
     return out
 
 
-def _from_tree(name: str) -> Optional[str]:
-    """A device tree string, without its trailing zero."""
-    raw = read_text(f"{DEVICE_TREE}/{name}")
-    if not raw:
-        return None
-    # C strings; «compatible» chains several, separated by NULs.
-    clean = raw.split("\x00")[0].strip()
-    return clean or None
-
-
-def machine_model() -> Optional[str]:
-    """Which device this is: «Raspberry Pi 4 Model B Rev 1.4».
-
-    On x86 the board's DMI says it. ARM machines rarely have SMBIOS but
-    nearly always a device tree, which plays the same role.
-    """
-    return _from_tree("model")
-
-
 class ArmIdentity(Provider):
     """Fills each core type's identity from /proc/cpuinfo."""
 
@@ -128,11 +110,11 @@ class ArmIdentity(Provider):
 
         # The device tree names the device, not the processor, so it goes
         # where the board's name would.
-        model = machine_model()
+        model = devicetree.model()
         if model and not draft.board.name:
             draft.board = dataclasses.replace(
                 draft.board, name=model,
-                vendor=draft.board.vendor or _from_tree("compatible"))
+                vendor=draft.board.vendor or next(iter(devicetree.compatible()), None))
 
     # -- internals ----------------------------------------------------------
 
