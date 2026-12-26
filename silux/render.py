@@ -2881,7 +2881,9 @@ def disk_life(health) -> str:
 def disk_life_missing(health) -> str:
     """Why an SSD whose diagnosis was read gives no life: the two halves of
     its wear counter disagree, smartmontools' database doesn't know its
-    model, or it publishes none."""
+    model, or none of what it publishes is known to be its life. Not that it
+    publishes none: a WD Blue keeps a wear indicator (230) that drivedb.h
+    names without saying what it counts."""
     if health.life_left_disputed:
         left, other = health.life_left_disputed
         return _("storage.na.life.disputed").format(left=left, other=other)

@@ -2967,7 +2967,7 @@
   "storage.loading": "Leyendo los discos…",
   "storage.na.flash": "Una memoria flash por USB no da temperatura ni diagnóstico.",
   "storage.na.kind.usb": "Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.",
-  "storage.na.life": "Este disco no publica cuánta vida le queda.",
+  "storage.na.life": "Silux no sabe leer en el diagnóstico (SMART) de este disco cuánta vida le queda.",
   "storage.na.model": "El kernel no publica su modelo.",
   "storage.na.life.disputed": "Su contador de desgaste se contradice: según una parte le queda el {left} % de vida y según la otra, el {other} %. Como no se sabe cuál es la buena, no se enseña ninguna.",
   "storage.na.life.family": "Este modelo no está en la base de datos de smartmontools: no se sabe qué atributo guarda su vida.",

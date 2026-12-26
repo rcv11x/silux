@@ -2967,7 +2967,7 @@
   "storage.loading": "Reading the disks…",
   "storage.na.flash": "A USB flash drive reports no temperature or diagnosis.",
   "storage.na.kind.usb": "Over USB it isn't known whether a disk spins or is an SSD: the kernel marks nearly everything on that bus as spinning.",
-  "storage.na.life": "This drive doesn't publish how much life it has left.",
+  "storage.na.life": "Silux can't tell from this drive's diagnosis (SMART) how much life it has left.",
   "storage.na.model": "The kernel doesn't publish its model.",
   "storage.na.life.disputed": "Its wear counter contradicts itself: one half says it has {left} % of its life left and the other {other} %. There's no telling which is right, so neither is shown.",
   "storage.na.life.family": "This model isn't in smartmontools' drive database, so it's not known which attribute holds its remaining life.",
