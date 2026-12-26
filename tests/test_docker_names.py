@@ -103,7 +103,7 @@ class TestTheAnnex(unittest.TestCase):
 
     def test_none_is_left_in_a_new_one(self):
         names = ("lo", "docker0", "ana-vpn", *BRIDGES, *VETHS)
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(prefix=volcado.WORK_PREFIXES[0]) as folder:
             root = pathlib.Path(folder)
             clean = volcado._Anonymizer(root, self._tree(root, names))
             clean.drop_serial_interfaces()

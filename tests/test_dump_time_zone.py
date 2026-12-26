@@ -18,7 +18,7 @@ EQUIPOS = pathlib.Path(__file__).parent / "fixtures" / "equipos"
 class TestUtc(unittest.TestCase):
 
     def test_a_machines_zone_becomes_utc(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(prefix=volcado.WORK_PREFIXES[0]) as tmp:
             root = pathlib.Path(tmp)
             (root / "etc/zoneinfo/Australia").mkdir(parents=True)
             (root / "etc/zoneinfo/Australia/Melbourne").write_bytes(b"TZif2 Melbourne")

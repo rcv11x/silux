@@ -410,7 +410,7 @@ class TestLasInterfacesEnSerie(unittest.TestCase):
                           "fwbr104i0", "fwln101i0", "fwln104o0", "fwpr101p0", "veth102i1"})
 
     def test_lo_que_sobra_desaparece_de_todas_partes(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(prefix=volcar.WORK_PREFIXES[0]) as tmp:
             raiz = pathlib.Path(tmp)
             nombres = ("docker0", "br-0123456789ab", "br-ba9876543210",
                        "veth0a1b2c3", "veth4d5e6f7")

@@ -699,6 +699,26 @@ UTC_ZONE = bytes.fromhex(
     "555443300a")
 
 
+# The temporary folders where a dump is made, and only there is anything of it
+# taken out: `dump`'s and `tools/importar_informe.py`'s.
+WORK_PREFIXES = ("silux-volcado-", "silux-importar-")
+
+
+def _drop_folder(folder: pathlib.Path) -> None:
+    """Removes a folder of the dump being made with what is in it. The only
+    place in Silux that can, so it makes sure of where: inside one of those
+    temporary folders, the links on the way followed, and never one of them
+    itself nor a link."""
+    if folder.is_symlink() or not folder.is_dir():
+        return
+    temporary = pathlib.Path(os.path.realpath(tempfile.gettempdir()))
+    real = pathlib.Path(os.path.realpath(folder))
+    inside = real.relative_to(temporary).parts if real.is_relative_to(temporary) else ()
+    if len(inside) < 2 or not inside[0].startswith(WORK_PREFIXES):
+        raise PermissionError(f"{folder} isn't in a dump's temporary folder")
+    shutil.rmtree(real)
+
+
 def utc_time_zone(folder: pathlib.Path) -> None:
     """The dump's time zone, UTC whatever the machine's: its zoneinfo file
     says where its owner lives, which the report covers. Each `localtime`
@@ -708,8 +728,8 @@ def utc_time_zone(folder: pathlib.Path) -> None:
         if path.is_symlink() or path.exists():
             path.unlink()
             path.write_bytes(UTC_ZONE)
-    shutil.rmtree(folder / "etc" / "zoneinfo", ignore_errors=True)
-    shutil.rmtree(folder / "usr" / "share" / "zoneinfo", ignore_errors=True)
+    _drop_folder(folder / "etc" / "zoneinfo")
+    _drop_folder(folder / "usr" / "share" / "zoneinfo")
 
 
 def link_inside(path: str, target: str) -> str:
@@ -1047,7 +1067,7 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
     for path in RECORDED_ELSEWHERE:
         (folder / path.lstrip("/")).unlink(missing_ok=True)
     for prefix in NEVER_COPIED:
-        shutil.rmtree(folder / prefix.strip("/"), ignore_errors=True)
+        _drop_folder(folder / prefix.strip("/"))
     _nvml_reasons_as_keys(folder)
     recording = folder / sysroot.RECORDING_FILE
     if recording.is_file():
@@ -1349,7 +1369,7 @@ class _Anonymizer:
             if link.is_symlink():
                 link.unlink()
             if folder.is_dir() and self.target in folder.parents:
-                shutil.rmtree(folder)
+                _drop_folder(folder)
         for table in ("route", "if_inet6"):
             for path in (self.target / "proc").glob(f"*/net/{table}"):
                 if path.is_symlink() or not path.is_file():
@@ -2079,7 +2099,7 @@ def _without_found(work: pathlib.Path, findings) -> list[dict]:
         if path.is_symlink() or path.is_file():
             path.unlink()
         elif path.is_dir():
-            shutil.rmtree(path)
+            _drop_folder(path)
         else:
             continue
         removed.append({"ruta": _covered("/" + relative, wanted), "dato": kind})
