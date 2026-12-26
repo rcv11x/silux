@@ -12,6 +12,7 @@ import sys
 
 import blocks
 import numpy as np
+import under_ink
 from blocks import shared
 from finishes import FINISHES, LINEN, OF_LINEN, OF_WALNUT, SHEETS, WALNUT
 from pack_engine import bytes_of, curved, evened, settled
@@ -54,6 +55,9 @@ MOST_LIGHT, BESIDE_A_BULB = 40.0, {"lamp inside": 400.0}
 UNTOUCHED = ("cushion velvet", "fan fluff")
 # Two cheeks, each with its grain from front to back.
 ACROSS = ("modem wood",)
+# Newsprint hardly shines: a hand away from a bulb, the little that any varnish does is a
+# veil that turns its black grey and its red pink.
+PRINTED = ("news", "puzzle", "moon print")
 # Only for what Blender draws: the engine throws its own sparks (`mishaps.rs`).
 NOT_FOR_THE_ENGINE = ("flying embers",)
 # Where the engine looks from, all round, for what is reflected in the rooms.
@@ -114,6 +118,8 @@ def corners(shapes, about):
             steady, later = (
                 np.tile(np.percentile(a, 10, axis=0), (len(a), 1)) for a in (steady, later)
             )
+        if shape["name"] == "newsprint":
+            steady, later = under_ink.cleared(points, normals, steady, later)
         # What is one corner was lit once for each of its faces.
         most = BESIDE_A_BULB.get(shape["name"], MOST_LIGHT)
         same = np.concatenate([points.round(4), made["normal"][:, :3] // 256], axis=1)
@@ -188,6 +194,8 @@ def corners(shapes, about):
                     settled(values, group, points, order, 3) for values in (diffuse, shine)
                 )
             shine = straight(shine)
+            if shape["name"].startswith(PRINTED):
+                shine = shine * 0.2
         made["diffuse"][:, :3] = bytes_of(curved(diffuse))
         made["shine"][:, :3] = bytes_of(curved(shine))
         made["shine"][:, 3] = bytes_of(rough)

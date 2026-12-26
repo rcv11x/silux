@@ -181,7 +181,7 @@ def materials():
         "ink": material("news ink", (0.014, 0.013, 0.013), 0.70),
         "grey": material("news grey ink", (0.072, 0.068, 0.062), 0.75),
         # Dull and dark: right under the lamp, a brighter one came out pink.
-        "red": material("news red ink", (0.165, 0.0075, 0.0060), 0.92),
+        "red": material("news dark red ink", (0.165, 0.0075, 0.0060), 0.92),
         "white": material("news white", (0.560, 0.540, 0.480), 0.75),
         "lead": material("pencil lead", (0.058, 0.058, 0.064), 0.34),
         "pencil": surfaces.painted_metal("pencil paint", (0.560, 0.270, 0.018), 0.22, 0.10, 0.0012),

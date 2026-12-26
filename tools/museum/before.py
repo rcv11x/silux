@@ -5,6 +5,9 @@ A corner keeps its light if there was one of the same thing, in the same place a
 looking the same way, and nothing is new or gone within `NEAR` of it. What is worked
 out again is whole faces, with all of the museum round them.
 
+It goes by names: whoever gives a material another colour gives it another name too, or
+it keeps the one it had.
+
     ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 \\
         tools/museum/before.py      checks which ones it keeps
 """
