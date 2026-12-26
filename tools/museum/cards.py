@@ -31,7 +31,7 @@ CARDS = {
         "El 12 de mayo de 1941, Konrad Zuse enseñó el Z3 a un pequeño grupo en Berlín. Calculaba "
         "con relés de teléfono, y fue el primer ordenador programable que funcionó.",
         "On May 12, 1941, Konrad Zuse showed the Z3 to a small group in Berlin. It worked with "
-        "telephone relays, and it was the first programmable computer that ran.",
+        "telephone relays, and it was the first working programmable computer.",
     ),
     22: (
         "Cinta de papel",
@@ -101,7 +101,7 @@ CARDS = {
     ),
     29: (
         "Un portátil como una maleta",
-        "A laptop like a suitcase",
+        "A portable like a suitcase",
         "c. 1982",
         "El Osborne 1, de 1981, se cerraba como una maleta. Tenía una pantalla de 5 pulgadas y "
         "dos disqueteras, y había que enchufarlo: no llevaba batería.",
@@ -335,6 +335,21 @@ def others(mats):
         _card(mats, number, Vector(at(*where, UP)), turn @ Matrix.Rotation(math.pi / 2, 3, "X"))
 
 
+def letters(size):
+    """How many letters of that size a column takes across."""
+    return int(LETTERS * SIZE / size)
+
+
+def fitting(*bodies):
+    """As big as there is room for, and the same in both languages."""
+    size = 0.0172
+    while size > SIZE:
+        if max(len(textwrap.wrap(body, letters(size))) for body in bodies) * 1.18 * size <= 0.104:
+            break
+        size -= 0.0002
+    return size
+
+
 def _card(mats, number, front, slope):
     """The card itself: `front`, its middle, and `slope`, how it lies."""
     es, en, date, spanish, english = CARDS[number]
@@ -352,15 +367,18 @@ def _card(mats, number, front, slope):
         rot,
     )
     box("card", (WIDE, DEEP, 0.0012), on(0, 0, -0.0010), mats["enamel"], 0.0004, rot)
-    ink = []
+    ink, size = [], fitting(spanish, english)
     for left, name, body in ((-WIDE / 2 + 0.018, es, spanish), (0.014, en, english)):
         top = DEEP / 2 - 0.0215
         ink.append(
-            text("card line", name, SIZE * 1.40, mats["print"], on(left, top, 0.0003), rot, 0.0002)
+            text("card line", name, SIZE * 1.40, mats["print"], on(left, top, 0.0003), rot, 0.0003)
         )
-        lines = "\n".join(textwrap.wrap(body, LETTERS))
+        lines = "\n".join(textwrap.wrap(body, letters(size)))
+        # As thick as it takes for it to be black from a step away, and not grey.
         ink.append(
-            text("card line", lines, SIZE, mats["print"], on(left, top - 0.0215, 0.0003), rot)
+            text(
+                "card line", lines, size, mats["print"], on(left, top - 0.0225, 0.0003), rot, 0.0002
+            )
         )
     ink.append(
         text(

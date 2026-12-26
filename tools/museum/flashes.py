@@ -19,6 +19,7 @@ import sys
 import tempfile
 
 import numpy as np
+from walk import LENGTH
 
 # Any smaller, and what is thinner than a point would come and go by itself.
 SIZE, CELL, FPS = (1024, 576), 32, 60
@@ -79,7 +80,7 @@ class Counted:
 
 def main():
     engine, case, museum = sys.argv[1:4]
-    start, end = (float(v) for v in sys.argv[4:6]) if len(sys.argv) > 5 else (0.0, 122.5)
+    start, end = (float(v) for v in sys.argv[4:6]) if len(sys.argv) > 5 else (0.0, LENGTH)
     counted, seen = None, []
     for light in pictures(engine, case, museum, start, end):
         if counted is None:

@@ -349,17 +349,32 @@ class Courtyard:
             tube("arc", line, 0.0016, hot, 2)
 
     def burst(self, middle, half):
-        """The panes in long splinters, stopped as they fly."""
+        """The panes in long splinters, stopped as they fly: a shell that still has the
+        shape of the case. A few big ones, many small, and none right before the eye."""
         verts, faces = [], []
-        for _k in range(520):
-            way = Vector(self.rng.normal(0, 1, 3))
-            way.normalize()
-            far = half * (1.0 + abs(self.rng.normal(0, 1.35)))
-            spot = middle + Vector((way.x * far, way.y * far, way.z * far * 0.85 + 0.05))
-            if spot.z < at(0, 0, 0.05)[2]:
+        eye, turned = Vector(at(*SHOTS["still"][1])), Matrix.Rotation(math.radians(45), 3, "Z")
+        for k in range(760):
+            # Out of one of its five panes: four round it and the one on top.
+            side = k % 5
+            u, v = self.rng.uniform(-half, half), self.rng.uniform(-0.52, 0.66)
+            if side == 4:
+                out, on = Vector((0, 0, 1)), Vector((u, self.rng.uniform(-half, half), 0.66))
+            else:
+                a = side * math.pi / 2
+                out = turned @ Vector((math.cos(a), math.sin(a), 0))
+                on = out * half + turned @ Vector((-math.sin(a) * u, math.cos(a) * u, 0))
+                on.z = v
+            gone = 0.05 + abs(self.rng.normal(0, 0.42))
+            aside = Vector(self.rng.normal(0, 0.16, 3)) * gone
+            spot = middle + on + out * gone + aside - Vector((0, 0, 0.10 * gone))
+            if spot.z < at(0, 0, 0.05)[2] or (spot - eye).length < 0.95:
                 continue
-            long, wide = self.rng.uniform(0.025, 0.150), self.rng.uniform(0.006, 0.034)
-            turn = Matrix(np.linalg.qr(self.rng.normal(size=(3, 3)))[0].tolist())
+            long = min(0.020 + self.rng.pareto(2.2) * 0.030, 0.190)
+            wide = long * self.rng.uniform(0.14, 0.42)
+            # The further it has gone, the less it lies as it did.
+            tilt = Vector(self.rng.normal(0, 1, 3)).normalized()
+            spun = Matrix.Rotation(self.rng.uniform(0, 2 * math.pi), 3, "Z")
+            turn = Matrix.Rotation(min(gone * 3.2, 2.6), 3, tilt) @ out.to_track_quat("Z", "Y").to_matrix() @ spun  # fmt: skip
             flat = [(-long, -wide * 0.3), (long * 0.2, -wide), (long, wide * 0.2), (-long * 0.3, wide)]  # fmt: skip
             base = len(verts)
             for z in (-0.0016, 0.0016):
@@ -367,10 +382,13 @@ class Courtyard:
             faces += [(base, base + 3, base + 2, base + 1), (base + 4, base + 5, base + 6, base + 7)]  # fmt: skip
             faces += [(base + k, base + (k + 1) % 4, base + 4 + (k + 1) % 4, base + 4 + k) for k in range(4)]  # fmt: skip
         add("splinters", _mesh("splinters", verts, faces), self.mats["glass"])
-        for _k in range(150):
+        for _k in range(110):
             way = Vector(self.rng.normal(0, 1, 3)).normalized()
-            spot = middle + way * abs(self.rng.normal(0.55, 0.40))
-            bit = rod("ember", 0.0016, float(self.rng.uniform(0.012, 0.050)), spot, self.mats["ember"], "Z", 0.0004, 6)  # fmt: skip
+            spot = middle + way * abs(self.rng.normal(0.60, 0.45))
+            if (spot - eye).length < 1.1:
+                continue
+            long = float(self.rng.uniform(0.004, 0.020))
+            bit = rod("ember", 0.0009, long, spot, self.mats["ember"], "Z", 0.0002, 6)
             bit.rotation_euler = way.to_track_quat("Z", "Y").to_euler()
 
     def around_it(self):
@@ -637,6 +655,10 @@ class Courtyard:
             if n < flying:
                 spot = (x + far * math.cos(a), y + far * math.sin(a), rng.uniform(0.5, 4.4))
                 turn = tuple(rng.uniform(-math.pi, math.pi, 3))
+                eye = next(shot[1] for shot in SHOTS.values() if shot[0] == self.moment)
+                if math.dist(spot, eye) < 1.7:
+                    # Right before the lens it would cover half of what there is to see.
+                    continue
             else:
                 far = rng.uniform(6.0, 7.4)
                 spot = (min(max(x + far * 1.3 * math.cos(a), 12.4), 27.6), min(max(y + far * 1.3 * math.sin(a), 10.4), 25.6), 0.006)  # fmt: skip

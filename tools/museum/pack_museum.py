@@ -18,6 +18,11 @@ from pack_engine import bytes_of, curved, evened, settled
 from plan import at
 
 MAGIC = b"SILUX ROOMS 5\0\0\0"
+# Which of the scenes this is, the first of those there may be, and which version of it.
+# Any change to what there is in it takes the next number: results of two scenes, or of two
+# versions, are never compared. While it is 0.x it is still being tested, and there is no
+# official score; 1 will be the one that is closed and never touched again.
+SCENE, VERSION = "museum", "0.2"
 # How what goes in many pieces is told: see `scene.rs`.
 FLOCK = 3
 # How many numbers each lamp that changes has: see `lamps.rs`.
@@ -25,7 +30,7 @@ LAMP = 16
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
 FINISHED, SPLITS, PIECE, HANDLED, VELVET = 16384, 32768, 65536, 131072, 262144
-LEATHER = 1048576
+LEATHER, CARD = 1048576, 8388608
 # Whose grain is finer than its corners are apart: `case.frag` draws it.
 OF_LEATHER = ("desk leather",)
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.
@@ -49,6 +54,8 @@ MOST_LIGHT, BESIDE_A_BULB = 40.0, {"lamp inside": 400.0}
 UNTOUCHED = ("cushion velvet", "fan fluff")
 # Two cheeks, each with its grain from front to back.
 ACROSS = ("modem wood",)
+# Only for what Blender draws: the engine throws its own sparks (`mishaps.rs`).
+NOT_FOR_THE_ENGINE = ("flying embers",)
 # Where the engine looks from, all round, for what is reflected in the rooms.
 MIRRORS = [
     at(*place)
@@ -95,6 +102,8 @@ def corners(shapes, about):
     typed = [n for n, shape in enumerate(about) if shape.get("typed") == 1]
     letters = sum(shapes[f"{n}-corner"].size for n in typed) / EACH
     for n, shape in enumerate(about):
+        if shape["name"] in NOT_FOR_THE_ENGINE:
+            continue
         points, normals = shapes[f"{n}-point"], shapes[f"{n}-normal"]
         order = shapes[f"{n}-corner"]
         made = np.zeros(len(points), dtype=LAYOUT)
@@ -115,6 +124,7 @@ def corners(shapes, about):
             for light in (steady, later)
         )
         flags = OF_THE_ROOM | OF_THE_MUSEUM | (PIECE if shape["piece"] else 0)
+        flags |= CARD if shape["name"] in ("card enamel", "card print", "card accent") else 0
         kind, cloudy, split = 1, shape.get("cloudy"), shape.get("split", 0)
         if shape["glow"]:
             flags |= GLOWS
@@ -224,7 +234,8 @@ def main():
 
     with (folder / "museum.part").open("wb") as file:
         file.write(MAGIC)
-        counts = (made, used, len(told["shapes"]), len(MIRRORS), len(told["round"]))
+        going = sum(shape["name"] not in NOT_FOR_THE_ENGINE for shape in told["shapes"])
+        counts = (made, used, going, len(MIRRORS), len(told["round"]))
         more = (len(ground["solid"]), len(ground["dry"]), len(SHEETS))
         file.write(struct.pack("<8I", *counts, *more))
         file.write(struct.pack("<4I", len(tracks), len(poses), len(lamps), len(told["sparks"])))
@@ -249,6 +260,8 @@ def main():
                     # Of a mark that hardly shows, nobody misses a part.
                     enough = 30.0 if name in ("handled", "linen") else blocks.ENOUGH
                     file.write(blocks.picture(four, 16, what == "colour", enough))
+        # Which scene it is, for whoever compares two results: see `museum.rs`.
+        file.write(f"SILUX SCENE {SCENE} {VERSION}".encode().ljust(64, b"\0"))
     (folder / "museum.part").replace(folder / "museum.bin")
     size = (folder / "museum.bin").stat().st_size / 1e6
     print(f"{used // 3} triangles, {made} corners, {size:.0f} MB")

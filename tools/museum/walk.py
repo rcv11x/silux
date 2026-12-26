@@ -15,7 +15,7 @@ import sys
 
 from plan import LAST_CASE, clearance
 
-LENGTH = 122.5
+LENGTH = 112.0
 EYES = 1.62
 STEP = 0.72
 # How long it takes to get going, or to stand still.
@@ -51,11 +51,11 @@ WAY = (
     (10.20, 33.20),
     (13.80, 32.70),
     # The home computer, by the door with the neon under it.
-    (60.4, 64.3, 18.20, 31.70, EYES),
+    (60.0, 64.4, 18.20, 31.70, EYES),
     (19.70, 30.70),
     (20.20, 28.80),
     # The courtyard, from its door.
-    (70.4, 73.2, 20.20, 26.30, EYES),
+    (70.7, 73.2, 20.20, 26.30, EYES),
     (19.60, 24.60),
     (17.30, 23.40),
     (15.70, 21.40),
@@ -64,12 +64,12 @@ WAY = (
     (18.00, 14.45),
     (20.30, 14.55),
     # The last case: here until it breaks, then a quarter turn round it.
-    (94.4, 104.2, 21.95, 16.05, EYES),
+    (94.4, 102.8, 21.95, 16.05, EYES),
     (22.60, 17.05),
     (22.75, 18.20),
     (22.45, 19.20),
-    (110.0, 115.9, 21.90, 19.90, EYES),
-    (121.9, 122.5, 21.42, 19.42, 1.55),
+    (108.2, 109.0, 21.90, 19.90, EYES),
+    (111.4, 112.0, 21.42, 19.42, 1.55),
 )
 
 # From, to, and what is looked at in the meantime.
@@ -93,8 +93,10 @@ LOOKS = (
     # The open disc and the first microprocessor.
     (51.6, 53.6, (11.8, 35.1, 1.06)),
     (55.8, 57.4, (18.4, 35.1, 1.04)),
-    (60.4, 64.4, (26.7, 31.2, 1.10)),
-    (67.2, 68.2, (20.2, 24.0, 1.60)),
+    # The television, and what it makes blow.
+    (60.2, 62.35, (26.9, 32.6, 1.30)),
+    (62.9, 64.0, (27.4, 34.4, 1.45)),
+    (66.7, 68.4, (20.2, 24.0, 1.85)),
     (70.2, 73.0, (20.0, 18.0, 2.10)),
     (75.4, 76.8, (18.6, 16.5, 5.20)),
     # The suitcase computer, and the compact disc.
@@ -137,8 +139,8 @@ LENSES = (
     (86.4, 40),
     (88.2, 40),
     (93.4, 26),
-    (104.0, 28),
-    (115.5, 28),
+    (103.0, 28),
+    (108.6, 28),
     (LENGTH, 34),
 )
 
