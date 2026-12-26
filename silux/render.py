@@ -1798,25 +1798,41 @@ def pcie_limit_note(link: PcieLink) -> Optional[str]:
     return _("pcie.limit").format(card=pcie_device_max(link), reach=reach)
 
 
+def _slower_with_fewer_lanes(link: PcieLink) -> bool:
+    """Below its top speed and with fewer lanes than both ends allow: the
+    speed comes back under load, and whether the lanes do isn't known until
+    it works."""
+    return bool(link.current_speed_gts and link.max_speed_gts
+                and link.current_speed_gts < link.max_speed_gts - 0.1
+                and link.current_width and link.max_width
+                and link.current_width < link.max_width)
+
+
 def gpu_link(gpu) -> str:
     """The link a card reaches, which names it: the maximum, not the one of
     the moment, which drops at idle; the current one when that's all. Fewer
     lanes at full speed aren't idle but a link trained narrower, so that one
-    is named (see `gpu_link_tip`). An integrated GPU says where it is: an
-    APU's link is internal, not a slot."""
+    is named (see `gpu_link_tip`). With fewer lanes and less speed, the speed
+    it reaches and no lanes: a card trained at × 4 rests at × 4 too, and
+    «× 16» was a promise. An integrated GPU says where it is: an APU's link
+    is internal, not a slot."""
     if gpu.built_in:
         return built_in(gpu.built_in)
     if not gpu.link:
         return DASH
     if gpu.link.fewer_lanes_at_full_speed:
         return pcie_link(gpu.link)
+    if _slower_with_fewer_lanes(gpu.link):
+        return pcie_link(PcieLink(max_speed_gts=gpu.link.max_speed_gts), maximum=True)
     reached = pcie_link(gpu.link, maximum=True)
     return reached if reached != DASH else pcie_link(gpu.link)
 
 
 def gpu_link_tip(gpu) -> Optional[str]:
-    """The maximum, on hover, when the header names a narrower link."""
-    if gpu.built_in or not gpu.link or not gpu.link.fewer_lanes_at_full_speed:
+    """The maximum, on hover, when the header names a narrower link or leaves
+    its lanes out."""
+    if gpu.built_in or not gpu.link or not (
+            gpu.link.fewer_lanes_at_full_speed or _slower_with_fewer_lanes(gpu.link)):
         return None
     return pcie_note(gpu.link)
 
@@ -1826,7 +1842,7 @@ def pcie_note(link: PcieLink) -> Optional[str]:
 
     Almost always the card is idle and the driver lowered the link to save
     power, so it's said as a remark, not a warning: on an idle machine it's
-    what should happen.
+    what should happen. That is the speed: of the lanes it can't be said.
     """
     if not link.downgraded:
         return None
@@ -1835,6 +1851,9 @@ def pcie_note(link: PcieLink) -> Optional[str]:
         # may be the card's own power saving or a link trained narrower.
         return _("pcie.now.lanes").format(actual=pcie_link(link),
                                           max=pcie_link(link, maximum=True))
+    if _slower_with_fewer_lanes(link):
+        return _("pcie.now.both").format(actual=pcie_link(link), lanes=link.current_width,
+                                         max=pcie_link(link, maximum=True))
     return _("pcie.now").format(actual=pcie_link(link),
                                 max=pcie_link(link, maximum=True))
 

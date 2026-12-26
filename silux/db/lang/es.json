@@ -2027,6 +2027,7 @@
   "pcie.limit": "La tarjeta admite {card}. Donde está puesta, llega hasta {reach}.",
   "pcie.limit.unknown": "No se sabe cuánto admite la tarjeta.",
   "pcie.now": "Ahora a {actual}; la tarjeta y la ranura llegan a {max}. En reposo es lo normal: el enlace baja para gastar menos y sube al trabajar.",
+  "pcie.now.both": "Ahora a {actual}; la tarjeta y la ranura llegan a {max}. En reposo es normal que baje la velocidad, y sube al trabajar. Las líneas no siempre suben: algunas tarjetas las reducen en reposo, pero si sigue a × {lanes} con la gráfica trabajando, el enlace se ha negociado con menos: la tarjeta mal encajada o la ranura configurada así en la BIOS.",
   "pcie.now.lanes": "Ahora a {actual}, a toda velocidad pero con menos líneas de las que admiten la tarjeta y la ranura ({max}). Algunas tarjetas las reducen en reposo; si sigue así con la gráfica trabajando, el enlace se ha negociado con menos líneas: la tarjeta mal encajada o la ranura configurada así en la BIOS.",
   "perm.broken.home": "El ayudante instalado no arranca. Reinstálalo para volver a leer estos datos",
   "perm.dialog.title": "Permisos permanentes",
