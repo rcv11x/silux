@@ -132,7 +132,10 @@ classes, `UPPER_CASE` constants), comments and docstrings too, even inside
 a function still in Spanish, and so are the placeholders of new keys
 (`{reserved}`, not `{reservada}`). Never both languages in one name. Older
 modules move to English by areas, with tools that understand the code, never
-by search and replace. A comment explains what the code doesn't say: the
+by search and replace: what is left is on a list that only gets shorter, and
+a test fails with a new name or comment in Spanish (`tools/code_language.py`).
+What is saved or used by people keeps its name: settings' keys, files, the
+history's columns, the JSON's fields and the terminal's options. A comment explains what the code doesn't say: the
 why, a hardware or kernel trap. ruff (rules F and import order) runs in the
 CI and with `pre-commit`. Never connect a child widget's signal to a
 `lambda` that keeps the window or the page: use a bound method. A device is
@@ -219,6 +222,7 @@ python3 tools/medir_consumo.py         # what Silux costs, against its budget
 python3 tools/build_appimage.py --container   # the AppImage that ships
 python3 tools/gen_lang.py --write      # bring the language files up to date
 python3 tools/gen_completions.py       # the shells' completion, after changing an option
+python3 tools/code_language.py --pending  # the code still in Spanish, by files (--write after moving some)
 python3 tools/gen_cpu_db.py            # the CPU database (libcpuid, the kernel, amd.com, cpuid)
 python3 tools/gen_intel_specs.py FOLDER  # Intel's launch dates, from ARK pages saved by hand
 python3 tools/add_cpu_result.py REPORTS  # a report's processor test, to the comparison table
