@@ -51,6 +51,12 @@ Spanish, the project's original language.
    where it comes from. That something isn't in a table of ours is never a
    datum: Silux doesn't say it doesn't exist, isn't supported or that the
    kernel doesn't know it. Without the datum, nothing is said.
+10. **Uninstalling and moving never remove or move anything of the user's**,
+   for any reason. What goes is a closed list, exact folders and exact names
+   of what Silux writes (`uninstall.closed_list`, `desktop._find`); what
+   isn't on it isn't touched. A folder is never removed with what is in it,
+   only once it is empty. A file in doubt stays, and Silux says it stayed. A
+   test fails if that code could remove a whole folder.
 
 The design rules behind these, and what bugs on other people's machines
 taught, are in [docs/engineering.md](docs/engineering.md). Read the part
@@ -152,7 +158,7 @@ the dumps for the ones the change touches and name them. The list goes in
 the commit or in the branch's document, and the Opus reviewer checks it: a
 missing case is a blocking fault.
 
-**Language.** The interface is in Spanish and English: 3301 keys,
+**Language.** The interface is in Spanish and English: 3303 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
