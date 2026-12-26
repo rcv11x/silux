@@ -20,6 +20,15 @@ used here, to make things: Silux doesn't carry it or need it.
 | `exposure.py` | How bright each moment of the round is seen, out of how much light there is in it |
 | `flashes.py` | Checks that nothing in the round flashes more than it may |
 | `courtyard.py` | The fountain in the middle of the courtyard, with the last valve on top, and what hangs round it |
+| `fountain.py`, `chip_floor.py`, `logo.py` | The fountain block by block, the floor round it, laid out as a chip and its legs, and the S of Silux, checked against its logo |
+| `corners.py` | What there is on the walls that were bare: the clock where one checks in, the poster of the room to come, the ladder of whoever is painting it |
+| `overlaps.py` | Looks for floors, walls and ceilings that are in the same place as another one, and would flicker |
+| `street.py`, `servers.py`, `stairs.py`, `baths.py`, `hall.py`, `gallery.py` | The rooms that aren't in the round, each with its `…_room.py`: what it has, how it is lit and from where it is looked at |
+| `heap.py`, `placed.py`, `covered.py`, `parked_car.py` | What they are made with: faces that are only numbers, checked without Blender, and then put in their place |
+| `room_picture.py`, `room_to_engine.py`, `apart.py`, `cut.py` | A picture of one of those rooms, its light, the file the engine opens when one goes in, and the hole one goes in by |
+| `made_of.py` | What each material is made of, for the engine to draw its grain from near: `grain.glsl` |
+| `punched.py` | A punched card with its holes, for the light to go through them |
+| `tour.py` | A way through all of the rooms, to see another round before it is one |
 | `render_dawn.py` | A picture of another way it could end: it dawns over the last case |
 | `check_corners.py` | Checks that the corners of the pieces get to the engine as they were: which way they look and what of them is metal |
 | `blocks.py` | Keeps the sheets in the blocks a card reads, a fourth of their size, unless it would show |

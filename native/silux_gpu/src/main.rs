@@ -82,6 +82,7 @@ mod slip;
 mod spill;
 mod still;
 mod teletype;
+mod tour;
 mod trace;
 mod trial;
 mod visit;

@@ -21,6 +21,7 @@ use crate::museum::ROOMS;
 use crate::pilots::Inside;
 use crate::scene::{How, Scene, Shot};
 use crate::screen::AHEAD;
+use crate::tour::Tour;
 
 /// Pictures it takes for the edges to settle.
 const SETTLING: usize = 64;
@@ -56,7 +57,8 @@ pub struct Wanted<'a> {
     /// Where to write what each step of each of its pictures takes.
     pub times: Option<&'a Path>,
     /// Where to look from, one to a line: see `read_views`. In the museum, as whoever walks
-    /// free would see it, with the torch on or, `unlit`, without it.
+    /// free would see it, with the torch on or, `unlit`, without it. With `round`, a way
+    /// through it: see `tour.rs`.
     pub views: Option<&'a Path>,
     pub unlit: bool,
     /// Along the way from the first picture, 0, to the second, 1.
@@ -521,6 +523,7 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
     }
     easel.drawing.start_again();
     let mut last = *like;
+    let mut tour = wanted.views.map(Tour::read).transpose()?;
     // The first ones, on the spot, only warm it up.
     for n in 0..SETTLING + many {
         let moment = round.from + n.saturating_sub(SETTLING) as f32 / round.rate;
@@ -529,7 +532,10 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
             .museum
             .as_ref()
             .ok_or("--round needs a museum")?;
-        let (view, room) = museum.at(moment, like);
+        let (view, room) = match &mut tour {
+            Some(tour) => (tour.seen(museum, moment, 1.0 / round.rate, like), 0),
+            None => museum.at(moment, like),
+        };
         let kept = n >= SETTLING;
         easel.draw(n, &view, kept && (to.is_some() || jumps.is_some()))?;
         if !kept {
