@@ -21,6 +21,7 @@ import sys
 import tempfile
 
 import numpy as np
+from pack_museum import MAGIC, fountain
 from walk import LENGTH
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -42,10 +43,13 @@ STEEP = 1.3
 def where(file):
     """Where the round starts in the file, and how many pictures it has: see
     `pack_museum.main`."""
-    file.seek(16)
+    file.seek(0)
+    if file.read(16) != MAGIC:
+        raise SystemExit("this museum was packed in another way: see `pack_museum.py`")
     counts = struct.unpack("<8I", file.read(32))
     mirrors, pictures = counts[3], counts[4]
-    return HEAD + 4 * (8 + 6 + 16 + 4 + 3 * mirrors), pictures
+    # The moon and its two, the switches, the rooms, the fountain and the mirrors.
+    return HEAD + 4 * (8 + 6 + 16 + len(fountain()) + 3 * mirrors), pictures
 
 
 def put(museum, stops):

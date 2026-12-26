@@ -12,13 +12,14 @@ import sys
 
 import blocks
 import numpy as np
+import plan
 import under_ink
 from blocks import shared
 from finishes import FINISHES, LINEN, OF_LINEN, OF_WALNUT, SHEETS, WALNUT
 from pack_engine import bytes_of, curved, evened, settled
 from plan import at
 
-MAGIC = b"SILUX ROOMS 5\0\0\0"
+MAGIC = b"SILUX ROOMS 6\0\0\0"
 # Which of the scenes this is, the first of those there may be, and which version of it.
 # Any change to what there is in it takes the next number: results of two scenes, or of two
 # versions, are never compared. While it is 0.x it is still being tested, and there is no
@@ -31,9 +32,9 @@ LAMP = 16
 # As `common.glsl` has them.
 OF_THE_ROOM, OF_THE_MUSEUM, GLOWS, PANE, WATER = 128, 1024, 4096, 32, 8192
 FINISHED, SPLITS, PIECE, HANDLED, VELVET = 16384, 32768, 65536, 131072, 262144
-LEATHER, CARD = 1048576, 8388608
+LEATHER, CARD, WOOL, MARBLE = 1048576, 8388608, 268435456, 536870912
 # Whose grain is finer than its corners are apart: `case.frag` draws it.
-OF_LEATHER = ("desk leather",)
+OF_LEATHER, OF_WOOL = ("desk leather",), ("jacket serge", "jacket patch")
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.
 MIDDLE = 0.36
 # What writes itself: letters a second, when it begins, for the guard to see it
@@ -51,8 +52,13 @@ GRAINED = ("suitcase hide", " brass")
 PAINTED = (" panel", " paint", " shell")
 # More light than this on a corner is a stray sample, but inside a lampshade.
 MOST_LIGHT, BESIDE_A_BULB = 40.0, {"lamp inside": 400.0}
-# Where no finger leaves a mark, nor a cloth.
-UNTOUCHED = ("cushion velvet", "fan fluff")
+# How bright each colour is to an eye.
+SEEN = np.array((0.2126, 0.7152, 0.0722), dtype=np.float32)
+# The bulb of a lantern: how far up its glass it is, how much brighter than the whole it
+# makes what is right before it, and how much of the light only goes round inside.
+BULB_UP, BULB_SHOWS, GLASS_ROUND = 0.46, 1.65, 0.13
+# Where no finger leaves a mark, nor a cloth; nor on stone with water always on it.
+UNTOUCHED = ("cushion velvet", "fan fluff", "fountain marble")
 # Two cheeks, each with its grain from front to back.
 ACROSS = ("modem wood",)
 # Newsprint hardly shines: a hand away from a bulb, the little that any varnish does is a
@@ -100,6 +106,32 @@ def straight(shine):
     return np.minimum(shine, 0.05) * (1 - metal) + shine * metal
 
 
+def of_the_moon(steady, night):
+    """How much of the light that is always on each corner is the moon's, from nought to
+    one: a cloud takes that much away."""
+    if night is None:
+        return np.zeros((len(steady), 1), dtype=np.float32)
+    all_, its = (each.astype(np.float32) @ SEEN for each in (steady, night))
+    return np.clip(its / np.maximum(all_, 1e-6), 0, 1)[:, None]
+
+
+def behind_glass(points):
+    """How bright each place of the milky glass of a lantern is, against what all of it is
+    in the middle: the bulb inside lights most what it is nearest to, and is guessed there."""
+    spots = np.array([at(x, y, plan.LANTERN_LOW) for x, y in plan.LANTERNS])
+    away = np.linalg.norm(points[:, None, :2] - spots[None, :, :2], axis=2)
+    bulb = spots[away.argmin(axis=1)] + (0.0, 0.0, plan.LANTERN_SIZE[2] * BULB_UP)
+    way = np.abs(points - bulb)
+    half = plan.LANTERN_SIZE[0] / 2
+    # As a wall is lit by a lamp before it: by how far it is, and how aslant. What the glass
+    # sends round inside lights the rest.
+    apart = np.linalg.norm(way, axis=1)
+    lit = (half / np.maximum(apart, half)) ** 3
+    bright = GLASS_ROUND + (1 - GLASS_ROUND) * BULB_SHOWS * lit
+    # The little lights on the wall of the chips are of the same, and have no glass.
+    return np.where(away.min(axis=1) < 2 * half, bright, 1.0)
+
+
 def corners(shapes, about):
     vertices, indices, table, first, base = [], [], [], 0, 0
     # How many letters what writes itself has.
@@ -114,6 +146,7 @@ def corners(shapes, about):
         made["point"] = points
         made["normal"][:, :3] = np.round(normals * 32767)
         steady, later = (shapes[f"{n}-{what}"].astype(np.float32) for what in ("steady", "later"))
+        moonlit = of_the_moon(steady, shapes.get(f"{n}-night"))
         if shape["name"] == WRITTEN_ON:
             steady, later = (
                 np.tile(np.percentile(a, 10, axis=0), (len(a), 1)) for a in (steady, later)
@@ -129,6 +162,7 @@ def corners(shapes, about):
             settled(evened(np.minimum(light, most), group), group, points, order, 2)
             for light in (steady, later)
         )
+        moonlit = settled(evened(moonlit, group), group, points, order, 2)[:, 0]
         flags = OF_THE_ROOM | OF_THE_MUSEUM | (PIECE if shape["piece"] else 0)
         flags |= CARD if shape["name"] in ("card enamel", "card print", "card accent") else 0
         kind, cloudy, split = 1, shape.get("cloudy"), shape.get("split", 0)
@@ -137,6 +171,8 @@ def corners(shapes, about):
             # Not a light, but how it comes on.
             later = shapes[f"{n}-later"].astype(np.float32)
             steady = np.tile(np.array(shape["glow"], dtype=np.float32), (len(points), 1))
+            if shape["name"] == "lantern":
+                steady *= behind_glass(points)[:, None].astype(np.float32)
         elif shape["name"] == "grey pane":
             flags, kind = flags | PANE, 2
         elif cloudy is not None:
@@ -170,8 +206,11 @@ def corners(shapes, about):
                 along_y = (deep > wide) != (shape["name"] in ACROSS)
                 told[4:6] = 2.0 if along_y else 0.0, SHEETS.index("handled")
                 flags |= HANDLED
+        elif shape["name"] in OF_WOOL:
+            flags |= WOOL
         elif shape["name"] in UNTOUCHED:
             flags |= VELVET if shape["name"].endswith("velvet") else 0
+            flags |= MARBLE if shape["name"] == "fountain marble" else 0
         elif shape["piece"] and not shape["glow"] and not shape["moves"]:
             # On what turns it would stay behind.
             flags, sheet = flags | HANDLED, SHEETS.index("handled")
@@ -200,7 +239,7 @@ def corners(shapes, about):
         made["shine"][:, :3] = bytes_of(curved(shine))
         made["shine"][:, 3] = bytes_of(rough)
         made["diffuse"][:, 3] = 255
-        made["still"][:, :3], made["still"][:, 3] = steady, 1
+        made["still"][:, :3], made["still"][:, 3] = steady, 0 if shape["glow"] else moonlit
         used = made[order]
         how, *way = shape["moves"] or [0, *[0.0] * 8]
         if how == FLOCK:
@@ -228,6 +267,27 @@ def corners(shapes, about):
     return b"".join(vertices), b"".join(indices), b"".join(table), base, first
 
 
+def fountain():
+    """Its middle, from how far to how far its water goes, how high it is, and its threads:
+    see `museum.Fountain`."""
+    x, y, _z = at(*plan.LAST_CASE)
+    threads = [number for threads in plan.THREADS for number in threads]
+    return [x, y, plan.STEPS, plan.POOL, plan.WATER_LEVEL, *threads]
+
+
+def walls():
+    """What hides a room from another, as `walls.rs` reads it: along which axis, where on
+    the other one, from, to, how high, how many holes and, of each, from, to, sill and head."""
+    dx, dy = plan.FIRST_CASE
+    told = []
+    for axis, across, start, end, high, holes in plan.WALLS:
+        off, other = (dx, dy) if axis == "x" else (dy, dx)
+        told += [axis == "y", across - other, start - off, end - off, high, len(holes)]
+        for a, b, sill, head in holes:
+            told += [a - off, b - off, sill, head]
+    return [float(number) for number in told]
+
+
 def main():
     folder = pathlib.Path(sys.argv[1])
     told = json.loads((folder / "museum.json").read_text(encoding="utf-8"))
@@ -244,13 +304,14 @@ def main():
         file.write(MAGIC)
         going = sum(shape["name"] not in NOT_FOR_THE_ENGINE for shape in told["shapes"])
         counts = (made, used, going, len(MIRRORS), len(told["round"]))
-        more = (len(ground["solid"]), len(ground["dry"]), len(SHEETS))
+        hidden = walls()
+        more = (len(ground["solid"]), len(hidden), len(SHEETS))
         file.write(struct.pack("<8I", *counts, *more))
         file.write(struct.pack("<4I", len(tracks), len(poses), len(lamps), len(told["sparks"])))
         file.write(numbers([*told["moon"], told["moment"], told["fps"]]))
         file.write(numbers(told["switches"]))
         file.write(numbers(ground["rooms"]))
-        for part in (ground["water"], MIRRORS, told["round"], ground["solid"], ground["dry"]):
+        for part in (fountain(), MIRRORS, told["round"], ground["solid"], hidden):
             file.write(numbers(part))
         for part in (tracks, poses, lamps, told["drip"], told["sparks"]):
             file.write(numbers(part))
@@ -275,5 +336,26 @@ def main():
     print(f"{used // 3} triangles, {made} corners, {size:.0f} MB")
 
 
+def check():
+    """That the glass of a lantern is brightest before its bulb, the same as a whole, and
+    that nothing else that is of its light changes."""
+    x, y = plan.LANTERNS[-1]
+    half, tall = plan.LANTERN_SIZE[0] / 2, plan.LANTERN_SIZE[2]
+    places = [(a, z) for a in np.linspace(-half, half, 9) for z in np.linspace(0, tall, 16)]
+    face = np.array([at(x + half, y + a, plan.LANTERN_LOW + z) for a, z in places])
+    bright = behind_glass(face)
+    top = face[bright.argmax()]
+    assert abs(top[2] - plan.LANTERN_LOW - tall * BULB_UP) < 0.02, top
+    # Not as bright as a whole as in Blender: there it is all the same, and burns out.
+    assert bright.max() > 5 * bright.min() and 0.4 < bright.mean() < 0.7, bright.mean()
+    assert behind_glass(np.array([at(20.0, 10.2, 3.4)])) == 1.0
+    # Of what is lit by both, the moon's part; and never more than there is.
+    steady = np.array([[0.4, 0.4, 0.4], [0.1, 0.1, 0.1], [0, 0, 0]], dtype=np.float32)
+    night = np.array([[0.1, 0.1, 0.1], [0.2, 0.2, 0.2], [0, 0, 0]], dtype=np.float32)
+    assert np.allclose(of_the_moon(steady, night).ravel(), [0.25, 1, 0])
+    assert not of_the_moon(steady, None).any()
+    print("the lanterns have their bulb inside, and a cloud knows what is the moon's")
+
+
 if __name__ == "__main__":
-    main()
+    check() if sys.argv[1:] == ["--check"] else main()

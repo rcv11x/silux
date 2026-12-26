@@ -22,6 +22,8 @@ import numpy as np
 NEAR = 0.45
 CELL = 0.15
 LIGHT, LIKE = ("steady", "later"), ("diffuse", "shine", "rough")
+# Of what is steady, how much is the moon's.
+NIGHT = "night"
 # What is printed on something else takes no light from what is round it: with a new
 # letter on each card, all that is in the cases would be worked out again.
 PRINTED = (" print", " ink", " words", " pale", " accent", " holes")
@@ -64,6 +66,26 @@ def healed(points, normals, lights):
     return [np.where((light <= 0)[:, None], each[beside], each) for each in lights]
 
 
+def evened(points, normals, lights):
+    """`lights`, as smooth as they go over each flat side of what a lamp is inside of:
+    whether each of its corners sees the lamp or not is by chance there, and it would come
+    out in triangles. A side is what looks one way, and the light on it, a gentle hill."""
+    sides = np.unique(np.round(normals * 4).astype(np.int64), axis=0, return_inverse=True)[1]
+    out = [each.astype(np.float64) for each in lights]
+    for side in range(sides.max(initial=-1) + 1):
+        mine = np.flatnonzero(sides.ravel() == side)
+        at = points[mine].astype(np.float64)
+        at = (at - at.mean(axis=0)) / max(np.ptp(at, axis=0).max(), 1e-6)
+        # Turned to its own two ways across: along the third it has no size.
+        x, y = (at @ np.linalg.svd(at, full_matrices=False)[2][:2].T).T
+        hill = np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], axis=1)
+        for each in out:
+            fitted = hill @ np.linalg.lstsq(hill, each[mine], rcond=None)[0]
+            low, high = np.percentile(each[mine], (10, 90), axis=0)
+            each[mine] = np.clip(fitted, low, high)
+    return [each.astype(np.float32) for each in out]
+
+
 def _cells(points):
     """Which cell of space each is in, as one number."""
     at = np.floor(points.astype(np.float64) / CELL).astype(np.int64) + (1 << 19)
@@ -92,6 +114,8 @@ class Before:
         """`shapes`: the names in its order, from its `museum.json`."""
         self.data = np.load(pathlib.Path(folder) / "museum.npz")
         self.shapes = shapes
+        # Whether it says by itself what the moon gives: those of before didn't.
+        self.has_night = f"0-{NIGHT}" in self.data
         marks, places = [], []
         for n, name in enumerate(shapes):
             points = self.data[f"{n}-point"]
@@ -209,6 +233,14 @@ def check():
         assert faces[1].all()
         steady, _later = before.values(found[0], LIGHT)
         assert np.allclose(steady, floor[1] + 5)
+        # What the moon gives is kept too, if it was told.
+        assert not before.has_night
+        nights = {f"{n}-{NIGHT}": data[f"{n}-steady"] * 0.25 for n in range(3)}
+        np.savez(pathlib.Path(folder) / "museum.npz", **data, **nights)
+        moonlit = Before(folder, names)
+        assert moonlit.has_night
+        (night,) = moonlit.values(moonlit.find(*floor[:3]), (NIGHT,))
+        assert np.allclose(night, (floor[1] + 5) * 0.25)
         # What doesn't move keeps all, but where one says the light is another.
         _found, faces = to_do(Before(folder, names), (floor, lamp), [(7.0, 0.0, 0.0, 0.5)])
         assert faces[0].tolist() == [False] * 7 + [True] and not faces[1].any()
@@ -227,6 +259,16 @@ def check():
         assert np.allclose(before.values(found[0], LIGHT)[0], floor[1] + 5)
         steady, later = healed(*twice[:2], [light, light * 0])
         assert np.allclose(steady, twice[0] + 5) and not later.any()
+        # Of a plate with a lamp in it, each side keeps how much falls on it and loses its
+        # spots; and one doesn't take what is the other's.
+        rng = np.random.default_rng(3)
+        flat = np.stack([rng.uniform(-1, 1, 800), np.zeros(800), rng.uniform(-1, 1, 800)], 1)
+        front = np.arange(800)[:, None] % 2 == 0
+        looks = np.where(front, (0.0, 1.0, 0.0), (0.0, -1.0, 0.0))
+        falls = np.where(front, 1.0 + 0.3 * flat[:, :1], 0.2)
+        spotted = np.repeat(falls * rng.choice([0.2, 1.0, 1.8], (800, 1)), 3, axis=1)
+        (even,) = evened(flat, looks, [spotted])
+        assert abs(even - falls).max() < 0.25 < abs(spotted - falls).max()
         # And the same place, for something else, is another.
         found, _faces = to_do(Before(folder, names), (("wall", *floor[1:]), lamp))
         assert (found[0] < 0).all()

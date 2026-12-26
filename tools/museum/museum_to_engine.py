@@ -38,7 +38,7 @@ import plan  # noqa: E402
 import room as display  # noqa: E402
 import showcase  # noqa: E402
 import stage  # noqa: E402
-from before import LIGHT, LIKE, Before, healed, to_do  # noqa: E402
+from before import LIGHT, LIKE, NIGHT, Before, evened, healed, to_do  # noqa: E402
 from finishes import FINISHES  # noqa: E402
 from mathutils import Euler, Vector  # noqa: E402
 from mathutils.kdtree import KDTree  # noqa: E402
@@ -46,7 +46,7 @@ from moves import SPARKS  # noqa: E402
 from passes import Passes  # noqa: E402
 from plan import at  # noqa: E402
 from render_case import SHOTS  # noqa: E402
-from walk import Way, brightness, eased, round_of  # noqa: E402
+from walk import brightness, eased, round_of  # noqa: E402
 
 # The moment of the round everything is taken at: with all of it switched on,
 # the cards on the floor and nothing broken yet.
@@ -72,8 +72,12 @@ FINE |= {
     "brass": 0.30,
     "grey thing": 0.11,
     "dark grey": 0.11,
+    # Brighter where its bulb is: see `pack_museum.behind_glass`.
+    "lantern": 0.022,
 }
 USUAL = 0.13
+# How many corners are worked out at once, when it can be by parts: a third of them all.
+AT_ONCE = 9_000_000
 # The pieces in the cases carry their colours at their corners too.
 OF_A_PIECE = 0.007
 # Those with a grain worth seeing, finer.
@@ -88,8 +92,13 @@ GRAINED |= {
     "puzzle page": 0.0120,
     "chair wood": 0.0120,
     "chair steel": 0.0140,
-    "jacket lining": 0.02,
+    "jacket satin": 0.02,
 }
+# The guard's heater, his glove and what is sewn on his jacket.
+GRAINED |= {f"fire {what}": 0.030 for what in ("enamel", "dark", "chrome", "flex")}
+GRAINED |= {f"fire {what}": 1.0 for what in ("ink", "wire", "clay")}
+GRAINED |= {f"fire trough {k}": 1.0 for k in range(8)}
+GRAINED |= {"mitten wool": 0.200, "mitten darn": 0.200, "jacket stitch": 0.200, "jacket pen": 0.020}
 # The watchman's paint, chipped finer than the rest; his brass, and the cushion
 # that sinks in creases.
 GRAINED |= {
@@ -138,14 +147,19 @@ GRAINED |= {f"tape {what}": 1.0 for what in ("strip", "amber", "lit green", "lit
 GRAINED |= {
     f"last {what}": 0.025 for what in ("board", "base", "ring", "mica", "plate", "gold", "steel")
 }
+# The stone of the fountain, that is as big as a car: its veins are two fingers wide.
+GRAINED |= {"fountain marble": 0.026}
 # A board as long as somebody is tall, that says nothing by itself.
 GRAINED |= {"chip board": 0.070, "chip frame": 0.016, "chip mount": 0.050, "chip words": 0.200}
 GRAINED |= {f"chip die {n}": 0.060 for n in range(6)}
 # And cloth, whose threads are thinner than all of that, all of one colour.
-EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth", "jacket cloth")
+EVEN = ("board ", "floppy cloth", "velvet", "chip velvet", "radio cloth", "jacket serge")
+EVEN += ("jacket patch",)
 # What a bulb in its middle lights the same all round: each height, all of one
 # light.
 ALL_ROUND = ("lamp inside",)
+# And what has one right inside: see `before.evened`.
+ROUND_A_LAMP = ("last plate",)
 # Clear things in them, and how much of the light stays on each.
 CLOUDY = {"lucite": 0.12, "machine glass": 0.003, "tape glass": 0.006, "last glass": 0.004}
 CLOUDY |= {"office glass": 0.006}
@@ -408,22 +422,38 @@ def _smaller(shape, longest, name, near):
             bmesh.ops.subdivide_edges(shape, edges=long, cuts=1, use_grid_fill=True)
 
 
+def changed(before, names, objects, spheres=(), around=True):
+    """With what there was `before`: which of its corners each one is, and which faces are
+    to be worked out again. Without it, all of them. See `before.py`."""
+    if not before:
+        return None, None
+    told = [(name, *_corners(obj.data)) for name, obj in zip(names, objects, strict=True)]
+    had, faces = to_do(before, told, spheres, around)
+    many, all_there_are = (sum(map(of, faces)) for of in (np.count_nonzero, len))
+    print(f"{many} faces of {all_there_are} are worked out", flush=True)
+    return had, faces
+
+
+def with_before(before, had, done, found, names):
+    """Where nothing has changed, what there was; `found`, of each of the `names`, a list
+    with what has been worked out of each object, and `done`, of which of its corners."""
+    if not before:
+        return found
+    for n, (which, new) in enumerate(zip(had, done, strict=True)):
+        for each, old in zip(found, before.values(which, names), strict=True):
+            each[n] = np.where(new[:, None], each[n], old)
+    return found
+
+
 class Whole:
     """Everything that is baked, as one object: Blender gets the scene ready
     again for each one, and that takes longer than working the light out."""
 
-    def __init__(self, objects, passes, names=(), before=None, spheres=(), around=True):
-        """With what there was `before`, only what has changed is worked out, and the
-        rest is there to be seen by it. See `before.py`."""
+    def __init__(self, objects, passes, faces=None):
+        """Or only some of its `faces`, which ones of each object: the rest is there to be
+        seen by them."""
         self.sizes, self.passes = [len(obj.data.loops) for obj in objects], passes
-        self.before, self.had, self.rests = before, None, []
-        faces = None
-        if before:
-            told = [(name, *_corners(obj.data)) for name, obj in zip(names, objects, strict=True)]
-            self.had, faces = to_do(before, told, spheres, around)
-            del told
-            many, all_there_are = (sum(map(of, faces)) for of in (np.count_nonzero, len))
-            print(f"{many} faces of {all_there_are} are worked out", flush=True)
+        self.rests = []
         copies = []
         for n, obj in enumerate(objects):
             if faces and not faces[n].any():
@@ -468,17 +498,6 @@ class Whole:
             return [np.zeros((size, 3), dtype=np.float32) for size in self.sizes]
         told = (self.shape, samples)
         return self.passes.get(name, told, self.sizes, lambda: self.bake(samples, parts, kind))
-
-    def with_before(self, found, names):
-        """Where nothing has changed, what there was; `found`, of each of the `names`, a
-        list with what has been worked out of each object."""
-        if not self.before:
-            return found
-        had = [self.before.values(which, names) for which in self.had]
-        for n in range(len(self.sizes)):
-            for k, each in enumerate(found):
-                each[n] = np.where(self.done[n][:, None], each[n], had[n][k])
-        return found
 
     def bake(self, samples, parts, kind="DIFFUSE"):
         """The light that falls on each corner of each object, before the colour
@@ -551,6 +570,39 @@ def _painted_over(mesh):
         mesh.materials[k] = mat
 
 
+def shares(sizes, most=AT_ONCE):
+    """Which ones go together, for no share to have more than `most` corners but where one
+    has them by itself."""
+    found, many = [set()], 0
+    for n, size in enumerate(sizes):
+        if found[-1] and many + size > most:
+            found.append(set())
+            many = 0
+        found[-1].add(n)
+        many += size
+    return found
+
+
+@contextlib.contextmanager
+def nothing_glows():
+    """What gives light by itself gives none: it is in the light of the lamps already, and
+    in the moon's it would be there twice, and go away with a cloud."""
+    told = []
+    for mat in bpy.data.materials:
+        for node in mat.node_tree.nodes if mat.node_tree else ():
+            if node.type == "EMISSION" and not node.mute:
+                told.append((node, "mute", False))
+                node.mute = True
+            elif node.type == "BSDF_PRINCIPLED":
+                much = node.inputs["Emission Strength"]
+                if not much.is_linked and much.default_value:
+                    told.append((much, "default_value", much.default_value))
+                    much.default_value = 0.0
+    yield
+    for whose, what, was in told:
+        setattr(whose, what, was)
+
+
 def light(museum, found, samples, passes, before=None, spheres=()):
     """What falls on everything: of the lamps that are always lit and of what
     the moon bounces, and apart, of what is switched on. With what there was
@@ -580,30 +632,85 @@ def light(museum, found, samples, passes, before=None, spheres=()):
         world.default_value = night
 
     began = time.monotonic()
+
+    def said(what):
+        print(f"{what}: {time.monotonic() - began:.0f} s", flush=True)
+
     # The one that swings, the engine lights.
-    others = {*switched, museum.moon, museum.bulb}
+    others = {*switched, museum.moon, museum.moonbeam, museum.bulb}
     always = {lamp for lamp in lamps if lamp not in others}
     names = [plain(obj.name) for obj in objects]
-    whole = Whole(objects, passes, names, before, spheres)
-    if whole.whole:
-        _painted_over(whole.whole.data)
-    print(f"put together: {time.monotonic() - began:.0f} s", flush=True)
-    only(always, False, sky)
-    steady = whole.kept("lamps", samples, {"DIRECT", "INDIRECT"})
-    print(f"the lamps: {time.monotonic() - began:.0f} s", flush=True)
-    only({museum.moon}, False, 0.0)
-    moon = whole.kept("moon", samples, {"INDIRECT"})
-    print(f"the moon's: {time.monotonic() - began:.0f} s", flush=True)
-    only(switched, True, 0.0)
-    later = whole.kept("switched", samples, {"DIRECT", "INDIRECT"})
-    print(f"what is switched on: {time.monotonic() - began:.0f} s", flush=True)
-    steady = [a + b for a, b in zip(steady, moon, strict=True)]
-    steady, later = whole.with_before([steady, later], LIGHT)
-    whole.close()
+
+    def by_parts(faces, *works):
+        """What each of the `works` gives for those faces, a share of the objects at a time:
+        all of them at once would take more memory than there is. And which corners of each
+        object are of those faces."""
+        sizes = [len(obj.data.loops) for obj in objects]
+        faces = faces or [np.ones(len(obj.data.polygons), dtype=bool) for obj in objects]
+        todo = [int(size * of.mean()) if len(of) else 0 for size, of in zip(sizes, faces)]
+        found = [[np.zeros((size, 3), np.float32) for size in sizes] for _ in works]
+        done = [np.zeros(size, dtype=bool) for size in sizes]
+        for k, some in enumerate(shares(todo)):
+            whole = Whole(objects, passes, [of & (n in some) for n, of in enumerate(faces)])
+            if whole.whole:
+                _painted_over(whole.whole.data)
+            said("put together")
+            for into, work in zip(found, works, strict=True):
+                for n, part in enumerate(work(whole, k)):
+                    if n in some:
+                        into[n] = part
+            for n in some:
+                done[n] = whole.done[n]
+            whole.close()
+        return found, done
+
+    def moon(whole, k):
+        only({museum.moon}, False, 0.0)
+        with nothing_glows():
+            part = whole.kept(f"moon-{k}", samples, {"INDIRECT"})
+        said("the moon's")
+        return part
+
+    def beam(whole, k):
+        only({museum.moonbeam}, False, 0.0)
+        with nothing_glows():
+            part = whole.kept(f"moonbeam-{k}", samples, {"DIRECT", "INDIRECT"})
+        said("the moon's on the last case")
+        return part
+
+    def always_on(whole, k):
+        only(always, False, sky)
+        part = whole.kept(f"lamps-{k}", samples, {"DIRECT", "INDIRECT"})
+        said("the lamps")
+        return part
+
+    def switched_on(whole, k):
+        only(switched, True, 0.0)
+        part = whole.kept(f"switched-{k}", samples, {"DIRECT", "INDIRECT"})
+        said("what is switched on")
+        return part
+
+    # What the moon gives is kept by itself too, for a cloud to take it away: of all of the
+    # museum, if what there was before doesn't tell it from the rest.
+    told = bool(before and before.has_night)
+    if before and not told:
+        ((night,), _all) = by_parts(None, moon)
+    had, faces = changed(before, names, objects, spheres)
+    if before and not told:
+        (more, steady, later), done = by_parts(faces, beam, always_on, switched_on)
+    else:
+        (night, more, steady, later), done = by_parts(faces, moon, beam, always_on, switched_on)
+    night = [a + b for a, b in zip(night, more, strict=True)]
+    steady = [a + b for a, b in zip(steady, night, strict=True)]
+    if told:
+        all_of_it = [steady, later, night]
+        steady, later, night = with_before(before, had, done, all_of_it, (*LIGHT, NIGHT))
+    else:
+        steady, later = with_before(before, had, done, [steady, later], LIGHT)
     lit = {}
-    for obj, both in zip(objects, zip(steady, later, strict=True), strict=True):
+    for obj, all_ in zip(objects, zip(steady, later, night, strict=True), strict=True):
         points, normals, _face = _corners(obj.data)
-        lit[obj.name] = tuple(healed(points, normals, both)) if len(points) else both
+        lit[obj.name] = tuple(healed(points, normals, all_)) if len(points) else all_
     return lit
 
 
@@ -620,13 +727,14 @@ def looks(found, passes, before=None):
         return {}
     began = time.monotonic()
     names = [plain(obj.name) for obj in objects]
-    whole = Whole(objects, passes, names, before, around=False)
+    had, faces = changed(before, names, objects, around=False)
+    whole = Whole(objects, passes, faces)
     every = [
         whole.kept("colour", 16, {"COLOR"}),
         whole.kept("shine", 16, {"COLOR"}, "GLOSSY"),
         whole.kept("rough", 16, set(), "ROUGHNESS"),
     ]
-    every = whole.with_before(every, LIKE)
+    every = with_before(before, had, whole.done, every, LIKE)
     whole.close()
     print(f"what the pieces are like: {time.monotonic() - began:.0f} s", flush=True)
     return dict(zip([obj.name for obj in objects], zip(*every, strict=True), strict=True))
@@ -659,7 +767,7 @@ def arrays(found, lit, like):
         normals = np.empty(len(mesh.loops) * 3, dtype=np.float32)
         mesh.corner_normals.foreach_get("vector", normals)
         nothing = np.zeros((len(mesh.loops), 3), dtype=np.float32)
-        steady, later = lit.get(obj.name, (nothing, nothing))
+        steady, later, night = lit.get(obj.name, (nothing, nothing, nothing))
         if name in ALL_ROUND:
             own = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
             mesh.attributes["own"].data.foreach_get("vector", own)
@@ -670,6 +778,9 @@ def arrays(found, lit, like):
                 ]
                 for a in (steady, later)
             )
+        if name in ROUND_A_LAMP:
+            around = (points[verts], normals.reshape(-1, 3))
+            steady, later, night = evened(*around, (steady, later, night))
         if name in OUTSIDE:
             steady = nothing + np.array(OF_THE_SKY, dtype=np.float32)
         if "told" in mesh.attributes:
@@ -682,6 +793,7 @@ def arrays(found, lit, like):
         data[f"{n}-corner"] = loops
         data[f"{n}-steady"] = steady.astype(np.float16)
         data[f"{n}-later"] = later.astype(np.float16)
+        data[f"{n}-night"] = night.astype(np.float16)
         middle = points.mean(axis=0)
         room = room_of(float(middle[0]), float(middle[1]))
         piece = obj.get("piece", 0)
@@ -767,23 +879,14 @@ def round_frames():
 
 
 def ground():
-    """What one bumps into, the rooms, the water and the way over it, in the
-    scene's metres: rectangles as left, bottom, right, top; and round places
-    where the water can be stood on."""
+    """What one bumps into, and the rooms, in the scene's metres: rectangles as left,
+    bottom, right, top."""
     dx, dy = plan.FIRST_CASE
 
     def moved(box):
         left, bottom, right, top = box
         return [left - dx, bottom - dy, right - dx, top - dy]
 
-    way = Way()
-    over = next(stop[2] for stop in way.stops if stop[0] > 70)
-    steps = [way.spot(far) for far in np.arange(over, way.far[-1], 0.25)]
-    dry = [[x - dx, y - dy, 0.62] for x, y in steps]
-    x, y = plan.LAST_CASE
-    dry.append([x - dx, y - dy, plan.ISLAND - 0.05])
-    # And the stones to the door that is still shut.
-    dry += [[px - dx, 14.45 - dy, 0.58] for px in np.arange(20.4, 27.9, 0.25)]
     posts = [
         ("card", px - 0.14, py - 0.14, px + 0.14, py + 0.14)
         for (px, py), _facing in cards.POSTS.values()
@@ -794,8 +897,6 @@ def ground():
             moved(entry[1:]) for entry in [*plan.footprints(), *details.footprints(), *posts]
         ],
         "rooms": [moved(plan.ROOMS[name][:4]) for name in ROOMS],
-        "water": moved(plan.WATER),
-        "dry": [[float(v) for v in place] for place in dry],
     }
 
 
