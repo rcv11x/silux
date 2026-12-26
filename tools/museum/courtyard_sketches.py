@@ -130,12 +130,23 @@ class Courtyard:
         museum = self.museum
         gone = {*museum.labels, *museum.sparks, museum.drop, museum.shade, museum.cards.object}
         gone |= {museum.splinters.object, *museum.last}
+        bpy.context.view_layer.update()
+        middle = Vector(at(*MIDDLE, 0.0))
         for obj in bpy.data.objects:
+            if obj.type in ("MESH", "CURVE"):
+                # What was mended by the last case would be left in the air.
+                box_ = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+                if all((p - middle).to_2d().length < 1.6 and p.z < 2.2 for p in box_):
+                    gone.add(obj)
             name = obj.material_slots[0].material.name if obj.material_slots else ""
-            if name.startswith("water"):
+            # The island is for walking round the case it has now: here there is water.
+            if name.startswith("water") or obj.name.startswith(("island", "inlay")):
                 gone.add(obj)
             x, y, _z = obj.location
             place = (x + plan.FIRST_CASE[0], y + plan.FIRST_CASE[1])
+            if name == "gilt letters" and place[1] < 10.3:
+                # The years on that wall: what goes on it would leave half of them.
+                gone.add(obj)
             if obj.type == "LIGHT":
                 # The other rooms, only what is seen of them through the glass.
                 continue
@@ -416,7 +427,8 @@ class Courtyard:
         for k in range(16):
             a = 2 * math.pi * (k + 0.5) / 16
             c, s = math.cos(a), math.sin(a)
-            self.thread((x + 1.50 * c, y + 1.50 * s, 0.53), (0.42 * c, 0.42 * s, 0.05), LOW, 0.0105)
+            # Far enough out to fall in the water, and not on the steps.
+            self.thread((x + 1.50 * c, y + 1.50 * s, 0.53), (1.05 * c, 1.05 * s, 0.05), LOW, 0.0105)
         self.valve(1.100, 1.18)
         light = lamp("AREA", "under the bowl", 9.0, ORANGE, at(x, y, 0.47), size=1.2)
         aim(light, at(x, y, 4.0))
@@ -464,7 +476,9 @@ class Courtyard:
     def banners(self):
         """What is on, on cloth that hangs from the balcony."""
         spots = [(13.32, 16.0, 90), (13.32, 20.6, 90), (26.68, 15.4, -90), (26.68, 20.2, -90)]
-        spots += [(15.6, 11.32, 180), (24.4, 11.32, 180)]
+        if self.which == "A":
+            # In B the chips are at both sides, right behind these.
+            spots += [(15.6, 11.32, 180), (24.4, 11.32, 180)]
         designs = ("valve", "tape", "chip", "disc", "card", "S")
         for n, (x, y, turn) in enumerate(spots):
             a = math.radians(turn)
@@ -534,15 +548,24 @@ class Courtyard:
         the last valve."""
         x, y = MIDDLE
         a_way = self.which == "A"
+
+        def climbs(a):
+            """Out of the water, up the two steps and in under the bowl."""
+            ups = ((2.00, LOW - 0.30), (1.80, LOW - 0.04), (1.72, 0.030), (1.56, 0.045), (1.50, 0.130), (1.30, 0.142), (0.45, 0.145))  # fmt: skip
+            return [Vector((x + r * math.cos(a), y + r * math.sin(a), z)) for r, z in ups]
+
         starts = [(20.7, 27.6), (19.6, 27.5), (20.0, 27.8)] if a_way else []
         for k, (sx, sy) in enumerate(starts):
-            line = [at(sx, sy, 0.03), at(sx + 0.3 * (k - 1), 25.6, 0.03), at(19.0 + 0.10 * k, 24.4, 0.03), at(18.0 + 0.12 * k, 23.2, 0.04)]  # fmt: skip
-            line += [at(18.3 + 0.10 * k, 21.4, 0.04), at(19.2 + 0.08 * k, 20.0, 0.05), at(19.6 + 0.06 * k, 19.35, 0.05), at(19.75 + 0.06 * k, 18.9, 0.30)]  # fmt: skip
+            # In by the door, over the edge of the pool and along its bottom.
+            line = [(sx, sy, 0.03), (sx + 0.3 * (k - 1), 25.6, 0.03), (19.0 + 0.10 * k, 24.4, 0.03), (18.5 + 0.12 * k, 23.75, 0.03)]  # fmt: skip
+            line += [(18.4 + 0.12 * k, 23.45, LOW - 0.20), (18.3 + 0.12 * k, 22.9, LOW - 0.42), (18.5 + 0.10 * k, 21.0, LOW - 0.42)]  # fmt: skip
+            line = [at(*p) for p in [*line, *climbs(math.radians(112 - 5 * k))]]
             tube("cable", line, 0.022 - 0.004 * k, self.mats["cable" if k != 1 else "flex"], 12)
         many = 9 if a_way else 16
         for k in range(many):
             a = 2 * math.pi * (k + 0.35) / many
-            if a_way and 0.6 < a < 2.4:
+            if a_way and (0.6 < a < 2.4 or 4.0 < a < 5.5):
+                # Nor by the door, nor hanging before the wall of chips.
                 continue
             rim = Vector((x + 6.75 * math.cos(a), y + 6.75 * math.sin(a), 4.52))
             rim.x, rim.y = min(max(rim.x, 13.25), 26.75), min(max(rim.y, 11.25), 24.75)
@@ -553,7 +576,7 @@ class Courtyard:
                 line = [rim, rim.lerp(foot, 0.5) + Vector((0, 0, -0.3)), foot, near]
                 line += [Vector((x + 5.3 * math.cos(a + 0.05), y + 5.3 * math.sin(a + 0.05), LOW - 0.35))]  # fmt: skip
                 line += [Vector((x + 3.2 * math.cos(a + 0.10), y + 3.2 * math.sin(a + 0.10), LOW - 0.42))]  # fmt: skip
-                line += [Vector((x + 1.72 * math.cos(a), y + 1.72 * math.sin(a), LOW - 0.10)), Vector((x + 1.60 * math.cos(a), y + 1.60 * math.sin(a), 0.06))]  # fmt: skip
+                line += climbs(a)
             else:
                 # Across the air, as the ropes of a tent, to the top of its stem.
                 end = Vector((x + 0.58 * math.cos(a), y + 0.58 * math.sin(a), 1.19))
