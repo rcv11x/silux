@@ -406,7 +406,13 @@ RECORDED_ELSEWHERE = frozenset({"/etc/ld.so.cache"})
 # and its modules (an ACPI table can carry a licence key). Parsed, what
 # Silux shows of them leaves those out; raw, they never go into a dump.
 NEVER_COPIED = ("/sys/firmware/dmi/tables/", "/sys/firmware/dmi/entries/",
-                "/sys/firmware/acpi/tables/")
+                "/sys/firmware/acpi/tables/", "/sys/firmware/fdt")
+# A device tree is readable by all, and carries the board's serial number, its
+# network addresses (`local-mac-address`) and what the firmware hands the
+# kernel (`chosen`: the command line, random seeds), under names that depend
+# on the board. So only the properties that name the model, whatever is read.
+DEVICE_TREES = ("/proc/device-tree/", "/sys/firmware/devicetree/")
+DEVICE_TREE_KEPT = frozenset({"model", "compatible"})
 # Files Silux looks at only for being there, whose content says who uses the
 # machine: Podman's mark holds the container's name, id and image. A dump
 # keeps them, empty, so that they are still there.
@@ -414,6 +420,8 @@ ONLY_THERE = frozenset(mark for mark, _manager in container.MARKS + container.TO
 
 
 def never_copied(path: str) -> bool:
+    if path.startswith(DEVICE_TREES):
+        return os.path.basename(path) not in DEVICE_TREE_KEPT
     return path in RECORDED_ELSEWHERE or path.startswith(NEVER_COPIED)
 
 
@@ -1551,7 +1559,8 @@ class _Anonymizer:
                 text = data.decode(errors="replace")
                 for serial in privacidad.cpuinfo_serials(text):
                     if len(serial) >= 8:
-                        self._secret(serial, "serial")
+                        for form in privacidad.board_serial_forms(serial):
+                            self._secret(form, "serial")
                 path.write_text(self._replace_text(privacidad.cpuinfo_without_serial(text)))
                 continue
             if relative == "/proc/cmdline":

@@ -256,7 +256,9 @@ def _unit_numbers(text: str, relative: str) -> list[tuple[int, str]]:
 # escapó al anonimizar.
 _SERIES_EN_VOLCADOS = {"serial", "unique_id", "product_uuid", "product_serial",
                        "board_serial", "chassis_serial", "wwid", "eui", "nguid",
-                       "uuid", "machine-id", "boot_id"}
+                       "uuid", "machine-id", "boot_id",
+                       # A board's: the device tree's and the SoC's.
+                       "serial-number", "serial_number"}
 
 
 def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:

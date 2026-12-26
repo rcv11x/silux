@@ -163,6 +163,35 @@ def cpuinfo_without_serial(text: str) -> str:
         lambda m: m.group(0)[:m.start(1) - m.start(0)] + "0" * len(m.group(1)), text)
 
 
+# Where the kernel publishes a board's serial number without permissions, on a
+# machine described by a device tree: the tree itself (drivers/of/kobj.c, any
+# property but `security-*` is readable by all) and the SoC's driver
+# (Documentation/ABI/testing/sysfs-devices-soc).
+BOARD_SERIAL_FILES = ("proc/device-tree/serial-number", "sys/devices/soc*/serial_number")
+
+
+def board_serial_forms(serial: str) -> list[str]:
+    """A board's serial number, and its other form: a Raspberry Pi's sixteen
+    digits are also written as the last eight, the ones that tell boards
+    apart (its firmware's «bcm2708.serial=0xa1b2c3d4»)."""
+    forms = [serial]
+    if re.fullmatch(r"[0-9A-Fa-f]{16}", serial) and serial[8:].strip("0"):
+        forms.append(serial[8:])
+    return forms
+
+
+def board_serials(root: str = "/") -> list[str]:
+    """This board's serial number in each form it is written, read from a
+    system. Nothing on an x86, whose DMI keeps it for root."""
+    base = pathlib.Path(root)
+    found = cpuinfo_serials(_read(base / "proc/cpuinfo"))
+    for pattern in BOARD_SERIAL_FILES:
+        # A device tree's text ends in a NUL, which `strip` leaves.
+        found += [_read(path).strip("\x00 \n") for path in sorted(base.glob(pattern))]
+    return list(dict.fromkeys(form for serial in found if serial.strip("0")
+                              for form in board_serial_forms(serial)))
+
+
 def is_system_name(name: str) -> bool:
     """Whether an interface is named as the system names it, not a person."""
     return bool(_SYSTEM_NAME.fullmatch(name))
@@ -292,6 +321,10 @@ def machine_words(root: str = "/") -> frozenset[str]:
     for name in ("sys_vendor", "board_vendor", "chassis_vendor", "product_family",
                    "product_name", "board_name"):
         texts.append(_read(base / "sys/class/dmi/id" / name))
+    # Without DMI, the device tree names the machine: «raspberrypi» is every
+    # Raspberry Pi OS's default host name and its boards' maker there.
+    for name in ("model", "compatible"):
+        texts.append(_read(base / "proc/device-tree" / name).replace("\x00", " "))
     # And what drivers, modules and sensor chips are called: «thinkpad» is
     # thinkpad_acpi's chip and a common name for a ThinkPad.
     names = set()
@@ -907,6 +940,9 @@ def _own_serials() -> dict[str, str]:
         for path in pathlib.Path("/").glob(pattern.lstrip("/")):
             for chunk in serial_parts(_read(path)):
                 data[chunk] = kind
+    for serial in board_serials():
+        for chunk in serial_parts(serial):
+            data[chunk] = "el número de serie de la placa"
     for path in pathlib.Path("/sys/class/drm").glob("card*-*/edid"):
         try:
             edid = path.read_bytes()
