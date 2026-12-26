@@ -18,6 +18,7 @@ use crate::gpu::{Error, Gpu, Vulkan};
 use crate::levels::Quality;
 use crate::memory::{Buffer, Image, Like, Memory};
 use crate::museum::ROOMS;
+use crate::pilots::Inside;
 use crate::scene::{How, Scene, Shot};
 use crate::screen::AHEAD;
 
@@ -95,6 +96,8 @@ impl Easel {
         let how = How {
             drop: quality.drop,
             ending: wanted.ending,
+            // Looking from anywhere one can look into any room; the round goes into none.
+            apart: wanted.views.is_some() && !wanted.ending,
             ..How::default()
         };
         let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, how)?;
@@ -129,6 +132,12 @@ impl Easel {
         let from = vk::ImageLayout::TRANSFER_SRC_OPTIMAL;
         let target = (self.image.handle, self.image.view);
         let (gpu, drawing, scene) = (&self.gpu, &mut self.drawing, &self.scene);
+        // Among the servers, as it is once one has been there for a while.
+        let which = scene
+            .museum
+            .as_ref()
+            .map_or(0, |museum| museum.which(view.at));
+        drawing.apart = Inside::settled(which).told(view.time);
         let mut drawn = Ok(());
         self.memory.at_once(gpu, |commands| {
             drawn = drawing.picture(gpu, commands, turn % AHEAD, scene, view, target, from);

@@ -57,6 +57,8 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 sky;         // what comes in by the skylight as the day breaks, and how much of the day there is
     uvec4 typed[11];  // what the teletype has on its paper, four letters to a number (`teletype.rs`)
     vec4 typing;      // and how many lines have gone up
+    vec4 apart;       // in the rooms that go apart, how much is on of what has a switch, by its number from 40; and
+                      // with the third, how much the pilots of the servers beat together: see `pilots.rs`
 } frame;
 
 layout(set = 0, binding = 1) uniform sampler smooth_sampler;

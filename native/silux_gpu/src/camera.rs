@@ -5,6 +5,7 @@
 use glam::{Vec2, Vec3};
 
 use crate::museum::{Museum, EYES};
+use crate::pilots::Inside;
 use crate::scene::Shot;
 use crate::visit::{in_front, Card, Hands};
 
@@ -17,6 +18,8 @@ pub const LAP: f32 = 2.0 * (WAY + REST);
 const WALKS: f32 = 1.5;
 const RUNS: f32 = 3.4;
 const CREEPS: f32 = 0.9;
+/// How soon the eyes are where the feet have gone up to: a share of the way, a second.
+const CLIMBS: f32 = 9.0;
 /// By then everything in the museum is switched on, and nothing has ended yet.
 const ALL_ON: f32 = 80.0;
 
@@ -53,6 +56,9 @@ pub struct Camera {
     /// how far one has walked, and which way the hand points and how fast it
     /// turns, that gets there a little later than the eyes.
     stands: Vec3,
+    /// How high the floor under one's feet is, and how much of it the eyes have gone up.
+    foot: f32,
+    raised: f32,
     gone: f32,
     hand: Vec2,
     turning: Vec2,
@@ -62,6 +68,8 @@ pub struct Camera {
     /// torch on, how many times as wide as high the picture is, and how far what is in the
     /// middle of it was when it was last measured.
     pub hands: Hands,
+    /// And for how long one has been among the servers: see `pilots.rs`.
+    pub inside: Inside,
     bright: f32,
     pub aspect: f32,
     pub measured: Option<f32>,
@@ -108,11 +116,14 @@ impl Camera {
             far: 1.0,
             speed: Vec2::ZERO,
             stands: first.at,
+            foot: 0.0,
+            raised: 0.0,
             gone: 0.0,
             hand: Vec2::ZERO,
             turning: Vec2::ZERO,
             sways: true,
             hands: Hands::default(),
+            inside: Inside::default(),
             bright: first.exposure,
             aspect: 16.0 / 9.0,
             measured: None,
@@ -177,10 +188,17 @@ impl Camera {
                 };
                 let wanted = wanted.clamp_length_max(1.0) * pace;
                 self.speed += (wanted - self.speed) * (1.0 - (-seconds * 9.0).exp());
-                let mut at = museum.walked(self.stands, self.speed * seconds);
-                at.z += (EYES - at.z) * (1.0 - (-seconds * 3.0).exp());
-                self.gone += at.truncate().distance(self.stands.truncate());
-                self.stands = at;
+                let before = self.stands.truncate();
+                let (there, foot) = museum.walked(before, self.foot, self.speed * seconds);
+                self.gone += there.distance(before);
+                self.foot = foot;
+                // The eyes go up a flight of stairs as one line, and not step by step.
+                self.raised += (foot - self.raised) * (1.0 - (-seconds * CLIMBS).exp());
+                let high = self.stands.z;
+                let high = high + (EYES - high) * (1.0 - (-seconds * 3.0).exp());
+                self.stands = there.extend(high);
+                let at = there.extend(high + self.raised);
+                self.inside.go_on(seconds, museum.which(at));
                 self.follow(seconds);
                 let walking = (self.speed.length() / WALKS).min(1.0);
                 let (aside, up, down, roll) = if self.sways {
@@ -245,6 +263,7 @@ impl Camera {
         self.far = self.view.target.distance(self.view.at);
         (self.speed, self.turning) = (Vec2::ZERO, Vec2::ZERO);
         (self.stands, self.gone) = (self.view.at, 0.0);
+        (self.foot, self.raised, self.inside) = (0.0, 0.0, Inside::default());
         self.hand = Vec2::new(self.heading, self.tilt);
         self.seconds = self.seconds.max(ALL_ON);
         (self.hands, self.bright) = (Hands::default(), self.view.exposure);
@@ -266,7 +285,8 @@ impl Camera {
     pub fn card(&self, museum: &Museum) -> Option<Card> {
         let way = heading_to(self.heading, self.tilt);
         let free = self.is_free() && !self.hands.is_reading();
-        free.then(|| in_front(&museum.cards, self.stands, way))?
+        let eyes = self.stands + Vec3::Z * self.raised;
+        free.then(|| in_front(&museum.cards, eyes, way))?
     }
 
     /// The mouse takes over from wherever it was.

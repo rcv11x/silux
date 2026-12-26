@@ -38,6 +38,7 @@
 //! walking between them and Esc leaves. It ends with an error if the validation
 //! layers complain even once.
 
+mod apart;
 mod asked;
 mod board;
 mod bounce;
@@ -51,6 +52,7 @@ mod debris;
 mod draw;
 mod ending;
 mod flicker;
+mod floors;
 mod gpu;
 mod hour;
 mod ink;
@@ -67,6 +69,7 @@ mod museum;
 mod pad;
 mod panel;
 mod panes;
+mod pilots;
 mod pipeline;
 mod rays;
 mod scene;
@@ -609,6 +612,8 @@ impl Running {
             drop: level.quality.drop,
             tested: wanted.test && !wanted.ending,
             ending: wanted.ending,
+            // What is measured is the same whatever rooms there are to walk in.
+            apart: !wanted.test && !wanted.ending && !wanted.measure,
         };
         let scene = Scene::load(&gpu, &mut memory, path, rooms, how)?;
         println!(
@@ -1208,12 +1213,14 @@ impl Running {
             ),
             None => (target, vk::ImageLayout::PRESENT_SRC_KHR),
         };
+        let view = self.camera.view();
+        self.drawing.apart = self.camera.inside.told(view.time);
         self.drawing.picture(
             &self.gpu,
             ahead.commands,
             now,
             &self.scene,
-            &self.camera.view(),
+            &view,
             onto,
             left,
         )?;

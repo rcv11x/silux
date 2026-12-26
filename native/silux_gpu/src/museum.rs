@@ -3,7 +3,9 @@
 
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 
+use crate::apart::{self, Flat, Ground};
 use crate::ending;
+use crate::floors::{self, Floor};
 use crate::lamps::{Lamp, Sparks, LAMP, MANY};
 use crate::moves::{Tracks, POSE, TRACK};
 use crate::scene::Shot;
@@ -111,6 +113,13 @@ struct Box2 {
 }
 
 impl Box2 {
+    fn of([left, bottom, right, top]: Flat) -> Self {
+        Self {
+            low: Vec2::new(left, bottom),
+            high: Vec2::new(right, top),
+        }
+    }
+
     fn away(&self, at: Vec2) -> f32 {
         (self.low - at).max(at - self.high).max(Vec2::ZERO).length()
     }
@@ -224,6 +233,18 @@ pub struct Museum {
     pub ending: bool,
     /// The cards of its cases, for whoever wants to read one: see `visit.rs`.
     pub cards: Vec<Card>,
+    /// What there is over the ground to stand on, and the rooms that aren't in the round with
+    /// how bright each is seen: none of it for a test. See `apart.rs`.
+    floors: Vec<Floor>,
+    apart: Vec<Apart>,
+}
+
+/// Where one of the rooms that aren't in the round is, how bright it is seen and which.
+#[derive(Clone, Copy)]
+struct Apart {
+    within: Box2,
+    bright: f32,
+    which: u32,
 }
 
 /// How many numbers each picture of the round has: `museum_to_engine.py` says
@@ -233,6 +254,8 @@ const TOLD: usize = 17;
 /// Half as wide as somebody is.
 const WIDE: f32 = 0.27;
 pub const EYES: f32 = 1.62;
+/// With one's feet over this, what stands on the ground is no longer in the way.
+const UPSTAIRS: f32 = 2.6;
 
 impl Museum {
     /// Out of the numbers of the file, one after another; `next` gives as many
@@ -266,6 +289,8 @@ impl Museum {
             ending: false,
             // They are looked for once all of it is there: see `scene.rs`.
             cards: Vec::new(),
+            floors: Vec::new(),
+            apart: Vec::new(),
             tracks,
             lamps: lamps.as_chunks::<LAMP>().0.iter().map(Lamp::read).collect(),
             moon_way: -vec3(&head).normalize_or(Vec3::NEG_Z),
@@ -406,10 +431,50 @@ impl Museum {
             .unwrap_or_default()
     }
 
-    /// Whether somebody can stand there. The fountain has its parapet, that is one more
-    /// thing one bumps into.
-    fn is_free(&self, at: Vec2) -> bool {
-        !self.solid.iter().any(|thing| thing.away(at) < WIDE)
+    /// With a room that was apart: what it has is in the way, and the door to it isn't.
+    pub fn joined(&mut self, ground: Ground) {
+        for wall in &mut self.walls {
+            let ways = ground.ways.iter();
+            ways.for_each(|way| wall.opened(way.low, way.high));
+        }
+        for door in ground.ways.iter().filter_map(|way| way.flat()) {
+            let whole = std::mem::take(&mut self.solid);
+            let told = |thing: &Box2| [thing.low.x, thing.low.y, thing.high.x, thing.high.y];
+            let left = whole
+                .iter()
+                .flat_map(|thing| apart::without(told(thing), door));
+            self.solid = left.map(Box2::of).collect();
+        }
+        self.solid.extend(ground.solid.into_iter().map(Box2::of));
+        self.floors.extend(ground.floors);
+        self.apart.push(Apart {
+            within: Box2::of(ground.within),
+            bright: ground.bright,
+            which: ground.which,
+        });
+    }
+
+    /// Whether somebody with their feet that high can stand there. The fountain has its
+    /// parapet, that is one more thing one bumps into; and over all of them there are only
+    /// the floors, that end where their railings are.
+    fn is_free(&self, at: Vec2, foot: f32) -> bool {
+        foot > UPSTAIRS || !self.solid.iter().any(|thing| thing.away(at) < WIDE)
+    }
+
+    fn apart(&self, at: Vec3) -> Option<&Apart> {
+        let mut rooms = self.apart.iter();
+        rooms.find(|room| room.within.away(at.truncate()) <= 0.0)
+    }
+
+    /// How bright it is seen there.
+    fn bright(&self, at: Vec3) -> f32 {
+        let apart = self.apart(at);
+        apart.map_or_else(|| BRIGHT[self.room(at)], |room| room.bright)
+    }
+
+    /// Which of the rooms that go apart that is, or nought.
+    pub fn which(&self, at: Vec3) -> u32 {
+        self.apart(at).map_or(0, |room| room.which)
     }
 
     /// Whether one can lean as far as there: over a case, but not into a wall nor into
@@ -423,20 +488,24 @@ impl Museum {
             .any(|thing| thing.away(at) < 0.12)
     }
 
-    /// Where one gets to: along what is in the way, not through it.
-    pub fn walked(&self, from: Vec3, step: Vec2) -> Vec3 {
-        let mut at = from.truncate();
+    /// Where one gets to, and how high one's feet are there: along what is in the way, not
+    /// through it, and up and down the stairs.
+    pub fn walked(&self, from: Vec2, foot: f32, step: Vec2) -> (Vec2, f32) {
+        let (mut at, mut foot) = (from, foot);
         // No wall is thinner than this, whatever the pictures a second.
         let parts = (step.length() / 0.05).ceil().max(1.0);
         for _ in 0..parts as usize {
             for part in [Vec2::new(step.x, 0.0), Vec2::new(0.0, step.y)] {
                 let next = at + part / parts;
-                if self.is_free(next) || !self.is_free(at) {
-                    at = next;
+                let Some(up) = floors::stood(&self.floors, next, foot) else {
+                    continue;
+                };
+                if self.is_free(next, up) || !self.is_free(at, foot) {
+                    (at, foot) = (next, up);
                 }
             }
         }
-        at.extend(from.z)
+        (at, foot)
     }
 
     /// How far what is looked at is, more or less: things as tall as somebody,
@@ -454,7 +523,8 @@ impl Museum {
         let far = things.fold(16.0, f32::min);
         let floor = if way.z < -1e-3 { -from.z / way.z } else { 16.0 };
         let roof = if way.z > 1e-3 {
-            (4.4 - from.z) / way.z
+            // From the balcony, the glass over the courtyard is as far as from the floor.
+            (4.4f32.max(from.z + 2.8) - from.z) / way.z
         } else {
             16.0
         };
@@ -483,7 +553,7 @@ impl Museum {
         shot.watts = 150.0 * (far / 2.6).powf(1.3).clamp(0.25, 6.0);
         // Near the first case there is more light than anywhere.
         let near = 1.0 - ((at.truncate().length() - 1.0) / 2.0).clamp(0.0, 1.0);
-        let bright = BRIGHT[self.room(at)];
+        let bright = self.bright(at);
         let bright = bright + (1.4 - bright) * near;
         shot.exposure = before.1 + (bright - before.1) * (1.0 - (-since * 1.5).exp());
         self.carried(&mut shot);
@@ -549,6 +619,8 @@ mod tests {
             sparks: Sparks::read(&[]).unwrap(),
             drip: Vec4::ZERO,
             cards: Vec::new(),
+            floors: Vec::new(),
+            apart: Vec::new(),
             ending: false,
         }
     }
@@ -580,10 +652,58 @@ mod tests {
     #[test]
     fn nobody_goes_through_a_wall() {
         let museum = small();
-        let from = Vec3::new(3.0, 5.0, EYES);
+        let from = Vec2::new(3.0, 5.0);
         // However long the step, and sliding along it.
-        let at = museum.walked(from, Vec2::new(5.0, 1.0));
-        assert!(at.x < 4.0 - WIDE + 0.06 && at.y > 5.9);
+        let (at, foot) = museum.walked(from, 0.0, Vec2::new(5.0, 1.0));
+        assert!(at.x < 4.0 - WIDE + 0.06 && at.y > 5.9 && foot == 0.0);
+    }
+
+    /// A room past the wall, with a door in it and a gallery one gets to by some stairs.
+    fn another_room() -> Ground {
+        let ways = [3.9, 4.4, 0.0, 4.3, 5.6, 2.2];
+        let floors = [
+            [1.0, 6.0, 2.0, 12.0, 4.0, 0.0, 3.0, 0.0],
+            [0.0, 12.0, 0.0, 14.0, 10.0, 3.0, 0.0, 0.0],
+        ];
+        let mut told = vec![4.2, 0.0, 14.0, 10.0, 2.9, 1.0, 0.0, 0.0];
+        told.extend([13.0, 5.0, 14.0, 6.0]);
+        told.extend(floors.concat());
+        told.extend(ways);
+        let mut left = told.into_iter();
+        let next = move |many| Some(left.by_ref().take(many).collect());
+        let many = apart::Many::read([0, 0, 0, 1, 2, 1, 0, 0]);
+        Ground::read(next, many).unwrap()
+    }
+
+    #[test]
+    fn a_room_that_was_apart_is_gone_into_by_its_door() {
+        let mut museum = small();
+        let east = Vec2::new(4.0, 0.0);
+        let (at, _) = museum.walked(Vec2::new(2.0, 5.0), 0.0, east);
+        assert!(at.x < 4.0);
+        assert_eq!(museum.bright(Vec3::new(8.0, 5.0, EYES)), BRIGHT[0]);
+        museum.joined(another_room());
+        let (at, _) = museum.walked(Vec2::new(2.0, 5.0), 0.0, east);
+        assert!(at.x > 5.9, "{at}");
+        assert_eq!(museum.bright(Vec3::new(8.0, 5.0, EYES)), 2.9);
+        let which = |x| museum.which(Vec3::new(x, 5.0, EYES));
+        assert_eq!((which(2.0), which(8.0)), (0, 1));
+        // Beside the door the wall is still there.
+        let (at, _) = museum.walked(Vec2::new(2.0, 8.0), 0.0, east);
+        assert!(at.x < 4.0, "{at}");
+    }
+
+    /// Up the stairs to the gallery and over what is in the way on the ground; and not off it.
+    #[test]
+    fn upstairs_the_things_of_the_ground_are_not_in_the_way() {
+        let mut museum = small();
+        museum.joined(another_room());
+        let (at, foot) = museum.walked(Vec2::new(5.5, 3.0), 0.0, Vec2::new(7.4, 0.0));
+        assert!((foot - 3.0).abs() < 1e-3 && at.x > 12.8, "{at} {foot}");
+        let (at, foot) = museum.walked(at, foot, Vec2::new(0.6, 3.0));
+        assert!(at.y > 5.9 && foot == 3.0, "{at} {foot}");
+        let (at, foot) = museum.walked(at, foot, Vec2::new(-5.0, 0.0));
+        assert!(at.x > 12.1 && foot == 3.0, "{at} {foot}");
     }
 
     /// The numbers of the fountain go where they should, and its water falls in it.

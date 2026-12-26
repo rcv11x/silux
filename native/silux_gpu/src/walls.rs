@@ -34,6 +34,19 @@ impl Wall {
         }
     }
 
+    /// With one more hole, where a box goes through it: nothing, if it doesn't.
+    pub fn opened(&mut self, low: Vec3, high: Vec3) {
+        let other = 1 - self.along;
+        let through = low[other] < self.across && high[other] > self.across;
+        let (from, to) = (
+            low[self.along].max(self.span[0]),
+            high[self.along].min(self.span[1]),
+        );
+        if through && from < to {
+            self.holes.push([from, to, low.z, high.z]);
+        }
+    }
+
     /// Whether nothing of what is in that box is seen from there because of it. In what a
     /// floor or some water reflects one looks from under it, and `over` says how high it is:
     /// there everything is twice, as it is and upside down.
@@ -128,6 +141,23 @@ mod tests {
         assert!(!wall.hides(eye, None, &long));
         // And past its end or over its top there is no wall.
         assert!(!hides(60.0, 9.0, 1.0) && !hides(8.0, 5.6, 9.0));
+    }
+
+    /// By a door that wasn't there one sees what was hidden, and only by it.
+    #[test]
+    fn a_wall_that_is_opened_lets_one_see_by_there() {
+        let (eye, mut wall) = (Vec3::new(8.0, 0.0, 1.6), wall());
+        let behind = thing(Vec3::new(8.0, 9.0, 1.0));
+        assert!(wall.hides(eye, None, &behind));
+        // One that isn't in it, that ends before it or that is past its end.
+        for (x, y) in [(7.0, 0.0), (7.0, 5.2), (30.0, 4.8)] {
+            wall.opened(Vec3::new(x, y, 0.0), Vec3::new(x + 2.0, y + 0.4, 2.2));
+        }
+        assert!(wall.hides(eye, None, &behind));
+        wall.opened(Vec3::new(7.0, 4.8, 0.0), Vec3::new(9.0, 5.2, 2.2));
+        assert!(!wall.hides(eye, None, &behind));
+        let aside = thing(Vec3::new(16.0, 9.0, 1.0));
+        assert!(wall.hides(eye, None, &aside));
     }
 
     /// From under the floor, or under some water that is over it, what is seen by the door

@@ -61,6 +61,20 @@ float coming_on(float since, vec3 told) {
     return on;
 }
 
+// How bright a pilot of the servers is now: some are always on, and the rest come and go as
+// they have work to do, each with its own number, not twice in a second. Once they beat
+// together, as a heart does, from the door on: two knocks and a rest.
+float of_a_pilot(vec3 told, vec3 there) {
+    float now = frame.moon_light.w, pace = 0.7 + 0.6 * fract(told.y * 7.31);
+    float works = step(0.42, chance_of(floor(now * pace + told.y * 19.0), told.y));
+    float alone = told.x < 1.5 ? mix(0.10, 1.0, works) : 1.0;
+    const float DOOR = 20.84, REST = 1.35;
+    float beat = mod(now - max(there.x - DOOR, 0.0) * 0.045, REST);
+    float first = (beat - 0.16) / 0.10, second = (beat - 0.48) / 0.13;
+    float knocks = exp(-first * first) + 0.62 * exp(-second * second);
+    return mix(alone, 0.22 + 1.25 * knocks, frame.apart.z);
+}
+
 // Water that falls runs down its thread, and the lower the more it gathers into drops.
 // `along`: how far down it is, and which thread.
 vec3 running(vec3 way, vec2 along) {
@@ -84,7 +98,8 @@ void main() {
     of_corner_diffuse = linear(diffuse.rgb);
     of_corner_shine = vec4(linear(shine.rgb), shine.a);
     of_corner_still = still.rgb;
-    if ((shape.flags & 5120u) == 5120u)
+    if ((shape.flags & 2147483648u) != 0u) of_corner_still *= of_a_pilot(of_corner_later, at);
+    else if ((shape.flags & 5120u) == 5120u)
         of_corner_still *= of_corner_later.x > 0.0 || of_corner_later.y > 3.5
             ? coming_on(frame.levels.x, of_corner_later) : shape.silver.x;
     // The S, once it is of the end.

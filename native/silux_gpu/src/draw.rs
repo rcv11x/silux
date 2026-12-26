@@ -25,6 +25,7 @@ use crate::moon::Moon;
 use crate::moves::Moved;
 use crate::museum::{Museum, FINISHES};
 use crate::panes::{self, Panes};
+use crate::pilots;
 use crate::pipeline::{pipeline, working, Plan};
 use crate::rays::Rays;
 use crate::scene::{Scene, Shape, Shot};
@@ -104,6 +105,8 @@ pub struct Frame {
     /// What the teletype has typed: see `teletype.rs`.
     typed: [[u32; 4]; 11],
     typing: Vec4,
+    /// What changes by itself in the rooms that go apart: see `pilots.rs`.
+    apart: Vec4,
 }
 
 impl Frame {
@@ -253,6 +256,8 @@ pub struct Drawing {
     moved: Moved,
     /// How much each of the museum's switched lights is on in this picture.
     levels: [f32; 4],
+    /// And of the rooms that go apart, for whoever walks in them: see `pilots.rs`.
+    pub apart: Vec4,
     /// The lamps that change, as they are in this picture.
     lamps: [lamps::Told; lamps::MANY],
     strong: Vec4,
@@ -610,6 +615,7 @@ impl Drawing {
             bounce,
             moon,
             levels: [1.0; 4],
+            apart: Vec4::new(1.0, 1.0, 0.0, 0.0),
             lamps: bytemuck::Zeroable::zeroed(),
             strong: Vec4::ZERO,
             smoke: [[Vec4::ZERO; 4]; 2],
@@ -993,6 +999,7 @@ impl Drawing {
             sky: ending::sky(view.dawn),
             typed: typed.letters,
             typing: Vec4::X * typed.up,
+            apart: self.apart,
         };
         self.before = now;
         self.count += 1;
@@ -1376,12 +1383,13 @@ impl Drawing {
                 let mut told = shape.told;
                 told.flags |= flags;
                 if shape.of_the_museum() && !shape.glass() {
-                    let level = self.levels.get(shape.switch as usize);
+                    let level = self.levels.get(shape.switch as usize).copied();
+                    let level = level.or(pilots::level(self.apart, shape.switch));
                     told.silver = match shape.switch {
                         // How bright it is and, over nought, that it says itself what colour:
                         // see `frame.heart`.
                         ending::HOT => [1.0, 1.0],
-                        _ => [level.copied().unwrap_or(1.0), 0.0],
+                        _ => [level.unwrap_or(1.0), 0.0],
                     };
                 }
                 if let Some((slot, turned)) = self.moved.of(shape) {

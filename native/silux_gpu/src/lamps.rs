@@ -115,7 +115,7 @@ const TRIES: [(f32, f32); 15] = [
 const TRIED: f32 = 31.0;
 const CHANGES: f32 = 0.11;
 
-fn failing(since: f32) -> f32 {
+pub fn failing(since: f32) -> f32 {
     let now = since.rem_euclid(TRIED);
     let mut level = 0.0;
     for (from, bright) in TRIES {

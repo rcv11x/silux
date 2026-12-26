@@ -66,7 +66,7 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     n = normalize(dot(n, n) > 1e-6 ? n : -way);
     if (dot(n, way) > 0.0) n = -n;
     vec3 there = from + way * far;
-    float level = met.which == 0u ? 1.0 : frame.levels[met.which & 3u];
+    float level = met.which == 0u ? 1.0 : met.which >= 40u ? frame.apart[met.which & 3u] : frame.levels[met.which & 3u];
     // What gives light looks the same whatever falls on it; the S, as it is at the end.
     if (met.which == 18u) return frame.heart[1].rgb;
     if ((met.flags & 4096u) != 0u) return still * level * fed(from + way * far) * shelved(there);

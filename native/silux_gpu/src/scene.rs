@@ -8,6 +8,7 @@ use std::path::Path;
 use ash::vk;
 use glam::Vec3;
 
+use crate::apart::{self, Ground, Many};
 use crate::bounds::Bounds;
 use crate::debris;
 use crate::ending::{self, Pile};
@@ -447,54 +448,12 @@ impl Rooms {
         if finishes != FINISHES {
             return Err(format!("{finishes} finishes, and not {FINISHES}").into());
         }
-        let next = |many| {
-            let raw = from.bytes(many * 4).ok()?;
-            let all = raw.as_chunks::<4>().0.iter();
-            Some(all.map(|four| f32::from_le_bytes(*four)).collect())
-        };
+        let next = |many| from.numbers(many);
         let (museum, mirrors) = Museum::read(next, (frames, solid, walls), mirrors, more)
             .ok_or("the museum's file ends too soon")?;
-        let mut table = Vec::new();
-        for _ in 0..shapes {
-            let [first, count, kind, mut flags, switch, how, mut sheet, maps] = from.some::<8>()?;
-            let moves = Moving::read(how, &from.some::<8>()?.map(f32::from_bits));
-            let finish = from.some::<9>()?.map(f32::from_bits);
-            if sheet as usize >= finishes.max(1) {
-                return Err("a shape has a finish that isn't there".into());
-            }
-            let asks = match moves {
-                Some(Moving::Track(n)) => n + 1,
-                Some(Moving::Flock(first, many)) => {
-                    // It has no finish: its place says where its tracks begin.
-                    (flags, sheet) = (flags | FLOCK, first as u32);
-                    first + many
-                }
-                _ => 0,
-            };
-            if asks > museum.tracks.len() {
-                return Err("a shape goes along a track that isn't there".into());
-            }
-            table.push(Shape {
-                first,
-                count,
-                told: Told {
-                    sheet,
-                    maps,
-                    kind,
-                    flags,
-                    // In glass, how cloudy it is.
-                    silver: [if kind == 2 { finish[0] } else { 1.0 }, 0.0],
-                    turn: bytemuck::cast(finish),
-                },
-                bounds: Bounds::EMPTY,
-                switch,
-                moves,
-            });
-        }
+        let table = from.shapes(shapes, museum.tracks.len())?;
         let points = from.bytes(corners * CORNER as usize)?;
-        let order = from.bytes(used * 4)?;
-        let order = order.as_chunks::<4>().0.iter();
-        let order = order.map(|four| u32::from_le_bytes(*four)).collect();
+        let order = from.order(used)?;
         let mut painted = Vec::new();
         for n in 0..finishes * 2 {
             let format = if n % 2 == 0 {
@@ -514,6 +473,65 @@ impl Rooms {
             finishes: painted,
         })
     }
+
+    /// With a room that isn't in the round, and without the door that shuts it: see
+    /// `apart.rs`.
+    fn joined(&mut self, path: &Path) -> Result<(), Error> {
+        let mut from = Reader::open(path, 0)?;
+        if from.bytes(16)? != apart::MAGIC {
+            return Err(format!("{} isn't a room this version knows", path.display()).into());
+        }
+        let many = Many::read(from.some::<8>()?);
+        let ground = Ground::read(|many| from.numbers(many), many)
+            .ok_or("the file of a room ends too soon")?;
+        // It has no tracks of its own.
+        let shapes = from.shapes(many.shapes, 0)?;
+        for shape in self.shapes.iter_mut().filter(|shape| shape.moves.is_none()) {
+            let gone = |three: &[Vec3; 3]| ground.ways.iter().any(|way| way.touches(three));
+            leave_out(shape, &self.points, &mut self.order, gone)?;
+        }
+        self.shapes.retain(|shape| shape.count > 0);
+        let corners = self.points.len() as u32 / CORNER;
+        let used = self.order.len() as u32;
+        self.points
+            .extend(from.bytes(many.corners * CORNER as usize)?);
+        let order = from.order(many.used)?;
+        self.order
+            .extend(order.iter().map(|corner| corner + corners));
+        self.shapes.extend(shapes.into_iter().map(|mut shape| {
+            shape.first += used;
+            shape
+        }));
+        self.museum.joined(ground);
+        Ok(())
+    }
+}
+
+/// Leaves out of a shape the triangles `gone` says.
+fn leave_out(
+    shape: &mut Shape,
+    points: &[u8],
+    order: &mut [u32],
+    gone: impl Fn(&[Vec3; 3]) -> bool,
+) -> Result<(), Error> {
+    let (first, count) = (shape.first as usize, shape.count as usize);
+    let all = order
+        .get_mut(first..first + count)
+        .ok_or("a shape has corners it lacks")?;
+    let mut kept = 0;
+    for n in 0..count / 3 {
+        let three = [all[n * 3], all[n * 3 + 1], all[n * 3 + 2]];
+        let [a, b, c] = three.map(|which| place(which.to_le_bytes(), points));
+        let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+            return Err("a shape has corners it lacks".into());
+        };
+        if !gone(&[a, b, c]) {
+            all[kept..kept + 3].copy_from_slice(&three);
+            kept += 3;
+        }
+    }
+    shape.count = kept as u32;
+    Ok(())
 }
 
 /// A square picture of four bytes to a point, `side` points wide, made half as
@@ -561,6 +579,62 @@ impl Reader {
         let mut raw = [0u32; N];
         self.0.read_exact(bytemuck::cast_slice_mut(&mut raw))?;
         Ok(raw)
+    }
+
+    /// So many numbers, or nothing if there aren't as many left.
+    fn numbers(&mut self, many: usize) -> Option<Vec<f32>> {
+        let raw = self.bytes(many * 4).ok()?;
+        let all = raw.as_chunks::<4>().0.iter();
+        Some(all.map(|four| f32::from_le_bytes(*four)).collect())
+    }
+
+    /// Which corners the triangles are of, one after another.
+    fn order(&mut self, many: usize) -> Result<Vec<u32>, Error> {
+        let raw = self.bytes(many * 4)?;
+        let all = raw.as_chunks::<4>().0.iter();
+        Ok(all.map(|four| u32::from_le_bytes(*four)).collect())
+    }
+
+    /// The museum's shapes, or those of a room of its own, with as many tracks as there are.
+    fn shapes(&mut self, many: usize, tracks: usize) -> Result<Vec<Shape>, Error> {
+        let mut table = Vec::new();
+        for _ in 0..many {
+            let [first, count, kind, mut flags, switch, how, mut sheet, maps] = self.some::<8>()?;
+            let moves = Moving::read(how, &self.some::<8>()?.map(f32::from_bits));
+            let finish = self.some::<9>()?.map(f32::from_bits);
+            if sheet as usize >= FINISHES {
+                return Err("a shape has a finish that isn't there".into());
+            }
+            let asks = match moves {
+                Some(Moving::Track(n)) => n + 1,
+                Some(Moving::Flock(first, many)) => {
+                    // It has no finish: its place says where its tracks begin.
+                    (flags, sheet) = (flags | FLOCK, first as u32);
+                    first + many
+                }
+                _ => 0,
+            };
+            if asks > tracks {
+                return Err("a shape goes along a track that isn't there".into());
+            }
+            table.push(Shape {
+                first,
+                count,
+                told: Told {
+                    sheet,
+                    maps,
+                    kind,
+                    flags,
+                    // In glass, how cloudy it is.
+                    silver: [if kind == 2 { finish[0] } else { 1.0 }, 0.0],
+                    turn: bytemuck::cast(finish),
+                },
+                bounds: Bounds::EMPTY,
+                switch,
+                moves,
+            });
+        }
+        Ok(table)
     }
 
     /// A picture, as `blocks.py` keeps it, or nothing if it isn't there: how big
@@ -624,6 +698,8 @@ pub struct How {
     pub tested: bool,
     /// For the prototype of the end, and not for the round.
     pub ending: bool,
+    /// With the rooms the round doesn't go into, for whoever walks free.
+    pub apart: bool,
 }
 
 impl Scene {
@@ -639,11 +715,16 @@ impl Scene {
             drop,
             tested,
             ending,
+            apart,
         } = how;
         let mut from = Reader::open(path, drop)?;
-        let rooms = rooms
+        let beside = rooms.filter(|_| apart).map(apart::beside);
+        let mut rooms = rooms
             .map(|path| Rooms::read(gpu, memory, path, drop))
             .transpose()?;
+        for (rooms, path) in rooms.iter_mut().zip(beside) {
+            path.iter().try_for_each(|path| rooms.joined(path))?;
+        }
         let mut finishes = Vec::new();
         if from.bytes(16)? != MAGIC {
             return Err(format!("{} isn't a display case", path.display()).into());
@@ -944,5 +1025,16 @@ mod tests {
         only_the_case(&mut shape, &points, &mut order).expect("its corners are there");
         assert_eq!(shape.count, 3);
         assert_eq!(order[..12], [0u32, 1, 2].map(u32::to_le_bytes).concat());
+        // As a door goes: only what is whole where it was, and nothing of the shape after.
+        let mut order = [0, 1, 3, 0, 1, 2, 3, 3, 3, 3, 3, 3];
+        shape.count = 9;
+        let far = |three: &[Vec3; 3]| three.iter().all(|at| at.x > 1.0);
+        leave_out(&mut shape, &points, &mut order, far).unwrap();
+        assert_eq!((shape.count, &order[..6]), (6, &[0, 1, 3, 0, 1, 2][..]));
+        assert_eq!(order[9..], [3, 3, 3]);
+        leave_out(&mut shape, &points, &mut order, |_| true).unwrap();
+        assert_eq!(shape.count, 0);
+        shape.count = 90;
+        assert!(leave_out(&mut shape, &points, &mut order, |_| true).is_err());
     }
 }
