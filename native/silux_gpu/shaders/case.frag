@@ -34,6 +34,11 @@ layout(location = 3) out vec4 faces;
 // (`settle.frag`), so a sheet can be read finer than for one look: this much of a size.
 const float FINER = -0.6;
 
+#ifndef TURNED
+#include "grain.glsl"
+#include "person.glsl"
+#endif
+
 vec4 map(uint which) {
     return texture(sampler2D(sheets[shape.sheet * 4 + which], smooth_sampler), on_sheet, FINER);
 }
@@ -72,6 +77,14 @@ void finished(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
     // What mops and shoes leave at the foot of a wall.
     float low = flat_one ? 0.0 : 1.0 - smoothstep(0.02, 0.45, at.z + (broad - 1.0) * 0.6);
     diffuse *= 1.0 - 0.30 * dirt * low;
+    // And as high as a shoe gets, where shoes have hit it: short strokes, pale and dull.
+    float from_the_floor = flat_one ? 0.0 : smoothstep(0.012, 0.045, at.z) * (1.0 - smoothstep(0.10, 0.22, at.z));
+    if (from_the_floor > 0.0 && max(length(dFdx(at)), length(dFdy(at))) < 0.006) {
+        float stroke = smoothstep(0.68, 0.76, lumps(vec3((at.x + at.y) / 0.045, at.z / 0.0042 + 2.0 * lumps(at / 0.09), 5.0)));
+        stroke *= from_the_floor * smoothstep(0.48, 0.62, lumps(at / 0.16 + 9.0));
+        diffuse = mix(diffuse, diffuse * 1.9 + 0.012, 0.75 * stroke);
+        shine.a += 0.20 * stroke;
+    }
     shine.a = clamp(shine.a * touch.b * 2.0 * mix(1.0, 1.9 - 0.9 * broad, 0.6 * dirt) + 0.12 * dirt * low, 0.06, 1.0);
     vec2 lean = (touch.rg * 2.0 - 1.0) * bump;
     n = normalize(n + one * lean.x + other * lean.y);
@@ -362,6 +375,7 @@ void main() {
     if (sheet && (shape.maps & 4u) != 0u) shine = map(2u);
     if ((shape.flags & 16384u) != 0u) finished(smooth_way, diffuse, shine, n);
 #ifndef TURNED
+    made_of(smooth_way, diffuse, shine, n);
     if ((shape.flags & 131072u) != 0u) handled(smooth_way, diffuse, shine);
 #endif
     if ((shape.flags & 262144u) != 0u) {
@@ -551,6 +565,18 @@ void main() {
     reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen);
 #ifdef RAYS
     reflected *= 1.0 - cast_share;
+#endif
+#ifndef TURNED
+    if (shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == OF_MIRROR) {
+        // Before all that is in it, whoever looks.
+        vec4 who = whoever_looks(at, reflect(-v, even));
+        reflected = reflected * (1.0 - who.a) + who.rgb * of_around(shine.rgb, rough, seen);
+#ifdef RAYS
+        of_shine.rgb *= 1.0 - who.a;
+#endif
+    }
+#endif
+#ifdef RAYS
     // The high windows of the room the case was lit in, that no ray finds.
     if (cast_share > 0.0 && (shape.flags & 1024u) == 0u) {
         High high = high_windows(at, reflect(-v, even), even, rough);

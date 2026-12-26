@@ -1,0 +1,287 @@
+"""What each thing is made of, by the name of its material: the engine draws from near what
+its corners are too far apart to carry, a paint's chips or a card's fibres. The numbers are
+those of `grain.glsl`.
+
+    python3 tools/museum/made_of.py [FOLDER]    checks it, and says what is left out of a museum
+"""
+
+import json
+import pathlib
+import sys
+
+PAINT, PAPER, CARTON, PLASTIC, METAL, RUBBER = 10, 11, 12, 13, 14, 15
+CRUST, CRUMB, HAM, KRAFT, PINE, HIDE, CLOTH = 16, 17, 18, 19, 20, 21, 22
+STONE, GLAZE, VARNISH, PLASTER, VINYL = 23, 24, 25, 26, 27
+# That has no grain: whoever looks at it is seen in it. And pine again, in boards that lie.
+MIRROR, BOARD = 28, 29
+
+# By its whole name, that comes first.
+EXACTLY = {
+    "bread crust": CRUST,
+    "bread crumb": CRUMB,
+    "ham": HAM,
+    "brown paper": KRAFT,
+    "machine pine": PINE,
+    "machine board": BOARD,
+    "stand brass accent": METAL,
+    "machine tread": PINE,
+    "office wood": VARNISH,
+    "tool grip": PINE,
+    "machine leather": HIDE,
+    "clock hide": HIDE,
+    "chair hide": HIDE,
+    "banner cloth": CLOTH,
+    "banner night": CLOTH,
+    "dust sheet": CLOTH,
+    "relay cloth": CLOTH,
+    "relay cloth 2": CLOTH,
+    "disc cloth": CLOTH,
+    "drum cloth": CLOTH,
+    "lanyard": CLOTH,
+    "machine cable": CLOTH,
+    "machine red cable": CLOTH,
+    "machine pale cable": CLOTH,
+    "fire flex": CLOTH,
+    # The rooms that go apart. The hall, and what its shop sells.
+    "hall black marble": STONE,
+    "hall cream marble": STONE,
+    "hall walnut": VARNISH,
+    "hall burr": VARNISH,
+    "hall pale wood": PINE,
+    "hall shop back": VARNISH,
+    "hall plaster": PLASTER,
+    "hall felt": CLOTH,
+    "hall mat": CLOTH,
+    "hall coat": CLOTH,
+    "hall rope": CLOTH,
+    "hall umbrella": CLOTH,
+    "hall gilt": METAL,
+    "hall shutter": METAL,
+    "hall ivory": PLASTIC,
+    # The lavatories.
+    "bath tile": GLAZE,
+    "bath other tile": GLAZE,
+    "bath green tile": GLAZE,
+    "bath floor tile": GLAZE,
+    "bath dark tile": GLAZE,
+    "bath porcelain": GLAZE,
+    "bath cistern": GLAZE,
+    "bath tray": GLAZE,
+    "bath enamel": GLAZE,
+    "bath mirror": MIRROR,
+    "bath marble": STONE,
+    "bath plaster": PLASTER,
+    "bath mortar": PLASTER,
+    "bath wood": VARNISH,
+    "bath stall": PAINT,
+    "bath pipe": PAINT,
+    "bath towel": CLOTH,
+    "bath mop": CLOTH,
+    # The servers'.
+    "server frame": PAINT,
+    "server panel": PAINT,
+    "server door": PAINT,
+    "server plate": PAINT,
+    "server foot": RUBBER,
+    "server caddy": PLASTIC,
+    "server lever": PLASTIC,
+    "server key": PLASTIC,
+    "server blade": PLASTIC,
+    "server rail": METAL,
+    "server handle": METAL,
+    "server badge": METAL,
+    "server tray": METAL,
+    "server fin": METAL,
+    "server copper": METAL,
+    "server floor": VINYL,
+    "server wall": PLASTER,
+    "server blue cord": RUBBER,
+    "server grey cord": RUBBER,
+    "server yellow cord": RUBBER,
+    "server red cord": RUBBER,
+    "server blue pipe": PAINT,
+    "server red pipe": PAINT,
+    # The service stairs.
+    "stairs plaster": PLASTER,
+    "stairs concrete": PLASTER,
+    "stairs paint": PAINT,
+    "stairs door": PAINT,
+    "stairs red": PAINT,
+    "stairs carton": CARTON,
+    "stairs wood": PINE,
+    "stairs hose": CLOTH,
+    # The stairs of the courtyard and what is under the sheets of its balcony.
+    "stair iron": PAINT,
+    "stair rail": VARNISH,
+    "cover sheet": CLOTH,
+    "cover velvet": CLOTH,
+    "cover linen": CLOTH,
+    "cover lining": CLOTH,
+    "cover walnut": VARNISH,
+    "cover leather": HIDE,
+    "cover porcelain": GLAZE,
+    "cover grey": PAINT,
+    "cover cream": PAINT,
+    "cover blue": PAINT,
+    "cover yellow": PAINT,
+    "cover panel": PAINT,
+    "cover dark": PLASTIC,
+    "cover red": PLASTIC,
+    "office china": GLAZE,
+    "work china": GLAZE,
+    "fountain porcelain": GLAZE,
+    "machine carton": CARTON,
+    "office carton": CARTON,
+    "grey card": CARTON,
+    "file box": CARTON,
+    # Enamel on sheet steel or on iron, sprayed or with a brush.
+    "machine black": PAINT,
+    "machine deck": PAINT,
+    "machine lino": RUBBER,
+    "office grey": PAINT,
+    "office green": PAINT,
+    "office ivory": PAINT,
+    "office black": PAINT,
+    "office scope": PAINT,
+    "tape cream": PAINT,
+    "tape green": PAINT,
+    "tape dark": PAINT,
+    "grey metal": PAINT,
+    "grey thing": PAINT,
+    "dark grey": PAINT,
+    "lamp enamel": PAINT,
+    "fire enamel": PAINT,
+    "fire dark": PAINT,
+    "kitchen enamel": PAINT,
+    "reader enamel": PAINT,
+    "disc enamel": PAINT,
+    "sign enamel": PAINT,
+    "extinguisher red": PAINT,
+    "red tin": PAINT,
+    "iron": PAINT,
+    "cast iron": PAINT,
+    "conduit": PAINT,
+    "frame": PAINT,
+    "drum frame": PAINT,
+    "modem paint": PAINT,
+    "computer paint": PAINT,
+    "lamp paint": PAINT,
+    # The walls and the floor of the courtyard: over the sheet their finish repeats, what is
+    # in one place and no other. And the enamel under them, that has enough with its own.
+    "guard plaster": PLASTER,
+    "valves plaster": PLASTER,
+    "tapes plaster": PLASTER,
+    "courtyard plaster": PLASTER,
+    "other plaster": PLASTER,
+    "marble": STONE,
+    "black marble": STONE,
+    "sill": STONE,
+    "green enamel": 0,
+    "blue enamel": 0,
+    # What there is on them: see `corners.py`.
+    "small disc": PLASTIC,
+    "grey small disc": PLASTIC,
+    "ladder pine": PINE,
+    "clipping paper": PAPER,
+    "poster back": PAPER,
+    "cloth drill": CLOTH,
+    "umbrella cloth": CLOTH,
+    "cap cloth": CLOTH,
+    # Out of a mould.
+    "office bakelite": PLASTIC,
+    "office key": PLASTIC,
+    "office pale": PLASTIC,
+    "office red": PLASTIC,
+    "office blue": PLASTIC,
+    "office yellow": PLASTIC,
+    "machine red": PLASTIC,
+    "kitchen black": PLASTIC,
+    "telephone red": PLASTIC,
+    "flask stopper": PLASTIC,
+    "fan plastic": PLASTIC,
+    "radio knob": PLASTIC,
+    "radio ivory": PLASTIC,
+    "computer shell": PLASTIC,
+    "computer grey key": PLASTIC,
+    "computer key": PLASTIC,
+    "eighties cabinet": PLASTIC,
+    "tape red": PLASTIC,
+    # Printed or written on.
+    "office paper": PAPER,
+    "office card": PAPER,
+    "tape card": PAPER,
+    "machine card": PAPER,
+    "kitchen paper": PAPER,
+    "booklet": PAPER,
+    "yellow note": PAPER,
+    "blueprint": PAPER,
+    "computer note": PAPER,
+    "card label": PAPER,
+    "floppy label": PAPER,
+    "relay label": PAPER,
+    "written side": PAPER,
+    "extinguisher tag": PAPER,
+}
+# And by how it ends, in this order.
+ENDING = (
+    (" bakelite", PLASTIC),
+    (" shell", PLASTIC),
+    (" plastic", PLASTIC),
+    (" enamel", PAINT),
+    (" rubber", RUBBER),
+    (" cable", RUBBER),
+    (" chrome", METAL),
+    (" aluminium", METAL),
+    (" steel", METAL),
+    (" brass", METAL),
+    (" bronze", METAL),
+    (" zinc", METAL),
+    (" flange", METAL),
+    (" carton", CARTON),
+    (" paper", PAPER),
+    (" glaze", GLAZE),
+    (" cloth", CLOTH),
+)
+# What has finer things painted on it already, or is as polished as a mirror; and what is so
+# small that nobody would see any of it.
+AS_IT_IS = (
+    "tin ",
+    "penguin ",
+    "polished ",
+    "chip ",
+    "stick ",
+    "card ",
+    "mouse ",
+    "cd ",
+    "news",
+    "board ",
+)
+
+
+def made_of(name):
+    """The number of what that is made of, or nought."""
+    if name in EXACTLY:
+        return EXACTLY[name]
+    if name.startswith(AS_IT_IS):
+        return 0
+    return next((what for end, what in ENDING if name.endswith(end)), 0)
+
+
+def check(folder=None):
+    assert made_of("bread crust") == CRUST and made_of("ham") == HAM
+    assert made_of("street chrome") == METAL and made_of("relay steel") == METAL
+    # Its own paint has its chips already, and what has no name here is left as it was.
+    assert made_of("tin navy") == made_of("the S") == made_of("office ink") == 0
+    assert all(what == 0 or 10 <= what <= BOARD for what in EXACTLY.values())
+    if folder:
+        told = json.loads((pathlib.Path(folder) / "museum.json").read_text())
+        names = sorted({shape["name"] for shape in told["shapes"]})
+        left = [name for name in names if not made_of(name)]
+        print(f"{len(names) - len(left)} of {len(names)}; as they were: {', '.join(left)}")
+        gone = sorted(set(EXACTLY) - set(names))
+        print(f"not in it: {', '.join(gone)}")
+    print("every material has its own")
+
+
+if __name__ == "__main__":
+    check(*sys.argv[1:2])

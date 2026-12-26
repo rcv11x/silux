@@ -49,6 +49,15 @@ float cloud(vec3 p, int detail) {
     return found / total;
 }
 
+// How far one is, in metres, from the nearest of some lines about that far `apart` that go more
+// or less across `way`, as the veins of a stone and the cracks of a wall do: they bend and are
+// ragged, and none comes back on itself. And a number of its own to each of them.
+vec2 strand(vec3 p, vec3 way, float apart) {
+    float slow = cloud(p / (apart * 1.9) + 17.0, 2) - 0.5, ragged = cloud(p / (apart * 0.23) + 5.0, 2) - 0.5;
+    float on = dot(p, way) / apart + 1.3 * slow + 0.13 * ragged;
+    return vec2(abs(fract(on) - 0.5) * apart, fract(sin(floor(on) * 78.233 + 2.1) * 43758.5453));
+}
+
 #ifndef NO_SHAPES
 // The mirror inside a valve's top: how much of the glass it covers, brown where
 // it is `thin`, and how much of it is silver already.
