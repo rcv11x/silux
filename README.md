@@ -1,11 +1,9 @@
 **English** · [Español](README.es.md)
 
-# <img src="silux/ui/assets/silux.svg" width="40" align="top" alt=""> Silux
-
-[![CI](https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg)](https://github.com/rcv11x/silux/actions/workflows/appimage.yml) [![Latest release](https://img.shields.io/github/v/release/rcv11x/silux?label=release)](https://github.com/rcv11x/silux/releases/latest) [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-
-Silux shows what hardware a Linux PC has and what it is doing: processor, memory, graphics, disks, network, battery and sensors.
-It does what CPU-Z, GPU-Z and HWMonitor do on Windows, in one program, and when it can't read something it tells you why.
+<h1 align="center"><img src="silux/ui/assets/silux.svg" width="110" alt=""><br>Silux</h1>
+<p align="center">Silux shows what hardware a Linux PC has and what it is doing: processor, memory, graphics, disks, network, battery and sensors.<br>It does what CPU-Z, GPU-Z and HWMonitor do on Windows, in one program, and when it can't read something it tells you why.</p>
+<p align="center"><a href="https://github.com/rcv11x/silux/actions/workflows/appimage.yml"><img src="https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg" alt="CI"></a> <a href="https://github.com/rcv11x/silux/releases/latest"><img src="https://img.shields.io/github/v/release/rcv11x/silux?label=release&color=B04E0C" alt="Latest release"></a> <a href="https://github.com/rcv11x/silux/releases"><img src="https://img.shields.io/github/downloads/rcv11x/silux/total?label=downloads&color=B04E0C" alt="Downloads"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-B04E0C" alt="License: GPL-3.0-or-later"></a></p>
+<p align="center"><a href="#download"><img src="capturas/en/download.svg" alt="Download"></a></p>
 
 ![Silux's Home](capturas/en/inicio.webp)
 
@@ -21,13 +19,14 @@ It does what CPU-Z, GPU-Z and HWMonitor do on Windows, in one program, and when 
 
 ## What it does
 
-- Identify the hardware: processor, caches, motherboard, memory, graphics, storage, network, devices, battery and system
+- The hardware: processor, caches, motherboard, memory, graphics, storage, network, devices, battery and system
 - Sensors with their minimum, maximum and average, and a log to CSV
 - Processor benchmark: renders a scene, checks every tile and gives a score that compares between PCs (experimental)
 - Memory benchmark: latency of each cache level and the RAM, and bandwidth (experimental)
 - Disk benchmark, checked against fio (experimental)
 - English and Spanish, and the terminal: a dump, JSON, the sensors and a report
 - Share a disk or memory test's result as an image
+- Choose one disk in Storage's reading and writing charts
 
 ## Download
 
@@ -53,9 +52,8 @@ The other thing it sends, only when you press "Send" on the report: the anonymou
 
 ## Roadmap
 
-- [ ] Choose one disk in Storage's reading and writing charts
 - [ ] Record a session: start, pause and stop
-- [ ] The last hour of each sensor, and a tray mode
+- [ ] The last hour in Sensors, and a tray mode
 - [ ] A graphics benchmark
 - [ ] AMD power limits (PPT, TDC, EDC)
 - [ ] ARM processors, tested on real hardware (written, never run on one)
