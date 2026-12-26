@@ -41,7 +41,8 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
         return NIGHT_SKY * (way.z > 0.0 ? 2.6 : 1.0);
     }
     far = rayQueryGetIntersectionTEXT(ray, true);
-    Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, true)];
+    // Many shapes go together in each thing there is: its first one, and which of them.
+    Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, true) + rayQueryGetIntersectionGeometryIndexEXT(ray, true)];
     uint at_order = met.first + uint(rayQueryGetIntersectionPrimitiveIndexEXT(ray, true)) * 3u;
     vec2 share = rayQueryGetIntersectionBarycentricsEXT(ray, true);
     vec3 parts = vec3(1.0 - share.x - share.y, share), n = vec3(0.0), diffuse = vec3(0.0), still = vec3(0.0), later = vec3(0.0);
@@ -115,7 +116,7 @@ float hidden_at(vec3 from, vec3 way, float most) {
     rayQueryEXT ray;
     rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsTerminateOnFirstHitEXT, SOLID | DIM | CARD, from, 0.0, way, most);
     while (rayQueryProceedEXT(ray)) {
-        Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, false)];
+        Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, false) + rayQueryGetIntersectionGeometryIndexEXT(ray, false)];
         float high = from.z + way.z * rayQueryGetIntersectionTEXT(ray, false);
         // A little up its ragged edge, as `silver.frag` has it.
         if ((met.flags & 8u) != 0u || high > mix(met.silver.x, met.silver.y, 0.36)) rayQueryConfirmIntersectionEXT(ray);
