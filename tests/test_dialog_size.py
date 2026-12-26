@@ -22,12 +22,14 @@ PROGRAM = "/home/user/Descargas/una carpeta con un nombre largo/silux-x86_64-com
 
 
 def _dialogs():
+    from silux import desktop
     from silux.ui import dialogs
 
     yield "permissions", dialogs.PermissionsDialog
     yield "shortcut", lambda: dialogs.MoveAppImageDialog(PROGRAM)
-    if hasattr(dialogs, "UninstallDialog"):
-        yield "uninstall", lambda: dialogs.UninstallDialog(pathlib.Path(PROGRAM), True)
+    # With all it can say.
+    yield "uninstall", lambda: dialogs.UninstallDialog(
+        pathlib.Path(PROGRAM), True, shortcuts=desktop.Shortcuts(own=True, other=PROGRAM), saved=(12, 7))
 
 
 def cut(dialog) -> list[str]:

@@ -534,6 +534,63 @@ def uninstall(launcher: Optional[Launcher] = None) -> int:
     return removed
 
 
+@dataclass(frozen=True)
+class Shortcuts:
+    """What `remove_own` would find: whether there is something to remove,
+    and what the shortcut that opens another copy opens, if there is one."""
+
+    own: bool
+    other: str = ""
+
+
+def _opens_another(text: str, launcher: Launcher) -> bool:
+    """Whether an entry opens a Silux that is there and isn't this one. The
+    same file by another path (/home, a link to /var/home) is this one."""
+    command, folder = _installed_command(text)
+    if (command, folder) == (launcher.command, launcher.working_dir) or not _runs(command, folder):
+        return False
+    if command and launcher.command and folder == launcher.working_dir \
+            and command[1:] == launcher.command[1:]:
+        try:
+            return not os.path.samefile(command[0], launcher.command[0])
+        except OSError:
+            pass
+    return True
+
+
+def _own_and_others(launcher: Launcher) -> tuple[list[pathlib.Path], list[str]]:
+    """The files to remove with this copy, and what the shortcuts of another
+    one open. One the user hid is theirs and stays, as in `set_shortcuts`;
+    the icons stay while another copy's shortcut needs them."""
+    app_id = launcher.app_id
+    own, others = legacy_files(launcher), []
+    for path in (desktop_path(app_id), shortcut_path(app_id)):
+        text = _read(path)
+        if text is None or _hidden(text) or path in own:
+            continue
+        if _opens_another(text, launcher):
+            command, folder = _installed_command(text)
+            others.append(folder or command[0])
+        else:
+            own.append(path)
+    if not others:
+        own += [icon for icon in icon_files(app_id) if icon not in own]
+    return own, others
+
+
+def shortcuts(launcher: Optional[Launcher] = None) -> Shortcuts:
+    own, others = _own_and_others(launcher or current_launcher())
+    return Shortcuts(bool(own), others[0] if others else "")
+
+
+def remove_own(launcher: Optional[Launcher] = None) -> None:
+    """Removes the shortcuts that open this copy, or a file that is no longer
+    there. Another copy's stay."""
+    for path in _own_and_others(launcher or current_launcher())[0]:
+        path.unlink(missing_ok=True)
+    refresh_caches()
+
+
 def install(launcher: Optional[Launcher] = None,
             on_desktop: Optional[bool] = None) -> tuple[list[pathlib.Path], pathlib.Path]:
     """Install the icons and the entry; return both.

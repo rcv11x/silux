@@ -18,8 +18,13 @@ que hace falta.
 
 ### ✨ Mejoras
 
-- **Desinstalar Silux**: al final de Ajustes, eliges qué quitar: accesos directos, el programa (a la papelera), tus preferencias e historial y los permisos de administrador
-- Al crear un acceso directo eliges la ubicación definitiva de Silux: `~/AppImages`, otra carpeta o la actual
+- Ajustes: puedes desinstalar Silux y elegir qué quitar: accesos directos, programa, preferencias e historial, grabaciones e informes y permisos de administrador
+- Ajustes: al crear un acceso directo eliges dónde se queda Silux: `~/AppImages`, otra carpeta o la actual
+
+### 🐛 Arreglos
+
+- Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
+- Permisos y accesos directos: en sus ventanas ya no se cortan el último botón ni la última línea
 
 ## 2026.12.26 (2026-12-26)
 

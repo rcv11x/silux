@@ -257,6 +257,12 @@ class MonitorPage(ScrollPage):
         self.record_button.style().unpolish(self.record_button)
         self.record_button.style().polish(self.record_button)
 
+    def stop_recording(self) -> None:
+        """Ended by the window, with the page still in use."""
+        self.cerrar_registro()
+        self._pendiente_abrir = False
+        self._pintar_estado_registro()
+
     def cerrar_registro(self) -> None:
         """Al cerrar la ventana: el archivo se queda con lo que llevaba."""
         if self._registro is not None:

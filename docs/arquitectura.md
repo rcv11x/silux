@@ -195,7 +195,9 @@ silux/
 ├─ kernel_log.py   qué puede salir de un error del kernel en lo anónimo, y los
 │                  mensajes cuyas palabras se conocen (kernel_messages.py)
 ├─ desktop.py      la entrada de menú y sus iconos
-├─ uninstall.py    lo que quita «Desinstalar Silux…», con la ventana ya cerrada
+├─ uninstall.py    lo que quita «Desinstalar Silux…»: solo los archivos que
+│                  escribe Silux, por su nombre
+├─ presence.py     si hay otra ventana de Silux abierta: un archivo bloqueado
 ├─ kernel.py       qué dato es de qué versión del kernel (kernel.md)
 ├─ harmless_errors.py  los mensajes de error del kernel que no son un fallo, con
 │                  la línea de Linux que lo demuestra

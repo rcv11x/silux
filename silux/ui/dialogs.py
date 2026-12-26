@@ -321,11 +321,17 @@ class MoveAppImageDialog(QDialog):
 
 class UninstallDialog(QDialog):
     """«Uninstall Silux…»: what to remove, ticked by the user. The program is
-    offered only from an AppImage, and the administrator permissions only
-    with the helper installed. Keeping Silux is the default, and Esc."""
+    offered only from an AppImage, the administrator permissions only with
+    the helper installed, the shortcuts only if they open this copy, and the
+    recordings and reports only if there are any. Keeping Silux is the
+    default, and Esc.
+
+    `saved`: how many recordings and reports there are."""
 
     def __init__(self, program: Optional[pathlib.Path] = None, helper: bool = False,
-                 parent: Optional[QWidget] = None):
+                 parent: Optional[QWidget] = None, *,
+                 shortcuts: desktop.Shortcuts = desktop.Shortcuts(own=True),
+                 saved: tuple[int, int] = (0, 0)):
         super().__init__(parent)
         self.setWindowTitle(_("uninstall.title"))
         self.setModal(True)
@@ -341,28 +347,42 @@ class UninstallDialog(QDialog):
         layout.addWidget(title)
         layout.addWidget(Label(_("uninstall.choose")))
 
-        def box(key: str, ticked: bool) -> QCheckBox:
-            check = QCheckBox(_(key))
+        def box(text: str, ticked: bool) -> QCheckBox:
+            check = QCheckBox(text)
             check.setChecked(ticked)
             check.toggled.connect(self._sync)
             layout.addWidget(check)
             return check
 
-        self.shortcuts_box = box("uninstall.shortcuts", True)
+        def small(text: str) -> Label:
+            # It may break after any slash: a long path has no spaces.
+            label = Label(text.replace("/", "/\u200b"))
+            label.setObjectName("Muted")
+            label.setFont(theme.ui_font(m.small_pt))
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            label.setWordWrap(True)
+            # Under the box's text, past its indicator.
+            label.setContentsMargins(24, 0, 0, 0)
+            layout.addWidget(label)
+            return label
+
+        self.shortcuts_box = box(_("uninstall.shortcuts"), True) if shortcuts.own else None
+        self.other_shortcut = small(_("uninstall.shortcuts.other").format(
+            path=render.home_path(shortcuts.other))) if shortcuts.other else None
+        if self.other_shortcut is not None and self.shortcuts_box is None:
+            self.other_shortcut.setContentsMargins(0, 0, 0, 0)
         self.program_box = self.program_path = None
         if program is not None:
-            self.program_box = box("uninstall.program", True)
-            # It may break after any slash: a long path has no spaces.
-            self.program_path = Label(str(program).replace("/", "/\u200b"))
-            self.program_path.setObjectName("Muted")
-            self.program_path.setFont(theme.ui_font(m.small_pt))
-            self.program_path.setTextFormat(Qt.TextFormat.PlainText)
-            self.program_path.setWordWrap(True)
-            # Under the box's text, past its indicator.
-            self.program_path.setContentsMargins(24, 0, 0, 0)
-            layout.addWidget(self.program_path)
-        self.data_box = box("uninstall.data", False)
-        self.helper_box = box("uninstall.helper", True) if helper else None
+            self.program_box = box(_("uninstall.program"), True)
+            self.program_path = small(str(program))
+        self.data_box = box(_("uninstall.data"), False)
+        self.saved_box = box(_("uninstall.saved").format(
+            recordings=saved[0], reports=saved[1]), False) if any(saved) else None
+        # The whole machine's: another copy or another user may be using
+        # them, so they go by default only with the program.
+        self.helper_box = box(_("uninstall.helper"), program is not None) if helper else None
+        if self.helper_box is not None and self.program_box is not None:
+            self.program_box.toggled.connect(self.helper_box.setChecked)
 
         self.cancel = Button(_("uninstall.cancel"))
         self.cancel.setDefault(True)
@@ -376,6 +396,7 @@ class UninstallDialog(QDialog):
         buttons.addWidget(self.cancel)
         buttons.addWidget(self.action)
         layout.addLayout(buttons)
+        self._sync()
         ajustar_tope(self)
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802
@@ -391,6 +412,7 @@ class UninstallDialog(QDialog):
             shortcuts=ticked(self.shortcuts_box),
             program=self._program if ticked(self.program_box) else None,
             data=ticked(self.data_box),
+            saved=ticked(self.saved_box),
             helper=ticked(self.helper_box))
 
     def _sync(self, *_args) -> None:

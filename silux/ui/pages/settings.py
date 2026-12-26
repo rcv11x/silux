@@ -1085,7 +1085,7 @@ class SettingsPage(ScrollPage):
     def _en_segundo_plano(self, trabajo: Callable[[], object]) -> None:
         if self._tarea is not None:
             return
-        for control in (self.menu_switch, self.desktop_shortcut, self.desktop_fix):
+        for control in (self.menu_switch, self.desktop_shortcut, self.desktop_fix, self.uninstall_button):
             control.setEnabled(False)
         self.desktop_fix.setText(_("settings.desktop.working"))
         self._error_del_escritorio = ""
@@ -1098,6 +1098,7 @@ class SettingsPage(ScrollPage):
         if tarea is not None:
             tarea.wait()
             tarea.deleteLater()
+        self.uninstall_button.setEnabled(True)
         self._error_del_escritorio = error
         self.refresh_desktop()
         # Once moved, the copy this window runs from is gone from its old
@@ -1109,6 +1110,11 @@ class SettingsPage(ScrollPage):
 
     def _aplicar(self, menu: bool, en_escritorio: bool) -> None:
         self._en_segundo_plano(lambda: desktop.set_shortcuts(menu, en_escritorio))
+
+    def remove_shortcuts(self) -> None:
+        """Those of this copy, with Silux open: their switches go off, and
+        what fails is said under them."""
+        self._en_segundo_plano(desktop.remove_own)
 
     def _mover_y_aplicar(self, ruta: str, folder: pathlib.Path,
                          menu: bool, en_escritorio: bool) -> None:
