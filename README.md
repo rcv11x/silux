@@ -7,21 +7,31 @@
 Silux shows what hardware a Linux PC has and what it is doing: processor, memory, graphics, disks, network, battery and sensors.
 It does what CPU-Z, GPU-Z and HWMonitor do on Windows, in one program, and when it can't read something it tells you why.
 
-![The CPU test while it renders](capturas/en/prueba-cpu.webp)
+![Silux's Home](capturas/en/inicio.webp)
 
-| Home | CPU |
+| CPU | Caches |
 |:---:|:---:|
-| ![Home](capturas/en/inicio.webp) | ![CPU](capturas/en/cpu.webp) |
-| **Caches** | **Motherboard** |
-| ![Caches](capturas/en/caches.webp) | ![Motherboard](capturas/en/placa.webp) |
-| **Graphics** | **Storage** |
-| ![Graphics](capturas/en/graficos.webp) | ![Storage](capturas/en/almacenamiento.webp) |
-| **Sensors** | **Memory test** |
-| ![Sensors](capturas/en/sensores.webp) | ![Memory test](capturas/en/prueba-memoria.webp) |
+| ![CPU](capturas/en/cpu.webp) | ![Caches](capturas/en/caches.webp) |
+| **Motherboard** | **Graphics** |
+| ![Motherboard](capturas/en/placa.webp) | ![Graphics](capturas/en/graficos.webp) |
+| **Storage** | **Sensors** |
+| ![Storage](capturas/en/almacenamiento.webp) | ![Sensors](capturas/en/sensores.webp) |
+| **CPU test** | **Memory test** |
+| ![CPU test](capturas/en/prueba-cpu.webp) | ![Memory test](capturas/en/prueba-memoria.webp) |
+
+## What it does
+
+- Identify the hardware: processor, caches, motherboard, memory, graphics, storage, network, devices, battery and system
+- Sensors with their minimum, maximum and average, and a log to CSV
+- Processor benchmark: renders a scene, checks every tile and gives a score that compares between PCs (experimental)
+- Memory benchmark: latency of each cache level and the RAM, and bandwidth (experimental)
+- Disk benchmark, checked against fio (experimental)
+- English and Spanish, and the terminal: a dump, JSON, the sensors and a report
+- Share a disk or memory test's result as an image
 
 ## Download
 
-Silux is a rolling release: each version is named after the day it comes out (2026.11.28), and the [latest](https://github.com/rcv11x/silux/releases/latest) is the one to use ([direct download](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). It ships two AppImages:
+Silux is a rolling release: each version is named after the day it comes out (2026.12.26), and the [latest](https://github.com/rcv11x/silux/releases/latest) is the one to use ([direct download](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). It ships two AppImages:
 
 | File | Which one |
 |---|---|
@@ -43,13 +53,6 @@ The other thing it sends, only when you press "Send" on the report: the anonymou
 
 ## Roadmap
 
-- [x] Identify the hardware: processor, caches, motherboard, memory, graphics, storage, network, devices, battery and system
-- [x] Sensors with their minimum, maximum and average, and a log to CSV
-- [x] Processor benchmark: renders a scene, checks every tile and gives a score that compares between PCs (experimental)
-- [x] Memory benchmark: latency of each cache level and the RAM, and bandwidth (experimental)
-- [x] Disk benchmark, checked against fio (experimental)
-- [x] English and Spanish, and the terminal: a dump, JSON, the sensors and a report
-- [x] Share a disk or memory test's result as an image
 - [ ] Choose one disk in Storage's reading and writing charts
 - [ ] Record a session: start, pause and stop
 - [ ] The last hour of each sensor, and a tray mode
