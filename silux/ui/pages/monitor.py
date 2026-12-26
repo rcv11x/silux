@@ -342,7 +342,7 @@ class MonitorPage(ScrollPage):
                    for gpu in snapshot.gpus
                    if gpu.temperature_unpublished and gpu.temp_c is None]
         faltan += [_("sensors.absent.ppt").format(name=render.gpu_name(gpu))
-                   for gpu in snapshot.gpus if gpu.package_power_unbelievable]
+                   for gpu in snapshot.gpus if gpu.package_power_invalid]
         # Los canales que el driver no nombra: «Voltaje 0, 1, 2…». No se les
         # pone nombre aquí porque no se sabe: en un Super I/O, qué llega a cada
         # entrada lo decidió quien diseñó la placa. Se dice de qué chip son.

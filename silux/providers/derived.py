@@ -106,7 +106,7 @@ class DerivedSensors(Provider):
         hwmon reads or, on 13.0.4, its average by the same firmware: never
         by how low the figure is."""
         wrong = {f"gpu:{gpu['pci_slot']}" for gpu in draft.gpus
-                 if gpu.get("package_power_unbelievable") and gpu.get("pci_slot")}
+                 if gpu.get("package_power_invalid") and gpu.get("pci_slot")}
         if wrong:
             draft.sensors[:] = [sensor for sensor in draft.sensors if not (
                 sensor.chip == "amdgpu" and sensor.chip_label == "PPT"

@@ -151,7 +151,7 @@ class TestAPackagePowerThatCantBe(unittest.TestCase):
         # Its table has 87 where the kernel expects milliwatts, and its rails
         # add up to 71 W.
         self.assertEqual(self._ppt("ryzen9-9950x3d"), [])
-        self.assertTrue(integrated("ryzen9-9950x3d").package_power_unbelievable)
+        self.assertTrue(integrated("ryzen9-9950x3d").package_power_invalid)
 
     @staticmethod
     def _valid(package, *rails):
@@ -180,7 +180,7 @@ class TestAPackagePowerThatCantBe(unittest.TestCase):
         for dump in ("ryzen9-7900", "ryzen7-8745hs", "ryzen7-8700g", "ryzen7-5825u", "ryzen-ai9-hx370"):
             with self.subTest(dump):
                 self.assertTrue(self._ppt(dump))
-                self.assertFalse(integrated(dump).package_power_unbelievable)
+                self.assertFalse(integrated(dump).package_power_invalid)
 
 
 class TestEveryVersion(unittest.TestCase):

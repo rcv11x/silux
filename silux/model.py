@@ -2057,7 +2057,7 @@ class Gpu:
     chip_throttle_reasons: tuple[str, ...] = ()
     # An APU's firmware gives its package power in another unit than the one
     # its driver takes it in: its sensor isn't shown.
-    package_power_unbelievable: bool = False
+    package_power_invalid: bool = False
     compute_units: Optional[int] = None
     rops: Optional[int] = None
     shader_engines: Optional[int] = None
