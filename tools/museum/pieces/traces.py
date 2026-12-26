@@ -13,10 +13,11 @@ import math
 import bpy
 import numpy as np
 import plan
+import surfaces
 from mathutils import Matrix, Vector
 from shapes import _mesh, add, box, emission, lathe, material, rod, smooth, tube
 
-from pieces import supper
+from pieces import hand, supper
 from pieces.great_sketches import shot
 from pieces.parts import MAKER, Facing
 from pieces.tapes_things import UPRIGHT, Room
@@ -33,7 +34,10 @@ def more_materials():
         "yellow": material("office yellow", (0.560, 0.330, 0.020), 0.38),
         "zinc": material("office zinc", (0.30, 0.31, 0.31), 0.42, 0.85),
         "wet": material("office water", (0.004, 0.006, 0.007), 0.035),
-        "wool": material("office wool", (0.180, 0.030, 0.024), 0.95),
+        "wool": knitting("mitten wool", (0.210, 0.026, 0.022)),
+        "darn": knitting("mitten darn", (0.052, 0.062, 0.105)),
+        # The lines of a page, that are hardly seen.
+        "rule": material("office page ink", (0.33, 0.39, 0.46), 0.95),
         "nylon": material("office nylon", (0.012, 0.016, 0.034), 0.42),
         "cane": material("office cane", (0.180, 0.082, 0.030), 0.30),
         "tape": material("office tape", (0.030, 0.026, 0.020), 0.70),
@@ -44,6 +48,17 @@ def more_materials():
         "wax 3": material("office wax sun", (0.620, 0.360, 0.030), 0.55),
         "ember": emission("office ember", (1.0, 0.34, 0.06), 1.2),
     }
+
+
+def knitting(name, tone):
+    """Wool: darker down between its stitches, and paler where it has been rubbed."""
+    g = surfaces.Graph(name)
+    stands_out = g.between(g.geometry.outputs["Pointiness"], 0.46, 0.55)
+    # Not black down there: what light doesn't get in is worked out by itself.
+    colour = g.blend(stands_out, tuple(c * 0.70 for c in tone), tuple(c * 1.40 for c in tone))
+    fluff = g.times(g.noise(0.0022, 3.0), 0.35)
+    colour = g.blend(fluff, colour, tuple(min(c * 1.9 + 0.02, 1.0) for c in tone))
+    return g.done(g.principled(base_color=colour, roughness=0.95, specular_ior_level=0.15))
 
 
 class Traces(Room):
@@ -173,24 +188,22 @@ class Traces(Room):
             # As the leaf leans, or half of it would be under the paper.
             leaf = tilt @ Matrix.Rotation(side * -0.035, 3, "Y")
             self.words(title, 0.0110, *(place + leaf @ Vector((0, 0, 0.0004))), "ink", leaf.to_euler())  # fmt: skip
-            for row in range(8 if side < 0 else 5):
-                y = 0.112 - row * 0.034
-                x, line = side * 0.119 - 0.088, []
-                long = rng.uniform(0.060, 0.120)
-                count = int(long / 0.0055)
-                big = rng.uniform(0.0035, 0.0075)
-                for k in range(count):
-                    high = big * (1.8 if k == 0 or rng.random() < 0.15 else 0.8)
-                    # No hand makes two strokes alike.
-                    across = x + k * 0.0055 + rng.normal(0, 0.0011)
-                    high *= rng.uniform(0.35, 1.25)
-                    line.append(there(across, y + high * (1 if k % 2 else -0.5) + rng.normal(0, 0.0008), lift(across)))  # fmt: skip
-                if rng.random() < 0.5:
-                    line += [there(x + long * 0.5, y - 0.009, lift(x + long * 0.5)), there(x + long, y - 0.007, lift(x + long))]  # fmt: skip
-                self.scrawl(line, ("ink", "blue", "wax 0")[int(rng.integers(3))], 0.00042, 6)
-        for words, x, y, size, mat in (("¡Volveremos!", 0.150, -0.066, 0.0145, "blue"), ("Best museum ever", 0.110, -0.098, 0.0120, "ink"), ("Leo, 7 años", 0.105, -0.130, 0.0165, "wax 2")):  # fmt: skip
-            made = self.words(words, size, *(there(x, y, lift(x) + 0.0004) - self.at), mat, (tilt @ Matrix.Rotation(-0.035, 3, "Y") @ Matrix.Rotation(rng.normal(0, 0.05), 3, "Z")).to_euler())  # fmt: skip
-            made.data.shear = 0.28
+            for row in range(8):
+                rule = there(side * 0.119, 0.104 - row * 0.034, lift(0.119) - 0.0001)
+                box("rule", (0.200, 0.00035, 0.0002), rule, self.mats["rule"], 0.0, leaf.to_euler())  # fmt: skip
+
+        def signed(words, hand_, mat, x, y):
+            for line in hand.written(words, hand_):
+                points = [there(x + px, y + py, lift(x + px)) for px, py in line]
+                self.scrawl(points, mat, hand_.pen, 4)
+
+        # Each in their own hand, and hardly ever right on the line.
+        for n, (words, whose, mat) in enumerate(hand.GUESTS):
+            side, row = (-1, n) if n < 8 else (1, n - 8)
+            x = side * 0.119 - 0.096 + rng.uniform(0.0, 0.040)
+            signed(words, whose, mat, x, 0.106 - row * 0.034 + rng.normal(0, 0.0012))
+        for row, (words, whose, mat) in enumerate(hand.SAID):
+            signed(words, whose, mat, 0.030 + 0.012 * (row % 2), -0.012 - row * 0.043)
         pen = rod("pen", 0.0042, 0.135, there(0.215, -0.060, 0.030), self.mats["blue"], "Y", 0.001, 12)  # fmt: skip
         pen.rotation_euler = (tilt @ Matrix.Rotation(0.5, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()  # fmt: skip
         chain = [there(0.245, -0.120, 0.030), there(0.262, -0.170, 0.012), self.on(0.262, -0.200, 0.800), self.on(0.180, -0.120, 0.700), self.on(0.070, -0.030, 0.840)]  # fmt: skip
@@ -258,56 +271,99 @@ class Traces(Room):
         self.turned("umbrella strap", [(0.0320, -0.420), (0.0335, -0.424), (0.0335, -0.440), (0.0320, -0.444)], 0, 0.026, 0, "black", steps=24)  # fmt: skip
 
     def glove(self, at, turn=0.0):
-        """One, of red wool, palm down on the slats."""
+        """One, of red wool, knitted by somebody: palm down on the slats, empty and so
+        nearly flat, with its creases, a ribbed cuff that is turned up, the seam of its
+        thumb and a fingertip mended with what wool there was."""
         self.at = Vector(at)
         around = Matrix.Rotation(turn, 3, "Z")
+        # How wide each stitch is and how high, and how much it stands out.
+        STITCH, ROW, OUT = 0.0042, 0.0036, 0.00085
 
         def there(x, y, z):
             return self.at + around @ Vector((x, y, z))
 
-        def finger(way, r):
-            """Wool with nothing in it: flatter than round, and shut at its end."""
-            steps, around_ = 14, 14
-            verts, faces, curve = [], [], [Vector(p) for p in way]
-            for i in range(steps + 1):
-                t = i / steps
+        def knitted(place, long, girth, mat, ribbed=False, darned=None):
+            """A sleeve of knitting: `place`, of how far along it is, its middle, which way is
+            aside, how wide it is there and how high. In columns of stitches, like plaits;
+            or in ribs, that go in and out."""
+            columns = max(round(girth / STITCH), 6)
+            n, m = columns * 4, max(round(long / ROW) * 4, 6)
+            verts, faces = [], ([], [])
+            for j in range(m + 1):
+                share = j / m
+                middle, aside, wide, high = place(share)
+                for k in range(n):
+                    a = 2 * math.pi * k / n
+                    in_it = (k % 4) / 4
+                    if ribbed:
+                        up = 0.0009 * (1 if (k // 4) % 2 else -1) * math.sin(math.pi * in_it)
+                        up += 0.0004 * math.sin(2 * math.pi * share * long / ROW)
+                    else:
+                        # The two threads of each stitch lean towards each other.
+                        lean = abs(in_it - 0.5)
+                        up = OUT * (0.55 * abs(math.sin(math.pi * in_it)) + 0.45 * math.sin(2 * math.pi * (share * long / ROW + lean)))  # fmt: skip
+                    out = Vector((0, 0, 1)) * (math.sin(a) * (high + up)) + aside * (math.cos(a) * (wide + up))  # fmt: skip
+                    spot = middle + out
+                    # It lies on wood: nothing of it is under it.
+                    spot.z = max(spot.z, 0.0004 + 0.0004 * abs(math.sin(math.pi * in_it)))
+                    verts.append(there(*spot))
+            for j in range(m):
+                for k in range(n):
+                    a, b = j * n + k, j * n + (k + 1) % n
+                    mended = darned is not None and j / m > darned
+                    faces[mended].append((a, a + n, b + n, b))
+            faces[darned is not None].append(tuple(range(m * n, (m + 1) * n))[::-1])
+            for some, tone in zip(faces, (mat, "darn"), strict=True):
+                if some:
+                    add("glove", smooth(_mesh("glove", verts, some), 80), self.mats[tone])
+
+        def finger(way, r, darned=None):
+            curve = [Vector(p) for p in way]
+            long = (curve[1] - curve[0]).length + (curve[2] - curve[1]).length
+
+            def place(t):
                 spot = curve[0] * (1 - t) ** 2 + curve[1] * 2 * t * (1 - t) + curve[2] * t * t
                 along = ((curve[1] - curve[0]) * (1 - t) + (curve[2] - curve[1]) * t).normalized()
+                # Round at the tip; and bent twice, where it is always bent.
+                thick = r * math.sqrt(max(1 - max((t - 0.86) / 0.14, 0.0) ** 2, 0.0004))
+                creased = sum(math.exp(-(((t - at_) / 0.035) ** 2)) for at_ in (0.42, 0.68))
                 side = along.cross(Vector((0, 0, 1))).normalized()
-                # Round at the tip, and with the marks of the needle all along.
-                thick = r * math.sqrt(max(1 - max((t - 0.80) / 0.20, 0.0) ** 2, 0.0004))
-                thick *= 1 + 0.045 * math.sin(i * 2.4)
-                for k in range(around_):
-                    b = 2 * math.pi * k / around_
-                    verts.append(there(*(spot + side * (thick * math.cos(b)) + Vector((0, 0, 0.72 * thick * math.sin(b))))))  # fmt: skip
-            for i in range(steps):
-                for k in range(around_):
-                    a, b = i * around_ + k, i * around_ + (k + 1) % around_
-                    faces.append((a, a + around_, b + around_, b))
-            faces.append(tuple(range(steps * around_, (steps + 1) * around_))[::-1])
-            add("glove", smooth(_mesh("glove", verts, faces), 80), self.mats["wool"])
+                return spot, side, thick * (1 + 0.05 * creased), thick * (0.62 - 0.17 * creased)
 
-        fingers = ((-0.034, 0.030, 0.062, 0.0104, -0.16), (-0.012, 0.040, 0.074, 0.0112, -0.05), (0.011, 0.040, 0.070, 0.0112, 0.05), (0.033, 0.028, 0.056, 0.0100, 0.18))  # fmt: skip
-        for x, y, long, r, lean in fingers:
-            finger(((x * 0.9, y - 0.03, 0.011), (x, y + long * 0.4, 0.017), (x + long * lean, y + long, 0.0085)), r)  # fmt: skip
-        finger(((0.026, -0.044, 0.012), (0.062, -0.022, 0.016), (0.074, 0.024, 0.0090)), 0.0118)
-        verts, faces, n, m = [], [], 20, 7
-        for j in range(m):
-            share = j / (m - 1)
-            y = -0.098 + share * 0.132
-            wide = (
-                0.034 + 0.012 * math.sin(math.pi * min(share * 1.15, 1.0)) + (0.003 if j < 2 else 0)
-            )
-            high = 0.0125 + 0.003 * math.sin(math.pi * share)
-            for k in range(n):
-                a = 2 * math.pi * k / n
-                verts.append((wide * math.cos(a), y, 0.0135 + high * math.sin(a)))
-        for j in range(m - 1):
-            for k in range(n):
-                a, b = j * n + k, j * n + (k + 1) % n
-                faces.append((a, a + n, b + n, b))
-        faces += [tuple(range(n)), tuple(range((m - 1) * n, m * n))[::-1]]
-        add("glove", smooth(_mesh("glove", verts, faces), 70), self.mats["wool"], self.at, (0, 0, turn))  # fmt: skip
+            knitted(place, long, 2 * math.pi * r * 0.85, "wool", darned=darned)
+
+        fingers = ((-0.034, 0.028, 0.060, 0.0104, -0.16), (-0.012, 0.038, 0.072, 0.0110, -0.05), (0.011, 0.038, 0.068, 0.0110, 0.06), (0.033, 0.026, 0.053, 0.0098, 0.20))  # fmt: skip
+        for n, (x, y, long, r, lean) in enumerate(fingers):
+            up = 0.0125 if n == 2 else 0.0098
+            finger(((x * 0.92, y - 0.030, 0.0085), (x, y + long * 0.45, up), (x + long * lean, y + long, 0.0070)), r,
+                   0.80 if n == 1 else None)  # fmt: skip
+        finger(((0.024, -0.050, 0.0085), (0.060, -0.030, 0.0125), (0.076, 0.018, 0.0075)), 0.0115)
+
+        def palm(t):
+            y = -0.090 + t * 0.126
+            wide = 0.0300 + 0.0165 * math.sin(math.pi / 2 * min(t * 1.5, 1.0))
+            wide *= math.sqrt(max(1 - max((t - 0.90) / 0.10, 0.0) ** 2 * 0.35, 0.0))
+            high = 0.0092 + 0.0022 * math.sin(math.pi * t)
+            # Three folds across it, none straight, from the hand that was in it.
+            folds = sum(math.exp(-(((t - at_) / 0.030) ** 2)) for at_ in (0.22, 0.55, 0.74))
+            high *= (1 - 0.24 * folds) * (0.55 if t > 0.97 else 1.0)
+            return Vector((0.0015 * math.sin(t * 9), y, high * 0.96)), Vector((1, 0, 0)), wide, high
+
+        knitted(palm, 0.126, 0.20, "wool")
+
+        def cuff(t):
+            """Up from the wrist, and turned back over itself at its end."""
+            wide = 0.0300 + 0.0030 * t + (0.0022 if t > 0.45 else 0.0)
+            high = 0.0092 + 0.0010 * t + (0.0020 if t > 0.45 else 0.0)
+            return Vector((0, -0.084 - 0.052 * t, high)), Vector((1, 0, 0)), wide, high
+
+        knitted(cuff, 0.052, 0.17, "wool", ribbed=True)
+        # Where the thumb was sewn on: a darker thread, in and out.
+        for k in range(11):
+            a = -1.15 + k * 0.21
+            spot = Vector((0.0335 + 0.0105 * math.cos(a), -0.040 + 0.0150 * math.sin(a), 0.0172 - 0.0050 * abs(math.sin(a))))  # fmt: skip
+            along = Vector((-math.sin(a) * 0.0105, math.cos(a) * 0.0150, 0)).normalized() * 0.0013
+            self.scrawl([there(*(spot - along)), there(*(spot + Vector((0, 0, 0.0005)))), there(*(spot + along))], "darn", 0.0004, 2)  # fmt: skip
 
     def audio_guide(self, at):
         """On its lanyard, round the top of a post; `at`, that top."""

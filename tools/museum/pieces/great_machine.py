@@ -58,9 +58,11 @@ LOG = (
 # one that is going, and the one that isn't sure: rack, row, line and place.
 BLOWN, GOING, UNSURE = (3, 3, 0, 4), (4, 2, 0, 2), (1, 4, 0, 5)
 # And the ones that blow one after another, so many seconds after the machine starts:
-# `mishaps.rs` has the same ones, for their sparks and their smoke.
-BLOWS = 8
-POPS = {(4, 3, 1, 1 + k): 3.4 + 0.4 * k for k in range(6)}
+# `mishaps.rs` has the same ones, for their sparks and their smoke. After the last, the
+# rest of their shelf goes out.
+BLOWS, GOES_OUT = 8, 10
+POPS = {(4, 3, 1, 1 + k): when for k, when in enumerate((3.6, 4.05, 4.45, 4.8, 5.15, 5.5))}
+SHELF, SHELF_OUT = (4, 3), 5.65
 
 
 def lit(name, colour, power, card=None):
@@ -378,6 +380,8 @@ class Machine:
                         told = (wait, TREMBLES, 0.3)
                     elif where in POPS:
                         told = (wait, BLOWS, POPS[where])
+                    elif (n, row) == SHELF:
+                        told = (wait, GOES_OUT, SHELF_OUT)
                     self.valve(spot, lean, self.rng.uniform(0.97, 1.03), told, where == BLOWN)
                     if where == BLOWN:
                         self.ticket(spot)

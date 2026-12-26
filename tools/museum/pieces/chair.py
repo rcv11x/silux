@@ -11,9 +11,9 @@ import math
 import bpy
 import numpy as np
 import surfaces
-from mathutils import Euler, Matrix, Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
-from shapes import _mesh, add, box, lathe, material, rod, smooth, text
+from shapes import _mesh, add, box, lathe, material, rod, rod_profile, smooth, text, tube
 
 from pieces.parts import outline_plate, rounded, screw, swept, turned
 
@@ -34,11 +34,15 @@ def materials():
         "wood": surfaces.varnished_wood("chair wood", 0.46, 0.16),
         "steel": surfaces.valve_metal("chair steel", (0.44, 0.43, 0.41), 1.0, 0.34),
         "dark": material("chair dark", (0.012, 0.012, 0.012), 0.55),
-        "cloth": _wool("jacket cloth", (0.0110, 0.0145, 0.0255)),
-        "lining": material("jacket lining", (0.060, 0.022, 0.020), 0.42),
+        # Navy that has been through many winters, or no light would find it.
+        # And bluer than it is: by the light there is in there, any less would look grey.
+        "cloth": _wool("jacket serge", (0.0200, 0.0360, 0.0880)),
+        "patch": _wool("jacket patch", (0.0720, 0.0420, 0.0240)),
+        "lining": material("jacket satin", (0.095, 0.032, 0.029), 0.42),
         "brass": surfaces.brass("jacket brass", 0.05),
         "mark": material("jacket mark", (0.016, 0.013, 0.010), 0.55),
-        "thread": material("jacket thread", (0.030, 0.036, 0.058), 0.85),
+        "thread": material("jacket stitch", (0.105, 0.125, 0.180), 0.85),
+        "pen": material("jacket pen", (0.012, 0.030, 0.026), 0.18),
     }
 
 
@@ -545,9 +549,135 @@ def _jacket(mats, at):
     )
     number = text("badge word", "47", 0.0180, mats["mark"], place + way * 0.0048, rot, 0.0004)
     number.data.resolution_u, number.data.extrude = 4, 0.0
+    _pen(mats, body, facing)
+    _stitched(mats, body, facing)
+    for side in (-1, 1):
+        _strap(mats, body, facing, side, quarter)
     _collar(mats, body, facing)
     _cuffs(mats, points, normals)
-    _ = quarter, Euler
+    _elbows(mats, points, normals)
+
+
+def _pen(mats, body, facing):
+    """The one he does the crossword with, clipped to the pocket over the heart."""
+    place, way = Vector(body[22, 13]), Vector(facing[22, 13]).normalized()
+    up = Vector(body[18, 13] - body[24, 13]).normalized()
+    middle = place + way * 0.0052 + up * 0.008
+    lathe("pen cap", rod_profile(0.0046, 0.046, 0.0012), mats["pen"], middle, turned(up), 24)
+    ring = rod_profile(0.0049, 0.0022, 0.0003)
+    lathe("pen ring", ring, mats["brass"], middle - up * 0.004, turned(up), 24)
+    aside = up.cross(way).normalized()
+    turn = Matrix((aside, way.cross(aside).normalized(), way)).transposed().to_euler()
+    box("pen clip", (0.0022, 0.031, 0.0010), middle + way * 0.0050 - up * 0.001, mats["brass"], 0.0003, turn)  # fmt: skip
+
+
+def _stitches(mats, line, ways, off=0.0009):
+    """A seam along `line`: each stitch four millimetres long, and then a gap."""
+    line, ways = np.asarray(line, dtype=float), np.asarray(ways, dtype=float)
+    far = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+
+    def there(along):
+        spot = Vector([float(np.interp(along, far, line[:, k])) for k in range(3)])
+        way = Vector([float(np.interp(along, far, ways[:, k])) for k in range(3)]).normalized()
+        return spot + way * off
+
+    for k in range(int(far[-1] / 0.0056)):
+        start = k * 0.0056
+        ends = [there(start), there(start + 0.0020), there(start + 0.0040)]
+        tube("stitch", ends, 0.00032, mats["thread"], 1)
+
+
+def _stitched(mats, body, facing):
+    """What holds it together: down the edge of each front, round its hem, and on the flaps
+    of its pockets."""
+    for k in (1, COLUMNS - 2):
+        _stitches(mats, body[26 : ROWS - 2, k], facing[26 : ROWS - 2, k])
+    _stitches(mats, body[ROWS - 4, 1 : COLUMNS - 1], facing[ROWS - 4, 1 : COLUMNS - 1])
+    for low, high, top, foot, off in (
+        (8, 24, 46, 51, 0.0042),
+        (COLUMNS - 25, COLUMNS - 9, 46, 51, 0.0042),
+        (10, 22, 22, 25, 0.0040),
+    ):
+        _stitches(mats, body[top, low : high - 1], facing[top, low : high - 1], off)
+        _stitches(mats, body[foot, low : high - 1], facing[foot, low : high - 1], off)
+
+
+def _strap(mats, body, facing, side, quarter):
+    """The strap on a shoulder, over the seam where front, back and sleeve meet: to a point
+    towards the neck, where its button is."""
+    middle = float(body[0, :, 0].mean())
+    fronts = range(quarter + 1) if side < 0 else range(COLUMNS - quarter - 1, COLUMNS)
+    backs = range(quarter, COLUMNS // 2) if side < 0 else range(COLUMNS // 2, COLUMNS - quarter)
+
+    def on(row, columns, x):
+        """The cloth of that row where it is that far across, and which way it looks."""
+        order = sorted(columns, key=lambda k: body[row, k, 0])
+        across = body[row, order, 0]
+        return [
+            np.array([np.interp(x, across, what[row, order, k]) for k in range(3)])
+            for what in (body, facing)
+        ]
+
+    reach, long, verts = 3, 15, []
+    for x in np.linspace(0.226, 0.108, long):
+        x = middle + side * x
+        ridge = (on(0, fronts, x)[0] + on(0, backs, x)[0]) / 2 + (0, 0, 0.0048)
+        # Its end, to a point.
+        wide = min(1.0, 0.12 + (abs(x - middle) - 0.108) / 0.018)
+        for s in range(-reach, reach + 1):
+            spot, way = on(abs(s), fronts if s < 0 else backs, x)
+            spot = ridge if s == 0 else spot + way * 0.0046
+            verts.append(tuple(ridge * (1 - wide) + spot * wide))
+    each = 2 * reach + 1
+    faces = []
+    for j in range(long - 1):
+        for k in range(each - 1):
+            a = j * each + k
+            face = (a, a + 1, a + each + 1, a + each)
+            faces.append(face if side < 0 else face[::-1])
+    made = add("strap", smooth(_mesh("strap", verts, faces), 75), mats["cloth"])
+    solid = made.modifiers.new("Solidify", "SOLIDIFY")
+    solid.thickness, solid.offset = 0.0026, 0.0
+    grid = np.array(verts).reshape(long, each, 3)
+    for k in (1, each - 2):
+        _stitches(mats, grid[: long - 3, k], np.tile((0.0, 0.0, 1.0), (long - 3, 1)), 0.0016)
+    dome = [(0.0068, 0.0010), (0.0070, 0.0020), (0.0056, 0.0034), (0.0028, 0.0041), (0, 0.0043)]
+    lathe("button", dome, mats["brass"], Vector(grid[long - 4, reach]), turned(Vector((0, 0, 1))), 36)  # fmt: skip
+
+
+def _elbows(mats, points, normals):
+    """A patch on each, sewn by hand: the wool goes there before anywhere else."""
+    first = ROWS * COLUMNS
+    for side in range(2):
+        start = first + side * SLEEVE_ROWS * ROUND
+        ring = points[start : start + SLEEVE_ROWS * ROUND].reshape(SLEEVE_ROWS, ROUND, 3)
+        ways = normals[start : start + SLEEVE_ROWS * ROUND].reshape(SLEEVE_ROWS, ROUND, 3)
+
+        def on(row, k, ring=ring, ways=ways):
+            low, before = int(row), int(math.floor(k))
+            a, b = row - low, k - before
+            found = []
+            for what in (ring, ways):
+                rows = [what[low + j, before % ROUND] * (1 - b) + what[low + j, (before + 1) % ROUND] * b for j in (0, 1)]  # fmt: skip
+                found.append(rows[0] * (1 - a) + rows[1] * a)
+            return found
+
+        turns, rounds, verts, faces = 32, 6, [], []
+        for j in range(rounds + 1):
+            for k in range(turns):
+                a, r = 2 * math.pi * k / turns, j / rounds
+                spot, way = on(33 + 7.0 * r * math.sin(a), 8 + 5.2 * r * math.cos(a))
+                verts.append(tuple(spot + way * 0.0012))
+        for j in range(rounds):
+            for k in range(turns):
+                a, b = j * turns + k, j * turns + (k + 1) % turns
+                face = (a, b, b + turns, a + turns)
+                faces.append(face if side == 0 else face[::-1])
+        made = add("elbow", smooth(_mesh("elbow", verts, faces), 75), mats["patch"])
+        solid = made.modifiers.new("Solidify", "SOLIDIFY")
+        solid.thickness, solid.offset = 0.0014, 1.0
+        edge = [on(33 + 6.4 * math.sin(a), 8 + 4.7 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 49)]  # fmt: skip
+        _stitches(mats, [spot for spot, _way in edge], [way for _spot, way in edge], 0.0030)
 
 
 def _collar(mats, body, facing):

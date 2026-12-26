@@ -10,7 +10,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 from plan import at
 from shapes import _mesh, add, box, emission, lathe, material, rod, smooth, text, tube
 
@@ -27,6 +27,7 @@ def materials():
         "ink": material("extinguisher ink", (0.018, 0.016, 0.016), 0.80),
         "white": material("extinguisher white", (0.62, 0.61, 0.57), 0.45),
         "tag": material("extinguisher tag", (0.62, 0.42, 0.10), 0.75),
+        "pen": material("extinguisher pen ink", (0.012, 0.022, 0.110), 0.80),
     }
 
 
@@ -243,11 +244,30 @@ def extinguisher(x, y, turn, mats, foot=0.84):
         round_it.round_words(says, 0.0054, on, 0.1415 - k * 0.0200)
         round_it.round_words(too, 0.0044, on, 0.1335 - k * 0.0200)
     round_it.round_words("6 kg · POLVO · POWDER", 0.0052, on, 0.0780)
-    # Raised on the steel, by hand, where nobody looks: when it was made.
-    round_it.round_words("SLX 61", 0.0130, r + 0.0004, 0.226, "red", 0.0004)
-    # The tag of whoever comes to look at it every year.
+    # Stencilled on the steel, over the label: whose it is and when it was made.
+    round_it.round_words("SLX 61", 0.0165, r + 0.0008, 0.226, "white", 0.0006)
+    # The tag of whoever comes to look at it every year, with what was written on it.
     made.tube([(-0.018, out - 0.020, 0.492), (-0.040, out - 0.050, 0.470), (-0.044, out - 0.066, 0.440)], 0.0006, "steel", 4)  # fmt: skip
-    made.box((0.040, 0.0006, 0.062), -0.046, out - 0.0790, 0.378, "tag", 0.0, (0.16, 0.10, 0.18))
+    lean, foot = (0.16, 0.10, 0.18), Vector((-0.046, out - 0.0790, 0.378))
+    made.box((0.044, 0.0006, 0.066), *foot, "tag", 0.0, lean)
+    face = Euler(lean).to_matrix()
+
+    def on_tag(px, pz):
+        """Across from its middle and up from its foot, a hair before it."""
+        return foot + face @ Vector((px, -0.0009, pz))
+
+    flat = (face @ Euler(UPRIGHT).to_matrix()).to_euler()
+    for body, size, pz, mat in (
+        ("REVISADO · CHECKED", 0.0036, 0.0505, "ink"),
+        ("12 · 2026", 0.0092, 0.0375, "pen"),
+        ("PRÓXIMA · NEXT", 0.0032, 0.0285, "ink"),
+        ("12 · 2027", 0.0064, 0.0200, "pen"),
+    ):
+        made.words(body, size, *on_tag(0, pz), mat, flat)
+    # Who did it: a line of ink, as signed as any.
+    signs = [(-0.013, 0.006), (-0.010, 0.013), (-0.008, 0.005), (-0.004, 0.011), (-0.002, 0.006),
+             (0.003, 0.010), (0.005, 0.006), (0.009, 0.009), (0.015, 0.007)]  # fmt: skip
+    made.tube([on_tag(px, pz) for px, pz in signs], 0.00028, "pen", 6)
     return made
 
 

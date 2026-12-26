@@ -16,7 +16,7 @@ THICK = plan.THICK
 # The posts of the rope, across the great machine, and where each other thing is.
 ROPE = [(2.20, y) for y in (12.70, 14.55, 16.40, 18.25, 20.10)]
 # Benches: their middle, and along which axis.
-BENCHES = (((18.00, 10.66), "x"), ((22.10, 10.66), "x"), ((15.40, 28.46), "x"))
+BENCHES = (((18.00, 10.66), "x"), ((20.10, 10.66), "x"), ((15.40, 28.46), "x"))
 SHEET = (1.25, 27.05)
 TOOLS = (16.75, 34.55)
 # The keys for the watchman's clock: where, which way it faces and its number.
@@ -47,7 +47,8 @@ def materials():
         "failing tube": emission("failing tube", (0.84, 1.0, 0.93), 9.0),
         "conduit": material("conduit", (0.135, 0.130, 0.115), 0.44),
         # Gilt, and not bare: a metal by itself is black where there is only night to reflect.
-        "gilt": material("gilt letters", (0.500, 0.340, 0.135), 0.36, 0.35),
+        # And paler than the wall, or they aren't read from afar.
+        "gilt": material("gilt letters", (0.860, 0.640, 0.300), 0.42, 0.0),
         "cable": material("old cable", (0.018, 0.016, 0.015), 0.60),
         "oak": material("bench wood", (0.150, 0.082, 0.040), 0.42),
         "iron": material("cast iron", (0.024, 0.024, 0.025), 0.46, 0.3),
@@ -69,7 +70,9 @@ def materials():
         "other leaf": material("darker leaf", (0.058, 0.028, 0.012), 0.80),
         "red tin": material("red tin", (0.240, 0.018, 0.012), 0.36),
         "pin": material("drawing pin", (0.45, 0.03, 0.02), 0.25),
-        "pen": material("pen ink", (0.012, 0.022, 0.110), 0.60),
+        # On paper no ink shines, or the torch would wash out what it says.
+        "pen": material("pen ink", (0.010, 0.018, 0.090), 0.95),
+        "typed": material("board ink", (0.010, 0.010, 0.011), 0.95),
         "tin": material("bare tin", (0.46, 0.46, 0.45), 0.32, 0.9),
         "grip": material("tool grip", (0.330, 0.150, 0.012), 0.45),
         "tape": material("yellow tape", (0.46, 0.36, 0.06), 0.55),
@@ -382,8 +385,8 @@ class Details:
     def years(self):
         """A line of brass round the courtyard, from one case to the next, with the year of
         each over it; and by the way in, what the room of the tapes is called."""
-        # High enough for none to touch the S, seen from the door: one is right behind it.
-        side, line = THICK / 2, 2.025
+        # Under the chips, that are right behind the S as it is seen from the door.
+        side, line = THICK / 2, 1.950
         south, east = 10.0 + side, 28.0 - side
         self.put((east - 13.3, 0.006, 0.012), (east + 13.3) / 2, south + 0.0075, line, "gilt", 0.001)  # fmt: skip
         self.put((0.006, 25.0 - 16.0, 0.012), east - 0.0075, 20.5, line, "gilt", 0.001)
@@ -391,14 +394,15 @@ class Details:
         dot = [(0.0, 0.0), (0.026, 0.0), (0.024, 0.0065), (0.0, 0.0085)]
         for where, facing, year in (
             ((15.8, south), "+y", "1975"),
-            ((20.0, south), "+y", "1991"),
+            ((22.45, south), "+y", "1991"),
             ((24.2, south), "+y", "1997"),
             ((east, 17.6), "-x", "2001"),
             ((east, 21.6), "-x", "2020"),
         ):
             on, a = self.frame(where, facing)
             self.turned(dot, *on(0, 0.006, line + 0.006), "gilt", (math.pi / 2, 0, a), 32)
-            self._in_relief(year, 0.40, where, facing, line + 0.235)
+            # To be read from the other side of the fountain.
+            self._in_relief(year, 0.62, where, facing, line + 0.345, 0.016)
         north = (3.35, 37.6 - side)
         self._in_relief("LAS CINTAS", 0.36, north, "-y", 1.98)
         self._in_relief("THE TAPES", 0.185, north, "-y", 1.665, 0.008)
@@ -412,7 +416,7 @@ class Details:
             ((10.0 - side, 18.75), "-x", True, 3), ((side, 23.4), "+x", False, 4),
             ((3.4, 28.0 + side), "+y", False, 5), ((24.35, 28.0 + side), "+y", True, 6),
             ((28.0 - side, 29.35), "-x", True, 7), ((12.0 + side, 24.2), "+x", False, 8),
-            ((25.0, 26.0 - side), "-y", False, 9),
+            ((25.0, 26.0 - side), "-y", False, 9), (plan.HEATER_PLUG, "+x", "heater", 10),
         ):  # fmt: skip
             on, a = self.frame(where, facing)
             up, rot = 0.285, (math.pi / 2, 0, a)
@@ -426,6 +430,9 @@ class Details:
                 continue
             plug = [(0.0, 0.0), (0.0205, 0.0), (0.0210, 0.0100), (0.0175, 0.0230), (0.0085, 0.0300), (0.0070, 0.0420), (0.0, 0.0425)]  # fmt: skip
             self.turned(plug, *on(0, 0.0072, up), "bakelite", rot, 36)
+            if used == "heater":
+                # It comes with its own: see `pieces/heater.py`.
+                continue
             bend = 0.05 if seed % 2 else -0.05
             flex = [(0.0, 0.048, up), (0.002, 0.075, up - 0.012), (bend * 0.3, 0.090, up - 0.080), (bend * 0.7, 0.085, 0.080), (bend * 1.2, 0.105, 0.014), (bend * 3.5, 0.150, 0.0055), (bend * 7.0, 0.140, 0.0055), (bend * 10.0, 0.185, 0.0055)]  # fmt: skip
             self.line([on(*point) for point in flex], 0.0040, "cable", 10)
@@ -487,19 +494,19 @@ class Details:
                 (0.010, 0.006, 0.010), *on(px, 0.0180, mid + h / 2 - 0.018), "pin", 0.003, (0, 0, a)
             )
             if head:
-                self.words(head, 0.020, *on(px, 0.0160, mid + h / 2 - 0.040), (math.pi / 2, 0, a))
+                self.words(head, 0.020, *on(px, 0.0160, mid + h / 2 - 0.040), (math.pi / 2, 0, a), "typed", 0.0002)  # fmt: skip
             size = 0.0135 if head else 0.0165
             for k, line in enumerate(lines):
                 under = 0.070 if head else 0.044
                 says = self.words(line, size, *on(px - w * 0.42, 0.0160, mid + h / 2 - under - k * size * 1.55),
-                                  (math.pi / 2, lean, a), "black" if head else "pen", 0.0001)  # fmt: skip
+                                  (math.pi / 2, lean, a), "typed" if head else "pen", 0.0001)  # fmt: skip
                 says.data.align_x = "LEFT"
             if head == "DICIEMBRE":
                 for k in range(31):
                     # The first of December of 2026 is a Tuesday.
                     column, row = (k + 1) % 7, (k + 1) // 7
                     self.words(str(k + 1), 0.0105, *on(px - 0.060 + column * 0.020, 0.0160, mid + 0.034 - row * 0.022),
-                               (math.pi / 2, 0, a), "pin" if column == 6 or k == 24 else "black")  # fmt: skip
+                               (math.pi / 2, 0, a), "pin" if column == 6 or k == 24 else "typed")  # fmt: skip
 
     def _cork(self, on, a, wide, tall, low):
         """The grain of its cork, the holes of all the pins there have been, and what is

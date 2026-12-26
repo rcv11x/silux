@@ -13,7 +13,7 @@ import plan
 from finishes import ENAMEL, FINISHES, ROOMS
 from mathutils import Matrix, Vector
 from plan import THICK, at
-from shapes import _mesh, add, box, emission, material, rod, smooth, tube
+from shapes import _mesh, add, emission, lathe, material, rod, smooth, tube
 
 # Between a window and the next, for a beam never to end over the glass.
 BEAMS = (10.45, 12.45, 15.05, 17.65, 20.50, 23.80, 26.80)
@@ -84,6 +84,9 @@ class Building:
             for low, far, sill, head in sorted(holes):
                 pieces += [(here, low, 0.0, high), (low, far, 0.0, sill), (low, far, head, high)]
                 here = far
+                if (low, far, sill, head) == plan.PEEP:
+                    # Behind a door: its panes have their own frames.
+                    continue
                 if sill > 0:
                     self.window(axis, across, low, far, sill, head)
                 else:
@@ -259,12 +262,20 @@ class Building:
         """The one with the green sign, where the first case has it: two long
         panes with light behind and a bar to push."""
         x, y = 8.85, 28.0 - THICK / 2
-        self.mats["flight"] = emission("flight", (1.0, 0.60, 0.32), 0.17)
-        self.mats["soft flight"] = emission("soft flight", (1.0, 0.65, 0.36), 0.30)
-        self.put((0.96, 0.05, 2.06), x, y - 0.02, 0, "door", 0.004)
+        low, high, half, off_middle = 1.33, 1.85, 0.075, 0.236
+        # The leaf, with the holes for its two panes.
+        self.put((0.96, 0.05, low), x, y - 0.02, 0, "door", 0.004)
+        self.put((0.96, 0.05, 2.06 - high), x, y - 0.02, high, "door", 0.004)
+        inner, outer = off_middle - half, off_middle + half
+        self.put((2 * inner, 0.05, high - low), x, y - 0.02, low, "door", 0.0)
         for side in (-1, 1):
-            on = x + side * 0.236
-            self._landing(on, y - 0.045, on - x)
+            middle, wide = (outer + 0.48) / 2, 0.48 - outer
+            self.put((wide, 0.05, high - low), x + side * middle, y - 0.02, low, "door", 0.0)
+        self._landing()
+        for side in (-1, 1):
+            on = x + side * off_middle
+            pane = self.put((2 * half, 0.005, high - low), on, y - 0.025, low, "pane", 0.0)
+            pane.visible_shadow = False
             for off in (-1, 1):
                 self.put((0.020, 0.022, 0.56), on + off * 0.085, y - 0.052, 1.31, "brass", 0.003)
                 self.put((0.15, 0.022, 0.020), on, y - 0.052, 1.59 + off * 0.27, "brass", 0.003)
@@ -277,34 +288,43 @@ class Building:
         self.put((0.34, 0.012, 0.13), x, y - 0.062, 2.32, "exit", 0.0)
         self.light("AREA", 9, (0.03, 1.0, 0.30), x, y - 0.45, 2.40, (x, y, 1.2), size=0.3)
 
-    def _landing(self, x, y, aside):
-        """What is seen through a pane of the way out, that is `aside` of the door's
-        middle: the lamp of the landing, and against it the flight that climbs there and
-        its handrail. Through frosted glass, so with no more than their shape."""
-        low, high, half = 1.33, 0.52, 0.075
-        rows = 32
-        for k in range(rows):
-            # Brighter up there, where the lamp is.
-            share = (k + 0.5) / rows
-            name = f"landing {k}"
-            if name not in self.mats:
-                light = 0.24 + 0.86 * share**1.5
-                self.mats[name] = emission(name, (1.0, 0.70, 0.40), light)
-            self.put((2 * half, 0.012, high / rows), x, y, low + high * k / rows, name, 0.0)
-        # The steps, against that light.
-        front, step = y - 0.0064, 0.0375
-        for k in range(4):
-            px = -half + (k + 0.5) * step
-            up = 0.17 + 0.62 * (aside + px)
-            up = math.floor(up / 0.0235) * 0.0235
-            if up > 0.004:
-                self.put((step, 0.0008, up), x + px, front, low, "flight", 0.0)
-            # A baluster to each, and the rail over them.
-            self.put((0.0040, 0.0008, 0.150), x + px, front, low + max(up, 0.0), "soft flight", 0.0)  # fmt: skip
-        rail = 0.17 + 0.62 * aside + 0.150
-        lean = -math.atan(0.62)
-        size = (2 * half / math.cos(lean), 0.0008, 0.0095)
-        box("handrail", size, at(x, front, low + rail), self.mats["flight"], 0.0, (0, lean, 0))
+    def _landing(self):
+        """The stairs behind the way out, that are seen through its panes: a flight that
+        climbs along the wall at the back, its handrail on iron balusters, and the lamp of
+        the landing. All of it in a box of its own, on the tapes' side of the wall."""
+        left, right, front, back, tall = 8.00, 9.70, 28.0 + THICK / 2, 29.32, 4.2
+        thick = 0.06
+        middle, deep = (left + right) / 2, back - front
+        for x in (left + thick / 2, right - thick / 2):
+            self.put((thick, deep, tall), x, (front + back) / 2, 0, "tapes plaster", 0.0)
+        self.put((right - left, thick, tall), middle, back - thick / 2, 0, "tapes plaster", 0.0)
+        # Painted up to one's shoulder, as in any stairwell, with a line where it ends.
+        inside, painted = back - thick, 1.90
+        self.put((right - left - 0.12, 0.006, painted), middle, inside - 0.003, 0, "green enamel", 0.0)  # fmt: skip
+        self.put((right - left - 0.12, 0.010, 0.022), middle, inside - 0.005, painted, "rail", 0.002)  # fmt: skip
+        # It is its second flight: the first one wouldn't get as high as the panes are.
+        foot, start, tread, rise, wide = 0.80, 8.10, 0.215, 0.185, 0.62
+        steps = int((right - thick - start) / tread) + 1
+        for k in range(steps):
+            x, up = start + (k + 0.5) * tread, foot + (k + 1) * rise
+            long = min(tread + 0.02, right - thick - x + tread / 2)
+            self.put((long, wide, up), x, inside - wide / 2, 0, "terrazzo", 0.004)
+            # The strip each step has at its edge, for nobody to slip.
+            self.put((0.035, wide - 0.02, 0.003), x - tread / 2 + 0.018, inside - wide / 2, up, "brass", 0.0)  # fmt: skip
+            rod("baluster", 0.0065, 0.86, at(x, inside - wide + 0.04, up + 0.43), self.mats["frame"], "Z", steps=10)  # fmt: skip
+        slope = rise / tread
+        low = foot + 0.86 + rise * 0.5
+        ends = [(start - 0.02, low), (right - thick, low + slope * (right - thick - start + 0.02))]
+        tube("handrail", [at(x, inside - wide + 0.04, z) for x, z in ends], 0.021, self.mats["walnut"], 2)  # fmt: skip
+        # Its lamp: a globe on the wall, over the first steps.
+        lamp_at = (8.40, inside - 0.10, 2.12)
+        self.mats["landing lamp"] = emission("landing lamp", (1.0, 0.74, 0.44), 2.6)
+        globe = [(0.075 * math.sin(a), -0.075 * math.cos(a)) for a in np.linspace(0, math.pi, 15)]
+        lathe("landing lamp", globe, self.mats["landing lamp"], at(*lamp_at), steps=28)
+        rod("landing arm", 0.020, 0.060, at(lamp_at[0], inside - 0.02, lamp_at[2]), self.mats["brass"], "Y", steps=16)  # fmt: skip
+        # Beside the green of the sign, any less wouldn't show there is something behind; and
+        # some of it gets out by the panes, to the floor before the door.
+        self.light("POINT", 60, (1.0, 0.74, 0.44), lamp_at[0], lamp_at[1] - 0.10, lamp_at[2], shadow_soft_size=0.075)  # fmt: skip
 
     # -- what every old building has ------------------------------------------
 
@@ -315,13 +335,16 @@ class Building:
         for k in range(count):
             on = y + (k - (count - 1) / 2) * each
             # Two columns that join over and under, cast in one, and the nipple between it
-            # and the next one.
-            loop = [
-                (-0.031, 0.17), (-0.031, 0.40), (-0.031, 0.615), (-0.022, 0.658), (0.0, 0.672),
-                (0.022, 0.658), (0.031, 0.615), (0.031, 0.40), (0.031, 0.17), (0.022, 0.125),
-                (0.0, 0.110), (-0.022, 0.125), (-0.031, 0.17),
-            ]  # fmt: skip
-            tube("radiator", [at(x + px, on, z) for px, z in loop], 0.0205, self.mats["iron"], 5)
+            # and the next one. Half a turn each, and as round as iron comes out of its mould.
+            half, low, high = 0.031, 0.150, 0.636
+            turns = np.linspace(0, math.pi, 11)
+            # From the middle of the one behind and back to it, where its ends aren't seen.
+            loop = [(-half, 0.40), (-half, 0.25)]
+            loop += [(-half * math.cos(a), low - half * math.sin(a)) for a in turns]
+            loop += [(half, 0.25), (half, 0.40), (half, 0.55)]
+            loop += [(half * math.cos(a), high + half * math.sin(a)) for a in turns]
+            loop += [(-half, 0.55), loop[0]]
+            tube("radiator", [at(x + px, on, z) for px, z in loop], 0.0205, self.mats["iron"], 3)
             for z in (0.140, 0.638):
                 if k < count - 1:
                     rod("radiator", 0.0215, each, at(x, on + each / 2, z), self.mats["iron"], "Y", 0.002, 20)  # fmt: skip
