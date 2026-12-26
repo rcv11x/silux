@@ -19,7 +19,7 @@ used here, to make things: Silux doesn't carry it or need it.
 | `museum_to_engine.py`, `pack_museum.py` | The same for the museum round it, with the guard's round and what one bumps into |
 | `exposure.py` | How bright each moment of the round is seen, out of how much light there is in it |
 | `flashes.py` | Checks that nothing in the round flashes more than it may |
-| `courtyard_sketches.py` | Pictures of how the courtyard and the end could be, to choose from |
+| `courtyard.py` | The fountain in the middle of the courtyard, with the last valve on top, and what hangs round it |
 | `render_dawn.py` | A picture of another way it could end: it dawns over the last case |
 | `check_corners.py` | Checks that the corners of the pieces get to the engine as they were: which way they look and what of them is metal |
 | `blocks.py` | Keeps the sheets in the blocks a card reads, a fourth of their size, unless it would show |

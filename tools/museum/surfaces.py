@@ -510,6 +510,35 @@ def polished_marble(name="marble", dust=0.15):
     return g.done(g.dusted(shader, dust))
 
 
+def fountain_marble(name="fountain marble", level=0.24):
+    """The same stone after a hundred years of water: greyer, so that what stands on it is
+    brighter than it, with wide veins, and stained where the water runs down it and up to a
+    hand over where it stands, that is `level`."""
+    g = Graph(name)
+    grey = g.node("RGBToBW")
+    g.put(grey.inputs[0], g.scan("Marble012", "Color", colour=True, wide=0.70))
+    stone = g.blend(
+        g.between(grey.outputs[0], 0.12, 0.52), (0.150, 0.144, 0.134), (0.310, 0.294, 0.268)
+    )
+    veins = None
+    for size, thin, strong, turn in ((0.30, 0.030, 0.80, 0.5), (0.12, 0.024, 0.45, 1.7)):
+        slow = g.noise(size, 5.0, 0.56, g.moved((1.0, 0.45, 1.6), (turn, turn * 2, 0.3), (0.5, 0.3, turn)))  # fmt: skip
+        near = g.math("ABSOLUTE", g.less(slow, 0.5))
+        some = g.between(g.noise(size * 1.6, 2.0), 0.35, 0.68, (0.1, 1.0))
+        vein = g.times(g.between(near, 0.0, thin, (1.0, 0.0)), g.times(some, strong))
+        veins = vein if veins is None else g.most(veins, vein)
+    colour = g.blend(veins, stone, (0.062, 0.060, 0.062))
+    # What runs down: long stains, more where it was always wet.
+    runs = g.between(g.noise(0.10, 4.0, 0.6, g.moved((1.0, 1.0, 0.10))), 0.50, 0.72)
+    colour = g.blend(g.times(runs, 0.45), colour, (0.105, 0.100, 0.072))
+    up = g.node("SeparateXYZ")
+    g.put(up.inputs[0], g.at)
+    wet = g.between(up.outputs["Z"], level + 0.02, level + 0.10, (1.0, 0.0))
+    colour = g.blend(g.times(wet, 0.75), colour, (0.052, 0.058, 0.040))
+    rough = g.plus(0.16, g.times(runs, 0.20))
+    return g.done(g.principled(base_color=colour, roughness=rough))
+
+
 def used_glass(
     name="used glass",
     prints=0.6,

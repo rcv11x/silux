@@ -142,7 +142,7 @@ CARDS = {
         "En el año 2000, una empresa de Singapur presentó una memoria del tamaño de un paquete de "
         "chicles, sin pilas ni cables. Cabían 8 MB: menos de seis disquetes.",
         "In 2000 a company from Singapore showed a memory the size of a pack of gum, with no "
-        "batteries and no cables. It held 8 MB: less than six floppy disks.",
+        "batteries and no cables. It held 8 MB: fewer than six floppy disks.",
     ),
     34: (
         "El primer mensaje de Linux",

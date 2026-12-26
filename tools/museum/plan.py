@@ -22,10 +22,11 @@ ROOMS = {
     "tapes": (0.0, 28.0, 28.0, 37.6, 4.2),
     "courtyard": (12.0, 10.0, 28.0, 26.0, 8.0),
 }
-WATER = (14.4, 12.4, 25.6, 23.6)
 SKYLIGHT = (14.6, 12.6, 25.4, 23.4)
 BALCONY = (13.2, 11.2, 26.8, 24.8, 4.3)
 
+# The hole behind the way out, for its stairs to be seen through the panes of the door.
+PEEP = (8.50, 9.20, 1.25, 1.95)
 # Along which axis it runs, where it stands on the other one, from, to, how
 # high, and its openings: from, to, sill, head.
 WALLS = (
@@ -56,7 +57,7 @@ WALLS = (
         0.0,
         28.0,
         4.6,
-        ((4.0, 6.4, 0.0, 2.8), (13.2, 17.6, 0.6, 3.2), (18.8, 21.6, 0.0, 3.0)),
+        ((4.0, 6.4, 0.0, 2.8), PEEP, (13.2, 17.6, 0.6, 3.2), (18.8, 21.6, 0.0, 3.0)),
     ),
     ("y", 0.0, 28.0, 37.6, 4.2, ((28.8, 30.2, 1.2, 3.6), (33.8, 35.2, 1.2, 3.6))),
     ("x", 37.6, 0.0, 28.0, 4.2, tuple((x, x + 1.8, 2.7, 3.8) for x in range(1, 27, 3))),
@@ -93,11 +94,13 @@ THINGS = (
     (16, "home computer", (26.5, 30.3), (0.90, 1.20, 1.20), 0.0),
     (17, "wall of chips", (26.8, 25.6), (1.80, 0.20, 1.60), 0.9),
     (18, "mop bucket", (13.2, 25.2), (0.40, 0.30, 0.45), 0.0),
-    (19, "leak", (24.6, 12.9), (0.10, 0.10, 0.02), 0.0),
+    # Over the pool of the fountain, for its rings to be seen.
+    (19, "leak", (21.75, 20.05), (0.10, 0.10, 0.02), 0.0),
     # The stairs behind the way out, on the tapes' side of the wall.
     (0, "stairs", (8.85, 28.72), (1.70, 1.20, 4.2), 0.0),
     # Where the guard left it as he got up: out of the way of the round.
     (0, "guard's chair", (2.54, 1.80), (0.58, 0.58, 0.90), 0.0),
+    (0, "guard's heater", (1.62, 2.60), (0.44, 0.44, 0.36), 0.0),
     # Behind the rope, before the great machine: see `pieces/great_machine.py`.
     (0, "operator's desk", (1.43, 14.34), (0.58, 1.52, 1.02), 0.0),
     (0, "operator's chair", (1.79, 14.54), (0.50, 0.50, 0.82), 0.0),
@@ -117,6 +120,8 @@ THINGS = (
 )
 # Which way it was left looking, in degrees: to where he went.
 CHAIR_TURN = 131
+# The heater looks at the chair, and this is where it is plugged in, on the wall behind it.
+HEATER_TURN, HEATER_PLUG = 49, (THICK / 2, 3.30)
 # The display cases, in the order of their history: number, what is in it, its
 # middle, and whether it stands along the plan's x or y.
 CASE = (0.92, 0.66, 1.34)
@@ -134,19 +139,45 @@ CASES = (
     (29, "suitcase computer", (13.0, 21.4), "y"),
     (30, "compact disc", (13.0, 16.4), "y"),
     (31, "modem", (15.8, 11.1), "x"),
-    # In line with the door and the last case: the one everybody looks for.
-    (34, "the first message of Linux", (20.0, 11.1), "x"),
+    # Beside the last case as it is seen from the door, and not behind it: its year is read
+    # on coming in.
+    (34, "the first message of Linux", (22.45, 11.1), "x"),
     (32, "old graphics card", (24.2, 11.1), "x"),
     (33, "memory stick", (27.0, 17.6), "y"),
     (35, "wafer", (27.0, 21.6), "y"),
 )
+# The last one stands on a fountain, in the middle of the courtyard: its middle, how high
+# the stone under it is, half as wide as its glass is, and how tall. `ending.rs` has them
+# too, and the water's.
 LAST_CASE = (20.0, 18.0)
-LAST_CASE_SIZE = (1.30, 1.30, 2.10)
+LAST_CASE_FOOT = 1.535
+LAST_CASE_HALF, LAST_CASE_TALL = 0.700, 1.800
 # A face of it, and not an edge, to where one stands at the end.
 LAST_CASE_TURN = math.radians(45)
-# The round stone it stands on, wide enough for whoever walks round it: its radius. See
-# `ending.rs`, that has it too.
-ISLAND = 3.35
+# The pool round it: how far its water gets, how far its parapet, how high this one is and
+# how high the water. One walks round it, and never over it.
+POOL, RIM, RIM_HIGH, WATER_LEVEL = 3.25, 3.62, 0.40, 0.24
+# From how far of the middle there is water: up to there, it is the steps.
+STEPS = 1.86
+# The threads of water, first those of the drum into the bowl and then those of the bowl
+# into the pool: how many, how far round the first is (as a share of what there is between
+# two), how far from the middle and how high they leave, how fast outwards and up, how high
+# what they fall on is, and how thick they are.
+THREADS = (
+    (10, 0.0, 0.680, 1.160, 1.00, 0.30, 0.756, 0.0085),
+    (16, 0.5, 1.645, 0.810, 1.05, 0.05, WATER_LEVEL, 0.0105),
+)
+
+
+# The lanterns on the walls of the courtyard: where, how high their glass begins and how
+# big it is. Those of the wall of the chips, at both sides of each year.
+LANTERNS = (
+    *((12.3, y) for y in (12.2, 24.2)),
+    *((27.7, y) for y in (12.0, 19.6, 24.0)),
+    *((x, 10.3) for x in (14.70, 16.68, 23.32, 25.30)),
+    *((x, 25.7) for x in (18.2, 23.0)),
+)
+LANTERN_LOW, LANTERN_SIZE = 2.45, (0.16, 0.16, 0.30)
 
 
 def thing(number):
@@ -174,9 +205,14 @@ def footprints():
     for _number, name, (x, y), along in CASES:
         wide, deep = CASE[:2] if along == "x" else CASE[1::-1]
         found.append((name, x - wide / 2, y - deep / 2, x + wide / 2, y + deep / 2))
+    # The fountain is round, and these are straight: a slice of it each.
     x, y = LAST_CASE
-    wide, deep, _tall = LAST_CASE_SIZE
-    found.append(("last case", x - wide / 2, y - deep / 2, x + wide / 2, y + deep / 2))
+    slices = 12
+    for k in range(slices):
+        low, high = (RIM * math.sin(math.pi * (n / slices - 0.5)) for n in (k, k + 1))
+        half_way = (low + high) / 2
+        wide = math.sqrt(RIM**2 - half_way**2)
+        found.append(("fountain", x - wide, y + low, x + wide, y + high))
     # The two doors that stay shut.
     found.append(("shut door", 27.9, 31.6, 28.1, 34.0))
     found.append(("shut door", 27.9, 13.2, 28.1, 15.6))

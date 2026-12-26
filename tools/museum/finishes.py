@@ -68,7 +68,6 @@ OF_LINEN = (
     "velvet",
     "chip velvet",
     "radio cloth",
-    "jacket cloth",
 )
 
 FINISHES = {

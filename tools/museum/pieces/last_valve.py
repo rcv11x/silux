@@ -46,11 +46,10 @@ def materials():
 
 
 class Valve:
-    def __init__(self, at, fire):
-        """`fire`, what the S is made of."""
+    def __init__(self, at, fire, k=BIG):
+        """`fire`, what the S is made of; `k`, how much bigger than it was drawn."""
         self.at, self.turning, mats = Vector(at), [], materials()
-        low = Vector((0, 0, LEGS * BIG))
-        k = BIG
+        low = Vector((0, 0, LEGS * k))
 
         def here(px, py, pz):
             return self.at + low + Vector((px * k, py * k, pz * k))

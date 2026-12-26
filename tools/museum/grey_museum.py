@@ -11,6 +11,8 @@ import math
 import random
 
 import bpy
+import cables
+import courtyard
 import numpy as np
 import plan
 import room as display
@@ -29,7 +31,7 @@ from moves import (
 )
 from pieces.great_machine import tell
 from plan import at
-from shapes import _mesh, add, aim, box, emission, lamp, lathe, material, rod, text, tube
+from shapes import add, aim, box, emission, lamp, lathe, material, rod, text, tube
 from walk import ENDING, LENGTH, Way, eased
 
 NIGHT = display.NIGHT
@@ -55,8 +57,11 @@ LANTERN, LANTERN_FACE = 3.0, 1.7
 # The lamp that swings among the valves, which only lights what is under it; and
 # what each bay of them adds to the light of its own glass.
 BULB, BANK = 42.0, 11.0
-# And what the last valve gives.
-HEART = 18.0
+# What the guard's heater gives, that gets no further than his chair.
+HEATER = 6.0
+# What the last valve gives, and what falls on it from the roof: less, for it to be the
+# brightest thing there. And how much bigger than drawn it is.
+HEART, HALO, LAST_VALVE = 38.0, 16.0, 2.40
 
 
 def last_turn(t):
@@ -180,6 +185,8 @@ class Museum:
         # What goes along a way of its own, and the lamps that change: see
         # `moves.py` and `lamps.rs`.
         self.tracks, self.lamps = Tracks(), []
+        # Where the skylight drips, when for the first time and how often: in grey, never.
+        self.drip = [0.0, 0.0, 0.0, 0.0]
         self.mats = {
             "wall": material("grey wall", 0.30, 0.85),
             "floor": material("grey floor", 0.11, 0.30),
@@ -278,7 +285,7 @@ class Museum:
                 x, y = ((a + b) / 2, across) if axis == "x" else (across, (a + b) / 2)
                 self.put((*size, top - low), x, y, low, "wall", 0.0)
             for a, b, sill, head in holes:
-                if sill > 0:
+                if sill > 0 and (a, b, sill, head) != plan.PEEP:
                     self._bars(axis, across, a, b, sill, head)
         for name, (left, bottom, right, top, high) in plan.ROOMS.items():
             wide, deep, x, y = right - left, top - bottom, (left + right) / 2, (bottom + top) / 2
@@ -500,6 +507,7 @@ class Museum:
             self.desk_lamp = desk.build(at(x, y))
             with Facing(at(px, py), math.radians(plan.CHAIR_TURN)):
                 chair.build(at(px, py))
+            self._heater()
             for obj in set(bpy.data.objects) - before:
                 obj["piece"] = 1
             return
@@ -518,6 +526,23 @@ class Museum:
         self.light("SPOT", 16, WARM, x - 0.62, y + 0.24, 1.28, (x, y - 0.1, 0.75), spot_size=1.5)
         self.put((0.14, 0.14, 0.12), x - 0.62, y + 0.24, 1.27, "dark", 0.03)
         self.put((0.02, 0.02, 0.52), x - 0.70, y + 0.32, 0.75, "metal", 0.0)
+
+    def _heater(self):
+        """The guard's, on at his feet: what lights the chair he got up from."""
+        from pieces import heater
+        from pieces.parts import Facing
+
+        px, py = next(entry[2] for entry in plan.THINGS if entry[1] == "guard's heater")
+        foot, turn = Vector(at(px, py)), math.radians(plan.HEATER_TURN)
+        around = Matrix.Rotation(turn, 3, "Z")
+        # Where its flex ends, before all of it is turned: at the end of the plug.
+        plug = Vector(at(plan.HEATER_PLUG[0] + 0.049, plan.HEATER_PLUG[1], 0.285))
+        with Facing(foot, turn):
+            heater.build(foot, foot + around.inverted() @ (plug - foot))
+        way = around @ Vector((0, -1, 0))
+        x, y = px + way.x * 0.115, py + way.y * 0.115
+        to = (x + way.x, y + way.y, 0.42)
+        self.light("AREA", HEATER, heater.RED, x, y, heater.MIDDLE, to, size=0.26)
 
     def _valves_room(self):
         self._desk()
@@ -759,7 +784,9 @@ class Museum:
         if self.finished:
             self._tapes_things()
         x, y = plan.thing(0)[2]
-        self.put((1.70, 1.20, 4.2), x, y, 0, "wall", 0.0)
+        if not self.finished:
+            # Finished, there are stairs in it: see `building._landing`.
+            self.put((1.70, 1.20, 4.2), x, y, 0, "wall", 0.0)
 
     def _fan(self):
         x, y = plan.thing(15)[2]
@@ -856,19 +883,8 @@ class Museum:
         self._placed(lambda foot: things.telephone(foot, hang), (x, y, 1.55), -90, 6)
 
     def _courtyard(self):
-        left, bottom, right, top = plan.WATER
-        low = -0.16
-        # A frame of stone round the water, and the water.
-        for a, b, c, d in (
-            (12, 10, 28, bottom),
-            (12, top, 28, 26),
-            (12, bottom, left, top),
-            (right, bottom, 28, top),
-        ):
-            self.put((c - a, d - b, 0.30), (a + c) / 2, (b + d) / 2, -0.30, "stone", 0.0)
-        size = (right - left, top - bottom, 0.02)
-        self.put(size, (left + right) / 2, (bottom + top) / 2, low - 0.02, "water", 0.0)
-        self._path()
+        courtyard.Courtyard(self)
+        self.moonbeam = courtyard.moonbeam() if self.finished else None
         # The roof with its panes, and the balcony that is only made out.
         a, b, c, d = plan.SKYLIGHT
         for x0, y0, x1, y1 in ((12, 10, 28, b), (12, d, 28, 26), (12, b, a, d), (c, b, 28, d)):
@@ -914,17 +930,16 @@ class Museum:
         self.stand_in((0.03, 0.03, 1.3), x + 0.12, y, 0.1, "wood", 0.0)
         self.number(18, x, y, 1.62, 0.14)
         # Lanterns on the walls: what is overloaded at the end.
-        spots = [(12.3, y) for y in (12.2, 24.2)] + [(27.7, y) for y in (12.0, 19.6, 24.0)]
-        spots += [(x, 10.3) for x in (14.0, 17.7, 21.5, 25.4)] + [(x, 25.7) for x in (18.2, 23.0)]
         self.lanterns = []
-        for x, y in spots:
-            face = self.put((0.16, 0.16, 0.30), x, y, 2.45, "lantern", 0.03)
+        for x, y in plan.LANTERNS:
+            face = self.put(plan.LANTERN_SIZE, x, y, plan.LANTERN_LOW, "lantern", 0.03)
             if self.finished:
                 self._bracket(x, y)
-            nx, ny = 20.0 - x, 18.0 - y
-            long = math.hypot(nx, ny)
-            px, py = x + nx / long * 0.3, y + ny / long * 0.3
-            light = self.light("POINT", LANTERN, WARM, px, py, 2.55, shadow=False)
+            # Its bulb is inside, and its glass lets it out: before it, the lantern itself
+            # would throw its shadow on the wall it hangs from.
+            face.visible_shadow = False
+            up = plan.LANTERN_LOW + plan.LANTERN_SIZE[2] / 2
+            light = self.light("POINT", LANTERN, WARM, x, y, up, shadow_soft_size=0.065)
             self.lanterns.append((face, light, self.chance.random()))
         # They go out round the walls, towards the last case as it is seen from
         # where one stands: whoever looks at them ends up looking at it.
@@ -935,10 +950,7 @@ class Museum:
             return (math.degrees(math.atan2(way.y, way.x)) - 142) % 360
 
         self.lanterns.sort(key=heading)
-        before = set(bpy.data.objects)
-        self._last_case()
-        # For `courtyard_sketches.py`, that puts something else there.
-        self.last = set(bpy.data.objects) - before
+        self._last_case(cables.cable(*cables.CABLES[1]))
 
     def _bracket(self, x, y):
         """What holds a lantern: its caps of dark brass, the bars between them, and the
@@ -957,59 +969,23 @@ class Museum:
         arm = [at(px, py, 2.70), at(px + out[0] * 0.05, py + out[1] * 0.05, 2.79), at(x - out[0] * 0.03, y - out[1] * 0.03, 2.810), at(x, y, 2.775)]  # fmt: skip
         tube("lantern arm", arm, 0.0075, self.mats["brass"], 8)
 
-    def _path(self):
-        """The stone way over the water, under the feet of the round."""
-        way = Way()
-        far = next(stop[2] for stop in way.stops if stop[0] > 70) + 0.40
-        reach = np.arange(far, way.far[-1], 0.02)
-        away = [math.dist(way.spot(along), plan.LAST_CASE) for along in reach]
-        ends = next(a for a, d in zip(reach, away, strict=True) if d < plan.ISLAND - 0.30)
-        slabs = max(round((ends - far) / 0.82), 1)
-        for k in range(slabs):
-            long = (ends - far) / slabs
-            self._slab(way, far + k * long, far + (k + 1) * long - 0.007, 0.65, -0.0025)
-        # The island, with a ring let into it where its case has its own ground.
-        wide = plan.ISLAND
-        edge = [(wide - 0.05, -0.20), (wide, -0.20), (wide, -0.016), (wide - 0.005, -0.004), (wide - 0.018, 0.001), (0, 0.001)]  # fmt: skip
-        lathe("island", edge, self.mats["stone"], at(*plan.LAST_CASE), steps=192)
-        ring = [(2.262, 0.0), (2.262, 0.0022), (2.238, 0.0022), (2.238, 0.0)]
-        lathe("inlay", ring, self.mats["trim"], at(*plan.LAST_CASE), steps=192)
-        # And a way to the door that is still shut.
-        self.put((7.7, 1.20, 0.20), 24.15, 14.45, -0.203, "stone", 0.0)
-
-    def _slab(self, way, start, end, half, top, deep=0.20):
-        """One stone of the way, cut to the curve it follows."""
-        left, right = [], []
-        for along in np.linspace(start, end, 9):
-            (x, y), (x1, y1) = way.spot(along - 0.02), way.spot(along + 0.02)
-            long = math.dist((x, y), (x1, y1)) or 1.0
-            aside = (-(y1 - y) / long * half, (x1 - x) / long * half)
-            middle = (x + x1) / 2, (y + y1) / 2
-            left.append((middle[0] + aside[0], middle[1] + aside[1]))
-            right.append((middle[0] - aside[0], middle[1] - aside[1]))
-        round_it = [*right, *reversed(left)]
-        count = len(round_it)
-        verts = [at(x, y, z) for z in (top, top - deep) for x, y in round_it]
-        faces = [tuple(range(count))]
-        faces += [(k, k + count, (k + 1) % count + count, (k + 1) % count) for k in range(count)]
-        add("slab", _mesh("slab", verts, faces), self.mats["stone"], bevel=0.004, segments=2)
-
-    def _last_case(self):
-        """The processor with its S under a glass box, whole and in pieces."""
+    def _last_case(self, cable):
+        """The processor with its S under a glass box, whole and in pieces, on top of the
+        fountain. `cable`, the one the sparks run along, as in the plan."""
         x, y = plan.LAST_CASE
-        half, low, high = 0.60, 0.84, 2.04
+        half, low = plan.LAST_CASE_HALF, plan.LAST_CASE_FOOT
+        high = low + plan.LAST_CASE_TALL
         turn = plan.LAST_CASE_TURN
         c, s = math.cos(turn), math.sin(turn)
 
         def frame(size, px, py, z):
             self.put(size, x + px * c - py * s, y + px * s + py * c, z, "trim", 0.0012, turn)
 
-        self.put((1.30, 1.30, low), x, y, 0, "stone", 0.01, turn)
         for a in (-half, half):
             for b in (-half, half):
-                frame((0.016, 0.016, high - low), a, b, low)
-            frame((2 * half, 0.016, 0.016), 0, a, high)
-            frame((0.016, 2 * half, 0.016), a, 0, high)
+                frame((0.018, 0.018, high - low), a, b, low)
+            frame((2 * half, 0.018, 0.018), 0, a, high)
+            frame((0.018, 2 * half, 0.018), a, 0, high)
         self.valve = None
         if self.finished:
             self._last_valve(x, y, low)
@@ -1031,19 +1007,13 @@ class Museum:
             self.middle = Vector(at(x, y, low + 0.62))
             self.heart = self.light("POINT", HEART, WARM, x, y, low + 1.05, shadow=False)
         self.halo = self.light(
-            "SPOT", 60, WARM, x, y, 7.6, (x, y, 1), spot_size=0.42, spot_blend=0.6
+            "SPOT", HALO, WARM, x, y, 7.6, (x, y, 1), spot_size=0.42, spot_blend=0.6
         )
         self.whole = self.put((2 * half, 2 * half, high - low), x, y, low, "pane", 0.0, turn)
         self.whole.visible_shadow = False
         self._splinters(at(x, y, (low + high) / 2), half, (high - low) / 2, turn)
-        # The cable the sparks run along, over the way, and the spark.
-        # From the wall behind it, so that they are seen coming.
-        self.cable = [
-            at(18.2, 25.8, 2.30), at(18.2, 25.6, 0.60), at(18.3, 24.6, 0.03), at(18.6, 22.6, 0.03),
-            at(19.6, 21.0, 0.02), at(20.5, 20.0, 0.02), at(20.80, 19.35, 0.022), at(20.85, 19.05, 0.026),
-            at(20.83, 18.93, 0.060), at(20.78, 18.86, 0.200), at(20.72, 18.76, 0.520), at(20.68, 18.68, 0.82),
-        ]  # fmt: skip
-        tube("cable", self.cable, 0.014, self.mats["dark"])
+        # Down from the balcony, over the head of whoever looks: they are seen coming.
+        self.cable = [at(*spot) for spot in cable]
         self.sparks = [
             rod("spark", 0.016, 0.030, at(0, 0, -5), self.mats["spark"], "Z", steps=8)
             for _k in range(26)
@@ -1059,7 +1029,7 @@ class Museum:
         before = set(bpy.data.objects)
         foot = at(x, y, low)
         with Facing(foot, last_turn(0.0)):
-            self.valve = Valve(foot, self.mats["chip"])
+            self.valve = Valve(foot, self.mats["chip"], LAST_VALVE)
         for obj in set(bpy.data.objects) - before:
             if obj not in self.valve.fires:
                 obj["piece"] = 40
@@ -1098,14 +1068,16 @@ class Museum:
         box_ = (28.0 - wall, 35.20, 1.55)
         off = self._placed(traces.fuse_box, box_, -90, 47)
         panel = Vector(at(*box_)) + Matrix.Rotation(math.radians(-90), 3, "Z") @ off
-        # Cloth cables that were mended: the machine's, and the one to the last case.
+        # Cloth cables that were mended: the machine's, and the one to the last case, twice.
         found = {"panel": (panel, 0.0, (-0.9, -0.1, 0.1))}
+        cable = cables.cable(*cables.CABLES[1])
+        far, near = len(cable) // 2, len(cable) - 3
         for name, where, along, way in (
             ("machine", (0.18, 20.305, 3.45), (0, 0, 1), (0.8, 0.25, 0.0)),
-            ("way", (18.36, 24.20, 0.042), (0.15, -1.0, 0.0), (0.5, 0.2, 0.9)),
-            # Where it gets to the top of its block, before whoever stands there.
-            ("last", (20.69, 18.72, 0.76), (-0.05, -0.18, 0.98), (0.45, -0.10, 1.0)),
-        ):
+            ("way", tuple(cable[far]), tuple(cable[far + 1] - cable[far - 1]), (0.5, 0.2, 0.9)),
+            # Where it gets to the top of the fountain, before whoever stands there.
+            ("last", tuple(cable[near]), tuple(cable[near + 1] - cable[near - 1]), (0.45, -0.10, 1.0)),
+        ):  # fmt: skip
             self._placed(lambda foot, a=along: traces.splice(foot, a), where, 0, 48)
             spot = Vector(at(*where)) + Vector(way).normalized() * 0.03
             found[name] = (spot, 0.0, way)
@@ -1168,8 +1140,9 @@ class Museum:
         bead = [(0, -0.013), (0.0075, -0.010), (0.0100, -0.003), (0.0070, 0.006), (0.0020, 0.017), (0, 0.022)]  # fmt: skip
         middle = at(x, y, -1.2)
         drop = lathe("detail", bead, self.mats["drop"], middle, steps=12)
-        drop["track"] = dripping(self.tracks, middle, 7.92, -0.14, DRIPS)
-        self.drip = [*middle[:2], when_it_hits(7.92, -0.14), DRIPS]
+        low = plan.WATER_LEVEL + 0.02
+        drop["track"] = dripping(self.tracks, middle, 7.92, low, DRIPS)
+        self.drip = [*middle[:2], when_it_hits(7.92, low), DRIPS]
         # And another that somebody put a bucket under.
         middle = at(*LEAK, -1.2)
         drop = lathe("detail", bead, self.mats["drop"], middle, steps=12)
@@ -1469,7 +1442,7 @@ class Museum:
             1 - eased((t - WHOLE) / 3)
         )
         lit = 0.55 + 0.45 * eased((t - ENDING) / 4) + 0.8 * eased((t - WHOLE) / 3)
-        self.heart.data.energy, self.halo.data.energy = HEART * lit, 60 * lit
+        self.heart.data.energy, self.halo.data.energy = HEART * lit, HALO * lit
         self._sparks_at(t)
         if self.valve:
             for obj in self.valve.fires:

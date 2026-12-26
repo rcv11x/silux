@@ -150,7 +150,7 @@ def paper(tracks, step, lines, every, starts):
 # When something throws sparks, how strong each time and where: one as the machine
 # starts, a few more along the round, and closer and closer together at its end.
 SPARKS = (
-    (28.6, 0.6, "machine"),
+    (28.8, 0.6, "machine"),
     (50.4, 0.7, "panel"),
     # The television comes on, and the old switchboard can't take it: `mishaps.rs`.
     (62.3, 1.0, "panel"),
