@@ -708,6 +708,7 @@
   "cputest.reason.cancelled": "Cancelada. Una prueba parada no da cifra.",
   "cputest.reason.critical": "Parada: el procesador llegó a {temp}, la temperatura crítica que declara ({limit}).",
   "cputest.reason.failed": "No se pudo hacer la prueba: {detail}",
+  "cputest.reason.no_memory": "No hay memoria libre suficiente: la prueba necesita {need}. Cierra algún programa y vuelve a probar.",
   "cputest.reason.no_module": "A esta instalación le falta el módulo nativo de la prueba. Sin él no se puede hacer.",
   "cputest.result.all": "Todos los hilos",
   "cputest.result.one": "Un hilo",

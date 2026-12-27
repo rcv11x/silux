@@ -2712,6 +2712,10 @@ def cpu_test_outcome(result, fahrenheit: bool = False) -> str:
         return _("cputest.reason.critical").format(
             temp=temperature_whole(result.temperature_peak_c, fahrenheit),
             limit=temperature_whole(result.temperature_critical_c, fahrenheit))
+    if result.reason == "no_memory":
+        from .cputest import RUN_BYTES
+
+        return _("cputest.reason.no_memory").format(need=f"{RUN_BYTES >> 20} MiB")
     if result.reason in CPU_TEST_REASONS:
         return _(CPU_TEST_REASONS[result.reason])
     # A traceback isn't for the window: its last line says what it was,

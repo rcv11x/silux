@@ -24,11 +24,14 @@ import time
 from dataclasses import dataclass
 from typing import Callable, NamedTuple, Optional, Sequence
 
-from . import __version__, childrun, saved
+from . import __version__, childrun, features, saved
 
 # What a test may take besides what it was asked to run for: starting the
 # child, building the scene and answering.
 MARGIN_S = 60
+# The most the child takes, its picture included and with a little to spare:
+# the scene is one for every thread, so as much with one as with all of them.
+RUN_BYTES = 176 << 20
 # How long a child asked to stop has to answer before it is killed.
 GRACE_S = 2.0
 # From the terminal, a snapshot this often while a test runs, as the window
@@ -172,7 +175,8 @@ class Result:
     # The engine's version (`silux_bench.CPU_ENGINE_VERSION`); None in a test
     # saved before it had one, which is `FIRST_ENGINE`.
     engine_version: Optional[int] = None
-    # Why there is no figure: "no_module", "not_started", "cancelled",
+    # Why there is no figure: "no_module", "no_memory" (`fits`),
+    # "not_started", "cancelled",
     # "failed", "wrong_units" (the processor miscalculated) or the native
     # module's own key.
     reason: Optional[str] = None
@@ -948,6 +952,18 @@ def native_module():
     return silux_bench if hasattr(silux_bench, "render_run") else None
 
 
+def fits(machine: Optional[str] = None, available: Optional[int] = None) -> bool:
+    """Whether a test fits in the memory that is free now. Not asked on an
+    x86, which starts it as it always has: a board may have 1 GB in all."""
+    if features.is_x86(machine or os.uname().machine):
+        return True
+    if available is None:
+        from . import membench
+
+        available = membench._available_memory()
+    return available is None or available >= RUN_BYTES
+
+
 def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
         stop: Optional[threading.Event] = None,
         picture: Optional[Picture] = None) -> Result:
@@ -967,6 +983,8 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
              "cpus_allowed": len(plan.cpus) if plan.threads == ALL else None}
     if native_module() is None:
         return Result(reason="no_module", **asked)
+    if not fits():
+        return Result(reason="no_memory", **asked)
     if not plan.cpus:
         return Result(reason="failed", detail="no CPU to run on", **asked)
     for_child = dataclasses.asdict(plan)

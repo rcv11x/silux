@@ -16,6 +16,7 @@ import unittest
 from unittest import mock
 
 from silux import cputest, render
+from silux.i18n import _
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NATIVE = cputest.native_module()
@@ -90,6 +91,43 @@ class TestWithoutTheModule(unittest.TestCase):
         child.assert_not_called()
         self.assertEqual((result.reason, result.rate, result.seconds_asked), ("no_module", None, 5.0))
         self.assertFalse(result.measured)
+
+
+class TestWithoutRoom(unittest.TestCase):
+    """A board with 1 GB may not have what a test takes."""
+
+    def test_it_says_so_and_starts_nothing(self):
+        plan = cputest.make_plan([0, 1], seconds=5)
+        with mock.patch.object(cputest, "native_module", return_value=object()), \
+                mock.patch.object(cputest, "fits", return_value=False), \
+                mock.patch.object(cputest.childrun, "run") as child:
+            result = cputest.run(plan)
+        child.assert_not_called()
+        self.assertEqual((result.reason, result.measured), ("no_memory", False))
+        self.assertEqual(render.cpu_test_outcome(result),
+                         _("cputest.reason.no_memory").format(need="176 MiB"))
+
+    def test_where_it_is_asked(self):
+        # What a Raspberry Pi 3 B+ had free, in its report, is enough.
+        for machine, free_mib, fits in (("aarch64", 296, True), ("aarch64", 150, False),
+                                        ("aarch64", None, True), ("x86_64", 150, True)):
+            free = None if free_mib is None else free_mib << 20
+            with self.subTest(machine=machine, free=free_mib), \
+                    mock.patch("silux.membench._available_memory", return_value=free):
+                self.assertEqual(cputest.fits(machine), fits)
+
+    @unittest.skipUnless(NATIVE is not None, "this branch's silux_bench isn't installed")
+    def test_a_test_takes_no_more_than_it_says(self):
+        """In a process of its own, whose only child is the test's."""
+        code = ("import resource; from silux import cputest as c; i = c.native_module().cpu_info();"
+                "p = c.Picture(i['width'], i['height']);"
+                "r = c.run(c.make_plan(c.native_module().allowed_cpus()[:2], seconds=0.5), picture=p);"
+                "print(r.reason, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)")
+        said = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                              timeout=60, cwd=pathlib.Path(__file__).parent.parent)
+        reason, peak_kib = said.stdout.split()
+        self.assertEqual(reason, "None", said.stderr)
+        self.assertLessEqual(int(peak_kib) << 10, cputest.RUN_BYTES)
 
 
 class TestTheResult(unittest.TestCase):

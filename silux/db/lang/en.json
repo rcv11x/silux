@@ -708,6 +708,7 @@
   "cputest.reason.cancelled": "Canceled. A stopped test has no figure.",
   "cputest.reason.critical": "Stopped: the processor reached {temp}, the critical temperature it declares ({limit}).",
   "cputest.reason.failed": "The test couldn't run: {detail}",
+  "cputest.reason.no_memory": "There isn't enough free memory: the test needs {need}. Close a program and try again.",
   "cputest.reason.no_module": "This installation lacks the test's native module. The test can't run without it.",
   "cputest.result.all": "All threads",
   "cputest.result.one": "One thread",
