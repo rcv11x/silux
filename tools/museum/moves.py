@@ -233,6 +233,9 @@ BURSTS = (
     (3.50, 224, 1.15),
     (4.90, 2, 0.25),
 )
+# One that flutters right before whoever looks, as others go by: by itself, half a second
+# sooner, nothing there flashes more than it may. It falls the same way, in the same place.
+SOONER = {131: 0.5}
 
 
 class Cards:
@@ -299,8 +302,9 @@ class Cards:
             inside = out[n] - ahead[n] * self.DEEP
             where = np.concatenate([inside * (1 - share) + where[0] * share, where])
             turned = np.concatenate([np.repeat(turned[:1], led, axis=0), turned])
-            self._add(tracks, starts[n] - led / falling.RATE, where, turned)
-            self.ends.append(starts[n] + (len(where) - led) / falling.RATE)
+            goes = starts[n] - SOONER.get(n, 0.0)
+            self._add(tracks, goes - led / falling.RATE, where, turned)
+            self.ends.append(goes + (len(where) - led) / falling.RATE)
         # The one that doesn't come out: it pushes, and there it stays.
         when = begins + bursts[-1][0] + 0.75
         share = eased_to(np.linspace(0, 1, 14))[:, None]
