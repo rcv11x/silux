@@ -121,11 +121,13 @@ vec3 traced(vec3 at, vec3 way, vec3 n) {
     return capped(seen_along(at + n * 0.0015, way, SOLID, far), 40.0);
 }
 
-// How far what hides one place from another is, or nought. Of the glass, only
-// what no light goes through: the mica in a valve and its mirror.
+// How far the nearest thing that hides one place from another is, or nought. Of the glass, only
+// what no light goes through: the mica in a valve and its mirror. Any of them would do to know
+// that it is hidden, but which one is met first isn't always the same one, and how soft its
+// shade is comes out of how far it is.
 float hidden_at(vec3 from, vec3 way, float most) {
     rayQueryEXT ray;
-    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsTerminateOnFirstHitEXT, SOLID | DIM | CARD, from, 0.0, way, most);
+    rayQueryInitializeEXT(ray, all_of_it, 0u, SOLID | DIM | CARD, from, 0.0, way, most);
     while (rayQueryProceedEXT(ray)) {
         Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, false) + rayQueryGetIntersectionGeometryIndexEXT(ray, false)];
         float high = from.z + way.z * rayQueryGetIntersectionTEXT(ray, false);
