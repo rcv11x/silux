@@ -184,6 +184,34 @@ def _driver(interface: str) -> Optional[str]:
         return None
 
 
+# What udev says a video node can do, from the driver's own answer (systemd,
+# src/udev/v4l_id/v4l_id.c): read there, the device isn't opened or woken.
+UDEV_CAPABILITIES = "ID_V4L_CAPABILITIES"
+UDEV_NODE = "/run/udev/data/c{dev}"
+
+
+def _in_the_chip(physical: str) -> bool:
+    """Whether a video device is a part of the machine's own chip: neither
+    plugged in nor a card, by the bus the kernel links it to."""
+    bus = os.path.join(physical, "subsystem")
+    return os.path.exists(bus) and os.path.basename(os.path.realpath(bus)) not in ("usb", "pci")
+
+
+def _gives_images(nodes: list[str]) -> bool:
+    """Whether a part of the chip, by all its video nodes, is a camera: it
+    gives images and takes none. A video decoder or an image processor is a
+    video device too, and takes in what it works on (a Raspberry Pi's
+    bcm2835-codec and bcm2835-isp). Without udev's word nothing is said."""
+    can: set[str] = set()
+    for node in nodes:
+        record = read_text(UDEV_NODE.format(dev=read_text(f"{node}/dev") or "")) or ""
+        for line in record.splitlines():
+            key, _sep, value = line.partition("=")
+            if key == f"E:{UDEV_CAPABILITIES}":
+                can.update(value.split(":"))
+    return "capture" in can and not can & {"video_output", "video_m2m"}
+
+
 class ConnectedDevices(Provider):
     name = "devices"
     provides = "usb_devices"
@@ -351,10 +379,13 @@ class ConnectedDevices(Provider):
                 # the name usb.ids gives it, as the USB list does. The node
                 # hangs from an interface; the device is its parent.
                 name = _listed_product(sysroot.unrooted(os.path.dirname(physical))) or name
-            group = groups.setdefault(key, [name, 0, physical is None])
+            group = groups.setdefault(key, [name, 0, physical is None, []])
             group[1] += 1
+            if physical and _in_the_chip(physical):
+                group[3].append(sysroot.unrooted(path))
         return [Camera(name=name or None, nodes=nodes, virtual=virtual)
-                for name, nodes, virtual in groups.values()]
+                for name, nodes, virtual, on_chip in groups.values()
+                if not on_chip or _gives_images(on_chip)]
 
     @staticmethod
     def _bluetooth() -> list[BluetoothAdapter]:

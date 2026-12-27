@@ -919,6 +919,10 @@ def sensors_text(snapshot: Snapshot, style: Style) -> str:
             for sensor in sensors:
                 lines.append(f"    {_label_cell(sensor.label, 24, '    ')} "
                              + _reading_cell(sensor, 14, style))
+    if snapshot.supply is not None:
+        lines.append(render.supply_line(snapshot.supply))
+        if snapshot.supply.seen:
+            lines.append(_("supply.hint"))
     return "\n".join(lines)
 
 

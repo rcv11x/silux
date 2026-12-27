@@ -75,7 +75,7 @@ class TestARaspberryPi(unittest.TestCase):
             with self.subTest(place):
                 self.assertIn(made_up.PI_MODEL, text)
                 self.assertNotIn("Raspberry Pi Raspberry Pi", text)
-                self.assertIn("Broadcom bcm2837", text)
+                self.assertIn("Broadcom BCM2837", text)
                 self.assertIn("raspberrypi,3-model-b-plus · brcm,bcm2837", text)
 
     def test_the_core_by_its_midr_in_the_four_places(self):
@@ -131,9 +131,9 @@ class TestARaspberryPi(unittest.TestCase):
         gpu = self.snapshot.gpus[0]
         self.assertTrue(gpu.on_soc)
         self.assertEqual((gpu.name, gpu.vendor, gpu.driver, gpu.pci_slot),
-                         ("VC4 V3D 2.1", "Broadcom", "vc4-drm", None))
+                         ("VideoCore IV (V3D 2.1)", "Broadcom", "vc4-drm", None))
         for text in (self.pages, self.terminal, self.report):
-            self.assertIn("VC4 V3D 2.1", text)
+            self.assertIn("VideoCore IV (V3D 2.1)", text)
             self.assertNotIn("soc:gpu", text)
 
     def test_the_short_report_has_no_line_of_dashes(self):

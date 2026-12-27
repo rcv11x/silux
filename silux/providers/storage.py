@@ -350,9 +350,9 @@ def _identity(name: str) -> _Identity:
         model = _clean(read_text(str(base / "device" / "name")))
     virtual = is_virtual(name, model, read_text(str(base / "device" / "vendor")))
     # An eMMC's or SD card's maker is a number in its CID (`manfid`), not
-    # named here without a table whose source is cited. Its product name isn't
-    # an ATA one: the makers read from ATA names would take «CT64G» for
-    # Crucial's.
+    # named here without a source that says whose it is (`_sd_maker`). Its
+    # product name isn't an ATA one: the makers read from ATA names would
+    # take «CT64G» for Crucial's.
     vendor = None if transport == "mmc" else _vendor(base, model)
     firmware = _clean(read_text(str(base / "device" / "firmware_rev"))
                       or read_text(str(base / "device" / "rev")))
@@ -376,6 +376,7 @@ def _identity(name: str) -> _Identity:
         # The card says it is one (`type_show`, drivers/mmc/core/bus.c). Not
         # whether it is a microSD: that is its size, which nobody publishes.
         kind = "SD"
+        vendor = _sd_maker(base / "device")
     return _Identity(
         model=model,
         vendor=vendor,
@@ -630,6 +631,22 @@ def _split_name(vendor: Optional[str]) -> bool:
     fills the field («Kingston») has no space inside; the start of a name
     cut at eight characters («EMTEC X1» of «EMTEC X150 240GB») may."""
     return bool(vendor) and len(vendor) == SCSI_VENDOR_LENGTH and " " in vendor
+
+
+# An SD card's `manfid` and `oemid`, the numbers of its maker, where the
+# kernel says whose they are for every card that has them: CID_MANFID_SANDISK_SD
+# with «SD» and any name (drivers/mmc/core/card.h and quirks.h, Linux 7.4).
+# The others it lists go with one card's name, and say nothing of the rest.
+SD_MAKERS = {(0x03, 0x5344): "SanDisk"}
+
+
+def _sd_maker(card: pathlib.Path) -> Optional[str]:
+    """The maker of the card in a board's own slot, one its device tree
+    describes: `of_node` hangs from the slot's controller."""
+    slot = pathlib.Path(os.path.realpath(card)).parent
+    if not os.path.exists(slot / "device" / "of_node"):
+        return None
+    return SD_MAKERS.get((read_int(str(card / "manfid")), read_int(str(card / "oemid"))))
 
 
 def _vendor(base: pathlib.Path, model: Optional[str] = None) -> Optional[str]:

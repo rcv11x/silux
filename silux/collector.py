@@ -51,6 +51,7 @@ from .providers import (
     Provider,
     RaplPower,
     SpdModules,
+    SupplyVoltage,
     SysfsClocks,
     SysfsTopology,
     SystemDependencies,
@@ -110,6 +111,7 @@ DEFAULT_PROVIDERS: tuple[type[Provider], ...] = (
     RaplPower,
     ImcTraffic,
     HwmonSensors,       # names the devices with what is already known
+    SupplyVoltage,
     MsrVoltage,         # after it: the voltage no sensor labelled
     DerivedSensors,     # last: it only transforms what was collected
 )

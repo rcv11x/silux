@@ -20,7 +20,9 @@ from typing import Optional
 from .. import db, features, rawcpuid, sysroot
 from ..i18n import _
 from ..model import Need
+from . import devicetree
 from .base import Draft, Provider, read_int, read_text
+from .dmi import SYS_DMI
 
 CPUINFO = "/proc/cpuinfo"
 SYS_CPU = "/sys/devices/system/cpu"
@@ -128,6 +130,32 @@ def _midr(cpu: int, block: dict[str, str]) -> Optional[int]:
     return implementer << 24 | variant << 20 | 0xF << 16 | part << 4 | revision
 
 
+# Without CPUID, what tells a virtual machine is the machine its hypervisor
+# makes up: SMBIOS's maker, with its product where the maker makes real ones
+# too (systemd's table, src/basic/virt.c, `detect_vm_dmi_vendor`), or QEMU's
+# device tree (hw/arm/virt.c).
+HYPERVISORS = (
+    ("Microsoft Corporation", "Virtual Machine", "Hyper-V"),
+    ("QEMU", "", "QEMU"), ("VMware", "", "VMware"), ("Parallels", "", "Parallels"),
+    ("Apple Inc.", "Apple Virtualization", "Apple Virtualization"),
+    ("Amazon EC2", "", "Amazon EC2"),
+)
+# What Amazon names its machines with no hypervisor: «m7g.metal».
+WITHOUT_ONE = ".metal"
+
+
+def hypervisor() -> Optional[str]:
+    """Who makes the virtual machine this is, or None if nothing says it is
+    one."""
+    maker = read_text(f"{SYS_DMI}/sys_vendor") or ""
+    product = read_text(f"{SYS_DMI}/product_name") or ""
+    for its_maker, its_product, name in HYPERVISORS:
+        if (maker.startswith(its_maker) and product.startswith(its_product)
+                and WITHOUT_ONE not in product):
+            return name
+    return "QEMU" if "linux,dummy-virt" in devicetree.compatible() else None
+
+
 class ArmIdentity(Provider):
     """Fills each core type's identity from /proc/cpuinfo."""
 
@@ -157,6 +185,8 @@ class ArmIdentity(Provider):
             block = next((b for b in blocks
                            if _integer(b, "processor") == cpus[0]), blocks[0])
             self._fill(entry, block, implementer, part)
+            if (under := hypervisor()) is not None:
+                entry.update(in_virtual_machine=True, hypervisor=under)
         draft.note("cpu.cpuid", Need.PLATFORM, _("prov.arm.nocpuid"),
                    _("prov.arm.nocpuid.hint"))
 

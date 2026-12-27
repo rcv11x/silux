@@ -450,7 +450,7 @@ class TypeSection(QWidget):
             if key not in hidden and not self.clocks.is_locked(_(key)):
                 self.clocks.set(_(key), render.DASH, tooltip=render.note_tip(note))
                 self.told_rows[key] = note
-        foot = render.clocks_footnote(clocks)
+        foot = render.clocks_footnote(clocks, cpu_type.midr)
         self.clocks_foot.setText(foot or "")
         self.clocks_foot.setVisible(foot is not None)
 

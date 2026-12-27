@@ -1962,6 +1962,8 @@ class MainWindow(QMainWindow):
 
     def update_check(self) -> UpdateCheck:
         """What the report says about looking for a new version."""
+        if updates.is_trial():
+            return UpdateCheck(at_start=False, runs="trial")
         if updates.replaceable_path() is not None:
             runs = "appimage"
         else:

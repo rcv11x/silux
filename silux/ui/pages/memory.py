@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import db, kernel, render
+from ... import db, features, kernel, render
 from ...i18n import _
 from ...model import (
     JEDEC_TOP_MTS,
@@ -368,6 +368,10 @@ class MemoryPage(ScrollPage):
         card.body.addWidget(self.test_summary)
         card.body.addLayout(row)
         self.set_last_test(None)
+        # Where the test isn't offered, neither its way there nor «not
+        # measured yet».
+        if not features.native_tests_run_here():
+            card.hide()
         return card
 
     def set_last_test(self, result) -> None:
@@ -496,7 +500,8 @@ class MemoryPage(ScrollPage):
         # What only says a datum can't be read (the traffic this machine
         # doesn't publish, a soldered memory's SPD): its why in a folded grey
         # line, not a notice. What asks for something stays.
-        told = [n for n in notes if render.is_informative(n) and n.key != UNREADABLE]
+        told = [n for n in notes if (render.is_informative(n) and n.key != UNREADABLE)
+                or render.is_absent_by_design(n, snapshot.board)]
         notes = [n for n in notes if n not in told]
         if told:
             line = Plegable(render.counted("memory.unread", len(told)))

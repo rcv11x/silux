@@ -240,9 +240,9 @@ class GpuApis(Provider):
                     not_the_cards_driver.add(len(apis) - 1)
                 elif gpu.get("on_soc"):
                     # No PCI identifiers to look up: its driver's own name for
-                    # it («VC4 V3D 2.1»), and its maker, but for «Mesa», which
+                    # it (`_name_on_soc`), and its maker, but for «Mesa», which
                     # is who writes the driver.
-                    gpu["name"] = gpu.get("name") or opengl.get("renderer")
+                    gpu["name"] = gpu.get("name") or _name_on_soc(opengl.get("renderer"))
                     if (maker := opengl.get("vendor")) and maker != "Mesa":
                         gpu["vendor"] = gpu.get("vendor") or maker
             for device in opencl:
@@ -316,17 +316,39 @@ def _renders(gpu: dict) -> bool:
     return bool(glob.glob(sysroot.path(f"/sys/class/drm/{node}/device/drm/renderD*")))
 
 
+# «VC4», the driver's name for Broadcom's VideoCore IV: the kernel's «Broadcom
+# VC4 (VideoCore4) GPU» (Documentation/devicetree/bindings/display/
+# brcm,bcm2835-vc4.yaml, Linux 7.4). Mesa's renderer adds its 3D core's version.
+_VIDEOCORE_4 = re.compile(r"VC4 (V3D [\d.]+)")
+
+
+def _name_on_soc(renderer: Optional[str]) -> Optional[str]:
+    """What a SoC's GPU is known as: «VideoCore IV (V3D 2.1)», or its
+    driver's name for it."""
+    known = _VIDEOCORE_4.fullmatch(renderer or "")
+    return f"VideoCore IV ({known[1]})" if known else renderer
+
+
+def _without_vaapi(gpu: dict) -> bool:
+    """Whether nobody makes VA-API for this card's driver. NVIDIA's own
+    doesn't bring it, nor does Mesa for a SoC's GPU, except nouveau's: only
+    for r600, radeonsi, nouveau, d3d12 and virgl (meson.build,
+    `with_gallium_va`, Mesa 26.2)."""
+    driver = gpu.get("driver")
+    return driver == "nvidia" or bool(gpu.get("on_soc")) and driver != "nouveau"
+
+
 def expected_libraries(gpus: list[dict]) -> frozenset[str]:
     """Which graphics libraries this machine should have, by
     `system_deps`'s name. OpenGL always, as Mesa draws it without a card;
-    Vulkan where some card renders; VA-API where one does on a driver other
-    than NVIDIA's, which doesn't bring it. Never OpenCL: only compute
-    programs use it. Without cards nothing is known, and they all are."""
+    Vulkan where some card renders; VA-API where one does on a driver that
+    has it (`_without_vaapi`). Never OpenCL: only compute programs use it.
+    Without cards nothing is known, and they all are."""
     expected = {"egl", "opengl"}
     rendering = [gpu for gpu in gpus if _renders(gpu)]
     if rendering or not gpus:
         expected.add("vulkan")
-    if not gpus or any(gpu.get("driver") != "nvidia" for gpu in rendering):
+    if not gpus or any(not _without_vaapi(gpu) for gpu in rendering):
         expected.add("vaapi")
     return frozenset(expected)
 
@@ -357,6 +379,9 @@ def _not_expected(gpus: list[dict], api: str, step: str,
         if step not in ("library", "initialize") or _VAAPI_DRIVER_OPENED in said:
             return None
         why = _("prov.apis.novaapi.nvidia")
+    elif step == "initialize" and any(gpu.get("on_soc") for gpu in gpus):
+        # libva looked for a driver nobody makes: the usual there, no fault.
+        why = _("prov.apis.novaapi.onsoc")
     return "prov.apis.novaapi", _why_not(gpus), _("prov.apis.novaapi").format(why=why)
 
 

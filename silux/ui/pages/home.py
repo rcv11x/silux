@@ -745,7 +745,10 @@ class HomePage(ScrollPage):
             pieces.append(render.gpu_usage(gpu, gpu.busy_percent))
             moulds.append(("usage", _percentages(whole)))
             chart = (Series(f"{gpu.pci_slot}/usage", "%"), gpu.busy_percent, (0.0, 100.0))
-        elif snapshot.first_reading and not snapshot.permission_note(f"gpus.{index}.usage"):
+        elif (snapshot.first_reading and not gpu.on_soc
+              and not snapshot.permission_note(f"gpus.{index}.usage")):
+            # Not of a SoC's GPU: few of their drivers give it, and the card
+            # came up to go with the second reading.
             pieces.append(render.calculating())
             # Room for the percentage that comes next, not for a word shown
             # once: kept for good, it took two lines in half a row.
@@ -802,10 +805,17 @@ class HomePage(ScrollPage):
             self.video_memory.set_gpu(None)
             self.gpu.place_beside()
             return
-        self.gpu.setVisible(True)
         index = snapshot.working_gpu
         gpu = snapshot.gpus[index]
         pieces, moulds, temp_at, chart = self._gpu_figures(snapshot)
+        # A SoC's GPU whose driver gives no figure: a card with a dash and an
+        # empty chart. Its name is in the heading, and its page says why.
+        if gpu.on_soc and not pieces:
+            self.gpu.setVisible(False)
+            self.video_memory.set_gpu(None)
+            self.gpu.place_beside()
+            return
+        self.gpu.setVisible(True)
         # What permissions would add is said, and only that: without it an
         # integrated GPU's card seemed to have nothing but a clock, and with
         # the power already shown it still said «usage and power».

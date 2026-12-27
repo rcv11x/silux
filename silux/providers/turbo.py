@@ -27,6 +27,11 @@ CPUFREQ_BOOST = "/sys/devices/system/cpu/cpufreq/boost"
 POLICY_BOOST = "/sys/devices/system/cpu/cpu{cpu}/cpufreq/boost"
 # The firmware's own lowest frequency, in MHz: not worked out from the base.
 CPPC_LOWEST_FREQ = "/sys/devices/system/cpu/cpu{cpu}/acpi_cppc/lowest_freq"
+# What that switch would add, for a driver with a table of frequencies. The
+# switch is there with nothing behind it too: cpufreq-dt always has one, and
+# lists here only what the device tree marks as `turbo-mode`
+# (drivers/cpufreq/cpufreq-dt.c and freq_table.c, Linux 7.4).
+BOOST_FREQUENCIES = "/sys/devices/system/cpu/cpu{cpu}/cpufreq/scaling_boost_frequencies"
 CPUINFO = "/proc/cpuinfo"
 # The kernel's flags for a part with turbo: AMD's Core Performance Boost
 # (CPUID 0x80000007 EDX bit 9) and Intel's Dynamic Acceleration (CPUID 6 EAX
@@ -98,6 +103,13 @@ def type_turbo(enabled: Optional[bool], cpus) -> Optional[bool]:
     return enabled if policies else None
 
 
+def _switch_of_nothing(cpus) -> bool:
+    """Whether these CPUs' turbo switch has no frequency to add: the kernel
+    lists them, and the list is empty."""
+    listed = [read_text(BOOST_FREQUENCIES.format(cpu=cpu)) for cpu in cpus]
+    return any(text is not None for text in listed) and not any(listed)
+
+
 class TurboState(Provider):
     name = "turbo"
     provides = "cpu.clocks.turbo_enabled"
@@ -124,6 +136,10 @@ class TurboState(Provider):
                 clocks: Clocks = entry.get("clocks") or Clocks()
                 own = (type_turbo(enabled, entry.get("cpus") or (0,))
                        if supported is not False else None)
+                # Only without the flags that say whether the part has turbo:
+                # acpi-cpufreq leaves the list empty on one that has.
+                if self._supported is None and _switch_of_nothing(entry.get("cpus") or (0,)):
+                    own = None
                 entry["clocks"] = dataclasses.replace(clocks, turbo_enabled=own,
                                                       turbo_supported=supported)
         # No note of turbo's state: it shows next to the clocks, and since it

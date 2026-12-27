@@ -45,6 +45,7 @@ from typing import Optional
 from . import chip_turn, container, kernel_log, privacidad, spd, sysroot
 from .free_text import DISK, HIDDEN, VOLUME, FreeText
 from .pci_address import is_pci_name
+from .providers.devices import UDEV_CAPABILITIES
 from .providers.hwmon import is_board_chip
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
 from .providers.sysfs_cpu import FREQUENCY_SOURCES
@@ -1159,11 +1160,11 @@ def dm_uuid_without_ids(value: str, rules: FreeText = FreeText()) -> str:
 
 
 def _udev_record_kept(text: str, rules: FreeText = FreeText()) -> tuple[str, list[str]]:
-    """A udev record with only the keys Silux reads and those of
-    `UDEV_BLOCK_KEYS`, with its volume's names by `rules`, and the
-    identifiers it had: serial numbers, the bridge's, the WWN. The rest (the
-    partition table's UUID, the by-id links named after the serial) just
-    goes."""
+    """A udev record, a disk's or a video device's, with only the keys Silux
+    reads and those of `UDEV_BLOCK_KEYS`, with its volume's names by `rules`,
+    and the identifiers it had: serial numbers, the bridge's, the WWN. The
+    rest (the partition table's UUID, the by-id links named after the serial)
+    just goes."""
     kept, secrets = [], []
     for line in text.splitlines():
         key, sep, value = line.removeprefix("E:").partition("=")
@@ -1175,7 +1176,8 @@ def _udev_record_kept(text: str, rules: FreeText = FreeText()) -> tuple[str, lis
             kept.append(f"E:{key}={rules.volume(value)}")
         elif key in ("DM_VG_NAME", "DM_LV_NAME"):
             kept.append(f"E:{key}={rules.part(value)}")
-        elif key in UDEV_KEYS or key in UDEV_BLOCK_KEYS or UDEV_MEMORY_KEYS.fullmatch(key):
+        elif (key in UDEV_KEYS or key in UDEV_BLOCK_KEYS or key == UDEV_CAPABILITIES
+                or UDEV_MEMORY_KEYS.fullmatch(key)):
             kept.append(line)
         elif UDEV_IDENTIFIERS.fullmatch(key) and len(value) >= 4:
             secrets.append(value)
@@ -1819,7 +1821,7 @@ class _Anonymizer:
             if clean != text:
                 path.write_text(clean)
         layers = [*self.target.glob("sys/devices/virtual/block/*/dm/*"),
-                  *(self.target / UDEV_DATA.lstrip("/")).glob("b*")]
+                  *(self.target / UDEV_DATA.lstrip("/")).glob("[bc]*")]
         for path in sorted(layers):
             text = path.read_text(errors="replace")
             clean = (self._rules().volume(text.strip()) + "\n" if path.name == "name" else

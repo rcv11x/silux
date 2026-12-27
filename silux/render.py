@@ -1390,6 +1390,18 @@ def is_informative(note) -> bool:
     return note.need in INFORMATIVE_NEEDS
 
 
+def is_absent_by_design(note, board) -> bool:
+    """Whether a note only says what the firmware of a machine described by a
+    device tree has no table for, as every such machine: it asks for nothing
+    and nothing failed, so it goes folded and after what there is."""
+    return note.need is Need.PLATFORM and board.named_by_device_tree
+
+
+def note_line(note) -> str:
+    """A note in one paragraph: what it says and its hint."""
+    return " ".join(part for part in (note.message, note.hint) if part)
+
+
 def note_tip(note) -> str:
     """The why of a «—», for its tooltip: what the note says and its hint."""
     return "\n\n".join(part for part in (note.message, note.hint) if part)
@@ -4985,14 +4997,15 @@ def without_energy_preference(clocks: Clocks) -> bool:
     return bool(clocks.driver) and not clocks.energy_preference
 
 
-def clocks_footnote(clocks: Clocks) -> Optional[str]:
+def clocks_footnote(clocks: Clocks, midr: Optional[int] = None) -> Optional[str]:
     """What the Clocks card hides and why: no frequency driver, no turbo,
-    no energy preference."""
+    no energy preference. Not the last one of a processor with a `midr`: the
+    drivers that give it are x86's, and none of its own does."""
     parts = [p for p in (
         without_frequency_driver(clocks),
         _("cpu.clocks.noturbo") if clocks.turbo_supported is False else None,
         _("cpu.clocks.noepp").format(driver=clocks.driver)
-        if without_energy_preference(clocks) else None) if p]
+        if midr is None and without_energy_preference(clocks) else None) if p]
     return " ".join(parts) or None
 
 
@@ -5232,12 +5245,28 @@ def tpm_tip(board) -> str:
     return _(key) if key else ""
 
 
+def supply_line(supply) -> str:
+    """Whether the board has run short of voltage, in a sentence."""
+    return _("supply.low" if supply.low else "supply.seen" if supply.seen else "supply.ok")
+
+
+# A device tree writes every name in lower case. Broadcom's and Rockchip's are
+# written in capitals, as the kernel does in the same bindings («BCM2837»,
+# «RK3588»: Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml and
+# arm/rockchip.yaml, Linux 7.4).
+_SOC_IN_CAPITALS = re.compile(r"(?:bcm|rk)\d+")
+
+
 def soc(board) -> Optional[str]:
-    """«Broadcom bcm2837»: the board's SoC, its model as the device tree
-    writes it."""
+    """«Broadcom BCM2837»: the board's SoC, its model as the device tree
+    writes it; in capitals where its maker's names are letters and a number
+    (`_SOC_IN_CAPITALS`)."""
     if not board.soc:
         return None
-    return " ".join(p for p in (maker(board.soc_vendor), board.soc.partition(",")[2]) if p)
+    model = board.soc.partition(",")[2]
+    if _SOC_IN_CAPITALS.fullmatch(model):
+        model = model.upper()
+    return " ".join(p for p in (maker(board.soc_vendor), model) if p)
 
 
 def without_chipset(board) -> bool:

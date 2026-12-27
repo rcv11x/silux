@@ -646,6 +646,11 @@ def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
         return _("sensor.nvme.composite")
     if chip == CORSAIR_CPRO_CHIP and prefix == "in" and index in CORSAIR_CPRO_VOLTAGES:
         return _(CORSAIR_CPRO_VOLTAGES[index])
+    # A thermal zone's one temperature, by its zone's name: the board's device
+    # tree calls «cpu-thermal» the processor's (bcm283x.dtsi), in the form
+    # Documentation/devicetree/bindings/thermal/thermal-zones.yaml asks for.
+    if chip == "cpu_thermal" and prefix == "temp":
+        return _("sensor.cpu")
     fallback = {
         "temp": "sensor.temp", "in": "sensor.voltage", "fan": "sensor.fan",
         "power": "sensor.power", "curr": "sensor.current",

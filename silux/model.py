@@ -87,7 +87,7 @@ class UpdateCheck:
     knows it, the collector doesn't."""
 
     at_start: bool                     # whether it looks on opening
-    runs: str                          # "appimage" | "readonly" | "source"
+    runs: str                          # "appimage" | "readonly" | "source" | "trial"
     at_s: Optional[float] = None       # when it last looked; None if not yet
     # "newer", "current", "ahead" (this copy is newer than any published),
     # "none" (nothing published) or "error"
@@ -3028,6 +3028,14 @@ class DriverHint:
     already_read: bool = field(default=False, metadata=WINDOW_ONLY)
 
 
+@dataclass(frozen=True, slots=True)
+class SupplyAlarm:
+    """Whether the board gets the voltage it needs, as its firmware says."""
+
+    low: bool                          # now, since the kernel's last look
+    seen: bool                         # in any reading since Silux was opened
+
+
 # --------------------------------------------------------------------------
 # Snapshot
 # --------------------------------------------------------------------------
@@ -3058,6 +3066,7 @@ class Snapshot:
     bluetooth: tuple[BluetoothAdapter, ...] = ()
     privileged: PrivilegedState = field(default_factory=PrivilegedState)
     sensors: tuple[Sensor, ...] = ()
+    supply: Optional[SupplyAlarm] = field(default=None, metadata=WHERE_THERE_IS)
     driver_hints: tuple[DriverHint, ...] = ()
     capabilities: frozenset[str] = frozenset()
     notes: tuple[Note, ...] = ()

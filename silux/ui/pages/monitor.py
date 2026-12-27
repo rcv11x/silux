@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from ... import registro, render, thermal
 from ...i18n import _
-from ...model import Sensor, SensorKind, Snapshot
+from ...model import Sensor, SensorKind, Snapshot, SupplyAlarm
 from ...providers.hwmon import ACPI_ZONES_CHIP, THINKPAD_EC_CHIP
 from ...settings import Preferences
 from ...tracking import Tracker
@@ -44,9 +44,11 @@ from ..widgets import (
     ElidingLabel,
     FoldingRow,
     ModuleNotices,
+    Notice,
     NoticeBlock,
     Plegable,
     ScrollPage,
+    clear_layout,
 )
 
 # A Van Gogh APU's two power figures (the Steam Deck's), by the names amdgpu
@@ -100,6 +102,8 @@ class MonitorPage(ScrollPage):
         self.notices = NoticeBlock()
         self.module_notices = ModuleNotices(exclude=frozenset({"msr"}))
         self.notices.add_widget(self.module_notices)
+        self._supply_host = self.notices.add_host()
+        self._supply_shown: Optional[SupplyAlarm] = None
         self._layout.addWidget(self.notices)
 
         sensors_card = Card()
@@ -127,6 +131,14 @@ class MonitorPage(ScrollPage):
         self.absent.setWordWrap(True)
         self.absent_fold.body.addWidget(self.absent)
         self.absent_fold.hide()
+        # Where a board says whether it gets the voltage it needs: that it
+        # does, in a line; that it doesn't is a notice (`_apply_supply`).
+        self.supply = Label("")
+        self.supply.setObjectName("Muted")
+        self.supply.setWordWrap(True)
+        self.supply.setToolTip(_("supply.tip"))
+        self.supply.hide()
+        sensors_card.body.addWidget(self.supply)
         sensors_card.body.addWidget(self.absent_fold)
         self._layout.addWidget(sensors_card)
 
@@ -618,7 +630,22 @@ class MonitorPage(ScrollPage):
 
     def _apply_hints(self, snapshot: Snapshot) -> None:
         self.module_notices.apply(snapshot.driver_hints)
+        self._apply_supply(snapshot.supply)
         self.notices.settle()
+
+    def _apply_supply(self, supply: Optional[SupplyAlarm]) -> None:
+        if supply == self._supply_shown:
+            return
+        self._supply_shown = supply
+        clear_layout(self._supply_host)
+        short = supply is not None and supply.seen
+        if short:
+            notice = Notice(_("supply.title"), render.supply_line(supply), _("supply.hint"),
+                            tone="bad" if supply.low else "action")
+            notice.setToolTip(_("supply.tip"))
+            self._supply_host.addWidget(notice)
+        self.supply.setText(render.supply_line(supply) if supply is not None else "")
+        self.supply.setVisible(supply is not None and not short)
 
     def _reset_extremes(self) -> None:
         self._tracker.reset()

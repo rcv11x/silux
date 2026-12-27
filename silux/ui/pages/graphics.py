@@ -652,7 +652,16 @@ class GpuSection(QWidget):
         self._elsewhere: list[str] = []
         self._unread_signature: tuple = ()
         self._unread_line: Optional[Plegable] = None
-        layout.addWidget(self._build_tiles())
+        self.tiles_row = self._build_tiles()
+        layout.addWidget(self.tiles_row)
+        # In the tiles' place, on a SoC's GPU whose driver gives none of
+        # their figures (`_apply_not_applicable`).
+        self.no_figures = Label("")
+        self.no_figures.setObjectName("Muted")
+        self.no_figures.setWordWrap(True)
+        self.no_figures.setContentsMargins(side, 0, side, 0)
+        self.no_figures.hide()
+        layout.addWidget(self.no_figures)
 
         self.now_card = Card(_("gpu.card.now"), kind="nav.sensors", color=self._p.muted)
         self.now = LevelList(self._p)
@@ -1319,10 +1328,12 @@ class GpuSection(QWidget):
         # tile with a dash for ever was the page's most visible gap. What
         # «Consumo y temperaturas» says of it stays.
         asleep = gpu.resting
-        self.tile_temp.setVisible(not no_temperature)
+        self.tile_temp.setVisible(not no_temperature and not (
+            gpu.on_soc and gpu.temp_c is None and gpu.package_temp_c is None))
         # nouveau gives no usage, clock or power, and the notice above the
-        # card says so: three big dashes said nothing more.
-        blind = gpu.driver == "nouveau"
+        # card says so: three big dashes said nothing more. Nor do most
+        # SoCs' drivers, whose one line says it (`no_figures`).
+        blind = gpu.driver == "nouveau" or gpu.on_soc
         blind = blind or asleep
         # A card with no power sensor (a GTX 1050 Ti) has no tile for it: not
         # «Sin sensor» where a figure goes (docs/convenciones.md).
@@ -1334,6 +1345,11 @@ class GpuSection(QWidget):
         self.tile_usage.setVisible(not gpu.virtual and not (blind and gpu.busy_percent is None))
         self.tile_clock.setVisible(not gpu.virtual
                                    and not (blind and gpu.clocks.core_hz is None))
+        no_figures = gpu.on_soc and all(tile.isHidden() for tile in self.tiles)
+        self.tiles_row.setVisible(not no_figures)
+        self.no_figures.setText(_("gpu.na.onsoc.figures").format(driver=gpu.driver)
+                                if no_figures else "")
+        self.no_figures.setVisible(no_figures)
 
         for name, grids, fields, foot in groups:
             for key in fields:

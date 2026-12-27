@@ -161,6 +161,11 @@ class BoardPage(ScrollPage):
                               if name == "board.plat.above4g" else "")
         self.platform_card.body.addWidget(self.platform)
         bottom.add(self.platform_card)
+        # What the firmware of a machine described by a device tree has no
+        # table for: nothing to do about it, so after what there is.
+        self._unread_host = QVBoxLayout()
+        self._unread_host.setContentsMargins(m.card_pad_h, 0, m.card_pad_h, 0)
+        layout.addLayout(self._unread_host)
         layout.addStretch(1)
 
         self._notice_signature: tuple = ()
@@ -446,7 +451,18 @@ class BoardPage(ScrollPage):
         self._notice_signature = signature
 
         clear_layout(self._notices_host)
-        for note in notes:
+        clear_layout(self._unread_host)
+        absent = [n for n in notes if render.is_absent_by_design(n, snapshot.board)]
+        if absent:
+            line = Plegable(_("board.unread"))
+            line.setObjectName("UnreadLine")
+            for note in absent:
+                row = Label(render.note_line(note))
+                row.setObjectName("Muted")
+                row.setWordWrap(True)
+                line.body.addWidget(row)
+            self._unread_host.addWidget(line)
+        for note in (n for n in notes if n not in absent):
             self._notices_host.addWidget(
                 Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need))

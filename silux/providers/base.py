@@ -38,6 +38,7 @@ from ..model import (
     PrivilegedState,
     Sensor,
     Snapshot,
+    SupplyAlarm,
     System,
 )
 
@@ -89,6 +90,7 @@ class Draft:
     pci_slot_names: dict = field(default_factory=dict)
     privileged: PrivilegedState = field(default_factory=PrivilegedState)
     sensors: list[Sensor] = field(default_factory=list)
+    supply: Optional[SupplyAlarm] = None
     driver_hints: list[DriverHint] = field(default_factory=list)
     capabilities: set[str] = field(default_factory=set)
     notes: list[Note] = field(default_factory=list)
@@ -194,6 +196,7 @@ class Draft:
             gpus=tuple(frozen_gpu(raw) for raw in self.gpus),
             privileged=self.privileged,
             sensors=tuple(self.sensors),
+            supply=self.supply,
             driver_hints=tuple(self.driver_hints),
             capabilities=frozenset(self.capabilities),
             notes=tuple(self.notes),

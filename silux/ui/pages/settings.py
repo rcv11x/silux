@@ -46,7 +46,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import desktop, i18n, render, system_env
+from ... import desktop, i18n, render, system_env, updates
 from ... import settings as settings_module
 from ...i18n import _
 from ...settings import Preferences, config_path
@@ -395,6 +395,7 @@ class SettingsPage(ScrollPage):
         self._prefs = prefs
         self._p = palette or theme.palette_for(QApplication.instance(), prefs.theme, prefs.accent)
         self._loading = True
+        self._trial = updates.is_trial()
         # Which control the last change came from, by the attribute that holds
         # it: a page built anew (a theme change) finds its own by that name.
         self.last_changed: Optional[str] = None
@@ -565,7 +566,7 @@ class SettingsPage(ScrollPage):
                 if index >= 0 and index != box.currentIndex():
                     box.setCurrentIndex(index)
             for switch, on in ((self.fluid_charts, prefs.fluid_charts),
-                               (self.check_updates, prefs.check_updates)):
+                               (self.check_updates, prefs.check_updates and not self._trial)):
                 if switch.isChecked() != on:
                     switch.setChecked(on)
         finally:
@@ -835,9 +836,12 @@ class SettingsPage(ScrollPage):
 
     def _build_updates(self) -> Card:
         """Checking for new versions, at startup and by hand, and the button
-        that installs the one found."""
-        self.check_updates = self._interruptor(self._prefs.check_updates)
+        that installs the one found. A trial build looks for none: both off,
+        with why."""
+        self.check_updates = self._interruptor(self._prefs.check_updates and not self._trial)
+        self.check_updates.setEnabled(not self._trial)
         self.update_now = Button(_("settings.updates.now"))
+        self.update_now.setEnabled(not self._trial)
         self.update_now.clicked.connect(self.update_check_requested.emit)
         self.update_status = Label("")
         self.update_status.setObjectName("Muted")
@@ -856,11 +860,13 @@ class SettingsPage(ScrollPage):
         card.body.addWidget(self.update_status)
         card.body.addWidget(self.update_install_row)
         self.updates_card = card
+        if self._trial:
+            self.set_update_status(_("updates.trial"))
         return card
 
     def set_update_status(self, texto: str, buscando: bool = False) -> None:
         """Lo que contestó la última búsqueda, o que se está buscando."""
-        self.update_now.setEnabled(not buscando)
+        self.update_now.setEnabled(not buscando and not self._trial)
         self.update_status.setText(texto)
         self.update_status.setVisible(bool(texto))
 
@@ -1213,7 +1219,10 @@ class SettingsPage(ScrollPage):
             font_scale=self.font_box.currentData(),
             network_unit=self.network_box.currentData(),
             fluid_charts=self.fluid_charts.isChecked(),
-            check_updates=self.check_updates.isChecked(),
+            # A trial build's switch is off by itself: what was chosen stays,
+            # for the Silux that shares these settings.
+            check_updates=(self._prefs.check_updates if self._trial
+                           else self.check_updates.isChecked()),
             history_on=self.history_on.isChecked(),
             history_seconds_hours=self.history_seconds.currentData(),
             history_minutes_days=self.history_minutes.currentData(),

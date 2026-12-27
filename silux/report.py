@@ -984,6 +984,8 @@ def _update_check(snapshot: Snapshot, t) -> list[str]:
     lines = ["", f"**{t('report.diag.updates')}**", ""]
     if check is None:
         return lines + [t("report.diag.updates.terminal")]
+    if check.runs == "trial":
+        return lines + [t("updates.trial")]
     lines.append("- " + t("report.diag.updates.at_start.on" if check.at_start
                           else "report.diag.updates.at_start.off"))
     lines.append("- " + t(UPDATE_RUNS.get(check.runs, "report.diag.updates.runs.source")))
