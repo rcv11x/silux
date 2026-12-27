@@ -1962,6 +1962,10 @@ class Gpu:
     # Part of a SoC, described by the device tree and not on PCI (vc4,
     # panfrost, msm): no PCI identifiers, slot, link or video BIOS to give.
     on_soc: bool = field(default=False, metadata=WHERE_THERE_IS)
+    # Of a SoC, the part that only puts the picture out: the kernel gives it
+    # no render node, and what draws is another device of its own (a
+    # Raspberry Pi 4's vc4 beside its v3d, Amlogic's meson beside lima).
+    display_only: bool = field(default=False, metadata=WHERE_THERE_IS)
     primary: bool = False
     # Suspended by the kernel's runtime PM (D3): a laptop's dedicated card
     # when nobody uses it. Reading almost anything wakes it, so nothing is
@@ -3212,7 +3216,7 @@ class Snapshot:
             if self.gpus[i].primary:
                 return i
         if awake:
-            return awake[0]
+            return next((i for i in awake if not self.gpus[i].display_only), awake[0])
         for i, g in enumerate(self.gpus):
             if g.primary:
                 return i

@@ -72,7 +72,7 @@ def _fila(snapshot: Snapshot) -> list[tuple[str, str, str]]:
         ) if x)
         filas.append((_("nav.cpu"), render.cpu_short_name(tipo.brand), detalle))
 
-    for gpu in snapshot.gpus:
+    for gpu in render.cards_that_draw(snapshot.gpus):
         memoria = gpu.memory.total_bytes if gpu.memory else None
         detalle = " · ".join(x for x in (
             render.size(memoria) if memoria else "",

@@ -338,15 +338,21 @@ def _without_vaapi(gpu: dict) -> bool:
     return driver == "nvidia" or bool(gpu.get("on_soc")) and driver != "nouveau"
 
 
+# The drivers of SoC graphics nobody makes Vulkan for: Mesa has none for the
+# older Mali and Vivante's, and its Broadcom one is for V3D, not for the VC4
+# before it (meson.build, `with_*_vk`, and src/broadcom/vulkan, Mesa 26.2).
+WITHOUT_VULKAN = frozenset({"vc4-drm", "lima", "etnaviv"})
+
+
 def expected_libraries(gpus: list[dict]) -> frozenset[str]:
     """Which graphics libraries this machine should have, by
     `system_deps`'s name. OpenGL always, as Mesa draws it without a card;
-    Vulkan where some card renders; VA-API where one does on a driver that
-    has it (`_without_vaapi`). Never OpenCL: only compute programs use it.
-    Without cards nothing is known, and they all are."""
+    Vulkan and VA-API where some card renders on a driver that has them
+    (`WITHOUT_VULKAN`, `_without_vaapi`). Never OpenCL: only compute programs
+    use it. Without cards nothing is known, and they all are."""
     expected = {"egl", "opengl"}
     rendering = [gpu for gpu in gpus if _renders(gpu)]
-    if rendering or not gpus:
+    if not gpus or any(gpu.get("driver") not in WITHOUT_VULKAN for gpu in rendering):
         expected.add("vulkan")
     if not gpus or any(not _without_vaapi(gpu) for gpu in rendering):
         expected.add("vaapi")
@@ -472,11 +478,14 @@ def _without_crashing(function):
 
 
 def _primary_index(gpus: list[dict]) -> int:
-    """The card the system uses by default, the one it booted with."""
+    """The card the system uses by default, the one it booted with. A SoC's
+    says none, and may be two devices: the one that draws, which is the one
+    OpenGL answers for, and not the one that only puts the picture out."""
     for index, gpu in enumerate(gpus):
         if gpu.get("primary"):
             return index
-    return 0
+    return next((index for index, gpu in enumerate(gpus)
+                 if gpu.get("on_soc") and not gpu.get("display_only")), 0)
 
 
 # The words that tell each maker in the text OpenGL and OpenCL return, a

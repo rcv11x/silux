@@ -224,6 +224,92 @@ class TestGraphics(_WithAPi):
                 self.assertEqual(_without_vaapi({"driver": driver, "on_soc": on_soc}), without)
 
 
+class TestGraphicsInTwoParts(unittest.TestCase):
+    """A SoC whose picture and whose drawing are two devices, as on Amlogic's,
+    Rockchip's and a Raspberry Pi 4 or 5: a Le Potato, made up."""
+
+    def _of(self, files: dict):
+        return made_up.snapshot(files, opengl=made_up.OPENGL_LIMA)
+
+    def _swapped(self) -> dict:
+        """The same, with lima's device first: the order isn't fixed."""
+        order = {f"{made_up.VPU}/drm/card0": f"{made_up.VPU}/drm/card1",
+                 f"{made_up.MALI}/drm/card1": f"{made_up.MALI}/drm/card0"}
+        return {next((name.replace(a, b) for a, b in order.items() if name.startswith(a)), name):
+                text for name, text in made_up.le_potato().items()}
+
+    def test_the_name_is_the_ones_that_draws(self):
+        for order, files in (("picture first", made_up.le_potato()),
+                             ("drawing first", self._swapped())):
+            with self.subTest(order):
+                snapshot = self._of(files)
+                found = {gpu.driver: (gpu.name, gpu.display_only, bool(gpu.apis))
+                         for gpu in snapshot.gpus}
+                self.assertEqual(found, {"meson-drm": (None, True, False),
+                                         "lima": ("Mali450", False, True)})
+                self.assertEqual(snapshot.gpus[snapshot.working_gpu].driver, "lima")
+
+    def test_each_part_says_what_it_is(self):
+        text = _report(self._of(made_up.le_potato()))
+        self.assertIn(f"{_('home.card.gpu')}: Mali450\n", _section(text, "nav.home"))
+        section = _section(text, "nav.graphics")
+        self.assertIn(f"### {_('gpu.unnamed.display')}", section)
+        self.assertEqual(section.count(_("gpu.na.onsoc.display")), 1)
+        self.assertEqual(section.count(_("gpu.na.onsoc.figures").format(driver="lima")), 1)
+
+    def test_only_the_picture_with_the_other_driver_not_loaded(self):
+        files = _without(made_up.le_potato(), "d00c0000.gpu/drm")
+        snapshot = made_up.snapshot(files, opengl={"renderer": "llvmpipe (LLVM 19.1.7, 128 bits)",
+                                                   "vendor": "Mesa", "version": "4.5 Mesa 26.2.8"})
+        self.assertEqual([(g.driver, g.name, g.display_only) for g in snapshot.gpus],
+                         [("meson-drm", None, True)])
+        self.assertIn(_("gpu.unnamed.display"), _section(_report(snapshot), "nav.home"))
+
+    def test_a_pi_3_is_one_part(self):
+        self.assertFalse(_snapshot().gpus[0].display_only)
+
+    def test_no_card_of_x86_is_one(self):
+        for name in ("5800x3d", "i5-10400", "qemu-kvm", "ryzen7-5800x-nouveau"):
+            for gpu in to_jsonable(shared_snapshot(EQUIPOS / name))["gpus"]:
+                self.assertNotIn("display_only", gpu)
+
+
+class TestALePotato(unittest.TestCase):
+    """Made up from its device tree: that nothing false is said of it, not
+    that a real one says this."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.snapshot = made_up.snapshot(made_up.le_potato(), opengl=made_up.OPENGL_LIMA)
+        cls.text = _report(cls.snapshot)
+
+    def test_the_machine_and_its_chip(self):
+        self.assertEqual(self.snapshot.board.name, "Libre Computer AML-S905X-CC")
+        self.assertEqual(render.soc(self.snapshot.board), "Amlogic S905X")
+        self.assertIn("Amlogic S905X · ARM Cortex-A53 r0p4", _section(self.text, "nav.home"))
+
+    def test_nothing_of_a_raspberry_pis(self):
+        self.assertIsNone(self.snapshot.supply)
+        for word in ("Raspberry", "Broadcom", "VideoCore", _("supply.ok")):
+            self.assertNotIn(word, self.text)
+        self.assertEqual(self.snapshot.cameras, ())
+
+    def test_no_dash_and_nothing_false_about_its_processor(self):
+        section = _section(self.text, "nav.cpu")
+        self.assertIn("scpi-cpufreq", section)
+        for key in ("cpu.clock.base", "cpu.field.voltage", "cpu.clock.turbo"):
+            self.assertNotIn(f"- {_(key)}: ", section)
+
+    def test_started_by_uefi_with_smbios(self):
+        """Libre Computer's own firmware is a U-Boot with UEFI, and U-Boot can
+        make an SMBIOS table: named by it, and the chip by the tree."""
+        files = {**made_up.le_potato(), "sys/class/dmi/id/sys_vendor": "libre-computer\n",
+                 "sys/class/dmi/id/product_name": "aml-s905x-cc\n"}
+        board = made_up.snapshot(files).board
+        self.assertEqual((board.system_name, board.soc), ("aml-s905x-cc", "amlogic,s905x"))
+        self.assertFalse(board.named_by_device_tree)
+
+
 class TestMemoryAndBoard(_WithAPi):
 
     def test_what_there_is_comes_first(self):
@@ -329,7 +415,9 @@ class TestNames(_WithAPi):
 
     def test_only_where_its_known(self):
         board = self.snapshot.board
-        for soc, written in (("rockchip,rk3588", "RK3588"), ("qcom,x1e80100", "x1e80100"),
+        for soc, written in (("rockchip,rk3588", "RK3588"), ("rockchip,rk3588s", "RK3588S"),
+                             ("amlogic,a311d2", "A311D2"), ("amlogic,meson-gxl", "meson-gxl"),
+                             ("qcom,x1e80100", "x1e80100"),
                              ("brcm,bcm2712-d0", "bcm2712-d0")):
             import dataclasses
             self.assertTrue(render.soc(dataclasses.replace(board, soc=soc)).endswith(written), soc)

@@ -59,8 +59,6 @@ LINKS = {
     "sys/class/net/wlan0":
         f"{SOC}/3f300000.mmcnr/mmc_host/mmc1/mmc1:0001/mmc1:0001:1/net/wlan0",
     "sys/bus/usb/devices/usb1": USB,
-    "sys/class/drm/card0": f"{SOC}/soc:gpu/drm/card0",
-    f"{SOC}/soc:gpu/drm/card0/device": f"{SOC}/soc:gpu",
     f"{SOC}/soc:gpu/of_node": "sys/firmware/devicetree/base/soc/gpu",
     f"{SOC}/soc:gpu/driver": "sys/bus/platform/drivers/vc4-drm",
     "sys/block/mmcblk0": f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0",
@@ -71,6 +69,16 @@ LINKS = {
     # The controller's node: at the address the chip's own bus gives it.
     f"{SOC}/{USB_CONTROLLER}/of_node": "sys/firmware/devicetree/base/soc/usb@7e980000",
     "sys/class/hwmon/hwmon1": f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1",
+}
+# A Le Potato's: what puts the picture out, what draws and its wired card.
+VPU, MALI = f"{SOC}/d0100000.vpu", f"{SOC}/d00c0000.gpu"
+MAC_IN_THE_CHIP = f"{SOC}/c9410000.ethernet"
+LINKS |= {
+    f"{VPU}/of_node": "sys/firmware/devicetree/base/soc/vpu@d0100000",
+    f"{VPU}/driver": "sys/bus/platform/drivers/meson-drm",
+    f"{MALI}/of_node": "sys/firmware/devicetree/base/soc/apb@d0000000/gpu@c0000",
+    f"{MALI}/driver": "sys/bus/platform/drivers/lima",
+    "sys/class/net/end0": f"{MAC_IN_THE_CHIP}/net/end0",
 }
 VIDEO = f"{SOC}/3f00b840.mailbox"
 # The parts of the chip that work on images: each node's device, its bus, its
@@ -212,6 +220,7 @@ def devices() -> dict:
         f"{USB}/idProduct": "0002\n", f"{USB}/bDeviceClass": "09\n", f"{USB}/speed": "480\n",
         "sys/class/net/lo/address": "00:00:00:00:00:00\n", "sys/class/net/lo/type": "772\n",
         f"{SOC}/soc:gpu/drm/card0/dev": "226:0\n",
+        f"{SOC}/soc:gpu/drm/renderD128/dev": "226:128\n",
         "sys/firmware/devicetree/base/soc/gpu/compatible": "brcm,bcm2835-vc4\0",
         "sys/bus/platform/drivers/vc4-drm/uevent": "",
         f"{card}/type": "SD\n", f"{card}/name": "SN64G\n",
@@ -237,7 +246,41 @@ def raspberry_pi(host: str = "raspberrypi", serial: str = SERIAL) -> dict:
             **cpus(cores, [1024] * 4), **system(host), **devices()}
 
 
-def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathlib.Path:
+def le_potato() -> dict:
+    """A Libre Computer AML-S905X-CC, «Le Potato», with a mainline kernel:
+    nobody's, and nothing of it seen on one. From its device tree
+    (arch/arm64/boot/dts/amlogic/meson-gxl-s905x-libretech-cc.dts, 7.4), and
+    what the drivers it names register: graphics in two devices, lima's with
+    a render node (drivers/gpu/drm/lima/lima_drv.c) and meson's with none
+    (drivers/gpu/drm/meson/meson_drv.c), in either order; no low-voltage
+    alarm; and its wired card in the chip, not on USB."""
+    cores = [CORTEX_A53] * 4
+    files = {"proc/cpuinfo": cpuinfo(cores), **device_tree(
+        "Libre Computer AML-S905X-CC",
+        ("libretech,aml-s905x-cc", "amlogic,s905x", "amlogic,meson-gxl")),
+        **cpus(cores), **system("lepotato"),
+        "sys/bus/platform/drivers/meson-drm/uevent": "",
+        "sys/bus/platform/drivers/lima/uevent": "",
+        "sys/firmware/devicetree/base/soc/vpu@d0100000/compatible": "amlogic,meson-gxl-vpu\0",
+        "sys/firmware/devicetree/base/soc/apb@d0000000/gpu@c0000/compatible":
+            "amlogic,meson-gxl-mali\0arm,mali-450\0",
+        f"{VPU}/drm/card0/dev": "226:0\n", f"{MALI}/drm/card1/dev": "226:1\n",
+        f"{MALI}/drm/renderD128/dev": "226:128\n",
+        f"{MAC_IN_THE_CHIP}/net/end0/address": MAC + "\n",
+        f"{MAC_IN_THE_CHIP}/net/end0/operstate": "up\n",
+        f"{MAC_IN_THE_CHIP}/net/end0/type": "1\n"}
+    return {name: text.replace("cpufreq-dt", "scpi-cpufreq") if isinstance(text, str) else text
+            for name, text in files.items()}
+
+
+OPENGL = {"renderer": "VC4 V3D 2.1", "vendor": "Broadcom", "version": "2.1 Mesa 26.2.8",
+          "glsl": "1.20"}
+# lima's: src/gallium/drivers/lima/lima_screen.c, Mesa 26.2.
+OPENGL_LIMA = {**OPENGL, "renderer": "Mali450", "vendor": "Mesa"}
+
+
+def write(folder: pathlib.Path, files: dict, machine: str = "aarch64",
+          opengl: dict = OPENGL) -> pathlib.Path:
     """`files` as a dump `volcado.mounted` accepts."""
     folder.mkdir(exist_ok=True)
     for name, content in files.items():
@@ -249,6 +292,10 @@ def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathli
         os.symlink("../sys/firmware/devicetree/base", folder / "proc/device-tree")
     nodes = {f"sys/class/video4linux/{path.name}": str(path.relative_to(folder))
              for path in folder.glob("sys/devices/**/video4linux/video*")}
+    for path in folder.glob("sys/devices/**/drm/card*"):
+        here = path.relative_to(folder)
+        nodes[f"sys/class/drm/{path.name}"] = str(here)
+        nodes[f"{here}/device"] = str(here.parent.parent)
     for link, target in {**LINKS, **nodes}.items():
         if (folder / target).is_dir():
             (folder / link).parent.mkdir(parents=True, exist_ok=True)
@@ -256,8 +303,6 @@ def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathli
     (folder / volcado.MANIFEST).write_text(
         json.dumps({"vacios": ["/sys/class/drm", "/sys/class/power_supply"],
                     "sin_leer": [], "ilegibles": []}))
-    opengl = {"renderer": "VC4 V3D 2.1", "vendor": "Broadcom", "version": "2.1 Mesa 26.2.8",
-              "glsl": "1.20"}
     (folder / "grabado.json").write_text(json.dumps({"gpuapi": {"consultar": {
         "failed": {"opencl": "platforms", "vaapi": "initialize"},
         "opengl": opengl, "opencl": [], "vaapi": [], "vulkan": []}}, "plataforma": {
@@ -268,19 +313,19 @@ def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathli
 
 
 @contextlib.contextmanager
-def mounted(files: dict, machine: str = "aarch64"):
+def mounted(files: dict, machine: str = "aarch64", opengl: dict = OPENGL):
     """A made-up machine, mounted as a dump is."""
     with tempfile.TemporaryDirectory(prefix="silux-made-up-") as tmp:
-        folder = write(pathlib.Path(tmp) / "machine", files, machine)
+        folder = write(pathlib.Path(tmp) / "machine", files, machine, opengl)
         with volcado.mounted(folder) as root:
             yield pathlib.Path(root)
 
 
-def snapshot(files: dict, machine: str = "aarch64"):
+def snapshot(files: dict, machine: str = "aarch64", opengl: dict = OPENGL):
     """What the Collector gives of a made-up machine: its first reading."""
     from silux.collector import Collector
 
-    with mounted(files, machine):
+    with mounted(files, machine, opengl):
         collector = Collector()
         try:
             return collector.snapshot()

@@ -1355,8 +1355,9 @@ class GpuSection(QWidget):
                                    and not (blind and gpu.clocks.core_hz is None))
         no_figures = gives_no_figures(gpu)
         self.tiles_row.setVisible(not no_figures)
-        self.no_figures.setText(_("gpu.na.onsoc.figures").format(driver=gpu.driver)
-                                if no_figures else "")
+        self.no_figures.setText("" if not no_figures else _("gpu.na.onsoc.display")
+                                if gpu.display_only else
+                                _("gpu.na.onsoc.figures").format(driver=gpu.driver))
         self.no_figures.setVisible(no_figures)
 
         for name, grids, fields, foot in groups:

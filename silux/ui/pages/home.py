@@ -589,7 +589,7 @@ class HomePage(ScrollPage):
         # its own card says it rests.
         several = len(snapshot.gpus) > 1
         graphics = []
-        for gpu in snapshot.gpus:
+        for gpu in render.cards_that_draw(snapshot.gpus):
             # A card without a name already says it: «AMD, gráfica integrada».
             named = gpu.display_name or not render.maker(gpu.vendor)
             notes = [note for note in (

@@ -4550,12 +4550,20 @@ def board_name(board) -> str:
     return board.display_name or _("board.unnamed")
 
 
+def cards_that_draw(gpus) -> list:
+    """A machine's graphics for a summary: without the part of a SoC that
+    only puts the picture out, where another draws."""
+    return [gpu for gpu in gpus if not gpu.display_only] or list(gpus)
+
+
 def gpu_name(gpu) -> str:
     """The card's name; without one (no pci.ids on the system), its maker and
     whether it's integrated, «Intel, gráfica integrada»; and with not even
     the maker, which one it is."""
     if gpu.display_name:
         return gpu.display_name
+    if gpu.display_only:
+        return _("gpu.unnamed.display")
     if brand := maker(gpu.vendor):
         kind = "gpu.unnamed.integrated" if gpu.integrated else "gpu.unnamed.card"
         return _("gpu.unnamed").format(brand=brand, kind=_(kind))
@@ -5264,11 +5272,11 @@ def supply_line(supply) -> str:
     return _("supply.low" if supply.low else "supply.seen" if supply.seen else "supply.ok")
 
 
-# A device tree writes every name in lower case. Broadcom's and Rockchip's are
-# written in capitals, as the kernel does in the same bindings («BCM2837»,
-# «RK3588»: Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml and
-# arm/rockchip.yaml, Linux 7.4).
-_SOC_IN_CAPITALS = re.compile(r"(?:bcm|rk)\d+")
+# A device tree writes every name in lower case. Broadcom's, Rockchip's and
+# Amlogic's are written in capitals, as the kernel does in the same bindings
+# («BCM2837», «RK3588S», «S905X»: Documentation/devicetree/bindings/
+# arm/bcm/bcm2835.yaml, arm/rockchip.yaml and arm/amlogic.yaml, Linux 7.4).
+_SOC_IN_CAPITALS = re.compile(r"brcm,bcm\d+|rockchip,rk\d+s?|amlogic,[as]\d{3}[a-z]?\d?")
 
 
 def soc(board) -> Optional[str]:
@@ -5278,7 +5286,7 @@ def soc(board) -> Optional[str]:
     if not board.soc:
         return None
     model = board.soc.partition(",")[2]
-    if _SOC_IN_CAPITALS.fullmatch(model):
+    if _SOC_IN_CAPITALS.fullmatch(board.soc):
         model = model.upper()
     return " ".join(p for p in (maker(board.soc_vendor), model) if p)
 
