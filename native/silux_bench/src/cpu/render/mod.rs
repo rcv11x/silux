@@ -28,8 +28,11 @@ pub enum Kernel {
     Avx512,
     /// AVX2 rounding a product and a sum once. Other results.
     Avx2Fused,
+    #[cfg(target_arch = "aarch64")]
+    Neon,
 }
 
+#[cfg(not(target_arch = "aarch64"))]
 impl Kernel {
     pub const ALL: [Kernel; 5] = [
         Kernel::Portable,
@@ -40,9 +43,20 @@ impl Kernel {
     ];
     /// The ones that have to agree.
     pub const EXACT: [Kernel; 4] = [Kernel::Portable, Kernel::Sse2, Kernel::Avx2, Kernel::Avx512];
+}
 
+#[cfg(target_arch = "aarch64")]
+impl Kernel {
+    pub const ALL: [Kernel; 2] = [Kernel::Portable, Kernel::Neon];
+    /// The ones that have to agree.
+    pub const EXACT: [Kernel; 2] = Kernel::ALL;
+}
+
+impl Kernel {
     pub fn key(self) -> &'static str {
         match self {
+            #[cfg(target_arch = "aarch64")]
+            Kernel::Neon => "neon",
             Kernel::Portable => "portable",
             Kernel::Sse2 => "sse2",
             Kernel::Avx2 => "avx2",
@@ -59,6 +73,8 @@ impl Kernel {
     pub fn is_available(self) -> bool {
         match self {
             Kernel::Portable => true,
+            #[cfg(target_arch = "aarch64")]
+            Kernel::Neon => Isa::Neon.is_available(),
             Kernel::Sse2 => Isa::Sse2.is_available(),
             Kernel::Avx2 => Isa::Avx2.is_available(),
             // The first AVX-512 processors had no VL: registers of 512 bits
@@ -82,6 +98,8 @@ impl Kernel {
     pub fn for_isa(isa: Isa) -> Kernel {
         match isa {
             Isa::Portable => Kernel::Portable,
+            #[cfg(target_arch = "aarch64")]
+            Isa::Neon => Kernel::Neon,
             Isa::Sse2 => Kernel::Sse2,
             Isa::Avx2 => Kernel::Avx2,
             Isa::Avx512 if Kernel::Avx512.is_available() => Kernel::Avx512,

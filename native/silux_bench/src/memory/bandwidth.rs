@@ -359,6 +359,11 @@ mod tests {
                 (Operation::Copy, false),
                 (Operation::Copy, true),
             ] {
+                if non_temporal && !cfg!(target_arch = "x86_64") {
+                    // Refused where the instructions don't promise it.
+                    assert!(kernels::check(Isa::widest(), operation, true).is_err());
+                    continue;
+                }
                 let result = bandwidth(
                     threads,
                     &settings(operation, non_temporal),

@@ -11,6 +11,8 @@
 
 use super::math::{unit_f32, Vec3};
 use super::scene::Scene;
+#[cfg(target_arch = "aarch64")]
+use super::simd::Neon;
 #[cfg(target_arch = "x86_64")]
 use super::simd::{Avx2, Avx2Fused, Avx512, Sse2};
 use super::simd::{Lanes, Portable};
@@ -245,6 +247,14 @@ fn render_unit_avx2_fused(job: &Job, scratch: &mut Scratch, sums: &mut [f32]) ->
     unsafe { render::<Avx2Fused>(job, scratch, sums) }
 }
 
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+fn render_unit_neon(job: &Job, scratch: &mut Scratch, sums: &mut [f32]) -> Counters {
+    // SAFETY: this function is compiled for NEON and only called where the
+    // processor has it.
+    unsafe { render::<Neon>(job, scratch, sums) }
+}
+
 /// Render one unit into `sums`, which has to be exactly its size
 /// (`Layout::floats`). What comes back is the work it took.
 pub fn render_unit(
@@ -283,6 +293,9 @@ pub fn render_unit(
         #[cfg(target_arch = "x86_64")]
         // SAFETY: `is_available` just said the processor has AVX2 and FMA.
         Kernel::Avx2Fused => unsafe { render_unit_avx2_fused(&job, scratch, sums) },
+        #[cfg(target_arch = "aarch64")]
+        // SAFETY: `is_available` just said the processor has NEON.
+        Kernel::Neon => unsafe { render_unit_neon(&job, scratch, sums) },
         #[cfg(not(target_arch = "x86_64"))]
         _ => return Err(Error::BadSetting("kernel")),
     };

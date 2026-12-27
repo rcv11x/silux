@@ -14,6 +14,8 @@
 //! Every method is unsafe for one reason: the processor has to run that
 //! tier's instructions. `Kernel::is_available` is what says so.
 
+#[cfg(target_arch = "aarch64")]
+use std::arch::aarch64::*;
 #[cfg(target_arch = "x86_64")]
 use std::arch::x86_64::*;
 
@@ -247,6 +249,102 @@ impl Lanes for Sse2 {
     unsafe fn bits(mask: Self::M) -> u32 {
         let [low, high] = mask;
         (_mm_movemask_ps(low) as u32) | ((_mm_movemask_ps(high) as u32) << 4)
+    }
+}
+
+/// Two registers of four lanes: every 64-bit ARM processor. A product and a
+/// sum are two instructions here, each rounded: its `fmla` would fuse them.
+/// Its own `fmin` and `fmax` give NaN when either isn't a number, so the
+/// second operand is chosen by a comparison, as in the other tiers.
+#[cfg(target_arch = "aarch64")]
+pub(super) struct Neon;
+
+#[cfg(target_arch = "aarch64")]
+macro_rules! neon_pairs {
+    ($($name:ident -> $out:ident = $op:ident;)*) => {$(
+        #[inline]
+        #[target_feature(enable = "neon")]
+        unsafe fn $name(a: Self::$out, b: Self::$out) -> Self::$out {
+            let ([a0, a1], [b0, b1]) = (a, b);
+            [$op(a0, b0), $op(a1, b1)]
+        }
+    )*};
+    (@compare $($name:ident = $op:ident;)*) => {$(
+        #[inline]
+        #[target_feature(enable = "neon")]
+        unsafe fn $name(a: Self::F, b: Self::F) -> Self::M {
+            let ([a0, a1], [b0, b1]) = (a, b);
+            [$op(a0, b0), $op(a1, b1)]
+        }
+    )*};
+    (@choose $($name:ident = $op:ident;)*) => {$(
+        #[inline]
+        #[target_feature(enable = "neon")]
+        unsafe fn $name(a: Self::F, b: Self::F) -> Self::F {
+            let ([a0, a1], [b0, b1]) = (a, b);
+            [
+                vbslq_f32($op(a0, b0), a0, b0),
+                vbslq_f32($op(a1, b1), a1, b1),
+            ]
+        }
+    )*};
+}
+
+#[cfg(target_arch = "aarch64")]
+impl Lanes for Neon {
+    type F = [float32x4_t; 2];
+    type M = [uint32x4_t; 2];
+
+    #[inline]
+    #[target_feature(enable = "neon")]
+    unsafe fn splat(value: f32) -> Self::F {
+        let lanes = vdupq_n_f32(value);
+        [lanes, lanes]
+    }
+    #[inline]
+    #[target_feature(enable = "neon")]
+    unsafe fn load(from: &[f32; 8]) -> Self::F {
+        let first = from.as_ptr();
+        // SAFETY: `from` is eight floats: four from its start and four from
+        // its middle.
+        unsafe { [vld1q_f32(first), vld1q_f32(first.add(4))] }
+    }
+    #[inline]
+    #[target_feature(enable = "neon")]
+    unsafe fn store(value: Self::F, to: &mut [f32; 8]) {
+        let [low, high] = value;
+        let first = to.as_mut_ptr();
+        // SAFETY: `to` is eight writable floats, filled in two halves.
+        unsafe {
+            vst1q_f32(first, low);
+            vst1q_f32(first.add(4), high);
+        }
+    }
+    neon_pairs! {
+        add -> F = vaddq_f32;
+        sub -> F = vsubq_f32;
+        mul -> F = vmulq_f32;
+        div -> F = vdivq_f32;
+        both -> M = vandq_u32;
+    }
+    neon_pairs! {
+        @compare
+        le = vcleq_f32;
+        lt = vcltq_f32;
+    }
+    neon_pairs! {
+        @choose
+        min = vcltq_f32;
+        max = vcgtq_f32;
+    }
+    #[inline]
+    #[target_feature(enable = "neon")]
+    unsafe fn bits(mask: Self::M) -> u32 {
+        const PLACES: [u32; 4] = [1, 2, 4, 8];
+        let [low, high] = mask;
+        // SAFETY: `PLACES` is four words.
+        let places = unsafe { vld1q_u32(PLACES.as_ptr()) };
+        vaddvq_u32(vandq_u32(low, places)) | (vaddvq_u32(vandq_u32(high, places)) << 4)
     }
 }
 
@@ -648,6 +746,47 @@ mod tests {
             // SAFETY: plain floats run anywhere.
             let portable = unsafe { (everything::<Portable>(), products_and_sums::<Portable>()) };
             assert_eq!(masked, portable);
+        }
+    }
+
+    #[cfg(target_arch = "aarch64")]
+    #[test]
+    fn neon_gives_the_bits_of_the_portable_one() {
+        // SAFETY: plain floats, and NEON is part of 64-bit ARM.
+        let (portable, neon) = unsafe { (everything::<Portable>(), everything::<Neon>()) };
+        assert_eq!(neon, portable);
+        // SAFETY: as above.
+        let (portable, neon) =
+            unsafe { (products_and_sums::<Portable>(), products_and_sums::<Neon>()) };
+        assert_eq!(neon, portable);
+        let mut order = 0o76543210u32;
+        for hits in 0..256u32 {
+            order = order.rotate_left(3) & 0x00FF_FFFF | (order >> 21 & 7);
+            // SAFETY: as above.
+            let (portable, neon) =
+                unsafe { (pushed::<Portable>(hits, order), pushed::<Neon>(hits, order)) };
+            assert_eq!(neon, portable, "{hits:08b}");
+        }
+    }
+
+    /// The comparison above can fail: with ARM's own instruction for the
+    /// smaller of two, or its fused product and sum, the bits are others.
+    #[cfg(target_arch = "aarch64")]
+    #[test]
+    fn arms_own_minimum_and_fused_sum_would_give_other_bits() {
+        // SAFETY: NEON is part of 64-bit ARM.
+        unsafe {
+            let (a, b, c) = (Neon::load(&A), Neon::load(&B), Neon::load(&C));
+            let mut lanes = [0.0; 8];
+            let ([a0, a1], [b0, b1], [c0, c1]) = (a, b, c);
+            Neon::store([vminq_f32(a0, b0), vminq_f32(a1, b1)], &mut lanes);
+            let own = lanes.map(bits);
+            Neon::store(Neon::min(a, b), &mut lanes);
+            assert_ne!(own, lanes.map(bits));
+            Neon::store([vfmaq_f32(b0, a0, c0), vfmaq_f32(b1, a1, c1)], &mut lanes);
+            let fused = lanes.map(bits);
+            Neon::store(Neon::mul_add(a, c, b), &mut lanes);
+            assert_ne!(fused, lanes.map(bits));
         }
     }
 

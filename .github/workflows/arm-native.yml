@@ -42,6 +42,10 @@ jobs:
           time $tool check --passes 2 --threads all
       - name: Its tests
         run: cargo test --release
+      - name: What a run takes of memory
+        run: |
+          /usr/bin/time -v target/release/render_tool timed --seconds 5 --scene emblem --threads all \
+            2>&1 | grep -E "Maximum resident|Elapsed" || true
       # A Cortex-A53, without what these machines have and it hasn't.
       - name: The same on an emulated Cortex-A53
         run: |
@@ -52,6 +56,31 @@ jobs:
           time qemu-aarch64 -cpu cortex-a53 $tool | tee there.txt
           tables() { grep -o 'table [0-9a-f]*' "$1" | sort -u; }
           diff <(tables here.txt) <(tables there.txt)
+
+  # What is measured on an x86 is still the same code, to the byte: built from
+  # what was there before the branch and from the branch, in the same folder.
+  x86-as-it-was:
+    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[native]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          now=$(git rev-parse HEAD)
+          before=$(git merge-base HEAD origin/version-siguiente)
+          for commit in "$before" "$now"; do
+            git checkout -q "$commit"
+            (cd native/silux_bench && cargo build --release --features python --lib)
+            objcopy -O binary --only-section=.text \
+              native/silux_bench/target/release/libsilux_bench.so "/tmp/$commit.text"
+          done
+          sha256sum "/tmp/$before.text" "/tmp/$now.text"
+          cmp "/tmp/$before.text" "/tmp/$now.text" && echo "THE SAME CODE"
+      - name: Its tests
+        run: cd native/silux_bench && cargo test --release
 
   lints:
     if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[native]')

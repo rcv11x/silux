@@ -27,6 +27,8 @@ pub enum Isa {
     Sse2,
     Avx2,
     Avx512,
+    #[cfg(target_arch = "aarch64")]
+    Neon,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,10 +39,15 @@ pub enum Operation {
 }
 
 impl Isa {
+    #[cfg(not(target_arch = "aarch64"))]
     pub const ALL: [Isa; 4] = [Isa::Portable, Isa::Sse2, Isa::Avx2, Isa::Avx512];
+    #[cfg(target_arch = "aarch64")]
+    pub const ALL: [Isa; 2] = [Isa::Portable, Isa::Neon];
 
     pub fn key(self) -> &'static str {
         match self {
+            #[cfg(target_arch = "aarch64")]
+            Isa::Neon => "neon",
             Isa::Portable => "portable",
             Isa::Sse2 => "sse2",
             Isa::Avx2 => "avx2",
@@ -63,6 +70,8 @@ impl Isa {
             Isa::Avx2 => std::arch::is_x86_feature_detected!("avx2"),
             #[cfg(target_arch = "x86_64")]
             Isa::Avx512 => std::arch::is_x86_feature_detected!("avx512f"),
+            #[cfg(target_arch = "aarch64")]
+            Isa::Neon => std::arch::is_aarch64_feature_detected!("neon"),
             #[cfg(not(target_arch = "x86_64"))]
             _ => false,
         }
@@ -87,7 +96,9 @@ pub fn check(isa: Isa, operation: Operation, non_temporal: bool) -> Result<()> {
     if !isa.is_available() {
         return Err(Error::BadSetting("isa"));
     }
-    if non_temporal && (operation == Operation::Read || isa == Isa::Portable) {
+    // Only x86's instructions promise it.
+    let has_them = cfg!(target_arch = "x86_64") && isa != Isa::Portable;
+    if non_temporal && (operation == Operation::Read || !has_them) {
         return Err(Error::BadSetting("non_temporal"));
     }
     Ok(())
@@ -185,6 +196,18 @@ pub unsafe fn run(
             #[cfg(target_arch = "x86_64")]
             (Isa::Avx512, Operation::Copy, true) => {
                 x86::copy_nt_avx512(a, b, len);
+                0
+            }
+            #[cfg(target_arch = "aarch64")]
+            (Isa::Neon, Operation::Read, _) => arm::read_neon(a, len),
+            #[cfg(target_arch = "aarch64")]
+            (Isa::Neon, Operation::Write, _) => {
+                arm::write_neon(a, len);
+                0
+            }
+            #[cfg(target_arch = "aarch64")]
+            (Isa::Neon, Operation::Copy, _) => {
+                arm::copy_neon(a, b, len);
                 0
             }
             #[cfg(not(target_arch = "x86_64"))]
@@ -453,6 +476,84 @@ mod x86 {
         _mm512_set1_epi64,
         fold_avx512
     );
+}
+
+/// Registers of 16 bytes. There are no non-temporal stores here: ARM's
+/// `stnp` is a hint the processor may take as a plain store, and which one
+/// was measured couldn't be said.
+#[cfg(target_arch = "aarch64")]
+mod arm {
+    use std::arch::aarch64::*;
+
+    use super::STEP;
+
+    const VALUE: u64 = 0x5111_0c5e_5111_0c5e;
+    const N: usize = STEP / size_of::<uint64x2_t>();
+
+    /// # Safety
+    /// As `run`.
+    #[target_feature(enable = "neon")]
+    pub unsafe fn read_neon(src: *const u8, len: usize) -> u64 {
+        let zero = vdupq_n_u64(0);
+        let (mut a0, mut a1, mut a2, mut a3) = (zero, zero, zero, zero);
+        let mut offset = 0;
+        while offset < len {
+            // SAFETY: `offset + STEP <= len`, inside the caller's block.
+            let q = unsafe { src.add(offset) }.cast::<u64>();
+            let mut k = 0;
+            while k < N {
+                // SAFETY: `k + 3 < N`: every pair of words is inside this step.
+                unsafe {
+                    a0 = veorq_u64(a0, vld1q_u64(q.add(2 * k)));
+                    a1 = veorq_u64(a1, vld1q_u64(q.add(2 * k + 2)));
+                    a2 = veorq_u64(a2, vld1q_u64(q.add(2 * k + 4)));
+                    a3 = veorq_u64(a3, vld1q_u64(q.add(2 * k + 6)));
+                }
+                k += 4;
+            }
+            offset += STEP;
+        }
+        let folded = veorq_u64(veorq_u64(a0, a1), veorq_u64(a2, a3));
+        vgetq_lane_u64::<0>(folded) ^ vgetq_lane_u64::<1>(folded)
+    }
+
+    /// # Safety
+    /// As `run`.
+    #[target_feature(enable = "neon")]
+    pub unsafe fn write_neon(dst: *mut u8, len: usize) {
+        let value = vdupq_n_u64(VALUE);
+        let mut offset = 0;
+        while offset < len {
+            // SAFETY: `offset + STEP <= len`, inside the caller's block.
+            let q = unsafe { dst.add(offset) }.cast::<uint64x2_t>();
+            for k in 0..N {
+                // SAFETY: `k < N`: inside this step, aligned.
+                unsafe { q.add(k).write_volatile(value) };
+            }
+            offset += STEP;
+        }
+    }
+
+    /// # Safety
+    /// As `run`.
+    #[target_feature(enable = "neon")]
+    pub unsafe fn copy_neon(src: *const u8, dst: *mut u8, len: usize) {
+        let mut offset = 0;
+        while offset < len {
+            // SAFETY: `offset + STEP <= len`, inside both blocks.
+            let (s, d) = unsafe {
+                (
+                    src.add(offset).cast::<u64>(),
+                    dst.add(offset).cast::<uint64x2_t>(),
+                )
+            };
+            for k in 0..N {
+                // SAFETY: `k < N`: inside this step of both, aligned.
+                unsafe { d.add(k).write_volatile(vld1q_u64(s.add(2 * k))) };
+            }
+            offset += STEP;
+        }
+    }
 }
 
 #[cfg(test)]
