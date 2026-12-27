@@ -829,6 +829,7 @@
   "disk.health.fine.uncorrected.one": "The drive gives no warnings, but since it was new it has counted {n} error it couldn't correct (attribute 187).",
   "disk.health.locked": "With permissions",
   "disk.health.locked.text": "Each drive keeps its own health, and only the administrator reads it.",
+  "disk.health.mmc.sd": "An SD card keeps no SMART diagnosis: there is no temperature, hours or total written to read, with permissions or without.",
   "disk.health.mmc.text": "An eMMC or an SD card keeps no SMART diagnosis: there is no temperature, hours or total written to read, with permissions or without.",
   "disk.health.no_data": "No data",
   "disk.health.no_data.text": "This drive doesn't let its diagnosis through here (many USB enclosures don't).",

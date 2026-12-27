@@ -434,6 +434,12 @@ class TestTheLastTwoDashes(_WithAPi):
         self.assertEqual(self.snapshot.disks[0].firmware, "6")
         self.assertIn(f"- {_('storage.field.firmware')}: 6", _section(self.text, "nav.storage"))
 
+    def test_an_sd_card_isnt_said_to_be_maybe_an_emmc(self):
+        self.assertEqual(self.snapshot.disks[0].kind, "SD")
+        section = _section(self.text, "nav.storage")
+        self.assertIn(_("disk.health.mmc.sd"), section)
+        self.assertNotIn(_("disk.health.mmc.text"), section)
+
     def test_an_emmcs_eight_bytes_and_what_isnt_a_number(self):
         card = f"{made_up.SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa"
         for raw, said in (("0x0d00000000000000", "0x0d"), ("0x4131323334000000", "0x4131323334"),

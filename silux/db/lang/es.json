@@ -829,6 +829,7 @@
   "disk.health.fine.uncorrected.one": "El disco no da ningún aviso, pero desde que es nuevo ha contado {n} error que no pudo corregir (atributo 187).",
   "disk.health.locked": "Con permisos",
   "disk.health.locked.text": "La salud la guarda cada disco y solo la lee el administrador.",
+  "disk.health.mmc.sd": "Una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.",
   "disk.health.mmc.text": "Una eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.",
   "disk.health.no_data": "Sin datos",
   "disk.health.no_data.text": "Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).",

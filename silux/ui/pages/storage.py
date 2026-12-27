@@ -769,7 +769,8 @@ class StoragePage(ScrollPage):
         level.setStyleSheet(f"color: {getattr(self._p, colour)};")
         sentence = render.disk_health_text(verdict, virtual=disco.kind == "Virtual",
                                            mmc=disco.transport == "mmc",
-                                           usb=disco.transport == "usb")
+                                           usb=disco.transport == "usb",
+                                           sd=disco.kind == "SD")
         if why.text() != sentence:
             why.setText(sentence)
 

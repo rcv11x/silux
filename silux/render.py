@@ -4264,16 +4264,17 @@ def disk_attention(flagged) -> tuple[str, str]:
 
 
 def disk_health_text(verdict, virtual: bool = False, mmc: bool = False,
-                     usb: bool = False) -> str:
+                     usb: bool = False, sd: bool = False) -> str:
     """Why a disk is at its level: its reasons, and what to do when it is
     to be watched; or what there is to say without any. `virtual`: a
     virtual machine's disk, which has no diagnosis of its own; `mmc`, an
-    eMMC or an SD card, which keeps none; `usb`, one behind an adapter."""
+    eMMC or an SD card, which keeps none, and `sd` when it is known to be
+    the card; `usb`, one behind an adapter."""
     if not verdict.reasons:
         if virtual and verdict.level == "no_data":
             return _("disk.health.virtual.text")
         if mmc and verdict.level == "no_data":
-            return _("disk.health.mmc.text")
+            return _("disk.health.mmc.sd" if sd else "disk.health.mmc.text")
         if verdict.level == "fine" and verdict.uncorrected:
             # «No errors» over «Uncorrected errors: 1» in its diagnosis.
             return counted("disk.health.fine.uncorrected", verdict.uncorrected,
