@@ -91,15 +91,25 @@ class Car:
                 row.append((side + math.copysign(crease, c) * (abs(c) > 0.7), s, up))
             grid.append(row)
 
+        cut = WHEEL + 0.045
+
         def arch(i, k):
-            # By the middle of each square: what is left of an edge, the lip hides.
             one, other = grid[i][k], grid[i + 1][k + 1]
             side, s, up = ((a + b) / 2 for a, b in zip(one, other))
-            return abs(side) > 0.34 and any(
-                math.hypot(s - a, up - WHEEL) < WHEEL + 0.045 for a in AXLES
-            )
+            return abs(side) > 0.34 and any(math.hypot(s - a, up - WHEEL) < cut for a in AXLES)
 
-        self.sheet("street car paint", grid, arch, turned=True)
+        gone = {(i, k) for i in range(len(grid) - 1) for k in range(len(grid[0]) - 1) if arch(i, k)}
+        # What is between a square that is there and one that isn't goes on the arch itself,
+        # or it would be a saw.
+        for i, k in {(i + a, k + b) for i, k in gone for a in (0, 1) for b in (0, 1)}:
+            round_it = {(i - a, k - b) for a in (0, 1) for b in (0, 1)}
+            side, s, up = grid[i][k]
+            axle = min(AXLES, key=lambda a: abs(s - a))
+            far = math.hypot(s - axle, up - WHEEL)
+            if not round_it <= gone and abs(far - cut) < 0.04:
+                share = cut / far
+                grid[i][k] = (side, axle + (s - axle) * share, WHEEL + (up - WHEEL) * share)
+        self.sheet("street car paint", grid, lambda i, k: (i, k) in gone, turned=True)
         for s in AXLES:
             for side in (-1, 1):
                 # The lip of each arch, and the dark behind the wheel.
@@ -115,31 +125,60 @@ class Car:
     def cabin(self):
         """Its glass all round and, over it, the roof in the other colour."""
         first, last = ROOF[0][0], ROOF[-1][0]
-        lengths = np.linspace(first, last, 61)
-        many, grid = 41, []
+        # The lines of the cloth go by every edge there is, or the edge would be a saw. Along
+        # it: where both screens begin and end, the doors' glass and the post between them.
+        low_front, low_back = -0.930, 1.150
+        marks = [first, low_front, -0.66, -0.42, -0.052, 0.012, 0.66, 0.86, low_back, last]
+        lengths = [first]
+        for a, b in zip(marks, marks[1:]):
+            lengths += list(np.linspace(a, b, max(round((b - a) / 0.036), 1) + 1)[1:])
+
+        def across(s, a):
+            """Where the cloth is there, by its angle: how far aside, and how high."""
+            c, n = math.cos(a), math.sin(a)
+            # Upright glass that leans in, and then the bend to the roof.
+            up = max(along(ROOF, s), 0.0) * min(n**0.50, 1.0)
+            lean = 1 - 0.20 * (up / 0.52) ** 1.5
+            return (plan(s) - 0.055) * lean * math.copysign(abs(c) ** 0.32, c), up
+
+        def edges(s):
+            """At which angles the glass of the door begins and ends, and the screen begins."""
+            high, most = max(along(ROOF, s), 1e-6), 0.707
+            low, top = (math.asin(min(up / high, 0.806) ** 2) for up in (0.047, 0.387))
+            one, other = most, math.pi / 2
+            for _ in range(30):
+                middle = (one + other) / 2
+                if across(s, middle)[0] > plan(s) * 0.76:
+                    one = middle
+                else:
+                    other = middle
+            return low, top, one
+
+        # How many squares there are between each two: the foot, the door's glass, the bend and
+        # half a screen; and the same back down.
+        shares, grid = (2, 9, 4, 8), []
         for s in lengths:
-            high, foot = max(along(ROOF, s), 0.0), along(WAIST, s) - 0.012
-            wide = plan(s) - 0.055
-            row = []
-            for a in np.linspace(0, math.pi, many):
-                c, n = math.cos(a), math.sin(a)
-                # Upright glass that leans in, and then the bend to the roof.
-                up = high * min(n**0.50, 1.0)
-                lean = 1 - 0.20 * (up / 0.52) ** 1.5
-                row.append((wide * lean * math.copysign(abs(c) ** 0.32, c), s, foot + up))
-            grid.append(row)
+            stops = (0.0, *edges(s), math.pi / 2)
+            half = [0.0]
+            for (a, b), many in zip(zip(stops, stops[1:]), shares):
+                half += list(np.linspace(a, b, many + 1)[1:])
+            foot = along(WAIST, s) - 0.012
+            points = [across(s, a) for a in half]
+            points += [(-side, up) for side, up in points[-2::-1]]
+            grid.append([(side, s, foot + up) for side, up in points])
+        many = len(grid[0]) - 1
+        doors, screens = shares[0], sum(shares[:3])
 
         def kind(i, k):
             """What each square is: glass, the frame round it or the roof."""
-            _x, s, up = grid[i][k]
-            rises = up - along(WAIST, s)
-            flank = k < 9 or k >= many - 10
-            if flank:
-                pillar = any(abs(s - p) < 0.032 for p in (-0.02,)) or s < -0.66 or s > 0.86
-                return "glass" if 0.035 < rises < 0.375 and not pillar else "roof"
-            # In front and behind, between the bonnet and the roof.
-            screen = (s < -0.42 or s > 0.66) and rises > 0.035 and abs(_x) < plan(s) * 0.76
-            return "glass" if screen else "roof"
+            s, k = (lengths[i] + lengths[i + 1]) / 2, min(k, many - 1 - k)
+            if doors <= k < doors + shares[1]:
+                # Behind the post that both doors share, and between the other two.
+                glass = -0.66 < s < -0.052 or 0.012 < s < 0.86
+            else:
+                # In front and behind, between the bonnet and the roof.
+                glass = k >= screens and (low_front < s < -0.42 or 0.66 < s < low_back)
+            return "glass" if glass else "roof"
 
         for mat, wanted in (("street car roof", "roof"), ("street steamed pane", "glass")):
             self.sheet(mat, grid, lambda i, k, wanted=wanted: kind(i, k) != wanted, turned=True)
