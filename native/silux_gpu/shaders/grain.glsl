@@ -197,7 +197,9 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         high -= 0.000060 * crease * fine + 0.000110 * long_one;
     } else if (what == OF_CLOTH) {
         // A plain weave, a thread over and a thread under.
-        float a = abs(face.z) > 0.7 ? p.x : dot(p, side), b = abs(face.z) > 0.7 ? p.y : p.z, fine = told_from(point, 0.0011);
+        float a = abs(face.z) > 0.7 ? p.x : dot(p, side), b = abs(face.z) > 0.7 ? p.y : p.z;
+        // Sooner than with what has no pattern: two threads to a point would draw rings.
+        float fine = told_from(point, 0.0006);
         float over = sin(a * 2.0 * PI / 0.0011) * sin(b * 2.0 * PI / 0.0011), clouds = cloud(p / 0.050, 3);
         diffuse *= 1.0 + 0.34 * over * fine + 0.22 * (clouds - 0.5);
         high += 0.000040 * over * fine;

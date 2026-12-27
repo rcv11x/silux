@@ -17,9 +17,8 @@ import stairs
 from heap import walked
 
 MAGIC = b"SILUX APART 1\0\0\0"
-# How bright each is seen by whoever walks in it, as `museum.BRIGHT` is for the others: a
-# guess, until its light is seen.
-BRIGHT = {"hall": 2.3, "baths": 2.0, "servers": 2.9, "gallery": 1.8, "stairs": 2.7}
+# How bright each is seen by whoever walks in it, as `museum.BRIGHT` is for the others.
+BRIGHT = {"hall": 2.8, "baths": 2.0, "servers": 3.7, "gallery": 1.8, "stairs": 2.7}
 # The ones where something happens when one comes in, as `pilots.rs` numbers them.
 WHICH = {"servers": 1}
 # Those with stairs, and what was where they are: nothing of it is put back round the hole.

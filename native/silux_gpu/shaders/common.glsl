@@ -294,6 +294,23 @@ float room_at(vec2 at) {
     return best;
 }
 
+// How far out of all of the round's rooms and of the passages between them a place is, from
+// nought to one: in the ones that go apart, or in the street. No mirror was drawn there, and
+// the nearest ones have another room in them.
+float beyond(vec2 at) {
+    if (frame.moon_way.w <= 0.0) return 0.0;
+    float least = 1e9;
+    for (int k = 0; k < 4; k++) {
+        vec4 room = frame.rooms[k];
+        least = min(least, length(max(max(room.xy - at, at - room.zw), 0.0)));
+    }
+    return smoothstep(1.05, 1.40, least);
+}
+
+// What light there is where it is drawn, for what reflects there and has no mirrors: about as
+// much as falls on it, once it has been sent back by what there is round it.
+vec3 light_here = vec3(0.004);
+
 #ifdef RAYS
 #include "rays.glsl"
 #include "traced.glsl"
@@ -327,6 +344,8 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
     High high = High(vec3(0.0), 1e9, vec3(0.0));
     if ((shape.flags & 1024u) == 0u) high = high_windows(at, way, n, rough);
     if (end == first) return NIGHT_SKY + high.straight + high.aside;
+    float elsewhere = far ? beyond(at.xy) : 0.0;
+    if (elsewhere >= 1.0) return mix(light_here * 0.35, found_by_ray, by_ray);
     // In the museum, only those of the same room: there are walls between.
     bool apart = far && frame.moon_way.w > 0.0;
     // A window can give on a passage that has no mirrors, and is of the room past
@@ -373,5 +392,6 @@ vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
     // They were drawn with everything on: until the great machine starts, what it
     // gives its room isn't there, and what is left is mostly the moon's.
     if (apart && mine == 1.0) found *= mix(vec3(0.10, 0.20, 0.40), vec3(1.0), frame.levels.y);
+    found = mix(found, light_here * 0.35, elsewhere);
     return mix(found * beside_the_s() + high.aside, found_by_ray, by_ray);
 }

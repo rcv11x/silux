@@ -563,14 +563,16 @@ void main() {
         }
     }
 #endif
+    light_here = max(fell, vec3(0.0)) + got * max(lit, 0.0) * 0.15;
     // Off something rough no bump can be told apart, and where one point's
     // reflection ends in the light and the next one's in a shadow, it would show.
     vec3 even = normalize(mix(n, smooth_way, smoothstep(0.12, 0.30, rough)));
     vec3 reflected;
 #ifdef RAYS
     // Rougher than this, what is reflected has no edges, and the mirrors are as
-    // good without the noise: some of each on the way there.
-    float cast_share = frame.moon_way.w > 0.0 ? 1.0 - smoothstep(0.28, 0.38, rough) : 0.0;
+    // good without the noise: some of each on the way there. Where there are none, a ray.
+    float alone = beyond(at.xy);
+    float cast_share = frame.moon_way.w > 0.0 ? 1.0 - smoothstep(mix(0.28, 0.55, alone), mix(0.38, 0.72, alone), rough) : 0.0;
     vec3 sends = of_around(shine.rgb, rough, seen);
     float how_rough = rough;
     if ((shape.flags & 8192u) != 0u) {
