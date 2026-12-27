@@ -1377,6 +1377,7 @@
   "gpu.throttle.amd.tvrsoc": "SoC regulator temperature",
   "gpu.throttle.amd.vrhot": "voltage regulator hot",
   "gpu.throttle.chip": "the whole chip is held back: {reasons}",
+  "gpu.throttle.heat": "temperature",
   "gpu.throttle.intel.pl1": "sustained power limit (PL1)",
   "gpu.throttle.intel.pl2": "peak power limit (PL2)",
   "gpu.throttle.intel.pl4": "peak current limit (PL4)",

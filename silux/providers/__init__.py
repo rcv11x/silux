@@ -23,6 +23,7 @@ from .privileged_memory import PrivilegedMemory
 from .procfs import CpuUsage
 from .rapl import PowerLimits, RaplPower
 from .raspberry_pi import SupplyVoltage
+from .soc_gpu import SocGraphics
 from .spd_modules import SpdModules
 from .storage import Disks
 from .sysfs_cpu import SysfsClocks, SysfsTopology
@@ -35,7 +36,7 @@ from .turbo import TurboState
 __all__ = [
     "Draft", "Provider",
     "SysfsTopology", "CpuidIdentity", "ArmIdentity", "CppcClocks", "DmiBoard", "TurboState",
-    "DeviceTreeBoard", "SupplyVoltage", "ThermalZones",
+    "DeviceTreeBoard", "SupplyVoltage", "ThermalZones", "SocGraphics",
     "SysfsClocks", "CpuUsage", "HwmonSensors", "MsrVoltage", "AmdPstateClocks",
     "RaplPower", "ImcTraffic", "DerivedSensors",
     "Batteries",

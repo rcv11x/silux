@@ -100,7 +100,7 @@ class Found:
     brakes: tuple[str, ...] = ()
 
 
-def _numbered(prefix: str):
+def numbered(prefix: str):
     """The folders «…/<prefix>N» that there are, with their `type`."""
     missing = 0
     for number in range(MOST_NUMBERS):
@@ -144,7 +144,7 @@ def _limits(zone: str) -> tuple[Optional[float], Optional[float], bool]:
 def find() -> Found:
     zones: list[Zone] = []
     seen: dict[str, int] = {}
-    for folder, kind in _numbered("thermal_zone"):
+    for folder, kind in numbered("thermal_zone"):
         chip = kind.replace("-", "_")
         # hwmon gives zones of one name one chip, a channel each.
         seen[chip] = seen.get(chip, 0) + 1
@@ -154,7 +154,7 @@ def find() -> Found:
             key=f"{chip}/temp{seen[chip]}", file=f"{folder}/temp",
             high=high, critical=critical, slows_cpu=slows_cpu))
     return Found(tuple(zones), tuple(f"{folder}/cur_state" for folder, kind
-                                     in _numbered("cooling_device") if _CPU_BRAKE.match(kind)))
+                                     in numbered("cooling_device") if _CPU_BRAKE.match(kind)))
 
 
 def of_the_processor(zones: tuple[Zone, ...]) -> tuple[Zone, ...]:

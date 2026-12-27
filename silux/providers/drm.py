@@ -299,9 +299,7 @@ class DrmGpus(Provider):
             gpu = draft.gpu(index)
             gpu["drm_node"] = node.name
             gpu["pci_slot"] = _slot(device)
-            if not is_pci_name(gpu["pci_slot"] or "") and (device / "of_node").exists():
-                # The device tree describes it, by the link the kernel gives
-                # each device it makes from a node (drivers/base/core.c).
+            if _in_the_chip(device):
                 gpu["pci_slot"], gpu["on_soc"] = None, True
                 gpu["display_only"] = not any((device / "drm").glob("renderD*"))
             gpu["driver"] = _driver(device)
@@ -309,7 +307,7 @@ class DrmGpus(Provider):
             # First, before touching anything that wakes it. The identity
             # (vendor, device, revision) is stored by the kernel at enumeration
             # and read without waking it; link, memory and driver are not.
-            asleep = is_suspended(device)
+            asleep = _left_asleep(device)
             gpu["suspended"] = asleep
 
             self._identity(gpu, device, draft, asleep)
@@ -711,7 +709,7 @@ class DisplayOutputs(Provider):
         found = {}
         for node in cards():
             device = node / "device"
-            asleep = _driver(device) is not None and is_suspended(device)
+            asleep = _driver(device) is not None and _left_asleep(device)
             found[node.name] = {"displays": _outputs(node.name, ask_modes=not asleep)}
         _name_monitors(list(found.values()), self._makers)
         return {card: gpu["displays"] for card, gpu in found.items()}
@@ -899,7 +897,7 @@ class GpuState(Provider):
             device = root / "device"
             if not device.is_dir():
                 continue
-            if is_suspended(device):
+            if _left_asleep(device):
                 self._asleep(gpu, node)
                 say_asleep(draft, index)
                 # Read again when it wakes. Its energy too: subtracted from a
@@ -1403,6 +1401,22 @@ def _slot(device: pathlib.Path) -> Optional[str]:
         return device.resolve().name          # 0000:0c:00.0
     except OSError:
         return None
+
+
+def _in_the_chip(device: pathlib.Path) -> bool:
+    """Whether the device tree describes this card, by the link the kernel
+    gives each device it makes from a node (drivers/base/core.c)."""
+    return not is_pci_name(_slot(device) or "") and (device / "of_node").exists()
+
+
+def _left_asleep(device: pathlib.Path) -> bool:
+    """Whether a card sleeps and is to be let sleep: a laptop's, unused.
+
+    Not a chip's own graphics, whose drivers suspend it between one frame and
+    the next, 50 ms after the last (v3d_drv.c and panfrost_device.c, Linux
+    7.4) or 200 (lima_drv.c). Taken for asleep, it lost its name and figures
+    in the middle of being used; and what is read of it doesn't wake it."""
+    return is_suspended(device) and not _in_the_chip(device)
 
 
 # The drivers that belong to no card: the fallback the kernel sets up to have

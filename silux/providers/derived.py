@@ -318,6 +318,10 @@ class DerivedSensors(Provider):
                         ("clk_mem", _("sensor.mem"), SensorKind.CLOCK,
                          _mhz(clocks.memory_hz), 33),
                     ]
+            if clocks is not None and gpu.get("on_soc"):
+                # Nor do a chip's own: their clock is devfreq's (`soc_gpu`).
+                fields.append(("clk_core", _("sensor.gpucore"), SensorKind.CLOCK,
+                               _mhz(clocks.core_hz), 30))
             if clocks is not None:
                 fields += [
                     ("clk_soc", "SoC", SensorKind.CLOCK, _mhz(clocks.soc_hz), 32),

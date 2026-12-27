@@ -1981,6 +1981,9 @@ class Gpu:
     # no render node, and what draws is another device of its own (a
     # Raspberry Pi 4's vc4 beside its v3d, Amlogic's meson beside lima).
     display_only: bool = field(default=False, metadata=WHERE_THERE_IS)
+    # Of a SoC, whether its driver says how busy it is: from the second
+    # reading on, as it is worked out between two.
+    usage_published: bool = field(default=False, metadata=WHERE_THERE_IS)
     primary: bool = False
     # Suspended by the kernel's runtime PM (D3): a laptop's dedicated card
     # when nobody uses it. Reading almost anything wakes it, so nothing is

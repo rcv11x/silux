@@ -506,7 +506,7 @@ def not_applicable(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
 def gives_no_figures(gpu: Gpu) -> bool:
     """Whether this is a SoC's GPU with none of what the page's four figures
     say: one line tells it instead."""
-    return gpu.on_soc and all(value is None for value in (
+    return gpu.on_soc and not gpu.usage_published and all(value is None for value in (
         gpu.busy_percent, gpu.clocks.core_hz, gpu.temp_c, gpu.package_temp_c,
         gpu.power_w, gpu.graphics_power_w))
 
@@ -1350,7 +1350,8 @@ class GpuSection(QWidget):
                                    and not (blind and gpu.power_w is None)
                                    and not no_power_sensor)
         # An emulated device has no usage or clock to follow either.
-        self.tile_usage.setVisible(not gpu.virtual and not (blind and gpu.busy_percent is None))
+        self.tile_usage.setVisible(not gpu.virtual and not (
+            blind and gpu.busy_percent is None and not gpu.usage_published))
         self.tile_clock.setVisible(not gpu.virtual
                                    and not (blind and gpu.clocks.core_hz is None))
         no_figures = gives_no_figures(gpu)

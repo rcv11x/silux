@@ -716,9 +716,9 @@ def axis_figures(unit: str, fahrenheit: bool = False) -> list[str]:
 
 
 # The drivers whose usage Silux works out, from how long the kernel counts
-# each engine busy (their PMU). The others' own counters are whole: amdgpu's
-# `gpu_busy_percent` and NVML's utilization.
-COMPUTED_GPU_USAGE = frozenset({"i915", "xe"})
+# each engine busy (their PMU; v3d's `gpu_stats`). The others' own counters are
+# whole: amdgpu's `gpu_busy_percent` and NVML's utilization.
+COMPUTED_GPU_USAGE = frozenset({"i915", "xe", "v3d"})
 
 
 def gpu_usage_is_whole(gpu) -> bool:

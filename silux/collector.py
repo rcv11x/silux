@@ -50,6 +50,7 @@ from .providers import (
     PrivilegedMemory,
     Provider,
     RaplPower,
+    SocGraphics,
     SpdModules,
     SupplyVoltage,
     SysfsClocks,
@@ -113,6 +114,7 @@ DEFAULT_PROVIDERS: tuple[type[Provider], ...] = (
     ImcTraffic,
     HwmonSensors,       # names the devices with what is already known
     ThermalZones,       # after it: what a board's device tree adds to it
+    SocGraphics,        # after both, and after GpuState: a chip's own graphics
     SupplyVoltage,
     MsrVoltage,         # after it: the voltage no sensor labelled
     DerivedSensors,     # last: it only transforms what was collected

@@ -242,6 +242,16 @@ def zone(number: int, kind: str, celsius: float | None, trips=(), brakes=()) -> 
     return files
 
 
+def devfreq(device: str, hz: int, steps) -> dict:
+    """A device's clock (Documentation/ABI/testing/sysfs-class-devfreq, 7.4):
+    a folder under it with its own name."""
+    name = pathlib.PurePosixPath(device).name
+    here = f"{device}/devfreq/{name}"
+    return {f"{here}/cur_freq": f"{hz}\n", f"{here}/device": Link(device),
+            f"{here}/available_frequencies": " ".join(map(str, steps)) + "\n",
+            f"sys/class/devfreq/{name}": Link(here)}
+
+
 def cooler(number: int, kind: str, state: int = 0) -> dict:
     here = f"{THERMAL}/cooling_device{number}"
     return {f"{here}/type": kind + "\n", f"{here}/cur_state": f"{state}\n",
@@ -304,6 +314,11 @@ def le_potato() -> dict:
             "amlogic,meson-gxl-mali\0arm,mali-450\0",
         f"{VPU}/drm/card0/dev": "226:0\n", f"{MALI}/drm/card1/dev": "226:1\n",
         f"{MALI}/drm/renderD128/dev": "226:128\n",
+        # Its clocks, from meson-gx-mali450.dtsi; and suspended, as lima leaves
+        # it 200 ms after each frame.
+        **devfreq(MALI, 125_000_000, (125_000_000, 250_000_000, 285_714_285, 400_000_000,
+                                      500_000_000, 666_666_666, 744_000_000)),
+        f"{MALI}/power/runtime_status": "suspended\n",
         f"{MAC_IN_THE_CHIP}/net/end0/address": MAC + "\n",
         f"{MAC_IN_THE_CHIP}/net/end0/operstate": "up\n",
         f"{MAC_IN_THE_CHIP}/net/end0/type": "1\n",

@@ -747,10 +747,10 @@ class HomePage(ScrollPage):
             pieces.append(render.gpu_usage(gpu, gpu.busy_percent))
             moulds.append(("usage", _percentages(whole)))
             chart = (Series(f"{gpu.pci_slot}/usage", "%"), gpu.busy_percent, (0.0, 100.0))
-        elif (snapshot.first_reading and not gpu.on_soc
+        elif (snapshot.first_reading and (not gpu.on_soc or gpu.usage_published)
               and not snapshot.permission_note(f"gpus.{index}.usage")):
-            # Not of a SoC's GPU: few of their drivers give it, and the card
-            # came up to go with the second reading.
+            # Not of a SoC's GPU whose driver doesn't give it: the card came
+            # up to go with the second reading.
             pieces.append(render.calculating())
             # Room for the percentage that comes next, not for a word shown
             # once: kept for good, it took two lines in half a row.
