@@ -718,7 +718,7 @@ def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("net.field.speed"), render.link_summary(interface)),
             (_("net.field.cardmax"), _("board.pci.asleep") if interface.asleep
              else render.network_speed(interface.card_max_mbps)),
-            (_("storage.col.model"), render.with_maker(interface.vendor, interface.model)),
+            (_("storage.col.model"), render.network_model(interface)),
             (_("gpu.field.driver"), interface.driver),
             (_("net.field.ipv4"), interface.ipv4),
             (_("net.field.mask"), interface.netmask),

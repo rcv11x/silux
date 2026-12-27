@@ -280,8 +280,8 @@ def devices() -> dict:
     }
     files |= video(VIDEO_NODES)
     # The wired card is a USB device soldered to the board: the device tree has
-    # a node for it. The wireless one hangs from an SD bus, by two numbers: the
-    # driver's own of a 3 B+ (sdio_ids.h), not read from one.
+    # a node for it. The wireless one hangs from an SD bus, by two numbers: a
+    # real 3 B+'s, which aren't its chip's.
     lan, wifi = f"{USB}/1-1/1-1.1/1-1.1.1", LINKS["sys/class/net/wlan0"].split("/net/")[0]
     files |= {
         f"{USB}/1-0:1.0/bInterfaceClass": "09\n",
@@ -296,8 +296,10 @@ def devices() -> dict:
         f"{lan}/1-1.1.1:1.0/driver": Link("sys/bus/usb/drivers/lan78xx"),
         "sys/bus/usb/drivers/lan78xx/uevent": "",
         f"{LINKS['sys/class/net/eth0']}/device": Link(f"{lan}/1-1.1.1:1.0"),
-        f"{wifi}/vendor": "0x02d0\n", f"{wifi}/device": "0xa9bf\n",
+        f"{wifi}/vendor": "0x02d0\n", f"{wifi}/device": "0xa9a6\n",
         f"{wifi}/subsystem": Link("sys/bus/sdio"), "sys/bus/sdio/uevent": "",
+        f"{wifi}/driver": Link("sys/bus/sdio/drivers/brcmfmac"),
+        "sys/bus/sdio/drivers/brcmfmac/uevent": "",
         f"{LINKS['sys/class/net/wlan0']}/device": Link(wifi),
     }
     for name, mac, state in (("eth0", MAC, "down"), ("wlan0", WIFI_MAC, "up")):

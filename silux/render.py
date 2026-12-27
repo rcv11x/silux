@@ -1736,7 +1736,7 @@ def interface_missing(interface) -> list[str]:
     values = {
         "net.field.mac": interface.mac,
         "gpu.field.driver": interface.driver,
-        "storage.col.model": with_maker(interface.vendor, interface.model),
+        "storage.col.model": network_model(interface),
         "net.field.slot": interface.pci_slot or interface.usb_port,
     }
     return [key for key in INTERFACE_DEVICE_FIELDS if not values[key]]
@@ -1774,14 +1774,24 @@ def network_model_source(interface) -> str:
     lists say it (`NetworkInterface.model_source`); "" when they do."""
     from . import db
 
-    key = {"kernel": "net.model.kernel", "phy": "net.model.phy"}.get(interface.model_source or "")
+    key = {"kernel": "net.model.kernel", "phy": "net.model.phy",
+           "firmware": "net.model.firmware",
+           "unsaid": "net.model.unsaid"}.get(interface.model_source or "")
     return _(key).format(linux=db.network_cards_linux()) if key else ""
+
+
+def network_model(interface) -> Optional[str]:
+    """A network card's model with the brand; «Broadcom Wi-Fi» where nothing
+    says which of the maker's it is."""
+    if interface.model_source == "unsaid":
+        return _("net.model.maker").format(maker=interface.vendor)
+    return with_maker(interface.vendor, interface.model)
 
 
 def network_name(interface) -> str:
     """What a network card is called: its model with the brand, or the
     interface's name if the model isn't known."""
-    return with_maker(interface.vendor, interface.model) or interface.name
+    return network_model(interface) or interface.name
 
 
 # The kernel appends to some chips' names where it found them: the Super

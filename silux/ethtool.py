@@ -1,10 +1,10 @@
-"""The fastest a wired card can go, asked of the kernel as `ethtool` does,
-without running it.
+"""The fastest a wired card can go and the firmware a card runs, asked of the
+kernel as `ethtool` does, without running it.
 
-`ETHTOOL_GLINKSETTINGS` (Linux 4.6) needs no permissions: it is in the list
-`__dev_ethtool` (net/ethtool/ioctl.c, Linux 7.0) lets anyone ask. That
-function resumes a suspended card to answer (`pm_runtime_get_sync`): whoever
-asks sees first that it is awake.
+`ETHTOOL_GLINKSETTINGS` (Linux 4.6) and `ETHTOOL_GDRVINFO` need no
+permissions: they are in the list `__dev_ethtool` (net/ethtool/ioctl.c, Linux
+7.0) lets anyone ask. That function resumes a suspended card to answer
+(`pm_runtime_get_sync`): whoever asks sees first that it is awake.
 """
 
 from __future__ import annotations
@@ -16,7 +16,11 @@ import struct
 from typing import Optional
 
 SIOCETHTOOL = 0x8946
+ETHTOOL_GDRVINFO = 0x03
 ETHTOOL_GLINKSETTINGS = 0x4C
+# `struct ethtool_drvinfo` (include/uapi/linux/ethtool.h): the driver, its
+# version, the firmware's and where the card is, as texts, and what it has.
+_DRIVER = struct.Struct("=I32s32s32s32s32s12s5I")
 # `struct ethtool_link_settings` (include/uapi/linux/ethtool.h), without the
 # masks that follow it: what the card can do, what it offers now and what the
 # other end does, each of `link_mode_masks_nwords` 32-bit words.
@@ -87,6 +91,17 @@ def _ask(handle: socket.socket, name: str, request: bytes) -> bytes:
     fcntl.ioctl(handle.fileno(), SIOCETHTOOL,
                 struct.pack("16sP16x", name.encode()[:15], address))
     return buffer.tobytes()
+
+
+def firmware_version(name: str) -> Optional[str]:
+    """What `name`'s driver calls the firmware its card runs, or None. The
+    same care: it resumes a suspended card."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as handle:
+            reply = _ask(handle, name, _DRIVER.pack(ETHTOOL_GDRVINFO, *[b""] * 6, *[0] * 5))
+    except OSError:
+        return None
+    return _DRIVER.unpack(reply)[3].split(b"\0")[0].decode("ascii", "replace").strip() or None
 
 
 def card_maximum(name: str) -> Optional[int]:

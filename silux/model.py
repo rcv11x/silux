@@ -2313,7 +2313,9 @@ class NetworkInterface:
     vendor: Optional[str] = None
     # Where the model comes from, when it is neither the card's own word nor
     # the system's lists: «kernel», what the kernel's source calls its number;
-    # «phy», the name of the driver of the chip its cable goes to.
+    # «phy», the name of the driver of the chip its cable goes to; «firmware»,
+    # the chip the firmware it runs is for. Or why there is none: «unsaid»,
+    # its number is given to several chips and nothing says which.
     model_source: Optional[str] = field(default=None, metadata=WHERE_THERE_IS)
     pci_slot: Optional[str] = None
     usb_port: Optional[str] = None             # «1-3»: port 3 of USB bus 1

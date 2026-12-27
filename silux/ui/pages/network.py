@@ -366,7 +366,7 @@ class NetworkPage(ScrollPage):
         # duplex, the gateway and each interface's state are in their cards.
         self.title.setText(" · ".join(p for p in (principal.name, principal.ipv4) if p))
         self.subtitle.setText(" · ".join(p for p in (
-            render.network_name(principal) if principal.model else None,
+            render.network_model(principal),
             render.link_speed(principal)) if p))
 
     def _apply_tiles(self, principal) -> None:
@@ -513,7 +513,7 @@ class NetworkPage(ScrollPage):
             grid.set_visible(_("net.field.cardmax"), card_maximum is not None or interfaz.asleep)
             f("MTU", str(interfaz.mtu) if interfaz.mtu else d)
             f(_("gpu.field.driver"), interfaz.driver or d)
-            f(_("storage.col.model"), render.with_maker(interfaz.vendor, interfaz.model) or d,
+            f(_("storage.col.model"), render.network_model(interfaz) or d,
               tooltip=render.network_model_source(interfaz) or None)
             f(_("net.field.slot"), interfaz.pci_slot or d)
             f(_("net.field.usbport"), render.usb_port(interfaz.usb_port) or d)
