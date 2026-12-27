@@ -93,10 +93,32 @@ class TestOnABoard(unittest.TestCase):
 
     CACHES = (("L1", 32 * KIB), ("L2", 512 * KIB))
 
-    def _plan(self, free: int, total: int = 905 * MIB):
-        margin = memtest.membench.free_margin(total)
-        with mock.patch.object(memtest.membench, "free_margin", return_value=margin):
+    def _plan(self, free: int, total: int = 905 * MIB, machine: str = "aarch64"):
+        with mock.patch.object(memtest.membench, "total_memory", return_value=total), \
+                mock.patch("os.uname", return_value=mock.Mock(machine=machine)):
             return memtest.make_plan(self.CACHES, (0, 1, 2, 3), cpu=1, available=free)
+
+    def test_a_quarter_of_a_memory_smaller_than_the_block(self):
+        """The largest that fitted, 348 MiB, had it swapping, and its latency
+        was 256 ns; 209 over 192 MiB, on the same board: it went by what was
+        open. A quarter is the same every time, if it is free."""
+        for free in (461 * MIB, 371 * MIB, 340 * MIB):
+            with self.subTest(free=free >> 20):
+                plan = self._plan(free)
+                self.assertEqual((plan.ram_block, plan.ram_block_limited), (226 * MIB, False))
+                self.assertEqual((plan.single_bytes, plan.multi_bytes), (112 * MIB, 28 * MIB))
+                self.assertGreater(plan.ram_block, 400 * self.CACHES[-1][1])
+        # With 512 MB, no less than what every thread needs to be measured.
+        plan = self._plan(210 * MIB, total=430 * MIB)
+        self.assertEqual((plan.ram_block, plan.multi_bytes), (128 * MIB, 16 * MIB))
+
+    def test_where_the_block_can_fit_it_is_the_method_s(self):
+        plan = self._plan(1400 * MIB, total=1900 * MIB)
+        self.assertEqual((plan.ram_block, plan.ram_block_limited), (GIB, False))
+
+    def test_on_an_x86_what_it_was(self):
+        plan = self._plan(461 * MIB, machine="x86_64")
+        self.assertEqual((plan.ram_block, plan.ram_block_limited), (346 * MIB, True))
 
     def test_it_measures_with_what_it_has(self):
         plan = self._plan(296 * MIB)

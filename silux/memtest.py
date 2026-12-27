@@ -247,6 +247,17 @@ def operations(machine: Optional[str] = None) -> tuple[tuple[str, bool], ...]:
     return tuple(kind for kind in OPERATIONS if x86 or not kind[1])
 
 
+def small_board_share(cpus: Sequence[int]) -> Optional[int]:
+    """The most a test takes on a board whose whole memory is less than
+    `RAM_BLOCK`: a quarter of it, or what every thread needs to be measured.
+    All it had free set it swapping, and the latency, which grows with the
+    block, went by what else was open. None on any other, and on an x86."""
+    total = membench.total_memory()
+    if total >= RAM_BLOCK or features.is_x86(os.uname().machine):
+        return None
+    return max(total // 4, 2 * MULTI_SMALLEST * len(cpus))
+
+
 def make_plan(caches: Sequence[tuple[str, int]], cpus: Sequence[int],
               cpu: Optional[int] = None,
               available: Optional[int] = None) -> Plan:
@@ -263,6 +274,10 @@ def make_plan(caches: Sequence[tuple[str, int]], cpus: Sequence[int],
     largest_cache = max((s for _n, s in caches), default=0)
 
     wanted = max(RAM_BLOCK, TIMES_PAST_CACHE * largest_cache)
+    most = small_board_share(cpus)
+    if most is not None:
+        wanted = most - most % (2 * MIB)
+        room = wanted if room is None else min(room, wanted)
     block = wanted if room is None else min(wanted, room - room % (2 * MIB))
     limited = block < wanted
     past_cache = block >= max(SMALLEST_RAM_BLOCK, 2 * largest_cache)

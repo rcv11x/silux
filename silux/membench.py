@@ -185,13 +185,15 @@ def _best_pass(libc, address: int, n: int) -> float:
     return best or 0.0
 
 
+def total_memory() -> int:
+    return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+
+
 def free_margin(total: Optional[int] = None) -> int:
     """What a test leaves free: `FREE_MARGIN`, or an eighth of the memory
     where that is less. Less than 4 GB, that is: a 1 GB board has some 300 MB
     free, and leaving 512 there was measuring nothing."""
-    if total is None:
-        total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
-    return min(FREE_MARGIN, total // 8)
+    return min(FREE_MARGIN, (total_memory() if total is None else total) // 8)
 
 
 def _available_memory() -> Optional[int]:
