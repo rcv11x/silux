@@ -97,7 +97,13 @@ class Baths:
                 a, b = max(along, 0.0) + GAP / 2, min(along + wide, long) - GAP / 2
                 along += wide
                 k += 1
-                if b - a < 0.012 or any(p < (a + b) / 2 < q and z < top for p, q, top in holes):
+                for p, q, top in holes:
+                    if z < top and a < q and b > p:
+                        # Cut where the hole begins, or where it ends; and none in it.
+                        a, b = (a, p - GAP / 2) if a < p else (max(a, q + GAP / 2), b)
+                        # What is left of one has to have room for its slanting edges.
+                        b = a if b - a < 0.022 else b
+                if b - a < 0.012:
                     continue
                 mat = "bath green tile" if band else "bath tile"
                 if (name, row, k) in CHANGED:
@@ -498,6 +504,11 @@ def check():
         assert points[:, 1].min() > -0.02 and points[:, 1].max() < WIDE + 0.02, mat
         assert points[:, 2].min() > -0.03 and points[:, 2].max() < HIGH + 0.01, mat
     assert not back_to_back(heap), back_to_back(heap)
+    # No tile is in the way of whoever comes in.
+    tiles = [np.concatenate(v) for (mat, _s), (v, _f) in heap.parts.items() if mat.endswith(" tile") and "floor" not in mat and "dark" not in mat]  # fmt: skip
+    points = np.concatenate(tiles)
+    by_it = (points[:, 0] < 0.05) & (points[:, 2] < DOOR[2])
+    assert not (by_it & (points[:, 1] > DOOR[0]) & (points[:, 1] < DOOR[1])).any()
     # Each mirror sees the other: they are as high, and one is across from the other.
     assert MIRROR[2:] == OTHER_MIRROR[2:] and OTHER_MIRROR[0] < MIRROR[1]
     assert STALLS + 3 * STALL < OTHER_MIRROR[0]
