@@ -1,0 +1,16 @@
+/dev/nvme0n1p4 / btrfs rw,relatime,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/ 0 0
+/dev/nvme0n1p6 /var ext4 rw,relatime 0 0
+/dev/nvme0n1p1 /media/unidad1 vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+/dev/nvme0n1p2 /efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+/dev/nvme0n1p8 /home ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /nix ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /root ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /opt ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /srv ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /media/unidad2 ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /var/lib/docker ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /var/lib/flatpak ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /media/unidad3 ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /media/unidad4 ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /var/log ext4 rw,relatime 0 0
+/dev/nvme0n1p8 /var/tmp ext4 rw,relatime 0 0

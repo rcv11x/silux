@@ -1,0 +1,4 @@
+ 0 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0x803c0000 irq 68
+ 1 [acp5x          ]: acp5x - acp5x
+                      Valve-Jupiter-1
