@@ -11,6 +11,7 @@ import unittest
 
 from silux import cli, render
 from silux.i18n import _
+from tests.architecture import is_x86
 from tests.per_dump import per_dump
 from tests.test_equipos import shared_snapshot, volcados
 
@@ -45,15 +46,19 @@ class TestTheTerminalClocks(unittest.TestCase):
         snapshot = shared_snapshot(folder)
         text = cli.dump(snapshot, cli.Style(enabled=False))
         types = snapshot.cpu.types
+        # No table has an ARM's, nor its driver an energy preference to give:
+        # there is no row for either.
         self.assertEqual(
             rows(text, _("cpu.clock.maxsilicon")),
-            [render.silicon_ceiling(t, render.has_top_ceiling(types, t))[0] for t in types])
+            [render.silicon_ceiling(t, render.has_top_ceiling(types, t))[0] for t in types]
+            if is_x86(snapshot) else [])
         self.assertEqual(rows(text, _("cpu.clock.driver")),
                          [t.clocks.driver or render.DASH for t in types])
         self.assertEqual(rows(text, _("cpu.clock.governor")),
                          [t.clocks.governor or render.DASH for t in types])
         self.assertEqual(rows(text, _("cpu.clock.epp")),
-                         [t.clocks.energy_preference or render.DASH for t in types])
+                         [t.clocks.energy_preference or render.DASH for t in types]
+                         if is_x86(snapshot) else [])
 
 
 per_dump(TestTheTerminalClocks, "clocks", TestTheTerminalClocks._clocks)

@@ -1,13 +1,14 @@
 """MADE UP: ARM machines written by hand, not read from any.
 
-No dump of an ARM machine exists yet. Until the Raspberry Pi 3 B+'s does,
-these stand in for one, and they prove only that Silux handles what the
-kernel's code says it writes. They don't prove what a real board publishes,
-so nothing here goes in `tests/fixtures/equipos/` nor counts as a machine
-Silux was tested on.
+What a real board publishes is in the dump of a Raspberry Pi 3 B+
+(`cortex-a53-raspberry-pi-3b-plus`). These are for what it can't show: other
+boards, and that one with something changed, missing or never seen on it.
+They prove only that Silux handles what the kernel's code says it writes, so
+nothing here goes in `tests/fixtures/equipos/` nor counts as a machine Silux
+was tested on.
 
-A real Raspberry Pi 3 B+'s report, with its raw data, confirms of
-`raspberry_pi` this: the model's name, the core and its revision, the caches
+That dump confirms of `raspberry_pi` this: the model's name, the core and its
+revision, the caches
 and their sizes, `cpufreq-dt` with its turbo switch at 0 and no frequency
 behind it, `cpu_thermal`, `rpi_volt`'s name and place, vc4 off PCI and its
 renderer, the video decoder's and the image processor's nodes and what udev

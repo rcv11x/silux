@@ -11,6 +11,7 @@ from silux import cli, features, render, report
 from silux.i18n import _
 from silux.providers import sysfs_cpu
 from tests import screens
+from tests.architecture import is_x86
 from tests.per_dump import per_dump
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -88,10 +89,11 @@ class TestOnThePage(unittest.TestCase):
 
 
 def _on_its_page(self, folder):
-    """Each core type's card says it."""
+    """Each core type's card says it, on an x86-64 and on no other."""
     snapshot = shared_snapshot(folder)
     page = screens.section(folder, "CPU")
-    said = [f"- Nivel de x86-64: x86-64-v{t.x86_64_level}" for t in snapshot.cpu.types]
+    said = [f"- Nivel de x86-64: x86-64-v{t.x86_64_level}" for t in snapshot.cpu.types
+            if is_x86(snapshot)]
     self.assertEqual([line for line in page.splitlines()
                       if line.startswith("- Nivel de x86-64")], said)
 

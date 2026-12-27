@@ -54,6 +54,13 @@ def packaged_for_x86(cls):
         build, ARCH=X86, TRIAL=False, NATIVE_TARGET_CPU="x86-64", SETS=build.JUEGOS))
 
 
+def is_x86(snapshot) -> bool:
+    """Whether the machine a dump is of is an x86's."""
+    from silux import features
+
+    return features.is_x86(snapshot.cpu.types[0].architecture)
+
+
 def needs_x86(why: str):
     """For what runs an x86-64's own instructions."""
     return unittest.skipUnless(platform.machine() == X86, f"only on an x86-64: {why}")

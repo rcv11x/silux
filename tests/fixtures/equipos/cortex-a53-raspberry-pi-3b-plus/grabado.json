@@ -1,0 +1,187 @@
+{
+ "ethtool": {
+  "eth0": 1000
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms",
+    "vaapi": "initialize"
+   },
+   "failed_said": {
+    "vaapi": "libva info: VA-API version 1.22.0 | libva info: Trying to open /usr/lib/aarch64-linux-gnu/dri/vc4_drv_video.so | libva info: va_openDriver() returns -1"
+   },
+   "opencl": [],
+   "opengl": {
+    "egl_driver": "vc4",
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "1.20",
+    "renderer": "VC4 V3D 2.1",
+    "vendor": "Broadcom",
+    "version": "2.1 Mesa 26.2.8-1~bpo13+0~rpt1"
+   },
+   "vaapi": [],
+   "vulkan": [
+    {
+     "api_version": "1.4.354",
+     "device_id": 0,
+     "device_memory_bytes": 948940800,
+     "driver_name": "llvmpipe",
+     "driver_version": 109060104,
+     "instance_version": "1.4.309",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 19.1.7, 128 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_broadcom.so",
+    "libvulkan_freedreno.so",
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_panfrost.so",
+    "libvulkan_powervr_mesa.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "eth0:0x8915": null,
+  "eth0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlan0:0x8915": "192.168.1.120",
+  "wlan0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": []
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pkexec": true,
+  "python3": true,
+  "systemctl": true,
+  "usb.ids": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pifirmware": {
+  "get_mem arm": "arm=948M",
+  "get_mem gpu": "gpu=76M",
+  "get_throttled": "throttled=0x0",
+  "measure_clock arm": "frequency(48)=1400002000\nkernel_khz=1400000",
+  "measure_clock v3d": "frequency(46)=0",
+  "measure_volts core": "volt=1.3625V",
+  "measure_volts sdram_c": "volt=1.2500V",
+  "measure_volts sdram_i": "volt=1.2500V",
+  "measure_volts sdram_p": "volt=1.2250V",
+  "version": "Sep 14 2026\nversion a86983925695"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "rpd-labwc",
+   "DISPLAY": ":0",
+   "GDMSESSION": "rpd-labwc",
+   "LANG": "en_GB.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": "wayland-0",
+   "XDG_CURRENT_DESKTOP": "labwc:wlroots",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "aarch64",
+  "procesos": 173,
+  "software": {
+   "desktop_version": null,
+   "packages": [
+    [
+     "dpkg",
+     1640
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "aarch64",
+   "node": "silux-pc",
+   "release": "6.18.65+rpt-rpi-v8",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT Debian 1:6.18.65-1+rpt1 (2026-11-27)"
+  }
+ },
+ "realpath": {
+  "/dev/mmcblk0p1": "/dev/mmcblk0p1",
+  "/dev/mmcblk0p2": "/dev/mmcblk0p2"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:    9089      96    0    0    0     0          0         0     9089      96    0    0    0     0       0          0\n  eth0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n wlan0: 54097353   61566    0 1447    0     0          0       855 48170799   48459    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  47681 0 10499 364655 5241 0 339 0 0 0\ncpu0 9067 0 2645 93948 1293 0 88 0 0 0\ncpu1 18258 0 2724 85107 1022 0 84 0 0 0\ncpu2 8736 0 2734 93919 1596 0 92 0 0 0\ncpu3 11618 0 2394 91680 1328 0 74 0 0 0\nintr 9961575 0 0 5077 91 0 22487 446590 0 0 0 3844 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8688130 0 0 0 0 0 0 0 0 8664 0 22678 0 0 0 0 0 0 0 0 0 0 0 90771 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1069 7837 0 0 0 0 247828 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 416466 0 0 43 0\nctxt 1307350\nbtime 1798411440\nprocesses 1951\nprocs_running 1\nprocs_blocked 0\nsoftirq 640686 22538 83055 2 61674 42 0 212667 180646 372 79690\n",
+  "/sys/devices/platform/soc/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0/stat": "   22199    14417  1845836    86487      533      521   106506    34628        0    50648   121268        0        0        0        0      163      151\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1400000\n"
+ },
+ "statfs": {
+  "/": [
+   15199492,
+   13772909,
+   13138495,
+   4096
+  ],
+  "/boot/firmware": [
+   1032408,
+   853173,
+   853173,
+   512
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 30016381,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 4873609
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "0424:2514": [
+   "Microchip Technology, Inc. (formerly SMSC)",
+   "USB 2.0 Hub"
+  ],
+  "0424:7800": [
+   "Microchip Technology, Inc. (formerly SMSC)",
+   null
+  ]
+ },
+ "wifichip": {
+  "mmc1:0001:1": "43455"
+ },
+ "wifilink": {
+  "wlan0": {
+   "freq_mhz": 5300,
+   "rx_kbps": 87700,
+   "signal_dbm": -74,
+   "tx_kbps": 234000,
+   "width_mhz": 80
+  }
+ },
+ "wifimax": {
+  "wlan0": 433
+ }
+}

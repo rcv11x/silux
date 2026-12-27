@@ -12,6 +12,7 @@ from silux.i18n import _, in_spanish
 from silux.model import CpuType
 from silux.providers import sysfs_cpu
 from tests import screens
+from tests.architecture import is_x86
 from tests.per_dump import per_dump
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -60,9 +61,10 @@ class TestOnThePage(unittest.TestCase):
 
 def _on_its_page(self, folder):
     """Each core type's identification says what its /proc/cpuinfo does, but
-    in a virtual machine: it is what the hypervisor made up."""
+    in a virtual machine: it is what the hypervisor made up. An ARM's says
+    nothing of it."""
     text = (folder / "proc" / "cpuinfo").read_text(encoding="utf-8")
-    if folder.name.startswith("qemu-kvm"):
+    if folder.name.startswith("qemu-kvm") or not is_x86(shared_snapshot(folder)):
         self.assertNotIn("Direcciones físicas", screens.section(folder, "CPU"))
         return
     bits = re.search(r"address sizes\s*: (\d+) bits physical", text).group(1)

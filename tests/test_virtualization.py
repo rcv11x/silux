@@ -12,6 +12,7 @@ from silux.i18n import _, in_spanish
 from silux.model import Platform
 from silux.providers.pci import virtualization_state
 from tests import screens
+from tests.architecture import is_x86
 from tests.per_dump import per_dump
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -114,6 +115,11 @@ def _on_its_page(self, folder):
     said = {page: [line for line in screens.section(folder, page).splitlines()
                    if line.startswith("- Virtualización:")] for page in ("CPU", "Placa base")}
     snapshot = shared_snapshot(folder)
+    if not is_x86(snapshot):
+        # AMD-V and VT-x are an x86's: an ARM says nothing of it.
+        self.assertEqual((said["CPU"], said["Placa base"], snapshot.platform.virtualization),
+                         ([], [], None))
+        return
     line = f"- Virtualización: {render.virtualization(snapshot.platform, in_spanish)}"
     self.assertEqual(said["CPU"], [line] * len(snapshot.cpu.types))
     self.assertEqual(said["Placa base"], [line])

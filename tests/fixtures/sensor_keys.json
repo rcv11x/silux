@@ -1187,6 +1187,37 @@
   ],
   "repeated": []
  },
+ "cortex-a53-raspberry-pi-3b-plus": {
+  "sensors": [
+   "clock/cpu0",
+   "clock/cpu1",
+   "clock/cpu2",
+   "clock/cpu3",
+   "cpu_thermal/temp1",
+   "memory/ram",
+   "memory/swap",
+   "net/wlan0/rx",
+   "net/wlan0/rx_total",
+   "net/wlan0/tx",
+   "net/wlan0/tx_total",
+   "pi-firmware/core",
+   "pi-firmware/sdram_c",
+   "pi-firmware/sdram_i",
+   "pi-firmware/sdram_p",
+   "usage/cpu0",
+   "usage/cpu1",
+   "usage/cpu2",
+   "usage/cpu3",
+   "usage/total"
+  ],
+  "devices": [
+   "board",
+   "cpu",
+   "memory",
+   "net:wlan0"
+  ],
+  "repeated": []
+ },
  "custom-apu-0405": {
   "sensors": [
    "acpitz/temp1",
