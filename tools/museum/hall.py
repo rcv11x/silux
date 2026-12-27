@@ -187,6 +187,48 @@ class Hall:
             x = a + 0.14 + k * (b - a - 0.28) / 55
             heap.box("hall mat", (x - 0.013, 0.14, 0.0), (x + 0.013, 1.26, 0.0060))
 
+    def joinery(self, x, out, across, high, low=0.0, dado=1.06):
+        """The side of a piece of furniture as big as a wall, as a joiner of its time would
+        have left it: a plinth, a rail at one's elbow and another on top, and between its
+        uprights, raised panels of burr with their mouldings. It looks at `out`, along x."""
+        (y0, y1), heap = across, self.heap
+
+        def slab(mat, y, z, w, soft):
+            a, b = sorted((x + out * w[0], x + out * w[1]))
+            heap.block(mat, (a, y[0], z[0]), (b, y[1], z[1]), soft)
+
+        slab("hall walnut", (y0, y1), (low, low + 0.15), (-0.002, 0.030), 0.006)
+        slab("hall walnut", (y0, y1), (high - 0.13, high), (-0.002, 0.016), 0.003)
+        slab("hall walnut", (y0 - 0.0, y1), (high - 0.028, high + 0.012), (-0.002, 0.046), 0.013)
+        rows = [(low + 0.15, high - 0.13)]
+        if high > dado + 0.6:
+            slab("hall walnut", (y0, y1), (dado, dado + 0.10), (-0.002, 0.016), 0.003)
+            slab("hall walnut", (y0, y1), (dado + 0.036, dado + 0.064), (-0.002, 0.034), 0.010)
+            rows = [(low + 0.15, dado), (dado + 0.10, high - 0.13)]
+        many = max(round((y1 - y0) / 0.66), 1)
+        stops = np.linspace(y0, y1 - 0.085, many + 1)
+        for y in stops:
+            slab("hall walnut", (y, y + 0.085), (low + 0.15, high - 0.13), (-0.002, 0.016), 0.003)
+        for a, b in zip(stops, stops[1:]):
+            left, right = a + 0.085, b
+            for foot, top in rows:
+                # The moulding, that catches the light on two of its sides and not on the others.
+                for y, z in (((left, right), (foot, foot + 0.020)), ((left, right), (top - 0.020, top)), ((left, left + 0.020), (foot, top)), ((right - 0.020, right), (foot, top))):  # fmt: skip
+                    slab("hall walnut", y, z, (-0.002, 0.024), 0.008)
+                slab("hall burr", (left + 0.055, right - 0.055), (foot + 0.055, top - 0.055), (-0.002, 0.011), 0.009)  # fmt: skip
+
+    def notice(self, x, out, y, z, size, lines):
+        """A frame of brass with its glass, hung on something that looks at `out`, along x,
+        and what it says: each line, how big and how high it is."""
+        heap, (wide, tall) = self.heap, size
+        for off, grow, mat, soft in ((0.0, 0.0, "hall brass", 0.004), (0.008, -0.016, "hall cream paper", 0.001)):  # fmt: skip
+            a, b = sorted((x, x + out * (0.010 + off * 0.6)))
+            half = wide / 2 + grow, tall / 2 + grow
+            heap.block(mat, (a, y - half[0], z - half[1]), (b, y + half[0], z + half[1]), soft)
+        for words, big, up in lines:
+            place = (x + out * 0.0156, y, z + up)
+            self.words.append((words, big, place, (math.pi / 2, 0.0, out * math.pi / 2), "hall ink"))  # fmt: skip
+
     # -- where tickets are sold ------------------------------------------------------------
 
     def tickets(self):
@@ -203,6 +245,8 @@ class Hall:
             heap.block("hall burr", (a + 0.09, y0 + 0.017, 0.20), (b - 0.09, y0 + 0.027, 0.92), 0.005)  # fmt: skip
         for x in (x0 + 0.025, x1 - 0.055):
             heap.block("hall walnut", (x, y0 + 0.09, 0.10), (x + 0.030, y1 - 0.09, 1.02), 0.004)
+        for x, out in ((x0 + 0.025, -1), (x1 - 0.025, 1)):
+            self.joinery(x, out, (y0 + 0.09, y1 - 0.09), 1.015)
         heap.block("hall cream marble", (x0 - 0.05, y0 - 0.16, 1.02), (x1 + 0.05, y0 + 0.34, 1.055), 0.006)  # fmt: skip
         # The glass: with an arch to talk through, that a grille of brass closes.
         middle, half, foot, spring = (x0 + x1) / 2, 0.20, 1.055, 1.30
@@ -333,6 +377,14 @@ class Hall:
         coat that has been there since who knows when."""
         heap, (x0, x1, y0, y1) = self.heap, (8.40, 11.94, 5.30, 7.96)
         heap.block("hall walnut", (x0, y0, 0.0), (x0 + 0.10, y1, 2.70), 0.005)
+        for x, out in ((x0, -1), (x0 + 0.10, 1)):
+            self.joinery(x, out, (y0, y1), 2.70)
+        self.notice(x0 - 0.011, -1, y0 + 0.98, 1.62, (0.34, 0.46), (
+            ("GUARDARROPA", 0.036, 0.155), ("Cloakroom", 0.026, 0.108),
+            ("Gratis con tu entrada", 0.0190, 0.030), ("Free with your ticket", 0.0165, 0.000),
+            ("Lo que nadie recoja en un mes", 0.0165, -0.080), ("pasa a ser de la colección", 0.0165, -0.106),
+            ("After a month, what nobody claims", 0.0145, -0.148), ("joins the collection", 0.0145, -0.170),
+        ))  # fmt: skip
         heap.block("hall walnut", (x0, y0 - 0.01, 2.40), (x1, y0 + 0.10, 2.70), 0.005)
         heap.block("hall dark", (x0 + 0.40, y0 - 0.016, 2.47), (x1 - 0.40, y0 - 0.008, 2.63), 0.002)
         heap.block("hall walnut", (x0 + 0.10, y0 + 0.02, 0.0), (x1 - 0.80, y0 + 0.07, 0.98), 0.004)
@@ -405,6 +457,13 @@ class Hall:
         heap, (a, b), deep = self.heap, SHOP, SHOP_DEEP
         for x in (a, b - 0.12):
             heap.block("hall walnut", (x, 0.02, 0.0), (x + 0.12, deep, 2.62), 0.005)
+        for x, out in ((a, -1), (b, 1)):
+            self.joinery(x, out, (0.05, deep), 2.62)
+        self.notice(a - 0.011, -1, 0.82, 1.64, (0.32, 0.40), (
+            ("ABIERTO", 0.030, 0.135), ("Open", 0.022, 0.098),
+            ("De martes a domingo", 0.0185, 0.030), ("Tuesday to Sunday", 0.0160, 0.002),
+            ("10.00 – 19.00", 0.034, -0.060), ("Los lunes, cerrado", 0.0165, -0.125), ("Closed on Mondays", 0.0145, -0.150),
+        ))  # fmt: skip
         heap.block("hall walnut", (a, deep - 0.10, 2.52), (b, deep + 0.02, 2.90), 0.006)
         heap.block("hall gilt", (a + 0.10, deep + 0.018, 2.59), (b - 0.10, deep + 0.026, 2.83), 0.002)  # fmt: skip
         heap.block("hall dark", (a + 0.12, deep + 0.024, 2.61), (b - 0.12, deep + 0.030, 2.81), 0.002)  # fmt: skip
