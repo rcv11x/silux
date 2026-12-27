@@ -46,6 +46,9 @@ NOT_DUMPED = ("/lib/modules/",
                # its artwork is a trademark, not a dump's to carry.
                "/usr/share/icons/", "/usr/share/pixmaps/",
                "/usr/local/share/icons/", "/usr/local/share/pixmaps/",
+               # And a Raspberry Pi's, which its system brings
+               # (`ui.brand.SYSTEM_LOGOS`).
+               "/usr/share/raspberrypi-artwork/",
                # NixOS's, in its system profile.
                "/run/current-system/sw/share/icons/",
                "/run/current-system/sw/share/pixmaps/")

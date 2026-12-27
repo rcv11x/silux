@@ -26,6 +26,8 @@ where that is sure. The cases:
   misspelt, as the kernel's own tables have it; a name that contains another
   maker's;
 - a maker without a freely licensed logo (Biostar, AZW): the section's icon;
+- Raspberry Pi, which has none either, but whose own system installs it: that
+  file, painted from where it is; on another system, the section's icon;
 - AORUS and ROG boards: Gigabyte's and ASUS's, as neither has a freely
   licensed logo of its own;
 - the narrowest window, the light and dark themes, a screen at 125 %,
@@ -243,6 +245,49 @@ class TestOnThePage(unittest.TestCase):
                                              page.mapTo(window, QPoint(0, 0)).x() + page.width())
                 self.assertIn(900, shown)
                 self.assertLess(min(shown), 900)
+
+
+class TestTheSystemsOwnFile(unittest.TestCase):
+    """Raspberry Pi's logo, where its system installs it (`rpd-common`). The
+    machine is made up, and the drawing isn't the logo."""
+
+    FILE = "usr/share/raspberrypi-artwork/raspberry-pi-logo.svg"
+    DRAWING = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="385">'
+               '<ellipse cx="150" cy="192" rx="140" ry="180" fill="#c51a4a"/></svg>')
+
+    def _shown(self, files: dict, **board):
+        """What the page shows, read while the machine is mounted."""
+        from tests import made_up_arm
+
+        snapshot = made_up_arm.snapshot(files)
+        snapshot = dataclasses.replace(snapshot,
+                                       board=dataclasses.replace(snapshot.board, **board))
+        with made_up_arm.mounted(files):
+            page = _page(snapshot)
+            self.addCleanup(page.deleteLater)
+            return page.brand
+
+    def test_painted_from_where_it_is(self):
+        from tests import made_up_arm
+
+        files = made_up_arm.raspberry_pi()
+        self.assertIsNone(self._shown(files).shown)
+        logo = self._shown({**files, self.FILE: self.DRAWING})
+        self.assertEqual(logo.shown, f"/{self.FILE}")
+        red = logo.pixmap().toImage()
+        self.assertEqual(red.pixelColor(red.width() // 2, red.height() // 2).name(), "#c51a4a")
+
+    def test_only_on_its_makers_board(self):
+        from tests import made_up_arm
+
+        files = {**made_up_arm.raspberry_pi(), self.FILE: self.DRAWING}
+        self.assertIsNone(self._shown(files, vendor="Radxa", system_vendor=None).shown)
+        self.assertEqual(self._shown(files, vendor="Gigabyte Technology Co., Ltd.").shown,
+                         "gigabyte")
+
+    def test_none_of_it_goes_with_silux(self):
+        self.assertFalse(list(icons.ASSETS.glob("*raspberry*")))
+        self.assertFalse(set(brand.SYSTEM_LOGOS) & set(brand.BOARD_MAKERS))
 
 
 class TestEachFile(unittest.TestCase):

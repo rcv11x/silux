@@ -14,6 +14,7 @@ QImageReader's SVG plugin): the AppImage doesn't ship QtSvg.
 
 from __future__ import annotations
 
+import os
 import re
 from typing import Iterator, Optional
 
@@ -147,6 +148,14 @@ BOARD_MAKERS = {
     "positivo tecnologia": "positivo",
     "positivo": "positivo", "positivo informatica": "positivo",   # read
 }
+# A maker whose logo has no free licence, and so no file here, by the one its
+# own system installs: painted from there, as a distribution's is, and copied
+# nowhere. Raspberry Pi OS's is in `rpd-common`. On another system, or
+# without its desktop, the section's icon.
+SYSTEM_LOGOS = {
+    "raspberry pi foundation": "/usr/share/raspberrypi-artwork/raspberry-pi-logo.svg",
+    "raspberry pi": "/usr/share/raspberrypi-artwork/raspberry-pi-logo.svg",
+}
 # Makers' names others write too, by what the machine or its board must be
 # called to be theirs. «Intel Corporation» is what a tablet's or a nameless
 # board's firmware is left with («VALLEYVIEW C0 PLATFORM» in hci_bcm.c, a
@@ -192,6 +201,13 @@ def board_maker(board: Board) -> Optional[str]:
             for name in (board.system_name, board.system_family, board.name) if name):
         return None
     return BOARD_MAKERS.get(plain)
+
+
+def system_logo(board: Board) -> Optional[str]:
+    """The file this system has of the logo of `board`'s maker
+    (`SYSTEM_LOGOS`); None where it hasn't."""
+    path = None if _is_a_guest(board) else SYSTEM_LOGOS.get(_plain(board.named_vendor or ""))
+    return path if path and os.path.isfile(sysroot.path(path)) else None
 
 
 def logo_file(key: str, dark: bool) -> tuple[str, Optional[str]]:
@@ -479,7 +495,8 @@ def _on_a_plate(path: str, palette: Palette, box: QSize, scale: float) -> QImage
 PLATE_MARGIN = 0.13
 
 
-def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QPixmap:
+def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0,
+                  area: float = ICON_AREA) -> QPixmap:
     """The distribution's logo from the system's own icon files: the plain
     one, in its colours, while it shows on the page's background; else the
     «-dark» or «-light» variant that does; then a «-symbolic» one, painted
@@ -488,7 +505,7 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
     background = QColor(palette.bg)
     found = []
     for path in files:
-        image = _read_logo(sysroot.path(path), box, ICON_AREA, scale)
+        image = _read_logo(sysroot.path(path), box, area, scale)
         if image.isNull():
             continue
         stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
@@ -543,9 +560,10 @@ class BrandLogo(QLabel):
         if board is None:
             self._show(None, None)
         else:
-            self._show(board.named_vendor, board_maker(board))
+            self._show(board.named_vendor, board_maker(board) or system_logo(board))
 
     def _show(self, vendor: Optional[str], key: Optional[str]) -> None:
+        """`key`, one of `LOGOS`, or the path of the system's file."""
         if (vendor, key) == self._vendor:
             return
         self._vendor = (vendor, key)
@@ -553,7 +571,12 @@ class BrandLogo(QLabel):
         # Sharp on the screen it is on, and never under 2× (a window moved
         # to a denser screen keeps it until the next maker).
         scale = max(2.0, self.devicePixelRatioF())
-        pixmap = logo_pixmap(key, dark, self.size(), scale) if key is not None else QPixmap()
+        if key is None:
+            pixmap = QPixmap()
+        elif key in LOGOS:
+            pixmap = logo_pixmap(key, dark, self.size(), scale)
+        else:
+            pixmap = distro_pixmap((key,), self._palette, self.size(), scale, MAKER_AREA)
         if pixmap.isNull():
             key = None
             pixmap = icons.nav_pixmap(self._section, self._palette.muted,
