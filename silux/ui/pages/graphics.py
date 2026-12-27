@@ -220,6 +220,10 @@ NA_ON_SOC = {
                "gpu.na.onsoc.clocks"),
 }
 
+# The part of a chip that only puts the picture out: no graphics library
+# speaks of it, and a driver's version is theirs to say.
+NA_DISPLAY_ONLY = {"card": (("gpu.field.driverver",), None)}
+
 # What NVML does not publish for the card, or NVIDIA does not have (a SoC
 # clock, AMD's performance profile, rasterizer and shader engine counts,
 # which come from amdgpu's ioctl). A tester's RTX 4060 read about twenty
@@ -558,6 +562,8 @@ def _rules(gpu: Gpu) -> list:
     rules = []
     if gpu.on_soc:
         rules.append(NA_ON_SOC)
+        if gpu.display_only:
+            rules.append(NA_DISPLAY_ONLY)
         if not gpu.memory.total_bytes:
             rules.append(NA_SIN_VRAM)
     if gpu.virtual:

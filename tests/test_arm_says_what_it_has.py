@@ -255,6 +255,7 @@ class TestGraphicsInTwoParts(unittest.TestCase):
         section = _section(text, "nav.graphics")
         self.assertIn(f"### {_('gpu.unnamed.display')}", section)
         self.assertEqual(section.count(_("gpu.na.onsoc.display")), 1)
+        self.assertNotIn(f"{_('gpu.field.driverver')}: {render.DASH}", section)
         # The one that draws gives its clock: it isn't said to give nothing.
         self.assertNotIn(_("gpu.na.onsoc.figures").format(driver="lima"), section)
         self.assertIn("125 MHz", section)
