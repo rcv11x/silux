@@ -1556,9 +1556,8 @@ def escribir_metadatos(banderas: set[str] = frozenset()) -> None:
         relleno = (GUARDA.replace("%%JUEGOS%%", " ".join(sorted(banderas)))
                          .replace("%%NOMBRE%%", f"{APP_ID}-x86_64"))
     guion = APPRUN.replace("# %%GUARDA%%\n", relleno)
-    if TRIAL:
-        guion = write_arm_guards(APPRUN, _glibc_minima())
-    apprun.write_text(guion, encoding="utf-8")
+    apprun.write_text(write_arm_guards(APPRUN, _glibc_minima()) if TRIAL else guion,
+                      encoding="utf-8")
     apprun.chmod(0o755)
 
     # El AppRun apunta a lib/python; la stdlib está en lib/pythonX.Y. Un enlace
