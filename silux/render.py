@@ -1402,6 +1402,7 @@ NOTE_NAMES = {
     "privileged.python3": "missing.permissions", "report.cpu.lowpower": "missing.cpu.lowpower",
     "report.power.discarded": "missing.power.discarded",
     "sensors": "nav.sensors", "sensors.derived": "nav.sensors", "spd": "missing.spd",
+    "supply": "supply.title",
     "system": "nav.system", "system.boot.systemctl": "missing.systemctl",
     "system.health": "missing.system.health", "system.kernel": "missing.kernel",
     "system.kmod": "missing.kmod", "system.memory": "missing.system.memory",
