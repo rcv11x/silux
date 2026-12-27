@@ -1,0 +1,68 @@
+# The native module on an ARM machine: its own tests, and whether the render
+# gives there, bit by bit, the picture of the table built into the module,
+# which was made on an x86. Without that, the processor test's score couldn't
+# be compared with anyone's, and it stays off on ARM.
+#
+# Only on the branch `arm`, when the last commit pushed asks for it with
+# «[native]» in its message. It says whether it works, and measures nothing:
+# these machines are nobody's board, and an emulated one is no machine.
+name: ARM (native)
+
+on:
+  push:
+    branches: [arm]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ contains(github.event.head_commit.message, '[native]') && 'native' || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  picture:
+    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[native]')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: native/silux_bench
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The toolchain rust-toolchain.toml names
+        run: rustup show && lscpu | head -20
+      - name: Build
+        run: cargo build --release --bin render_tool
+      - name: The table's picture, with each set of instructions
+        run: |
+          tool=target/release/render_tool
+          time $tool table --threads all
+          time $tool check --passes 2 --threads all
+      - name: Its tests
+        run: cargo test --release
+      # A Cortex-A53, without what these machines have and it hasn't.
+      - name: The same on an emulated Cortex-A53
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-user > /dev/null
+          tool="target/release/render_tool check --scene emblem --detail 0 --passes 1 --threads all"
+          $tool | tee here.txt
+          time qemu-aarch64 -cpu cortex-a53 $tool | tee there.txt
+          tables() { grep -o 'table [0-9a-f]*' "$1" | sort -u; }
+          diff <(tables here.txt) <(tables there.txt)
+
+  lints:
+    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[native]')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/silux_bench
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --features python -- -D warnings
