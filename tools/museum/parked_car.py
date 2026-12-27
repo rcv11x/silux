@@ -186,12 +186,33 @@ class Car:
         for side in (-1, 1):
             edge = [(side * (plan(s) - 0.045), s, along(WAIST, s) + 0.020) for s in np.linspace(-0.80, 1.05, 25)]  # fmt: skip
             self.tube("street chrome", edge, 0.007)
+            # On the cloth of the roof and nowhere else: right over the doors' glass, and down
+            # both posts until it is lost in them.
             gutter = []
-            for s in np.linspace(-0.50, 0.80, 21):
-                up = along(ROOF, s) * 0.86
-                lean = 1 - 0.20 * (up / 0.52) ** 1.5
-                gutter.append((side * (plan(s) - 0.055) * lean * 0.985, s, along(WAIST, s) + up))
-            self.tube("street car roof", gutter, 0.009)
+            for s in np.linspace(-0.47, 0.80, 33):
+                least = min((s + 0.47) / 0.10, (0.80 - s) / 0.10, 1.0)
+                angle = math.asin((0.80 + 0.05 * least) ** 2)
+                out, up = across(s, angle)
+                foot = along(WAIST, s) - 0.012
+                gutter.append((side * (out - 0.004 + 0.006 * least), s, foot + up))
+            self.tube("street car roof", gutter, 0.0065)
+        self.seats()
+
+    def seats(self):
+        """What is made out through its glass: two benches and the wheel."""
+        for s, low, high in ((-0.10, 0.42, 0.98), (0.62, 0.44, 0.96)):
+            back = []
+            for up in np.linspace(low, high, 7):
+                share = (up - low) / (high - low)
+                deep = s + 0.17 * share + 0.02 * math.sin(math.pi * share)
+                half = 0.56 - 0.06 * share**4
+                back.append([(x, deep + 0.03 * abs(x / 0.6) ** 3, up) for x in np.linspace(-half, half, 13)])  # fmt: skip
+            self.sheet("street car seat", back)
+            self.sheet("street car seat", [[(x, y + 0.085, z) for x, y, z in row] for row in back], turned=True)  # fmt: skip
+            top = [back[-1], [(x, y + 0.085, z) for x, y, z in back[-1]]]
+            self.sheet("street car seat", top)
+        wheel = [(0.33 + 0.185 * math.cos(a), -0.545 + 0.075 * math.sin(a), 0.905 + 0.170 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 29)]  # fmt: skip
+        self.tube("street car seat", wheel, 0.0105)
 
     def wheel(self, s, side):
         """A tyre with its white wall, and a hubcap one sees the lamp in."""
