@@ -1,0 +1,36 @@
+{
+ "linux": "v7.4",
+ "source": "arch/arm64/include/asm/cputype.h",
+ "cores": {
+  "65": {
+   "3468": "C1-Ultra",
+   "3466": "C1-Nano",
+   "3467": "C1-Pro",
+   "3472": "C1-Premium"
+  },
+  "81": {
+   "512": "Kryo"
+  },
+  "78": {
+   "16": "Olympus",
+   "17": "Rigel"
+  },
+  "72": {
+   "3334": "HIP12"
+  },
+  "97": {
+   "66": "M3 Sawtooth",
+   "67": "M3 Everest",
+   "68": "M3 Sawtooth Pro",
+   "69": "M3 Everest Pro",
+   "72": "M3 Sawtooth Max",
+   "73": "M3 Everest Max",
+   "82": "M4 Donan E-core",
+   "83": "M4 Donan P-core",
+   "96": "A18 Pro Tahiti E-core",
+   "97": "A18 Pro Tahiti P-core",
+   "100": "M5 Pro Sotra M-core",
+   "101": "M5 Pro Sotra P-core"
+  }
+ }
+}

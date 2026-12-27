@@ -59,6 +59,16 @@ cada microarquitectura de Intel y su nombre: la tabla los mira cuando la de
 libcpuid no reconoce un procesador. Se toman los números y los nombres, que
 son datos, no código. El archivo es del kernel Linux, bajo la GPL-2.0.
 
+De la misma forma, `tools/gen_linux_tables.py` toma los datos de los equipos
+sin CPUID o sin DMI, en la etiqueta que dice cada tabla (`linux`):
+
+- `silux/db/arm_cores.json`: el número y el nombre de los núcleos ARM que le
+  faltan a libcpuid, de `arch/arm64/include/asm/cputype.h` (GPL-2.0).
+- `silux/db/device_tree.json`: a quién corresponde cada prefijo de fabricante
+  y qué identificadores son un SoC, de `Documentation/devicetree/bindings`
+  (`vendor-prefixes.yaml`, `arm/` y `riscv/`; GPL-2.0 o BSD de 2 cláusulas,
+  según el archivo).
+
 ## amd.com
 
 <https://www.amd.com/en/products/specifications/processors.html>

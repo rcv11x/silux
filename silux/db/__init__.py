@@ -440,6 +440,11 @@ def identify_arm(implementer: int, part_num: int) -> Identification:
     if not impl:
         return Identification(codename=None, technology=None, score=0, matched=False)
     part = impl["parts"].get(str(part_num))
+    if not part and (name := _linux_table("arm_cores.json", "cores").get(
+            str(implementer), {}).get(str(part_num))):
+        # The kernel names it and libcpuid doesn't: its name and no more.
+        return Identification(codename=None, technology=None, score=1, matched=True,
+                              vendor=impl["vendor"], part_name=name)
     if not part:
         return Identification(
             codename=None, technology=None, score=0, matched=False, vendor=impl["vendor"]
@@ -452,6 +457,30 @@ def identify_arm(implementer: int, part_num: int) -> Identification:
         vendor=impl["vendor"],
         part_name=part["name"],
     )
+
+
+@functools.lru_cache(maxsize=None)
+def _linux_table(file: str, key: str) -> Any:
+    """What `tools/gen_linux_tables.py` took from the kernel. Read only on a
+    machine that asks for it: an x86 with DMI never does."""
+    path = pathlib.Path(__file__).parent / file
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))[key]
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def device_tree_vendor(entry: str) -> Optional[str]:
+    """Who makes what a device tree's `compatible` entry names, by its prefix:
+    «raspberrypi,3-model-b-plus» is the Raspberry Pi Foundation's."""
+    return _linux_table("device_tree.json", "vendors").get(entry.partition(",")[0])
+
+
+def device_tree_soc(compatible: tuple[str, ...]) -> Optional[str]:
+    """The entry of a machine's `compatible` that is its SoC, «brcm,bcm2837»;
+    None where the kernel's schemas list none of them as one."""
+    known = _linux_table("device_tree.json", "socs")
+    return next((entry for entry in compatible if entry in known), None)
 
 
 # --------------------------------------------------------------------------
