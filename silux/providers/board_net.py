@@ -7,7 +7,8 @@ By this order, the running system's word before a table of ours:
 - an SDIO card, by its two numbers: systemd's own list
   (`20-sdio-vendor-model.hwdb`), and what it lacks, by the kernel's
   (`db.sdio_card`). Not a Broadcom one, whose numbers don't say which chip it
-  is: by the firmware its driver loaded (`_broadcom_chip`), or by none;
+  is: by the firmware its driver loaded (`_broadcom_chip`), or by none; nor a
+  Texas Instruments one, whose chips share a number (`TI_DRIVER`);
 - a USB one, by its two numbers, as the driver that takes it calls them
   (`db.usb_network_card`);
 - one inside the chip: the chip its cable goes to, the PHY, by the name of
@@ -90,6 +91,13 @@ def _broadcom_chip(interface: str) -> Optional[str]:
     return chips.pop() if len(chips) == 1 else None
 
 
+# Texas Instruments' takes one number, 0097:4076, and then reads the chip's:
+# the WL127x, the WL128x and the WL18xx all give it (`wl1271_devices` and
+# `wilink_data`, drivers/net/wireless/ti/wlcore/sdio.c, Linux 7.4), and both
+# lists call it «WL1271». The WL1251 has its own number, and its own driver.
+TI_DRIVER = "wl1271_sdio"
+
+
 def _broadcom(interface: str, device: pathlib.Path) -> dict:
     chip = None if is_suspended(device) else sysroot.recorded(
         "wifichip", os.path.basename(os.path.realpath(device)), _broadcom_chip, interface)
@@ -153,8 +161,11 @@ def named(base: pathlib.Path, known: dict) -> dict:
         return {**known, "model": model, "model_source": "kernel"} if model else known
     if os.path.basename(os.path.realpath(device / "subsystem")) == "sdio":
         driver = os.path.basename(os.path.realpath(device / "driver"))
-        return {**known, **(_broadcom(base.name, device) if driver == BROADCOM_DRIVER
-                            else _sdio(device))}
+        if driver == BROADCOM_DRIVER:
+            return {**known, **_broadcom(base.name, device)}
+        if driver == TI_DRIVER:
+            return {**known, "vendor": "Texas Instruments", "model_source": "unsaid"}
+        return {**known, **_sdio(device)}
     try:
         phy = os.path.basename(os.readlink(base / "phydev" / "driver"))
     except OSError:

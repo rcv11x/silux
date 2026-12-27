@@ -179,6 +179,25 @@ class TestARaspberryPi(_Named):
                          ("Realtek", "RTL8822CS", "kernel"))
         self.assertIn("Linux 7.4", render.network_model_source(card))
 
+    def test_a_texas_instruments_only_by_its_maker(self):
+        """A WL1837 gives the WL1271's number, and both lists said «WL1271».
+        The WL1251 has a number and a driver of its own (`wl1251_devices`)."""
+        card = self.cards(self._with_a_texas_instruments("0x4076", "wl1271_sdio"))["wlan0"]
+        self.assertEqual((card.vendor, card.model, card.model_source, card.driver),
+                         ("Texas Instruments", None, "unsaid", "wl1271_sdio"))
+        self.assertEqual(render.network_name(card),
+                         _("net.model.maker").format(maker="Texas Instruments"))
+        self.assertEqual(render.network_model_source(card), _("net.model.unsaid"))
+        card = self.cards(self._with_a_texas_instruments("0x9066", "wl1251_sdio"))["wlan0"]
+        self.assertEqual((card.model, card.model_source), ("WL1251", "kernel"))
+
+    def _with_a_texas_instruments(self, number: str, driver: str) -> dict:
+        return {**made_up.raspberry_pi(),
+                f"{WIFI}/vendor": "0x0097\n" if number == "0x4076" else "0x104c\n",
+                f"{WIFI}/device": number + "\n",
+                f"{WIFI}/driver": Link(f"sys/bus/sdio/drivers/{driver}"),
+                f"sys/bus/sdio/drivers/{driver}/uevent": ""}
+
     def test_an_adapter_plugged_in_isnt_the_boards(self):
         """Of its maker's class too, with no node in the device tree: what it
         is among the devices stays as on any other machine."""
