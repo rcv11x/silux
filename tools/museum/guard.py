@@ -17,7 +17,7 @@ import numpy as np
 from guard_body import FOLDER
 from guard_cloth import normals
 from guard_coat import BELT, Coat, ramp
-from guard_dress import MADE, Dress
+from guard_dress import MADE, Dress, Seen
 from guard_hands import ISLANDS
 from guard_skin import head, laid, read_mesh
 
@@ -118,6 +118,12 @@ def evened(weights, faces, times):
     return weights
 
 
+class Finely(Seen):
+    """For the edge of a lid, and nothing past it."""
+
+    STEP, PAST = 0.0003, 0
+
+
 class Guard:
     def __init__(self, dress):
         self.dress, self.stance = dress, dress.stance
@@ -160,6 +166,7 @@ class Guard:
             + [finer(np.repeat(self.under[used][:, 24:], 3, 1), inner)[0][:, :1]],
             1,
         )
+        self.lashes(points, faces, weights)
         u, v = laid(rest)
         tris = np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]])
         out = normals(points, tris)
@@ -195,6 +202,72 @@ class Guard:
             weights = only(self.under[corner], (f"hand.{side}", f"twist.{side}"))
             points, faces, uv, out, weights = self.finer_hand(points[same], faces, uv, out, weights)
             self.add(points, faces, "hand", weights, (uv + (n, 0)) / 2, out)
+
+    def lashes(self, points, faces, weights):
+        """Hair by hair along the edge of each lid, that is where from before him one stops seeing
+        skin and sees an eye: those of above long and turned up, those of below few and short."""
+        rng = np.random.default_rng(27)
+        for side in "LR":
+            eye = self.body.heads[f"eye.{side}"]
+            near = (np.linalg.norm(points[faces] - eye, axis=2) < 0.030).all(1)
+            mine = np.unique(faces[near])
+            seen = Finely(points, faces[near])
+            x, z = (seen.low[k] + np.arange(seen.far.shape[k]) * seen.STEP for k in (0, 1))
+            off = EYE**2 - (x[:, None] - eye[0]) ** 2 - (z[None] - eye[2]) ** 2
+            shows = (off > 0) & (eye[1] + np.sqrt(np.maximum(off, 0)) > seen.far)
+            # Only what is one with its middle: past the lids one sees through nothing.
+            open_, under, high = [], [], []
+            middle = np.nonzero(shows[np.abs(x - eye[0]).argmin()])[0]
+            for way in (-1, 1):
+                k = int(np.abs(x - eye[0]).argmin()) + (way > 0)
+                low = top = int(middle[len(middle) // 2])
+                while 0 <= k < len(x) and shows[k, low : top + 1].any():
+                    # Up and down from what was open in the one before.
+                    low = top = low + int(np.nonzero(shows[k, low : top + 1])[0].mean())
+                    while shows[k, low - 1]:
+                        low -= 1
+                    while shows[k, top + 1]:
+                        top += 1
+                    open_.append(k)
+                    under.append(z[low])
+                    high.append(z[top])
+                    k += way
+            order = np.argsort(open_)
+            open_, under, high = (np.array(one)[order] for one in (open_, under, high))
+            for above, hairs, long in ((True, 88, 0.0074), (False, 40, 0.0030)):
+                t = np.sort(rng.uniform(0.03, 0.97, hairs))
+                at = t * (len(open_) - 1)
+                edge = np.convolve(np.pad(high if above else under, 4, "edge"), np.ones(9) / 9, "valid")  # fmt: skip
+                across, up = (np.interp(at, np.arange(len(open_)), one) for one in (x[open_], edge))
+                # On the rim of the lid, that stands out before the eye.
+                up = up + (0.0005 if above else -0.0004)
+                i, j = (((one - seen.low[k]) / seen.STEP).astype(int) for k, one in enumerate((across, up)))  # fmt: skip
+                rim = [seen.far[i, np.clip(j + (k if above else -k), 0, seen.far.shape[1] - 1)] for k in range(5)]  # fmt: skip
+                ahead = np.max(rim, 0)
+                deep = np.maximum(EYE**2 - (across - eye[0]) ** 2 - (up - eye[2]) ** 2, 0)
+                ahead = np.where(ahead < -1, eye[1] + np.sqrt(deep) + 0.0012, ahead)
+                roots = np.stack([across, ahead - 0.0002, up], 1)
+                which, much = nearest(roots, points[mine], 4)
+                much = (weights[mine][which] * much[..., None]).sum(1)
+                # Out from the eye, and a little to the side it is on.
+                way = roots - eye
+                way /= np.linalg.norm(way, axis=1, keepdims=True)
+                along = np.array([1.0, 0.0, 0.0])
+                way = way + (t - 0.5)[:, None] * along * 0.7 + rng.normal(0, 0.07, way.shape)
+                size = long * rng.uniform(0.7, 1.1, hairs) * (1 - 0.45 * (2 * t - 1) ** 2)
+                # His lids are heavy: those of above come out from under a fold of skin, down
+                # and ahead, and only then up.
+                way = way - (0.0, 0.0, 0.42 if above else 0.0)
+                turn = np.array([0, 0.1, 0.55]) if above else np.array([0, 0.2, -0.7])
+                rows = []
+                for s, wide in ((0.0, 0.00011), (0.35, 0.00010), (0.7, 0.00007), (1.0, 0.00001)):
+                    middle = roots + (way * s + turn * 0.62 * s * s) * size[:, None]
+                    rows += [middle - along * wide, middle + along * wide]
+                net = np.stack(rows, 1)
+                first = np.arange(hairs)[:, None] * 8
+                strips = np.concatenate([first + (k, k + 1, k + 3, k + 2) for k in (0, 2, 4)])
+                # As dull as the lining of his coat, and as dark: a hair has no face to shine.
+                self.add(net.reshape(-1, 3), strips, "lining", np.repeat(much, 8, 0))
 
     @staticmethod
     def finer_hand(points, faces, uv, out, weights):

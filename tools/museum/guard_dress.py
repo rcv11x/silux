@@ -29,7 +29,8 @@ class Seen:
     """A piece of cloth seen from one side, as how near it is at each place: `across` and `up`
     are the axes of the picture, and `sign` says from which side one looks."""
 
-    STEP = 0.0025
+    # How far apart its points are, and how far past its edge it goes on, in points.
+    STEP, PAST = 0.0025, 60
 
     def __init__(self, points, faces, across=0, up=2, sign=1.0):
         self.axes, self.sign = (across, up, 3 - across - up), sign
@@ -57,7 +58,7 @@ class Seen:
             here = self.far[i0:i1, j0:j1]
             here[hit] = np.maximum(here[hit], value[hit])
         # Where there is none of it, what is nearest: a pocket may stand out past a fold.
-        for _ in range(60):
+        for _ in range(self.PAST):
             empty = self.far < -8
             if not empty.any():
                 break
