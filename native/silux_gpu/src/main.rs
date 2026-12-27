@@ -49,6 +49,7 @@ mod camera;
 mod canvas;
 mod cast;
 mod corner;
+mod crack;
 mod debris;
 mod draw;
 mod ending;

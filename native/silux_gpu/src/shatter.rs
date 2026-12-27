@@ -1,15 +1,17 @@
-//! How the glass of the last case breaks: one blow, on the pane before whoever looks, and
-//! from it cracks that branch and run, faster and faster, over that pane, then over the ones
-//! beside it, the bell round the S and the one behind. The pieces that fly are the ones those
-//! cracks draw, all of them and no other: a few big ones, many that aren't, and dust.
+//! How the glass of the last case breaks: one blow, on the pane before whoever looks, and from
+//! it a long crack; nothing for a while; then some more of it, by jerks, and another that
+//! answers it. Where one gets to the end of its pane it goes on in the one beside it. At the
+//! last moment all the rest of them come (`crack.rs`), and the pieces that fly are the ones
+//! those cracks draw, all of them and no other: a few big ones, many that aren't, and dust.
 //!
 //! Each flies by a sum of its own (`ending.rs`), so when time goes back every one of them
 //! fits in its place. A few fall on the water, and two go by right before one's eyes.
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{FRAC_PI_2, PI};
 
 use glam::{Vec2, Vec3};
 
+use crate::crack::{area, heart, holds_back, Crack, Pane, Wanted, MOST};
 use crate::debris::{Heap, CRACK, SPLINTER};
 use crate::ending::{
     fallen, since, stands, Chance, Flight, How, Look, Pile, BROKEN, CASE, CRACKS, G, HALF, HEART,
@@ -17,226 +19,61 @@ use crate::ending::{
 };
 use crate::slip::SHEETED;
 
-/// As many corners as the biggest piece can have.
-pub const MOST: usize = 14;
 /// How thick the glass of the case and that of the bell are, in metres.
 const THICK: (f32, f32) = (0.0060, 0.0036);
 /// `glass.frag` counts how far from its edge each point of a piece is in these.
 const GROUND: f32 = 0.030;
-/// Where a crack that leaves the blow may turn a little, in metres from it.
-const TURNS_AT: [f32; 15] = [
-    0.0, 0.045, 0.10, 0.17, 0.26, 0.37, 0.50, 0.66, 0.85, 1.08, 1.36, 1.70, 2.10, 2.60, 3.20,
-];
+/// How far to each side of a crack what is behind the glass is seen moved, in metres; and the
+/// most a crack leans, for each metre it goes in. `glass.frag` has both.
+const BESIDE: f32 = 0.012;
+const LEANS: f32 = 0.55;
 /// The bell (`last_valve.py`): where it stands, how wide it is, how high it is straight and
 /// how tall its round top.
 const BELL: (f32, f32, f32, f32) = (1.739 + 0.125, 0.3744, 0.883, 0.3444);
 
-/// What is left of a pane: its pieces, each as its corners in order; and the cracks between
-/// them, each from one place to another, with when it gets to both, from nought to one.
-pub struct Broken {
-    pub pieces: Vec<Vec<Vec2>>,
-    pub cracks: Vec<[(Vec2, f32); 2]>,
-}
-
-/// Where a crack is that far from the blow, out of the places it turns at.
-fn along(crack: &[Vec2], far: f32) -> Vec2 {
-    let next = TURNS_AT.iter().position(|turn| far < *turn);
-    let next = next.unwrap_or(TURNS_AT.len() - 1).max(1);
-    let (low, high) = (TURNS_AT[next - 1], TURNS_AT[next]);
-    let share = ((far - low) / (high - low)).clamp(0.0, 1.0);
-    crack[next - 1].lerp(crack[next], share)
-}
-
-/// From one distance to another along it, both of them and where it turns in between.
-fn stretch(crack: &[Vec2], low: f32, high: f32) -> Vec<Vec2> {
-    let turns = TURNS_AT.iter().zip(crack);
-    let between = turns.filter(|(far, _)| (low + 1e-3..high - 1e-3).contains(*far));
-    let mut found = vec![along(crack, low)];
-    found.extend(between.map(|(_, at)| *at));
-    found.push(along(crack, high));
-    found
-}
-
-/// How a pane as big as that breaks from where it is hit, between those two moments.
-pub fn broken(half: Vec2, hit: Vec2, (from, to): (f32, f32), chance: &mut Chance) -> Broken {
-    let count = 11 + (chance.next() * 4.0) as usize;
-    let gap = TAU / count as f32;
-    // The ones that leave the blow, each a little aside from where it was going.
-    let spokes: Vec<Vec<Vec2>> = (0..count)
-        .map(|k| {
-            let angle = (k as f32 + chance.from(-0.34, 0.34)) * gap;
-            let mut off = 0.0f32;
-            let turns = TURNS_AT.iter();
-            turns
-                .map(|far| {
-                    off = (off + chance.from(-0.11, 0.11) * gap).clamp(-0.15 * gap, 0.15 * gap);
-                    hit + Vec2::from_angle(angle + off) * far
-                })
-                .collect()
-        })
-        .collect();
-    let corners = [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)];
-    let corners = corners.map(|(x, y)| (Vec2::new(x, y) * half).distance(hit));
-    let reach = corners.into_iter().fold(0.0, f32::max);
-    let long = to - from;
-    let when = |far: f32| from + long * (far / reach).min(1.0) * 0.86;
-    let mut found = Broken {
-        pieces: Vec::new(),
-        cracks: Vec::new(),
-    };
-    for spoke in &spokes {
-        for (n, two) in spoke.windows(2).enumerate() {
-            let ends = [(two[0], when(TURNS_AT[n])), (two[1], when(TURNS_AT[n + 1]))];
-            found.cracks.extend(inside(ends, half));
-        }
-    }
-    for k in 0..count {
-        let (one, other) = (&spokes[k], &spokes[(k + 1) % count]);
-        // Between two of them it gives way too, across: where it wants, and in no ring. Some
-        // stretches hold, and leave a long knife.
-        let (mut a, mut b) = (chance.from(0.030, 0.10), 0.0);
-        b += a * chance.from(0.8, 1.25);
-        let mut before: Option<(f32, f32, (Vec2, f32))> = None;
-        loop {
-            let (left, right) = (along(one, a), along(other, b));
-            let out = ((left + right) / 2.0 - hit).normalize_or(Vec2::X);
-            let bulge = left.distance(right) * chance.from(-0.14, 0.14);
-            let middle = left.lerp(right, chance.from(0.35, 0.65)) + out * bulge;
-            // Once the two have gone by, and not at once.
-            let late = |far: f32, more: f32| (when(far) + more * long).min(to);
-            let (starts, ends) = (late(a, 0.035), late(b, 0.14));
-            let half_way = (starts + ends) / 2.0;
-            for ends in [
-                [(left, starts), (middle, half_way)],
-                [(middle, half_way), (right, ends)],
-            ] {
-                found.cracks.extend(inside(ends, half));
-            }
-            let (low_a, low_b) = before.map_or((0.0, 0.0), |(a, b, _)| (a, b));
-            let (up, mut down) = (stretch(one, low_a, a), stretch(other, low_b, b));
-            down.reverse();
-            let cells = match before {
-                Some((.., last)) if left.distance(right) > 0.05 && chance.next() < 0.5 => {
-                    // One more, along: from the middle of the last one to that of this one.
-                    found.cracks.extend(inside([last, (middle, ends)], half));
-                    vec![
-                        [up, vec![middle, last.0]].concat(),
-                        [vec![last.0, middle], down].concat(),
-                    ]
-                }
-                Some((.., last)) => vec![[up, vec![middle], down, vec![last.0]].concat()],
-                None => vec![[up, vec![middle], down].concat()],
-            };
-            for cell in cells {
-                let mut cell = cut(cell, half);
-                cell.dedup_by(|a, b| a.distance(*b) < 1e-4);
-                if cell.len() > 1 && cell[0].distance(cell[cell.len() - 1]) < 1e-4 {
-                    cell.pop();
-                }
-                if cell.len() >= 3 && area(&cell) > 2e-5 {
-                    found.pieces.push(simpler(cell));
-                }
-            }
-            if a.min(b) > reach * 1.35 {
-                break;
-            }
-            before = Some((a, b, (middle, half_way)));
-            let grows = if chance.next() < 0.22 {
-                chance.from(2.4, 3.4)
-            } else {
-                chance.from(1.35, 2.0)
-            };
-            a = a * grows * chance.from(0.92, 1.08) + 0.012;
-            b = b * grows * chance.from(0.92, 1.08) + 0.012;
-        }
-    }
-    found
-}
-
-/// With no more corners than a piece can have: the ones that say least go first.
-fn simpler(mut piece: Vec<Vec2>) -> Vec<Vec2> {
-    while piece.len() > MOST {
-        let many = piece.len();
-        let says = |n: usize| {
-            let (a, b, c) = (
-                piece[(n + many - 1) % many],
-                piece[n],
-                piece[(n + 1) % many],
-            );
-            (b - a).perp_dot(c - a).abs()
-        };
-        let least = (0..many).min_by(|a, b| says(*a).total_cmp(&says(*b)));
-        piece.remove(least.unwrap_or_default());
-    }
-    piece
-}
-
-/// The part of a crack that is within the pane, if there is any.
-fn inside(ends: [(Vec2, f32); 2], half: Vec2) -> Option<[(Vec2, f32); 2]> {
-    let [(a, one), (b, other)] = ends;
-    let (mut low, mut high) = (0.0f32, 1.0f32);
-    for (from, way, most) in [(a.x, b.x - a.x, half.x), (a.y, b.y - a.y, half.y)] {
-        if way.abs() < 1e-7 {
-            if from.abs() > most {
-                return None;
-            }
-            continue;
-        }
-        let (enters, leaves) = ((-most - from) / way, (most - from) / way);
-        low = low.max(enters.min(leaves));
-        high = high.min(enters.max(leaves));
-    }
-    let at = |share: f32| (a.lerp(b, share), one + (other - one) * share);
-    (high - low > 1e-3).then(|| [at(low), at(high)])
-}
-
-/// What a flat piece with corners is once it is cut by where the pane ends.
-fn cut(piece: Vec<Vec2>, half: Vec2) -> Vec<Vec2> {
-    let sides = [
-        (Vec2::X, half.x),
-        (Vec2::NEG_X, half.x),
-        (Vec2::Y, half.y),
-        (Vec2::NEG_Y, half.y),
-    ];
-    sides.into_iter().fold(piece, |piece, (way, most)| {
-        let mut kept = Vec::new();
-        for (n, a) in piece.iter().enumerate() {
-            let b = piece[(n + 1) % piece.len()];
-            let (one, other) = (most - way.dot(*a), most - way.dot(b));
-            if one >= 0.0 {
-                kept.push(*a);
-            }
-            if one * other < 0.0 {
-                kept.push(a.lerp(b, one / (one - other)));
-            }
-        }
-        kept
-    })
-}
-
-pub fn area(piece: &[Vec2]) -> f32 {
-    let all = piece.iter().enumerate();
-    let twice: f32 = all
-        .map(|(n, a)| a.perp_dot(piece[(n + 1) % piece.len()]))
-        .sum();
-    twice.abs() / 2.0
-}
-
 /// Where a place of a skin of glass is in the scene, and which way the glass looks there.
 type Place = Box<dyn Fn(Vec2) -> (Vec3, Vec3)>;
 
-/// One of the skins that break: half its size, where it is hit, between which moments it
-/// cracks, how thick it is, and where each place of it is.
+/// One of the skins that break: where the blow is for how its pieces fly, how thick it is, where
+/// each place of it is, and what is left of it.
 struct Skin {
-    half: Vec2,
     hit: Vec2,
-    when: (f32, f32),
     thick: f32,
     place: Place,
+    pane: Pane,
 }
 
-/// The five panes and the bell. The blow is on the pane that looks at `toward`; the others
-/// crack from where the first one hands it on to them.
+/// How big the pieces of a pane are that nobody hit.
+fn beside_the_blow(_far: f32) -> (f32, f32) {
+    (0.003, 0.50)
+}
+
+/// What gets into a pane from the one beside it: it goes on, more or less inwards, and forks.
+/// Where they end.
+fn goes_on(
+    pane: &mut Pane,
+    comes: &[(Vec2, f32)],
+    inwards: f32,
+    (takes, latest): (f32, f32),
+    chance: &mut Chance,
+) -> Vec<(Vec2, f32)> {
+    let mut found = Vec::new();
+    for (from, when) in comes {
+        let angle = inwards + chance.from(-0.55, 0.55);
+        let pace = ((when + 0.02).min(latest - 0.03), takes, latest);
+        if let Some(which) = pane.open(*from, angle, pace, chance) {
+            found.push(which);
+            found.extend(pane.fork(which, 1, (takes, latest), chance));
+        }
+    }
+    found
+        .into_iter()
+        .filter_map(|which| pane.gets_out(which))
+        .collect()
+}
+
+/// The five panes and the bell. The blow is on the pane that looks at `toward`; what of it
+/// gets to its end goes on in the others, and none has a middle of its own.
 fn skins(toward: Vec2, chance: &mut Chance) -> Vec<Skin> {
     let turn = Vec2::from_angle(TURN);
     let (middle, tall) = ((LOW + HIGH) / 2.0, (HIGH - LOW) / 2.0);
@@ -244,49 +81,141 @@ fn skins(toward: Vec2, chance: &mut Chance) -> Vec<Skin> {
     let faces = |k: &usize| outs[*k].dot(toward);
     let front = (0..4).max_by(|a, b| faces(a).total_cmp(&faces(b)));
     let front = front.unwrap_or_default();
+    let half = Vec2::new(HALF, tall);
     let blow = Vec2::new(0.19, 0.08);
+
+    // Three from the blow, none across from another: a long one, one that answers it, and one
+    // that stops half way until the last moment.
+    let mut first = Pane::new(half);
+    let ways = [
+        (2.42 + chance.from(-0.2, 0.2), (0.0, 0.36, 0.84)),
+        (-1.22 + chance.from(-0.3, 0.3), (0.20, 0.38, 0.84)),
+        (0.38 + chance.from(-0.3, 0.3), (0.44, 0.40, 0.84)),
+    ];
+    let mut arms = first.hit(blow, &ways, chance);
+    if let Some(third) = arms.get(2) {
+        holds_back(&mut first.cracks[*third], 0.6);
+    }
+    let forks = arms.iter().take(2).copied().zip([2, 1]);
+    for (arm, many) in forks.collect::<Vec<_>>() {
+        arms.extend(first.fork(arm, many, (0.34, 0.84), chance));
+    }
+    let gone: Vec<(Vec2, f32)> = arms.iter().filter_map(|k| first.gets_out(*k)).collect();
+    let by = |side: Vec2| {
+        let there = gone
+            .iter()
+            .filter(move |(at, _)| (at.dot(side) - half.dot(side.abs())).abs() < 1e-3);
+        there.copied().take(2).collect::<Vec<_>>()
+    };
+    let nearer = |far: f32| (0.0008 + 0.0012 * far.min(1.0), 0.05 + 0.17 * far.min(1.0));
+    let wanted = Wanted {
+        from: Some(blow),
+        big: &nearer,
+        chips: 26,
+    };
+    first.shatter(&wanted, chance);
+
+    // Those at both sides of it, and out of them the one behind.
+    let mut behind = Pane::new(half);
+    let mut sides = Vec::new();
+    for side in [1.0, -1.0] {
+        let mut pane = Pane::new(half);
+        let across = |(at, when): &(Vec2, f32)| (Vec2::new(-at.x, at.y), *when);
+        let comes: Vec<_> = by(Vec2::X * side).iter().map(across).collect();
+        let inwards = if side > 0.0 { 0.0 } else { PI };
+        let ends = goes_on(&mut pane, &comes, inwards, (0.24, 0.85), chance);
+        let past = ends.iter().filter(|(at, _)| at.x * side > HALF - 1e-3);
+        let past: Vec<_> = past.map(across).take(1).collect();
+        goes_on(&mut behind, &past, inwards, (0.12, 0.90), chance);
+        let from = Vec2::new(-side * HALF * 2.2, chance.from(-0.5, 0.5));
+        let wanted = Wanted {
+            from: Some(from),
+            big: &beside_the_blow,
+            chips: 16,
+        };
+        pane.shatter(&wanted, chance);
+        sides.push(pane);
+    }
+    let from_nowhere = Wanted {
+        from: None,
+        big: &beside_the_blow,
+        chips: 16,
+    };
+    behind.shatter(&from_nowhere, chance);
+    let (left, right) = (sides.pop(), sides.pop());
+    let mut panes = [Some(first), right, Some(behind), left];
+
     let mut found = Vec::new();
     for (k, out) in outs.into_iter().enumerate() {
-        let (hit, when) = match (k + 4 - front) % 4 {
-            0 => (blow, (0.0, 0.66)),
-            1 => (Vec2::new(-HALF, blow.y + 0.10), (0.28, 0.86)),
-            3 => (Vec2::new(HALF, blow.y - 0.16), (0.34, 0.90)),
-            _ => (Vec2::new(chance.from(-0.3, 0.3), tall), (0.56, 1.0)),
+        let which = (k + 4 - front) % 4;
+        let hit = match which {
+            0 => blow,
+            1 => Vec2::new(-HALF, blow.y + 0.10),
+            3 => Vec2::new(HALF, blow.y - 0.16),
+            _ => Vec2::new(chance.from(-0.3, 0.3), tall),
         };
         let place = move |p: Vec2| {
             let at = CASE + out * HALF + out.perp() * p.x;
             (at.extend(middle + p.y), out.extend(0.0))
         };
         found.push(Skin {
-            half: Vec2::new(HALF, tall),
             hit,
-            when,
             thick: THICK.0,
             place: Box::new(place),
+            pane: panes[which].take().unwrap_or_else(|| Pane::new(half)),
         });
     }
-    let first = outs[front];
+
+    // The top, that has its own way of being told: what comes from the front one gets in by
+    // whichever of its sides is over it.
+    let ahead = outs[front];
+    let on_top = |way: Vec2| Vec2::new(way.dot(turn), way.dot(turn.perp()));
+    let (out, along) = (on_top(ahead), on_top(ahead.perp()));
+    let mut top = Pane::new(Vec2::splat(HALF));
+    let comes = by(Vec2::Y);
+    let comes: Vec<_> = comes
+        .iter()
+        .map(|(at, when)| (out * HALF + along * at.x, *when))
+        .collect();
+    goes_on(&mut top, &comes, (-out).to_angle(), (0.24, 0.85), chance);
+    let wanted = Wanted {
+        from: Some(out * HALF * 2.3),
+        big: &beside_the_blow,
+        chips: 16,
+    };
+    top.shatter(&wanted, chance);
     found.push(Skin {
-        half: Vec2::splat(HALF),
-        hit: Vec2::new(first.dot(turn), first.dot(turn.perp())) * HALF,
-        when: (0.36, 0.92),
+        hit: out * HALF,
         thick: THICK.0,
         place: Box::new(move |p| {
             let at = CASE + turn * p.x + turn.perp() * p.y;
             (at.extend(HIGH), Vec3::Z)
         }),
+        pane: top,
     });
-    // The bell, as if it were unrolled: round it, and up it and over its top.
+
+    // The bell, as if it were unrolled: round it, and up it and over its top. A crack goes up
+    // it from its foot, and opens in two.
     let (foot, wide, straight, top) = BELL;
     let quarter = PI / 4.0 * (wide + top);
     let half = Vec2::new(PI * wide, (straight + quarter) / 2.0);
+    let mut bell = Pane::new(half);
+    let from = Vec2::new(chance.from(-0.10, 0.25), -half.y);
+    let up = FRAC_PI_2 + chance.from(-0.25, 0.25);
+    if let Some(which) = bell.open(from, up, (0.52, 0.22, 0.85), chance) {
+        bell.fork(which, 2, (0.24, 0.85), chance);
+    }
+    let round = Wanted {
+        from: None,
+        big: &|_| (0.002, 0.36),
+        chips: 26,
+    };
+    bell.shatter(&round, chance);
     found.push(Skin {
-        half,
         hit: Vec2::new(0.06, 0.10),
-        when: (0.42, 0.96),
         thick: THICK.1,
         place: Box::new(move |p| {
-            let round = first.rotate(Vec2::from_angle(p.x / wide));
+            let round = ahead.rotate(Vec2::from_angle(p.x / wide));
             let up = p.y + half.y;
             let bent = ((up - straight) / quarter).clamp(0.0, 1.0) * FRAC_PI_2;
             let high = foot + up.min(straight) + top * bent.sin();
@@ -294,6 +223,7 @@ fn skins(toward: Vec2, chance: &mut Chance) -> Vec<Skin> {
             let at = CASE + round * wide * bent.cos();
             (at.extend(high), out.normalize_or(Vec3::Z))
         }),
+        pane: bell,
     });
     found
 }
@@ -388,19 +318,15 @@ pub fn splinters(heap: &mut Heap) {
     let toward = (stands(BROKEN) - HEART).truncate().normalize_or(Vec2::X);
     let looks = (stands(TURNS) - HEART).with_z(0.0).normalize_or(Vec3::X);
     let (slot, from) = (heap.slot(), heap.pile.here());
-    let mut cracks = Vec::new();
     // The two that go by one's eyes: when, and how far ahead, to the right and up of them.
     let mut close = vec![(11.6, [0.66, 0.40, -0.06]), (13.4, [0.64, -0.38, 0.12])];
     let mut falls = 0;
-    for skin in skins(toward, heap.chance) {
-        let all = broken(skin.half, skin.hit, skin.when, heap.chance);
-        for ends in &all.cracks {
-            let [one, other] = ends.map(|(p, when)| ((skin.place)(p), when));
-            cracks.push((one, other));
-        }
-        for piece in &all.pieces {
+    let all = skins(toward, heap.chance);
+    for skin in &all {
+        for piece in &skin.pane.pieces {
             let chance = &mut *heap.chance;
             let own = piece.iter().sum::<Vec2>() / piece.len() as f32;
+            let own = heart(piece).unwrap_or(own);
             let (pivot, out) = (skin.place)(own);
             let near = 1.0 - (own.distance(skin.hit) / 1.2).min(1.0);
             // Aside along the glass, as it is there.
@@ -443,7 +369,7 @@ pub fn splinters(heap: &mut Heap) {
             let axis = chance.way();
             heap.flights
                 .push(Flight::new(pivot, How::Thrown { way, axis, spin }));
-            splinter(heap.pile, piece, own, &skin);
+            splinter(heap.pile, piece, own, skin);
         }
     }
     let each = MOST as u32 * 12;
@@ -452,38 +378,64 @@ pub fn splinters(heap: &mut Heap) {
         .shape(from, (2, SPLINTER, PIECES), Some((slot, each)));
     heap.shapes.push(shape);
     let from = heap.pile.here();
-    for (one, other) in cracks {
-        crack(heap.pile, one, other);
+    for skin in &all {
+        for crack in &skin.pane.cracks {
+            let leans = heap.chance.from(-1.0, 1.0);
+            face_of(heap.pile, crack, leans, skin);
+        }
     }
     let shape = heap.pile.shape(from, (2, CRACK | SHEETED, CRACKS), None);
     heap.shapes.push(shape);
 }
 
-/// A crack from one place to another of the glass, seen from both sides of it: at each end,
-/// when it gets there. The nearer the blow, the wider.
-fn crack(
-    pile: &mut Pile,
-    ((a, out), first): ((Vec3, Vec3), f32),
-    ((b, other_out), last): ((Vec3, Vec3), f32),
-) {
-    let aside = (b - a).cross(out).normalize_or(Vec3::Z);
-    let four = [(a, out, first), (b, other_out, last)];
-    for (way, order) in [(1.0, [0, 1, 2, 2, 1, 3]), (-1.0, [0, 2, 1, 1, 2, 3])] {
-        let base = pile.many();
-        for (at, out, when) in four {
-            let wide = aside * (0.0019 - 0.0008 * when.min(1.0));
-            for side in [-1.0, 1.0] {
-                // A hair out of the glass, that is as flat as they are. And which side of it
-                // it is, for its middle to be the bright part.
-                pile.corner(
-                    at + wide * side + out * way * 0.0010,
-                    out * way,
-                    [when, 0.5 + 0.5 * side],
-                    told(0.0, 0.0),
-                );
+/// A crack: a face of air that goes from one side of the glass to the other, leaning a little.
+/// What is drawn is a strip of each side of the glass over it, as wide as what it moves of
+/// what is behind; `glass.frag` finds in it where one sees the crack, as deep as it is.
+/// Each corner says when it gets there, on which edge of the strip it is, which way is across
+/// and how much the crack leans.
+fn face_of(pile: &mut Pile, crack: &Crack, leans: f32, skin: &Skin) {
+    let many = crack.len();
+    let way = |n: usize| (crack[n + 1].0 - crack[n].0).normalize_or_zero();
+    for side in [1.0, -1.0] {
+        let first = pile.many();
+        for (n, (p, when)) in crack.iter().enumerate() {
+            // Where it turns, half way between both: the strip has no gaps.
+            let (before, after) = (way(n.max(1) - 1), way(n.min(many - 2)));
+            let along = (before + after).normalize_or(after);
+            let wide = BESIDE / along.dot(after).max(0.5);
+            let across = along.perp();
+            let (at, out) = (skin.place)(*p);
+            let beside = (skin.place)(*p + across * 0.004).0 - at;
+            // On the very top of the bell every way is the same place.
+            let any = out.any_orthonormal_vector();
+            let aside = (beside - out * beside.dot(out)).normalize_or(any);
+            // On the other side of the glass it is where it has got to by leaning.
+            let there = if side > 0.0 {
+                Vec3::ZERO
+            } else {
+                aside * leans * LEANS * skin.thick
+            };
+            let middle = at + there + out * side * (skin.thick / 2.0 + 0.0004);
+            let look = Look {
+                diffuse: [255; 3],
+                shine: [56, 56, 56, (127.5 + 127.0 * leans * side) as u8],
+                // It is kept as light is, that is never under nought.
+                still: aside * 0.5 + Vec3::splat(0.5),
+            };
+            for edge in [-1.0, 1.0] {
+                let place = [*when, 0.5 + 0.5 * edge];
+                pile.corner(middle + aside * wide * edge, out * side, place, look);
             }
         }
-        pile.order.extend(order.map(|n| base + n));
+        for n in 0..many as u32 - 1 {
+            let base = first + n * 2;
+            let order = if side > 0.0 {
+                [0, 1, 2, 2, 1, 3]
+            } else {
+                [0, 2, 1, 1, 2, 3]
+            };
+            pile.order.extend(order.map(|k| base + k));
+        }
     }
 }
 
@@ -536,81 +488,89 @@ fn splinter(pile: &mut Pile, piece: &[Vec2], own: Vec2, skin: &Skin) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::crack::AT_ONCE;
+    use crate::scene::CORNER;
 
-    fn pane(seed: u32) -> (Vec2, Broken) {
-        let half = Vec2::new(HALF, (HIGH - LOW) / 2.0);
-        let hit = Vec2::new(0.19, 0.08);
-        let mut chance = Chance::new(seed);
-        (half, broken(half, hit, (0.0, 0.66), &mut chance))
-    }
-
-    /// Together they are the pane, with nothing missing and nothing twice; a few of them are
-    /// big, and most aren't.
+    /// What gets to the end of a pane goes on from there in the one beside it, a little later;
+    /// and no pane but the one that is hit has any that begins inside of it by itself.
     #[test]
-    fn the_pieces_are_the_pane() {
-        for seed in [7, 74_589, 900] {
-            let (half, all) = pane(seed);
-            let areas: Vec<f32> = all.pieces.iter().map(|piece| area(piece)).collect();
-            let whole: f32 = areas.iter().sum();
-            assert!(
-                (whole / (4.0 * half.x * half.y) - 1.0).abs() < 0.03,
-                "{whole}"
-            );
-            assert!(all
-                .pieces
+    fn a_crack_goes_round_the_corner() {
+        let mut gone_on = 0;
+        for seed in [1, 7, 900, 74_589] {
+            let mut chance = Chance::new(seed);
+            let all = skins(Vec2::from_angle(TURN), &mut chance);
+            assert_eq!(all.len(), 6);
+            let first = |skin: &Skin| {
+                let early = skin.pane.cracks.iter().filter(|crack| crack[0].1 < AT_ONCE);
+                early.cloned().collect::<Vec<Crack>>()
+            };
+            let ends: Vec<(Vec3, f32)> = all[..5]
                 .iter()
-                .all(|piece| (3..=MOST).contains(&piece.len())));
-            let bigger = |than: f32| areas.iter().filter(|area| **area > than).count();
-            assert!((3..=30).contains(&bigger(0.03)), "{}", bigger(0.03));
-            assert!(areas.len() > 50 && bigger(0.004) > 15, "{}", areas.len());
-        }
-    }
-
-    /// The sides of each piece are cracks, or where the pane ends: nothing else parts them.
-    #[test]
-    fn the_cracks_draw_the_pieces() {
-        let (half, all) = pane(74_589);
-        let on_a_crack = |p: Vec2| {
-            all.cracks.iter().any(|[(a, _), (b, _)]| {
-                let way = *b - *a;
-                let share = ((p - *a).dot(way) / way.length_squared().max(1e-12)).clamp(0.0, 1.0);
-                p.distance(*a + way * share) < 2e-3
-            })
-        };
-        let ends = |p: Vec2| half.x - p.x.abs() < 1e-3 || half.y - p.y.abs() < 1e-3;
-        let (mut looked, mut lost) = (0, 0);
-        for piece in &all.pieces {
-            for (n, a) in piece.iter().enumerate() {
-                let middle = a.lerp(piece[(n + 1) % piece.len()], 0.5);
-                looked += 1;
-                lost += usize::from(!on_a_crack(middle) && !ends(middle));
+                .flat_map(|skin| {
+                    let last = first(skin)
+                        .into_iter()
+                        .filter_map(|crack| crack.last().copied());
+                    last.map(|(p, when)| ((skin.place)(p).0, when))
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            for skin in &all[1..5] {
+                let cracks = first(skin);
+                for crack in &cracks {
+                    let (p, starts) = crack[0];
+                    let at = (skin.place)(p).0;
+                    let from_beside = ends
+                        .iter()
+                        .any(|(end, when)| end.distance(at) < 2e-3 && *when <= starts);
+                    let of_another = cracks.iter().any(|other| {
+                        other[0] != crack[0]
+                            && other
+                                .iter()
+                                .any(|(q, when)| q.distance(p) < 1e-3 && *when <= starts)
+                    });
+                    assert!(from_beside || of_another, "{seed}: {at} at {starts}");
+                    gone_on += usize::from(from_beside);
+                }
             }
         }
-        assert!(lost * 50 < looked, "{lost} of {looked}");
+        assert!(gone_on >= 4, "{gone_on}");
     }
 
-    /// They leave the blow, none is there before what it leaves, and all of them are there
-    /// when the glass parts.
+    /// Each corner of a crack says which way is across it, whatever way that is: kept as the light
+    /// of a corner is, one that went under nought would be lost.
     #[test]
-    fn the_cracks_grow_from_the_blow() {
-        let (_, all) = pane(74_589);
-        let hit = Vec2::new(0.19, 0.08);
-        for [(a, one), (b, other)] in &all.cracks {
-            assert!((0.0..=0.66 + 1e-5).contains(one) && (0.0..=0.66 + 1e-5).contains(other));
-            for (at, when) in [(a, one), (b, other)] {
-                // No crack is faster than the ones that leave the blow.
-                assert!(
-                    *when + 1e-4 >= 0.66 * 0.86 * at.distance(hit) / 1.75,
-                    "{at} at {when}"
-                );
-            }
-        }
-        let first = all.cracks.iter().map(|two| two[0].1).fold(1.0, f32::min);
-        assert!(first < 1e-6);
+    fn a_crack_knows_which_way_is_across() {
         let mut chance = Chance::new(74_589);
+        let mut under = 0;
         for skin in skins(Vec2::X, &mut chance) {
-            assert!(skin.when.0 < skin.when.1 && skin.when.1 <= 1.0);
+            for crack in &skin.pane.cracks {
+                let mut pile = Pile::on((0, 0));
+                face_of(&mut pile, crack, 0.3, &skin);
+                let (corners, _) = pile.done();
+                for corner in corners.chunks(CORNER as usize) {
+                    let kept = |n: usize| u16::from_le_bytes([corner[n], corner[n + 1]]);
+                    let way = [32, 34, 36].map(|n| {
+                        let (power, rest) = (kept(n) >> 10, f32::from(kept(n) & 1023));
+                        (1.0 + rest / 1024.0) * 2f32.powi(i32::from(power) - 15) * 2.0 - 1.0
+                    });
+                    let out = [12, 14, 16].map(|n| f32::from(kept(n) as i16) / 32767.0);
+                    let (way, out) = (Vec3::from(way), Vec3::from(out));
+                    assert!((way.length() - 1.0).abs() < 0.01, "{way}");
+                    assert!(way.dot(out).abs() < 0.02, "{way} on {out}");
+                    under += usize::from(way.max_element() < 0.1);
+                }
+            }
         }
+        assert!(under > 0);
+    }
+
+    /// There are as many pieces as the card has room for, and no more than there were.
+    #[test]
+    fn there_arent_too_many_pieces() {
+        let mut chance = Chance::new(74_589);
+        let all = skins(Vec2::X, &mut chance);
+        let many: usize = all.iter().map(|skin| skin.pane.pieces.len()).sum();
+        assert!((200..=620).contains(&many), "{many}");
     }
 
     /// The bell is where it stands and closes over its top.
@@ -619,13 +579,14 @@ mod tests {
         let mut chance = Chance::new(1);
         let all = skins(Vec2::X, &mut chance);
         let bell = all.last().expect("there is a bell");
+        let half = Vec2::new(PI * BELL.1, (BELL.2 + PI / 4.0 * (BELL.1 + BELL.3)) / 2.0);
         for (x, y) in [(0.0, -1.0), (0.5, -0.2), (1.0, 0.1), (-0.7, 0.9)] {
-            let (at, out) = (bell.place)(Vec2::new(x, y) * bell.half);
+            let (at, out) = (bell.place)(Vec2::new(x, y) * half);
             let far = at.truncate().distance(CASE);
             assert!(far <= BELL.1 + 1e-4 && at.z > LOW && at.z < HIGH, "{at}");
             assert!(out.is_normalized() && out.truncate().dot(at.truncate() - CASE) >= 0.0);
         }
-        let (top, _) = (bell.place)(bell.half);
+        let (top, _) = (bell.place)(half);
         assert!(top.truncate().distance(CASE) < 1e-3);
     }
 }

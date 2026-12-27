@@ -120,13 +120,32 @@ pub fn is_broken(moment: f32) -> bool {
     moment > BREAKS
 }
 
-/// How far the cracks have gone over the glass, from nought to one. One blow leaves a star
-/// as big as a hand, that stays there for a while; and then they run, faster and faster.
+/// How the cracks go: one, and then nothing for a while; after it by jerks, each sooner than
+/// the last; and all there are, right before it breaks. When each jerk is, in seconds of the
+/// round, and how far the cracks are once it is over.
+const JERKS: [(f32, f32); 7] = [
+    (-1.75, 0.13),
+    (-1.08, 0.27),
+    (-0.80, 0.35),
+    (-0.58, 0.52),
+    (-0.38, 0.62),
+    (-0.25, 0.85),
+    (-0.075, 1.0),
+];
+/// And how long one takes: glass doesn't tear, it snaps.
+const JERK: f32 = 0.055;
+
+/// How far the cracks have gone over the glass, from nought to one.
 pub fn cracked(moment: f32) -> f32 {
     let gone = moment - BREAKS;
-    let star = 0.10 * eased((gone + 1.75) / 0.10);
-    let runs = ((gone + 1.15) / 1.13).clamp(0.0, 1.0);
-    star + 0.90 * runs.powf(2.6)
+    let mut from = 0.0;
+    JERKS.iter().fold(0.0, |far, (when, to)| {
+        let share = ((gone - when) / JERK.min(-when)).clamp(0.0, 1.0);
+        // At its fastest as it starts, and then it dies out.
+        let far = far + (to - from) * (1.0 - (1.0 - share).powi(3));
+        from = *to;
+        far
+    })
 }
 
 /// How much is left of all the light there was before the S lights the room: against it, the

@@ -12,8 +12,12 @@
 
 layout(location = 0) in vec3 at;
 layout(location = 1) centroid in vec3 facing;
-// Of a crack, how far from where the pane was hit it is.
+// Of a crack, when it gets there and which edge of its strip it is.
 layout(location = 2) in vec2 on_sheet;
+#if !defined(TURNED) && !defined(ONLY_FLAT)
+// And how much it leans, to one side or the other.
+layout(location = 4) in vec4 lean;
+#endif
 // What it sends of the lights that never change, worked out in Blender.
 layout(location = 5) centroid in vec3 still;
 
@@ -231,7 +235,7 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     if (within.a < 1.0) seen_in_it += around(at, way, n, mix(even, max(dull, even), thin)) * (1.0 - within.a);
     // Of the torch, no more than what is plainly a lamp: the lens would spread any more all over
     // what is behind.
-    if (thin < 1.0) clear = seen_in_it * back + capped(got * shown * torch_shine(n, v, l, far, even) * back, (shape.flags & 1024u) != 0u ? 1.1 : 1e4);
+    if (thin < 1.0) clear = seen_in_it * back + capped(got * shown * torch_shine(n, v, l, far, even) * back, (shape.flags & 1024u) != 0u ? 0.70 : 1e4);
     if (thin > 0.0) {
         // Brown where it is thin, and only half a mirror; then silver.
         vec3 tone = mix(vec3(0.24, 0.14, 0.075) * 0.45, vec3(0.80, 0.775, 0.74), thick);
@@ -241,6 +245,8 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     // What the other lights do to it comes in `still`.
     float film = valve ? 0.020 * mix(0.45, 1.0, smoothstep(0.05, 0.90, out_way.z)) : shape.silver.x;
     vec3 dust = got * abs(dot(n, l)) * vec3(0.60, 0.57, 0.53) * 0.5 / PI * film;
+    // An arm away from a torch, the film on a door would be a white veil over what is behind.
+    if ((shape.flags & 1024u) != 0u) dust = capped(dust, 0.22);
     float covered = mix(1.0 - passed * (1.0 - film), mix(0.86, 1.0, thick), thin);
     return vec4(mix(clear + dust, mirror, thin) + still, covered);
 }
@@ -270,22 +276,6 @@ float meets_the_s(vec3 from, vec3 way) {
 // What glass takes of the light that goes along inside it, as at its edge: it leaves it green.
 const vec3 ALONG_IT = vec3(0.30, 0.74, 0.56);
 
-// A crack. It is air between two faces of glass: a pale line all along, that shines more
-// where its faces happen to look at the S. It gets no further than the cracks have gone, and
-// right where it is opening it is white.
-vec4 crack(vec3 v) {
-    float gone = frame.heart[0].w, front = (gone - on_sheet.x) / 0.03;
-    if (gone <= 0.0 || front <= 0.0) discard;
-    vec3 to_the_s = frame.heart[0].xyz - at;
-    // As thin as it is, a point of the screen can be past its edge, and there it would be dark.
-    float away = dot(to_the_s, to_the_s), middle = clamp(1.4 - 1.4 * abs(on_sheet.y * 2.0 - 1.0), 0.25, 1.0);
-    // Which way its faces look changes all along it, and with it what it catches.
-    float catches = smoothstep(0.35, 0.70, lumps(at * 5.0 + v * 2.2)), tip = exp(-front * 0.9), blow = exp(-on_sheet.x * 26.0);
-    float lit = dot(frame.heart[2].rgb, vec3(0.30, 0.59, 0.11)) / (away + 0.30) * 0.022 + frame.heart[1].r * 0.0030 + 0.006;
-    vec3 shines = lit * (mix(ALONG_IT, vec3(0.92, 1.0, 0.97), 0.35 + 0.65 * catches) * (0.50 + 1.7 * catches * catches) + 2.5 * tip + 1.2 * blow);
-    return vec4(shines * middle, 0.30 * middle) * min(front, 1.0);
-}
-
 // What is behind the glass, seen through it: bent aside by so much, in metres where it is.
 // It is what there was before any glass was drawn: only for what is in focus, that goes over
 // the finished picture. Before that there is no picture yet.
@@ -293,9 +283,99 @@ vec3 behind_it(vec3 v, vec3 aside, out float there) {
     there = 0.0;
     if ((shape.flags & 256u) == 0u) return vec3(0.0);
     vec4 plain = frame.now * vec4(at - v * 0.5, 1.0), bent = frame.now * vec4(at - v * 0.5 + aside, 1.0);
-    vec2 uv = gl_FragCoord.xy / vec2(textureSize(picture, 0)) + (bent.xy / bent.w - plain.xy / plain.w) * 0.5;
+    vec2 size = vec2(textureSize(picture, 0)), uv = gl_FragCoord.xy / size + (bent.xy / bent.w - plain.xy / plain.w) * 0.5;
     there = all(greaterThan(uv, vec2(0.002))) && all(lessThan(uv, vec2(0.998))) ? 1.0 : 0.0;
-    return capped(textureLod(sampler2D(picture, smooth_sampler), clamp(uv, 0.0, 1.0), 0.0).rgb, 8.0);
+    uv = clamp(uv, 0.002, 0.998);
+    vec3 now = capped(textureLod(sampler2D(picture, smooth_sampler), uv, 0.0).rgb, 8.0);
+    if (frame.look.y < 1.0) return now;
+    // This picture has still to be joined with the ones before it, and read as it is, a point
+    // here and there would be alight. The last one is already joined: where what is there was,
+    // and no brighter nor darker than what there is round it now.
+    float depth = texelFetch(depths, ivec2(uv * size), 0).r;
+    vec4 was = frame.before * vec4(scene_at(uv, max(depth, 1e-5)), 1.0);
+    vec2 old = was.xy / max(was.w, 1e-4) * 0.5 + 0.5;
+    if (was.w <= 0.0 || any(lessThan(old, vec2(0.0))) || any(greaterThan(old, vec2(1.0)))) return now;
+    vec3 least = now, most = now;
+    for (int k = 0; k < 4; k++) {
+        vec2 aside = vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1) * 1.5 / size;
+        vec3 one = capped(textureLod(sampler2D(picture, smooth_sampler), uv + aside, 0.0).rgb, 8.0);
+        least = min(least, one);
+        most = max(most, one);
+    }
+    vec3 room = 0.25 * (most - least) + 0.002;
+    vec3 before = clamp(textureLod(sampler2D(past, smooth_sampler), old, 0.0).rgb, least - room, most + room);
+    return mix(now, before, 0.88);
+}
+
+// A crack: a face of air inside the glass, from one side of it to the other, that leans a
+// little (`shatter.face_of`, that has the same three). What is drawn is a strip of the glass
+// over it. From each point of it the way one looks goes on inside, less aslant than out here,
+// and may meet that face or not: straight on it is a hair, and from aside as wide as the glass
+// is thick. Air sends back all that comes that aslant, so it is a mirror of whatever is to the
+// other side of it: bright where that is the S, and dark where there is nothing.
+const float THICK = 0.0045, BESIDE = 0.012, LEANS = 0.55, OF_GLASS = 1.52;
+
+vec4 crack(vec3 v, vec3 n) {
+    float gone = frame.heart[0].w, ahead = gone - on_sheet.x;
+    if (gone <= 0.0 || ahead <= 0.0) discard;
+    // How open it is there: towards its tip it doesn't go all the way through yet.
+    float open = min(ahead / 0.09, 1.0), off = (on_sheet.y * 2.0 - 1.0) * BESIDE;
+    // Nothing smooths it afterwards: its edges are a point and a half wide.
+    float point = max(fwidth(off) * 1.5, 1e-6);
+    // Where the bell turns away, the strip is a line and what is beside it is not its glass.
+    float faces = smoothstep(0.05, 0.22, dot(n, v));
+    vec3 aside = still * 2.0 - 1.0, into = refract(-v, n, 1.0 / OF_GLASS);
+    aside = normalize(aside - n * dot(aside, n));
+    // It leans more here and less there.
+    float leans = (lean.a * 2.0 - 1.0) * LEANS + (lumps(at * 13.0) - 0.5) * 0.45;
+    float goes = dot(into, aside) / max(-dot(into, n), 0.2), wide = THICK * (leans - goes) * mix(0.30, 1.0, open);
+    // And its mouth, that is there however one looks.
+    const float MOUTH = 0.00016;
+    vec2 ends = vec2(min(wide, 0.0) - MOUTH, max(wide, 0.0) + MOUTH);
+    float there = clamp((min(off + point * 0.5, ends.y) - max(off - point * 0.5, ends.x)) / point, 0.0, 1.0) * smoothstep(0.0, 0.25, open) * faces;
+    vec3 shines = vec3(0.0);
+    float takes = 0.0;
+    if (there > 0.0) {
+        // It broke in waves that run across it, and now and then it twists.
+        float deep = clamp(off / (abs(wide) > 1e-5 ? wide : 1e-5), 0.0, 1.0);
+        vec3 along = cross(n, aside);
+        // From afar the waves would be a dotted line.
+        float twists = lumps(at * 21.0 + 7.3) - 0.5, waves = sin(dot(at, along) * 900.0 + deep * 5.0 + twists * 9.0);
+        waves *= 1.0 - smoothstep(0.0006, 0.0018, point);
+        vec3 face = normalize(aside + n * leans + along * (twists * 0.9 + waves * 0.10) + n * (lumps(at * 34.0) - 0.5) * 0.5);
+        float aslant = abs(dot(into, face));
+        // Past what glass lets out, all of it comes back.
+        float sends = mix(0.05 + 0.4 * pow(1.0 - aslant, 4.0), 1.0, 1.0 - smoothstep(0.68, 0.78, aslant));
+        vec3 back = reflect(into, face), to_us = dot(back, n) < 0.0 ? n : -n, out_there = refract(back, to_us, OF_GLASS);
+        // What can't get out goes on along the glass: green, and next to nothing. There one sees
+        // through it more than not, but for a stretch here and there that is dark.
+        float turns = dot(back, to_us), lets = smoothstep(0.0, 0.30, 1.0 - OF_GLASS * OF_GLASS * (1.0 - turns * turns));
+        sends *= mix(mix(0.07, 0.42, smoothstep(0.52, 0.78, lumps(at * 5.0 + 2.1))), 0.80, lets);
+        // It is clearest at its mouth, and gets lost on its way in.
+        sends *= mix(1.0, 0.22, smoothstep(0.0, 0.9, deep));
+        shines = (frame.heart[2].rgb * 0.0010 + frame.sky.rgb * 0.05) * ALONG_IT;
+        if (lets > 0.0) {
+            // It gets out by the face it was sent to, that may be the far one.
+            vec3 found = around(at, out_there, -to_us, 0.04);
+#ifndef RAYS
+            found += frame.heart[1].rgb * meets_the_s(at, out_there);
+#endif
+            shines += capped(found, 5.0) * vec3(0.90, 0.985, 0.95) * lets;
+        }
+        // Its edge is rough: some of what the S gives stays on it.
+        vec3 to_the_s = frame.heart[0].xyz - at;
+        float away = dot(to_the_s, to_the_s);
+        vec3 half_way = normalize(v + to_the_s / sqrt(away));
+        shines += frame.heart[2].rgb / (away + 0.30) * pow(max(abs(dot(face, half_way)), 0.0), 40.0) * 0.10;
+        takes = there * sends;
+    }
+    // The two sides have parted a hair and lean apart: what is behind doesn't quite match
+    // from one to the other.
+    float beside = 1.0 - off * off / (BESIDE * BESIDE), found = 0.0;
+    beside *= beside * open * faces;
+    vec3 behind = behind_it(v, aside * sign(off) * beside * 0.0070, found);
+    beside *= found * 0.95;
+    return vec4(mix(behind * beside, shines, takes), mix(beside, 1.0, takes));
 }
 
 // Further than this, nobody tells how the edge of a splinter was broken.
@@ -398,8 +478,8 @@ vec4 splinter(vec3 v, vec3 n, float seen) {
 void main() {
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v), bent = fwidth(n);
     bool flat_pane = (shape.flags & 32u) != 0u;
-    // Its far face is counted in the near one. A splinter's too.
-    if ((flat_pane || (shape.flags & 16777216u) != 0u) && dot(n, v) < 0.0) discard;
+    // Its far face is counted in the near one. A splinter's and a crack's too.
+    if ((flat_pane || (shape.flags & 150994944u) != 0u) && dot(n, v) < 0.0) discard;
 #ifdef ONLY_FLAT
     // Drawn over the finished picture, what is before it is looked at by hand.
     if (gl_FragCoord.z < texelFetch(depths, ivec2(gl_FragCoord.xy), 0).r) discard;
@@ -419,7 +499,7 @@ void main() {
     else if ((shape.flags & 16u) != 0u) light = door(v, n, back);
 #if !defined(TURNED) && !defined(ONLY_FLAT)
     else if (ENDS && (shape.flags & 16777216u) != 0u) light = splinter(v, n, seen);
-    else if (ENDS && (shape.flags & 134217728u) != 0u) light = crack(v);
+    else if (ENDS && (shape.flags & 134217728u) != 0u) light = crack(v, n);
 #endif
 #ifndef ONLY_FLAT
     else {
