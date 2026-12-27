@@ -26,12 +26,18 @@ vec3 straight(vec3 curved) {
     return mix(curved / 12.92, pow((curved + 0.055) / 1.055, vec3(2.4)), greaterThan(curved, vec3(0.04045)));
 }
 
+// As `OF_MIRROR` in `grain.glsl`.
+const uint A_MIRROR = 28u;
+
 // How big a point of a sheet looks from `far` metres away, as one of its sizes.
 float size_from(float far, float per_metre, float side) {
     return log2(max(far * 0.0016 * per_metre * side, 1.0));
 }
 
-vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
+// What a ray meets. If it is a mirror, `sends` is how much of what comes to it goes on, from
+// where and which way; if not, nought.
+vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, out vec3 next, out vec3 turned) {
+    sends = next = turned = vec3(0.0);
     rayQueryEXT ray;
     rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, what | LETS_BY, from, 0.0, way, 60.0);
     while (rayQueryProceedEXT(ray)) {}
@@ -66,6 +72,12 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     n = normalize(dot(n, n) > 1e-6 ? n : -way);
     if (dot(n, way) > 0.0) n = -n;
     vec3 there = from + way * far;
+    if (met.kind == 1u && uint(max(met.turn[2].x, 0.0)) == A_MIRROR) {
+        sends = shine.rgb;
+        next = there + n * 0.002;
+        turned = reflect(way, n);
+        return vec3(0.0);
+    }
     float level = met.which == 0u ? 1.0 : met.which >= 40u ? frame.apart[met.which & 3u] : frame.levels[met.which & 3u];
     // What gives light looks the same whatever falls on it; the S, as it is at the end.
     if (met.which == 18u) return frame.heart[1].rgb;
@@ -113,6 +125,20 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     vec3 got = torch_light(there + n * 0.002, -1.0, l, away, shown);
     float lit = max(dot(n, l), 0.0);
     return still * fed(from + way * far) + (diffuse / PI * lit + torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown) * got;
+}
+
+// What is seen that way, and how far the first thing it meets is. In a mirror there is what it
+// has before it; and with another before that one, each inside the other as many times as the
+// level follows a ray.
+vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
+    vec3 sends, next, turned, left = vec3(1.0), found = met_along(from, way, what, far, sends, next, turned);
+    int more = (int(frame.panes.x) >> 8 & 7) - 1;
+    for (int k = 0; k < more && sends.g > 0.0; k++) {
+        float unused;
+        left *= sends;
+        found = left * met_along(next, turned, what, unused, sends, next, turned);
+    }
+    return found;
 }
 
 // The same for clean glass: always the one way, that has no noise.
