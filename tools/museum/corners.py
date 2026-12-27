@@ -11,6 +11,7 @@ metres of the plan.
 import math
 
 import numpy as np
+import worn
 from finishes import ENAMEL
 from plan import CASE, CASES, THICK, THINGS, at
 
@@ -475,24 +476,17 @@ class Corners:
     def lines(self):
         """Two yellow lines the trolley goes between, that years of its wheels and of shoes
         have taken off in bits."""
-        rng, fours = self.rng, []
+        from shapes import _mesh, add
+
+        rng, verts, faces = np.random.default_rng(1961), [], []
         for (ax, ay), (bx, by) in zip(WAY, WAY[1:]):
             long = math.hypot(bx - ax, by - ay)
             way = np.array((bx - ax, by - ay)) / long
             aside = np.array((-way[1], way[0]))
             for side in (-0.46, 0.46):
-                gone, worn = 0.0, rng.uniform(0, 7)
-                while gone < long:
-                    each = 0.018
-                    # How much of it is left there: hardly any where one turns.
-                    left = 0.62 + 0.30 * math.sin(gone * 1.7 + worn) + 0.16 * math.sin(gone * 6.3)
-                    if min(gone, long - gone) < 0.5:
-                        left -= 0.35
-                    for k in range(5):
-                        if rng.random() > min(max(left, 0.04), 0.97) + 0.12 * (k in (1, 2, 3)):
-                            continue
-                        off = side - LINE / 2 + k * LINE / 5
-                        one = np.array((ax, ay)) + way * gone + aside * off
-                        fours.append([(*(one + way * p + aside * q), 0.0007) for p, q in ((0, 0), (each, 0), (each, LINE / 5), (0, LINE / 5))])  # fmt: skip
-                    gone += each
-        self._loose("worn tape", fours)
+                cell = 0.004
+                spots, found = worn.pieces(worn.line(rng, long, LINE, cell), cell)
+                first, corner = len(verts), np.array((ax, ay)) + aside * (side - LINE / 2)
+                verts += [at(*(corner + way * p + aside * q), 0.0007) for p, q in spots]
+                faces += [tuple(first + k for k in face) for face in found]
+        add("detail", _mesh("detail", verts, faces), self.tools.mat("worn tape"))
