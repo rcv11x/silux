@@ -31,9 +31,10 @@ from tools import comprobar_privacidad  # noqa: E402
 
 TARGET = ROOT / "tests" / "fixtures" / "equipos"
 # The end of a report's title: the copy's build (`silux.build_id`), its date
-# and commit, with «+» for uncommitted changes and «-compat» for the
-# compatible AppImage. Only hexadecimal reaches git.
-BUILD = re.compile(r"\((\d{8})\.([0-9a-f]{7,40})\+?(?:-compat)?\)\s*$")
+# and commit, with «+» for uncommitted changes, «-compat» for the compatible
+# AppImage and «-prueba» for a trial one (`updates.TRIAL_MARK`). Only
+# hexadecimal reaches git.
+BUILD = re.compile(r"\((\d{8})\.([0-9a-f]{7,40})\+?(?:-compat|-prueba)?\)\s*$")
 
 
 def _build_commit(text: str) -> str:

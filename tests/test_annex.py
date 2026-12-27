@@ -441,14 +441,14 @@ class TestImportingAReport(unittest.TestCase):
                 self.assertIn("commit", str(caught.exception))
                 self.assertFalse((self.base / "equipos").exists())
 
-    def test_a_build_with_changes_or_the_compatible_one(self):
+    def test_a_build_with_changes_the_compatible_one_or_a_trial(self):
         block = annex.to_text(EQUIPOS / "qemu-kvm")
-        for suffix in ("+", "-compat", "+-compat"):
+        for number, suffix in enumerate(("+", "-compat", "+-compat", "-prueba")):
             with self.subTest(suffix=suffix):
                 path = self.base / "informe.md"
                 path.write_text(_report_with(block, _build_of_this_copy() + suffix),
                                 encoding="utf-8")
-                target, _photo = self.tool.import_report(path, f"vm{len(suffix)}",
+                target, _photo = self.tool.import_report(path, f"vm{number}",
                                                          self.base / "equipos")
                 self.assertTrue(target.is_dir())
 
