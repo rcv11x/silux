@@ -696,6 +696,8 @@
   "cputest.phase.now.one": "Ahora con un hilo",
   "cputest.phase.one": "Con un hilo",
   "cputest.points": "{n} puntos",
+  "cputest.ranking.braked": "frenado por calor",
+  "cputest.ranking.braked.tip": "El calor frenó el procesador durante la prueba. Mejor refrigerado, puede dar más.",
   "cputest.ranking.empty": "La comparación aparecerá cuando haya resultados de {n} procesadores.",
   "cputest.ranking.empty.one": "La comparación aparecerá cuando haya resultados de {n} procesador.",
   "cputest.ranking.intable": "En la tabla, de los informes que llegan: {score}, la mediana de {n} pruebas",

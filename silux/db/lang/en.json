@@ -696,6 +696,8 @@
   "cputest.phase.now.one": "Now with one thread",
   "cputest.phase.one": "One thread",
   "cputest.points": "{n} points",
+  "cputest.ranking.braked": "slowed by heat",
+  "cputest.ranking.braked.tip": "Heat slowed the processor down during the test. With better cooling, it may do more.",
   "cputest.ranking.empty": "The comparison will show up once there are results from {n} processors.",
   "cputest.ranking.empty.one": "The comparison will show up once there are results from {n} processor.",
   "cputest.ranking.intable": "In the table, from the reports that come in: {score}, the median of {n} tests",

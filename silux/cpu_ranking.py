@@ -14,7 +14,7 @@ import statistics
 from dataclasses import dataclass
 from typing import NamedTuple, Optional, Sequence
 
-from .cputest import FIRST_ENGINE, reference_scales, scale_of
+from .cputest import FIRST_ENGINE, braked_by_heat, reference_scales, scale_of
 from .model import short_brand
 
 TABLE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_ranking.json"
@@ -64,6 +64,9 @@ class Row(NamedTuple):
     # table's figure for it and how many tests that is the median of.
     table_score: Optional[float] = None
     table_tests: int = 0
+    # Whether the heat held it down (`cputest.HEAT_BRAKES`): in this machine's
+    # test, or in half or more of those its figure is the median of.
+    braked: bool = False
 
 
 def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
@@ -115,7 +118,7 @@ def default_scale(entries: Sequence[Entry], threads: str) -> Optional[str]:
 
 def rows(entries: Sequence[Entry], threads: str, scale: Optional[str],
          mine: Optional[tuple[str, float]] = None,
-         mine_day: Optional[str] = None) -> list[Row]:
+         mine_day: Optional[str] = None, mine_braked: bool = False) -> list[Row]:
     """One row a processor, the median of its tests with `threads` on
     `scale` (`cputest.scale_of`), highest first, and this machine's own
     figure, `mine` (its brand and score). Empty while the table has fewer than `MIN_PROCESSORS`
@@ -131,6 +134,7 @@ def rows(entries: Sequence[Entry], threads: str, scale: Optional[str],
         return []
     scores: dict[str, list[float]] = {}
     names: dict[str, str] = {}
+    braked: dict[str, int] = {}
     laptops = set()
     processors = set()
     mine_key = short_brand(mine[0]) if mine is not None else None
@@ -144,15 +148,17 @@ def rows(entries: Sequence[Entry], threads: str, scale: Optional[str],
             continue
         scores.setdefault(key, []).append(entry.score)
         names.setdefault(key, entry.brand)
+        braked[key] = braked.get(key, 0) + braked_by_heat(entry.warnings)
         if entry.laptop:
             laptops.add(key)
     if len(processors) < MIN_PROCESSORS:
         return []
-    found = [Row(names[key], statistics.median(values), len(values), False, key in laptops)
+    found = [Row(names[key], statistics.median(values), len(values), False, key in laptops,
+                 braked=2 * braked[key] >= len(values))
              for key, values in scores.items() if key != mine_key]
     if mine is not None:
         table_figures = scores.get(mine_key)
         found.append(Row(mine[0], mine[1], 0, True,
                          table_score=statistics.median(table_figures) if table_figures else None,
-                         table_tests=len(table_figures or ())))
+                         table_tests=len(table_figures or ()), braked=mine_braked))
     return sorted(found, key=lambda row: (-row.score, not row.mine, row.brand))

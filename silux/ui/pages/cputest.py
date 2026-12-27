@@ -1128,9 +1128,9 @@ class LastResultCard(Card):
 
 class RankingBars(QWidget):
     """Processors one under another, each on one line: its name, a bar as
-    long as its figure, this one's in the accent, and the figure. A laptop's
-    says so after its name. Empty until there are measured figures to set
-    beside."""
+    long as its figure, this one's in the accent, and the figure. One held
+    down by the heat and a laptop's say so after the name. Empty until there
+    are measured figures to set beside."""
 
     # The names' column, at most this share of the width: the bars keep the
     # rest.
@@ -1141,24 +1141,31 @@ class RankingBars(QWidget):
         self._p = palette
         # (name, figure, whether it is this machine's, whether a laptop's)
         self._rows: list[tuple[str, float, bool, bool]] = []
-        # What each row says on hover, "" for none.
+        # What each row says on hover, "" for none, and whether the heat held
+        # it down.
         self._tips: list[str] = []
+        self._braked: list[bool] = []
         self._font = ui_font(theme.METRICS.base_pt)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def set_rows(self, rows: Sequence[tuple]) -> None:
-        """Each (name, figure, mine), (name, figure, mine, laptop) or
-        (name, figure, mine, laptop, what it says on hover)."""
+        """Each (name, figure, mine), and after them, as many as there are,
+        whether it is a laptop's, what it says on hover and whether the heat
+        held it down."""
         self._rows = [(row[0], row[1], row[2], bool(row[3]) if len(row) > 3 else False)
                       for row in rows]
         self._tips = [row[4] if len(row) > 4 else "" for row in rows]
+        self._braked = [len(row) > 5 and bool(row[5]) for row in rows]
         self.setFixedHeight(self.sizeHint().height())
         self.update()
 
     def tip_at(self, y: float) -> str:
         """What the row at height `y` says on hover."""
         row = int(y // self._row_height()) if self._rows else -1
-        return self._tips[row] if 0 <= row < len(self._tips) else ""
+        if not 0 <= row < len(self._tips):
+            return ""
+        why = _("cputest.ranking.braked.tip") if self._braked[row] else ""
+        return "\n".join(part for part in (why, self._tips[row]) if part)
 
     def event(self, event) -> bool:  # noqa: D102
         if event.type() == QEvent.Type.ToolTip:
@@ -1171,9 +1178,12 @@ class RankingBars(QWidget):
             return True
         return super().event(event)
 
-    @staticmethod
-    def _label(name: str, laptop: bool) -> str:
-        return f"{name} · {_('cputest.ranking.laptop')}" if laptop else name
+    def _labels(self) -> list[str]:
+        """Each row's name and what it says of itself. The heat first: a
+        narrow window cuts the end."""
+        return [" · ".join((name, *([_("cputest.ranking.braked")] if braked else []),
+                            *([_("cputest.ranking.laptop")] if laptop else [])))
+                for (name, _figure, _mine, laptop), braked in zip(self._rows, self._braked)]
 
     def report_lines(self) -> list[str]:
         """Each processor and its figure as its bar writes them, this
@@ -1181,9 +1191,10 @@ class RankingBars(QWidget):
         bars said nothing to the report."""
         this = _('cputest.ranking.this').lower()
         lines = []
-        for (name, figure, is_mine, laptop), tip in zip(self._rows, self._tips):
+        for label, (_name, figure, is_mine, _laptop), tip in zip(self._labels(), self._rows,
+                                                                 self._tips):
             notes = "; ".join(note for note in (this if is_mine else "", tip) if note)
-            lines.append(f"- {self._label(name, laptop)}: {render.thousands(round(figure))}"
+            lines.append(f"- {label}: {render.thousands(round(figure))}"
                          + (f" ({notes})" if notes else ""))
         return lines
 
@@ -1207,8 +1218,7 @@ class RankingBars(QWidget):
     def _names_width(self) -> int:
         """The names' column: one for every row, so the bars start together."""
         metrics = self._bold_metrics()
-        names = max(metrics.horizontalAdvance(self._label(name, laptop))
-                    for name, _figure, _mine, laptop in self._rows)
+        names = max(map(metrics.horizontalAdvance, self._labels()))
         return min(names, round(self.width() * self.NAME_SHARE))
 
     def _track(self, row: int) -> QRectF:
@@ -1234,7 +1244,8 @@ class RankingBars(QWidget):
         bold.setWeight(QFont.Weight.DemiBold)
         bar_height = self._bar_height()
         names = self._names_width()
-        for row, (name, figure, mine, laptop) in enumerate(self._rows):
+        for row, (label, (_name, figure, mine, _laptop)) in enumerate(
+                zip(self._labels(), self._rows)):
             y = row * step
             painter.setFont(bold if mine else self._font)
             painter.setPen(self._p.q("ink") if mine else self._p.q("muted"))
@@ -1244,8 +1255,7 @@ class RankingBars(QWidget):
                              render.thousands(round(figure)))
             painter.drawText(QRectF(0, y, names, line),
                              int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-                             painter.fontMetrics().elidedText(self._label(name, laptop),
-                                                              Qt.TextElideMode.ElideRight,
+                             painter.fontMetrics().elidedText(label, Qt.TextElideMode.ElideRight,
                                                               names))
             track = self._track(row)
             painter.setPen(Qt.PenStyle.NoPen)
@@ -2178,9 +2188,10 @@ class CpuTestSection(QWidget):
             # The day as a report dates it, to know the table's entry that
             # came from this very test.
             mine_day = time.strftime("%Y-%m-%d", time.localtime(latest.timestamp))
+        braked = latest is not None and cputest.braked_by_heat(cputest.warnings_after(latest))
         rows = [(render.cpu_short_name(row.brand), row.score, row.mine, row.laptop,
-                 render.cpu_ranking_in_table(row.table_score, row.table_tests))
-                for row in cpu_ranking.rows(entries, cputest.ALL, scale, mine, mine_day)]
+                 render.cpu_ranking_in_table(row.table_score, row.table_tests), row.braked)
+                for row in cpu_ranking.rows(entries, cputest.ALL, scale, mine, mine_day, braked)]
         self._has_ranking = bool(rows)
         self.ranking.set_rows(rows)
         self.ranking.setVisible(self._has_ranking)

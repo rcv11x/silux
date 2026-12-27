@@ -69,6 +69,21 @@ class TestTheRows(unittest.TestCase):
                          {"CPU 0": False, "CPU 1": True, "CPU 2": False, "CPU 3": False,
                           "CPU 4": False})
 
+    def test_one_held_down_by_the_heat_says_so(self):
+        """It is ranked all the same; half its tests or more, for a figure
+        that is the median of several. A clock that dropped isn't always the
+        heat's doing."""
+        for tests, braked in (((("throttled",),), True), ((("firmware",),), True),
+                              ((("hot", "clock_dropped"),), False), (((),), False),
+                              ((("throttled",), ()), True), ((("throttled",), (), ()), False)):
+            with self.subTest(tests):
+                mine = [dataclasses.replace(FIVE[1], warnings=warnings) for warnings in tests]
+                rows = cpu_ranking.rows([FIVE[0], *mine, *FIVE[2:]], "all", TABLE)
+                self.assertEqual({row.brand for row in rows if row.braked},
+                                 {"CPU 1"} if braked else set())
+        rows = cpu_ranking.rows(FIVE, "all", TABLE, ("Mine", 90.0), None, True)
+        self.assertEqual([row.brand for row in rows if row.braked], ["Mine"])
+
     def test_this_machines_test_in_the_table_is_one_row(self):
         """An i5-10400 showed twice at 505 (December 2026): its own result,
         and the table's entry that came from its report, the same test. The

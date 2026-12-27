@@ -1365,6 +1365,31 @@ class TestTheSection(Case):
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0][2])
 
+    def test_one_slowed_by_the_heat_is_ranked_and_marked(self):
+        """By the processor's own word or by its board's firmware's. Short of
+        voltage, it isn't ranked."""
+        scale = cputest.reference_scales()[0]
+        rate = cputest._reference()["tables"][scale]["all"]
+        clean = cputest.Result(timestamp=time.time(), threads_asked="all",
+                               seconds_asked=cputest.STANDARD_S, rate=rate, rays_per_s=5.0e7,
+                               logical=4, table=scale, brand="A board of its own",
+                               background_pct=0.9)
+        mark = _("cputest.ranking.braked")
+        for changes, ranked, marked in (({}, True, False), ({"throttled": True}, True, True),
+                                        ({"firmware_brakes": ("hot",)}, True, True),
+                                        ({"firmware_brakes": ("undervoltage",)}, False, False)):
+            with self.subTest(changes):
+                cputest.save_history([dataclasses.replace(clean, **changes)])
+                bars = self.section().ranking
+                mine = [(row, line) for row, line in enumerate(bars.report_lines())
+                        if "A board of its own" in line]
+                self.assertEqual(len(mine), ranked)
+                for row, line in mine:
+                    self.assertEqual(f"A board of its own · {mark}:" in line, marked, line)
+                    tip = bars.tip_at((row + 0.5) * bars._row_height())
+                    self.assertEqual(_("cputest.ranking.braked.tip") in tip, marked)
+                self.assertEqual(sum(mark in line for line in bars.report_lines()), int(marked))
+
     def test_a_test_of_another_engine_isnt_among_the_others(self):
         """Its rays show, in the list and the result, but with no score to
         set beside the table's."""

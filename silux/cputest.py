@@ -84,6 +84,10 @@ RANKED_BUSY_PCT = 3.0
 # with does what it does every day. Any other warning keeps it out: the
 # machine was held back by how it was set or by what it was given.
 RANKED_WARNINGS = ("throttled", "firmware", "clock_dropped", "hot")
+# Of those, the ones that say the heat held it down, by the processor's own
+# word or its board's firmware's: the comparison marks them. Not a clock that
+# dropped, which a power limit does too, nor being hot, which may cost nothing.
+HEAT_BRAKES = ("throttled", "firmware")
 # A thread this busy runs at the clock it can: at rest a core clocks down,
 # and that says nothing.
 WORKING_PCT = 50.0
@@ -726,6 +730,11 @@ def warnings_after(result: Result) -> tuple[str, ...]:
     if limited(result):
         found.append("limited")
     return tuple(found)
+
+
+def braked_by_heat(warnings: Sequence[str]) -> bool:
+    """Whether a test with these `warnings_after` was held down by the heat."""
+    return any(code in HEAT_BRAKES for code in warnings)
 
 
 def reached_high(result: Result) -> bool:
