@@ -776,17 +776,22 @@ mod tests {
     fn arms_own_minimum_and_fused_sum_would_give_other_bits() {
         // SAFETY: NEON is part of 64-bit ARM.
         unsafe {
-            let (a, b, c) = (Neon::load(&A), Neon::load(&B), Neon::load(&C));
             let mut lanes = [0.0; 8];
-            let ([a0, a1], [b0, b1], [c0, c1]) = (a, b, c);
+            let (a, b) = (Neon::load(&A), Neon::load(&B));
+            let ([a0, a1], [b0, b1]) = (a, b);
             Neon::store([vminq_f32(a0, b0), vminq_f32(a1, b1)], &mut lanes);
             let own = lanes.map(bits);
             Neon::store(Neon::min(a, b), &mut lanes);
             assert_ne!(own, lanes.map(bits));
-            Neon::store([vfmaq_f32(b0, a0, c0), vfmaq_f32(b1, a1, c1)], &mut lanes);
-            let fused = lanes.map(bits);
-            Neon::store(Neon::mul_add(a, c, b), &mut lanes);
-            assert_ne!(fused, lanes.map(bits));
+            // (1 + 2^-12)^2 is 1 + 2^-11 + 2^-24, and its last bit doesn't
+            // fit: rounded first, what is left of the sum is nothing.
+            let factor = Neon::splat(1.0 + 1.0 / 4096.0);
+            let rest = Neon::splat(-(1.0 + 1.0 / 2048.0));
+            Neon::store(Neon::mul_add(factor, factor, rest), &mut lanes);
+            assert_eq!(lanes, [0.0; 8]);
+            let ([f0, f1], [r0, r1]) = (factor, rest);
+            Neon::store([vfmaq_f32(r0, f0, f0), vfmaq_f32(r1, f1, f1)], &mut lanes);
+            assert_eq!(lanes, [1.0 / 16_777_216.0; 8]);
         }
     }
 

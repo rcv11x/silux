@@ -40,6 +40,24 @@ jobs:
           tool=target/release/render_tool
           time $tool table --threads all
           time $tool check --passes 2 --threads all
+
+  # Apart from the picture, which takes twenty minutes; and with a trial
+  # AppImage too, which carries the module.
+  module:
+    if: github.ref == 'refs/heads/arm' && (contains(github.event.head_commit.message, '[native]') || contains(github.event.head_commit.message, '[appimage]'))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/silux_bench
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The toolchain rust-toolchain.toml names
+        run: rustup show
+      - name: Build
+        run: cargo build --release --bin render_tool
       - name: Its tests
         run: cargo test --release
       - name: What a run takes of memory
@@ -82,7 +100,7 @@ jobs:
         run: cd native/silux_bench && cargo test --release
 
   lints:
-    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[native]')
+    if: github.ref == 'refs/heads/arm' && (contains(github.event.head_commit.message, '[native]') || contains(github.event.head_commit.message, '[appimage]'))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     defaults:
