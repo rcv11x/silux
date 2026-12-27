@@ -5,13 +5,14 @@ showed «HDD», with dashes for a temperature and a diagnosis it doesn't keep.
 """
 
 import dataclasses
+import json
 import os
 import pathlib
 import unittest
 
 from silux import render, sysroot, volcado
 from silux.i18n import _
-from silux.providers.storage import _kind
+from silux.providers.storage import _kind, _speaks_uas
 from tests.test_equipos import EQUIPOS
 
 USB_DEVICE = "devices/pci0000:00/0000:00:14.0/usb2/2-1/2-1:1.0/host6/target6:0:0/6:0:0:0"
@@ -33,12 +34,18 @@ def _plug(raiz: pathlib.Path, removable: bool) -> None:
     os.symlink(os.path.relpath(block, sys_ / "block"), sys_ / "block" / "sdb")
 
 
-def _snapshot(removable: bool, permissions: bool):
+def _snapshot(removable: bool, permissions: bool, says: bytes | None = None):
+    """`says`: its USB descriptors, as a report keeps what they tell."""
     from silux.collector import Collector
     from tests.interval import second_snapshot
 
     with volcado.mounted(EQUIPOS / "i5-10400") as raiz:
         _plug(raiz, removable)
+        if says is not None:
+            (raiz / "sys" / USB_DEVICE.split("/2-1:")[0] / "speed").write_text("5000\n")
+            kept = raiz / "grabado.json"
+            kept.write_text(json.dumps({**json.loads(kept.read_text()),
+                                        "usbuas": {"2-1": _speaks_uas(says)}}))
         sysroot.forget()
         recolector = Collector()
         try:
@@ -67,6 +74,40 @@ class TestTheKind(unittest.TestCase):
         self.assertIsNone(_kind(1, "usb", removable=False))
         self.assertEqual(_kind(0, "usb", removable=False), "SSD")
         self.assertEqual(_kind(1, "sata"), "HDD")
+
+    def test_a_removable_one_isnt_always_a_pen_drive(self):
+        """An NVMe's case may be set to say it is removable."""
+        self.assertIsNone(_kind(1, "usb", removable=True, in_a_case=True))
+        self.assertEqual(_kind(1, "usb", removable=True, model="Portable SSD T5"), "SSD")
+
+
+# What two devices say of themselves: the device's 18 bytes, a configuration
+# and its interfaces with their endpoints. WRITTEN BY HAND after the USB Mass
+# Storage and UAS specifications: a pen drive, with bulk-only transport; and
+# a disk's case, which has UAS as a second way to the same interface.
+_DEVICE = bytes((18, 1, 0, 3, 0, 0, 0, 9, 0x51, 9, 0x66, 0x16, 0, 1, 1, 2, 3, 1))
+_CONFIGURATION = bytes((9, 2, 32, 0, 1, 1, 0, 0xC0, 50))
+_ENDPOINTS = bytes((7, 5, 0x81, 2, 0, 2, 0)) + bytes((7, 5, 2, 2, 0, 2, 0))
+PEN_DRIVE = _DEVICE + _CONFIGURATION + bytes((9, 4, 0, 0, 2, 8, 6, 0x50, 0)) + _ENDPOINTS
+CASE = PEN_DRIVE + bytes((9, 4, 0, 1, 2, 8, 6, 0x62, 0)) + _ENDPOINTS
+
+
+class TestADisksCase(unittest.TestCase):
+
+    def test_by_what_the_device_offers(self):
+        for said, uas in ((PEN_DRIVE, False), (CASE, True), (b"", False), (_DEVICE, False),
+                          (CASE[:-20], False), (_DEVICE + b"\0\0" + CASE, False)):
+            with self.subTest(len(said)):
+                self.assertEqual(_speaks_uas(said), uas)
+
+    def test_what_the_page_says_it_is(self):
+        """Marked as removable, both: a pen drive is one, and what is in a
+        case isn't known."""
+        for said, kind in ((PEN_DRIVE, "Flash"), (CASE, None)):
+            with self.subTest(kind):
+                disk = next(d for d in _snapshot(True, permissions=False, says=said).disks
+                            if d.name == "sdb")
+                self.assertEqual((disk.kind, disk.wears_fast), (kind, kind == "Flash"))
 
 
 class TestAPenDrive(unittest.TestCase):

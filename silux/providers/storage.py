@@ -373,7 +373,8 @@ def _identity(name: str) -> _Identity:
         model = _clean(f"{read_text(str(base / 'device' / 'vendor'))}"
                        f"{read_text(str(base / 'device' / 'model')) or ''}")
         vendor = _maker_from_model(model)
-    kind = _kind(rotational, transport, virtual, removable, model, rotation_rpm)
+    kind = _kind(rotational, transport, virtual, removable, model, rotation_rpm,
+                 in_a_case=transport == "usb" and removable and bool(_in_a_disks_case(base)))
     if transport == "mmc" and read_text(str(base / "device" / "type")) == "SD":
         # The card says it is one (`type_show`, drivers/mmc/core/bus.c). Not
         # whether it is a microSD: that is its size, which nobody publishes.
@@ -460,6 +461,43 @@ def _usb_link(base: pathlib.Path) -> dict:
         return {}
     return {"usb_mbps": _number(read_text(str(folder / "speed"))),
             "usb_version": _number(read_text(str(folder / "version")))}
+
+
+# A mass storage interface that takes many commands at once, USB Attached
+# SCSI, by its class, subclass and protocol (`USB_SC_SCSI` and `USB_PR_UAS`,
+# include/linux/usb/storage.h, Linux 7.4).
+_UAS = (0x08, 0x06, 0x62)
+
+
+def _speaks_uas(descriptors: bytes) -> bool:
+    """Whether a USB device offers UAS, in use or not: its interfaces, one
+    after another in what it says of itself (USB 2.0, table 9-12)."""
+    at = 0
+    while at + 2 <= len(descriptors):
+        length, kind = descriptors[at], descriptors[at + 1]
+        if length < 2:
+            return False
+        if kind == 4 and tuple(descriptors[at + 5:at + 8]) == _UAS:
+            return True
+        at += length
+    return False
+
+
+def _in_a_disks_case(base: pathlib.Path) -> Optional[bool]:
+    """Whether a USB disk is behind a disk enclosure's bridge, which speaks
+    UAS; a pen drive or a card reader hardly ever does. None if it can't be
+    read. From the kernel's copy: the device isn't asked."""
+    folder = _usb_device(base)
+    if folder is None:
+        return None
+
+    def ask() -> Optional[bool]:
+        try:
+            return _speaks_uas((folder / "descriptors").read_bytes())
+        except OSError:
+            return None
+
+    return sysroot.recorded("usbuas", folder.name, ask)
 
 
 def _bridge_maker(base: pathlib.Path) -> Optional[str]:
@@ -768,7 +806,8 @@ def is_virtual(name: str, model: Optional[str], vendor: Optional[str]) -> bool:
 
 def _kind(rotational: Optional[int], transport: Optional[str],
           virtual: bool = False, removable: bool = False,
-          model: Optional[str] = None, rotation_rpm: Optional[int] = None) -> Optional[str]:
+          model: Optional[str] = None, rotation_rpm: Optional[int] = None,
+          in_a_case: bool = False) -> Optional[str]:
     """HDD, SSD, NVMe, Flash or Virtual.
 
     No field says it. «Not rotational» covers a SATA SSD and an NVMe, alike
@@ -783,12 +822,13 @@ def _kind(rotational: Optional[int], transport: Optional[str],
         return None
     if transport == "usb" and rotational:
         # Over USB the kernel marks nearly everything as rotational, so it
-        # says nothing. A removable device is flash (a pen drive, a card in
-        # a reader); a fixed one sold as an SSD says so in its name; any
-        # other may spin or not, and that isn't known.
-        if removable:
-            return "Flash"
-        return "SSD" if re.search(r"\bSSD\b", model or "", re.I) else None
+        # says nothing. One sold as an SSD says so in its name. A removable
+        # device is flash (a pen drive, a card in a reader), but for a disk's
+        # case set to say so, as some for an NVMe are. Any other may spin or
+        # not, and that isn't known.
+        if re.search(r"\bSSD\b", model or "", re.I):
+            return "SSD"
+        return "Flash" if removable and not in_a_case else None
     if rotational:
         return "HDD"
     return "NVMe" if transport == "nvme" else "SSD"
