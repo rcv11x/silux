@@ -8,6 +8,7 @@ out empty because nobody listed them, the device-mapper's own folders
 weren't there, and only the mounts Silux read had their space recorded.
 """
 
+import glob
 import json
 import os
 import pathlib
@@ -243,6 +244,33 @@ class TestWhatADumpDidNotRead(unittest.TestCase):
         manifest["sin_leer"] = ["/sys/class/block"]
         (folder / volcado.MANIFEST).write_text(json.dumps(manifest))
         self.assertEqual(unread_and_listed(folder), ["/sys/class/block"])
+
+
+class TestEveryWayOfListing(unittest.TestCase):
+    """Whatever a folder is listed with, the dump notes it: Python 3.13's
+    `Path.glob` keeps its own copy of `os.scandir`, as 3.10's pathlib of all
+    of them, and what it listed wasn't noted."""
+
+    def test_each_is_noted_and_left_as_it_was(self):
+        folder = pathlib.Path("/sys/class")
+        ways = {"os.listdir": lambda: os.listdir(folder),
+                "os.scandir": lambda: os.scandir(folder).close(),
+                "iterdir": lambda: list(folder.iterdir()),
+                "glob": lambda: list(folder.glob("n*")),
+                "glob, two levels": lambda: list(folder.parent.glob("cl?ss/n*")),
+                "rglob": lambda: next(folder.rglob("*"), None)}
+        before = vars(glob).get("_StringGlobber") and dict(vars(glob._StringGlobber))
+        for way, list_it in ways.items():
+            with self.subTest(way):
+                with volcado._noting() as (_read, listed, _checked):
+                    list_it()
+                # Some write it with a slash at the end.
+                self.assertIn("/sys/class", {os.path.normpath(path) for path in listed})
+                listed.clear()
+                list_it()
+                self.assertEqual(listed, set())
+        if before:
+            self.assertEqual(dict(vars(glob._StringGlobber)), before)
 
 
 def _nothing_unread_is_listed(self, folder):

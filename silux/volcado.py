@@ -31,6 +31,7 @@ import builtins
 import contextlib
 import dataclasses
 import errno
+import glob
 import io
 import itertools
 import json
@@ -221,15 +222,23 @@ _VIA_PATHLIB = {"open": (io, builtins), "listdir": (os,), "scandir": (os,),
 
 
 def _with_pathlib(patches: dict) -> dict:
-    """The same patches, also in 3.10's `_NormalAccessor`."""
+    """The same patches, also in 3.10's `_NormalAccessor` and in 3.13's
+    `glob._StringGlobber`, which keeps `os.scandir` for `Path.glob`. In 3.14
+    that one has a function of its own by the same name, which looks os's up:
+    only what is os's is replaced."""
     accessor = getattr(pathlib, "_NormalAccessor", None)
-    if accessor is None:
-        return patches
+    globber = getattr(glob, "_StringGlobber", None)
     every = dict(patches)
     for name, modules in _VIA_PATHLIB.items():
-        function = next((patches[(m, name)] for m in modules if (m, name) in patches), None)
-        if function is not None and name in vars(accessor):
-            every[(accessor, name)] = staticmethod(function)
+        module = next((m for m in modules if (m, name) in patches), None)
+        if module is None:
+            continue
+        function = staticmethod(patches[(module, name)])
+        if accessor is not None and name in vars(accessor):
+            every[(accessor, name)] = function
+        if globber is not None and name in vars(globber) \
+                and getattr(globber, name) is getattr(module, name):
+            every[(globber, name)] = function
     return every
 
 
