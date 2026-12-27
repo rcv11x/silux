@@ -737,12 +737,16 @@ mod tests {
     #[test]
     fn his_eyes_and_his_torch_are_where_they_say() {
         let made = made();
-        let eye = Vec3::new(4.0, -3.0, museum::EYES);
-        for to in [
-            Vec3::new(1.0, 2.0, 0.1),
-            Vec3::new(-2.0, 0.4, -0.8),
-            Vec3::new(0.2, -3.0, 0.6),
+        for (high, to) in [
+            (museum::EYES, Vec3::new(1.0, 2.0, 0.1)),
+            (museum::EYES, Vec3::new(-2.0, 0.4, -0.8)),
+            (museum::EYES, Vec3::new(0.2, -3.0, 0.6)),
+            // Bent before the first case, and over the desk.
+            (1.205, Vec3::new(-0.16, 1.22, -0.137)),
+            (1.095, Vec3::new(0.32, 0.53, -0.067)),
+            (1.180, Vec3::new(-0.40, 0.34, -0.37)),
         ] {
+            let eye = Vec3::new(4.0, -3.0, high);
             let stands = Stands::at_rest(eye, to);
             let shot = seen(eye, eye + to, stands);
             let moved = made.moved(&stands, &shot);

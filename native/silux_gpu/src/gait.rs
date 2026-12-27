@@ -20,6 +20,9 @@ const EACH: f32 = 1.0 / 60.0;
 const PULL: f32 = 5.5;
 /// How far his head turns on his shoulders, in radians.
 const NECK: f32 = 1.20;
+/// How far under his eyes the torch is when he stands, and the least that can be.
+const HANGS: f32 = 0.54;
+const UNDER_HIS_EYES: f32 = 0.10;
 /// Nobody walks this fast, in metres a second: he has been taken somewhere else.
 const JUMPS: f32 = 8.0;
 
@@ -101,17 +104,17 @@ impl Stands {
     /// Where the glass of the torch is in his hand, by his hip, for it to point `to` there with
     /// his wrist at ease: a little higher the higher it points, and out to the side it does.
     /// Not much lower the lower it points: going down some stairs it would only light the first.
-    /// And to look at something that is near and under his eyes he lifts it, or the edge of
-    /// the table would hide what there is on it.
+    /// And it stays that high when he bends to look at something from near: if it went down with
+    /// his eyes, the table would hide from it what there is on it.
     pub fn holds(&self, eye: Vec3, to: Vec3) -> Vec3 {
         let (ahead, right) = (self.ahead(), right_of(self.ahead()));
-        let way = to - eye;
-        let near = 1.0 - smooth((way.length() - 0.6) / 0.9);
-        let under = smooth((-way.normalize_or(Vec3::Y).z - 0.10) / 0.35);
-        let lifts = 0.36 * near * under;
+        // On some stairs, from the lower foot: there he only seems taller.
+        let ground = self.feet[0].at.z.min(self.feet[1].at.z);
+        let bends = (EYES - (eye.z - ground)).max(0.0);
+        let hangs = HANGS - bends.min(HANGS - UNDER_HIS_EYES);
         let by = |aside: f32, up: f32| {
             let flat = right * (-0.285 - 0.10 * aside) + ahead * 0.12;
-            eye + flat.extend(0.36 * up.max(0.0) + 0.06 * up.min(0.0) - 0.54 + lifts)
+            eye + flat.extend(0.36 * up.max(0.0) + 0.06 * up.min(0.0) - hangs)
         };
         let points = (to - by(0.0, 0.0)).normalize_or(ahead.extend(0.0));
         let aside = turned(yaw_of(points.truncate()) - self.yaw).clamp(-0.7, 0.7);
@@ -498,18 +501,28 @@ mod tests {
         }
     }
 
-    /// Bent over a table, the torch is over it too; and before a mirror, by his hip, for it
-    /// not to be before his face.
+    /// Bent over a table, or before the first case as the round goes by it, the torch lights
+    /// what is on it; and before a mirror it is by his hip, not before his face.
     #[test]
-    fn he_lifts_the_torch_to_look_at_what_is_near_and_under_him() {
+    fn the_torch_stays_up_when_he_bends() {
         const TABLE: f32 = 0.78;
-        for (high, far) in [(1.02, 0.3), (1.20, 0.4), (1.36, 0.5)] {
+        for (high, to) in [
+            (1.02, Vec3::new(0.0, 0.30, TABLE)),
+            (1.20, Vec3::new(0.0, 0.40, TABLE)),
+            (1.205, Vec3::new(0.0, 1.23, 1.068)),
+            (1.095, Vec3::new(0.0, 0.62, 1.028)),
+        ] {
             let eye = Vec3::Z * high;
-            let lens = Stands::at_rest(eye, Vec3::Y).holds(eye, Vec3::new(0.0, far, TABLE));
-            assert!(lens.z > TABLE + 0.02, "{lens} from {high}");
+            let lens = Stands::at_rest(eye, Vec3::Y).holds(eye, to);
+            assert!(lens.z > TABLE + 0.05, "{lens} from {high}");
+            assert!(lens.z < high - 0.05, "{lens} from {high}");
         }
-        let eye = Vec3::Z * EYES;
-        let lens = Stands::at_rest(eye, Vec3::Y).holds(eye, Vec3::new(0.0, 0.9, 1.60));
-        assert!(lens.z < EYES - 0.32, "{lens}");
+        for ground in [0.0, 4.43] {
+            let eye = Vec3::Z * (ground + EYES);
+            let mut stands = Stands::at_rest(eye, Vec3::Y);
+            stands.feet.iter_mut().for_each(|foot| foot.at.z = ground);
+            let lens = stands.holds(eye, eye + Vec3::new(0.0, 0.9, -0.02));
+            assert!((-HANGS..-0.32).contains(&(lens.z - eye.z)), "{lens}");
+        }
     }
 }
