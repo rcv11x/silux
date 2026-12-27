@@ -355,11 +355,16 @@ def value_font(size: int | None = None, bold: bool = False) -> QFont:
 def tabular(font: QFont) -> QFont:
     """The same letter with every digit as wide as the others (`tnum`)."""
     font = QFont(font)
-    # `setFeature` is there since Qt 6.7. Without it, the digits are the
-    # typeface's proportional ones, which in the systems' own are usually of
-    # one width already.
+    # `setFeature` is there since Qt 6.7, and PySide6 names a feature since
+    # later: 6.8.0.2, the ARM AppImage's, takes no name. Without either, the
+    # digits are the typeface's proportional ones, which in the systems' own
+    # are usually of one width already.
     if hasattr(font, "setFeature"):
-        font.setFeature(QFont.Tag("tnum"), 1)
+        try:
+            tag = QFont.Tag("tnum")
+        except TypeError:
+            return font
+        font.setFeature(tag, 1)
     return font
 
 

@@ -140,6 +140,25 @@ class TestElEstilo(unittest.TestCase):
         anchos = {medida.horizontalAdvance(str(n) * 4) for n in range(10)}
         self.assertEqual(len(anchos), 1, anchos)
 
+    def test_a_pyside_that_cant_name_a_letters_feature_opens_all_the_same(self):
+        """PySide6 6.8.0.2 has `setFeature` and its `Tag` takes no name: the
+        window died before drawing anything."""
+        from unittest import mock
+
+        from PySide6.QtGui import QFont
+
+        from silux.ui import theme
+
+        class OldFont(QFont):
+            class Tag:
+                def __init__(self) -> None:
+                    pass
+
+        with mock.patch.object(theme, "QFont", OldFont):
+            figures = theme.value_font(11)
+        self.assertEqual(figures.pointSize(), 11)
+        self.assertEqual(figures.weight(), QFont.Weight.DemiBold)
+
     def test_the_cards_have_no_heavy_border(self):
         from silux.ui import theme
 
