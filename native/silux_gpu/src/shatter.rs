@@ -353,11 +353,14 @@ fn way_of(piece: &Loose, looks: Vec3, chance: &mut Chance) -> Vec3 {
         big,
     } = *piece;
     let comes = out.dot(looks).max(0.0);
-    let fast = chance.from(1.0, 3.2) + 2.6 * near * chance.next() + 0.11 / (big + 0.05);
+    // Some hardly leave and some are half the room away: with time still, one is among them
+    // and not before a cloud.
+    let far = chance.next();
+    let fast = 1.0 + 6.4 * far * far + 2.6 * near * chance.next() + 0.11 / (big + 0.05);
     let fast = fast + comes * chance.from(0.0, 3.4);
     let mut way = lifted(
         pivot,
-        out * fast + away * chance.from(0.8, 2.6) + chance.way() * 0.45,
+        out * fast + away * chance.from(0.8, 4.2) + chance.way() * 0.7,
     );
     for _ in 0..14 {
         let (least, covers) = clears(pivot, way);

@@ -245,7 +245,7 @@ vec3 of_the_lamp(int k, vec3 at, vec3 n, float chance, out vec3 to_lamp) {
         over += 2.7 * point * sqrt(max(1.0 - lit * lit, 0.0));
         // And it is what is by it that it lights: the walls and the corners stay in the dark,
         // or there would be only white and grey.
-        fades /= 1.0 + 0.018 * far * far;
+        fades /= 1.0 + 0.034 * far * far;
     }
     vec4 on = lamp.through * vec4(at + n * over, 1.0);
     vec2 uv = on.xy / on.w * 0.5 + 0.5;

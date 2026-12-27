@@ -105,7 +105,7 @@ void main() {
             // At the end, all the air there is round the S has some of its light. Not much, or
             // it would be a grey veil over what is in the dark behind.
             vec3 to_the_s = frame.heart[0].xyz - at;
-            lit += frame.heart[2].rgb * dense * 0.22 / (4.0 * PI * (dot(to_the_s, to_the_s) + 0.25));
+            lit += frame.heart[2].rgb * dense * 0.13 / (4.0 * PI * (dot(to_the_s, to_the_s) + 0.25));
         }
         if (frame.sky.a > 0.0) {
             // And by day the sun draws what comes in by the skylight.

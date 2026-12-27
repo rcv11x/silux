@@ -373,7 +373,8 @@ vec4 splinter(vec3 v, vec3 n, float seen) {
 #else
     shines += frame.heart[1].rgb * meets_the_s(at, way);
 #endif
-    shines = capped(shines * sends, 5.0) + of_moon * through * 1.4 + got * shown * torch_shine(even, v, l, far, 0.05) * 0.05;
+    // The moon's is what tells the ones that are far from the S: cold, against its amber.
+    shines = capped(shines * sends, 5.0) + of_moon * through * 2.4 + got * shown * torch_shine(even, v, l, far, 0.05) * 0.05;
     // Some of what goes through it stays on it: dust, and what the edge sends inside.
     shines += flooded * vec3(0.80, 1.0, 0.92) * (0.0012 + 0.006 * ground);
     // What is behind it comes from a little aside, more by its edge, that is as a lens. Of the
