@@ -356,6 +356,8 @@ def _identity(name: str) -> _Identity:
     vendor = None if transport == "mmc" else _vendor(base, model)
     firmware = _clean(read_text(str(base / "device" / "firmware_rev"))
                       or read_text(str(base / "device" / "rev")))
+    if transport == "mmc" and firmware is None and _in_a_boards_slot(base / "device"):
+        firmware = _mmc_firmware(base / "device")
     bridge = rotation_rpm = None
     if transport == "sata":
         whole_model, whole_firmware = ata_identity(base / "device")
@@ -640,13 +642,33 @@ def _split_name(vendor: Optional[str]) -> bool:
 SD_MAKERS = {(0x03, 0x5344): "SanDisk"}
 
 
-def _sd_maker(card: pathlib.Path) -> Optional[str]:
-    """The maker of the card in a board's own slot, one its device tree
-    describes: `of_node` hangs from the slot's controller."""
+def _in_a_boards_slot(card: pathlib.Path) -> bool:
+    """Whether a card, or a soldered eMMC, is in a slot the machine's device
+    tree describes: `of_node` hangs from the slot's controller."""
     slot = pathlib.Path(os.path.realpath(card)).parent
-    if not os.path.exists(slot / "device" / "of_node"):
+    return os.path.exists(slot / "device" / "of_node")
+
+
+def _sd_maker(card: pathlib.Path) -> Optional[str]:
+    """The maker of the card in a board's own slot."""
+    if not _in_a_boards_slot(card):
         return None
     return SD_MAKERS.get((read_int(str(card / "manfid")), read_int(str(card / "oemid"))))
+
+
+def _mmc_firmware(card: pathlib.Path) -> Optional[str]:
+    """The firmware's revision, which the kernel gives as «0x6»: four bits of
+    an SD card's CID. An eMMC of version 5 on gives eight bytes, its maker's to
+    use, zeros after them (`mmc_fwrev_show`, drivers/mmc/core/mmc.c, 7.4)."""
+    raw = (read_text(str(card / "fwrev")) or "").lower()
+    if not re.fullmatch(r"0x[0-9a-f]+", raw):
+        return None
+    if len(raw) <= len("0xf"):
+        return str(int(raw, 16))
+    digits = raw[2:]
+    while digits.endswith("00"):
+        digits = digits[:-2]
+    return f"0x{digits}" if digits else None
 
 
 def _vendor(base: pathlib.Path, model: Optional[str] = None) -> Optional[str]:

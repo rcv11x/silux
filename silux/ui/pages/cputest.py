@@ -918,6 +918,7 @@ class CoresPanel(Card):
         self.package_clock.setText(clock)
         self.package_temp.setText(temperature)
         self.package_power.setText(power)
+        self.package_power.setVisible(not render.lacks_power(cpu))
         paint_level(self.package_temp, cpu.temp_level)
 
     def report_lines(self) -> list[str]:

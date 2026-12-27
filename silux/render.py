@@ -2320,6 +2320,13 @@ def cpu_test_package(cpu, fahrenheit: bool = False) -> tuple[str, str, str]:
             watts(cpu.power.package_w))
 
 
+def lacks_power(cpu) -> bool:
+    """Whether this processor has nothing that counts what it draws, by the
+    kind it is: where its power goes there is nothing, not a «—»."""
+    return (cpu.power.package_w is None and bool(cpu.types)
+            and cpu.types[0].midr is not None)
+
+
 def cpu_test_about(threads: str, seconds: float, count: int, one_cpu: Optional[int]) -> str:
     """What a test of those choices does, in plain words: «5 minutos con los
     16 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que

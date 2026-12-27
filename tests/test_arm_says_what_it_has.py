@@ -373,6 +373,46 @@ class TestNoDashOfWhatIsToldApart(_WithAPi):
                          ([render.DASH] * 2, True))
 
 
+class TestTheLastTwoDashes(_WithAPi):
+    """What the processor draws, which nothing on an ARM counts, and the
+    firmware of a card, which the kernel does give."""
+
+    def _panel(self, snapshot):
+        from silux.ui import theme
+        from silux.ui.pages.cputest import CoresPanel
+        from tests import qt
+
+        panel = CoresPanel(theme.palette_for(qt.app(), "light"), Preferences())
+        self.addCleanup(qt.close_and_delete, panel)
+        panel.apply(snapshot)
+        return panel
+
+    def test_no_power_beside_the_clock_and_the_temperature(self):
+        self.assertTrue(self._panel(self.snapshot).package_power.isHidden())
+
+    def test_an_x86_without_it_keeps_its_dash(self):
+        for name in ("5800x3d", "core2-e7400"):
+            snapshot = shared_snapshot(EQUIPOS / name)
+            with self.subTest(name):
+                self.assertFalse(self._panel(snapshot).package_power.isHidden())
+
+    def test_an_sd_cards_firmware(self):
+        self.assertEqual(self.snapshot.disks[0].firmware, "6")
+        self.assertIn(f"- {_('storage.field.firmware')}: 6", _section(self.text, "nav.storage"))
+
+    def test_an_emmcs_eight_bytes_and_what_isnt_a_number(self):
+        card = f"{made_up.SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa"
+        for raw, said in (("0x0d00000000000000", "0x0d"), ("0x4131323334000000", "0x4131323334"),
+                          ("0x0", "0"), ("0x0000000000000000", None), ("nothing", None)):
+            with self.subTest(raw):
+                disk = _snapshot(**{f"{card}/fwrev": raw + "\n"}).disks[0]
+                self.assertEqual(disk.firmware, said)
+
+    def test_a_reader_no_device_tree_describes_says_what_it_said(self):
+        files = _without(made_up.raspberry_pi(), "mmc@7e202000")
+        self.assertIsNone(made_up.snapshot(files).disks[0].firmware)
+
+
 class TestTheProcessorsTest(unittest.TestCase):
 
     def test_its_picture_says_it_doesnt_run_here(self):

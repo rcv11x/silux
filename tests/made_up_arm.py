@@ -271,7 +271,7 @@ def devices() -> dict:
         "sys/firmware/devicetree/base/soc/gpu/compatible": "brcm,bcm2835-vc4\0",
         "sys/bus/platform/drivers/vc4-drm/uevent": "",
         f"{card}/type": "SD\n", f"{card}/name": "SN64G\n",
-        f"{card}/manfid": "0x000003\n", f"{card}/oemid": "0x5344\n",
+        f"{card}/manfid": "0x000003\n", f"{card}/oemid": "0x5344\n", f"{card}/fwrev": "0x6\n",
         "sys/firmware/devicetree/base/soc/mmc@7e202000/compatible": "brcm,bcm2835-sdhost\0",
         f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1/name": "rpi_volt\n",
         f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1/in0_lcrit_alarm": "0\n",
