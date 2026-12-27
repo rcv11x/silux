@@ -281,6 +281,91 @@ fi
 # --- fin procesador --------------------------------------------------------
 """
 
+# ARM's guards: where the AppImage can't go, why. Only in aarch64's AppRun
+# (`write_arm_guards`); on a system with a 32-bit kernel nothing inside runs,
+# not even this, so that one is told where it is downloaded.
+#
+# The first goes before anything starts Python: without the system's 64-bit
+# loader it ends in «not found», about a file that is there. A 64-bit kernel
+# with 32-bit programs is what Raspberry Pi OS (32-bit) boots on a Pi 4 or 5,
+# and `uname -m` says «aarch64» there: what tells it is the system's own
+# shell, whose fifth byte is 1 in a 32-bit program and 2 in a 64-bit one.
+ARM_GUARD_SYSTEM = """
+# --- the system's programs -------------------------------------------------
+# In Spanish or English, as any program chooses it.
+say_why_not() {
+    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+      es*) LINE="$1"; MORE="$2" ;;
+      *) LINE="$3"; MORE="$4" ;;
+    esac
+    printf '%s\\n\\n%s\\n' "$LINE" "$MORE" >&2
+    # Opened with a double click there is no terminal to read that in.
+    [ -t 2 ] && return 0
+    set -- env -u LD_LIBRARY_PATH -u PYTHONHOME -u PYTHONPATH -u QT_PLUGIN_PATH \\
+        -u QT_QPA_PLATFORM_PLUGIN_PATH
+    if command -v notify-send >/dev/null 2>&1; then
+        "$@" notify-send -a Silux Silux "$LINE" 2>/dev/null && return 0
+    fi
+    if command -v zenity >/dev/null 2>&1; then
+        "$@" zenity --error --no-markup --title=Silux --text="$LINE" 2>/dev/null || true
+    fi
+}
+if [ ! -e /lib/ld-linux-aarch64.so.1 ]; then
+    if [ "$(head -c 5 /bin/sh | tail -c 1)" = "$(printf '\\001')" ]; then
+        say_why_not \\
+"Silux necesita un sistema de 64 bits, y este es de 32." \\
+"El procesador es de 64 bits, pero el sistema que tiene instalado no: pasa
+con la versión de 32 bits de Raspberry Pi OS, por ejemplo. Con la de 64 bits,
+Silux sí funciona." \\
+"Silux needs a 64-bit system, and this one is 32-bit." \\
+"The processor is 64-bit, but the system installed on it isn't: the 32-bit
+version of Raspberry Pi OS, for example. Silux does work on the 64-bit one."
+    else
+        say_why_not \\
+"Silux no puede abrirse en este sistema: le falta la biblioteca glibc." \\
+"Silux está hecho para sistemas con glibc, como Debian, Ubuntu, Fedora o
+Arch. Alpine y postmarketOS usan otra. En NixOS, ábrelo con appimage-run." \\
+"Silux can't open on this system: it has no glibc library." \\
+"Silux is made for systems with glibc, such as Debian, Ubuntu, Fedora or
+Arch. Alpine and postmarketOS use another one. On NixOS, open it with
+appimage-run."
+    fi
+    exit 1
+fi
+# --- end of the system's programs ------------------------------------------
+"""
+
+# The second, before the window alone: the terminal needs no Qt, and runs on
+# any 64-bit ARM system with glibc. Help needs nothing, and with nowhere to
+# open a window Silux goes on in the terminal by itself. A glibc that doesn't
+# say its version is let through.
+ARM_GUARD_GLIBC = """
+# --- glibc -----------------------------------------------------------------
+GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null | sed -n 's/^glibc 2\\.\\([0-9][0-9]*\\).*/\\1/p')"
+if [ -n "$GLIBC" ] && [ "$GLIBC" -lt %%MINOR%% ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    case "${1:-}" in
+      -h|--help) ;;
+      *)
+        THIS="${APPIMAGE:-$0}"
+        say_why_not \\
+"La ventana de Silux no puede abrirse: este sistema es demasiado antiguo." \\
+"Necesita glibc 2.%%MINOR%% y este sistema tiene la 2.$GLIBC. Debian 11, Ubuntu
+20.04 y los posteriores sí la traen. En la terminal, Silux funciona también
+aquí y enseña todo el hardware:
+
+    $THIS --report informe.md" \\
+"Silux's window can't open: this system is too old." \\
+"It needs glibc 2.%%MINOR%%, and this system has 2.$GLIBC. Debian 11, Ubuntu 20.04
+and anything newer have it. In the terminal, Silux works here too and shows
+all the hardware:
+
+    $THIS --report report.md"
+        exit 1 ;;
+    esac
+fi
+# --- end of glibc ----------------------------------------------------------
+"""
+
 APPRUN = """#!/bin/sh
 # Punto de entrada del AppImage.
 # As root, only an environment Silux chose (silux/as_root.py, the same
@@ -1448,6 +1533,20 @@ def sellar_build() -> None:
     print(f"  {marca}")
 
 
+def write_arm_guards(script: str, glibc: Optional[str]) -> str:
+    """aarch64's AppRun: the system's guard before anything of the AppImage
+    is run, and glibc's, with the version measured in what goes inside, before
+    the window. Without that measure, only the first."""
+    start = 'AQUI="$(dirname'
+    if script.count(start) != 1:
+        raise SystemExit("the AppRun has no single place for ARM's guard")
+    version = ""
+    if glibc:
+        version = ARM_GUARD_GLIBC.replace("%%MINOR%%", glibc.removeprefix("2."))
+    return (script.replace("# %%GUARDA%%\n", version)
+                  .replace(start, ARM_GUARD_SYSTEM.lstrip("\n") + start))
+
+
 def escribir_metadatos(banderas: set[str] = frozenset()) -> None:
     apprun = APPDIR / "AppRun"
     # Después de repartir los argumentos y antes de arrancar la interfaz, que
@@ -1457,6 +1556,8 @@ def escribir_metadatos(banderas: set[str] = frozenset()) -> None:
         relleno = (GUARDA.replace("%%JUEGOS%%", " ".join(sorted(banderas)))
                          .replace("%%NOMBRE%%", f"{APP_ID}-x86_64"))
     guion = APPRUN.replace("# %%GUARDA%%\n", relleno)
+    if TRIAL:
+        guion = write_arm_guards(APPRUN, _glibc_minima())
     apprun.write_text(guion, encoding="utf-8")
     apprun.chmod(0o755)
 

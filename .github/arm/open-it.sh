@@ -10,7 +10,13 @@ export DEBIAN_FRONTEND=noninteractive
 
 install() {
     if command -v apt-get > /dev/null; then
-        apt-get install -y -qq --no-install-recommends "$@" > /dev/null
+        # A Debian past its support lists security updates its mirrors no
+        # longer serve: then, from its last release alone.
+        apt-get install -y -qq --no-install-recommends "$@" > /dev/null || {
+            sed -i '/security/d' /etc/apt/sources.list
+            apt-get update -qq > /dev/null
+            apt-get install -y -qq --no-install-recommends "$@" > /dev/null
+        }
     else
         dnf install -y -q --setopt=install_weak_deps=False "$@" > /dev/null
     fi

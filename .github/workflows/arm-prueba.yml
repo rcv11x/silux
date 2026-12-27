@@ -88,6 +88,54 @@ jobs:
           path: out
           retention-days: 1
 
+  # Where it can't go, that it says why. The 32-bit programs on this 64-bit
+  # kernel are a Raspberry Pi OS (32-bit)'s on a Pi 4 or 5; where the runner's
+  # processor doesn't run them, qemu does, registered as the image needs it.
+  refused:
+    needs: appimage
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {image: "arm32v7/debian:12", platform: linux/arm/v7, what: nothing,
+             english: "Silux needs a 64-bit system, and this one is 32-bit.",
+             spanish: "Silux necesita un sistema de 64 bits, y este es de 32."}
+          - {image: "alpine:3", platform: linux/arm64, what: nothing,
+             english: "it has no glibc library", spanish: "le falta la biblioteca glibc"}
+          - {image: "debian:10", platform: linux/arm64, what: window,
+             english: "this system is too old", spanish: "este sistema es demasiado antiguo"}
+          - {image: "almalinux:8", platform: linux/arm64, what: window,
+             english: "this system is too old", spanish: "este sistema es demasiado antiguo"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download "$GITHUB_RUN_ID" -n silux-aarch64-prueba -D ai && chmod +x "ai/$AI"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Try it
+        env:
+          IMAGE: docker.io/${{ contains(matrix.image, '/') && matrix.image || format('library/{0}', matrix.image) }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          docker pull -q --platform "$PLATFORM" "$IMAGE"
+          if ! docker run --rm --platform "$PLATFORM" "$IMAGE" true 2> /dev/null; then
+            echo "its programs don't run on this processor: with qemu"
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends qemu-user-static > /dev/null
+            [ -d /proc/sys/fs/binfmt_misc ] && mount | grep -q binfmt_misc \
+              || sudo mount binfmt_misc -t binfmt_misc /proc/sys/fs/binfmt_misc
+            # A 32-bit ARM program's first bytes; F, so it works inside too.
+            echo ':silux-arm:M::\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x28\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-arm-static:F' \
+              | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
+            docker run --rm --platform "$PLATFORM" "$IMAGE" true
+          fi
+          docker run --rm --platform "$PLATFORM" --user 65534:65534 -e AI \
+            -v "$PWD/ai":/ai:ro -v "$PWD/.github/arm":/try:ro "$IMAGE" \
+            sh /try/refused.sh "${{ matrix.what }}" "${{ matrix.english }}" "${{ matrix.spanish }}"
+
   # The processor test says it is not for ARM, instead of failing; and what
   # it runs on. The floor is a Cortex-A53: ARMv8.0, without the LSE atomics.
   # The runner has them, so it proves nothing by itself: here the Python, Qt,
@@ -163,7 +211,7 @@ jobs:
             inicio_graficas chart_reading_across cifra_del_pico tabs_bold table_gaps tabla_hueco
             sidebar_fits barra_lateral copied_toast identity log_in_the_window rolling_release
           - >-
-            arm_says_what_it_has arm_machine usb_controller_name trial_build board_logo
+            arm_says_what_it_has arm_machine arm_guards usb_controller_name trial_build board_logo
             distro_logo linux_tables gpu_apis
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
