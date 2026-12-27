@@ -180,7 +180,9 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         # didn't say which was the governor and which the energy preference.
         lines.append(_row(style, _("cpu.clock.driver"), clocks.driver or render.DASH))
         lines.append(_row(style, _("cpu.clock.governor"), clocks.governor or render.DASH))
-        lines.append(_row(style, _("cpu.clock.epp"), clocks.energy_preference or render.DASH))
+        # As the window: a processor with a MIDR has no such preference.
+        if clocks.energy_preference or cpu_type.midr is None:
+            lines.append(_row(style, _("cpu.clock.epp"), clocks.energy_preference or render.DASH))
         if note := render.turbo_note(clocks, render.silicon_hz(cpu_type, fastest)):
             lines.append(_row(style, "", style.warn(note)))
         if note := render.favoured_note(clocks):
