@@ -1251,31 +1251,33 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
 ## Propuestas sin aplicar
 
-* **ARM de 64 bits (aarch64)** (plan, para más adelante; sin escribir nada
-  aún). Hay una Raspberry Pi 3 B+ para probarlo. Hoy no hay ningún volcado
-  de ARM: lo que hay se escribió a ciegas (`docs/equipos-probados.md`).
-  - **Lo que funciona igual**, porque es Linux: hwmon y las zonas térmicas,
-    cpufreq y cpuidle, la batería, la red, USB, los discos (también la SD y
-    el eMMC), DRM y los monitores, `/proc/meminfo` y el sistema. El informe
-    sin PySide6 ni el módulo nativo ya funciona (`tests/test_cli.py`).
-  - **Lo que no existe en ARM**: CPUID (la identidad sale de MIDR_EL1, que ya
-    lee `providers/armcpu.py`), los MSR (voltaje y límites), RAPL, las
-    banderas de x86, el SPD (casi siempre memoria soldada) y, en las placas
-    pequeñas, DMI y PCI. Cada uno tiene que decir «no aplica a esta
-    plataforma», como ya dicen CPUID y el voltaje, y no «falta».
-  - **Lo que hay que añadir**:
-    - el equipo, la placa y el SoC por el device tree cuando no hay DMI
-      (`model` y `compatible`), con la fuente dicha;
-    - los tipos de núcleo de un big.LITTLE por su MIDR y `cpu_capacity`, y la
-      tabla de núcleos de `arch/arm64/include/asm/cputype.h` del kernel
-      (ya prevista para `gen_cpu_db.py`);
-    - las cachés donde el device tree o la tabla PPTT no las publican en
-      sysfs: decirlo, no inventarlas;
+* **ARM de 64 bits (aarch64)** (a medias). Hay una Raspberry Pi 3 B+ para
+  probarlo y un informe suyo, sin anexo: ningún volcado de ARM todavía. Los
+  tests usan equipos inventados, y lo dicen (`tests/made_up_arm.py`).
+  - **Hecho**:
+    - el equipo, su fabricante y el SoC por el device tree donde no hay DMI
+      (`providers/devicetree.py`), y el SoC también donde lo hay;
+    - el procesador por su MIDR, en su propio campo; los tipos de núcleo por
+      `cpu_capacity`, y los nombres que le faltan a libcpuid, del kernel
+      (`tools/gen_linux_tables.py`);
+    - lo que no existe en ARM (CPUID, MSR, RAPL, SMBIOS, SPD, BIOS, chipset,
+      PCI de una gráfica del SoC) dice «no aplica» o no sale;
+    - las cachés sin tamaño se dicen, no se inventan;
+    - la gráfica del SoC por el nombre que le da su driver, y la tarjeta SD
+      como tarjeta SD;
+    - **privacidad**: el número de serie de la placa, tapado en
+      `/proc/cpuinfo`, en el device tree y en `soc0`: en el volcado, el
+      registro y `comprobar_privacidad.py`.
+  - **Falta**:
     - en la Raspberry Pi, el aviso de tensión baja y de frenado que publica
-      `raspberrypi-hwmon` (`in0_lcrit_alarm`), sin lanzar `vcgencmd`;
-    - **privacidad**: el número de serie de la Pi está en `/proc/cpuinfo`
-      («Serial») y en el device tree (`serial-number`). El volcador y el
-      informe lo tienen que tapar antes de nada; hoy no lo buscan.
+      `raspberrypi-hwmon` (`in0_lcrit_alarm`), sin lanzar `vcgencmd`. En el
+      kernel 6.18 de la Pi solo da ese aviso; desde uno más nuevo, también
+      cuatro voltajes;
+    - **el controlador USB de la Pi**: el kernel da su nombre
+      (`3f980000.usb`) como número de serie del concentrador raíz, así que el
+      volcador lo busca y quita todo lo que cuelga de él, `eth0` incluida. Se
+      dice en el anexo. Dejarlo pide decidir que ese nombre no es de nadie,
+      como ya se decidió con las direcciones PCI;
     - **la clave de un chip repetido por USB**: sin PCI, el controlador USB
       es un dispositivo de plataforma, y la ruta de udev empieza por
       `platform-…` (algo como `platform-3f980000.usb-usb-0:1.2` en una Pi 3,
@@ -1285,10 +1287,11 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       de ARM, añadir el caso de plataforma.
   - **El empaquetado de aarch64**:
     - Python de python-build-standalone para aarch64, y PySide6, cuyas ruedas
-      de Linux aarch64 piden glibc 2.39 (`manylinux_2_39`, en la 6.9.3 y en
-      la 6.12.0). Raspberry Pi OS sobre Debian 12 (glibc 2.36) se queda fuera
-      del AppImage: ahí, desde el código con el PySide6 de la distribución,
-      o solo la terminal. El de Debian 13 (glibc 2.41) sí entra;
+      de Linux aarch64 piden glibc 2.39 (`manylinux_2_39`, desde la 6.8.1
+      hasta la 6.12.1; por dentro, `libQt6Gui` usa hasta la 2.38). Raspberry
+      Pi OS sobre Debian 12 (glibc 2.36) se queda fuera del AppImage: ahí,
+      desde el código con el PySide6 de la distribución, o solo la terminal.
+      El de Debian 13 (glibc 2.41) sí entra;
     - el módulo nativo, compilado para aarch64 (Rust lo hace; hay que
       probar sus medidas, que hoy son de x86);
     - la construcción en un contenedor aarch64 (runners ARM de GitHub o
@@ -1304,11 +1307,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     (Ampere, Graviton).
   - **Una gráfica de plataforma** (vc4 de la Raspberry Pi, panfrost o lima
     de Mali, msm, asahi, etnaviv): no cuelga de PCI. Sin `cardN` en
-    `/sys/class/drm`, un equipo con device tree (`/sys/firmware/devicetree`)
-    no prueba que no tenga gráfica: puede ser que su driver no esté cargado.
-    Ahí Inicio no esconde la tarjeta de la gráfica: «—» con su porqué. La
-    regla está sin test, porque no hay volcado ARM con gráfica; el de la
-    Pi 3 B+ (vc4) es el primero que la probaría.
+    `/sys/class/drm`, un equipo con device tree no prueba que no tenga
+    gráfica: puede ser que su driver no esté cargado. Ahí Inicio no esconde la
+    tarjeta de la gráfica: «—» con su porqué. En la Pi 3 B+, vc4 sale en
+    `card0` y responde a OpenGL; con volcado, falta probarlo.
   - **El volcado de la Pi 3 B+, paso a paso** (solo la terminal, sin PySide6
     ni el módulo nativo):
     1. Raspberry Pi OS (64-bit) con Raspberry Pi Imager: la de escritorio o
@@ -1325,10 +1327,7 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
        ver que funciona: `python3 -m silux.cli --anonymous`.
     5. Antes de sacarlo de la Pi: `grep -i serial
        tests/fixtures/equipos/bcm2837b0/proc/cpuinfo` solo da ceros, y
-       `python3 tools/comprobar_privacidad.py` pasa. Si el equipo se llama
-       `raspberrypi`, mirar que `compatible` del device tree sigue diciendo
-       `raspberrypi,3-model-b-plus`: el nombre del equipo se tapa, y solo
-       cuenta como común si el volcado trae un driver con esa palabra.
+       `python3 tools/comprobar_privacidad.py` pasa.
     6. `tar czf bcm2837b0.tar.gz -C tests/fixtures/equipos bcm2837b0`, y al
        PC por `scp` o en una memoria USB. Si el volcador falla, el error
        entero: es la primera vez que corre en ARM.
@@ -1336,9 +1335,9 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     son lo único que hay en `/sys/class/drm`. Esos nodos no son una gráfica y
     se apartan antes de decidir si hay alguna; la gráfica de verdad sale del
     bus PCI. Sin volcado real, esa regla también está sin test.
-  - **El orden**: volcar la Pi 3 B+ desde el código (`tools/volcar_equipo.py`,
-    con el número de serie tapado antes), ver qué falla con su volcado en la
-    suite, la identidad por el device tree, y el AppImage al final.
+  - **El orden**: volcar la Pi 3 B+ desde el código
+    (`tools/volcar_equipo.py`), ver qué falla con su volcado en la suite, y el
+    AppImage al final.
 * **RISC-V** · baja · sin CPUID ni una línea «model name» en `/proc/cpuinfo`,
   el procesador sale «?» en el informe, y «no está en la tabla de esta
   versión» va dos veces en su nombre en clave. RISC-V publica `isa`, `mmu`,

@@ -189,9 +189,10 @@ del SPD es la dirección en el bus i2c y no la posición en la placa.
 CPUID, `providers/armcpu.py` lee el MIDR de `/proc/cpuinfo` (quién hizo el
 núcleo, cuál es y en qué revisión va) y lo cruza con `db.identify_arm`, que
 ya estaba escrita y sin usar. Sale «ARM Cortex-A76 r0p0», nombre en clave
-«Enyo» y 10-7 nm, en vez de una interrogación. Un big.LITTLE se reparte en tipos de núcleo por el mismo
-sitio por el que se reparte un Intel híbrido, que para eso `cpu.types` es una
-lista. Lo atado a x86 no se finge: CPUID, DMI, RAPL y el SPD por i2c salen
+«Enyo», en vez de una interrogación. El nodo no se dice: la tabla da todos
+los del diseño, no el del chip. Un big.LITTLE se reparte en tipos de núcleo
+por el mismo sitio por el que se reparte un Intel híbrido, que para eso
+`cpu.types` es una lista. Lo atado a x86 no se finge: CPUID, DMI, RAPL y el SPD por i2c salen
 como «no aplica». El resto (sysfs, hwmon, red, discos) funciona igual porque
 sysfs es igual en toda arquitectura.
 
@@ -206,10 +207,12 @@ núcleos CUDA, y se tardó en verlo porque el arreglo estaba escrito: la 3050
 seguía diciendo 16 y una RTX 4080 Laptop, 58. Están abajo, en las lecciones. Lo que sigue sin salir en NVIDIA
 es el tipo de memoria y los ROPs: NVML no los publica.
 
-⚠ **ARM no se ha ejecutado contra hardware.** Está probado contra
-`/proc/cpuinfo` de máquinas reales guardados en `tests/fixtures/arm/`, pero en
-esta máquina no hay ningún aarch64. Quien lo pruebe en uno, que contraste con
-`lscpu`.
+⚠ **ARM solo se ha ejecutado en una Raspberry Pi 3 B+**, en la terminal y
+desde el código: de ahí hay un informe corto y ningún volcado. Lo demás (un
+big.LITTLE, un portátil o un servidor ARM con SMBIOS y PCI) está probado
+contra `/proc/cpuinfo` de máquinas reales (`tests/fixtures/arm/`) y contra
+equipos inventados (`tests/made_up_arm.py`). Quien lo pruebe en uno, que
+contraste con `lscpu`.
 
 ## El voltaje del núcleo en Intel
 
