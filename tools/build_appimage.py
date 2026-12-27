@@ -38,6 +38,7 @@ import argparse
 import bisect
 import os
 import pathlib
+import platform
 import re
 import shutil
 import subprocess
@@ -56,6 +57,16 @@ IMAGEN_BASE = "docker.io/library/ubuntu:22.04"
 # glibc floor, 2.30 with these, where PySide6 6.9 alone asks for 2.28. Those
 # of 22.04 ask for 2.34, as much as the normal build.
 COMPAT_BASE_IMAGE = "docker.io/library/ubuntu:20.04"
+
+# An AppImage carries the binaries of the machine it is built on, so this is
+# what it is for. x86-64 is what ships. aarch64 is only tried for now: always
+# a trial build (`updates.TRIAL_MARK`), with another name, of no release and
+# without a compat.
+ARCH = platform.machine()
+TRIAL = ARCH != "x86_64"
+TRIAL_MARK = "-prueba"
+# PySide6's aarch64 wheels ask for glibc 2.39 (manylinux_2_39), 24.04's.
+TRIAL_BASE_IMAGE = "docker.io/library/ubuntu:24.04"
 
 # Se la pone `construir_en_contenedor` a la construcción de dentro, que si no
 # no tiene forma de saber dónde está. Sin ella el aviso final recomendaba
@@ -179,7 +190,7 @@ RANGO_PYSIDE = {False: "PySide6>=6.12", True: "PySide6>=6.6,<6.10"}
 # the normal build. The CI runs the suite with these two pairs, and
 # `tests/test_empaquetado.py` compares its matrix with this table.
 PYTHON = {False: "3.14", True: "3.10"}
-PYTHON_STANDALONE = "cpython-{version}-linux-x86_64-gnu"
+PYTHON_STANDALONE = "cpython-{version}-linux-" + ARCH + "-gnu"
 
 # Lo pone `main` al arrancar. Lo miran el nombre del archivo y la guarda.
 COMPAT = False
@@ -415,12 +426,15 @@ def main() -> int:
         print(PYTHON[args.compat])
         return 0
 
+    if TRIAL and args.compat:
+        parser.error(f"--compat is for x86-64; this machine is {ARCH}")
+
     global COMPAT
     COMPAT = args.compat
 
     if args.container:
         imagen = args.container if isinstance(args.container, str) else (
-            COMPAT_BASE_IMAGE if args.compat else IMAGEN_BASE)
+            TRIAL_BASE_IMAGE if TRIAL else COMPAT_BASE_IMAGE if args.compat else IMAGEN_BASE)
         return construir_en_contenedor(imagen, args.compat)
 
     if APPDIR.exists():
@@ -603,6 +617,9 @@ def construir_en_contenedor(imagen: str, compat: bool = False) -> int:
         # ocurre al revés. Hoy solo confunde; el día que falle un paso, el
         # registro no dirá en cuál.
         "-e", "PYTHONUNBUFFERED=1",
+        # From 23.04 on, Ubuntu's pip installs nothing in the system without
+        # this, and here the system is the container's.
+        *(["-e", "PIP_BREAK_SYSTEM_PACKAGES=1"] if TRIAL else []),
         imagen, "bash", "-c", RECETA, "--", *dentro,
     ]
     resultado = subprocess.run(orden, check=False)
@@ -807,7 +824,9 @@ def copiar_silux() -> None:
 # and AVX-512 paths are functions chosen after asking the CPU, named for
 # their set (`read_avx2`).
 NATIVE_MODULE = "silux_bench"
-NATIVE_TARGET_CPU = "x86-64"
+# «generic» is ARMv8.0 on aarch64, a Cortex-A53's: anything newer, like the LSE
+# atomics, goes behind a question to the CPU.
+NATIVE_TARGET_CPU = "generic" if TRIAL else "x86-64"
 NATIVE_WHEELS = DIST / "native"
 
 NATIVE_RECIPE = APT_INSTALL + """
@@ -1061,14 +1080,40 @@ DESPACHO_INTERNO = frozenset({
     "libk5crypto.so.3",
 })
 
+# The same for aarch64: what an ARMv8.0 like the Cortex-A53 lacks, by
+# /proc/cpuinfo's names. By the whole instruction, as objdump writes it. The
+# conversions to and from half precision are ARMv8.0's; the rest of its
+# arithmetic isn't.
+ARM_SETS = (
+    ("atomics", re.compile(r"\t(?:casp?|swp|(?:ld|st)(?:add|clr|eor|set|[su]max|[su]min))"
+                           r"(?:al|a|l)?[bh]?\t")),
+    ("lrcpc", re.compile(r"\tldapu?r\w*\t")),
+    ("asimddp", re.compile(r"\t[su]dot\t")),
+    ("asimdhp", re.compile(r"\tf(?!cvt)\w+\t(?:v\d+\.[48]h|h\d+,)")),
+    ("asimdrdm", re.compile(r"\tsqrdml[as]h\t")),
+    ("fcma", re.compile(r"\tfc(?:mla|add)\t")),
+    ("jscvt", re.compile(r"\tfjcvtzs\t")),
+    ("sha3", re.compile(r"\t(?:eor3|rax1|xar|bcax|sha512\w+)\t")),
+    ("sha2", re.compile(r"\tsha256\w+\t")),
+    ("sha1", re.compile(r"\tsha1\w+\t")),
+    ("aes", re.compile(r"\taes(?:e|d|i?mc)\t")),
+    ("pmull", re.compile(r"\tpmull2?\t[^,]*\.1q")),
+    ("sve", re.compile(r"\t(?:ptrue|whilel\w|rdvl|cnt[bhwd])\t")),
+    ("paca", re.compile(r"\t(?:reta[ab]|b(?:l)?ra[ab]z?|ldra[ab])\b")),
+)
+SETS = ARM_SETS if TRIAL else JUEGOS
+
 SOBRE_LA_BASE = re.compile(
-    "|".join(patron.pattern for _juego, patron in JUEGOS))
+    "|".join(patron.pattern for _juego, patron in SETS))
 
 # Cómo se llama una función que el propio código elige después de preguntarle
 # a la CPU qué sabe hacer. Esas pueden llevar lo que quieran: no se ejecutan
 # si no toca. El resto no tiene escapatoria.
 CON_DESPACHO = re.compile(r"(sse\d|ssse3|avx\d*|fma|bmi\d?|neon|sve|_v[234]$"
-                          r"|dispatch|resolver)", re.IGNORECASE)
+                          r"|dispatch|resolver"
+                          # GCC's and LLVM's atomics, which ask for LSE, and
+                          # OpenSSL's names for its own on ARM.
+                          r"|^__aarch64_(?:cas|swp|ld)|armv8|_v8_|eor3)", re.IGNORECASE)
 
 
 def comprobar_juego_de_instrucciones() -> set[str]:
@@ -1108,6 +1153,15 @@ def comprobar_juego_de_instrucciones() -> set[str]:
             continue
         sospechosos[objeto.name] = malos
         banderas |= juegos
+
+    if TRIAL:
+        # Said, and no guard written: whether it starts on an ARMv8.0 is what
+        # the trial's workflow tries, on an emulated Cortex-A53.
+        print("  ARMv8.0: " + ("nothing exported asks for more" if not sospechosos
+                               else f"to look at, {' '.join(sorted(banderas))} in"))
+        for name, symbols in sorted(sospechosos.items()):
+            print(f"    {name}  ({len(symbols)}: {', '.join(symbols[:4])[:110]})")
+        return set()
 
     if not sospechosos:
         print("  x86-64 sin extras: arranca en cualquier procesador de 64 bits")
@@ -1174,7 +1228,7 @@ def _simbolos_sin_escapatoria(
         inicio, tam, nombre = funciones[indice]
         if direccion < inicio + tam and not CON_DESPACHO.search(nombre):
             encontrados.add(nombre)
-            for juego, patron in JUEGOS:
+            for juego, patron in SETS:
                 if patron.search(linea):
                     juegos.add(juego)
                     break
@@ -1372,8 +1426,8 @@ def sellar_build() -> None:
     # Los dos paquetes salen del mismo commit, así que sin esto llevarían la
     # misma marca y una captura no diría cuál de los dos se estaba ejecutando,
     # que es justo para lo que sirve la marca.
-    if COMPAT:
-        marca += "-compat"
+    if COMPAT or TRIAL:
+        marca += TRIAL_MARK if TRIAL else "-compat"
     (APPDIR / "usr" / "lib" / "python" / "silux" / "_build.txt").write_text(
         marca + "\n", encoding="utf-8")
     print(f"  {marca}")
@@ -1482,7 +1536,10 @@ def quitar_simbolos() -> None:
 
 
 def appimage_name(compat: bool) -> str:
-    """The file built, as it is published and as the updater asks for it."""
+    """The file built, as it is published and as the updater asks for it; a
+    trial's, which neither does, by a name that says so."""
+    if TRIAL:
+        return f"{APP_ID}-{ARCH}{TRIAL_MARK}.AppImage"
     return f"{APP_ID}-x86_64{'-compat' if compat else ''}.AppImage"
 
 
@@ -1499,7 +1556,7 @@ def empaquetar() -> pathlib.Path | None:
     # distribuciones modernas tampoco: ya solo traen FUSE 3 y estos piden el 2.
     # Con esta variable se descomprime en /tmp y se ejecuta desde ahí, que
     # funciona siempre y cuesta un segundo más.
-    entorno = dict(os.environ, ARCH="x86_64", APPIMAGE_EXTRACT_AND_RUN="1")
+    entorno = dict(os.environ, ARCH=ARCH, APPIMAGE_EXTRACT_AND_RUN="1")
     resultado = subprocess.run(
         [str(herramienta), "--comp", "zstd", str(APPDIR), str(destino)],
         env=entorno, check=False,
@@ -1518,7 +1575,7 @@ def conseguir_appimagetool() -> pathlib.Path | None:
         return cache
 
     url = ("https://github.com/AppImage/appimagetool/releases/download/"
-           "continuous/appimagetool-x86_64.AppImage")
+           f"continuous/appimagetool-{ARCH}.AppImage")
     print(f"· descargando appimagetool de {url}")
     try:
         DIST.mkdir(parents=True, exist_ok=True)

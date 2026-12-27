@@ -1,0 +1,120 @@
+# A trial AppImage for aarch64, for the author to try on a Raspberry Pi 3 B+.
+# Only on the branch `arm`: nothing here is released, tagged or handed out by
+# the updater. What ships is appimage.yml's.
+#
+# On GitHub's arm64 runner, free for public repositories: 4 CPUs and 16 GB
+# (docs.github.com, «GitHub-hosted runners reference»).
+#
+# Its artifact isn't private: in a public repository, anyone signed in to
+# GitHub can download it while it lasts. It lasts two days.
+name: ARM (prueba)
+
+on:
+  push:
+    branches: [arm]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  appimage:
+    if: github.ref == 'refs/heads/arm'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      AI: silux-aarch64-prueba.AppImage
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: python3 tools/build_appimage.py --container
+
+      - name: Own what was built
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" dist
+          test -s "dist/$AI" && chmod +x "dist/$AI"
+          ls -l "dist/$AI"
+
+      # On what a Raspberry Pi OS of today is made from, as a user and with no
+      # display: the report from the terminal, two pages of the window, and
+      # what this build says of itself.
+      - name: Open it with no display on Debian 13
+        run: |
+          mkdir -p out && chmod 777 out
+          docker run --rm -v "$PWD/dist":/ai:ro -v "$PWD/out":/out -e AI \
+            -e DEBIAN_FRONTEND=noninteractive docker.io/library/debian:13 sh -eu -c '
+              apt-get update -qq > /dev/null
+              apt-get install -y -qq --no-install-recommends libgl1 libegl1 libdbus-1-3 \
+                libfontconfig1 libfreetype6 libx11-6 libx11-xcb1 libxcb1 fonts-dejavu-core > /dev/null
+              cp "/ai/$AI" /tmp/ && cd /tmp
+              as_user() {
+                setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp \
+                  QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 "./$AI" "$@"
+              }
+              as_user --version | tee /out/version.txt
+              as_user --report /out/report.md --without-permissions
+              as_user --screenshot /out/inicio.png --page Inicio
+              as_user --screenshot /out/acerca.png --page "Acerca de Silux"
+              as_user --screenshot /out/rendimiento.png --page Rendimiento
+              # The processor test says it is not for ARM, instead of failing.
+              if as_user --cpu-test --duration 5 2> /out/cpu-test.txt; then
+                echo "::error::the processor test ran on ARM"; exit 1
+              fi'
+          cat out/version.txt out/cpu-test.txt
+          grep -q -- '-prueba' out/version.txt || { echo '::error::it does not say it is a trial'; exit 1; }
+          grep -qi traceback out/cpu-test.txt && { echo '::error::the processor test failed'; exit 1; }
+          for page in inicio acerca rendimiento; do test -s "out/$page.png"; done
+          test -s out/report.md && sed -n '1,60p' out/report.md
+
+      # The floor is a Cortex-A53: ARMv8.0, without the LSE atomics. The runner
+      # has them, so it proves nothing by itself: here the Python, Qt, PySide6
+      # and the native module inside run on an emulated A53, where one
+      # instruction it lacks ends the process. That it does is checked first.
+      - name: Run it on an emulated Cortex-A53
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-user gcc libc6-dev \
+            libgl1 libegl1 libdbus-1-3 libfontconfig1 libfreetype6 libxkbcommon0 fonts-dejavu-core > /dev/null
+          a53() { qemu-aarch64 -cpu cortex-a53 "$@"; }
+          printf 'int main(void){long v=1,o;__asm__(".arch armv8.1-a\\nldadd %%1,%%0,[%%2]":"=r"(o):"r"(v),"r"(&v):"memory");return 0;}' > lse.c
+          gcc -o lse lse.c && ./lse
+          if a53 ./lse 2> /dev/null; then echo '::error::the emulated A53 runs LSE'; exit 1; fi
+
+          rm -rf /tmp/ai && mkdir /tmp/ai && cd /tmp/ai
+          "$GITHUB_WORKSPACE/dist/$AI" --appimage-extract > /dev/null
+          root=/tmp/ai/squashfs-root
+          # As its AppRun sets them.
+          export PYTHONHOME=$root/usr PYTHONPATH=$root/usr/lib/python PYTHONNOUSERSITE=1
+          export LD_LIBRARY_PATH=$root/usr/lib:$root/usr/lib/python/PySide6/Qt/lib
+          export QT_PLUGIN_PATH=$root/usr/lib/qt/plugins QT_QPA_PLATFORM=offscreen
+          export HOME=/tmp/ai/home && mkdir -p "$HOME"
+          a53 "$root/usr/bin/python3" -c '
+          import bz2, ctypes, hashlib, json, lzma, sqlite3, ssl, zlib
+          ssl.create_default_context()
+          data = bytes(range(256)) * 4096
+          for name in ("md5", "sha1", "sha256", "sha512", "blake2b"):
+              hashlib.new(name, data).hexdigest()
+          for module in (bz2, lzma, zlib):
+              assert module.decompress(module.compress(data)) == data
+          import PySide6.QtCore, PySide6.QtDBus, PySide6.QtGui, PySide6.QtWidgets
+          import silux_bench
+          print("Python, Qt", PySide6.QtCore.qVersion(), "PySide6 and silux_bench load on ARMv8.0")'
+          # The whole window, painted.
+          time a53 "$root/usr/bin/python3" -m silux.ui.app --anonymous \
+            --screenshot /tmp/ai/a53.png --page Sistema
+          test -s /tmp/ai/a53.png || { echo '::error::no window on an emulated Cortex-A53'; exit 1; }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: silux-aarch64-prueba
+          path: dist/silux-aarch64-prueba.AppImage
+          retention-days: 2
+          if-no-files-found: error
+          compression-level: 0
