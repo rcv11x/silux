@@ -255,7 +255,9 @@ class TestGraphicsInTwoParts(unittest.TestCase):
         section = _section(text, "nav.graphics")
         self.assertIn(f"### {_('gpu.unnamed.display')}", section)
         self.assertEqual(section.count(_("gpu.na.onsoc.display")), 1)
-        self.assertEqual(section.count(_("gpu.na.onsoc.figures").format(driver="lima")), 1)
+        # The one that draws gives its clock: it isn't said to give nothing.
+        self.assertNotIn(_("gpu.na.onsoc.figures").format(driver="lima"), section)
+        self.assertIn("125 MHz", section)
 
     def test_only_the_picture_with_the_other_driver_not_loaded(self):
         files = _without(made_up.le_potato(), "d00c0000.gpu/drm")

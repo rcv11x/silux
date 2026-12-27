@@ -104,7 +104,8 @@ class TestTheProcessorsTemperature(unittest.TestCase):
         self.assertEqual(kinds, {
             "bigcore0": DeviceKind.CPU, "bigcore2": DeviceKind.CPU, "littlecore": DeviceKind.CPU,
             _("sensor.zone.chip"): DeviceKind.BOARD, "center": DeviceKind.BOARD,
-            _("sensor.zone.gpu"): DeviceKind.BOARD, "npu": DeviceKind.BOARD})
+            # Under its graphics' name (`soc_gpu`).
+            _("gpu.tile.temp"): DeviceKind.GPU, "npu": DeviceKind.BOARD})
 
     def test_the_whole_chips_where_the_cores_have_none(self):
         cpu = made_up.snapshot(board(
