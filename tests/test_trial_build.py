@@ -90,7 +90,7 @@ class TestItSaysSo(unittest.TestCase):
         self.assertNotIn(_("about.trial"), self._about(NORMAL))
 
 
-class TestTheTestsForX86(unittest.TestCase):
+class TestWhereTheTestsRun(unittest.TestCase):
 
     def _tabs(self, machine: str):
         from silux.ui.pages.benchmarks import BenchmarksPage
@@ -101,8 +101,8 @@ class TestTheTestsForX86(unittest.TestCase):
         with _machine(machine):
             return BenchmarksPage(DARK, Preferences())._tests
 
-    def test_on_arm_the_window_says_why_and_the_button_is_off(self):
-        tests = self._tabs("aarch64")
+    def test_elsewhere_the_window_says_why_and_the_button_is_off(self):
+        tests = self._tabs("riscv64")
         for key in ("render", "memory"):
             with self.subTest(key):
                 self.assertFalse(tests[key].run_button.isEnabled())
@@ -111,17 +111,19 @@ class TestTheTestsForX86(unittest.TestCase):
         # A disk is read the same on any processor.
         self.assertEqual(tests["disk"].blocked_note.text(), "")
 
-    def test_on_x86_nothing_changes(self):
-        for test in self._tabs("x86_64").values():
-            self.assertEqual(test.blocked_note.text(), "")
-            self.assertTrue(test.blocked_note.isHidden())
-        with _machine("x86_64"):
-            self.assertIsNone(render.test_blocked(None))
-            self.assertEqual(render.test_blocked("Disk"),
-                             _("bench.tabs.busy").format(test="Disk"))
+    def test_on_x86_and_64_bit_arm_they_are_offered(self):
+        for machine in ("x86_64", "aarch64"):
+            with self.subTest(machine):
+                for test in self._tabs(machine).values():
+                    self.assertEqual(test.blocked_note.text(), "")
+                    self.assertTrue(test.blocked_note.isHidden())
+                with _machine(machine):
+                    self.assertIsNone(render.test_blocked(None))
+                    self.assertEqual(render.test_blocked("Disk"),
+                                     _("bench.tabs.busy").format(test="Disk"))
 
     def test_the_terminal_says_it_too(self):
-        with _machine("aarch64"), contextlib.redirect_stderr(io.StringIO()) as said:
+        with _machine("riscv64"), contextlib.redirect_stderr(io.StringIO()) as said:
             self.assertEqual(cli.cpu_test(None, "all", 5), 1)
         self.assertEqual(said.getvalue().strip(), _("bench.notx86"))
 

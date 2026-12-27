@@ -86,6 +86,43 @@ class TestSteps(unittest.TestCase):
         self.assertEqual(memtest.steps(plan), ("latency", "single"))
 
 
+class TestOnABoard(unittest.TestCase):
+    """A Raspberry Pi 3 B+: 905 MiB, some 296 of them free with its desktop
+    (a real one's report), and no L3."""
+
+    CACHES = (("L1", 32 * KIB), ("L2", 512 * KIB))
+
+    def _plan(self, free: int, machine: str = "aarch64", total: int = 905 * MIB):
+        margin = memtest.free_margin(machine, total)
+        with mock.patch.object(memtest, "free_margin", return_value=margin):
+            return memtest.make_plan(self.CACHES, (0, 1, 2, 3), cpu=1, available=free)
+
+    def test_it_measures_with_what_it_has(self):
+        plan = self._plan(296 * MIB)
+        self.assertEqual(memtest.steps(plan), ("latency", "single", "multi"))
+        self.assertEqual((plan.ram_block, plan.ram_block_limited), (182 * MIB, True))
+        # A copy maps two arrays, and an eighth of the machine stays free.
+        for taken in (plan.ram_block, 2 * plan.single_bytes, 2 * 4 * plan.multi_bytes):
+            self.assertLessEqual(taken, (296 - 113) * MIB)
+
+    def test_what_stays_free(self):
+        for machine, total, margin in (("x86_64", 905 * MIB, 512), ("x86_64", 64 * GIB, 512),
+                                       ("aarch64", 512 * MIB, 96), ("aarch64", 2 * GIB, 256),
+                                       ("aarch64", 8 * GIB, 512)):
+            with self.subTest(machine=machine, total=total):
+                self.assertEqual(memtest.free_margin(machine, total), margin * MIB)
+
+    def test_nothing_to_measure_without_room(self):
+        self.assertEqual(memtest.steps(self._plan(100 * MIB)), ())
+        # Where an x86 with as little would find none either, as ever.
+        self.assertEqual(memtest.steps(self._plan(296 * MIB, "x86_64")), ())
+
+    def test_no_pass_promises_to_skip_the_cache(self):
+        self.assertEqual(memtest.operations("x86_64"), memtest.OPERATIONS)
+        self.assertEqual(memtest.operations("aarch64"),
+                         (("read", False), ("write", False), ("copy", False)))
+
+
 class TestPlan(unittest.TestCase):
     def plan(self, available, l3=12 * MIB, cpus=(0, 1, 2, 3)):
         caches = (("L1", 32 * KIB), ("L2", 256 * KIB), ("L3", l3))

@@ -166,10 +166,12 @@ def is_x86(architecture: Optional[str]) -> bool:
 
 def native_tests_run_here() -> bool:
     """Whether the processor and memory tests are offered on the machine
-    running Silux. Their loops are written for x86-64 and only checked there:
-    another architecture gets a plain version whose figures would say less
-    than the machine does, and couldn't be compared with anyone's."""
-    return is_x86(os.uname().machine)
+    running Silux. Their loops are written for x86-64 and for 64-bit ARM, and
+    checked on both, where the picture comes out the same to the bit: another
+    architecture gets a plain version whose figures would say less than the
+    machine does."""
+    machine = os.uname().machine
+    return is_x86(machine) or machine == "aarch64"
 
 
 def for_architecture(architecture: Optional[str]):

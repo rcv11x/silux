@@ -2152,7 +2152,7 @@ CPU_TEST_THREADS = {"all": "cputest.threads.all", "one": "cputest.threads.one",
 CPU_TEST_PHASES = {"all": "cputest.phase.all", "one": "cputest.phase.one"}
 CPU_TEST_RESULTS = {"all": "cputest.result.all", "one": "cputest.result.one"}
 # Instruction sets by their own names, which aren't translated.
-CPU_TEST_ISAS = {"avx2": "AVX2", "sse2": "SSE2", "avx512": "AVX-512"}
+CPU_TEST_ISAS = {"avx2": "AVX2", "sse2": "SSE2", "avx512": "AVX-512", "neon": "NEON"}
 CPU_TEST_BEFORE = {"battery": "cputest.warn.battery", "saving": "cputest.warn.saving",
                    "turbo_off": "cputest.warn.turbo_off", "busy": "cputest.warn.busy"}
 CPU_TEST_AFTER = {"battery": "cputest.after.battery", "saving": "cputest.after.saving",
@@ -2254,6 +2254,22 @@ def test_blocked(by: Optional[str]) -> Optional[str]:
     if not features.native_tests_run_here():
         return _("bench.notx86")
     return None if by is None else _("bench.tabs.busy").format(test=by)
+
+
+def memory_test_intro(caches=("L1", "L2", "L3")) -> str:
+    """What the memory test does, naming the caches this processor has."""
+    return _("memtest.intro").format(levels=enumeration([*caches, "RAM"], "list.and"))
+
+
+def memory_test_help(caches=("L1", "L2", "L3")) -> str:
+    """What its figures are; writing without the cache, only where that is
+    measured (`memtest.operations`)."""
+    from . import memtest
+
+    skips = any(non_temporal for _operation, non_temporal in memtest.operations())
+    return _("memtest.help.levels").format(
+        levels=enumeration(caches, "list.and"),
+        moves=_("memtest.help.moves" if skips else "memtest.help.moves.cached"))
 
 
 def cpu_test_teaser() -> str:

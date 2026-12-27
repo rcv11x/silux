@@ -68,6 +68,46 @@ class TabCase(unittest.TestCase):
         return tab
 
 
+class TestWhatItSaysBeforeStarting(TabCase):
+
+    def test_it_names_the_caches_there_are(self):
+        """A Raspberry Pi 3 has no L3, nor a Core 2."""
+        from tests import made_up_arm as made_up
+
+        tab = self.tab()
+        everything = tab.intro.text(), tab.help.toolTip()
+        self.assertEqual(everything, (render.memory_test_intro(), render.memory_test_help()))
+        for text in everything:
+            self.assertIn("L3", text)
+        for snapshot in (made_up.snapshot(made_up.raspberry_pi()),
+                         shared_snapshot(EQUIPOS / "core2-e7400")):
+            tab.apply(snapshot)
+            for text in (tab.intro.text(), tab.help.toolTip()):
+                self.assertIn("L2", text)
+                self.assertNotIn("L3", text)
+        tab.apply(shared_snapshot(EQUIPOS / "5800x3d"))
+        self.assertEqual((tab.intro.text(), tab.help.toolTip()), everything)
+
+    def test_the_help_promises_no_skipping_where_there_is_none(self):
+        skips = _("memtest.help.moves")
+        self.assertIn(skips, render.memory_test_help())
+        with mock.patch.object(memtest, "operations",
+                               return_value=memtest.operations("aarch64")):
+            text = render.memory_test_help(("L1", "L2"))
+        self.assertNotIn(skips, text)
+        self.assertIn(_("memtest.help.moves.cached"), text)
+
+    def test_without_room_it_says_so_and_starts_nothing(self):
+        tab = self.tab()
+        with mock.patch.object(memtest.membench, "_available_memory", return_value=40 << 20), \
+                mock.patch.object(tab._run, "start") as start:
+            tab.start()
+            tab.start()
+        start.assert_not_called()
+        self.assertEqual(visible_texts(tab).count(_("memtest.reason.nomemory")), 1)
+        self.assertTrue(tab.run_button.isEnabled())
+
+
 class TestWhatAResultShows(TabCase):
     def test_before_any_test_there_is_only_the_way_to_start(self):
         tab = self.tab()

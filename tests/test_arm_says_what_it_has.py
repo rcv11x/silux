@@ -460,7 +460,8 @@ class TestTheProcessorsTest(unittest.TestCase):
 
         uname = os.uname()
         for machine, native, said in (
-                ("aarch64", False, _("cputest.teaser.notyet").format(architecture="ARM")),
+                ("armv7l", False, _("cputest.teaser.notyet").format(architecture="ARM")),
+                ("aarch64", True, _("cputest.teaser")),
                 ("riscv64", False, _("cputest.teaser.notyet").format(architecture="riscv64")),
                 ("x86_64", True, _("cputest.teaser"))):
             with self.subTest(machine), \

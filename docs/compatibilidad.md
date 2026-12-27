@@ -41,7 +41,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | AMD Ryzen con Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
 | AMD anteriores a Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
 | Threadripper, EPYC y Xeon de servidor, con uno o varios zócalos | — | ❔ | |
-| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+) | ⚠️ | Con una versión de prueba. No tienen contador de consumo, y la prueba de procesador todavía no funciona. Los de 32 bits no sirven. |
+| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+) | ⚠️ | Con una versión de prueba. No tienen contador de consumo. Los de 32 bits no sirven. |
 
 ## Gráficas
 

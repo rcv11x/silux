@@ -4,6 +4,7 @@ at."""
 
 import unittest
 
+from silux import render
 from silux.i18n import _
 from tests import qt
 
@@ -35,7 +36,7 @@ class TestEachTabSaysWhatItMeasures(unittest.TestCase):
 
         tab = MemoryTestTab(theme.palette_for(self.app, "dark"), Preferences().normalized())
         self.addCleanup(tab.deleteLater)
-        self.assertEqual(self._marks(tab), {_("memtest.help.levels")})
+        self.assertEqual(self._marks(tab), {render.memory_test_help()})
 
     def test_disk(self):
         from silux.settings import Preferences

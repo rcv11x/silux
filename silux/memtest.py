@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import pathlib
 import statistics
 import sys
@@ -27,7 +28,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Optional, Sequence
 
-from . import childrun, membench, saved
+from . import childrun, features, membench, saved
 
 KIB = 1024
 MIB = 1024 * KIB
@@ -52,6 +53,10 @@ SINGLE_BYTES = GIB
 MULTI_TOTAL = GIB
 TIMES_PAST_CACHE_MOVED = 8
 MULTI_SMALLEST = 16 * MIB
+# What stays free is `membench.FREE_MARGIN` on an x86, where that is how it
+# has always been measured. On a board it may be more than there is (a 1 GB
+# Raspberry Pi has some 300 MB free): an eighth of its memory, between these.
+LEAST_FREE_MARGIN = 96 * MIB
 
 # A level's plateau is the blocks that fit in its cache with room: up to
 # this fraction of it. A block the size of the cache already shares it with
@@ -233,6 +238,22 @@ def curve_sizes(largest: int) -> tuple[int, ...]:
     return tuple(sorted(set(sizes)))
 
 
+def free_margin(machine: Optional[str] = None, total: Optional[int] = None) -> int:
+    """What a test leaves free on this machine."""
+    if features.is_x86(machine or os.uname().machine):
+        return membench.FREE_MARGIN
+    if total is None:
+        total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    return min(membench.FREE_MARGIN, max(LEAST_FREE_MARGIN, total // 8))
+
+
+def operations(machine: Optional[str] = None) -> tuple[tuple[str, bool], ...]:
+    """The passes this processor has: without the ones that skip the caches
+    where its instructions don't promise it (ARM's are a hint)."""
+    x86 = features.is_x86(machine or os.uname().machine)
+    return tuple(kind for kind in OPERATIONS if x86 or not kind[1])
+
+
 def make_plan(caches: Sequence[tuple[str, int]], cpus: Sequence[int],
               cpu: Optional[int] = None,
               available: Optional[int] = None) -> Plan:
@@ -245,7 +266,7 @@ def make_plan(caches: Sequence[tuple[str, int]], cpus: Sequence[int],
     cpus = tuple(cpus)
     if available is None:
         available = membench._available_memory()
-    room = None if available is None else max(0, available - membench.FREE_MARGIN)
+    room = None if available is None else max(0, available - free_margin())
     largest_cache = max((s for _n, s in caches), default=0)
 
     wanted = max(RAM_BLOCK, TIMES_PAST_CACHE * largest_cache)
@@ -480,7 +501,7 @@ def _measure(plan: dict, emit: Callable[[dict], None]) -> dict:
     cpu = plan["cpu"]
     passes = [(operation, non_temporal, threads)
               for threads in ("single", "multi")
-              for operation, non_temporal in OPERATIONS
+              for operation, non_temporal in operations()
               if plan[f"{threads}_bytes"]]
     # The curve is about half the test; the rest is shared by the passes.
     curve_part = 0.5 if passes else 1.0

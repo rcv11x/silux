@@ -540,7 +540,7 @@ class MemoryTestTab(ScrollPage):
         title = Label(_("memtest.title"))
         title.setObjectName("Headline")
         title.setWordWrap(True)
-        self.intro = Label(_("memtest.intro"))
+        self.intro = Label(render.memory_test_intro())
         self.intro.setObjectName("Subhead")
         self.intro.setWordWrap(True)
         self.run_button = Button(_("memtest.button.run"))
@@ -568,8 +568,8 @@ class MemoryTestTab(ScrollPage):
         heading = QHBoxLayout()
         heading.setSpacing(6)
         heading.addWidget(title)
-        heading.addWidget(HelpMark(self._p, _("memtest.help.levels")),
-                          0, Qt.AlignmentFlag.AlignVCenter)
+        self.help = HelpMark(self._p, render.memory_test_help())
+        heading.addWidget(self.help, 0, Qt.AlignmentFlag.AlignVCenter)
         heading.addStretch(1)
         card.body.addLayout(heading)
         card.body.addWidget(self.intro)
@@ -706,7 +706,13 @@ class MemoryTestTab(ScrollPage):
     def start(self) -> None:
         if self.running or not self.run_button.isEnabled():
             return
-        if not self._run.start(self.plan(), self._memory):
+        plan = self.plan()
+        if not memtest.steps(plan):
+            # Said now, and not after starting something to measure nothing.
+            self._drop_failure()
+            self._show_failure("sin_memoria")
+            return
+        if not self._run.start(plan, self._memory):
             return
         self._show_running()
         self.running_changed.emit(True)
@@ -736,6 +742,11 @@ class MemoryTestTab(ScrollPage):
         self.progress.set_state(_("memtest.step").format(
             what=what, n=order.index(step) + 1, of=len(order)), done, percent=False)
 
+    def _show_failure(self, reason: Optional[str]) -> None:
+        self._failure = Notice(_("memtest.notice.failed"),
+                               _(REASONS.get(reason, "memtest.reason.failed")), fold=False)
+        self._notices.insertWidget(0, self._failure)
+
     def _drop_failure(self) -> None:
         if self._failure is not None:
             let_go(self._failure)
@@ -748,10 +759,7 @@ class MemoryTestTab(ScrollPage):
         self.running_changed.emit(False)
         if not result.measured:
             if result.reason != "cancelled":
-                self._failure = Notice(_("memtest.notice.failed"),
-                                       _(REASONS.get(result.reason, "memtest.reason.failed")),
-                                       fold=False)
-                self._notices.insertWidget(0, self._failure)
+                self._show_failure(result.reason)
             return
         self._paint_history(history)
         self.show_result(result)
@@ -963,6 +971,13 @@ class MemoryTestTab(ScrollPage):
         memory the next test will be measured against, and whether the
         channels wait for permissions."""
         self._types = tuple(snapshot.cpu.types)
+        # The caches the test will find: a Raspberry Pi 3 has no L3.
+        _cpu, caches = memtest.pick_cpu(self._types, ())
+        if caches:
+            names = tuple(sorted({level for level, _size in caches}))
+            self.intro.setText(render.memory_test_intro(names))
+            self.help.setToolTip(render.memory_test_help(names))
+            self.help.setAccessibleName(self.help.toolTip())
         name = render.cpu_short_name(self._types[0].brand) if self._types else ""
         self.cpu_name.setText(name)
         self.cpu_name.setVisible(bool(name))

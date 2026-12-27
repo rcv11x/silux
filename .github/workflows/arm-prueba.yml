@@ -136,8 +136,8 @@ jobs:
             -v "$PWD/ai":/ai:ro -v "$PWD/.github/arm":/try:ro "$IMAGE" \
             sh /try/refused.sh "${{ matrix.what }}" "${{ matrix.english }}" "${{ matrix.spanish }}"
 
-  # The processor test says it is not for ARM, instead of failing; and what
-  # it runs on. The floor is a Cortex-A53: ARMv8.0, without the LSE atomics.
+  # The processor test, and the rest on the oldest processor it is for.
+  # The floor is a Cortex-A53: ARMv8.0, without the LSE atomics.
   # The runner has them, so it proves nothing by itself: here the Python, Qt,
   # PySide6 and the native module inside run on an emulated A53, where one
   # instruction it lacks ends the process. That it does is checked first.
@@ -149,13 +149,11 @@ jobs:
       - run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n silux-aarch64-prueba -D dist && chmod +x "dist/$AI"
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: The processor test isn't for ARM
+      # That it works, not how fast: these machines are nobody's board.
+      - name: The processor test, with NEON and no wrong unit
         run: |
-          if APPIMAGE_EXTRACT_AND_RUN=1 "dist/$AI" --cpu-test --duration 5 2> cpu-test.txt; then
-            echo '::error::the processor test ran on ARM'; exit 1
-          fi
-          cat cpu-test.txt
-          if grep -qi traceback cpu-test.txt; then echo '::error::the processor test failed'; exit 1; fi
+          APPIMAGE_EXTRACT_AND_RUN=1 "dist/$AI" --cpu-test --duration 5 > cpu-test.json
+          python3 -c 'import json; r = json.load(open("cpu-test.json")); assert r["rays_per_s"] > 0 and r["checked"] > 0 and not r["wrong"] and r["isa"] == "neon", r; print(r["checked"], "units, none wrong")'
       - name: Run it on an emulated Cortex-A53
         run: |
           sudo apt-get update -qq
