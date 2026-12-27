@@ -23,7 +23,7 @@ from unittest import mock
 from silux import cli, nl80211, privacidad, render, sysroot, volcado
 from silux.collector import Collector
 from silux.i18n import _
-from silux.model import WifiLink, to_jsonable
+from silux.model import NetworkTraffic, WifiLink, to_jsonable
 from silux.providers import wifi
 from tests import made_up_arm as made_up
 from tests.made_up_arm import Link
@@ -32,6 +32,8 @@ from tests.test_equipos import EQUIPOS, shared_snapshot
 FAMILY = 0x1C
 NETWORK, ROUTER = b"The Garcia house", bytes.fromhex("00005e005342")
 LINK = WifiLink(rx_kbps=234_000, tx_kbps=195_000, freq_mhz=5300, width_mhz=80, signal_dbm=-69)
+READING = nl80211.Reading(rx_kbps=234_000, tx_kbps=195_000, freq_mhz=5300, width_mhz=80,
+                          signal_dbm=-69)
 WIFI = made_up.LINKS["sys/class/net/wlan0"]
 
 
@@ -48,10 +50,15 @@ def _rate(tenths: int) -> bytes:
     return (_attribute(1, struct.pack("=H", tenths)) if tenths < 1 << 16 else b"") + _u32(5, tenths)
 
 
-def _station(rx: int = 2340, tx: int = 1950, signal: int = -69) -> bytes:
-    """nl80211_send_station: the router's address, and what is said of it."""
+def _station(rx: int = 2340, tx: int = 1950, signal: int = -69,
+             mcs: tuple[bool, bool] = (False, False)) -> bytes:
+    """nl80211_send_station: the router's address, and what is said of it.
+    `mcs`: whether each speed says its MCS (Wi-Fi 5's), which a Raspberry
+    Pi's driver never does."""
+    rates = [_rate(tenths) + (_attribute(6, b"\x04") if says else b"")
+             for tenths, says in zip((rx, tx), mcs)]
     about = (_attribute(7, struct.pack("=b", signal)) + b""
-             + _attribute(8 | 0x8000, _rate(tx)) + _attribute(14 | 0x8000, _rate(rx)))
+             + _attribute(8 | 0x8000, rates[1]) + _attribute(14 | 0x8000, rates[0]))
     return _u32(3, 3) + _attribute(6, ROUTER) + _attribute(21 | 0x8000, about)
 
 
@@ -242,7 +249,7 @@ class TestTheLink(unittest.TestCase):
             return nl80211.link(3)
 
     def test_as_iw_printed_it(self):
-        self.assertEqual(self._link(), LINK)
+        self.assertEqual(self._link(), READING)
         self.assertEqual((LINK.band_ghz, LINK.channel), (5.0, 60))
         self.assertEqual(render.wifi_channel(LINK),
                          f"60 · 5 GHz · {_('net.wifi.width').format(mhz=80)}")
@@ -264,10 +271,32 @@ class TestTheLink(unittest.TestCase):
 
     def test_what_a_driver_doesnt_say(self):
         bare = _u32(3, 3) + _attribute(6, ROUTER) + _attribute(21, b"")
-        link = self._link(stations=(bare,), interface=_u32(3, 3))
-        self.assertEqual(link, WifiLink())
+        self.assertEqual(self._link(stations=(bare,), interface=_u32(3, 3)), nl80211.Reading())
+        link = WifiLink()
         self.assertEqual((render.wifi_channel(link), render.wifi_signal(link)), (None, None))
         self.assertIsNone(render.link_summary(mock.Mock(wifi=link)))
+
+    def test_a_speed_that_isnt_the_links(self):
+        """6 Mb/s on a link with MCS is what control goes at. On an old
+        network it is the link's, and a driver that says no MCS is known by
+        figures no old network has."""
+        def interface(width: int | None) -> bytes:
+            return _u32(3, 3) + _u32(38, 5300) + (b"" if width is None else _u32(159, width))
+
+        for why, width, rx, tx, mcs, seen in (
+                ("a Steam Deck's upload", 3, 3510, 60, (True, False), (351_000, None)),
+                ("at 20 MHz, with its MCS", 3, 780, 65, (True, True), (78_000, 6500)),
+                ("a step that is an old figure too", 2, 540, 60, (True, True), (54_000, 6000)),
+                ("a Raspberry Pi's, with no MCS", 3, 2340, 1950, (False, False),
+                 (234_000, 195_000)),
+                ("the same, a control packet", 3, 2340, 240, (False, False), (234_000, None)),
+                ("an 802.11g network", 0, 540, 60, (False, False), (54_000, 6000)),
+                ("no channel, one with MCS", None, 1300, 60, (True, False), (130_000, None)),
+                ("no channel nor MCS", None, 540, 110, (False, False), (54_000, 11_000))):
+            with self.subTest(why):
+                link = self._link(stations=(_station(rx, tx, mcs=mcs),),
+                                  interface=interface(width))
+                self.assertEqual((link.rx_kbps, link.tx_kbps), seen)
 
     def test_a_kernel_that_refuses_or_is_silent(self):
         for refused in (errno.EOPNOTSUPP, errno.EPERM, errno.ENODEV):
@@ -283,6 +312,101 @@ class TestTheLink(unittest.TestCase):
         for size in range(0, len(_station()), 3):
             nl80211.read_link([INTERFACE[:size]], [_station()[:size]])
         self.assertEqual(list(nl80211.attributes(b"\x02\0\x01\0")), [])
+
+
+# `iw dev wlan0 link` on a Steam Deck LCD (RTL8822CE, rtw88_8822ce), every two
+# seconds, downloading: down and up in Mb/s, as it printed them. Every 6.0 came
+# without an MCS. Silux measured 148 Mb/s coming in on the same link, and 372
+# at its peak.
+DECK = ((351.0, 6.0), (52.0, 13.0), (58.5, 27.0), (78.0, 6.0), (65.0, 6.0), (351.0, 6.0),
+        (78.0, 6.5), (78.0, 6.0), (78.0, 6.0), (78.0, 6.0), (351.0, 13.0), (78.0, 6.0),
+        (78.0, 6.0), (78.0, 6.0), (78.0, 130.0))
+
+
+class TestTheSpeedOfAMinute(unittest.TestCase):
+    """The kernel gives one packet's. A link of 351 Mb/s said 78 in nine
+    readings of fifteen, under the traffic that was going through it."""
+
+    def _watched(self, readings, seconds: int = 200, traffic=lambda _second: (0.0, 0.0),
+                 every: float = 1.0, freq=lambda _second: 5300,
+                 connected=lambda _second: True, mcs=None) -> list:
+        """What is said each second, with the kernel giving these readings in
+        turn, again and again. `traffic`: bytes a second, down and up."""
+        links, said = wifi.WifiLinks(), []
+        kernel = FakeKernel()
+        with tempfile.TemporaryDirectory() as tmp, kernel.installed(), \
+                mock.patch.object(wifi, "time") as clock:
+            (pathlib.Path(tmp) / "phy80211").symlink_to("../../ieee80211/phy0")
+            for step in range(int(seconds / every) + 1):
+                second = step * every
+                rx, tx = readings[int(second / wifi.EVERY_S) % len(readings)]
+                kernel.answers[17] = [_station(
+                    round(rx * 10), round(tx * 10),
+                    mcs=mcs or (True, tx != 6.0))]
+                kernel.answers[5] = [_u32(3, 3) + _u32(38, freq(second)) + _u32(159, 3)]
+                clock.monotonic.return_value = 1000.0 + second
+                down, up = traffic(second)
+                said.append(links.of("wlan0", pathlib.Path(tmp), 3, connected(second),
+                                     NetworkTraffic(rx_rate_bps=down, tx_rate_bps=up))[0])
+        return said
+
+    def test_a_steam_decks(self):
+        said = self._watched(DECK, traffic=lambda _second: (18.5e6, 265e3))
+        for link in said[:60]:
+            self.assertEqual((link.speed_pending, link.rx_kbps, link.tx_kbps), (True, None, None))
+        for link in said[60:]:
+            self.assertEqual((link.speed_pending, link.rx_kbps, link.tx_kbps),
+                             (False, 351_000, 130_000))
+        text = render.link_summary(mock.Mock(wifi=said[-1]))
+        for figure in ("351 Mb/s", "130 Mb/s"):
+            self.assertIn(figure, text)
+        self.assertEqual(render.link_summary(mock.Mock(wifi=said[0])), _("net.wifi.pending"))
+
+    def test_never_below_what_goes_through_it(self):
+        """Its peak, 46543 kB/s, is 372 Mb/s: over the best reading, for the
+        minute it is in."""
+        said = self._watched(DECK, traffic=lambda second: (
+            46_543e3 if second == 90 else 18.5e6, 265e3))
+        self.assertEqual({link.rx_kbps for link in said[60:90]}, {351_000})
+        self.assertEqual({link.rx_kbps for link in said[90:151]}, {372_344})
+        self.assertEqual({link.rx_kbps for link in said[151:]}, {351_000})
+        # And with only the slow ones, as at the time of the captures.
+        slow = [row for row in DECK if row[0] < 100]
+        for link in self._watched(slow, traffic=lambda _second: (18.5e6, 265e3))[60:]:
+            self.assertEqual(link.rx_kbps, 148_000)
+
+    def test_a_way_with_nothing_of_use_isnt_said(self):
+        """However much goes that way: it would be a figure of ours alone."""
+        said = self._watched([(351.0, 6.0)], traffic=lambda _second: (18.5e6, 5e6))
+        self.assertEqual((said[-1].rx_kbps, said[-1].tx_kbps), (351_000, None))
+        text = render.link_summary(mock.Mock(wifi=said[-1]))
+        self.assertIn("351 Mb/s", text)
+        self.assertNotIn(_("net.wifi.up").format(speed="").strip(), text)
+        said = self._watched([(6.0, 6.0)], mcs=(False, False))
+        self.assertFalse(said[-1].speed_pending)
+        self.assertIsNone(render.link_summary(mock.Mock(wifi=said[-1])))
+
+    def test_a_raspberry_pis(self):
+        """Its driver says no MCS, and the same two figures every time."""
+        said = self._watched([(234.0, 195.0)], mcs=(False, False))
+        self.assertEqual({(link.rx_kbps, link.tx_kbps) for link in said[60:]},
+                         {(234_000, 195_000)})
+
+    def test_what_starts_the_minute_again(self):
+        """Another channel, being disconnected, and a while without looking."""
+        for why, changes in (
+                ("channel", {"freq": lambda second: 5300 if second < 100 else 2437}),
+                ("disconnected", {"connected": lambda second: second != 100})):
+            with self.subTest(why):
+                said = self._watched(DECK, **changes)
+                first = 100 if why == "channel" else 101
+                self.assertFalse(said[99].speed_pending)
+                self.assertTrue(all(link.speed_pending for link in said[first:first + 60]))
+                self.assertFalse(said[first + 60].speed_pending)
+        self.assertTrue(all(link.speed_pending for link in
+                            self._watched(DECK, every=wifi.GAP_S + 1)))
+        # A slow sampling still gets there.
+        self.assertFalse(self._watched(DECK, every=10.0)[-1].speed_pending)
 
 
 class TestTheFastest(unittest.TestCase):
@@ -343,11 +467,12 @@ class TestOnTheMachine(unittest.TestCase):
              f"{WIFI}/phy80211": Link("sys/class/ieee80211/phy0"),
              "sys/class/ieee80211/phy0/index": "0\n"}
 
-    def _read(self, kernel, files: dict | None = None, times: int = 1):
+    def _read(self, kernel, files: dict | None = None, times: int = 1, window: float = 0.0):
+        """`window`: how long the link is watched before its speed is said."""
         asked = mock.Mock(wraps=sysroot, recorded=lambda _space, _key, function, *args, kind=None:
                           function(*args))
         with made_up.mounted(files or self.FILES), kernel.installed(), \
-                mock.patch.object(wifi, "sysroot", asked):
+                mock.patch.multiple(wifi, sysroot=asked, WINDOW_S=window):
             collector = Collector()
             try:
                 snapshots = [collector.snapshot() for _n in range(times)]
@@ -366,8 +491,9 @@ class TestOnTheMachine(unittest.TestCase):
         window = full_report.build(self.snapshot)
         page = window.split(f"\n## {_('nav.network')}\n")[1].split("\n## ")[0]
         terminal = cli.dump(self.snapshot, cli.Style(False))
-        speed = " · ".join(_(key).format(speed=f"{mbps} Mb/s") for key, mbps in
-                           (("net.wifi.down", 234), ("net.wifi.up", 195)))
+        speed = _("net.wifi.minute").format(ways=render.enumeration([
+            _(key).format(speed=f"{mbps} Mb/s") for key, mbps in
+            (("net.wifi.down", 234), ("net.wifi.up", 195))]))
         for text in (page, terminal):
             for said in (speed, render.wifi_channel(LINK), "−69 dBm", "433 Mb/s"):
                 self.assertIn(said, text)
@@ -378,14 +504,32 @@ class TestOnTheMachine(unittest.TestCase):
             for secret in (NETWORK.decode(), ROUTER.hex(":"), ROUTER.hex()):
                 self.assertNotIn(secret, text)
 
+    def test_without_a_minute_no_figure(self):
+        """The terminal and a report take a reading or two: one packet's
+        speed, 78 Mb/s or 351 by chance, as a Steam Deck's report said."""
+        from silux import report
+        from silux.ui import full_report
+        from tests import qt
+
+        qt.app()
+        card = self._read(FakeKernel(), times=2, window=60.0)
+        self.assertEqual((card.wifi.speed_pending, card.wifi.rx_kbps, card.wifi.tx_kbps),
+                         (True, None, None))
+        self.assertEqual((card.wifi.channel, card.wifi.signal_dbm, card.card_max_mbps),
+                         (60, -69, 433))
+        for text in (full_report.build(self.snapshot), report.build(self.snapshot),
+                     cli.dump(self.snapshot, cli.Style(False))):
+            self.assertIn(_("net.wifi.pending"), text)
+            for figure in ("234", "195"):
+                self.assertNotIn(f"{figure} Mb/s", text)
+
     def test_a_slower_link_is_no_problem(self):
-        """It goes from 433 to 6 by itself: no notice, nothing in red."""
+        """It goes from 433 to 6.5 by itself: no notice, nothing in red."""
         before = self._read(FakeKernel())
         notes, health = self.snapshot.notes, self.snapshot.health if hasattr(
             self.snapshot, "health") else None
-        after = self._read(FakeKernel(stations=(_station(rx=60, tx=65, signal=-88),)))
-        self.assertEqual(render.link_summary(after), " · ".join((
-            _("net.wifi.down").format(speed="6.0 Mb/s"), _("net.wifi.up").format(speed="6.5 Mb/s"))))
+        after = self._read(FakeKernel(stations=(_station(rx=65, tx=130, signal=-88),)))
+        self.assertEqual((after.wifi.rx_kbps, after.wifi.tx_kbps), (6500, 13_000))
         self.assertEqual({n.path for n in self.snapshot.notes}, {n.path for n in notes})
         self.assertEqual(before.card_max_mbps, after.card_max_mbps)
         if health is not None:
@@ -419,8 +563,8 @@ class TestOnTheMachine(unittest.TestCase):
 
     def test_a_dump_keeps_the_figures_and_nothing_else(self):
         """Under the interface's name, covered as everywhere if it was put by
-        hand."""
-        answers = {"wifilink": {"wlan0": dataclasses.asdict(LINK)}, "wifimax": {"wlan0": 433}}
+        hand. A reading, as the machine gave it: the minute isn't in it."""
+        answers = {"wifilink": {"wlan0": dataclasses.asdict(READING)}, "wifimax": {"wlan0": 433}}
         with made_up.mounted(self.FILES) as root, tempfile.TemporaryDirectory() as tmp:
             with mock.patch.dict(sysroot._recorded(), answers):
                 folder = volcado.dump("made-up", pathlib.Path(tmp),
@@ -428,8 +572,11 @@ class TestOnTheMachine(unittest.TestCase):
             with volcado.mounted(folder):
                 collector = Collector()
                 card = {c.name: c for c in collector.snapshot().network}["wlan0"]
+                kept = sysroot._recorded()["wifilink"]
                 collector.close()
-        self.assertEqual((card.wifi, card.card_max_mbps), (LINK, 433))
+        self.assertEqual(kept, {"wlan0": dataclasses.asdict(READING)})
+        self.assertEqual((card.wifi, card.card_max_mbps), (dataclasses.replace(
+            LINK, rx_kbps=None, tx_kbps=None, speed_pending=True), 433))
 
     def test_the_machine_the_tests_run_on(self):
         """If it has a Wi-Fi. Never without one: the kernel would load
@@ -437,7 +584,7 @@ class TestOnTheMachine(unittest.TestCase):
         for path in pathlib.Path("/sys/class/net").glob("*/phy80211"):
             index = int((path.parent / "ifindex").read_text())
             found = nl80211.link(index)
-            self.assertTrue(found is None or isinstance(found, WifiLink))
+            self.assertTrue(found is None or isinstance(found, nl80211.Reading))
 
     def _x86(self, dump: str, kernel):
         """That machine's cards, by name, with this kernel answering about
@@ -445,7 +592,7 @@ class TestOnTheMachine(unittest.TestCase):
         asked = mock.Mock(wraps=sysroot, recorded=lambda _space, _key, function, *args, kind=None:
                           function(*args))
         with volcado.mounted(EQUIPOS / dump), kernel.installed(), \
-                mock.patch.object(wifi, "sysroot", asked):
+                mock.patch.multiple(wifi, sysroot=asked, WINDOW_S=0.0):
             sysroot.forget()
             collector = Collector()
             try:

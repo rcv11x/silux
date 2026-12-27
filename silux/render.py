@@ -1545,12 +1545,15 @@ def usb_narrower(interface) -> Optional[str]:
 
 def link_summary(interface) -> Optional[str]:
     """«2.5 Gb/s · dúplex completo»: how the link was negotiated; a Wi-Fi's,
-    what it is now each way."""
-    if interface.wifi is not None:
+    the fastest it went each way in the last minute, or that a minute hasn't
+    gone by. A way nothing was seen of isn't named."""
+    if (link := interface.wifi) is not None:
+        if link.speed_pending:
+            return _("net.wifi.pending")
         ways = [_(key).format(speed=speed) for key, speed in (
-            ("net.wifi.down", wifi_speed(interface.wifi.rx_kbps)),
-            ("net.wifi.up", wifi_speed(interface.wifi.tx_kbps))) if speed]
-        return " · ".join(ways) or None
+            ("net.wifi.down", wifi_speed(link.rx_kbps)),
+            ("net.wifi.up", wifi_speed(link.tx_kbps))) if speed]
+        return _("net.wifi.minute").format(ways=enumeration(ways)) if ways else None
     speed = link_speed(interface)
     if speed is None:
         return None

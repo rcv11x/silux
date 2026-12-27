@@ -9,8 +9,14 @@ else is refused before a socket is opened.
 
 Their answers carry more than is shown: the network's name (`ATTR_SSID`) and
 the router's address (`ATTR_MAC`), which say where someone lives. Neither is
-read out of the message: what leaves here is numbers, those of `WifiLink` and
+read out of the message: what leaves here is numbers, those of `Reading` and
 one speed.
+
+A speed here is one packet's, not the link's: the last one with data that
+came (`ieee80211_rx_h_sta_process`, net/mac80211/rx.c) and the last the
+driver or its firmware chose to send at (`rtw_fw_ra_report_iter`,
+drivers/net/wireless/realtek/rtw88/fw.c). What the link gives takes many
+(`providers.wifi`).
 
 Only about a Wi-Fi interface there is (`is_wifi`): on a machine without one,
 the kernel would load cfg80211 just to answer (`ctrl_getfamily`,
@@ -24,9 +30,8 @@ import os
 import pathlib
 import socket
 import struct
+from dataclasses import dataclass
 from typing import Iterator, Optional
-
-from .model import WifiLink
 
 GET_WIPHY, GET_INTERFACE, GET_STATION = 1, 5, 17
 QUESTIONS = frozenset({GET_WIPHY, GET_INTERFACE, GET_STATION})
@@ -35,11 +40,18 @@ ATTR_IFINDEX, ATTR_STA_INFO, ATTR_WIPHY_BANDS = 3, 21, 22
 ATTR_WIPHY_FREQ, ATTR_CHANNEL_WIDTH, ATTR_SPLIT_WIPHY_DUMP = 38, 159, 174
 STA_SIGNAL, STA_TX_BITRATE, STA_RX_BITRATE = 7, 8, 14
 RATE_BITRATE, RATE_BITRATE32 = 1, 5              # in units of 100 kb/s
+# The attributes with an MCS, Wi-Fi 4's step, 5's, 6's, 7's, HaLow's and 8's.
+RATE_MCS = frozenset({2, 6, 13, 19, 23, 30})
+# The speeds from before there were MCS (802.11b, a and g), in kb/s.
+OLD_RATES = frozenset({1000, 2000, 5500, 11000, 6000, 9000, 12000, 18000, 24000, 36000,
+                       48000, 54000})
 BAND_HT_MCS, BAND_HT_CAPS, BAND_VHT_MCS, BAND_VHT_CAPS, BAND_IFTYPE_DATA = 3, 4, 7, 8, 9
 IFTYPE_IFTYPES, IFTYPE_HE_PHY, IFTYPE_HE_MCS, IFTYPE_EHT_PHY, IFTYPE_EHT_MCS = 1, 3, 4, 9, 10
 IFTYPE_STATION = 2
 # enum nl80211_chan_width, in MHz.
 WIDTHS = {0: 20, 1: 20, 2: 40, 3: 80, 4: 160, 5: 160, 6: 5, 7: 10, 13: 320}
+# Those of a link without MCS: `20_NOHT`, 5 and 10.
+OLD_WIDTHS = frozenset({0, 6, 7})
 
 NETLINK_GENERIC, GENL_ID_CTRL = 16, 0x10
 CTRL_GETFAMILY, CTRL_FAMILY_ID, CTRL_FAMILY_NAME = 3, 1, 2
@@ -55,6 +67,18 @@ _sequence = itertools.count(1)
 
 class NotAQuestion(ValueError):
     """Something that isn't in `QUESTIONS`: it was not sent."""
+
+
+@dataclass(frozen=True)
+class Reading:
+    """What the kernel says of a link at one instant: the speed of one packet
+    each way, None if it says nothing of the link's (`_of_the_link`)."""
+
+    rx_kbps: Optional[int] = None
+    tx_kbps: Optional[int] = None
+    freq_mhz: Optional[int] = None
+    width_mhz: Optional[int] = None
+    signal_dbm: Optional[int] = None
 
 
 def _attribute(kind: int, payload: bytes) -> bytes:
@@ -152,7 +176,18 @@ def _kbps(rate: bytes) -> Optional[int]:
     return _number(value) * 100 or None if value else None
 
 
-def read_link(interface: list[bytes], stations: list[bytes]) -> Optional[WifiLink]:
+def _of_the_link(rate: bytes, has_mcs: bool) -> Optional[int]:
+    """A nested rate, unless it is an old one on a link that `has_mcs`: what
+    control goes at, 6 Mb/s on a link that moves 351. A driver that never
+    says an MCS (brcmfmac, which gives them all as old ones) is told by its
+    figures: 234 Mb/s is none of the old ones."""
+    kbps = _kbps(rate)
+    if has_mcs and kbps in OLD_RATES and not RATE_MCS & dict(attributes(rate)).keys():
+        return None
+    return kbps
+
+
+def read_link(interface: list[bytes], stations: list[bytes]) -> Optional[Reading]:
     """The link in the answers about an interface and about who it is
     connected to; None without a connection. With several it isn't one card
     to its router (an access point, a mesh), and nothing is said."""
@@ -164,16 +199,19 @@ def read_link(interface: list[bytes], stations: list[bytes]) -> Optional[WifiLin
                if kind in (ATTR_WIPHY_FREQ, ATTR_CHANNEL_WIDTH)}
     station = dict(attributes(about[0]))
     signal = station.get(STA_SIGNAL)
-    return WifiLink(
+    rx, tx = station.get(STA_RX_BITRATE, b""), station.get(STA_TX_BITRATE, b"")
+    # By its channel; an old driver that doesn't give it, by its rates.
+    has_mcs = (channel[ATTR_CHANNEL_WIDTH] not in OLD_WIDTHS if ATTR_CHANNEL_WIDTH in channel
+               else any(RATE_MCS & dict(attributes(rate)).keys() for rate in (rx, tx)))
+    return Reading(
         freq_mhz=channel.get(ATTR_WIPHY_FREQ) or None,
         width_mhz=WIDTHS.get(channel.get(ATTR_CHANNEL_WIDTH, -1)),
         # Two's complement in one byte: 0xBB is −69. Zero is no measure.
         signal_dbm=(signal[0] - 256 if signal[0] > 127 else None) if signal else None,
-        rx_kbps=_kbps(station.get(STA_RX_BITRATE, b"")),
-        tx_kbps=_kbps(station.get(STA_TX_BITRATE, b"")))
+        rx_kbps=_of_the_link(rx, has_mcs), tx_kbps=_of_the_link(tx, has_mcs))
 
 
-def link(ifindex: int) -> Optional[WifiLink]:
+def link(ifindex: int) -> Optional[Reading]:
     """What `ifindex`'s card is doing now, or None if it can't be said."""
     try:
         stations = ask(GET_STATION, ifindex, dump=True)

@@ -2244,14 +2244,18 @@ class Gpu:
 
 @dataclass(frozen=True, slots=True)
 class WifiLink:
-    """What a Wi-Fi card and its router agree on right now (`nl80211`). Which
-    network it is, and whose router, isn't here nor anywhere in Silux."""
+    """How a Wi-Fi card and its router talk (`providers.wifi`). Which network
+    it is, and whose router, isn't here nor anywhere in Silux."""
 
+    # The fastest seen each way in the last minute: what the kernel gives is
+    # one packet's. None if nothing seen was of use, or until a whole minute
+    # was, which `speed_pending` says.
     rx_kbps: Optional[int] = None
     tx_kbps: Optional[int] = None
     freq_mhz: Optional[int] = None
     width_mhz: Optional[int] = None
     signal_dbm: Optional[int] = None
+    speed_pending: bool = False
 
     @property
     def band_ghz(self) -> Optional[float]:

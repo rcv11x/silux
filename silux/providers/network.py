@@ -178,9 +178,11 @@ class NetworkInterfaces(Provider):
                 and ("usb_port" not in identity or soldered is not None))
         maximum = self._card_maximum(name, base, seen, up, soldered) if asks else None
         port = read_int(str(soldered / "speed")) if soldered is not None else None
+        traffic = self._traffic(name, base, counters)
         wifi = None
         if kind == "wifi" and not self._guest:
-            wifi, maximum = self._wifi.of(name, base, seen.ifindex, up and carrier is not False)
+            wifi, maximum = self._wifi.of(name, base, seen.ifindex, up and carrier is not False,
+                                          traffic)
 
         return NetworkInterface(
             name=name,
@@ -205,7 +207,7 @@ class NetworkInterfaces(Provider):
                 soldered or base / "device"),
             mtu=seen.mtu,
             driver=driver,
-            traffic=self._traffic(name, base, counters),
+            traffic=traffic,
             **identity,
         )
 
