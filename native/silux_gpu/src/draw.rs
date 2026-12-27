@@ -1600,9 +1600,11 @@ impl Drawing {
             commands,
             t.picture.handle,
             flat,
-            (NEW, ON_COLOUR),
+            // There is nothing in it until `finished`, but the program of the glass can read
+            // it, as it does once all the rest is drawn: see `behind_it`.
+            (NEW, SEEN),
             used,
-            DRAWN,
+            READ,
         );
         change(
             gpu,
@@ -1784,7 +1786,9 @@ impl Drawing {
         } else {
             cast_all();
         }
-        let onto = (t.picture.view, t.size);
+        let (onto, read) = ((t.picture.view, t.size), (READ.0, vk::AccessFlags2::NONE));
+        let turn = (NEW, ON_COLOUR);
+        change(gpu, commands, t.picture.handle, flat, turn, read, DRAWN);
         let new = vk::AttachmentLoadOp::DONT_CARE;
         self.step(gpu, commands, self.pipelines.join, onto, new, &[]);
         // What is in focus is drawn over it later: see `sharp_valves`.

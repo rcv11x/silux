@@ -14,7 +14,7 @@ use crate::scene::{Shape, CORNER};
 
 /// How much of a point of the screen what is joined can be apart: under one, no edge moves
 /// as much as a point.
-const SHARE: f32 = 0.7;
+const SHARE: f32 = 0.99;
 /// Metres from one place of the round to the next one that is looked from, and the least
 /// anything is counted as far.
 const STEP: f32 = 0.35;
