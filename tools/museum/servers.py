@@ -11,7 +11,7 @@ in the middle of y. `servers_room.py` makes it in Blender and `plan.SERVERS` say
 import math
 
 import numpy as np
-from heap import Heap, walked
+from heap import Heap, turned_away, walked
 
 LONG, WIDE, HIGH = 14.0, 3.20, 3.00
 # A cabinet: how wide, deep and tall, where the first is, how many to a side, and the aisle.
@@ -337,7 +337,7 @@ def shell(heap, rng):
         ((LONG, half), (LONG, -half), 0), ((LONG, -half), (0, -half), 0),
     )  # fmt: skip
     for (x, y), (p, q), low in walls:
-        heap.add("server wall", [(x, y, low), (p, q, low), (p, q, HIGH), (x, y, HIGH)], [(3, 2, 1, 0)])  # fmt: skip
+        heap.add("server wall", [(x, y, low), (p, q, low), (p, q, HIGH), (x, y, HIGH)], [(0, 1, 2, 3)])  # fmt: skip
     heap.add("server ceiling", [(0, -half, HIGH), (LONG, -half, HIGH), (LONG, half, HIGH), (0, half, HIGH)], [(3, 2, 1, 0)])  # fmt: skip
     # The trays the cables go along, over each row, with what they carry.
     for side in (-1, 1):
@@ -443,6 +443,9 @@ def check():
         assert np.isfinite(points).all(), mat
         assert abs(points[:, 1]).max() < WIDE / 2 + 0.01, f"{mat} goes through the wall"
         assert points[:, 2].max() < HIGH + 0.01 and points[:, 2].min() > -0.05, mat
+    room = lambda x, y, z: 0 < x < LONG and abs(y) < WIDE / 2 and 0 < z < HIGH  # noqa: E731
+    away = turned_away(heap, ("server wall", "server ceiling"), room)
+    assert not away, f"{len(away)} faces look out of the room: {away[:4]}"
     pilots = sum(len(f) // 6 for (mat, _s), (_v, f) in heap.parts.items() if "pilot" in mat)
     print(f"{len(heap.parts)} shapes, {heap.triangles()} triangles and {pilots} pilots")
 

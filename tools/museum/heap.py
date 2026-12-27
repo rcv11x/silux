@@ -199,6 +199,24 @@ def walked(solid, start, wide=0.27, step=0.05):
     return lambda x, y: (round(x / step), round(y / step)) in found
 
 
+def turned_away(heap, mats, inside, near=0.05):
+    """The faces of a room's walls that nobody sees, as where they are and which way they
+    look: a hand's width before each there has to be room, as `inside` says of a place. One
+    that looks out is as lit as what is out there, and its finish is laid askew."""
+    found = []
+    for (mat, _stretch), (verts, faces) in heap.parts.items():
+        if mat not in mats:
+            continue
+        points = np.concatenate(verts)
+        for face in faces:
+            corners = points[list(face)]
+            way = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+            long = np.linalg.norm(way)
+            if long > 1e-9 and not inside(*(corners.mean(axis=0) + way / long * near)):
+                found.append((mat, corners.mean(axis=0).round(2).tolist(), (way / long).round(2).tolist()))  # fmt: skip
+    return found
+
+
 def volume(heap):
     """How much there is inside of all of it: under nought, it is inside out."""
     found = 0.0

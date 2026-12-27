@@ -14,7 +14,7 @@ import gallery
 import numpy as np
 import plan
 import servers
-from heap import Heap
+from heap import Heap, turned_away
 
 UP = gallery.UP
 # The well: from where to where, and how high its ceiling is.
@@ -83,16 +83,16 @@ def _well(heap):
     # The north one, but for where the passage goes off.
     _painted(heap, (NORTH, [PASSAGE] + [x for x in xs if x > PASSAGE]), -1)
     for mat, low, high in (("stairs paint", 0.0, PAINT), ("stairs line", PAINT, PAINT + 0.030), ("stairs plaster", PAINT + 0.030, HIGH)):  # fmt: skip
-        heap.sheet(mat, [[(EAST, SOUTH, z), (EAST, NORTH, z)] for z in (low, high)])
+        heap.sheet(mat, [[(EAST, SOUTH, z), (EAST, NORTH, z)] for z in (low, high)], turned=True)
     low = UP - 0.02
     for mat, z0, z1 in (("stairs paint", low, UP + PAINT), ("stairs line", UP + PAINT, UP + PAINT + 0.030), ("stairs plaster", UP + PAINT + 0.030, HIGH)):  # fmt: skip
         # Of the passage: the end of the well, its two sides and where it ends.
-        heap.sheet(mat, [[(WEST, y, z) for y in (SOUTH, DOOR[0])] for z in (z0, z1)], turned=True)
-        heap.sheet(mat, [[(WEST, y, z) for y in (DOOR[1], ENDS)] for z in (z0, z1)], turned=True)
-        heap.sheet(mat, [[(PASSAGE, y, z) for y in (NORTH, ENDS)] for z in (z0, z1)])
+        heap.sheet(mat, [[(WEST, y, z) for y in (SOUTH, DOOR[0])] for z in (z0, z1)])
+        heap.sheet(mat, [[(WEST, y, z) for y in (DOOR[1], ENDS)] for z in (z0, z1)])
+        heap.sheet(mat, [[(PASSAGE, y, z) for y in (NORTH, ENDS)] for z in (z0, z1)], turned=True)
         heap.sheet(mat, [[(x, ENDS, z) for x in (WEST, PASSAGE)] for z in (z0, z1)])
     over_it = UP + DOOR_HIGH
-    heap.sheet("stairs plaster", [[(WEST, y, z) for y in DOOR] for z in (over_it, HIGH)], turned=True)  # fmt: skip
+    heap.sheet("stairs plaster", [[(WEST, y, z) for y in DOOR] for z in (over_it, HIGH)])
     # The ceiling, with its hole.
     left, right, near, far = 30.10, 31.30, SOUTH + 0.32, NORTH - 0.32
     for a, b, c, d in ((WEST, SOUTH, left, NORTH), (right, SOUTH, EAST, NORTH), (left, SOUTH, right, near), (left, far, right, NORTH), (WEST, NORTH, PASSAGE, ENDS)):  # fmt: skip
@@ -299,6 +299,14 @@ def check():
         assert np.isfinite(points).all(), mat
         assert points[:, 0].min() > 27.8 and points[:, 0].max() < EAST + 0.01, mat
         assert points[:, 1].min() > 15.9 and points[:, 1].max() < ENDS + 0.01, mat
+
+    def room(x, y, z):
+        # The well, the passage and the hole of the skylight.
+        on_plan = WEST < x < EAST and SOUTH < y < NORTH or WEST < x < PASSAGE and SOUTH < y < ENDS
+        return on_plan and -0.1 < z < HIGH + 0.42
+
+    away = turned_away(heap, ("stairs paint", "stairs line", "stairs plaster"), room)
+    assert not away, f"{len(away)} faces look out of the well: {away[:4]}"
     # The steps are as people make them: twice how high and once how long, about sixty-three.
     assert 0.60 < 2 * RISE + TREAD < 0.66, 2 * RISE + TREAD
     print(f"{2 * STEPS} steps of {100 * RISE:.1f} by {100 * TREAD:.0f} cm, {heap.triangles()} triangles")  # fmt: skip
