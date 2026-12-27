@@ -11,6 +11,12 @@ const uint OF_STONE = 23u, OF_GLAZE = 24u, OF_VARNISH = 25u, OF_PLASTER = 26u, O
 const uint OF_MIRROR = 28u;
 // Pine too, in boards that lie: its grain goes along them, and not up.
 const uint OF_BOARD = 29u;
+// Cotton that has been folded and washed many times; and wool, thick, with its hairs.
+const uint OF_COTTON = 30u, OF_WOOL = 31u;
+// And the enamel of a wall, laid with a brush over its plaster.
+const uint OF_ENAMEL = 32u;
+// The plinths of the cases: walnut in leaves, over the grain its sheet has.
+const uint OF_VENEER = 33u;
 
 // The way a surface looks once it goes up and down by `high`, in metres (Mikkelsen, 2010).
 vec3 raised(vec3 n, float high) {
@@ -37,10 +43,11 @@ float brushed(vec3 p, vec3 way, float apart) {
 void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
     if (shape.kind != 1u || shape.turn[2].x < 10.0) return;
     uint what = uint(shape.turn[2].x);
-    if (what == OF_MIRROR) return;
+    // After a bit for each of the panes, the one to find out what all of this costs.
+    if (what == OF_MIRROR || (int(frame.panes.x) >> 7 & 1) == 1) return;
     vec3 dx = dFdx(at), dy = dFdy(at);
     // What is as big as a room has bigger things on it, and they are told from further.
-    float point = max(length(dx), length(dy)), reach = what >= OF_STONE && what < OF_MIRROR ? 4.0 : 1.0;
+    float point = max(length(dx), length(dy)), reach = (what >= OF_STONE && what < OF_MIRROR) || what == OF_COTTON || (shape.flags & 16384u) != 0u ? 4.0 : what == OF_WOOL ? 2.0 : 1.0;
     float near = 1.0 - smoothstep(0.0022 * reach, 0.0045 * reach, point);
     if (near <= 0.0) return;
     vec3 was = diffuse, p = at;
@@ -203,6 +210,61 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         float over = sin(a * 2.0 * PI / 0.0011) * sin(b * 2.0 * PI / 0.0011), clouds = cloud(p / 0.050, 3);
         diffuse *= 1.0 + 0.34 * over * fine + 0.22 * (clouds - 0.5);
         high += 0.000040 * over * fine;
+    } else if (what == OF_COTTON) {
+        // Creased all over by how it was put away: ridges that go nowhere, some as long as a
+        // hand and most as a finger, each sharp on one side. Under them, its threads; and what
+        // the years have left on what looks up, that is grey, with the yellow of old damp.
+        vec3 q = p + 0.012 * vec3(lumps(p / 0.050), lumps(p / 0.050 + 5.0), lumps(p / 0.050 + 9.0));
+        float big = abs(lumps(q / 0.085 + 3.0) - 0.5), small = abs(lumps(q / 0.027 + 11.0) - 0.5), some = smoothstep(0.35, 0.65, lumps(p / 0.16 + 2.0));
+        float creases = exp(-big * 26.0) * 0.7 + exp(-small * 15.0) * (0.25 + 0.50 * some);
+        float a = abs(face.z) > 0.7 ? p.x : dot(p, side), b = abs(face.z) > 0.7 ? p.y : p.z, fine = told_from(point, 0.0005);
+        float over = sin(a * 2.0 * PI / 0.00090) * sin(b * 2.0 * PI / 0.00090), slubs = lumps(vec3(a / 0.0011, b / 0.022, 1.0)) + lumps(vec3(a / 0.022, b / 0.0011, 7.0)) - 1.0;
+        high += 0.00042 * creases + 0.000022 * over * fine + 0.000030 * slubs * told_from(point, 0.0016);
+        diffuse *= 1.0 + 0.20 * over * fine + 0.10 * slubs * told_from(point, 0.0016) - 0.07 * creases;
+        float dust = smoothstep(0.30, 0.95, face.z) * (0.55 + 0.45 * cloud(p / 0.090, 3)), damp = smoothstep(0.56, 0.60, cloud(p / 0.19 + 21.0, 3));
+        // Damp dries from the middle out, and leaves its edge darker than what it wet.
+        damp = damp * (1.0 - 0.6 * smoothstep(0.60, 0.70, cloud(p / 0.19 + 21.0, 3)));
+        diffuse *= mix(vec3(1.0), vec3(0.86, 0.76, 0.56), 0.45 * damp);
+        diffuse = mix(diffuse, vec3(0.185, 0.172, 0.150), 0.42 * dust);
+        diffuse *= 1.0 - 0.30 * grime;
+        shine.a = 0.96;
+    } else if (what == OF_ENAMEL) {
+        // Brush strokes up and down, each coat over the hairs of the last one, and the runs of
+        // who put on too much. It shines more where shoulders and hands have rubbed it, and it is
+        // scored along as high as a trolley.
+        float a = dot(p, side), fine = told_from(point, 0.0024), clouds = cloud(p / 0.31 + 5.0, 3);
+        float strokes = lumps(vec3(a / 0.0021, p.z / 0.16, 3.0)) + 0.6 * lumps(vec3(a / 0.0060, p.z / 0.30, 9.0));
+        float run = smoothstep(0.70, 0.80, lumps(vec3(a / 0.016, p.z / 0.42, 21.0)));
+        high += 0.000030 * strokes * fine + 0.00016 * run + 0.00016 * cloud(p / 0.060, 2);
+        diffuse *= 0.88 + 0.24 * clouds;
+        float rubbed = exp(-pow((p.z - 0.98) / 0.16, 2.0)) * smoothstep(0.40, 0.65, lumps(p / 0.55 + 13.0));
+        shine.a = clamp(shine.a + 0.14 * (clouds - 0.4) - 0.12 * rubbed, 0.12, 0.9);
+        vec3 on = vec3(a / 0.21, p.z / 0.0030 + 1.2 * lumps(p / 0.12), 7.0);
+        float scored = smoothstep(0.735, 0.775, lumps(on)) * smoothstep(0.10, 0.22, p.z) * (1.0 - smoothstep(0.55, 0.80, p.z)) * smoothstep(0.50, 0.66, lumps(p / 0.27 + 33.0));
+        // Knocked off to its plaster: at the corners, along the skirting and, in a whole wall, in
+        // a place or two where something was moved.
+        float knocked = 0.16 * smoothstep(0.66, 0.78, lumps(p / 0.95 + 61.0));
+        float ragged = cloud(p / 0.013 + 51.0, 4), where = cloud(p / 0.23 + 91.0, 2) + 0.36 * worn + 0.10 * (1.0 - smoothstep(0.12, 0.40, p.z)) + knocked;
+        float gone = where + 0.40 * (ragged - 0.5) - 0.185, off = 0.0040 + 0.9 * point / 0.23;
+        float coat = smoothstep(0.715 - off, 0.715 + off, gone), under = smoothstep(0.752 - off, 0.752 + off, gone);
+        vec3 older = vec3(dot(diffuse, vec3(0.33))) * vec3(1.9, 1.7, 1.3) + 0.012;
+        diffuse = mix(diffuse, older, max(coat, 0.75 * scored));
+        diffuse = mix(diffuse, vec3(0.300, 0.280, 0.240) * (0.80 + 0.40 * lumps(p / 0.0024)), under);
+        shine.a = mix(shine.a, 0.92, max(under, 0.5 * scored));
+        high -= (0.00022 * coat + 0.00045 * under + 0.00008 * scored) * told_from(point, 0.0050);
+        diffuse *= 1.0 - 0.55 * grime;
+    } else if (what == OF_WOOL) {
+        // A twill, that goes aslant, under a nap of hairs that the light catches at its edges;
+        // rubbed thin and shiny by the elbows and the pockets.
+        float a = abs(face.z) > 0.7 ? p.x : dot(p, side), b = abs(face.z) > 0.7 ? p.y : p.z, fine = told_from(point, 0.0010);
+        float twill = sin((a + b) * 2.0 * PI / 0.0019 + 2.0 * lumps(p / 0.006)) * 0.5 + 0.5, nap = lumps(p / 0.00070) + lumps(p / 0.0021 + 3.0) - 1.0, clouds = cloud(p / 0.040, 3);
+        high += 0.000045 * twill * fine + 0.000050 * nap * fine;
+        diffuse *= 0.80 + 0.30 * twill * fine + 0.45 * nap * fine + 0.40 * (clouds - 0.5);
+        // Lint: a few pale hairs, for a coat brushed by nobody.
+        float lint = smoothstep(0.780, 0.800, lumps(vec3(a / 0.0085 + 3.0 * lumps(p / 0.010), b / 0.00075, 4.0))) * fine;
+        diffuse = mix(diffuse, vec3(0.140, 0.135, 0.125), 0.45 * lint);
+        diffuse *= 1.0 - 0.45 * grime;
+        shine.a = clamp(0.88 - 0.16 * smoothstep(0.55, 0.75, clouds), 0.5, 1.0);
     } else if (what == OF_STONE) {
         // Polished marble: clouds in it, veins that go pale on the black one and dark on the
         // cream one, and dull where most people walk.
@@ -248,6 +310,30 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         diffuse = mix(diffuse, diffuse * 1.8 + 0.006, 0.35 * worn);
         diffuse *= 1.0 - 0.55 * grime;
         high += 0.0000040 * hairs - 0.000010 * pores;
+    } else if (what == OF_VENEER) {
+        // Its grain goes along: leaves one over another, no two cut from as near the heart, and
+        // a hair between them. Its pores are open, the varnish has gone in rings and lines where
+        // it has been wiped, and shoes have kicked it along its foot.
+        bool lies = abs(face.z) > 0.7;
+        float along = lies ? p.x : dot(p, side), over = lies ? p.y : p.z, deep = dot(p, face);
+        float tall = 0.235, leaf = floor(over / tall + 0.37), edge = abs(fract(over / tall + 0.37) - 0.5) * tall;
+        vec3 cut = hash(vec3(leaf, floor(deep / 0.05), floor(dot(p, side) / 3.1)) + 5.0);
+        float bow = lumps(vec3(along / 0.62, over / 0.050, leaf * 3.7)), figure = lumps(vec3(along / 0.34, (over + 0.030 * bow) / 0.0052, leaf * 5.1 + deep));
+        float pores = smoothstep(0.60, 0.72, lumps(vec3(along / 0.0095, over / 0.00045, leaf))) * told_from(point, 0.0012);
+        diffuse *= mix(vec3(0.80, 0.77, 0.74), vec3(1.20, 1.17, 1.10), cut.x);
+        diffuse *= mix(vec3(1.0), vec3(0.66, 0.59, 0.52), 0.75 * smoothstep(0.42, 0.74, figure));
+        diffuse *= (1.0 - 0.50 * pores) * (1.0 - 0.35 * smoothstep(0.5 * tall - 0.0004 - 0.5 * point, 0.5 * tall, edge) * min(0.0008 / point, 1.0));
+        float wiped = cloud(p / 0.055 + 6.0, 3), hairs = brushed(p, side, 0.00060) * told_from(point, 0.0014);
+        shine.a = clamp(shine.a + 0.17 * (wiped - 0.5) + 0.07 * (hairs - 0.5) + 0.10 * pores - 0.05 * worn, 0.08, 0.9);
+        // Its edges, down to the pale wood; and the foot, scuffed and black.
+        diffuse = mix(diffuse, diffuse * 1.9 + 0.010, 0.40 * worn);
+        float foot = lies ? 0.0 : (1.0 - smoothstep(0.03, 0.26, p.z + 0.12 * (lumps(p / 0.06) - 0.5)));
+        float kicks = foot * smoothstep(0.66, 0.74, lumps(vec3(along / 0.045, p.z / 0.0045, 17.0) + 2.0 * lumps(p / 0.05)));
+        diffuse = mix(diffuse, diffuse * 1.7 + 0.012, 0.55 * kicks);
+        diffuse *= 1.0 - 0.22 * foot * wiped;
+        shine.a = mix(shine.a, 0.72, 0.6 * kicks);
+        diffuse *= 1.0 - 0.50 * grime;
+        high += 0.0000040 * hairs - 0.000012 * pores - 0.000020 * kicks;
     } else if (what == OF_PLASTER) {
         // Put on with a trowel and painted over and over: what the hand did, a crack here and
         // there, and what the damp has done from below and the smoke from above.
@@ -269,6 +355,25 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         diffuse *= mix(vec3(1.0), vec3(0.72, 0.68, 0.58), 0.7 * low);
         diffuse *= 1.0 - 0.45 * grime;
         shine.a = clamp(shine.a + 0.10 * (hand - 0.5), 0.2, 1.0);
+        // Damp: it comes down from the roof here and there, and leaves a ring for every winter
+        // it dried. Where it has been for longest the paint has let go of the wall.
+        float roof = smoothstep(2.3, 3.5, p.z + 1.1 * (lumps(p / 0.90 + 41.0) - 0.5)), wet = cloud(p / 0.75 + 57.0, 3) + 0.17 * roof - 0.17;
+        float damp = smoothstep(0.565, 0.620, wet), rings = 0.0;
+        for (int k = 0; k < 3; k++) rings = max(rings, exp(-abs(wet - 0.568 - 0.021 * float(k)) * 420.0) * (1.0 - 0.28 * float(k)));
+        diffuse *= mix(vec3(1.0), vec3(0.80, 0.70, 0.53), 0.55 * damp + 0.40 * rings);
+        // And what has come off: at the corners, that everybody knocks, over the skirting and
+        // where it was damp. Its edges are ragged, and stand out as thick as so many coats.
+        float ragged = cloud(p / 0.026 + 31.0, 4), where = cloud(p / 0.34 + 77.0, 2) + 0.25 * damp + 0.24 * worn + 0.10 * low;
+        // Of itself it doesn't come off: the walls of a museum are looked after.
+        float gone = where + 0.42 * (ragged - 0.5) - 0.095, off = 0.0040 + 0.9 * point / 0.34;
+        float bare = smoothstep(0.700 - off, 0.700 + off, gone), under = smoothstep(0.745 - off, 0.745 + off, gone);
+        // Under the last coat there is another, of when the walls were another colour; and under
+        // it, mortar with its sand.
+        float sand = lumps(p / 0.0021) - 0.5;
+        diffuse = mix(diffuse, dot(diffuse, vec3(0.33)) * vec3(0.86, 0.98, 0.90), bare);
+        diffuse = mix(diffuse, vec3(0.290, 0.268, 0.230) * (1.0 + 0.55 * sand * told_from(point, 0.0021)), under);
+        shine.a = mix(shine.a, 0.95, under);
+        high += (0.00040 * (1.0 - bare) + 0.00055 * (1.0 - under)) * told_from(point, 0.0050) + 0.00016 * sand * under * told_from(point, 0.0021);
     } else if (what == OF_VINYL) {
         // Tiles of a floor one can lift, all specks, with the black marks of so many wheels.
         vec3 cell = floor(p / 0.0024), chance = hash(cell + 7.0);

@@ -191,7 +191,7 @@ float by_a_thread(vec2 p, float many, float first) {
 // of the parapet comes from another place of the quarry (`fountain.py` has as many). Its edges
 // are pale with use and its corners dark; and where there is always water there is lime, and it
 // is wet.
-void veined(vec3 face, inout vec3 diffuse, inout vec4 shine) {
+void veined(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
     // From its middle, for the numbers to be small; and how big a point of the screen is there.
     vec3 p = vec3(at.xy - frame.pool.xy, at.z), dx = dFdx(at), dy = dFdy(at);
     float point = max(length(dx), length(dy)), far = length(p.xy), water = frame.pool.w;
@@ -201,31 +201,56 @@ void veined(vec3 face, inout vec3 diffuse, inout vec4 shine) {
     float block = far > frame.pool.z - 0.03 && at.z > water ? floor(atan(p.y, p.x) / (2.0 * PI) * 16.0 + 0.0001) : 20.0;
     vec2 chance = fract(sin(vec2(block * 12.9898, block * 78.233)) * 43758.5453);
     vec3 q = p + vec3(chance * 7.0, chance.x * 3.0);
-    float mottled = cloud(q * 7.0, point < 0.006 ? 4 : 2);
-    vec3 stone = mix(vec3(0.250, 0.239, 0.220), vec3(0.385, 0.366, 0.334), smoothstep(0.28, 0.66, mottled));
-    stone *= 0.90 + 0.20 * chance.y;
-    // Which way each kind goes and how far apart they are; and how wide, and how dark. The last
-    // ones are as hairs, and only seen from near.
-    const vec4 WAYS[3] = vec4[](vec4(0.62, 0.38, 0.69, 0.42), vec4(-0.44, 0.71, 0.55, 0.17), vec4(0.80, -0.36, 0.48, 0.058));
-    const vec2 LOOKS[3] = vec2[](vec2(0.0064, 0.88), vec2(0.0028, 0.68), vec2(0.0010, 0.44));
-    float veins = 0.0, warm = 0.0;
-    for (int k = 0; k < (point < 0.004 ? 3 : 2); k++) {
+    // Hardly any clouds: soft and as big as they are, anybody would take them for a picture
+    // out of focus. What says it is stone is what has an edge: its veins and its crystals.
+    float mottled = cloud(q * 3.1, 2);
+    vec3 stone = mix(vec3(0.318, 0.303, 0.278), vec3(0.356, 0.340, 0.311), smoothstep(0.30, 0.68, mottled));
+    stone *= 0.92 + 0.16 * chance.y;
+    // Which way each kind goes and how far apart they are; and how wide, and how dark. A few
+    // are thick and most are as hairs, that are only seen from near.
+    const vec4 WAYS[4] = vec4[](vec4(0.62, 0.38, 0.69, 0.56), vec4(-0.44, 0.71, 0.55, 0.190), vec4(0.80, -0.36, 0.48, 0.066), vec4(-0.31, -0.80, 0.51, 0.027));
+    const vec2 LOOKS[4] = vec2[](vec2(0.0030, 0.60), vec2(0.0018, 0.72), vec2(0.00085, 0.66), vec2(0.00040, 0.50));
+    // Stone gives way in splinters: their edges are ragged, as small as one looks.
+    float ragged_by = point < 0.003 ? (lumps(q / 0.0070) - 0.5) * 0.0020 + (lumps(q / 0.0021) - 0.5) * 0.0007 : 0.0;
+    float veins = 0.0, by_a_thick_one = 0.0;
+    int kinds = point < 0.0014 ? 4 : point < 0.004 ? 3 : 2;
+    for (int k = 0; k < kinds; k++) {
         vec2 line = strand(q, WAYS[k].xyz, WAYS[k].w);
-        // Some are hardly there, and none is from end to end. With a paler halo.
-        float some = mix(0.25, 1.0, smoothstep(0.10, 0.70, line.y)) * smoothstep(0.28, 0.50, lumps(q / (2.2 * WAYS[k].w) + 31.0));
-        float thin = LOOKS[k].x * (0.30 + some), wide = thin + 0.6 * point;
-        // Thinner than a point, as dark as what there is of it in it.
-        veins = max(veins, (1.0 - smoothstep(0.30 * wide, wide, line.x)) * thin / wide * LOOKS[k].y * some);
-        warm = max(warm, exp(-line.x / (thin * 5.0)) * some * LOOKS[k].y);
+        // Some are hardly there, and none is from end to end. The small ones leave the thick
+        // ones: there are more of them round each.
+        float some = mix(0.20, 1.0, smoothstep(0.10, 0.70, line.y)) * smoothstep(0.34, 0.46, lumps(q / (2.2 * WAYS[k].w) + 31.0) + 0.16 * by_a_thick_one);
+        // Each swells and thins out along its way.
+        float thin = LOOKS[k].x * (0.12 + some) * (0.45 + 1.1 * lumps(q / (0.30 * WAYS[k].w) + 13.0));
+        float off = abs(line.x + ragged_by * min(LOOKS[k].x / 0.0021, 1.0)), wide = max(thin, 0.55 * point);
+        // With an edge, a point of the screen wide and no more. Thinner than one, as dark as
+        // what there is of it in it.
+        float there = clamp((wide - off) / max(point, 0.00012) + 0.5, 0.0, 1.0) * thin / wide * some;
+        // The thick ones have closed again inside, paler and yellow with iron.
+        float inside = k < 2 ? smoothstep(0.55, 0.15, off / wide) * step(3.0 * point, wide) : 0.0;
+        veins = max(veins, there * LOOKS[k].y * (1.0 - 0.45 * inside));
+        if (k == 0) by_a_thick_one = exp(-off / 0.07) * some;
     }
-    stone = mix(stone, stone * vec3(1.10, 0.97, 0.80), 0.55 * warm);
-    stone = mix(stone, vec3(0.046, 0.045, 0.049), veins);
-    float rough = 0.13 + 0.05 * veins + 0.10 * smoothstep(0.55, 0.35, mottled);
+    // Crystals of a millimetre or two that shine each on its own, and pits where one is missing.
+    float grain = point < 0.0022 ? 1.0 - smoothstep(0.0009, 0.0022, point) : 0.0, pits = 0.0;
+    if (grain > 0.0) {
+        vec3 crystal = hash(floor(q / 0.0013 + 0.7 * vec3(lumps(q / 0.0016), lumps(q / 0.0016 + 5.0), lumps(q / 0.0016 + 9.0))) + 11.0);
+        stone *= 1.0 + 0.13 * (crystal.x - 0.5) * grain;
+        pits = smoothstep(0.80, 0.86, lumps(q / 0.0042 + 23.0)) * grain;
+        stone *= 1.0 - 0.45 * pits;
+    }
+    stone = mix(stone, vec3(0.050, 0.047, 0.046), veins);
+    // It was polished by hand, a long time ago: duller in sweeps, along the veins, that are
+    // softer, and in whatever is missing.
+    float sweeps = cloud(vec3(p.xy * 2.6, p.z * 9.0) + 5.0, 3);
+    float rough = 0.085 + 0.15 * smoothstep(0.40, 0.72, sweeps) + 0.12 * veins + 0.30 * pits;
+    float high = 0.00011 * lumps(p / 0.034) - 0.00005 * veins - 0.00012 * pits;
     // What hands, clothes and a cloth have done to its edges, and what they never got out of
-    // its corners.
+    // its corners. An edge has lost chips, and shines in bits.
     float worn = smoothstep(14.0, 60.0, bends), grime = smoothstep(-8.0, -60.0, bends);
-    stone = mix(stone, vec3(0.500, 0.480, 0.440), 0.50 * worn);
-    rough += 0.16 * worn;
+    float chipped = worn * smoothstep(0.50, 0.62, cloud(q / 0.0065 + 3.0, 2)) * smoothstep(0.0045, 0.0018, point);
+    stone = mix(stone, vec3(0.500, 0.480, 0.440), 0.34 * worn + 0.30 * chipped);
+    rough += 0.10 * worn + 0.42 * chipped;
+    high -= 0.00022 * chipped;
     stone = mix(stone, vec3(0.050, 0.045, 0.034), 0.70 * grime);
     rough += 0.30 * grime;
 
@@ -247,8 +272,31 @@ void veined(vec3 face, inout vec3 diffuse, inout vec4 shine) {
     stone = mix(stone, vec3(0.034, 0.044, 0.026), 0.65 * inside * (1.0 - smoothstep(-0.03, 0.02, over)));
     crust = clamp(crust, 0.0, 1.0);
     stone = mix(stone, vec3(0.440, 0.424, 0.376), 0.62 * crust);
+    // And where it splashes, on top of the parapet and of the lip of the bowl: drops that are
+    // still there, as clear as glass, and the pale ring that others left, that ate the polish.
+    float splashed = smoothstep(0.55, 0.95, face.z) * (lip > 0.0 ? 0.8 : smoothstep(frame.pool.z + 0.42, frame.pool.z + 0.05, far) * step(frame.pool.z - 0.05, far) * step(water, at.z));
+    if (splashed > 0.0 && point < 0.004) {
+        vec2 cell = p.xy / 0.021, middle = floor(cell);
+        for (int k = 0; k < 4; k++) {
+            vec2 one = middle + vec2(k & 1, k >> 1) - 1.0 + step(0.5, cell - middle);
+            vec3 drop = hash(vec3(one, 47.0));
+            if (drop.z > 0.62 * splashed) continue;
+            float wide = 0.0016 + 0.0052 * drop.x * drop.x, off = length((cell - one - 0.30 - 0.40 * drop.xy) * 0.021);
+            off += (lumps(p / 0.0035) - 0.5) * 0.0010;
+            float inside_it = clamp((wide - off) / max(point, 0.0002) + 0.5, 0.0, 1.0);
+            if (drop.y > 0.45) {
+                wet = max(wet, inside_it);
+                high += 0.00090 * sqrt(max(1.0 - off * off / (wide * wide), 0.0)) * (wide / 0.0068);
+            } else {
+                float ring = inside_it * smoothstep(0.55, 0.90, off / wide);
+                rough += 0.22 * inside_it + 0.18 * ring;
+                stone = mix(stone, vec3(0.430, 0.415, 0.370), 0.30 * ring);
+            }
+        }
+    }
     diffuse = stone;
-    shine.a = clamp(mix(rough, 0.060, 0.90 * wet) + 0.45 * crust, 0.05, 0.85);
+    shine.a = clamp(mix(rough, 0.055, 0.92 * wet) + 0.45 * crust, 0.05, 0.85);
+    n = raised(n, high * (1.0 - smoothstep(0.0025, 0.0070, point)));
 }
 #endif
 
@@ -430,7 +478,7 @@ void main() {
 #ifndef TURNED
     if ((shape.flags & 1048576u) != 0u) grained(smooth_way, v, diffuse, shine, n, bumpy, relief);
     if ((shape.flags & 268435456u) != 0u) woven(smooth_way, v, diffuse, shine, n);
-    if ((shape.flags & 536870912u) != 0u) veined(smooth_way, diffuse, shine);
+    if ((shape.flags & 536870912u) != 0u) veined(smooth_way, diffuse, shine, n);
     if ((shape.flags & 1073741824u) != 0u) typed(diffuse);
 #endif
 #ifndef TURNED
@@ -496,7 +544,12 @@ void main() {
         // of a light that came from all over. The rest hardly shines but where a
         // lamp is seen in it: with more, what is printed goes grey.
         float metal = clamp((max(shine.r, max(shine.g, shine.b)) - 0.06) / 0.12, 0.0, 1.0);
-        still += shine.rgb * fell * mix(0.10, 0.10 + 0.55 * shine.a, metal);
+        vec3 all_over = shine.rgb * fell * mix(0.10, 0.10 + 0.55 * shine.a, metal);
+#ifndef TURNED
+        // And a mirror sends none of it: it would be a veil over all that is in it.
+        if (shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == OF_MIRROR) all_over = vec3(0.0);
+#endif
+        still += all_over;
     }
     else if ((shape.flags & 4096u) != 0u) {}
     else if (sheet && (shape.maps & 1u) != 0u) still = map(0u).rgb;
@@ -574,7 +627,8 @@ void main() {
     float alone = beyond(at.xy);
     float cast_share = frame.moon_way.w > 0.0 ? 1.0 - smoothstep(mix(0.28, 0.55, alone), mix(0.38, 0.72, alone), rough) : 0.0;
     vec3 sends = of_around(shine.rgb, rough, seen);
-    float how_rough = rough;
+    // Of all there is, only a mirror sends light back exactly as it came.
+    float how_rough = shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == OF_MIRROR ? 0.0 : rough;
     if ((shape.flags & 8192u) != 0u) {
         // Each point of the water sends its own ray where its wave turns it.
         even = of_the_waves(at);

@@ -9,11 +9,21 @@ import json
 import pathlib
 import sys
 
+from finishes import OF_WALNUT
+
 PAINT, PAPER, CARTON, PLASTIC, METAL, RUBBER = 10, 11, 12, 13, 14, 15
 CRUST, CRUMB, HAM, KRAFT, PINE, HIDE, CLOTH = 16, 17, 18, 19, 20, 21, 22
 STONE, GLAZE, VARNISH, PLASTER, VINYL = 23, 24, 25, 26, 27
 # That has no grain: whoever looks at it is seen in it. And pine again, in boards that lie.
 MIRROR, BOARD = 28, 29
+# Cotton that has been folded and washed many times, and that dust falls on; and wool, thick,
+# with its hairs.
+COTTON, WOOL = 30, 31
+# And the enamel of a wall up to where a hand gets, that isn't sprayed on steel but laid with a
+# brush over plaster.
+ENAMELLED = 32
+# The walnut of the plinths, that has its sheet too: only what a sheet can't have.
+VENEER = 33
 
 # By its whole name, that comes first.
 EXACTLY = {
@@ -30,9 +40,20 @@ EXACTLY = {
     "machine leather": HIDE,
     "clock hide": HIDE,
     "chair hide": HIDE,
+    # Turned and bent, and not laid in leaves.
+    "chair wood": 0,
     "banner cloth": CLOTH,
     "banner night": CLOTH,
-    "dust sheet": CLOTH,
+    "dust sheet": COTTON,
+    "balcony sheet": COTTON,
+    "covered wood": VARNISH,
+    "dressed oak": VARNISH,
+    "dressed slate": STONE,
+    "dressed china": GLAZE,
+    "dressed iron": PAINT,
+    "dressed pipe": PAINT,
+    "jacket navy": WOOL,
+    "jacket elbow": HIDE,
     "relay cloth": CLOTH,
     "relay cloth 2": CLOTH,
     "disc cloth": CLOTH,
@@ -48,7 +69,7 @@ EXACTLY = {
     "hall walnut": VARNISH,
     "hall burr": VARNISH,
     "hall pale wood": PINE,
-    "hall shop back": VARNISH,
+    "hall shop back": VENEER,
     "hall plaster": PLASTER,
     "hall felt": CLOTH,
     "hall mat": CLOTH,
@@ -104,7 +125,6 @@ EXACTLY = {
     # The service stairs.
     "stairs plaster": PLASTER,
     "stairs concrete": PLASTER,
-    "stairs paint": PAINT,
     "stairs door": PAINT,
     "stairs red": PAINT,
     "stairs carton": CARTON,
@@ -115,7 +135,7 @@ EXACTLY = {
     "stair rail": VARNISH,
     "balcony iron": PAINT,
     "balcony rail": VARNISH,
-    "cover sheet": CLOTH,
+    "cover sheet": COTTON,
     "cover velvet": CLOTH,
     "cover linen": CLOTH,
     "cover lining": CLOTH,
@@ -168,6 +188,53 @@ EXACTLY = {
     "modem paint": PAINT,
     "computer paint": PAINT,
     "lamp paint": PAINT,
+    "lamp white": PAINT,
+    "rail": PAINT,
+    "sign board": PAINT,
+    "machine inside": PAINT,
+    "machine plate": PAINT,
+    "card enamel": PAINT,
+    "card iron": PAINT,
+    "banner pole": PAINT,
+    "clock black": PAINT,
+    "clock white": PAINT,
+    "flask paint": PAINT,
+    "server dark": PAINT,
+    "server back": PAINT,
+    "stairs iron": PAINT,
+    "stairs dark": PAINT,
+    "street iron": PAINT,
+    # What goes along the foot of the walls and round the doors, and what is over one's head.
+    "door": VARNISH,
+    "walnut": VENEER,
+    "rubber": RUBBER,
+    "loose tile": VINYL,
+    "ceiling": PLASTER,
+    "server ceiling": PLASTER,
+    "bench wood": VARNISH,
+    "kitchen wood": VARNISH,
+    "crate wood": PINE,
+    "museum rope": CLOTH,
+    "brass": METAL,
+    "rope post": METAL,
+    "steel": METAL,
+    "banner gold": METAL,
+    "machine silver": METAL,
+    "stairs nose": METAL,
+    "plant rim": PLASTIC,
+    "pot clay": GLAZE,
+    "office disc": PLASTIC,
+    "tape slot": PLASTIC,
+    "kitchen red": PLASTIC,
+    "radio dark": PLASTIC,
+    "desk dark": PLASTIC,
+    "suitcase hide": HIDE,
+    "suitcase leather": HIDE,
+    "street green": PLASTER,
+    "street rose": PLASTER,
+    "street ochre": PLASTER,
+    "street white": PLASTER,
+    "street grey": PLASTER,
     # The walls and the floor of the courtyard: over the sheet their finish repeats, what is
     # in one place and no other. And the enamel under them, that has enough with its own.
     "guard plaster": PLASTER,
@@ -178,8 +245,9 @@ EXACTLY = {
     "marble": STONE,
     "black marble": STONE,
     "sill": STONE,
-    "green enamel": 0,
-    "blue enamel": 0,
+    "green enamel": ENAMELLED,
+    "blue enamel": ENAMELLED,
+    "stairs paint": ENAMELLED,
     # What there is on them: see `corners.py`.
     "small disc": PLASTIC,
     "grey small disc": PLASTIC,
@@ -264,6 +332,8 @@ def made_of(name):
     """The number of what that is made of, or nought."""
     if name in EXACTLY:
         return EXACTLY[name]
+    if name in OF_WALNUT:
+        return VENEER
     if name.startswith(AS_IT_IS):
         return 0
     return next((what for end, what in ENDING if name.endswith(end)), 0)
@@ -274,7 +344,8 @@ def check(folder=None):
     assert made_of("street chrome") == METAL and made_of("relay steel") == METAL
     # Its own paint has its chips already, and what has no name here is left as it was.
     assert made_of("tin navy") == made_of("the S") == made_of("office ink") == 0
-    assert all(what == 0 or 10 <= what <= BOARD for what in EXACTLY.values())
+    assert made_of("chip wood") == VENEER and made_of("office wood") == VARNISH
+    assert all(what == 0 or 10 <= what <= VENEER for what in EXACTLY.values())
     if folder:
         told = json.loads((pathlib.Path(folder) / "museum.json").read_text())
         names = sorted({shape["name"] for shape in told["shapes"]})
