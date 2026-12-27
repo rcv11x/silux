@@ -26,6 +26,9 @@ used here, to make things: Silux doesn't carry it or need it.
 | `street.py`, `servers.py`, `stairs.py`, `baths.py`, `hall.py`, `gallery.py` | The rooms that aren't in the round, each with its `…_room.py`: what it has, how it is lit and from where it is looked at |
 | `heap.py`, `placed.py`, `covered.py`, `parked_car.py` | What they are made with: faces that are only numbers, checked without Blender, and then put in their place |
 | `room_picture.py`, `room_to_engine.py`, `apart.py`, `cut.py` | A picture of one of those rooms, its light, the file the engine opens when one goes in, and the hole one goes in by |
+| `falls.py`, `sheeted.py` | Cloth left to fall over something until it lies still, and what waits under its dust sheet on the balcony, for each thing to be told by its shape |
+| `dressed.py` | What hangs from the walls of the balcony and of the guard's room: framed plans, keys, a first-aid box, fuses, conduits |
+| `worn.py` | Paint that has come off a floor, as pieces with ragged edges |
 | `made_of.py` | What each material is made of, for the engine to draw its grain from near: `grain.glsl` |
 | `punched.py` | A punched card with its holes, for the light to go through them |
 | `tour.py` | A way through all of the rooms, to see another round before it is one |

@@ -98,6 +98,7 @@ class Details:
         for where, axis in BENCHES:
             self.bench(where, axis)
         self.pictures()
+        self.dressed()
         self.covered()
         self.tools()
         self.leaves()
@@ -779,64 +780,62 @@ class Details:
 
     # -- what somebody left -----------------------------------------------------
 
+    def dressed(self):
+        """What `dressed.py` hangs from the walls of the balcony and of the guards' room."""
+        import dressed
+        from placed import Placed
+        from shapes import material, text
+
+        how = {
+            "oak": ((0.120, 0.062, 0.028), 0.34),
+            "navy paper": ((0.014, 0.030, 0.085), 0.80),
+            "chalk": ((0.560, 0.600, 0.640), 0.85),
+            "paper": ((0.560, 0.505, 0.380), 0.85),
+            "ink": ((0.022, 0.020, 0.018), 0.70),
+            "brass": ((0.600, 0.400, 0.155), 0.26, 1.0),
+            "steel": ((0.420, 0.430, 0.440), 0.34, 1.0),
+            "dark": ((0.010, 0.010, 0.011), 0.60),
+            "iron": ((0.022, 0.023, 0.024), 0.46, 0.3),
+            "bakelite": ((0.030, 0.014, 0.008), 0.22),
+            "slate": ((0.030, 0.033, 0.037), 0.42),
+            "china": ((0.560, 0.540, 0.480), 0.14),
+            "pipe": ((0.300, 0.282, 0.235), 0.40),
+            "white enamel": ((0.560, 0.550, 0.510), 0.24),
+            "green": ((0.012, 0.150, 0.058), 0.36),
+            "red": ((0.330, 0.020, 0.014), 0.50),
+            "red cloth": ((0.150, 0.016, 0.014), 0.80),
+            "green cloth": ((0.018, 0.060, 0.034), 0.80),
+            "black cloth": ((0.014, 0.014, 0.016), 0.80),
+        }
+        mats = {f"dressed {name}": material(f"dressed {name}", *each) for name, each in how.items()}
+        for heap, words in (dressed.balcony(), dressed.guard()):
+            Placed().put(heap, mats, 40)
+            for says, size, place, turn, mat in words:
+                text("dressed words", says, size, mats[mat], at(*place), turn, size * 0.012)
+
     def covered(self):
-        """Something waiting for its room, under a sheet to the floor."""
+        """Something waiting for its room, under a sheet with a rope round it, for the draught
+        not to take it off."""
         import numpy as np
-        from shapes import _mesh, add, smooth
+        import sheeted
+        from heap import Heap
+        from placed import Placed
 
         x, y = SHEET
-        rows, around, tied = 120, 330, 0.72
-
-        def cloth(a, t):
-            """How far out and how high it is that way, `t` from its top to its hem."""
-            c, s = math.cos(a), math.sin(a)
-            # Square at the shoulders, with something tall on one side.
-            box_ = (abs(c / 0.46) ** 5 + abs(s / 0.36) ** 5) ** (-1 / 5)
-            over = min(t / 0.26, 1.0)
-            horn = math.exp(-(((a - 2.4 + math.pi) % (2 * math.pi) - math.pi) ** 2) / 0.9)
-            peak = 1.30 + 0.20 * over**1.5 * (horn - 0.4)
-            down = max(t - 0.26, 0.0) / 0.74
-            r = box_ * math.sin(over * math.pi / 2) ** 0.75
-            # Its folds wander as they go down, and the rope gathers them.
-            b = a + 0.05 * math.sin(down * 7 + a * 3)
-            fold = math.sin(b * 11 + 1.1) + 0.6 * math.sin(b * 17 + 0.4) + 0.5 * math.sin(b * 7 + 2.0)  # fmt: skip
-            up = peak - 0.050 * over**3 - (peak - 0.050) * down
-            pulled = math.exp(-(((up - tied) / 0.075) ** 2)) * (down > 0)
-            gathers = math.sin(b * 41 + 0.7) + 0.5 * math.sin(b * 67 + 2.2)
-            r += 0.017 * down**0.9 * fold + 0.090 * down**1.6
-            r += pulled * (0.0038 * gathers - 0.026)
-            # Drawn from its corners, where what is under it holds it up.
-            drawn = math.exp(-(((over - 0.92) / 0.30) ** 2)) + 0.5 * math.exp(-((down / 0.22) ** 2))
-            slants = math.sin(a * 23 + t * 30) * math.sin(a * 9 - t * 17 + 1.3)
-            r += 0.0028 * drawn * slants
-            up += 0.0030 * drawn * math.sin(a * 13 + t * 41) * math.sin(a * 5 + 0.6)
-            # And the marks of how it was folded in its cupboard: a line every hand and a half.
-            for mark in (0.42, 0.66, 0.90):
-                r += 0.0030 * math.exp(-(((t - mark) / 0.0065) ** 2))
-            up -= 0.045 * math.sin(math.pi * over) * (0.5 + 0.5 * math.sin(3 * a))
-            return r, max(up, 0.004 + 0.004 * (fold > 0))
-
-        verts, faces = [], []
-        for j in range(rows + 1):
-            for k in range(around):
-                a = 2 * math.pi * k / around
-                r, up = cloth(a, j / rows)
-                verts.append(at(x + r * math.cos(a), y + r * math.sin(a), up))
-        for j in range(rows):
-            for k in range(around):
-                n = (k + 1) % around
-                faces.append(
-                    (j * around + k, (j + 1) * around + k, (j + 1) * around + n, j * around + n)
-                )
-        mesh = smooth(_mesh("sheet", verts, faces), 80)
-        add("sheet", mesh, self.mat("sheet"))
-        # A rope round it, for the draught not to take it off: two strands, over the folds
-        # and not into them, with its knot and what was left over.
-        far, ring = [], []
-        angles = np.linspace(0, 2 * math.pi, 121)
+        tied, half = 0.72, (0.440, 0.340)
+        heap = Heap()
+        net = sheeted.put(heap, "machine", seed=5, each=0.024, times=3, tied=(tied, *half))
+        mats = {"sheet": self.mat("sheet"), "covered wood": self.mat("oak")}
+        Placed(SHEET).put(heap, mats, 60)
+        # The rope, in two strands: over the folds and not into them, with its knot and what
+        # was left over.
+        points = net.reshape(-1, 3)
+        points = points[np.abs(points[:, 2] - tied) < 0.030]
+        round_it, out = np.arctan2(points[:, 1], points[:, 0]), np.hypot(points[:, 0], points[:, 1])
+        angles, far, ring = np.linspace(0, 2 * math.pi, 121), [], []
         for a in angles[:-1]:
-            t = min(np.linspace(0.3, 0.9, 61), key=lambda t, a=a: abs(cloth(a, t)[1] - tied))
-            far.append(cloth(a, t)[0])
+            near = np.abs((round_it - a + math.pi) % (2 * math.pi) - math.pi) < 0.075
+            far.append(out[near].max() if near.any() else half[0])
         far = np.maximum(np.array(far), np.convolve(np.tile(far, 3), np.ones(9) / 9, "same")[120:240])  # fmt: skip
         for a, r in zip(angles, [*far, far[0]], strict=True):
             ring.append((x + (r + 0.0045) * math.cos(a), y + (r + 0.0045) * math.sin(a), tied + 0.012 * math.sin(2 * a)))  # fmt: skip
