@@ -26,6 +26,7 @@ from tests.test_equipos import EQUIPOS, shared_snapshot
 TITLES = {
     "nav.cpu": {
         "cpu.card.cores": "topic.cores", "cpu.card.energy": "topic.power",
+        "cpu.card.heat": "topic.power",
         "cpu.card.processor": "nav.cpu", "cpu.card.clocks": "topic.clocks",
         "cpu.card.cache": "nav.caches", "cpu.card.features": "topic.instructions"},
     "nav.caches": {

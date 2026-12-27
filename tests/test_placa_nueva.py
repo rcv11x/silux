@@ -12,7 +12,7 @@ import unittest
 
 from silux import render
 from silux.i18n import _
-from silux.model import PciDevice, PcieLink, Platform
+from silux.model import Board, PciDevice, PcieLink, Platform
 from silux.privileged import smbios
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot
@@ -90,7 +90,7 @@ class TestLasRanurasDelFirmware(unittest.TestCase):
 class TestLoQueDiceLaPlataforma(unittest.TestCase):
 
     def test_las_frases(self):
-        self.assertEqual(render.iommu(PLATAFORMA), "activa (34 grupos)")
+        self.assertEqual(render.iommu(PLATAFORMA, Board()), "activa (34 grupos)")
         # The module is loaded: no virtual machine need be running.
         self.assertEqual(render.virtualization(PLATAFORMA),
                          "activa (AMD-V), con el módulo KVM cargado")
@@ -98,7 +98,7 @@ class TestLoQueDiceLaPlataforma(unittest.TestCase):
 
     def test_lo_que_no_se_puede_afirmar_no_se_afirma(self):
         nada = Platform()
-        self.assertEqual(render.iommu(nada), _("plat.iommu.off"))
+        self.assertEqual(render.iommu(nada, Board()), _("plat.iommu.off"))
         self.assertIsNone(render.virtualization(nada))
         # Ninguna dirección por encima de 4 GB no demuestra que esté apagado.
         self.assertIsNone(render.above_4g(nada))

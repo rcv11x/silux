@@ -246,14 +246,15 @@ class TestWithPermissions(unittest.TestCase):
         self.assertNotEqual(photo.cpu.types[0].clocks.current_from, "msr")
 
 
-def _only_when_it_differs() -> str:
-    return _("cpu.clock.base.tdp")
+def _only_where_there_is() -> set[str]:
+    return {_("cpu.clock.base.tdp"), _("cpu.clock.measured")}
 
 
 class TestTheCpuPage(unittest.TestCase):
-    """The rows a machine lacks hide and the foot names them. The configured
-    TDP's base is apart: it shows only when it isn't the specification's, and
-    hidden it isn't missing."""
+    """The rows a machine lacks hide and the foot names them. Two are apart,
+    and hidden they aren't missing: the configured TDP's base shows only when
+    it isn't the specification's, and the firmware's clock, on a Raspberry
+    Pi."""
 
     @classmethod
     def setUpClass(cls):
@@ -277,7 +278,7 @@ class TestTheCpuPage(unittest.TestCase):
         self.assertEqual(values[_("cpu.clock.current")],
                          render.hz(photo.cpu.types[0].clocks.current_hz))
         self.assertEqual(values[_("cpu.clock.turbo")], _("board.off"))
-        self.assertEqual(hidden - {_only_when_it_differs()},
+        self.assertEqual(hidden - _only_where_there_is(),
                          {_(k) for k in ("cpu.clock.min", "cpu.clock.maxkernel",
                                          "cpu.clock.driver", "cpu.clock.governor",
                                          "cpu.clock.epp")})
@@ -310,7 +311,7 @@ class TestTheCpuPage(unittest.TestCase):
         with volcado.mounted(EQUIPOS / "5800x3d"):
             photo = _photo()
         _values, hidden, _foot, shown = self._clocks(photo)
-        self.assertEqual((hidden, shown), ({_only_when_it_differs()}, False))
+        self.assertEqual((hidden, shown), (_only_where_there_is(), False))
 
 
 if __name__ == "__main__":

@@ -5342,7 +5342,7 @@ def soc(board) -> Optional[str]:
     """«Broadcom BCM2837»: the board's SoC, its model as the device tree
     writes it; in capitals where its maker's names are letters and a number
     (`_SOC_IN_CAPITALS`)."""
-    if not board.soc:
+    if board is None or not board.soc:
         return None
     model = board.soc.partition(",")[2]
     if _SOC_IN_CAPITALS.fullmatch(board.soc):
