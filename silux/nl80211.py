@@ -12,14 +12,16 @@ the router's address (`ATTR_MAC`), which say where someone lives. Neither is
 read out of the message: what leaves here is numbers, those of `WifiLink` and
 one speed.
 
-Only for a machine with a Wi-Fi card (`/sys/class/net/*/phy80211`): on one
-without, the kernel would load cfg80211 just to answer (`ctrl_getfamily`,
-net/netlink/genetlink.c).
+Only about a Wi-Fi interface there is (`is_wifi`): on a machine without one,
+the kernel would load cfg80211 just to answer (`ctrl_getfamily`,
+net/netlink/genetlink.c), and Silux leaves the machine as it found it.
 """
 
 from __future__ import annotations
 
 import itertools
+import os
+import pathlib
 import socket
 import struct
 from typing import Iterator, Optional
@@ -101,10 +103,29 @@ def _exchange(handle: socket.socket, family: int, command: int, payload: bytes,
             answers.append(content[_COMMAND.size:])
 
 
+INTERFACES = pathlib.Path("/sys/class/net")
+
+
+def is_wifi(ifindex: int) -> bool:
+    """Whether that interface is there and is a Wi-Fi one: cfg80211 itself
+    made its `phy80211` link (`cfg80211_register_wdev`, net/wireless/core.c),
+    so asking has nothing left to load."""
+    for file in INTERFACES.glob("*/ifindex"):
+        try:
+            if int(file.read_text()) == ifindex:
+                return os.path.lexists(file.with_name("phy80211"))
+        except (OSError, ValueError):            # gone meanwhile
+            continue
+    return False
+
+
 def ask(command: int, ifindex: int, more: bytes = b"", dump: bool = False) -> list[bytes]:
-    """The kernel's answers to one of `QUESTIONS` about an interface."""
+    """The kernel's answers to one of `QUESTIONS` about a Wi-Fi interface;
+    of any other, none, and nothing is asked."""
     if command not in QUESTIONS:
         raise NotAQuestion(command)
+    if not is_wifi(ifindex):
+        return []
     with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW | socket.SOCK_CLOEXEC,
                        NETLINK_GENERIC) as handle:
         handle.settimeout(TIMEOUT_S)

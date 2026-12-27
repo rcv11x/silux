@@ -9,6 +9,7 @@ and the cards' capabilities, whose maximums are the ones everybody sells such
 cards by.
 """
 
+import contextlib
 import dataclasses
 import errno
 import pathlib
@@ -145,8 +146,19 @@ class FakeKernel:
     def recv(self, _size):
         return self.queue.pop(0)
 
-    def installed(self):
-        return mock.patch.object(nl80211, "socket", _module(self))
+    @contextlib.contextmanager
+    def installed(self, wifi: bool = True):
+        """The kernel's door, on a machine whose interface 3 is a Wi-Fi one,
+        or isn't."""
+        with tempfile.TemporaryDirectory() as tmp:
+            interfaces = pathlib.Path(tmp)
+            for name, index in (("lo", 1), ("net0", 3)):
+                (interfaces / name).mkdir()
+                (interfaces / name / "ifindex").write_text(f"{index}\n")
+            if wifi:
+                (interfaces / "net0" / "phy80211").symlink_to("../../ieee80211/phy0")
+            with mock.patch.multiple(nl80211, socket=_module(self), INTERFACES=interfaces):
+                yield self
 
 
 def _module(sockets) -> types.SimpleNamespace:
@@ -187,6 +199,42 @@ class TestOnlyThreeQuestions(unittest.TestCase):
             self.assertLess(text.index(before), text.index(after))
 
 
+class TestAMachineWithoutWifi(unittest.TestCase):
+    """The first question names nl80211, and a kernel without it loads
+    cfg80211 to answer: a desktop had the module loaded by asking (December
+    2026)."""
+
+    LOADED = pathlib.Path("/sys/module/cfg80211")
+
+    def test_the_kernel_isnt_asked(self):
+        """By the door itself, whoever comes: no socket, so nothing to load."""
+        kernel = FakeKernel()
+        with kernel.installed(wifi=False):
+            for index in (3, 1, 7):              # a wired one, lo and one that isn't there
+                self.assertEqual((nl80211.link(index), nl80211.fastest(index)), (None, None))
+                for command in nl80211.QUESTIONS:
+                    self.assertEqual(nl80211.ask(command, index), [])
+        self.assertEqual(kernel.sockets, 0)
+
+    def test_nor_about_this_machines_wired_ones(self):
+        kernel = FakeKernel()
+        with mock.patch.object(nl80211, "socket", _module(kernel)):
+            for path in nl80211.INTERFACES.glob("*/ifindex"):
+                if not (path.parent / "phy80211").is_symlink():
+                    nl80211.link(int(path.read_text()))
+                    nl80211.fastest(int(path.read_text()))
+        self.assertEqual(kernel.sockets, 0)
+
+    def test_a_whole_reading_of_this_machine_loads_nothing(self):
+        if self.LOADED.exists():
+            self.skipTest("this machine has cfg80211 loaded already: nothing would be seen")
+        collector = Collector()
+        self.addCleanup(collector.close)
+        for _reading in range(2):
+            collector.snapshot()
+        self.assertFalse(self.LOADED.exists())
+
+
 class TestTheLink(unittest.TestCase):
 
     def _link(self, **kernel):
@@ -225,9 +273,11 @@ class TestTheLink(unittest.TestCase):
         for refused in (errno.EOPNOTSUPP, errno.EPERM, errno.ENODEV):
             self.assertIsNone(self._link(refuses=refused))
         for error in (TimeoutError, OSError):
-            with mock.patch.object(nl80211, "socket", _module(mock.Mock(side_effect=error))):
+            sockets = mock.Mock(side_effect=error)
+            with FakeKernel().installed(), mock.patch.object(nl80211, "socket", _module(sockets)):
                 self.assertIsNone(nl80211.link(3))
                 self.assertIsNone(nl80211.fastest(3))
+            self.assertEqual(sockets.call_count, 2)
 
     def test_a_message_cut_short_is_no_figure(self):
         for size in range(0, len(_station()), 3):
