@@ -79,6 +79,9 @@ def materials():
         thin_glass("server glass", (0.46, 0.48, 0.51)),
         emission("server tube", COLD, 9.0),
         emission("server screen", (0.10, 0.62, 0.34), 1.6),
+        # The cart's is never quite black, as they weren't, and its letters are what gives light.
+        emission("server console", (0.0010, 0.0050, 0.0030), 1.0),
+        emission("server letters", (0.20, 1.00, 0.55), 1.4),
     ]
     made += [emission(f"server {name} pilot", *how) for name, how in PILOTS.items()]
     return {mat.name: mat for mat in made}
@@ -92,5 +95,10 @@ def build():
         # Its number, over each door.
         turn = (3.14159265 / 2, 0, 0 if out < 0 else 3.14159265)
         text("server number", name, 0.026, mats["server print"], HERE(x, y, z), turn, 0.0002)
+    for line, x, y, z in servers.written():
+        # It looks back at whoever comes in.
+        turn = (3.14159265 / 2, 0, -3.14159265 / 2)
+        said = text("server letters", line, 0.021, mats["server letters"], HERE(x, y, z), turn)
+        said.data.align_x = "LEFT"
     for _what, x, y, z in heap.lights:
         lamp("AREA", "server lamp", TUBE, COLD, HERE(x, y, z), shape="RECTANGLE", size=1.14, size_y=0.11)  # fmt: skip

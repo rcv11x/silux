@@ -358,7 +358,9 @@ def shell(heap, rng):
                 way = [(x, y + off + dy + s, 2.433 + dz) for x, s in zip(np.linspace(0.7, LONG - 0.4, 12), sag)]  # fmt: skip
                 heap.pipe(f"server {mat}", way, 0.0046, 5)
     # And the one that goes where it shouldn't: from one row to the other, over one's head.
-    way = [(6.1, -0.98, 2.47), (6.2, -0.60, 2.40), (6.35, 0.0, 2.27), (6.5, 0.62, 2.39), (6.6, 1.0, 2.47)]  # fmt: skip
+    # It hangs as a chain would, and lies on both trays.
+    way = [(6.35 + 0.25 * u, u, 2.27 + 0.20 * (math.cosh(1.4 * u) - 1) / (math.cosh(1.4) - 1)) for u in np.linspace(-1, 1, 33)]  # fmt: skip
+    way = [(6.02, -1.10, 2.462), *way, (6.68, 1.10, 2.462)]
     heap.pipe("server yellow cord", way, 0.0042, 8)
     # Its lamps, that go out as one gets in.
     for k in range(4):
@@ -368,9 +370,26 @@ def shell(heap, rng):
         heap.light("tube", x, 0.0, HIGH - 0.075)
 
 
+# Where the cart stands, and what its screen says: where each line begins, its left and how high.
+CART = 12.75, 0.42
+SAYS = (
+    f"SLX cluster: {2 * MANY} nodes, all up",
+    "load 0.04  0.02  0.01",
+    "last seen: 14 Nov 2006, 23:58",
+    "",
+    "login: _",
+)
+
+
+def written():
+    """The lines of its screen, that `servers_room.py` writes on it."""
+    x, y = CART
+    return [(line, x - 0.0312, y + 0.190, 1.352 - 0.030 * n) for n, line in enumerate(SAYS) if line]
+
+
 def cart(heap):
     """A screen and its keyboard on wheels, waiting for a name."""
-    x, y = 12.75, 0.42
+    x, y = CART
     for px in (-0.21, 0.21):
         for py in (-0.17, 0.17):
             heap.pipe("server steel", [(x + px, y + py, 0.07), (x + px, y + py, 0.93)], 0.011, 10)
@@ -380,7 +399,7 @@ def cart(heap):
         heap.block("server plate", (x - 0.24, y - 0.20, z), (x + 0.24, y + 0.20, z + 0.016), 0.004)
     # The screen looks back at whoever comes in.
     heap.block("server frame", (x - 0.030, y - 0.225, 1.10), (x, y + 0.225, 1.40), 0.005)
-    heap.add("server screen", [(x - 0.0305, y + 0.212, 1.115), (x - 0.0305, y - 0.212, 1.115), (x - 0.0305, y - 0.212, 1.388), (x - 0.0305, y + 0.212, 1.388)], [(0, 1, 2, 3)])  # fmt: skip
+    heap.add("server console", [(x - 0.0305, y + 0.212, 1.115), (x - 0.0305, y - 0.212, 1.115), (x - 0.0305, y - 0.212, 1.388), (x - 0.0305, y + 0.212, 1.388)], [(0, 1, 2, 3)])  # fmt: skip
     heap.box("server frame", (x - 0.018, y - 0.022, 0.935), (x - 0.004, y + 0.022, 1.14))
     heap.block("server frame", (x - 0.09, y - 0.11, 0.936), (x + 0.07, y + 0.11, 0.946), 0.003)
     heap.block("server caddy", (x - 0.225, y - 0.185, 0.937), (x - 0.105, y + 0.185, 0.951), 0.004)
