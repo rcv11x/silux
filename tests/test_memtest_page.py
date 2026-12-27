@@ -98,6 +98,13 @@ class TestWhatItSaysBeforeStarting(TabCase):
                 self.assertIn(said, lines)
                 self.assertNotIn(unsaid, lines)
 
+    def test_one_made_while_swapping_isnt_kept(self):
+        tab = self.tab()
+        tab._run._on_done(memtest.Result("native", 1.0, reason="swapped"))
+        self.assertIn(_("memtest.reason.swapped"), visible_texts(tab))
+        self.assertFalse(tab.result_card.isVisibleTo(tab))
+        self.assertEqual(memtest.load_history(), [])
+
     def test_without_room_it_says_so_and_starts_nothing(self):
         tab = self.tab()
         with mock.patch.object(memtest.membench, "_available_memory", return_value=40 << 20), \

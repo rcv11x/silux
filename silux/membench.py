@@ -185,6 +185,15 @@ def _best_pass(libc, address: int, n: int) -> float:
     return best or 0.0
 
 
+def free_margin(total: Optional[int] = None) -> int:
+    """What a test leaves free: `FREE_MARGIN`, or an eighth of the memory
+    where that is less. Less than 4 GB, that is: a 1 GB board has some 300 MB
+    free, and leaving 512 there was measuring nothing."""
+    if total is None:
+        total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    return min(FREE_MARGIN, total // 8)
+
+
 def _available_memory() -> Optional[int]:
     try:
         with open("/proc/meminfo", encoding="utf-8") as handle:
@@ -282,7 +291,7 @@ def measure_latencies(levels: "list[tuple[str, int]]") -> tuple:
                 # four seconds before anything is measured.
                 reason = reason or "cadena_enorme"
                 continue
-            if available is not None and size + FREE_MARGIN > available:
+            if available is not None and size + free_margin() > available:
                 reason = reason or "sin_memoria"
                 continue
             block = _reserve(size)
@@ -329,7 +338,7 @@ def in_this_process(cache_bytes: Optional[int],
     n = max(MIN_RELIABLE * 64,
             (cache_bytes or 0) * TIMES_PAST_CACHE)
     if n > MAX_BLOCK or (available is not None
-                             and n + FREE_MARGIN > available):
+                             and n + free_margin() > available):
         latencies, why = measure_latencies(levels or [])
         return MemoryResult(tuple(measurements),
                          latencies, why,

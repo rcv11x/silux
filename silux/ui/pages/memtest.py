@@ -74,7 +74,8 @@ STEPS = {"latency": "memtest.step.latency", "single": "memtest.step.single",
          "multi": "memtest.step.multi"}
 REASONS = {"cancelled": "memtest.reason.cancelled", "no_memory": "memtest.reason.nomemory",
            "bad_cpu": "memtest.reason.badcpu", "clock": "memtest.reason.clock",
-           "sin_memoria": "memtest.reason.nomemory", "not_started": "memtest.reason.failed"}
+           "sin_memoria": "memtest.reason.nomemory", "not_started": "memtest.reason.failed",
+           "swapped": "memtest.reason.swapped"}
 RATE_ROWS = (("read", False, "memtest.op.read"), ("write", False, "memtest.op.write"),
              ("copy", False, "memtest.op.copy"), ("write", True, "memtest.op.writent"),
              ("copy", True, "memtest.op.copynt"))

@@ -9,6 +9,7 @@ has to come back whole, with whatever figures that machine gives.
 
 import dataclasses
 import json
+import os
 import pathlib
 import threading
 import unittest
@@ -92,9 +93,9 @@ class TestOnABoard(unittest.TestCase):
 
     CACHES = (("L1", 32 * KIB), ("L2", 512 * KIB))
 
-    def _plan(self, free: int, machine: str = "aarch64", total: int = 905 * MIB):
-        margin = memtest.free_margin(machine, total)
-        with mock.patch.object(memtest, "free_margin", return_value=margin):
+    def _plan(self, free: int, total: int = 905 * MIB):
+        margin = memtest.membench.free_margin(total)
+        with mock.patch.object(memtest.membench, "free_margin", return_value=margin):
             return memtest.make_plan(self.CACHES, (0, 1, 2, 3), cpu=1, available=free)
 
     def test_it_measures_with_what_it_has(self):
@@ -106,21 +107,60 @@ class TestOnABoard(unittest.TestCase):
             self.assertLessEqual(taken, (296 - 113) * MIB)
 
     def test_what_stays_free(self):
-        for machine, total, margin in (("x86_64", 905 * MIB, 512), ("x86_64", 64 * GIB, 512),
-                                       ("aarch64", 512 * MIB, 96), ("aarch64", 2 * GIB, 256),
-                                       ("aarch64", 8 * GIB, 512)):
-            with self.subTest(machine=machine, total=total):
-                self.assertEqual(memtest.free_margin(machine, total), margin * MIB)
+        """By the memory there is, whatever the processor: the same as ever
+        from 4 GB on."""
+        for total, margin in ((512 * MIB, 64), (2 * GIB, 256), (4 * GIB, 512),
+                              (16 * GIB, 512), (64 * GIB, 512)):
+            for machine in ("x86_64", "aarch64"):
+                with self.subTest(machine=machine, total=total), \
+                        mock.patch("os.uname", return_value=mock.Mock(machine=machine)):
+                    self.assertEqual(memtest.membench.free_margin(total), margin * MIB)
 
     def test_nothing_to_measure_without_room(self):
         self.assertEqual(memtest.steps(self._plan(100 * MIB)), ())
-        # Where an x86 with as little would find none either, as ever.
-        self.assertEqual(memtest.steps(self._plan(296 * MIB, "x86_64")), ())
+        self.assertEqual(memtest.steps(self._plan(296 * MIB, total=8 * GIB)), ())
 
     def test_no_pass_promises_to_skip_the_cache(self):
         self.assertEqual(memtest.operations("x86_64"), memtest.OPERATIONS)
         self.assertEqual(memtest.operations("aarch64"),
                          (("read", False), ("write", False), ("copy", False)))
+
+
+class TestWhileSwapping(unittest.TestCase):
+    """What comes back from swap while it measures is counted by the kernel
+    since it started; what it sends out when the block is reserved isn't the
+    test's concern."""
+
+    def _run(self, *vmstat: str | None, ram_block: int = GIB):
+        plan = dataclasses.replace(TestOnABoard()._plan(296 * MIB), ram_block=ram_block)
+        measured = recorded()
+        with mock.patch.object(memtest, "_run", return_value=measured), \
+                mock.patch.object(memtest, "_read", side_effect=vmstat):
+            return measured, memtest.run(plan)
+
+    def test_its_figures_arent_the_rams(self):
+        page = os.sysconf("SC_PAGE_SIZE")
+
+        def counters(back: int, out: int = 0) -> str:
+            return f"nr_free_pages 7\npswpin {1000 + back // page}\npswpout {5 + out // page}\n"
+
+        for ram_block, back, out, good in (
+                (GIB, 0, 0, True), (GIB, 10 * MIB, 0, True), (GIB, 11 * MIB, 0, False),
+                (GIB, 0, 800 * MIB, True), (182 * MIB, 2 * MIB, 0, False),
+                (None, MIB // 2, 0, True), (None, MIB, 0, False)):
+            with self.subTest(ram_block=ram_block, back=back, out=out):
+                measured, result = self._run(counters(0), counters(back, out),
+                                             ram_block=ram_block)
+                if good:
+                    self.assertIs(result, measured)
+                else:
+                    self.assertEqual((result.measured, result.reason), (False, "swapped"))
+
+    def test_where_the_kernel_doesnt_say(self):
+        for counters in ((None, None), ("pswpin 5\n", None), ("nr_free_pages 7\n",) * 2):
+            with self.subTest(counters):
+                measured, result = self._run(*counters)
+                self.assertIs(result, measured)
 
 
 class TestPlan(unittest.TestCase):

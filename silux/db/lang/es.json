@@ -1890,6 +1890,7 @@
   "memtest.reason.clock": "El reloj de este sistema no sirve para medir tiempos tan cortos.",
   "memtest.reason.failed": "No se pudo medir.",
   "memtest.reason.nomemory": "No hay memoria libre suficiente para medir sin empujar algo al intercambio.",
+  "memtest.reason.swapped": "El equipo ha usado el intercambio mientras medía, así que las cifras no serían las de la RAM. Cierra algún programa y vuelve a probar.",
   "memtest.share": "La lectura más rápida, {rate} con {threads}, de {channels} × {mts} MT/s × 8 B = {total}.",
   "memtest.share.locked": "Para el porcentaje hace falta saber cuántos canales hay ocupados, y eso solo se lee con permisos.",
   "memtest.share.unknown": "Sin saber cuántos canales de memoria están ocupados, no se puede calcular el máximo teórico.",

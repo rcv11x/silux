@@ -1890,6 +1890,7 @@
   "memtest.reason.clock": "This system's clock can't time anything this short.",
   "memtest.reason.failed": "It could not be measured.",
   "memtest.reason.nomemory": "Not enough free memory to measure without pushing something into swap.",
+  "memtest.reason.swapped": "The machine was using swap during the test, so the figures wouldn't be the RAM's. Close a program and try again.",
   "memtest.share": "The fastest read, {rate} with {threads}, out of {channels} × {mts} MT/s × 8 B = {total}.",
   "memtest.share.locked": "The percentage needs the number of populated channels, and that can only be read with permissions.",
   "memtest.share.unknown": "Without knowing how many memory channels are populated, the theoretical maximum can't be worked out.",

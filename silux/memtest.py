@@ -53,10 +53,12 @@ SINGLE_BYTES = GIB
 MULTI_TOTAL = GIB
 TIMES_PAST_CACHE_MOVED = 8
 MULTI_SMALLEST = 16 * MIB
-# What stays free is `membench.FREE_MARGIN` on an x86, where that is how it
-# has always been measured. On a board it may be more than there is (a 1 GB
-# Raspberry Pi has some 300 MB free): an eighth of its memory, between these.
-LEAST_FREE_MARGIN = 96 * MIB
+# Read back from swap while it measures, this part of the RAM's block or
+# more, and at least so much, is a machine short of memory: what was timed
+# isn't the RAM. Not what the kernel sends out, which it may do when the
+# block is reserved, before anything is timed and with memory to spare.
+SWAPPED_PART = 100
+LEAST_SWAPPED = MIB
 
 # A level's plateau is the blocks that fit in its cache with room: up to
 # this fraction of it. A block the size of the cache already shares it with
@@ -238,15 +240,6 @@ def curve_sizes(largest: int) -> tuple[int, ...]:
     return tuple(sorted(set(sizes)))
 
 
-def free_margin(machine: Optional[str] = None, total: Optional[int] = None) -> int:
-    """What a test leaves free on this machine."""
-    if features.is_x86(machine or os.uname().machine):
-        return membench.FREE_MARGIN
-    if total is None:
-        total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
-    return min(membench.FREE_MARGIN, max(LEAST_FREE_MARGIN, total // 8))
-
-
 def operations(machine: Optional[str] = None) -> tuple[tuple[str, bool], ...]:
     """The passes this processor has: without the ones that skip the caches
     where its instructions don't promise it (ARM's are a hint)."""
@@ -266,7 +259,7 @@ def make_plan(caches: Sequence[tuple[str, int]], cpus: Sequence[int],
     cpus = tuple(cpus)
     if available is None:
         available = membench._available_memory()
-    room = None if available is None else max(0, available - free_margin())
+    room = None if available is None else max(0, available - membench.free_margin())
     largest_cache = max((s for _n, s in caches), default=0)
 
     wanted = max(RAM_BLOCK, TIMES_PAST_CACHE * largest_cache)
@@ -430,9 +423,32 @@ def run(plan: Plan, on_progress: Optional[Callable[[str, float], None]] = None,
     """Measure in a child process and wait for it. Call from a thread.
 
     `on_progress` gets the step's key (see `steps`) and the fraction done of
-    the whole test; setting `stop`
-    kills the child and the result says it was cancelled.
+    the whole test; setting `stop` kills the child and the result says it was
+    cancelled. One that measured while the machine was swapping keeps none
+    of its figures.
     """
+    before = _swapped_in()
+    result = _run(plan, on_progress, stop, memory)
+    after = _swapped_in()
+    if (result.measured and before is not None and after is not None
+            and after - before >= max(LEAST_SWAPPED, (plan.ram_block or 0) // SWAPPED_PART)):
+        return Result(result.engine, result.timestamp, reason="swapped",
+                      detail=f"{(after - before) >> 20} MiB back from swap")
+    return result
+
+
+def _swapped_in() -> Optional[int]:
+    """Bytes the kernel has read back from swap since it started (`pswpin`,
+    in pages; mm/vmstat.c, Linux 7.4). None where it doesn't count them."""
+    for line in (_read("/proc/vmstat") or "").splitlines():
+        name, _space, pages = line.partition(" ")
+        if name == "pswpin" and pages.isdigit():
+            return int(pages) * os.sysconf("SC_PAGE_SIZE")
+    return None
+
+
+def _run(plan: Plan, on_progress: Optional[Callable[[str, float], None]],
+         stop: Optional[threading.Event], memory: Memory) -> Result:
     started = time.time()
     if native_module() is None:
         return _simple(plan, started, memory)
