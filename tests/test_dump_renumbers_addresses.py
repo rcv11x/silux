@@ -1,10 +1,12 @@
 """A network card taken out of a dump doesn't cost the whole of it.
 
-What the dumper can't cover it takes out, and a card may go with it: a
-Raspberry Pi's Ethernet hangs from «3f980000.usb», its USB controller, whose
-name is the «serial number» of its root hub (drivers/usb/core/hcd.c) and so
-looked for. The wireless card's address, covered, kept the second card's
-number when it was already the first, and the dump was refused.
+What the dumper can't cover it takes out, and a card may go with it: one that
+hangs from a USB controller whose name is looked for as if it were a serial
+number, as «xhci-hcd.0.auto» is (drivers/usb/core/hcd.c). The other card's
+address, covered, kept the second one's number when it was already the first,
+and the dump was refused. A Raspberry Pi's showed it, by a controller that is
+no longer looked for (`tests/test_usb_controller_name.py`): here it is, by
+hand.
 
 The check that refused it is as it was (`_what_anonymize_would_cover`), and so
 is what is looked for. Every address here is made up.

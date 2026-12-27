@@ -6,10 +6,15 @@ kernel's code says it writes. They don't prove what a real board publishes,
 so nothing here goes in `tests/fixtures/equipos/` nor counts as a machine
 Silux was tested on.
 
-A real Raspberry Pi 3 B+'s report, with no raw data in it, confirms of
-`raspberry_pi` only this: the model's name, the core and its revision, the
-caches and their sizes, `cpufreq-dt`, `cpu_thermal`, vc4 off PCI, the SD card,
-and the wireless card's folder. The rest is as said below.
+A real Raspberry Pi 3 B+'s report, with its raw data, confirms of
+`raspberry_pi` this: the model's name, the core and its revision, the caches
+and their sizes, `cpufreq-dt` with its turbo switch at 0 and no frequency
+behind it, `cpu_thermal`, `rpi_volt`'s name and place, vc4 off PCI and its
+renderer, the video decoder's and the image processor's nodes, the SD card
+with its maker's numbers, both network cards' folders, and the USB
+controller's name. The rest is as said below, and these two in particular
+have been seen on none: what `in0_lcrit_alarm` reads, and udev's record of
+the video nodes.
 
 What each file looks like comes from the kernel, not from a board:
 - `/proc/cpuinfo`: arch/arm64/kernel/cpuinfo.c, `c_show` (7.4); its last three
@@ -21,6 +26,10 @@ What each file looks like comes from the kernel, not from a board:
   firmware rewrites.
 - The card's `type`: drivers/mmc/core/bus.c (7.4). A root hub's `serial`:
   drivers/usb/core/hcd.c. OpenGL's names: Mesa's vc4_screen.c.
+- `in0_lcrit_alarm`: drivers/hwmon/raspberrypi-hwmon.c (7.4).
+- What each video node can do: `device_caps` in bcm2835-v4l2-codec.c and
+  bcm2835-v4l2-isp.c (raspberrypi/linux, rpi-6.18.y), and how udev writes it:
+  systemd's src/udev/v4l_id/v4l_id.c.
 - `/sys/devices/soc0`: drivers/base/soc.c (7.4).
 - `cpu_capacity`: drivers/base/arch_topology.c (7.4).
 
@@ -58,7 +67,24 @@ LINKS = {
     "sys/block/mmcblk0": f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0",
     f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0/device":
         f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa",
+    f"{SOC}/3f202000.mmc/mmc_host/mmc0/device": f"{SOC}/3f202000.mmc",
+    f"{SOC}/3f202000.mmc/of_node": "sys/firmware/devicetree/base/soc/mmc@7e202000",
+    # The controller's node: at the address the chip's own bus gives it.
+    f"{SOC}/{USB_CONTROLLER}/of_node": "sys/firmware/devicetree/base/soc/usb@7e980000",
+    "sys/class/hwmon/hwmon1": f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1",
 }
+VIDEO = f"{SOC}/3f00b840.mailbox"
+# The parts of the chip that work on images: each node's device, name and what
+# udev says it can do. The Pi has more of each; these are one of every kind.
+VIDEO_NODES = {
+    "video10": ("bcm2835-codec", "bcm2835-codec-decode", ":video_m2m:mplane:streaming:"),
+    "video13": ("bcm2835-isp", "bcm2835-isp-output0", ":video_output:streaming:"),
+    "video14": ("bcm2835-isp", "bcm2835-isp-capture0", ":capture:streaming:"),
+}
+for _node, (_device, _name, _can) in VIDEO_NODES.items():
+    LINKS[f"sys/class/video4linux/{_node}"] = f"{VIDEO}/{_device}/video4linux/{_node}"
+    LINKS[f"{VIDEO}/{_device}/video4linux/{_node}/device"] = f"{VIDEO}/{_device}"
+    LINKS[f"{VIDEO}/{_device}/subsystem"] = "sys/bus/vchiq-bus"
 PI_COMPATIBLE = ("raspberrypi,3-model-b-plus", "brcm,bcm2837")
 CORTEX_A53, CORTEX_A55, CORTEX_A76 = (0x41, 0xD03), (0x41, 0xD05), (0x41, 0xD0B)
 
@@ -95,6 +121,7 @@ def cpus(cores, capacities=None, sizes: bool = True) -> dict:
     base = "sys/devices/system/cpu"
     span = f"0-{len(cores) - 1}\n"
     files = {f"{base}/{name}": span for name in ("online", "possible", "present")}
+    files[f"{base}/cpufreq/boost"] = "0\n"
     for cpu in range(len(cores)):
         here = f"{base}/cpu{cpu}"
         files |= {
@@ -108,6 +135,9 @@ def cpus(cores, capacities=None, sizes: bool = True) -> dict:
             f"{here}/cpufreq/scaling_cur_freq": "600000\n",
             f"{here}/cpufreq/scaling_driver": "cpufreq-dt\n",
             f"{here}/cpufreq/scaling_governor": "ondemand\n",
+            # cpufreq-dt's switch, with no frequency for it to add.
+            f"{here}/cpufreq/boost": "0\n",
+            f"{here}/cpufreq/scaling_boost_frequencies": "\n",
         }
         if capacities is not None:
             files[f"{here}/cpu_capacity"] = f"{capacities[cpu]}\n"
@@ -154,10 +184,21 @@ def devices() -> dict:
         f"{SOC}/soc:gpu/drm/card0/dev": "226:0\n",
         "sys/firmware/devicetree/base/soc/gpu/compatible": "brcm,bcm2835-vc4\0",
         "sys/bus/platform/drivers/vc4-drm/uevent": "",
-        f"{card}/type": "SD\n", f"{card}/name": "SD64G\n",
+        f"{card}/type": "SD\n", f"{card}/name": "SN64G\n",
+        f"{card}/manfid": "0x000003\n", f"{card}/oemid": "0x5344\n",
+        "sys/firmware/devicetree/base/soc/mmc@7e202000/compatible": "brcm,bcm2835-sdhost\0",
+        f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1/name": "rpi_volt\n",
+        f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1/in0_lcrit_alarm": "0\n",
+        "sys/bus/vchiq-bus/uevent": "",
         f"{disk}/size": "124735488\n", f"{disk}/queue/rotational": "0\n",
         f"{disk}/removable": "0\n", f"{disk}/dev": "179:0\n",
     }
+    for node, (device, name, can) in VIDEO_NODES.items():
+        here, number = f"{VIDEO}/{device}/video4linux/{node}", node.removeprefix("video")
+        files |= {f"{here}/name": name + "\n", f"{here}/dev": f"81:{number}\n",
+                  f"run/udev/data/c81:{number}":
+                      f"E:ID_V4L_VERSION=2\nE:ID_V4L_PRODUCT={name}\n"
+                      f"E:ID_V4L_CAPABILITIES={can}\n"}
     for name, mac, state in (("eth0", MAC, "down"), ("wlan0", WIFI_MAC, "up")):
         here = LINKS[f"sys/class/net/{name}"]
         files |= {f"{here}/address": mac + "\n", f"{here}/operstate": state + "\n",
@@ -192,6 +233,7 @@ def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathli
     opengl = {"renderer": "VC4 V3D 2.1", "vendor": "Broadcom", "version": "2.1 Mesa 26.2.8",
               "glsl": "1.20"}
     (folder / "grabado.json").write_text(json.dumps({"gpuapi": {"consultar": {
+        "failed": {"opencl": "platforms", "vaapi": "initialize"},
         "opengl": opengl, "opencl": [], "vaapi": [], "vulkan": []}}, "plataforma": {
         "machine": machine,
         "uname": {"system": "Linux", "node": "raspberrypi", "release": "6.18.0-v8",

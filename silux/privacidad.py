@@ -921,7 +921,30 @@ def serial_parts(value: str) -> list[str]:
     return parts
 
 
-def _own_serials() -> dict[str, str]:
+# A device's name when the kernel makes it from a device tree's node: its
+# address in the chip and the node's name, «3f980000.usb»
+# (drivers/of/device.c, `of_device_make_bus_id`, Linux 7.4). Eleven digits at
+# most: with twelve it could be a network card's address.
+_PLACE_IN_THE_CHIP = re.compile(r"[0-9a-f]{1,11}\.([a-z][a-z0-9-]*)")
+
+
+def _is_a_controllers_name(path: pathlib.Path) -> bool:
+    """Whether a USB device's `serial` is the name of a controller inside the
+    chip, the same on every board of its model: a root hub has no serial
+    number, and the kernel puts its controller's name there
+    (drivers/usb/core/hcd.c). Only with everything that says so: it is written
+    as a place in the chip, the device hangs from the folder of that very
+    name, as only a root hub does, and the device tree has that controller."""
+    serial = (_read(path) or "").strip()
+    place = _PLACE_IN_THE_CHIP.fullmatch(serial)
+    controller = path.resolve().parent.parent
+    if not place or controller.name != serial:
+        return False
+    node = controller / "of_node"
+    return node.is_symlink() and os.readlink(node).rpartition("/")[2].startswith(f"{place[1]}@")
+
+
+def _own_serials(root: str = "/") -> dict[str, str]:
     """The serial numbers readable without permissions (and the others, if possible)."""
     data: dict[str, str] = {}
     places = {
@@ -937,13 +960,15 @@ def _own_serials() -> dict[str, str]:
         "/etc/machine-id": "el machine-id",
     }
     for pattern, kind in places.items():
-        for path in pathlib.Path("/").glob(pattern.lstrip("/")):
+        for path in pathlib.Path(root).glob(pattern.lstrip("/")):
+            if "/usb/" in pattern and _is_a_controllers_name(path):
+                continue
             for chunk in serial_parts(_read(path)):
                 data[chunk] = kind
-    for serial in board_serials():
+    for serial in board_serials(root):
         for chunk in serial_parts(serial):
             data[chunk] = "el número de serie de la placa"
-    for path in pathlib.Path("/sys/class/drm").glob("card*-*/edid"):
+    for path in pathlib.Path(root, "sys/class/drm").glob("card*-*/edid"):
         try:
             edid = path.read_bytes()
         except OSError:
