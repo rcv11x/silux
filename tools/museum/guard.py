@@ -234,7 +234,7 @@ class Guard:
                     k += way
             order = np.argsort(open_)
             open_, under, high = (np.array(one)[order] for one in (open_, under, high))
-            for above, hairs, long in ((True, 88, 0.0074), (False, 40, 0.0030)):
+            for above, hairs, long in ((True, 88, 0.0074), (False, 26, 0.0019)):
                 t = np.sort(rng.uniform(0.03, 0.97, hairs))
                 at = t * (len(open_) - 1)
                 edge = np.convolve(np.pad(high if above else under, 4, "edge"), np.ones(9) / 9, "valid")  # fmt: skip
@@ -382,8 +382,15 @@ class Guard:
             weights.append(sleeves[side][1])
         # The cloth that is nearest to all of it: a sleeve, or the body of the coat.
         some = at[:: max(len(at) // 60, 1)]
-        far = [((some[:, None] - place[None]) ** 2).sum(2).min(1).mean() for place in places]
-        k = int(np.argmin(far))
+        far = np.array([((some[:, None] - place[None]) ** 2).sum(2).min(1) for place in places])
+        k = int(np.argmin(far.mean(1)))
+        lies = np.bincount(np.argmin(far, 0), minlength=len(places)) / far.shape[1]
+        if np.sort(lies)[-2] > 0.25:
+            # Across the seam, as the straps on his shoulders: each end with what is under it.
+            on = lies > 0.25
+            places = [np.concatenate([one for one, mine in zip(places, on) if mine])]
+            weights = [np.concatenate([one for one, mine in zip(weights, on) if mine])]
+            k = 0
         which, much = nearest(at, places[k], 4)
         return (weights[k][which] * much[..., None]).sum(1)
 

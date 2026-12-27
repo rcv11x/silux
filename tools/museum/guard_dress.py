@@ -343,19 +343,24 @@ class Dress:
                 values = np.maximum(values, soft) if up else soft
             return values
 
-        # As round as a neck, and not as each of its sinews.
-        neck = np.array([skin_at(a + np.pi, 1.480 if abs(a) < 2.2 else 1.455) for a in around])
-        neck = evened(evened(neck, 6, True), 6) + 0.0030
+        # As round as a neck, and not as each of its sinews nor as his shoulders: as it is
+        # where it is the thinnest, that way.
+        up = np.linspace(1.445, 1.525, 9)
+        neck = np.array([[skin_at(a + np.pi, h) for h in up] for a in around])
+        neck = np.where(neck > 0.04, neck, 1.0).min(axis=1)
+        neck = evened(evened(neck, 10, True), 10) + 0.0030
         # How high the coat is by it, but in front, where it is open.
-        beside = middle(1.45) + ways * (neck + 0.040)[:, None]
+        beside = middle(1.45) + ways * (neck + 0.035)[:, None]
         coat = shoulders.on(beside[:, 0], beside[:, 1])[0][:, 2]
         coat = np.where(behind > 0.22, coat, coat[behind > 0.22].min())
-        turns = evened(np.maximum(1.446 + 0.040 * behind, coat + 0.023), 10)
-        top = evened(np.maximum(1.467 + 0.030 * behind, turns + 0.009 * ramp(0.10, 0.35, behind)), 6)  # fmt: skip
+        turns = evened(np.maximum(1.446 + 0.044 * behind, coat + 0.013), 70)
+        top = evened(np.maximum(1.467 + 0.032 * behind, turns + 0.010 * ramp(0.05, 0.40, behind)), 30)  # fmt: skip
 
         def ring(out, high):
+            # A little wider the lower it is, as a neck.
             c = np.stack([middle(h) for h in high])
-            return np.column_stack([c + ways * (neck + out)[:, None], high])[:-1]
+            wide = neck + out + 0.16 * np.maximum(top - high, 0)
+            return np.column_stack([c + ways * wide[:, None], high])[:-1]
 
         # The band of his shirt, that stands and shuts.
         low = 1.432 + 0.012 * behind
