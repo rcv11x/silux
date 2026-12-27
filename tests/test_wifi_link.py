@@ -439,6 +439,71 @@ class TestOnTheMachine(unittest.TestCase):
             found = nl80211.link(index)
             self.assertTrue(found is None or isinstance(found, WifiLink))
 
+    def _x86(self, dump: str, kernel):
+        """That machine's cards, by name, with this kernel answering about
+        its interface 3. The dumps are from before Silux asked."""
+        asked = mock.Mock(wraps=sysroot, recorded=lambda _space, _key, function, *args, kind=None:
+                          function(*args))
+        with volcado.mounted(EQUIPOS / dump), kernel.installed(), \
+                mock.patch.object(wifi, "sysroot", asked):
+            sysroot.forget()
+            collector = Collector()
+            try:
+                self.snapshot = collector.snapshot()
+            finally:
+                collector.close()
+        self.addCleanup(sysroot.forget)
+        return {card.name: card for card in self.snapshot.network}
+
+    def test_on_an_x86_with_wifi(self):
+        """A laptop's card in the board, a desktop's USB adapter and an old
+        laptop's (iwlwifi, rtw88 and b43)."""
+        from silux.ui import full_report
+        from tests import qt
+
+        qt.app()
+        for dump, name in (("i5-12450h", "wlp0s20f3"), ("ryzen3-4100", "wlp8s0f4u2"),
+                           ("core2-t5550", "wlan0")):
+            with self.subTest(dump):
+                before = {card.name: card for card in shared_snapshot(EQUIPOS / dump).network}
+                cards = self._x86(dump, FakeKernel())
+                self.assertEqual((cards[name].wifi, cards[name].card_max_mbps), (LINK, 433))
+                self.assertEqual(cards[name].model, before[name].model)
+                self.assertIsNone(render.usb_narrower(cards[name]))
+                self._others_as_they_were(before, cards, name)
+                terminal = cli.dump(self.snapshot, cli.Style(False))
+                page = full_report.build(self.snapshot).split(
+                    f"\n## {_('nav.network')}\n")[1].split("\n## ")[0]
+                for text in (page, terminal):
+                    for said in (render.link_summary(cards[name]), render.wifi_channel(LINK),
+                                 "−69 dBm", "433 Mb/s"):
+                        self.assertIn(said, text)
+
+    def test_on_an_x86_with_a_wifi_it_doesnt_use(self):
+        """A desktop on its cable: the fastest its card can go, and no link."""
+        kernel = FakeKernel()
+        before = {card.name: card for card in shared_snapshot(EQUIPOS / "7800x3d").network}
+        cards = self._x86("7800x3d", kernel)
+        self.assertEqual((cards["wlan0"].wifi, cards["wlan0"].card_max_mbps), (None, 433))
+        self.assertEqual(kernel.asked, [(1, True)])
+        self._others_as_they_were(before, cards, "wlan0")
+
+    def test_on_an_x86_without_wifi(self):
+        """Nothing is asked, and its wired cards say what they said."""
+        kernel = FakeKernel()
+        for dump in ("5800x3d", "xeon-e3-1270v2", "qemu-kvm"):
+            with self.subTest(dump):
+                before = {card.name: card for card in shared_snapshot(EQUIPOS / dump).network}
+                self._others_as_they_were(before, self._x86(dump, kernel))
+        self.assertEqual(kernel.sockets, 0)
+
+    def _others_as_they_were(self, before: dict, now: dict, wifi_card: str = "") -> None:
+        self.assertEqual(set(before), set(now))
+        for name in set(now) - {wifi_card}:
+            # What is moving through them is another moment's.
+            self.assertEqual(dataclasses.replace(now[name], traffic=before[name].traffic),
+                             before[name])
+
     def test_a_dump_without_the_answer_shows_what_it_showed(self):
         for card in shared_snapshot(EQUIPOS / "7800x3d").network:
             self.assertIsNone(card.wifi)
