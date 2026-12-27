@@ -57,7 +57,10 @@ hasta la 6.8.0.2, y 2.39 desde la 6.8.1 (`manylinux_2_31` y `manylinux_2_39`
 en PyPI). Con la última, Debian 12 y Ubuntu 22.04 se quedaban sin ventana. Lo
 que se pierde: `QFont.Tag` no admite un nombre, así que no se piden cifras de
 ancho fijo a la letra del sistema, que casi siempre las trae ya así; y los
-arreglos de Qt posteriores a octubre de 2024. En memoria no se nota: 162 MB
+arreglos de Qt posteriores a octubre de 2024. Uno se nota: hasta la 6.8.1,
+PySide6 entrega el descriptor de una respuesta de D-Bus ya liberado, y leerlo
+cierra Silux (`silux/inhibit.py`). Por eso ahí, para que el equipo no se
+suspenda durante la prueba de procesador, se usa `systemd-inhibit`. En memoria no se nota: 162 MB
 contra 161 con la 6.12, con las mismas páginas pintadas en un x86.
 
 Dos guardas en su AppRun (`write_arm_guards`), que los de x86 no llevan:

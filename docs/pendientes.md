@@ -1295,9 +1295,12 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       gráfica de una Raspberry Pi 4, una 5 y una Le Potato, que su driver
       suspende entre dos fotogramas: solo se ha probado con equipos
       inventados. Hace falta un informe de cualquiera de las tres. El
-      firmware, la zona térmica y el nombre del Ethernet ya se han visto en una
-      Raspberry Pi 3 B+; el chip de su Wi-Fi y la velocidad de su enlace,
-      todavía no;
+      firmware, la zona térmica, los nombres del Ethernet y de la Wi-Fi, la
+      velocidad de su enlace y la prueba de memoria ya se han visto en una
+      Raspberry Pi 3 B+;
+    - **la prueba de procesador en una placa de verdad**: la imagen es idéntica
+      en la máquina ARM de GitHub, y en una Raspberry Pi 3 B+ aún no ha llegado
+      a empezar desde la ventana (`silux/inhibit.py`, ya arreglado);
     - **el chip de una Wi-Fi de Broadcom con el firmware comprimido en zstd**
       (Ubuntu, Arch): la AppImage de ARM lleva Python 3.13, que no lo abre, y
       sale «Wi-Fi de Broadcom»;
