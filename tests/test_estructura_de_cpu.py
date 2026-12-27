@@ -51,7 +51,10 @@ class TestLaPaginaCpu(unittest.TestCase):
     def test_arriba_queda_lo_que_se_busca_con_el_voltaje(self):
         with pantalla.Ventana(self.fotos["5800x3d"]) as ventana:
             seccion = self._seccion(ventana)
-            filas = seccion.processor._filas
+            # What is seen: a board's chip voltage has a row, hidden here.
+            filas = [name for name in seccion.processor._filas
+                     if name not in seccion.processor._ocultas]
+            self.assertNotIn(_("cpu.field.voltage.chip"), filas)
             # Thirteen: an AMD also says when it came out, one of Zen 3 or
             # later whether it has 3D V-Cache, and an x86-64 its level.
             self.assertEqual(len(filas), 13)

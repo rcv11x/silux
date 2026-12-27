@@ -58,8 +58,8 @@ def _firmware_end(path: str) -> bytes:
     """The last of a firmware file, where it says what it is. Some systems
     keep them packed; the second module is in Python 3.14."""
     if module := _PACKED.get(os.path.splitext(path)[1]):
-        with importlib.import_module(module).open(path) as file:
-            return file.read()[-_END_BYTES:]
+        packed = pathlib.Path(path).read_bytes()
+        return importlib.import_module(module).decompress(packed)[-_END_BYTES:]
     with open(path, "rb") as file:
         file.seek(max(0, os.fstat(file.fileno()).st_size - _END_BYTES))
         return file.read()
