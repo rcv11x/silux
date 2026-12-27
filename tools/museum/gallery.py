@@ -77,6 +77,23 @@ def made():
     return heap
 
 
+def railing():
+    """The one all round the balcony, as it is with no gate in it: with a post at each corner
+    and four more to a side, each with its ball. None is where the gate goes."""
+    heap = Heap(long=7.0, along=0)
+    iron, wood, brass = "balcony iron", "balcony rail", "balcony brass"
+    corners = [(LEFT, BOTTOM), (RIGHT, BOTTOM), (RIGHT, TOP), (LEFT, TOP)]
+    ball = [(0.024, 0.0), (0.029, 0.005), (0.016, 0.013), (0.027, 0.029), (0.027, 0.042), (0.014, 0.056), (0.0, 0.059)]  # fmt: skip
+    for one, other in zip(corners, [*corners[1:], corners[0]]):
+        handrail(heap, [one, other], iron, wood)
+        for k in range(5):
+            x, y = (a + (b - a) * k / 5 for a, b in zip(one, other))
+            heap.block(iron, (x - 0.026, y - 0.026, UP), (x + 0.026, y + 0.026, UP + RAIL + 0.045), 0.004)  # fmt: skip
+            heap.block(iron, (x - 0.045, y - 0.045, UP), (x + 0.045, y + 0.045, UP + 0.014), 0.003)
+            heap.turned(brass, (x, y, UP + RAIL + 0.045), ball, 18)
+    return heap
+
+
 def handrail(heap, way, iron, wood):
     """A handrail along that way, as high as the one of the balcony, with its bars."""
     top = UP + RAIL

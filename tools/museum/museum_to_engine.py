@@ -71,6 +71,8 @@ FINE |= {
     "rail": 0.40,
     "frame": 0.40,
     "brass": 0.30,
+    "balcony iron": 0.32,
+    "balcony rail": 0.16,
     "grey thing": 0.11,
     "dark grey": 0.11,
     # Brighter where its bulb is: see `pack_museum.behind_glass`.

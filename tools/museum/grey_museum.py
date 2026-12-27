@@ -912,14 +912,6 @@ class Museum:
         a, b, c, d, up = plan.BALCONY
         for x0, y0, x1, y1 in ((12, 10, 28, b), (12, d, 28, 26), (12, b, a, d), (c, b, 28, d)):
             self.put((x1 - x0, y1 - y0, 0.22), (x0 + x1) / 2, (y0 + y1) / 2, up, "stone", 0.0)
-        for across in (b, d):
-            self.put((c - a, 0.05, 0.05), (a + c) / 2, across, up + 1.15, "metal", 0.0)
-            for k in range(47):
-                self.put((0.02, 0.02, 0.95), a + (c - a) * k / 46, across, up + 0.2, "metal", 0.0)
-        for across in (a, c):
-            self.put((0.05, d - b, 0.05), across, (b + d) / 2, up + 1.15, "metal", 0.0)
-            for k in range(47):
-                self.put((0.02, 0.02, 0.95), across, b + (d - b) * k / 46, up + 0.2, "metal", 0.0)
         for x in (15.0, 25.0):
             self.put((0.92, 0.6, 1.34), x, 25.4, up + 0.22, "dark")
         # The leak, the chips' wall and the bucket.

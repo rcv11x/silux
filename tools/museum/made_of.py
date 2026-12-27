@@ -113,6 +113,8 @@ EXACTLY = {
     # The stairs of the courtyard and what is under the sheets of its balcony.
     "stair iron": PAINT,
     "stair rail": VARNISH,
+    "balcony iron": PAINT,
+    "balcony rail": VARNISH,
     "cover sheet": CLOTH,
     "cover velvet": CLOTH,
     "cover linen": CLOTH,

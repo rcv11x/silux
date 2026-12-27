@@ -13,6 +13,7 @@ import bpy
 import cables
 import chip_floor
 import fountain
+import gallery
 import logo
 import numpy as np
 import plan
@@ -52,6 +53,10 @@ def materials():
         "trace": material("wall trace", (0.62, 0.42, 0.16), 0.30, 1.0),
         "chip": material("wall chip", (0.012, 0.012, 0.013), 0.30),
         "sheet": material("balcony sheet", (0.42, 0.41, 0.37), 0.95),
+        # As the spiral stairs that get to it: see `gallery_room.py`.
+        "balcony iron": material("balcony iron", (0.018, 0.050, 0.038), 0.36),
+        "balcony rail": material("balcony rail", (0.085, 0.036, 0.016), 0.26),
+        "balcony brass": material("balcony brass", (0.62, 0.42, 0.17), 0.24, 1.0),
         "porcelain": material("fountain porcelain", (0.60, 0.57, 0.49), 0.14),
         "jewel": emission("terminal jewel", (1.0, 0.38, 0.09), 2.6),
     }
@@ -94,6 +99,7 @@ class Courtyard:
         self.cables()
         self.chips()
         self.upstairs()
+        self.laid(gallery.railing())
 
     def put(self, name, size, x, y, z, mat, bevel=0.004, rot=(0, 0, 0)):
         return box(name, size, at(x, y, z), self.mats[mat], bevel, rot)
