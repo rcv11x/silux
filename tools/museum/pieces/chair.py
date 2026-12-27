@@ -230,13 +230,12 @@ def _back(mats, at):
 # -- the jacket ---------------------------------------------------------------
 
 LONG, ARM, HALF = 0.600, 0.570, 0.228
-# As it falls, its body has these points down and across, and each sleeve, down
-# and around: a finger apart, which is how thick wool folds. And as it is seen,
-# with one more between each two.
-FALLING, SLEEVE = (38, 66), (32, 22)
-ROWS, COLUMNS = 2 * FALLING[0] - 1, 2 * FALLING[1] - 1
-SLEEVE_ROWS, ROUND = 2 * SLEEVE[0] - 1, 2 * SLEEVE[1]
-FALLS = 26
+# As it falls and as it is seen, its body has these points down and across, and each
+# sleeve, down and around: less than a finger apart, for a fold of thick wool to be round.
+# Its pockets, its seams and its buttons are told by them.
+FALLING, SLEEVE = (75, 131), (63, 44)
+(ROWS, COLUMNS), (SLEEVE_ROWS, ROUND) = FALLING, SLEEVE
+FALLS = 70
 
 
 def _pattern():
@@ -316,26 +315,19 @@ def _pattern():
     return cut, hung, faces, held
 
 
-def _between(grid, closed=False):
-    """With one point more between each two, on the curve through its neighbours;
-    `closed`, whether each row meets itself."""
-
-    def along(values, closed):
+def _pressed(grid, closed=False, turns=3):
+    """What the threads are too few to say is evened out, and as big as it was: each point
+    goes a little towards the ones beside it, and then nearly as much back (Taubin, 1995)."""
+    for much in (0.42, -0.44) * turns:
+        ends = np.concatenate([2 * grid[:1] - grid[1:2], grid, 2 * grid[-1:] - grid[-2:-1]])
+        mean = ends[:-2] + ends[2:]
         if closed:
-            before, after, last = (
-                np.roll(values, 1, 0),
-                np.roll(values, -1, 0),
-                np.roll(values, -2, 0),
-            )
+            mean = mean + np.roll(grid, 1, 1) + np.roll(grid, -1, 1)
         else:
-            many = np.arange(len(values))
-            before, after, last = (values[np.clip(many + k, 0, many[-1])] for k in (-1, 1, 2))
-        halves = (9 * (values + after) - before - last) / 16
-        woven = np.stack([values, halves], axis=1).reshape(-1, *values.shape[1:])
-        return woven if closed else woven[:-1]
-
-    down = along(grid, False)
-    return along(down.swapaxes(0, 1), closed).swapaxes(0, 1)
+            ends = np.concatenate([2 * grid[:, :1] - grid[:, 1:2], grid, 2 * grid[:, -1:] - grid[:, -2:-1]], 1)  # fmt: skip
+            mean = mean + ends[:, :-2] + ends[:, 2:]
+        grid = grid + much * (mean / 4 - grid)
+    return grid
 
 
 def _clear(body):
@@ -347,7 +339,11 @@ def _clear(body):
     half = np.where(down < 0.18, 0.0125, 0.0180) + 0.0045
     share = np.arange(body.shape[1]) / (body.shape[1] - 1)
     front = (share < 0.25) | (share > 0.75)
-    kept = np.where(front, np.minimum(y, middle - half), np.maximum(y, middle + half))
+    # How far it is over the wood, and at the least a hair: little by little, that a fold cut
+    # flat where it touches is seen as what it is.
+    soft, over = 0.0045, np.where(front, middle - half - y, y - middle - half)
+    over = 0.5 * (over + np.sqrt(over**2 + soft**2))
+    kept = np.where(front, middle - half - over, middle + half + over)
     # Not where it goes over the top, nor past its sides or on the seat.
     beside = (np.abs(x) < RAIL + 0.004) & (high - z > 0.016) & (z > SEAT + 0.010)
     made = body.copy()
@@ -410,13 +406,14 @@ def _fallen():
     cloth = coat.modifiers.new("Cloth", "CLOTH")
     how, against = cloth.settings, cloth.collision_settings
     how.rest_shape_key = pattern
-    how.quality, how.mass, how.air_damping = 9, 0.32, 2.5
-    how.tension_stiffness = how.compression_stiffness = 18.0
-    how.shear_stiffness, how.bending_stiffness = 6.0, 1.6
+    how.quality, how.mass, how.air_damping = 12, 0.32, 2.5
+    how.tension_stiffness = how.compression_stiffness = 22.0
+    # Wool with its lining: it bends, and doesn't crease.
+    how.shear_stiffness, how.bending_stiffness = 8.0, 6.5
     how.tension_damping = how.compression_damping = 12.0
-    how.bending_damping = 1.2
+    how.bending_damping = 2.0
     # There is more cloth than room for it: that is what folds are.
-    how.shrink_min = -0.045
+    how.shrink_min = -0.030
     how.vertex_group_mass = "held"
     against.collision_quality, against.distance_min = 2, 0.0040
     against.use_self_collision, against.self_distance_min = True, 0.0050
@@ -434,10 +431,10 @@ def _fallen():
     bpy.data.scenes.remove(scene)
     ended = ended.reshape(-1, 3)
     of_body, of_sleeve = FALLING[0] * FALLING[1], SLEEVE[0] * SLEEVE[1]
-    found = [_clear(_between(ended[:of_body].reshape(*FALLING, 3)))]
+    found = [_clear(_pressed(ended[:of_body].reshape(*FALLING, 3)))]
     for side in range(2):
         first = of_body + side * of_sleeve
-        sleeve = _between(ended[first : first + of_sleeve].reshape(*SLEEVE, 3), True)
+        sleeve = _pressed(ended[first : first + of_sleeve].reshape(*SLEEVE, 3), True)
         found.append(_sewn(found[0], sleeve))
     return found
 
