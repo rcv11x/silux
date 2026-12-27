@@ -4,7 +4,9 @@ back within a second. None may do so more than three times. Like `pack_engine.py
 needs numpy:
 
     ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 \\
-        tools/museum/flashes.py ENGINE CASE.bin MUSEUM.bin [FROM TO]
+        tools/museum/flashes.py ENGINE CASE.bin MUSEUM.bin [FROM TO] [--ending]
+
+`--views=FILE FROM TO` looks at another way through the museum: see `tour.py`.
 
 What counts as a flash is what WCAG 2.2 says (2.3.1, "general flash"): two changes of
 a tenth of the most light there can be, one against the other, where the darker one is
@@ -40,14 +42,14 @@ def areas(light):
     return (total[h:, w:] - total[:-h, w:] - total[h:, :-w] + total[:-h, :-w]) / (w * h)
 
 
-def pictures(engine, case, museum, start, end):
+def pictures(engine, case, museum, start, end, flags=()):
     """How much light each area has, from nought to one, picture by picture."""
     wide, high = SIZE
     with tempfile.TemporaryDirectory() as folder:
         pipe = os.path.join(folder, "pictures")
         os.mkfifo(pipe)
         order = [engine, "--case", case, "--museum", museum, "--size", f"{wide}x{high}"]
-        order += ["--round", f"{start:g}:{end:g}:{FPS}", "--out", pipe]
+        order += ["--round", f"{start:g}:{end:g}:{FPS}", "--out", pipe, *flags]
         with subprocess.Popen(order, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as run:
             with open(pipe, "rb") as frames:
                 while len(raw := frames.read(wide * high * 4)) == wide * high * 4:
@@ -79,10 +81,14 @@ class Counted:
 
 
 def main():
-    engine, case, museum = sys.argv[1:4]
-    start, end = (float(v) for v in sys.argv[4:6]) if len(sys.argv) > 5 else (0.0, LENGTH)
+    flags = [word for word in sys.argv[1:] if word.startswith("--")]
+    # A flag of the engine with its value, as `--views=FILE`.
+    flags = [part for word in flags for part in word.split("=", 1)]
+    words = [word for word in sys.argv[1:] if not word.startswith("--")]
+    engine, case, museum = words[:3]
+    start, end = (float(v) for v in words[3:5]) if len(words) > 4 else (0.0, LENGTH)
     counted, seen = None, []
-    for light in pictures(engine, case, museum, start, end):
+    for light in pictures(engine, case, museum, start, end, flags):
         if counted is None:
             counted = Counted(light)
         seen.append(counted.add(light))

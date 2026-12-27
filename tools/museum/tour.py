@@ -3,10 +3,10 @@ the courtyard and, from there, by the servers, up the service stairs, round the 
 the spiral and to the fountain, that ends as it does now.
 
     python3 tools/museum/tour.py FILE     writes it
-    silux_gpu --museum … --views FILE --round 0:179:60 --out FILM
+    silux_gpu --museum … --views FILE --round 0:160:60 --out FILM
+    silux_gpu --museum … --views FILE --test          times it
 
-It isn't the round, nor does a test know of it: it is only for one to be seen before the other
-goes.
+It isn't the round yet: a test goes by it only if it is asked to.
 """
 
 import math
@@ -19,10 +19,10 @@ import stairs
 from walk import EYES, LENGTH, round_of
 
 # Until when it is the round there is, and from which moment of it on it is again.
-LEAVES, BACK = 73.0, 78.0
+LEAVES, BACK = 73.0, 84.0
 # When one gets to the door of the servers, to the stairs, to the balcony, to the spiral and to
 # its foot.
-SERVERS, STAIRS, BALCONY, SPIRAL, FOOT = 80.0, 102.0, 115.0, 136.0, 147.0
+SERVERS, STAIRS, BALCONY, SPIRAL, FOOT = 80.0, 96.4, 104.6, 125.8, 132.6
 OVER = FOOT + LENGTH - BACK
 # Each step of it: when, the eye, what is looked at, the lens and how much of the torch is on.
 UP = gallery.UP + EYES
@@ -34,34 +34,45 @@ NEW = (
     (SERVERS + 0.4, (26.9, 14.5, EYES), (33.0, 14.4, 1.40), 26, 1),
     # Its lamps go out, and for a couple of seconds so does the torch: there is only a city of
     # pilots. Then, on again, to see what it is.
-    (83.0, (29.3, 14.4, EYES), (36.0, 14.4, 1.35), 26, 0.9),
-    (84.6, (30.2, 14.4, EYES), (37.2, 14.3, 1.28), 26, 0),
-    (86.6, (31.4, 14.45, EYES), (36.6, 13.9, 1.20), 27, 0),
-    (87.8, (32.1, 14.5, EYES), (36.0, 13.6, 1.12), 28, 0.9),
-    (89.4, (33.0, 14.55, EYES), (35.6, 13.4, 1.05), 28, 1),
-    (91.8, (34.2, 14.65, EYES), (35.4, 13.5, 0.95), 32, 1),
-    (94.6, (36.2, 14.6, EYES), (39.0, 15.6, 1.30), 28, 0.9),
-    (97.6, (38.3, 14.35, EYES), (42.0, 14.2, 1.30), 26, 0.9),
-    (100.4, (40.3, 13.95, EYES), (41.9, 15.6, 1.45), 26, 1),
-    (STAIRS, (41.65, 14.70, EYES), (41.75, 17.2, 1.70), 26, 1),
-    (103.6, (41.74, 16.35, EYES), (39.6, 17.0, 2.40), 26, 1),
+    (82.4, (29.3, 14.4, EYES), (36.0, 14.4, 1.35), 26, 0.9),
+    (83.6, (30.2, 14.4, EYES), (37.2, 14.3, 1.28), 26, 0),
+    (85.0, (31.3, 14.45, EYES), (36.6, 13.9, 1.20), 27, 0),
+    (86.0, (32.1, 14.5, EYES), (36.0, 13.6, 1.12), 28, 0.9),
+    (87.2, (33.0, 14.55, EYES), (35.6, 13.4, 1.05), 28, 1),
+    (89.0, (34.2, 14.65, EYES), (35.4, 13.5, 0.95), 32, 1),
+    (91.0, (36.2, 14.6, EYES), (39.0, 15.6, 1.30), 28, 1),
+    (93.0, (38.3, 14.35, EYES), (42.0, 14.2, 1.30), 26, 1),
+    (94.9, (40.3, 13.95, EYES), (41.9, 14.9, 1.35), 26, 1),
+    (STAIRS, (41.65, 14.70, EYES), (41.60, 17.4, 2.10), 26, 1),
+    (97.4, (41.74, 16.30, EYES), (38.6, 17.0, 3.10), 26, 1),
 )
-# Up the stairs: when and where along them; how high, `stairs.over` says. And when the museum's
-# own time goes back on them, for its end to be the end.
-GOES_BACK = 108.0
-CLIMB = ((104.8, 41.05), (106.6, 39.2), (108.6, 37.2), (109.8, 36.0), (111.6, 34.1), (113.4, 32.1), (114.4, 30.6))  # fmt: skip
+# Up the stairs, in a hurry and with the skylight ahead: when and where along them; how high,
+# `stairs.over` says. And when the museum's own time goes back on them, for its end to be the end.
+GOES_BACK = 100.0
+CLIMB = ((98.0, 41.05), (99.0, 39.1), (100.0, 37.1), (100.6, 36.0), (101.6, 34.1), (102.7, 32.0), (103.6, 30.4))  # fmt: skip
+# How high the floor of the balcony is, for what is on it.
+ON = gallery.UP
 ABOVE = (
-    (BALCONY + 0.4, (29.05, 17.40, UP), (28.8, 20.6, UP - 0.1), 26, 1),
-    (116.8, (28.86, 19.60, UP), (27.0, 20.6, UP - 0.5), 26, 1),
-    (118.2, (28.10, 20.50, UP), (22.0, 19.4, 3.4), 24, 1),
-    # From up here one sees what it is.
-    (120.4, (27.25, 20.90, UP), (20.6, 18.6, 0.6), 22, 1),
-    (123.4, (27.15, 23.40, UP), (22.6, 19.6, 0.0), 22, 1),
-    (125.8, (26.90, 25.20, UP), (21.4, 20.6, 0.0), 22, 1),
-    (129.2, (23.20, 25.36, UP), (19.8, 20.8, 0.0), 22, 1),
-    (132.4, (19.10, 25.36, UP), (17.6, 20.4, 0.0), 22, 1),
-    (134.6, (16.40, 25.30, UP), (16.2, 21.8, 0.8), 24, 1),
-    (SPIRAL, (15.05, 25.00, UP), (15.2, 22.2, 3.2), 26, 1),
+    # Through the open door, before one gets to it, the courtyard.
+    (BALCONY, (29.10, 18.10, UP), (28.3, 20.9, UP - 0.25), 26, 1),
+    (105.7, (28.70, 19.95, UP), (26.6, 20.8, UP - 0.9), 26, 1),
+    (106.6, (28.05, 20.62, UP), (26.9, 19.5, UP - 1.1), 26, 1),
+    # The one who writes, from ahead of his desk: first all of him, and then what he says.
+    (107.8, (27.26, 20.95, UP), (27.34, 18.80, ON + 0.92), 27, 1),
+    (109.4, (27.30, 20.35, UP - 0.05), (27.34, 18.95, ON + 0.76), 34, 1),
+    (111.0, (27.33, 20.18, UP - 0.08), (27.35, 19.00, ON + 0.70), 40, 1),
+    # And from up here one sees what the floor is.
+    (112.6, (27.18, 21.10, UP), (24.0, 19.0, 2.4), 28, 1),
+    (114.2, (27.10, 22.90, UP), (20.8, 19.0, 0.2), 22, 1),
+    (116.0, (26.60, 25.15, UP), (21.0, 20.6, 0.0), 22, 1),
+    (118.4, (22.60, 25.36, UP), (18.6, 21.4, 1.6), 23, 1),
+    (120.4, (18.70, 25.36, UP), (14.8, 23.4, ON + 0.6), 26, 1),
+    # What draws, with its S half done.
+    (122.2, (14.60, 25.20, UP), (12.72, 22.2, ON + 0.85), 28, 1),
+    (123.4, (13.16, 23.92, UP - 0.04), (12.78, 21.75, ON + 0.86), 32, 1),
+    (124.4, (13.12, 23.80, UP - 0.06), (12.76, 21.60, ON + 0.88), 36, 1),
+    (125.2, (14.00, 24.85, UP), (13.9, 22.4, UP - 1.2), 30, 1),
+    (SPIRAL, (15.02, 25.00, UP), (15.2, 22.2, 3.2), 26, 1),
 )
 
 
@@ -107,8 +118,8 @@ def places():
         when = SPIRAL + 0.8 + (FOOT - SPIRAL - 0.8) * share
         found.append((when, spot, tuple(looks), 26, BACK + when - FOOT, 1.0))
     for picture in pictures:
-        # A stride from the last step to where the round is by then.
-        if picture["t"] >= BACK + 2.0:
+        # From the last step, by the pool, to where the round is by then.
+        if picture["t"] >= BACK + 4.0:
             when = FOOT + picture["t"] - BACK
             found.append((when, picture["eye"], heading_of(picture), picture["lens"], picture["t"], 1.0))  # fmt: skip
     return found

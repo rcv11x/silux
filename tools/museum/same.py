@@ -5,6 +5,8 @@ engine started anew, and compares them picture by picture and point by point. Li
     ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 \\
         tools/museum/same.py ENGINE CASE.bin MUSEUM.bin [FROM TO] [--rays] [--ending]
 
+`--views=FILE FROM TO` compares another way through the museum: see `tour.py`.
+
 Without rays there can't be any difference. With them, a driver may sort what they can
 meet in another order each time it starts, unless it is asked for the plain one, as
 `building` does in `rays.rs`; and whatever depends on which of two things is met first
@@ -49,6 +51,8 @@ def compared(first, second):
 
 def main():
     flags = [word for word in sys.argv[1:] if word.startswith("--")]
+    # A flag of the engine with its value, as `--views=FILE`.
+    flags = [part for word in flags for part in word.split("=", 1)]
     words = [word for word in sys.argv[1:] if not word.startswith("--")]
     engine, case, museum = words[:3]
     start, end = (float(word) for word in words[3:5]) if len(words) > 4 else (0.0, LENGTH)
