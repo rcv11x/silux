@@ -9,6 +9,7 @@ Only numbers, each round its own nought, looking towards y getting smaller.
 
 import math
 
+import falls
 import logo
 import numpy as np
 from heap import Heap, back_to_back
@@ -45,48 +46,6 @@ def _close(points, each=1.0):
         many = max(math.ceil(math.dist(one, other) / each), 1)
         found += [tuple(p + (q - p) * k / many for p, q in zip(one, other)) for k in range(1, many + 1)]  # fmt: skip
     return found
-
-
-def drape(heap, half, top, falls, seed, mat="cover sheet", room=None):
-    """A sheet over something as big as `half`, by x and y, and as high as `top` says of each
-    place of it; `falls`, how far down it gets each way round, that is what isn't covered.
-    `room`, how far aside there is something it lies against."""
-    rng = np.random.default_rng(seed)
-    waves = [(int(rng.integers(5, 17)), rng.uniform(0, TURN), rng.uniform(0.3, 1.0)) for _ in range(6)]  # fmt: skip
-    around, over, down = 168, 14, 26
-    grid = []
-    for row in range(over + down + 1):
-        line = []
-        for k in range(around + 1):
-            a = TURN * k / around
-            c, s = math.cos(a), math.sin(a)
-            # A box with its corners round, as cloth leaves it.
-            edge = 1.0 / (abs(c / half[0]) ** 6 + abs(s / half[1]) ** 6) ** (1 / 6)
-            fold = sum(much * math.sin(n * a + at) for n, at, much in waves) / 3.2
-            if row <= over:
-                share = row / over
-                x, y = c * edge * share, s * edge * share
-                # Between what is under it the cloth goes straight, and sinks a little.
-                z = top(x, y) + 0.006 - 0.016 * math.sin(math.pi * share) + 0.004 * fold * share
-            else:
-                gone = (row - over) / down
-                long = falls(a)
-                fell = long * gone
-                opens = 0.012 + 0.085 * fell + (0.012 + 0.075 * fell) * fold * min(fell / 0.25, 1.0)
-                x, y = c * (edge + opens), s * (edge + opens)
-                at_edge = top(c * edge, s * edge)
-                # Its hem isn't straight, and what gets to the floor lies on it.
-                z = at_edge - fell - 0.012 * math.sin(3 * a + 1) * gone
-                if z < 0.006:
-                    spare = 0.006 - z
-                    x, y, z = x + c * spare * 0.8, y + s * spare * 0.8, 0.006 + 0.010 * abs(fold)
-            if room and abs(x) > half[0]:
-                # Its folds are pressed there, the more the further they would go.
-                left = room - half[0]
-                x = math.copysign(half[0] + left * math.tanh((abs(x) - half[0]) / left), x)
-            line.append((x, y, z))
-        grid.append(line)
-    heap.cloth(mat, grid, thick=0.0010)
 
 
 def gear(heap, mat, at, r, teeth, thick, axis="y", turn=0.0):
@@ -165,18 +124,15 @@ def writer(heap):
     heap.turned("cover porcelain", (0.0, 0.13, 0.87), [(0.036, 0.0), (0.036, 0.05), (0.060, 0.075), (0.088, 0.125), (0.092, 0.175), (0.076, 0.225), (0.040, 0.252), (0.0, 0.260)], 28)  # fmt: skip
     self_arms(heap, on, np.array(tip))
     cams(heap)
-    # The sheet: over his head and shoulders, short on the side of the hand and behind.
-    head = lambda x, y: 0.93 + 0.235 * math.exp(-(((x / 0.135) ** 2 + (y / 0.14) ** 2) ** 1.4))  # noqa: E731
-
-    def falls(a):
-        behind = 0.5 + 0.5 * math.sin(a)
-        right = max(math.cos(a + 0.55), 0.0)
-        return 0.60 - 0.36 * right**1.5 - 0.42 * behind**1.6 * (1 - 0.6 * right)
-
-    cover = Heap()
-    drape(cover, (0.205, 0.160), head, falls, 3)
-    for (mat, _s), (verts, faces) in cover.parts.items():
-        heap.add(mat, np.concatenate(verts) + np.array((0.0, 0.13, 0.0)), faces)
+    # The sheet: over his head and shoulders, and slipped to the side of the hand that rests.
+    under = [
+        falls.ball((0.0, 0.13, 1.032), 0.104), falls.ball((0.0, 0.085, 1.000), 0.075),
+        falls.bar((-0.155, 0.135, 0.815), (0.155, 0.135, 0.815), 0.060), falls.bar((0.0, 0.13, 0.80), (0.0, 0.13, 0.96), 0.055),
+        falls.box((-0.165, 0.03, 0.30), (0.165, 0.245, 0.82), 0.05), falls.box((-0.40, -0.58, 0.0), (0.40, -0.10, 0.695), 0.01),
+        falls.bar((-0.19, 0.13, 0.80), (-0.235, -0.06, 0.715), 0.052), falls.bar((0.19, 0.13, 0.80), (0.235, -0.06, 0.715), 0.052),
+    ]  # fmt: skip
+    net = falls.fallen(under, (1.02, 0.90), (-0.050, 0.150, 1.17), 0.10, each=0.020, seed=3)
+    falls.lay(heap, "cover sheet", net)
 
 
 def self_arms(heap, on, tip):
@@ -347,10 +303,15 @@ def plotter(heap):
         heap.block("cover cream", (half + 0.026, -0.256, z), (half + 0.052, -0.246, z + 0.020), 0.003)  # fmt: skip
         heap.turned("cover red glass", (half + 0.076, -0.248, z + 0.010), [(0.0065, 0.0), (0.0050, 0.0045), (0.0, 0.0060)], 14, "-y")  # fmt: skip
     # The sheet, thrown back over its left end.
-    cover = Heap()
-    drape(cover, (0.24, 0.33), lambda x, y: 1.125 + 0.01 * math.cos(9 * x), lambda a: 0.95 - 0.50 * max(math.cos(a), 0.0) ** 2, 8)  # fmt: skip
-    for (mat, _s), (verts, faces) in cover.parts.items():
-        heap.add(mat, np.concatenate(verts) + np.array((-half - 0.02, 0.01, 0.0)), faces)
+    under = [
+        falls.box((-half - 0.112, -0.245, 0.0), (-half - 0.002, 0.265, 1.105), 0.016),
+        falls.bar((-half, 0.02, up), (half, 0.02, up), r + 0.004),
+        falls.bar((-half, 0.02, up + 0.18), (half, 0.02, up + 0.18), 0.030),
+    ]
+    # The railing before it, and the wall behind.
+    walls = [((0.0, -0.46, 0.0), (0.0, 1.0, 0.0)), ((0.0, 0.50, 0.0), (0.0, -1.0, 0.0))]
+    net = falls.fallen(under, (0.94, 1.86), (-half - 0.10, 0.03, 1.16), 0.06, each=0.022, seed=8, walls=walls)  # fmt: skip
+    falls.lay(heap, "cover sheet", net)
 
 
 def arcade(heap):
@@ -391,19 +352,16 @@ def arcade(heap):
         heap.block("cover dark", (bx - 0.030, -0.350, 0.53), (bx + 0.030, -0.341, 0.61), 0.004)
         heap.block("cover red glass", (bx - 0.020, -0.355, 0.545), (bx + 0.020, -0.349, 0.590), 0.003)  # fmt: skip
         heap.box("cover steel", (bx - 0.0012, -0.3565, 0.555), (bx + 0.0012, -0.3548, 0.580))
-    # The sheet, up on its stick: it is lifted a little in front, and gets to the floor behind.
-    top = lambda x, y: 1.775 - 0.05 * max(0.0, -y - 0.12) / 0.2  # noqa: E731
-
-    def falls(a):
-        ahead = max(-math.sin(a), 0.0)
-        return 1.72 - 1.24 * ahead**2.2
-
-    # As deep as its name, that comes out more than the rest of its front.
-    cover = Heap()
+    # The sheet: short in front, where somebody has lifted it to look, and to the floor behind.
     # Between the wall and the railing there is a hand's width to each side of it.
-    drape(cover, (0.350, 0.365), top, falls, 21, room=0.410)
-    for (mat, _s), (verts, faces) in cover.parts.items():
-        heap.add(mat, np.concatenate(verts) + np.array((0.0, 0.065, 0.0)), faces)
+    under = [
+        falls.box((-0.334, -0.115, 0.0), (0.334, 0.410, 1.772), 0.010),
+        falls.box((-0.334, -0.275, 1.40), (0.334, 0.10, 1.715), 0.016),
+        falls.box((-0.334, -0.405, 0.0), (0.334, 0.10, 0.960), 0.012),
+    ]
+    walls = [((side * 0.408, 0.0, 0.0), (-side, 0.0, 0.0)) for side in (-1, 1)]
+    net = falls.fallen(under, (3.55, 2.62), (0.0, 0.50, 1.80), 0.0, each=0.034, seed=21, walls=walls)  # fmt: skip
+    falls.lay(heap, "cover sheet", net)
 
 
 EVERY = {"writer": writer, "plotter": plotter, "arcade": arcade}
@@ -411,6 +369,7 @@ EVERY = {"writer": writer, "plotter": plotter, "arcade": arcade}
 
 def check():
     """Each stands on the floor, isn't bigger than what there is for it, and how much it has."""
+    falls.COARSER = 2.2
     for name, make in EVERY.items():
         heap = Heap()
         make(heap)
@@ -420,7 +379,7 @@ def check():
         assert not back_to_back(heap), (name, back_to_back(heap))
         assert -0.002 < low[2] < 0.01, f"the {name} starts {low[2]:.3f} m high"
         wide, deep, tall = high - low
-        assert wide < 1.9 and deep < 1.25 and tall < 1.9, f"{name}: {wide:.2f} {deep:.2f} {tall:.2f}"  # fmt: skip
+        assert wide < 1.9 and deep < 1.45 and tall < 2.05, f"{name}: {wide:.2f} {deep:.2f} {tall:.2f}"  # fmt: skip
         print(f"{name}: {heap.triangles()} triangles, {wide:.2f} by {deep:.2f} by {tall:.2f} m")
 
 

@@ -17,8 +17,11 @@ import gallery
 import logo
 import numpy as np
 import plan
+import sheeted
 import surfaces
+from heap import Heap
 from mathutils import Matrix, Vector
+from placed import Placed
 from plan import at
 from shapes import _mesh, add, aim, box, emission, lamp, lathe, material, rod, smooth, text, tube
 
@@ -53,6 +56,7 @@ def materials():
         "trace": material("wall trace", (0.62, 0.42, 0.16), 0.30, 1.0),
         "chip": material("wall chip", (0.012, 0.012, 0.013), 0.30),
         "sheet": material("balcony sheet", (0.42, 0.41, 0.37), 0.95),
+        "covered wood": material("covered wood", (0.105, 0.052, 0.024), 0.36),
         # As the spiral stairs that get to it: see `gallery_room.py`.
         "balcony iron": material("balcony iron", (0.018, 0.050, 0.038), 0.36),
         "balcony rail": material("balcony rail", (0.085, 0.036, 0.016), 0.26),
@@ -469,25 +473,11 @@ class Courtyard:
         aim(light, at(x0 + wide / 2, wall + 0.12, low + 1.1))
 
     def upstairs(self):
-        """What is made out on the balcony: things under sheets."""
-        up, rng = plan.BALCONY[4] + 0.22, self.rng
-        for x, y, w, high in ((15.0, 10.55, 0.9, 1.7), (17.6, 10.5, 1.3, 1.2), (22.4, 10.5, 1.1, 1.9), (25.2, 10.6, 0.8, 1.4), (12.55, 14.0, 1.0, 1.6), (12.55, 22.2, 1.2, 1.3), (27.45, 13.6, 0.9, 1.8), (27.4, 22.6, 1.3, 1.5)):  # fmt: skip
-            verts, faces, n, m = [], [], 40, 9
-            for j in range(m):
-                share = j / (m - 1)
-                for k in range(n):
-                    a = 2 * math.pi * k / n
-                    fold = 1 + (0.10 * math.sin(a * 7 + x) + 0.06 * math.sin(a * 11)) * share
-                    square = 1.0 / max(abs(math.cos(a)), abs(math.sin(a))) ** 0.7
-                    r = w * 0.42 * square * (0.80 + 0.22 * share) * fold
-                    verts.append((r * math.cos(a), r * 0.62 * math.sin(a), high * (1 - share)))
-            for j in range(m - 1):
-                for k in range(n):
-                    a, b = j * n + k, j * n + (k + 1) % n
-                    faces.append((a, a + n, b + n, b))
-            faces.append(tuple(range(n)))
-            mesh = smooth(_mesh("sheet", verts, faces), 60)
-            add("sheet", mesh, self.mats["sheet"], at(x, y, up), (0, 0, float(rng.normal(0, 0.2))))
+        """What is made out on the balcony: things under sheets, that wait for their room."""
+        for n, (name, where, turn) in enumerate(sheeted.WAITING):
+            heap = Heap()
+            sheeted.put(heap, name, seed=n + 1)
+            Placed(where, turn, plan.BALCONY[4] + 0.22).put(heap, self.mats, 50)
 
 
 def moonbeam():

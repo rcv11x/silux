@@ -21,9 +21,8 @@ MAGIC = b"SILUX APART 1\0\0\0"
 BRIGHT = {"hall": 2.8, "baths": 2.0, "servers": 3.7, "gallery": 1.8, "stairs": 2.7}
 # The ones where something happens when one comes in, as `pilots.rs` numbers them.
 WHICH = {"servers": 1}
-# Those with stairs, and what was where they are: nothing of it is put back round the hole.
+# Those with stairs.
 FLOORS = {"gallery": gallery.floors, "stairs": stairs.floors}
-GONE = {"gallery": ("sheet", "dark")}
 WALL = plan.THICK
 # Of the museum, all that is between these two corners goes: a door with its panes, and not
 # its frame, that stays. The one of the servers, and the one of the hall in the guard's room.

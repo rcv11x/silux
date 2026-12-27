@@ -13,6 +13,7 @@ import math
 import covered
 import numpy as np
 import plan
+import sheeted
 from heap import Heap
 
 LEFT, BOTTOM, RIGHT, TOP, UNDER = plan.BALCONY
@@ -26,18 +27,11 @@ GATE, OFF = (14.62, 15.47), 33.0
 FACE, EDGE = plan.THICK / 2, 0.24
 # What there is under the sheets: where, and how it is turned.
 THINGS = {
-    "plotter": ((12.66, 17.95), 90.0),
+    # By the spiral stairs, for whoever comes down them to see it on their way.
+    "plotter": ((12.66, 21.55), 90.0),
     "writer": ((27.34, 18.60), 180.0),
     "arcade": ((27.26, 16.55), 180.0),
 }
-# The shapes that were there for want of these: from corner to corner, but for the floor they
-# stood on.
-OLD = (
-    (14.45, 25.05, 15.55, 25.87),
-    (24.45, 25.05, 25.55, 25.87),
-    (12.13, 21.55, 13.12, 22.85),
-    (26.88, 21.90, 27.87, 23.30),
-)
 
 
 def landing(x):
@@ -129,10 +123,8 @@ def floors():
 
 
 def ways():
-    """What is taken away of the museum: the railing where the gate is, and what was where
-    one walks."""
-    gate = (GATE[0], TOP - 0.10, UP + 0.02, GATE[1], TOP + 0.10, UP + 1.10)
-    return [gate, *((a, b, UP + 0.0005, c, d, UP + 2.2) for a, b, c, d in OLD)]
+    """What is taken away of the museum: the railing where the gate is."""
+    return [(GATE[0], TOP - 0.10, UP + 0.02, GATE[1], TOP + 0.10, UP + 1.10)]
 
 
 def heights(there):
@@ -204,13 +196,14 @@ def check():
     places = np.array(walked((17.0, 21.0)))
     upstairs = places[places[:, 2] > UP - 0.01]
     assert len(upstairs), "nobody gets up"
-    for name, x, y in (("plotter", 12.66, 19.15), ("writer", 27.34, 19.45), ("north", 20.0, 25.3)):
+    for name, x, y in (("plotter", 12.66, 22.75), ("writer", 27.34, 19.45), ("north", 20.0, 25.3)):
         near = np.hypot(upstairs[:, 0] - x, upstairs[:, 1] - y).min()
         assert near < 0.10, f"nobody gets to the {name}: {near:.2f} m away"
     inside = (upstairs[:, 0] > LEFT + 0.02) & (upstairs[:, 0] < RIGHT - 0.02) & (upstairs[:, 1] < TOP - 0.02)  # fmt: skip
     on_the_way = np.hypot(upstairs[:, 0] - X, upstairs[:, 1] - Y) < 1.9
     assert not (inside & ~on_the_way).any(), "somebody walks on the air"
     # What is under the sheets, with them on, is between the wall and the railing's posts.
+    covered.falls.COARSER = 2.2
     for name, ((x, y), turn) in THINGS.items():
         heap_of_it = Heap()
         covered.EVERY[name](heap_of_it)
@@ -219,9 +212,12 @@ def check():
         across = x + c * points[:, 0] - s * points[:, 1]
         low, high = (12 + FACE, LEFT - 0.045) if x < 20 else (RIGHT + 0.045, 28 - FACE)
         assert low < across.min() and across.max() < high, (name, across.min(), across.max())
-    # What was there before gives way, and none of the rest does.
-    for (x, y), _turn in THINGS.values():
-        assert not any(a < x < c and b < y < d for a, b, c, d in OLD)
+    # Nothing of what waits there already is in the way of whoever walks, nor in these.
+    for name, (x, y), _turn in sheeted.WAITING:
+        near = np.hypot(upstairs[:, 0] - x, upstairs[:, 1] - y).min()
+        assert near > 0.75, f"one bumps into the {name} at {x}, {y}: {near:.2f} m away"
+        for other, ((a, b), _way) in THINGS.items():
+            assert math.hypot(x - a, y - b) > 1.6, f"the {name} is in the {other}"
     for number, name, (x, y), (wide, deep, tall), _up in plan.THINGS:
         for a in np.linspace(x - wide / 2, x + wide / 2, 9):
             for b in np.linspace(y - deep / 2, y + deep / 2, 9):

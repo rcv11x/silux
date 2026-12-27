@@ -912,8 +912,6 @@ class Museum:
         a, b, c, d, up = plan.BALCONY
         for x0, y0, x1, y1 in ((12, 10, 28, b), (12, d, 28, 26), (12, b, a, d), (c, b, 28, d)):
             self.put((x1 - x0, y1 - y0, 0.22), (x0 + x1) / 2, (y0 + y1) / 2, up, "stone", 0.0)
-        for x in (15.0, 25.0):
-            self.put((0.92, 0.6, 1.34), x, 25.4, up + 0.22, "dark")
         # The leak, the chips' wall and the bucket.
         x, y = plan.thing(19)[2]
         self.drop = rod("drop", 0.012, 0.03, at(x, y, 4), self.mats["pane"], "Z", steps=12)
