@@ -45,6 +45,7 @@ import tempfile
 from silux import volcado
 
 SERIAL = "10000000a1b2c3d4"
+STICK_SERIAL = "MADE-UP-STICK"
 # The Raspberry Pi's prefix and that serial's last three bytes.
 MAC = ":".join(("b8", "27", "eb", "b2", "c3", "d4"))
 WIFI_MAC = ":".join(("b8", "27", "eb", "e7", "96", "81"))
@@ -73,7 +74,14 @@ LINKS = {
 # A Le Potato's: what puts the picture out, what draws and its wired card.
 VPU, MALI = f"{SOC}/d0100000.vpu", f"{SOC}/d00c0000.gpu"
 MAC_IN_THE_CHIP = f"{SOC}/c9410000.ethernet"
+# Its USB: the chip's controller brings up another, which the kernel numbers
+# and hangs from it (drivers/usb/dwc3/host.c, 7.4). A Pi 5's are named alike.
+DWC3, XHCI = f"{SOC}/c9000000.usb", "xhci-hcd.0.auto"
+XHCI_HUB = f"{DWC3}/{XHCI}/usb2"
 LINKS |= {
+    f"{DWC3}/of_node": "sys/firmware/devicetree/base/soc/usb@c9000000",
+    "sys/bus/usb/devices/usb2": XHCI_HUB,
+    "sys/bus/usb/devices/2-1": f"{XHCI_HUB}/2-1",
     f"{VPU}/of_node": "sys/firmware/devicetree/base/soc/vpu@d0100000",
     f"{VPU}/driver": "sys/bus/platform/drivers/meson-drm",
     f"{MALI}/of_node": "sys/firmware/devicetree/base/soc/apb@d0000000/gpu@c0000",
@@ -253,7 +261,8 @@ def le_potato() -> dict:
     what the drivers it names register: graphics in two devices, lima's with
     a render node (drivers/gpu/drm/lima/lima_drv.c) and meson's with none
     (drivers/gpu/drm/meson/meson_drv.c), in either order; no low-voltage
-    alarm; and its wired card in the chip, not on USB."""
+    alarm; its wired card in the chip, not on USB; and a USB controller named
+    by a number, with a pen drive in it."""
     cores = [CORTEX_A53] * 4
     files = {"proc/cpuinfo": cpuinfo(cores), **device_tree(
         "Libre Computer AML-S905X-CC",
@@ -268,7 +277,14 @@ def le_potato() -> dict:
         f"{MALI}/drm/renderD128/dev": "226:128\n",
         f"{MAC_IN_THE_CHIP}/net/end0/address": MAC + "\n",
         f"{MAC_IN_THE_CHIP}/net/end0/operstate": "up\n",
-        f"{MAC_IN_THE_CHIP}/net/end0/type": "1\n"}
+        f"{MAC_IN_THE_CHIP}/net/end0/type": "1\n",
+        "sys/firmware/devicetree/base/soc/usb@c9000000/compatible": "snps,dwc3\0",
+        f"{XHCI_HUB}/serial": XHCI + "\n", f"{XHCI_HUB}/idVendor": "1d6b\n",
+        f"{XHCI_HUB}/idProduct": "0003\n", f"{XHCI_HUB}/bDeviceClass": "09\n",
+        f"{XHCI_HUB}/speed": "5000\n",
+        f"{XHCI_HUB}/2-1/serial": STICK_SERIAL + "\n", f"{XHCI_HUB}/2-1/idVendor": "0781\n",
+        f"{XHCI_HUB}/2-1/idProduct": "5581\n", f"{XHCI_HUB}/2-1/bDeviceClass": "00\n",
+        f"{XHCI_HUB}/2-1/speed": "480\n"}
     return {name: text.replace("cpufreq-dt", "scpi-cpufreq") if isinstance(text, str) else text
             for name, text in files.items()}
 

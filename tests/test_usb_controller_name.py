@@ -4,10 +4,10 @@ model: its name is no serial number, and what hangs from it stays in a dump.
 A root hub has no serial number, and the kernel writes its controller's name
 in its place (drivers/usb/core/hcd.c): «3f980000.usb» on every BCM2837.
 Looked for as if it were one, it took out of the dump the whole path to a
-Raspberry Pi's Ethernet card. Only that name is let through, and only where
-the device tree says it is a place in the chip; any other is looked for, and
-every network address is covered as before. The machine and every number here
-are MADE UP.
+Raspberry Pi's Ethernet card. Only that name is let through, and the one the
+kernel numbers («xhci-hcd.0.auto»), and only where the device tree has the
+controller; any other is looked for, and every network address is covered as
+before. The machines and every number here are MADE UP.
 """
 
 import os
@@ -71,6 +71,42 @@ class TestWhatIsLookedFor(unittest.TestCase):
         own = _own({**made_up.raspberry_pi(), f"{stick}/serial": made_up.USB_CONTROLLER + "\n"},
                    {"sys/bus/usb/devices/1-1": stick})
         self.assertIn(made_up.USB_CONTROLLER, own)
+
+
+class TestTheOneTheKernelNumbers(unittest.TestCase):
+    """«xhci-hcd.0.auto», a Le Potato's and a Raspberry Pi 5's: the kernel's
+    own count, and nobody's number."""
+
+    def test_it_isnt_looked_for(self):
+        self.assertNotIn(made_up.XHCI, _own(made_up.le_potato()))
+
+    def test_without_the_device_trees_word_it_is(self):
+        """As on a PC, where such a controller hangs from a PCI device."""
+        files = {name: text for name, text in made_up.le_potato().items()
+                 if "usb@c9000000" not in name}
+        self.assertIn(made_up.XHCI, _own(files))
+
+    def test_only_in_that_exact_form(self):
+        """The same folder and the same device tree, with another name."""
+        for name in ("xhci-hcd.0.auto1", "xhci-hcd.1234.auto", "xhci-hcd.a1b2c3.auto",
+                     "xhci-hcd.0", "xhci_hcd.0.auto", "ehci-hcd.0.auto", "XHCI-HCD.0.auto"):
+            with self.subTest(name):
+                hub = f"{made_up.DWC3}/{name}/usb2"
+                own = _own({f"{hub}/serial": name + "\n",
+                            "sys/firmware/devicetree/base/soc/usb@c9000000/compatible": "x\0"},
+                           {"sys/bus/usb/devices/usb2": hub})
+                self.assertIn(name, own)
+
+    def test_what_is_plugged_in_stays_and_its_number_doesnt(self):
+        with made_up.mounted(made_up.le_potato()) as root, \
+                tempfile.TemporaryDirectory() as tmp:
+            folder = volcado.dump("made-up", pathlib.Path(tmp),
+                                  own=privacidad._own_serials(str(root)))
+            stick = folder / made_up.XHCI_HUB / "2-1"
+            self.assertEqual((stick / "idProduct").read_text().strip(), "5581")
+            for path in folder.rglob("*"):
+                if path.is_file() and not path.is_symlink():
+                    self.assertNotIn(made_up.STICK_SERIAL.encode(), path.read_bytes(), path)
 
 
 class TestTheDump(unittest.TestCase):

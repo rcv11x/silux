@@ -926,6 +926,10 @@ def serial_parts(value: str) -> list[str]:
 # (drivers/of/device.c, `of_device_make_bus_id`, Linux 7.4). Eleven digits at
 # most: with twelve it could be a network card's address.
 _PLACE_IN_THE_CHIP = re.compile(r"[0-9a-f]{1,11}\.([a-z][a-z0-9-]*)")
+# A USB 3 controller that another one inside the chip brings up (dwc3, cdns3):
+# the kernel numbers them as they appear (drivers/usb/dwc3/host.c and
+# drivers/base/platform.c, Linux 7.4).
+_NUMBERED_BY_THE_KERNEL = re.compile(r"xhci-hcd\.[0-9]{1,3}\.auto")
 
 
 def _is_a_controllers_name(path: pathlib.Path) -> bool:
@@ -933,15 +937,19 @@ def _is_a_controllers_name(path: pathlib.Path) -> bool:
     chip, the same on every board of its model: a root hub has no serial
     number, and the kernel puts its controller's name there
     (drivers/usb/core/hcd.c). Only with everything that says so: it is written
-    as a place in the chip, the device hangs from the folder of that very
-    name, as only a root hub does, and the device tree has that controller."""
+    as a place in the chip or as the kernel numbers one, the device hangs from
+    the folder of that very name, as only a root hub does, and the device tree
+    has that controller, or the one that brings it up."""
     serial = (_read(path) or "").strip()
-    place = _PLACE_IN_THE_CHIP.fullmatch(serial)
     controller = path.resolve().parent.parent
-    if not place or controller.name != serial:
+    if controller.name != serial:
         return False
+    if _NUMBERED_BY_THE_KERNEL.fullmatch(serial):
+        return (controller.parent / "of_node").is_symlink()
+    place = _PLACE_IN_THE_CHIP.fullmatch(serial)
     node = controller / "of_node"
-    return node.is_symlink() and os.readlink(node).rpartition("/")[2].startswith(f"{place[1]}@")
+    return bool(place) and node.is_symlink() \
+        and os.readlink(node).rpartition("/")[2].startswith(f"{place[1]}@")
 
 
 def _own_serials(root: str = "/") -> dict[str, str]:
