@@ -67,6 +67,7 @@ INTERFACE = "interfaz{}"
 _SYSTEM_NAME = re.compile(r"""
     lo
   | (?:en|wl|ww|ib|sl)(?:x[0-9a-f]{12}|[oPpscvabui]\d+(?:[fdnsupcvi]\d+)*)
+  | end\d+                          # a board's Ethernet, numbered by its device tree
   | (?:eth|wlan|wwan|usb|bond|team|dummy|tun|tap|ppp|wg|vmnet|vboxnet|virbr
       |lxcbr|lxdbr|incusbr|podman|docker|tailscale|cni|vxlan|macvtap|can|sit
       |gre|gretap|erspan|ip6tnl|ipip|ip_vti|ip6_vti|nlmon|rndis|br)\d+(?:-nic)?

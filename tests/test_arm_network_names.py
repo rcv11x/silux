@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import db, render, usbids, volcado
+from silux import db, privacidad, render, usbids, volcado
 from silux.collector import Collector
 from silux.i18n import _
 from silux.model import to_jsonable
@@ -124,6 +124,26 @@ class TestInsideTheChip(_Named):
         files = {name: text for name, text in made_up.le_potato().items()
                  if not name.endswith("/phydev")}
         self.assertIsNone(self.cards(files)["end0"].model)
+
+
+class TestItsNameInADump(unittest.TestCase):
+
+    def test_end0_stays_and_one_named_by_hand_doesnt(self):
+        tunnel = "sys/devices/virtual/net/ana-vpn"
+        files = {**made_up.le_potato(), f"{tunnel}/address": privacidad.NO_MAC + "\n",
+                 f"{tunnel}/operstate": "up\n", f"{tunnel}/type": "65534\n",
+                 "sys/class/net/ana-vpn": Link(tunnel)}
+        with made_up.mounted(files) as root, tempfile.TemporaryDirectory() as tmp:
+            folder = volcado.dump("made-up", pathlib.Path(tmp),
+                                  own=privacidad._own_serials(str(root)))
+            names = sorted(path.name for path in (folder / "sys/class/net").iterdir())
+            self.assertEqual(names, ["end0", "interfaz1"])
+            for path in folder.rglob("*"):
+                self.assertNotIn("ana-vpn", str(path.relative_to(folder)))
+                if path.is_symlink():
+                    self.assertNotIn("ana-vpn", str(path.readlink()))
+                elif path.is_file():
+                    self.assertNotIn(b"ana-vpn", path.read_bytes(), path)
 
 
 class TestTheTable(unittest.TestCase):

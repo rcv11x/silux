@@ -362,6 +362,22 @@ class TestElNombreDelEquipoSeColabaPorLaRed(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertFalse(privacidad.is_system_name(name))
 
+    def test_a_boards_ethernet_is_the_systems(self):
+        """`end0`: systemd's, by the number its device tree gives the port."""
+        for name in ("end0", "end1", "end12"):
+            with self.subTest(name=name):
+                self.assertTrue(privacidad.is_system_name(name))
+                covered = privacidad.anonymize(self._foto(interfaz=name))
+                self.assertEqual(covered.network[0].name, name)
+
+    def test_only_end_and_a_number(self):
+        for name in ("end", "endana", "end0ana", "ana-end0", "weekend0", "end0-ana", "end0.20",
+                     "end0f1", "end0p1", "END0", "end٣", "wld0", "end0\n"):
+            with self.subTest(name=name):
+                self.assertFalse(privacidad.is_system_name(name))
+                covered = privacidad.anonymize(self._foto(interfaz=name))
+                self.assertEqual(covered.network[0].name, "interfaz1")
+
     def test_un_nombre_de_equipo_muy_corto_no_arrasa_con_todo(self):
         """Con un equipo llamado «pc», tapar esas dos letras destrozaría
         «enp5s0» y media lista sin motivo."""

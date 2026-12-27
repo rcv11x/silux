@@ -1301,8 +1301,6 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     - el uso de la gráfica con lima, panfrost, panthor y msm: solo lo dan por
       programa, y con panfrost y panthor hay que encenderlo escribiendo como
       root;
-    - `end0`, el nombre que systemd da al Ethernet de una placa, sale en el
-      informe como «interfaz1»: se toma por un nombre puesto a mano;
     - **el fabricante de una tarjeta SD** solo se dice en la ranura de una
       placa con device tree; en un lector de x86 sigue sin salir;
     - **la clave de un chip repetido por USB**: sin PCI, el controlador USB
