@@ -375,7 +375,8 @@ impl Memory {
         let mut from = 0;
         let mut levels = Vec::new();
         for level in 0..like.levels {
-            let side = (like.size.width >> level).max(1);
+            let [wide, high] =
+                [like.size.width, like.size.height].map(|side| (side >> level).max(1));
             levels.push(
                 vk::BufferImageCopy::default()
                     .buffer_offset(from)
@@ -386,12 +387,12 @@ impl Memory {
                             .layer_count(1),
                     )
                     .image_extent(vk::Extent3D {
-                        width: side,
-                        height: side,
+                        width: wide,
+                        height: high,
                         depth: 1,
                     }),
             );
-            from += taken(like.format, side, 1) as u64;
+            from += in_all(like.format, wide, high) as u64;
         }
         if from > data.len() as u64 {
             return Err(format!("{name} has fewer levels than it says").into());
@@ -433,15 +434,20 @@ impl Memory {
     }
 }
 
-/// How many bytes the first `levels` of a square image take up: sixteen for
-/// each four by four points in blocks, and four for each point in the rest.
+/// How many bytes one level of an image takes up: sixteen for each four by four points in
+/// blocks, and four for each point in the rest.
+fn in_all(format: vk::Format, wide: u32, high: u32) -> usize {
+    if [vk::Format::BC7_SRGB_BLOCK, vk::Format::BC7_UNORM_BLOCK].contains(&format) {
+        (wide.div_ceil(4) * high.div_ceil(4)) as usize * 16
+    } else {
+        (wide * high) as usize * 4
+    }
+}
+
+/// And the first `levels` of a square one.
 pub fn taken(format: vk::Format, side: u32, levels: u32) -> usize {
-    let blocks = [vk::Format::BC7_SRGB_BLOCK, vk::Format::BC7_UNORM_BLOCK].contains(&format);
-    let level = |side: u32| match blocks {
-        true => (side.div_ceil(4) as usize).pow(2) * 16,
-        false => (side as usize).pow(2) * 4,
-    };
-    (0..levels).map(|n| level((side >> n).max(1))).sum()
+    let sides = (0..levels).map(|n| (side >> n).max(1));
+    sides.map(|side| in_all(format, side, side)).sum()
 }
 
 pub fn copy_in(buffer: &mut Buffer, data: &[u8]) -> Result<(), Error> {
