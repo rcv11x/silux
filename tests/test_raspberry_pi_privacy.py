@@ -20,11 +20,14 @@ that `tools/comprobar_privacidad.py` finds none written in this file.
 
 import contextlib
 import importlib.util
+import json
 import pathlib
 import tempfile
 import unittest
 
 from silux import privacidad, volcado
+from silux.model import to_jsonable
+from tests import made_up_arm
 from tests.test_equipos import EQUIPOS
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
@@ -110,6 +113,24 @@ class TestCommandLine(unittest.TestCase):
             with self.subTest(parameter):
                 key = parameter.partition("=")[0]
                 self.assertEqual(privacidad.hide_cmdline_identifiers(parameter), (f"{key}=…",))
+
+    def test_the_moment_its_card_was_written(self):
+        # Raspberry Pi Imager names the installation by the millisecond it
+        # wrote the card, and hands it to cloud-init on the command line
+        # (rpi-imager, src/cmdline_params.h, `newInstanceId`).
+        moment = "1234567890123"
+        line = f"rootwait quiet ds=nocloud;i=rpi-imager-{moment} cfg80211.ieee80211_regdom=ES"
+        self.assertEqual(privacidad.hide_cmdline_identifiers(line),
+                         ("rootwait", "quiet", "ds=nocloud;…", "cfg80211.ieee80211_regdom=ES"))
+        files = {**made_up_arm.raspberry_pi(), "proc/cmdline": line + "\n"}
+        self.assertNotIn(moment, json.dumps(to_jsonable(made_up_arm.snapshot(files))))
+        with made_up_arm.mounted(files):
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = volcado.dump("made-up", pathlib.Path(tmp), own={})
+                self.assertIn("ds=nocloud;…", (folder / "proc/cmdline").read_text())
+                for path in folder.rglob("*"):
+                    if path.is_file() and not path.is_symlink():
+                        self.assertNotIn(moment.encode(), path.read_bytes(), path.name)
 
     def test_what_only_looks_like_one_stays(self):
         # An Arch ISO's date, the same for whoever boots it (`i5-4570`).

@@ -277,7 +277,20 @@ _IDENTIFYING_PARAMETERS = frozenset(name.replace("_", "-") for name in (
     "systemd.set_credential", "systemd.set_credential_binary",
     "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid", "ifname", "BOOTIF",
     "ks", "inst.ks", "inst.repo", "inst.stage2", "inst.addrepo",
-    "cryptopts", "dm-mod.create", "nbdroot", "rd.lvm.snapshot", "rd_LVM_LV", "rd_LVM_VG"))
+    "cryptopts", "dm-mod.create", "nbdroot", "rd.lvm.snapshot", "rd_LVM_LV", "rd_LVM_VG",
+    # cloud-init's: where this machine's own configuration is, with its
+    # credentials at times, and its network's, in base64 (cloudinit/cmd/main.py
+    # and cloudinit/net/cmdline.py).
+    "cloud-config-url", "network-config"))
+# What cloud-init is told after its data source's name is of this machine
+# alone: its instance id, where Raspberry Pi Imager writes the millisecond it
+# wrote the card (src/cmdline_params.h), its host name and the server it asks
+# (cloudinit/sources/DataSourceNoCloud.py, `parse_cmdline_data`). The name of
+# the source is everyone's.
+_DATA_SOURCE = re.compile(r"([\w-]*)\W*;.*", re.S)
+# A configuration written in the line itself, up to its end mark or the
+# line's (cloudinit/util.py, `read_cc_from_cmdline`).
+_CLOUD_CONFIG = re.compile(r"(?<!\S)cc:.*?(?=\s+end_cc(?!\S)|$)", re.S)
 # A path among the root's mount options: btrfs's `device`, once for each disk
 # of a root on several, or ext4's `journal_path` (Linux 6.16, fs/btrfs/super.c
 # and fs/ext4/super.c). A subvolume has its own rule.
@@ -638,6 +651,7 @@ class FreeText:
         return tuple(_PARAMETER.findall(self._settled(FreeText._command_line, text)))
 
     def _command_line(self, text: str) -> str:
+        text = _CLOUD_CONFIG.sub(f"cc:{HIDDEN}", text)
         return " ".join(self._parameter(found) for found in _PARAMETER.findall(text))
 
     def _parameter(self, parameter: str) -> str:
@@ -650,6 +664,8 @@ class FreeText:
             if (name.replace("_", "-") in _IDENTIFYING_PARAMETERS
                     or _IDENTIFYING_KEY.fullmatch(name)):
                 return f"{name}={HIDDEN}"
+            if name == "ds" and (source := _DATA_SOURCE.fullmatch(value.strip('"'))):
+                return f"{name}={source[1]};{HIDDEN}" if source[1] else f"{name}={HIDDEN}"
             if _PERSON_KEY.fullmatch(name):
                 return parameter if value.strip('"').lower() in COMMON_LOGINS else (
                     f"{name}={HIDDEN}")
