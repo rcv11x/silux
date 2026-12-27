@@ -446,7 +446,7 @@ Sin driver, el sistema no da más datos de esta tarjeta.
 Sin driver, el sistema no da más relojes.
 
 - Núcleo: — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
-- Memoria: — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
+- Memoria: —
 - Enlace: PCIe 4.0 × 8
 - Enlace (máximo): PCIe 4.0 × 8
 - Errores del enlace: ninguno desde el arranque

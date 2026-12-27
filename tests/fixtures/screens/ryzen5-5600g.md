@@ -330,7 +330,7 @@ MSI · 8 GiB · PCIe 3.0 × 8
 - Versión del driver: 620.73.04
 - Unidades de proceso: 3072 núcleos CUDA
 - ROPs (unidades de salida de render): — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
-- Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
+- Motores de sombreado: —
 
 ##### Identificadores
 
@@ -347,10 +347,10 @@ El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve
 - Total: 8.0 GiB
 - Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 128 bits
-- Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Ancho de banda: —
+- Tasa de datos: —
+- Visible por la CPU: —
+- Chips: —
 
 #### Relojes y enlace
 
@@ -372,12 +372,12 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 - Estado: no está limitada
 - Límite de potencia: 115 W
 - Punto caliente: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Chips de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Regulador gráfico: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Regulador de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Chips de memoria: —
+- Regulador gráfico: —
+- Regulador de memoria: —
 - Ventilador: al 0.0 %
-- Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Voltaje: —
+- Voltaje de memoria: —
 
 #### Bibliotecas gráficas
 

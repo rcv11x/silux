@@ -109,7 +109,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Multiplicador: × 42.0
 - Base: 4.20 GHz × 42.0 · fijada en la BIOS (de fábrica, 3.80 GHz según AMD)
 - Mínima: — (Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.)
-- Máxima (kernel): — (Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.)
+- Máxima (kernel): —
 - Máxima (silicio): 4.70 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: desactivado
@@ -345,7 +345,7 @@ MSI · 8 GiB · PCIe 4.0 × 16
 - Versión del driver: 595.112.07
 - Unidades de proceso: 5888 núcleos CUDA
 - ROPs (unidades de salida de render): — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
-- Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
+- Motores de sombreado: —
 
 ##### Identificadores
 
@@ -362,10 +362,10 @@ El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve
 - Total: 8 GiB
 - Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 256 bits
-- Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Ancho de banda: —
+- Tasa de datos: —
+- Visible por la CPU: —
+- Chips: —
 
 #### Relojes y enlace
 
@@ -388,12 +388,12 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 - Estado: no está limitada
 - Límite de potencia: 220 W
 - Punto caliente: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Chips de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Regulador gráfico: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Regulador de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Chips de memoria: —
+- Regulador gráfico: —
+- Regulador de memoria: —
 - Ventilador: al 30.0 %
-- Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Voltaje: —
+- Voltaje de memoria: —
 
 #### Bibliotecas gráficas
 
