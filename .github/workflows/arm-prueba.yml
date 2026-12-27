@@ -7,6 +7,10 @@
 #
 # Its artifact isn't private: in a public repository, anyone signed in to
 # GitHub can download it while it lasts. It lasts two days.
+#
+# Not on every push: only when the last commit pushed asks for it, with
+# «[appimage]» in its message. By hand it can't be run while this file isn't
+# on the default branch.
 name: ARM (prueba)
 
 on:
@@ -16,13 +20,15 @@ on:
 permissions:
   contents: read
 
+# A new build takes the place of the one running; a push that asks for none
+# doesn't stop it.
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ contains(github.event.head_commit.message, '[appimage]') && 'build' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   appimage:
-    if: github.ref == 'refs/heads/arm'
+    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[appimage]')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:

@@ -133,7 +133,8 @@ class TestTheWorkflow(unittest.TestCase):
 
     def test_it_runs_on_its_branch_alone_and_publishes_nothing(self):
         self.assertIn("branches: [arm]", self.text)
-        self.assertIn("if: github.ref == 'refs/heads/arm'", self.text)
+        self.assertIn("if: github.ref == 'refs/heads/arm' && "
+                      "contains(github.event.head_commit.message, '[appimage]')\n", self.text)
         for word in ("contents: write", "gh release", "softprops", "tags:", "pull_request"):
             self.assertNotIn(word, self.text)
 
