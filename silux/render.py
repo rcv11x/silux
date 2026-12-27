@@ -538,8 +538,11 @@ def temperature_difference(delta: Optional[float], fahrenheit: bool = False) -> 
 
 def cpu_temperature_source(cpu) -> str:
     """Where the processor's temperature comes from, when it isn't its own
-    sensor: the hottest of the firmware's ACPI zones (`temp_acpi_zones`).
-    "" when its own sensor gives it."""
+    sensor: the hottest of the firmware's ACPI zones (`temp_acpi_zones`), or
+    of its board's (`temp_zones`). "" when its own sensor gives it."""
+    if cpu.temp_zones and cpu.temp_zones != ("cpu-thermal",):
+        key = "cpu.tip.temp.zones" if len(cpu.temp_zones) > 1 else "cpu.tip.temp.zone"
+        return _(key).format(n=len(cpu.temp_zones), names=", ".join(cpu.temp_zones))
     if not cpu.temp_acpi_zones:
         return ""
     return _("cpu.tip.temp.acpi").format(n=cpu.temp_acpi_zones)
@@ -562,6 +565,20 @@ def temperature_limits(high: Optional[float], critical: Optional[float],
              for key, value in ((high_key, high), ("temp.limit.critical", critical))
              if value is not None]
     return " · ".join(parts)
+
+
+def cpu_heat(cpu, fahrenheit: bool = False) -> list[tuple[str, tuple[str, str]]]:
+    """The rows of what a board does about its processor's heat, where its
+    device tree declares it: each its key, its text and its why."""
+    rows = []
+    if cpu.temp_zones and (limits := temperature_limits(
+            cpu.temp_high_c, cpu.temp_critical_c, fahrenheit)):
+        key = "cpu.heat.limits.tip" + ("" if cpu.temp_high_c is not None else ".critical")
+        rows.append(("cpu.heat.limits", (limits, _(key))))
+    if brake := cpu.heat_brake:
+        said = "now" if brake.now else "seen" if brake.seen else "no"
+        rows.append(("cpu.heat.brake", (_(f"cpu.heat.brake.{said}"), _("cpu.heat.brake.tip"))))
+    return rows
 
 
 def limits_name_the_fan_point(high: Optional[float], critical: Optional[float],

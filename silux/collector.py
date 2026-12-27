@@ -60,6 +60,7 @@ from .providers import (
     SystemSecurity,
     SystemState,
     ThermalThrottleCounts,
+    ThermalZones,
     TurboState,
 )
 from .providers.base import is_virtual_machine
@@ -111,6 +112,7 @@ DEFAULT_PROVIDERS: tuple[type[Provider], ...] = (
     RaplPower,
     ImcTraffic,
     HwmonSensors,       # names the devices with what is already known
+    ThermalZones,       # after it: what a board's device tree adds to it
     SupplyVoltage,
     MsrVoltage,         # after it: the voltage no sensor labelled
     DerivedSensors,     # last: it only transforms what was collected

@@ -219,6 +219,35 @@ def video(nodes: dict) -> dict:
     return files
 
 
+class Link(str):
+    """A file that is a link: to this path of the machine's."""
+
+
+THERMAL = "sys/devices/virtual/thermal"
+
+
+def zone(number: int, kind: str, celsius: float | None, trips=(), brakes=()) -> dict:
+    """A thermal zone (drivers/thermal/thermal_sysfs.c, 7.4): its probe, its
+    trip points, as (type, °C), and what cools it, as (trip, cooling device)."""
+    here = f"{THERMAL}/thermal_zone{number}"
+    files = {f"{here}/type": kind + "\n"}
+    if celsius is not None:
+        files[f"{here}/temp"] = f"{celsius * 1000:.0f}\n"
+    for index, (what, limit) in enumerate(trips):
+        files |= {f"{here}/trip_point_{index}_type": what + "\n",
+                  f"{here}/trip_point_{index}_temp": f"{limit * 1000:.0f}\n"}
+    for index, (trip, cooler) in enumerate(brakes):
+        files |= {f"{here}/cdev{index}_trip_point": f"{trip}\n",
+                  f"{here}/cdev{index}": Link(f"{THERMAL}/cooling_device{cooler}")}
+    return files
+
+
+def cooler(number: int, kind: str, state: int = 0) -> dict:
+    here = f"{THERMAL}/cooling_device{number}"
+    return {f"{here}/type": kind + "\n", f"{here}/cur_state": f"{state}\n",
+            f"{here}/max_state": "5\n"}
+
+
 def devices() -> dict:
     """The Pi's own: its two network cards, one on USB, its graphics and its
     SD card."""
@@ -278,6 +307,14 @@ def le_potato() -> dict:
         f"{MAC_IN_THE_CHIP}/net/end0/address": MAC + "\n",
         f"{MAC_IN_THE_CHIP}/net/end0/operstate": "up\n",
         f"{MAC_IN_THE_CHIP}/net/end0/type": "1\n",
+        # Its processor's zone, from meson-gx.dtsi, fed by a hwmon chip that
+        # isn't named after it (drivers/hwmon/scpi-hwmon.c).
+        **zone(0, "cpu-thermal", 51.0,
+               (("passive", 80), ("hot", 90), ("critical", 110)), ((0, 0), (1, 0))),
+        **cooler(0, "cpufreq-cpu0"),
+        "sys/class/hwmon/hwmon0/name": "scpi_sensors\n",
+        "sys/class/hwmon/hwmon0/temp1_input": "51000\n",
+        "sys/class/hwmon/hwmon0/temp1_label": "aml_thermal\n",
         "sys/firmware/devicetree/base/soc/usb@c9000000/compatible": "snps,dwc3\0",
         f"{XHCI_HUB}/serial": XHCI + "\n", f"{XHCI_HUB}/idVendor": "1d6b\n",
         f"{XHCI_HUB}/idProduct": "0003\n", f"{XHCI_HUB}/bDeviceClass": "09\n",
@@ -285,7 +322,7 @@ def le_potato() -> dict:
         f"{XHCI_HUB}/2-1/serial": STICK_SERIAL + "\n", f"{XHCI_HUB}/2-1/idVendor": "0781\n",
         f"{XHCI_HUB}/2-1/idProduct": "5581\n", f"{XHCI_HUB}/2-1/bDeviceClass": "00\n",
         f"{XHCI_HUB}/2-1/speed": "480\n"}
-    return {name: text.replace("cpufreq-dt", "scpi-cpufreq") if isinstance(text, str) else text
+    return {name: text.replace("cpufreq-dt", "scpi-cpufreq") if type(text) is str else text
             for name, text in files.items()}
 
 
@@ -302,12 +339,17 @@ def write(folder: pathlib.Path, files: dict, machine: str = "aarch64",
     for name, content in files.items():
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, Link):
+            path.symlink_to(os.path.relpath(folder / content, path.parent))
+            continue
         path.write_bytes(content if isinstance(content, bytes) else content.encode())
     if (folder / "sys/firmware/devicetree/base").is_dir():
         (folder / "proc").mkdir(exist_ok=True)
         os.symlink("../sys/firmware/devicetree/base", folder / "proc/device-tree")
     nodes = {f"sys/class/video4linux/{path.name}": str(path.relative_to(folder))
              for path in folder.glob("sys/devices/**/video4linux/video*")}
+    nodes |= {f"sys/class/thermal/{path.name}": f"{THERMAL}/{path.name}"
+              for path in folder.glob(f"{THERMAL}/*")}
     for path in folder.glob("sys/devices/**/drm/card*"):
         here = path.relative_to(folder)
         nodes[f"sys/class/drm/{path.name}"] = str(here)

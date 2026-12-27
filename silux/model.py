@@ -428,6 +428,15 @@ class ThermalThrottle:
 
 
 @dataclass(frozen=True, slots=True)
+class HeatBrake:
+    """Whether the kernel is lowering the processor's clock because of the
+    heat, where the board leaves that to it."""
+
+    now: bool
+    seen: bool                         # in any reading since Silux was opened
+
+
+@dataclass(frozen=True, slots=True)
 class CpuInfo:
     sockets: int = 1
     hybrid: bool = False
@@ -456,6 +465,12 @@ class CpuInfo:
     # The firmware's power profile as the kernel's platform_profile says it
     # ("low-power", "balanced", "performance"…), where the machine has one.
     platform_profile: Optional[str] = None
+    # The board's thermal zones `temperature_c` comes from, the hottest of
+    # them, as its device tree names them («cpu-thermal»). Then the limits
+    # above are from where the kernel slows the processor down and where it
+    # turns the machine off.
+    temp_zones: tuple[str, ...] = field(default=(), metadata=WHERE_THERE_IS)
+    heat_brake: Optional[HeatBrake] = field(default=None, metadata=WHERE_THERE_IS)
 
     @property
     def in_virtual_machine(self) -> bool:

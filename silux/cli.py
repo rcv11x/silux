@@ -209,6 +209,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                           render.load_average(cpu.load_average, cpu.total_threads)))
         lines.append(_row(style, _("cli.dump.temp"), render.temperature(cpu_type.temp_c)))
         lines.append(_row(style, _("cli.dump.pkgtemp"), render.temperature(cpu.package_temp_c)))
+        for key, (value, _tip) in render.cpu_heat(cpu):
+            lines.append(_row(style, _(key), value))
         power = cpu.power
         consumption = render.watts(power.package_w)
         if headline := render.power_headline(power):

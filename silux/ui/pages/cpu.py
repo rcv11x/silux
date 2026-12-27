@@ -52,6 +52,7 @@ from .cpulive import CpuLiveSection
 # con los bits en crudo, que por sí solos no significan nada) y ahora se
 # enseñan los valores compuestos, con el desglose en el tooltip de la firma.
 LIMIT_FIELDS = ("cpu.limit.tdp", "cpu.limit.pl1", "cpu.limit.pl2", "cpu.throttle")
+HEAT_FIELDS = ("cpu.heat.limits", "cpu.heat.brake")
 PROCESSOR_FIELDS = (
     "cpu.field.vendor", "cpu.field.spec", "cpu.field.codename", "cpu.field.launch",
     "cpu.field.process",
@@ -596,6 +597,16 @@ class CpuPage(ScrollPage):
         self.energy_card.hide()
         self._layout.addWidget(self.energy_card)
 
+        # From where the board slows the processor down for the heat, and
+        # whether it is doing it: only where it declares it.
+        self.heat_card = Card(_("cpu.card.heat"), kind="topic.power", color=palette.muted)
+        self.heat = InfoGrid()
+        for name in HEAT_FIELDS:
+            self.heat.add(_(name))
+        self.heat_card.body.addWidget(self.heat)
+        self.heat_card.hide()
+        self._layout.addWidget(self.heat_card)
+
         self._sections_host = QVBoxLayout()
         self._sections_host.setSpacing(m.section_gap)
         self._layout.addLayout(self._sections_host)
@@ -666,6 +677,7 @@ class CpuPage(ScrollPage):
         self.module_notices.apply(snapshot.driver_hints)
         self.notices.settle()
         self._apply_energy(snapshot)
+        self._apply_heat(cpu)
         if not cpu.types:
             self._apply_unread(snapshot)
             return
@@ -772,6 +784,14 @@ class CpuPage(ScrollPage):
             self.idle_note.setToolTip(render.idle_deepest(estados) or "")
         self.energy_card.setVisible(hay_limites or bool(estados) or frenos is not None
                                     or bool(potencia.tdp_w))
+
+    def _apply_heat(self, cpu) -> None:
+        rows = dict(render.cpu_heat(cpu, self._prefs.fahrenheit))
+        for key in HEAT_FIELDS:
+            value, tip = rows.get(key, ("", ""))
+            self.heat.set(_(key), value or render.DASH, tooltip=tip or None)
+            self.heat.set_visible(_(key), key in rows)
+        self.heat_card.setVisible(bool(rows))
 
     def _apply_unread(self, snapshot: Snapshot) -> None:
         """«5 datos de este procesador no se pueden leer en este equipo»,

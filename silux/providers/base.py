@@ -172,6 +172,8 @@ class Draft:
             idle_states=tuple(self.cpu_extra.get("idle_states") or ()),
             thermal_throttle=self.cpu_extra.get("thermal_throttle"),
             platform_profile=self.cpu_extra.get("platform_profile"),
+            temp_zones=tuple(self.cpu_extra.get("temp_zones") or ()),
+            heat_brake=self.cpu_extra.get("heat_brake"),
         )
 
         return Snapshot(

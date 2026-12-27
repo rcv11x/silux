@@ -292,6 +292,13 @@ def is_board_chip(chip: str) -> bool:
         or _power_supply_kind(chip))
 
 
+def device_names(draft: Draft) -> tuple[str, str]:
+    """The processor's and the board's names in the sensor tree."""
+    cpu_name = short_brand(draft.types[next(iter(draft.types), "")].get("brand")
+                           if draft.types else None)
+    return cpu_name, draft.board.display_name or _("board.unnamed")
+
+
 def device_for(chip: str, entry: pathlib.Path, cpu_name: str, board_name: str,
                gpu_names: Optional[dict[str, str]] = None) -> tuple[str, str, str]:
     """Which tree device this chip hangs from, and its kind.
@@ -1017,9 +1024,7 @@ class HwmonSensors(Provider):
                 _("prov.hwmon.nochips.detail"))
 
     def collect(self, draft: Draft) -> None:
-        cpu_name = short_brand(draft.types[next(iter(draft.types), "")].get("brand")
-                               if draft.types else None)
-        board_name = draft.board.display_name or _("board.unnamed")
+        cpu_name, board_name = device_names(draft)
         # The GPUs are already listed when this runs: the order of the
         # providers in `collector.py` guarantees it. Named as every page names
         # them.

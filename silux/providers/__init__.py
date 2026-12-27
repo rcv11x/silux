@@ -29,12 +29,13 @@ from .sysfs_cpu import SysfsClocks, SysfsTopology
 from .system import SystemHealth, SystemIdentity, SystemSecurity, SystemState
 from .system_deps import SystemDependencies
 from .thermal_throttle import ThermalThrottleCounts
+from .thermal_zones import ThermalZones
 from .turbo import TurboState
 
 __all__ = [
     "Draft", "Provider",
     "SysfsTopology", "CpuidIdentity", "ArmIdentity", "CppcClocks", "DmiBoard", "TurboState",
-    "DeviceTreeBoard", "SupplyVoltage",
+    "DeviceTreeBoard", "SupplyVoltage", "ThermalZones",
     "SysfsClocks", "CpuUsage", "HwmonSensors", "MsrVoltage", "AmdPstateClocks",
     "RaplPower", "ImcTraffic", "DerivedSensors",
     "Batteries",
