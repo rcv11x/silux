@@ -32,8 +32,8 @@ pub enum Kernel {
     Neon,
 }
 
-#[cfg(not(target_arch = "aarch64"))]
 impl Kernel {
+    #[cfg(not(target_arch = "aarch64"))]
     pub const ALL: [Kernel; 5] = [
         Kernel::Portable,
         Kernel::Sse2,
@@ -41,18 +41,14 @@ impl Kernel {
         Kernel::Avx512,
         Kernel::Avx2Fused,
     ];
-    /// The ones that have to agree.
-    pub const EXACT: [Kernel; 4] = [Kernel::Portable, Kernel::Sse2, Kernel::Avx2, Kernel::Avx512];
-}
-
-#[cfg(target_arch = "aarch64")]
-impl Kernel {
+    #[cfg(target_arch = "aarch64")]
     pub const ALL: [Kernel; 2] = [Kernel::Portable, Kernel::Neon];
     /// The ones that have to agree.
+    #[cfg(not(target_arch = "aarch64"))]
+    pub const EXACT: [Kernel; 4] = [Kernel::Portable, Kernel::Sse2, Kernel::Avx2, Kernel::Avx512];
+    #[cfg(target_arch = "aarch64")]
     pub const EXACT: [Kernel; 2] = Kernel::ALL;
-}
 
-impl Kernel {
     pub fn key(self) -> &'static str {
         match self {
             #[cfg(target_arch = "aarch64")]

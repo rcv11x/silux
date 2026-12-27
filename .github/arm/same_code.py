@@ -16,7 +16,9 @@ import sys
 # it goes to stays, by its name, and where it is goes.
 _ADDRESSES = ((re.compile(r"\s*# [0-9a-f]+(?: <[^>]*>)?$"), ""),
               (re.compile(r"-?0x[0-9a-f]+\(%rip\)"), "(%rip)"),
-              (re.compile(r"\b[0-9a-f]+ <([^>+]+)(?:\+0x[0-9a-f]+)?>"), r"<\1>"))
+              # A constant without a name is numbered by what else there is.
+              (re.compile(r"<(?:anon|\.L|switch\.table)[^>]*>"), "<constant>"),
+              (re.compile(r"(?:\b[0-9a-f]+ )?<([^>+]+)(?:\+0x[0-9a-f]+)?>"), r"<\1>"))
 
 
 def functions(path: str) -> dict[str, list[str]]:
@@ -44,6 +46,9 @@ if __name__ == "__main__":
     print(f"{len(before)} functions before, {len(now)} now, {len(differ)} not the same")
     for name in differ:
         old, new = before.get(name), now.get(name)
-        print(f"  {name}: " + ("only before" if new is None else "only now" if old is None
-                               else f"{len(old)} instructions, now {len(new)}"))
+        if old is None or new is None:
+            print(f"  {name[:150]}: only {'before' if new is None else 'now'}")
+            continue
+        first = next((pair for pair in zip(old, new) if pair[0] != pair[1]), ("", "one is longer"))
+        print(f"  {name[:150]}: {len(old)} instructions, now {len(new)}: {first[0]} | {first[1]}")
     sys.exit(bool(differ))
