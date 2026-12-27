@@ -15,6 +15,7 @@ from unittest import mock
 from silux import render
 from silux.i18n import _
 from silux.providers import hwmon
+from tests.architecture import as_x86
 
 
 class TestSensorDevices(unittest.TestCase):
@@ -63,6 +64,7 @@ class TestTexts(unittest.TestCase):
         self.assertIn("2", render.lost_packets(2))
 
 
+@as_x86
 class TestTheSuperIoHint(unittest.TestCase):
 
     def test_a_laptop_is_not_sent_to_look_for_one(self):

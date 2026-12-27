@@ -16,6 +16,7 @@ from silux.privileged.client import HelperError, HelperMissingModule, Privileged
 from silux.providers import msr_voltage
 from silux.providers.base import Draft
 from tests import qt
+from tests.architecture import as_x86
 
 
 def _draft(vendor="AMD", voltaje=None, family=0x19, model=0x21):
@@ -124,6 +125,7 @@ class TestSvi3(unittest.TestCase):
         self.assertIsNone(self._voltage(0x17, 0xA0, svi3_pstate(201)))
 
 
+@as_x86
 class TestElProveedor(unittest.TestCase):
     def _con(self, valores, vendor="AMD", voltaje=None):
         cliente = mock.Mock()

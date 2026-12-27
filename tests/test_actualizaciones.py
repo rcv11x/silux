@@ -22,6 +22,7 @@ import urllib.error
 from unittest import mock
 
 from silux import __version__, desktop, updates
+from tests.architecture import as_x86
 from tests.test_desktop import HAS_SVG, _EnCasaFalsa
 
 V = f"{updates.DOWNLOAD_URL}/v0.5.0/"
@@ -139,6 +140,7 @@ class TestLaVersionDePrueba(unittest.TestCase):
         self.assertIsNone(updates.release_for_tag("0.4.0rc1"))
 
 
+@as_x86
 class TestQueCopiaEs(unittest.TestCase):
     def test_el_compatible_baja_el_compatible(self):
         self.assertEqual(updates.asset_name("20261118.c01944d-compat"), updates.COMPAT)
@@ -320,6 +322,7 @@ class TestEachReasonOnItsOwn(unittest.TestCase):
         self.assertEqual(raised.exception.code, "nochild")
 
 
+@as_x86
 class TestLaRed(unittest.TestCase):
     def test_el_user_agent_no_lleva_nada_del_equipo(self):
         self.assertEqual(updates.user_agent(), f"silux/{__version__}")
@@ -373,6 +376,7 @@ class TestLaRed(unittest.TestCase):
             self.assertEqual(destino.read_bytes(), b"viejo")
 
 
+@as_x86
 class TestSustituir(unittest.TestCase):
     NUEVO = b"\x7fELF el silux nuevo" * 1000
 
@@ -464,6 +468,7 @@ class TestSustituir(unittest.TestCase):
                          {updates.NORMAL: "a" * 64, updates.COMPAT: "b" * 64})
 
 
+@as_x86
 class TestInAChild(unittest.TestCase):
     """The window asks a child, and gets the same release, path or reason."""
 
@@ -555,6 +560,7 @@ class TestElCiPublicaLasSumas(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_SVG, "hace falta el complemento qsvg de Qt")
+@as_x86
 class TestElAccesoDirecto(_EnCasaFalsa):
     """La entrada de menú apunta a `$APPIMAGE`; el nuevo ocupa esa ruta."""
 

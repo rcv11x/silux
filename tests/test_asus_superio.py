@@ -12,6 +12,7 @@ import unittest
 
 from silux.model import Sensor, SensorKind
 from silux.providers import hwmon
+from tests.architecture import as_x86
 
 
 def _sensor(chip: str, kind=SensorKind.TEMPERATURE) -> Sensor:
@@ -23,6 +24,7 @@ def _asks_for_superio(chips) -> bool:
     return any(hint.module == hwmon.SUPERIO for hint in hints)
 
 
+@as_x86
 class TestWhichAreSuperIo(unittest.TestCase):
 
     def test_an_embedded_controller_is_not(self):

@@ -9,6 +9,8 @@ import pathlib
 import re
 import unittest
 
+from tests.architecture import packaged_for_x86
+
 
 def _version(texto: str) -> tuple[int, ...]:
     return tuple(int(parte) for parte in texto.split("."))
@@ -431,6 +433,7 @@ class TestElCiConstruyeComoSeReparte(unittest.TestCase):
                 self.assertIn("--container", orden)
 
 
+@packaged_for_x86
 class TestTheCompatAsksForNoNewerGlibc(unittest.TestCase):
     """The build for old machines can't need a newer system than the normal
     one. It carried Ubuntu 22.04's own Python 3.10, which needs glibc 2.35
@@ -550,6 +553,7 @@ class TestTheCompatAsksForNoNewerGlibc(unittest.TestCase):
         self.assertIn("silux-x86_64-compat.AppImage --screenshot", step)
 
 
+@packaged_for_x86
 class TestOneNativeModuleForBothPackages(unittest.TestCase):
     """The processor test's score has to be the same whichever package a
     machine runs, and that takes the same machine code: the native module is
@@ -1079,6 +1083,7 @@ class TestNiVncNiLibresolv(unittest.TestCase):
         self.assertTrue("libresolv.so.2".startswith(self.build.DEL_SISTEMA))
 
 
+@packaged_for_x86
 class TestLaGuardaDelAppRun(unittest.TestCase):
     """Lo que hace el AppRun en un procesador al que le faltan instrucciones.
 

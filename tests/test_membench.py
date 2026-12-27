@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from silux import membench
+from tests.architecture import needs_x86
 
 
 def _largest_cache() -> int:
@@ -275,6 +276,16 @@ class TestTheOrderOfTheLevels(unittest.TestCase):
         self.assertEqual(_out_of_order([0.9, 2.7, 12.3, 10.0]), [(12.3, 10.0)])
 
 
+class TestWithoutX86(unittest.TestCase):
+    """This measure's code is an x86-64's: elsewhere the native module's is
+    the only one (`tests/test_memtest.py`), and this one says so."""
+
+    def test_the_latencies_arent_tried(self):
+        with mock.patch.object(membench.rawcpuid, "is_supported", return_value=False):
+            self.assertEqual(membench.measure_latencies([("L1", 32 * 1024)]), ((), "no_x86"))
+
+
+@needs_x86("it runs twelve bytes of its machine code")
 class TestLatencias(unittest.TestCase):
     """Lo que tarda un acceso que el procesador no puede adelantar.
 
@@ -339,12 +350,6 @@ class TestLatencias(unittest.TestCase):
         salidas, motivo = membench.measure_latencies([("L3", 900 * 1024**2)])
         self.assertEqual(motivo, "cadena_enorme")
         self.assertNotIn("RAM", [l.level for l in salidas])
-
-    def test_fuera_de_x86_no_se_intenta(self):
-        with mock.patch.object(membench.rawcpuid, "is_supported",
-                               return_value=False):
-            salidas, motivo = membench.measure_latencies(self.NIVELES)
-        self.assertEqual((salidas, motivo), ((), "no_x86"))
 
     def test_si_el_sistema_prohibe_ejecutar_memoria_se_dice(self):
         """Pasa bajo políticas SELinux estrictas y en algunos sandboxes."""

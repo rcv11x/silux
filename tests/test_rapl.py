@@ -21,6 +21,7 @@ from silux.model import Need
 from silux.privileged.client import HelperError, PrivilegedClient
 from silux.providers import rapl
 from silux.providers.base import Draft
+from tests.architecture import as_x86
 from tests.module_time import own_time
 
 
@@ -108,6 +109,7 @@ class TestCuandoElKernelLoNiega(unittest.TestCase):
         self.assertNotIn("power", draft.cpu_extra)
 
 
+@as_x86
 class TestSinPowercapNoEsCuestionDePermisos(unittest.TestCase):
     """Un equipo que no trae el contador no lo va a traer con permisos."""
 
