@@ -46,7 +46,7 @@ class TestTheTables(unittest.TestCase):
 
     def test_both_say_which_linux_they_are_from(self):
         folder = pathlib.Path(db.__file__).parent
-        for name in ("arm_cores.json", "device_tree.json"):
+        for name in ("arm_cores.json", "device_tree.json", "network_cards.json"):
             with self.subTest(name):
                 self.assertRegex(json.loads((folder / name).read_text())["linux"], r"^v\d+\.\d+$")
 

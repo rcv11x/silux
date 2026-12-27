@@ -279,6 +279,27 @@ def devices() -> dict:
         f"{disk}/removable": "0\n", f"{disk}/dev": "179:0\n",
     }
     files |= video(VIDEO_NODES)
+    # The wired card is a USB device soldered to the board: the device tree has
+    # a node for it. The wireless one hangs from an SD bus, by two numbers: the
+    # driver's own of a 3 B+ (sdio_ids.h), not read from one.
+    lan, wifi = f"{USB}/1-1/1-1.1/1-1.1.1", LINKS["sys/class/net/wlan0"].split("/net/")[0]
+    files |= {
+        f"{USB}/1-0:1.0/bInterfaceClass": "09\n",
+        f"{USB}/1-0:1.0/driver": Link("sys/bus/usb/drivers/hub"),
+        "sys/bus/usb/drivers/hub/uevent": "",
+        "sys/bus/usb/devices/1-0:1.0": Link(f"{USB}/1-0:1.0"),
+        "sys/bus/usb/devices/1-1.1.1": Link(lan),
+        f"{lan}/idVendor": "0424\n", f"{lan}/idProduct": "7800\n",
+        f"{lan}/bDeviceClass": "ff\n", f"{lan}/speed": "480\n",
+        f"{lan}/of_node": Link("sys/firmware/devicetree/base/soc/usb@7e980000/ethernet@1"),
+        f"{lan}/1-1.1.1:1.0/bInterfaceClass": "ff\n",
+        f"{lan}/1-1.1.1:1.0/driver": Link("sys/bus/usb/drivers/lan78xx"),
+        "sys/bus/usb/drivers/lan78xx/uevent": "",
+        f"{LINKS['sys/class/net/eth0']}/device": Link(f"{lan}/1-1.1.1:1.0"),
+        f"{wifi}/vendor": "0x02d0\n", f"{wifi}/device": "0xa9bf\n",
+        f"{wifi}/subsystem": Link("sys/bus/sdio"), "sys/bus/sdio/uevent": "",
+        f"{LINKS['sys/class/net/wlan0']}/device": Link(wifi),
+    }
     for name, mac, state in (("eth0", MAC, "down"), ("wlan0", WIFI_MAC, "up")):
         here = LINKS[f"sys/class/net/{name}"]
         files |= {f"{here}/address": mac + "\n", f"{here}/operstate": state + "\n",
@@ -322,6 +343,12 @@ def le_potato() -> dict:
         f"{MAC_IN_THE_CHIP}/net/end0/address": MAC + "\n",
         f"{MAC_IN_THE_CHIP}/net/end0/operstate": "up\n",
         f"{MAC_IN_THE_CHIP}/net/end0/type": "1\n",
+        f"{MAC_IN_THE_CHIP}/net/end0/device": Link(MAC_IN_THE_CHIP),
+        # The chip its cable goes to: inside too (drivers/net/phy/meson-gxl.c).
+        f"{MAC_IN_THE_CHIP}/net/end0/phydev": Link(f"{MAC_IN_THE_CHIP}/mdio_bus/phy"),
+        f"{MAC_IN_THE_CHIP}/mdio_bus/phy/driver":
+            Link("sys/bus/mdio_bus/drivers/Meson GXL Internal PHY"),
+        "sys/bus/mdio_bus/drivers/Meson GXL Internal PHY/uevent": "",
         # Its processor's zone, from meson-gx.dtsi, fed by a hwmon chip that
         # isn't named after it (drivers/hwmon/scpi-hwmon.c).
         **zone(0, "cpu-thermal", 51.0,

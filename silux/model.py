@@ -2306,6 +2306,10 @@ class NetworkInterface:
     driver: Optional[str] = None
     model: Optional[str] = None
     vendor: Optional[str] = None
+    # Where the model comes from, when it is neither the card's own word nor
+    # the system's lists: «kernel», what the kernel's source calls its number;
+    # «phy», the name of the driver of the chip its cable goes to.
+    model_source: Optional[str] = field(default=None, metadata=WHERE_THERE_IS)
     pci_slot: Optional[str] = None
     usb_port: Optional[str] = None             # «1-3»: port 3 of USB bus 1
     traffic: NetworkTraffic = field(default_factory=NetworkTraffic)

@@ -1,0 +1,275 @@
+{
+ "linux": "v7.4",
+ "source": "include/linux/mmc/sdio_ids.h, drivers/net/usb/lan78xx.c",
+ "sdio": {
+  "0020:2280": [
+   "ST-Ericsson",
+   "CW1200"
+  ],
+  "0097:4076": [
+   "Texas Instruments",
+   "WL1271"
+  ],
+  "024c:b703": [
+   "Realtek",
+   "RTL8723CS"
+  ],
+  "024c:b723": [
+   "Realtek",
+   "RTL8723BS"
+  ],
+  "024c:b821": [
+   "Realtek",
+   "RTL8821BS"
+  ],
+  "024c:b822": [
+   "Realtek",
+   "RTL8822BS"
+  ],
+  "024c:c821": [
+   "Realtek",
+   "RTL8821CS"
+  ],
+  "024c:c822": [
+   "Realtek",
+   "RTL8822CS"
+  ],
+  "024c:d723": [
+   "Realtek",
+   "RTL8723DS"
+  ],
+  "024c:d724": [
+   "Realtek",
+   "RTL8723DS"
+  ],
+  "024c:d821": [
+   "Realtek",
+   "RTL8821DS"
+  ],
+  "0271:0300": [
+   "Atheros",
+   "AR6003"
+  ],
+  "0271:0301": [
+   "Atheros",
+   "AR6003"
+  ],
+  "0271:0400": [
+   "Atheros",
+   "AR6004"
+  ],
+  "0271:0401": [
+   "Atheros",
+   "AR6004"
+  ],
+  "0271:0402": [
+   "Atheros",
+   "AR6004"
+  ],
+  "0271:0418": [
+   "Atheros",
+   "AR6004"
+  ],
+  "0271:0419": [
+   "Atheros",
+   "AR6004"
+  ],
+  "0271:050a": [
+   "Atheros",
+   "AR6005"
+  ],
+  "0271:0701": [
+   "Atheros",
+   "QCA9377"
+  ],
+  "0296:5347": [
+   "Microchip",
+   "WILC1000"
+  ],
+  "02d0:4324": [
+   "Broadcom",
+   "BCM43241"
+  ],
+  "02d0:4329": [
+   "Broadcom",
+   "BCM4329"
+  ],
+  "02d0:4330": [
+   "Broadcom",
+   "BCM4330"
+  ],
+  "02d0:4334": [
+   "Broadcom",
+   "BCM4334"
+  ],
+  "02d0:4335": [
+   "Broadcom",
+   "BCM4335/BCM4339"
+  ],
+  "02d0:4339": [
+   "Broadcom",
+   "BCM4339"
+  ],
+  "02d0:4345": [
+   "Broadcom",
+   "BCM4345"
+  ],
+  "02d0:4354": [
+   "Broadcom",
+   "BCM4354"
+  ],
+  "02d0:4355": [
+   "Cypress",
+   "CYW89359"
+  ],
+  "02d0:4356": [
+   "Broadcom",
+   "BCM4356"
+  ],
+  "02d0:4359": [
+   "Broadcom",
+   "BCM4359"
+  ],
+  "02d0:4373": [
+   "Cypress",
+   "CYW4373"
+  ],
+  "02d0:a804": [
+   "Cypress",
+   "CYW43012"
+  ],
+  "02d0:a887": [
+   "Broadcom",
+   "BCM43143"
+  ],
+  "02d0:a94c": [
+   "Broadcom",
+   "BCM43340"
+  ],
+  "02d0:a94d": [
+   "Broadcom",
+   "BCM43341"
+  ],
+  "02d0:a962": [
+   "Broadcom",
+   "BCM43362"
+  ],
+  "02d0:a9a4": [
+   "Broadcom",
+   "BCM43364"
+  ],
+  "02d0:a9a6": [
+   "Broadcom",
+   "BCM43430"
+  ],
+  "02d0:a9af": [
+   "Broadcom",
+   "BCM43439"
+  ],
+  "02d0:a9bf": [
+   "Broadcom",
+   "BCM43455"
+  ],
+  "02d0:aae7": [
+   "Broadcom",
+   "BCM43751"
+  ],
+  "02d0:aae8": [
+   "Broadcom",
+   "BCM43752"
+  ],
+  "02df:9104": [
+   "Marvell",
+   "88W8688"
+  ],
+  "02df:9116": [
+   "Marvell",
+   "88W8786"
+  ],
+  "02df:9119": [
+   "Marvell",
+   "88W8787"
+  ],
+  "02df:9129": [
+   "Marvell",
+   "88W8797"
+  ],
+  "02df:912d": [
+   "Marvell",
+   "88W8897"
+  ],
+  "02df:9135": [
+   "Marvell",
+   "88W8887"
+  ],
+  "02df:9139": [
+   "Marvell",
+   "88W8801"
+  ],
+  "02df:9141": [
+   "Marvell",
+   "88W8997"
+  ],
+  "02df:9145": [
+   "Marvell",
+   "88W8977"
+  ],
+  "02df:9149": [
+   "Marvell",
+   "88W8987"
+  ],
+  "02df:9159": [
+   "Marvell",
+   "88W8978"
+  ],
+  "037a:7663": [
+   "MediaTek",
+   "MT7663"
+  ],
+  "037a:7668": [
+   "MediaTek",
+   "MT7668"
+  ],
+  "037a:790a": [
+   "MediaTek",
+   "MT7902"
+  ],
+  "037a:7961": [
+   "MediaTek",
+   "MT7961"
+  ],
+  "041b:9116": [
+   "Redpine Signals",
+   "RS9116"
+  ],
+  "041b:9330": [
+   "Redpine Signals",
+   "RS9113"
+  ],
+  "0471:0205": [
+   "NXP",
+   "IW61X"
+  ],
+  "0471:0215": [
+   "NXP",
+   "IW610"
+  ],
+  "04b4:bd3d": [
+   "Cypress",
+   "CYW43439"
+  ],
+  "104c:9066": [
+   "Texas Instruments",
+   "WL1251"
+  ],
+  "325b:0809": [
+   "Morse Micro",
+   "MM8108"
+  ]
+ },
+ "usb": {
+  "0424:7800": "LAN7800",
+  "0424:7850": "LAN7850",
+  "0424:7801": "LAN7801"
+ }
+}

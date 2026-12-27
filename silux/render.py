@@ -1743,6 +1743,15 @@ def interface_is_virtual(interface) -> bool:
     return interface.kind in ("virtual", "loopback", "puente")
 
 
+def network_model_source(interface) -> str:
+    """Where a card's model comes from, when neither it nor the system's
+    lists say it (`NetworkInterface.model_source`); "" when they do."""
+    from . import db
+
+    key = {"kernel": "net.model.kernel", "phy": "net.model.phy"}.get(interface.model_source or "")
+    return _(key).format(linux=db.network_cards_linux()) if key else ""
+
+
 def network_name(interface) -> str:
     """What a network card is called: its model with the brand, or the
     interface's name if the model isn't known."""
@@ -2924,7 +2933,7 @@ USB_KINDS = {
     "audio": "usb.kind.audio", "video": "usb.kind.video", "storage": "usb.kind.storage",
     "wireless": "usb.kind.wireless", "smartcard": "usb.kind.smartcard",
     "comm": "usb.kind.comm", "printer": "usb.kind.printer", "vendor": "usb.kind.vendor",
-    "lights": "usb.kind.lights", "other": "usb.kind.other",
+    "lights": "usb.kind.lights", "network": "usb.kind.network", "other": "usb.kind.other",
     # By their HID descriptor (`hid_descriptor`).
     "gamepad": "usb.kind.gamepad", "security_key": "usb.kind.securitykey",
     "ups": "usb.kind.ups", "touchscreen": "usb.kind.touchscreen",

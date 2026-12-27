@@ -68,6 +68,9 @@ sin CPUID o sin DMI, en la etiqueta que dice cada tabla (`linux`):
   y qué identificadores son un SoC, de `Documentation/devicetree/bindings`
   (`vendor-prefixes.yaml`, `arm/` y `riscv/`; GPL-2.0 o BSD de 2 cláusulas,
   según el archivo).
+- `silux/db/network_cards.json`: cómo se llama cada tarjeta Wi-Fi SDIO y cada
+  chip de Ethernet por USB de Microchip, por sus dos números, de
+  `include/linux/mmc/sdio_ids.h` y `drivers/net/usb/lan78xx.c` (GPL-2.0).
 
 ## amd.com
 

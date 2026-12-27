@@ -24,6 +24,7 @@ from .. import ethtool, pciids, sysroot, usbids
 from ..model import NetworkInterface, NetworkTraffic
 from ..pci_address import PCI_NAME
 from ..uevents import DeviceChanges, Discovery
+from . import board_net
 from .base import (
     Draft,
     Provider,
@@ -418,8 +419,10 @@ def _device_identity(base: pathlib.Path) -> dict:
     except OSError:
         resolved = None
     if resolved is not None and _USB_INTERFACE.match(resolved.name):
-        return _usb_identity(resolved.parent)
-    return _pci_identity(base)
+        found = _usb_identity(resolved.parent)
+    else:
+        found = _pci_identity(base)
+    return board_net.named(base, found)
 
 
 def _usb_identity(device: pathlib.Path) -> dict:

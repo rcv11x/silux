@@ -470,6 +470,22 @@ def _linux_table(file: str, key: str) -> Any:
         return {}
 
 
+def sdio_card(vendor: int, device: int) -> Optional[tuple[str, str]]:
+    """Maker and name of an SDIO Wi-Fi card, by the kernel's list."""
+    found = _linux_table("network_cards.json", "sdio").get(f"{vendor:04x}:{device:04x}")
+    return tuple(found) if found else None
+
+
+def usb_network_card(vendor: int, product: int) -> Optional[str]:
+    """What its driver in the kernel calls a USB network card."""
+    return _linux_table("network_cards.json", "usb").get(f"{vendor:04x}:{product:04x}")
+
+
+def network_cards_linux() -> str:
+    """The Linux those two come from: «7.4»."""
+    return str(_linux_table("network_cards.json", "linux") or "").removeprefix("v")
+
+
 def device_tree_vendor(entry: str) -> Optional[str]:
     """Who makes what a device tree's `compatible` entry names, by its prefix:
     «raspberrypi,3-model-b-plus» is the Raspberry Pi Foundation's."""

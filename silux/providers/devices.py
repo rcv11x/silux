@@ -22,8 +22,8 @@ from typing import Optional
 from .. import hid_descriptor, sysroot, usbids
 from ..model import BluetoothAdapter, Camera, SoundCard, UsbDevice
 from ..usbids import maker_string
-from . import hdaudio
-from .base import Draft, Provider, read_text
+from . import board_net, hdaudio
+from .base import Draft, Provider, read_hex, read_text
 
 USB = "/sys/bus/usb/devices"
 
@@ -134,6 +134,10 @@ def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
         device = dataclasses.replace(
             device, bluetooth=drivers == {"btusb"},
             kind="wireless" if device.kind == "vendor" else device.kind)
+    if device.kind == "vendor" and board_net.is_the_boards_card(
+            f"{USB}/{device.port}", interfaces):
+        # Its maker's class again, and the network interface it has says it.
+        device = dataclasses.replace(device, kind="network")
     # The interface's driver is `usbhid` for all of these: what tells a
     # receiver is the one bound to the HID device under it.
     if device.kind in INPUT_KINDS and any([
@@ -277,7 +281,8 @@ class ConnectedDevices(Provider):
                 product=product,
                 usb_id=f"{vendor_id}:{product_id}" if vendor_id and product_id else None,
                 ids_vendor=listed[0] if listed else None,
-                ids_product=listed[1] if listed else None,
+                ids_product=(listed[1] if listed else None) or board_net.usb_model(
+                    read_hex(f"{node}/idVendor"), read_hex(f"{node}/idProduct")),
                 kind=kind,
                 not_only_input=kind in ("keyboard", "mouse") and _not_only_input(node),
                 speed_mbps=speed,
