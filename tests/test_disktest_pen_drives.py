@@ -214,6 +214,8 @@ class TestASlowPenDrive(TabCase):
             last, disks=("sdb",), model="DataTraveler 3.0", measures=slow)])
         tab = self.tab()
         self.pen(tab)
+        tab.size_box.setCurrentIndex(tab.size_box.findData(GIB))
+        tab.write_box.setChecked(True)
         text = visible_texts(tab)
         self.assertIn(_("disktest.note.slow_fill").format(fill="1 min 47 s"), text)
         # And the whole test, with it: 4 min 40 s of tests and 1 min 47 s.
@@ -261,6 +263,9 @@ class TestASlowPenDrive(TabCase):
                 disktest.save_history([dataclasses.replace(mine, model=model)])
                 tab = self.tab()
                 self.pen(tab)
+                # As that result was measured.
+                tab.size_box.setCurrentIndex(tab.size_box.findData(GIB))
+                tab.write_box.setChecked(True)
                 text = visible_texts(tab)
                 self.assertEqual(_("disktest.empty") not in text, own)
                 self.assertEqual("3.2 GB" in tab.about.text(), own)
@@ -332,6 +337,58 @@ class TestOverUsb(WhatItIs):
         self.assertEqual({disk: keys for disk, keys in said.items() if keys},
                          {"sdf": ["disktest.note.removable"], "sdh": ["disktest.note.removable"]})
         self.assertLessEqual({"sdd", "sde", "sdg"}, set(said))
+
+
+class TestWhatItIsMeasuredWith(TabCase):
+    """A card and a pen drive wear out with writes: a small file, and only
+    read, unless the person chooses something else."""
+
+    DUMP = "i7-12700kf"
+    USUAL, FLASH = (GIB, True), (256 * MIB, False)
+
+    def asked(self, tab, disk: str) -> tuple[int, bool]:
+        """What a test on that disk would be, once it is chosen."""
+        index = next(i for i in range(tab.place_box.count())
+                     if (folder := tab.place_box.itemData(i))
+                     and disktest.where(folder).disks == (disk,))
+        tab.place_box.setCurrentIndex(index)
+        tab._on_place(index)
+        self.assertEqual((tab.size_box.currentData(), tab.write_box.isChecked()),
+                         (tab.plan().bytes_, tab.plan().write))
+        return tab.plan().bytes_, tab.plan().write
+
+    def test_each_disk_with_its_own(self):
+        tab = self.tab()
+        for disk, usual in (("sda", self.USUAL), ("sdh", self.FLASH), ("sdd", self.USUAL),
+                            ("sdf", self.FLASH), ("sdg", self.USUAL)):
+            with self.subTest(disk):
+                self.assertEqual(self.asked(tab, disk), usual)
+
+    def test_what_the_person_chose_isnt_touched_again(self):
+        tab = self.tab()
+        self.asked(tab, "sdh")
+        tab.write_box.click()
+        self.assertEqual(self.asked(tab, "sdh"), (256 * MIB, True))
+        self.assertEqual(self.asked(tab, "sdf"), (256 * MIB, True))
+        self.assertEqual(self.asked(tab, "sda"), self.USUAL)
+        tab.size_box.setCurrentIndex(tab.size_box.findData(4 * GIB))
+        tab.size_box.activated.emit(tab.size_box.currentIndex())
+        tab.write_box.click()
+        for disk in ("sdh", "sda", "sdd"):
+            self.assertEqual(self.asked(tab, disk), (4 * GIB, False))
+
+    def test_a_page_made_again_knows_whose_each_choice_is(self):
+        tab = self.tab()
+        self.asked(tab, "sdh")
+        tab.write_box.click()
+        again = self.tab()
+        again.set_choices(tab.choices())
+        self.assertEqual(again.choices(), tab.choices())
+        self.assertEqual((again.plan().bytes_, again.plan().write), (256 * MIB, True))
+        # The size was the page's; the writing, the person's.
+        self.assertEqual(self.asked(again, "sda"), self.USUAL)
+        again.write_box.click()
+        self.assertEqual(self.asked(again, "sdh"), self.FLASH)
 
 
 class TestAnExternalSsd(WhatItIs):

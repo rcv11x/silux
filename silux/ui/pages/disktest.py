@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRectF, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -74,6 +74,8 @@ SCALE = (10 ** SCALE_FROM * 1e6, SCALE_DECADES)
 TONES = {"read": 1.0, "write": 0.6}
 MB = 1e6
 FILE_SIZES = (64 * MIB, 256 * MIB, GIB, 4 * GIB, 8 * GIB, 16 * GIB, 32 * GIB)
+# On a pen drive, a card or an eMMC, unless another is chosen.
+FLASH_FILE_BYTES = 256 * MIB
 LAPS = tuple(range(1, 10))
 # What a result that didn't measure is said with, and whether its note
 # offers another folder or a smaller file.
@@ -747,6 +749,9 @@ class DiskTestTab(ScrollPage):
         self._placed = False
         # The size the note of a file that doesn't fit offers instead.
         self._offer: Optional[int] = None
+        # The choices that are still the page's own, with what it chose. One
+        # that says something else is the person's, and leaves this for good.
+        self._given: dict = {"size": disktest.FILE_BYTES, "write": True}
         self.result: Optional[disktest.Result] = None
         self._history: list = []
 
@@ -1045,6 +1050,7 @@ class DiskTestTab(ScrollPage):
         when the window rebuilds it (`set_choices`)."""
         return {"boxes": tuple(box.currentData() for box in self._choice_boxes()),
                 "size": self.size_box.currentData(), "write": self.write_box.isChecked(),
+                "given": dict(self._given),
                 "folder": self._wanted or self._folder(),
                 "chosen": (self._chosen, self._chosen_place)}
 
@@ -1054,7 +1060,9 @@ class DiskTestTab(ScrollPage):
         for box, value in zip(self._choice_boxes(), choices["boxes"]):
             box.choose(value)
         self._choose_size(choices["size"])
-        self.write_box.setChecked(choices["write"])
+        with QSignalBlocker(self.write_box):
+            self.write_box.setChecked(choices["write"])
+        self._given = dict(choices["given"])
         # The folder picked in the dialog, whether it is the one in use now
         # or not. A page out of sight has no sample yet, and so no list of
         # places to pick in: the folder waits for it. Changed from Settings,
@@ -1245,6 +1253,7 @@ class DiskTestTab(ScrollPage):
             if widget is not None and widget is not self._failure:
                 self._notices.takeAt(index)
                 let_go(widget)
+        self._suggest()
         plan = self.plan()
         if plan is None:
             self.about.setText(_("disktest.about.nowhere"))
@@ -1295,6 +1304,26 @@ class DiskTestTab(ScrollPage):
         # A disk without measures shows the tests the profile chosen runs.
         if self.result is None and not self.running and self.disk_name.isVisibleTo(self):
             self.rows.set_rows(plan.tests, plan.write)
+
+    def _suggest(self) -> None:
+        """On a pen drive, a card or an eMMC, a small file and no writing;
+        on any other disk, the usual. What the person changed stays as they
+        left it, on whatever disk."""
+        now = {"size": self.size_box.currentData(), "write": self.write_box.isChecked()}
+        self._given = {name: value for name, value in self._given.items() if now[name] == value}
+        folder = self._folder()
+        # Without a sample yet, nothing is known of any disk.
+        if not self._given or folder is None or not self._disks or self.running:
+            return
+        disk = self._disk_of(disktest.where(folder))
+        flash = disk is not None and disk.wears_fast
+        usual = {"size": FLASH_FILE_BYTES if flash else disktest.FILE_BYTES, "write": not flash}
+        self._given = {name: usual[name] for name in self._given}
+        if "size" in self._given:
+            self.size_box.choose(self._given["size"])
+        if "write" in self._given:
+            with QSignalBlocker(self.write_box):
+                self.write_box.setChecked(self._given["write"])
 
     def _free_of(self, plan: disktest.Plan) -> Optional[int]:
         """What is free where the folder is mounted, as the last sample read it."""
