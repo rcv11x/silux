@@ -24,6 +24,7 @@ versions in Spanish.
 - Sensors: no more "Package (PPT)" of 0.1 W on processors like the Ryzen 9 9950X3D
 - Storage: on some SSDs it said the drive doesn't publish how much life it has left; now it says it's Silux that can't read it
 - Report: when several values on a Graphics or CPU card are missing for the same reason, the reason appears only once
+- Report: on a machine set up with cloud-init, the boot line no longer includes the installation's ID or the computer's name
 - Settings: creating the second shortcut no longer asks again where to put Silux
 - Settings: if you edit Silux's shortcut (name, icon, options), moving the AppImage now only updates its path
 - Settings: a shortcut that opens another copy of Silux is no longer changed without asking, even when it's on an unmounted drive

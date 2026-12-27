@@ -32,6 +32,7 @@ que hace falta.
 - Sensores: ya no sale un «Paquete (PPT)» de 0.1 W en procesadores como el Ryzen 9 9950X3D
 - Almacenamiento: en algunos SSD decía que el disco no publica cuánta vida le queda; ahora dice que es Silux quien no sabe leerla
 - Informe: si a varios datos de una tarjeta de Gráficos o de CPU les falta el valor por lo mismo, el motivo sale una sola vez
+- Informe: en un equipo preparado con cloud-init, la línea de arranque ya no lleva el identificador de la instalación ni el nombre del equipo
 - Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
 - Ajustes: si cambias a mano el acceso directo de Silux (nombre, icono, opciones), al mover la AppImage solo se actualiza la ruta
 - Ajustes: un acceso directo que abre otra copia de Silux ya no se cambia sin pedírtelo, aunque esté en un disco sin montar
