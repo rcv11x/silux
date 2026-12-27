@@ -33,7 +33,7 @@ MAGIC = b"SILUX ROOMS 6\0\0\0"
 # Any change to what there is in it takes the next number: results of two scenes, or of two
 # versions, are never compared. While it is 0.x it is still being tested, and there is no
 # official score; 1 will be the one that is closed and never touched again.
-SCENE, VERSION = "museum", "0.3"
+SCENE, VERSION = "museum", "0.4"
 # How what goes in many pieces is told: see `scene.rs`.
 FLOCK = 3
 # How many numbers each lamp that changes has: see `lamps.rs`.
