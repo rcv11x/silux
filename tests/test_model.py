@@ -59,6 +59,9 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # Whose of the two makers, `vendor` and `system_vendor`, both already
         # in the JSON, `display_name` starts with: the page's logo.
         ("Board", "named_vendor"),
+        # Whether it starts from a BIOS older than UEFI: from `secure_boot`,
+        # `firmware_uefi` and `device_tree`, all already in the JSON.
+        ("Board", "legacy_bios"),
         # Whether RPM Fusion's packages apply: from `distribution_id` and
         # `distribution_like`, already in the JSON.
         ("System", "fedora_family"),
