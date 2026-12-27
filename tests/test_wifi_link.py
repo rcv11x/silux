@@ -20,7 +20,7 @@ import types
 import unittest
 from unittest import mock
 
-from silux import cli, nl80211, privacidad, render, sysroot, volcado
+from silux import cli, i18n, nl80211, privacidad, render, sysroot, volcado
 from silux.collector import Collector
 from silux.i18n import _
 from silux.model import NetworkTraffic, WifiLink, to_jsonable
@@ -352,8 +352,11 @@ class TestTheSpeedOfAMinute(unittest.TestCase):
 
     def test_a_steam_decks(self):
         said = self._watched(DECK, traffic=lambda _second: (18.5e6, 265e3))
-        for link in said[:60]:
+        for link in said[:10]:
             self.assertEqual((link.speed_pending, link.rx_kbps, link.tx_kbps), (True, None, None))
+        for link in said[10:60]:
+            self.assertEqual((link.speed_pending, link.rx_kbps, link.tx_kbps),
+                             (True, 351_000, None))
         for link in said[60:]:
             self.assertEqual((link.speed_pending, link.rx_kbps, link.tx_kbps),
                              (False, 351_000, 130_000))
@@ -361,6 +364,37 @@ class TestTheSpeedOfAMinute(unittest.TestCase):
         for figure in ("351 Mb/s", "130 Mb/s"):
             self.assertIn(figure, text)
         self.assertEqual(render.link_summary(mock.Mock(wifi=said[0])), _("net.wifi.pending"))
+
+    def test_the_download_in_ten_seconds(self):
+        """Wherever in its readings it is opened, they already have a 351; the
+        upload's 130 is in one of ten, so that way it only says it is still
+        being measured: neither a figure nor silence."""
+        for first in range(10):
+            with self.subTest(first=first + 1):
+                said = self._watched(DECK[first:] + DECK[:first], seconds=10)
+                self.assertEqual([link.rx_kbps for link in said], [None] * 10 + [351_000])
+                text = render.link_summary(mock.Mock(wifi=said[-1]))
+                self.assertEqual(text, _("net.wifi.seconds").format(
+                    down=_("net.wifi.down").format(speed="351 Mb/s")))
+        for language, words in (("es", ("en los últimos segundos", "la subida aún se mide")),
+                                ("en", ("in the last few seconds", "upload still being measured"))):
+            with i18n.speaking(language):
+                text = render.link_summary(mock.Mock(wifi=said[-1]))
+            for part in ("351 Mb/s", *words):
+                self.assertIn(part, text)
+
+    def test_nor_in_ten_seconds_below_what_goes_through_it(self):
+        slow = [row for row in DECK if row[0] < 100]
+        said = self._watched(slow, traffic=lambda _second: (18.5e6, 265e3))
+        self.assertEqual({link.rx_kbps for link in said[10:]}, {148_000})
+
+    def test_in_ten_seconds_only_if_a_reading_is_of_use(self):
+        """What goes through it doesn't make one."""
+        said = self._watched([(6.0, 6.0)] * 10 + [(351.0, 13.0)] + [(6.0, 6.0)] * 200,
+                             traffic=lambda _second: (18.5e6, 265e3), mcs=(False, False))
+        self.assertEqual({link.rx_kbps for link in said[:20]}, {None})
+        self.assertEqual(render.link_summary(mock.Mock(wifi=said[19])), _("net.wifi.pending"))
+        self.assertEqual({link.rx_kbps for link in said[20:60]}, {351_000})
 
     def test_never_below_what_goes_through_it(self):
         """Its peak, 46543 kB/s, is 372 Mb/s: over the best reading, for the
@@ -467,12 +501,14 @@ class TestOnTheMachine(unittest.TestCase):
              f"{WIFI}/phy80211": Link("sys/class/ieee80211/phy0"),
              "sys/class/ieee80211/phy0/index": "0\n"}
 
-    def _read(self, kernel, files: dict | None = None, times: int = 1, window: float = 0.0):
-        """`window`: how long the link is watched before its speed is said."""
+    def _read(self, kernel, files: dict | None = None, times: int = 1, first: float = 0.0,
+              window: float = 0.0):
+        """`first` and `window`: how long the link is watched before its
+        download is said, and both ways."""
         asked = mock.Mock(wraps=sysroot, recorded=lambda _space, _key, function, *args, kind=None:
                           function(*args))
         with made_up.mounted(files or self.FILES), kernel.installed(), \
-                mock.patch.multiple(wifi, sysroot=asked, WINDOW_S=window):
+                mock.patch.multiple(wifi, sysroot=asked, FIRST_S=first, WINDOW_S=window):
             collector = Collector()
             try:
                 snapshots = [collector.snapshot() for _n in range(times)]
@@ -504,24 +540,35 @@ class TestOnTheMachine(unittest.TestCase):
             for secret in (NETWORK.decode(), ROUTER.hex(":"), ROUTER.hex()):
                 self.assertNotIn(secret, text)
 
-    def test_without_a_minute_no_figure(self):
-        """The terminal and a report take a reading or two: one packet's
-        speed, 78 Mb/s or 351 by chance, as a Steam Deck's report said."""
+    def _said_everywhere(self) -> tuple[str, str, str]:
+        """The window's report, the terminal's and the terminal's view."""
         from silux import report
         from silux.ui import full_report
         from tests import qt
 
         qt.app()
-        card = self._read(FakeKernel(), times=2, window=60.0)
+        return (full_report.build(self.snapshot), report.build(self.snapshot),
+                cli.dump(self.snapshot, cli.Style(False)))
+
+    def test_without_ten_seconds_no_figure(self):
+        """The terminal and a report take a reading or two: one packet's
+        speed, 78 Mb/s or 351 by chance, as a Steam Deck's report said."""
+        card = self._read(FakeKernel(), times=2, first=10.0, window=60.0)
         self.assertEqual((card.wifi.speed_pending, card.wifi.rx_kbps, card.wifi.tx_kbps),
                          (True, None, None))
         self.assertEqual((card.wifi.channel, card.wifi.signal_dbm, card.card_max_mbps),
                          (60, -69, 433))
-        for text in (full_report.build(self.snapshot), report.build(self.snapshot),
-                     cli.dump(self.snapshot, cli.Style(False))):
+        for text in self._said_everywhere():
             self.assertIn(_("net.wifi.pending"), text)
             for figure in ("234", "195"):
                 self.assertNotIn(f"{figure} Mb/s", text)
+
+    def test_without_a_minute_the_download_alone(self):
+        self._read(FakeKernel(), window=60.0)
+        for text in self._said_everywhere():
+            self.assertIn(_("net.wifi.seconds").format(
+                down=_("net.wifi.down").format(speed="234 Mb/s")), text)
+            self.assertNotIn("195 Mb/s", text)
 
     def test_a_slower_link_is_no_problem(self):
         """It goes from 433 to 6.5 by itself: no notice, nothing in red."""
@@ -592,7 +639,7 @@ class TestOnTheMachine(unittest.TestCase):
         asked = mock.Mock(wraps=sysroot, recorded=lambda _space, _key, function, *args, kind=None:
                           function(*args))
         with volcado.mounted(EQUIPOS / dump), kernel.installed(), \
-                mock.patch.multiple(wifi, sysroot=asked, WINDOW_S=0.0):
+                mock.patch.multiple(wifi, sysroot=asked, FIRST_S=0.0, WINDOW_S=0.0):
             sysroot.forget()
             collector = Collector()
             try:

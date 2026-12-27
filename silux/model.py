@@ -2248,8 +2248,9 @@ class WifiLink:
     it is, and whose router, isn't here nor anywhere in Silux."""
 
     # The fastest seen each way in the last minute: what the kernel gives is
-    # one packet's. None if nothing seen was of use, or until a whole minute
-    # was, which `speed_pending` says.
+    # one packet's. None if nothing seen was of use. `speed_pending` says a
+    # whole minute hasn't been seen yet: until then the download's is that of
+    # the last few seconds, if any, and the upload's is None.
     rx_kbps: Optional[int] = None
     tx_kbps: Optional[int] = None
     freq_mhz: Optional[int] = None

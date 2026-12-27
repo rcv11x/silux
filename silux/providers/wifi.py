@@ -8,9 +8,10 @@ every `EVERY_S`, as some cards' drivers ask their firmware for it.
 The speed the kernel gives is one packet's, and many go slow whatever the
 link gives: a Steam Deck's said 78 Mb/s in nine readings of fifteen and 351
 in three, with 148 coming in. So the link's is the fastest of a whole minute
-of them, each way, and none is said before there is one. Nor is it ever below
-what goes through the link: the most Silux measured in that minute counts as
-one more.
+of them, each way. The download's is said from `FIRST_S` on, as its best soon
+shows; the upload's comes far less often, so it waits for the minute. Nor is
+it ever below what goes through the link: the most Silux measured in that time
+counts as one more.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from ..model import NetworkTraffic, WifiLink
 from .base import is_suspended
 
 EVERY_S = 2.0
+FIRST_S = 10.0
 WINDOW_S = 60.0
 # Longer than this without a sample, as with the machine asleep, and the
 # minute starts again: what was seen before says nothing of now.
@@ -85,13 +87,12 @@ class WifiLinks:
         watch.traffic.append((watch.sampled, _kbps(traffic.rx_rate_bps),
                               _kbps(traffic.tx_rate_bps)))
         watch.forget_before(watch.sampled - WINDOW_S)
-        pending = watch.sampled - watch.since < WINDOW_S
-        now = watch.reading
+        watched, now = watch.sampled - watch.since, watch.reading
         return WifiLink(
-            rx_kbps=None if pending else watch.fastest(1),
-            tx_kbps=None if pending else watch.fastest(2),
+            rx_kbps=watch.fastest(1) if watched >= FIRST_S else None,
+            tx_kbps=watch.fastest(2) if watched >= WINDOW_S else None,
             freq_mhz=now.freq_mhz, width_mhz=now.width_mhz, signal_dbm=now.signal_dbm,
-            speed_pending=pending), self._fastest[key]
+            speed_pending=watched < WINDOW_S), self._fastest[key]
 
     def _watch(self, key: tuple[str, int]) -> Optional[_Watch]:
         """What is seen of that link, asked again if it is time; None if the
