@@ -1,9 +1,11 @@
 """The round to come, as a way for the engine to follow (`tour.rs`): the one there is as far as
 the courtyard and, from there, by the servers, up the service stairs, round the balcony, down
-the spiral and to the fountain, that ends as it does now.
+the spiral and to the fountain, that ends as it does now. It begins with the guard before the
+mirror of the lavatories, that is where one sees who makes it, and goes by the hall to the
+first case; or at his desk, as the one there is.
 
-    python3 tools/museum/tour.py FILE     writes it
-    silux_gpu --museum … --views FILE --round 0:160:60 --out FILM
+    python3 tools/museum/tour.py FILE     writes it; with --desk, from his desk
+    silux_gpu --museum … --views FILE --round 0:170:60 --out FILM
     silux_gpu --museum … --views FILE --test          times it
 
 It isn't the round yet: a test goes by it only if it is asked to.
@@ -12,7 +14,9 @@ It isn't the round yet: a test goes by it only if it is asked to.
 import math
 import sys
 
+import baths
 import gallery
+import hall
 import numpy as np
 import plan
 import stairs
@@ -76,6 +80,29 @@ ABOVE = (
 )
 
 
+# From the mirror to the first case, that takes longer than from the desk: by how many seconds,
+# and from which moment of the round on it is the same.
+LONGER, JOINS = 10.0, 12.0
+_X, _Y = plan.BATHS[0]
+_GLASS = _Y + 0.012
+MIRRORED = (
+    # Himself, and then what there is round him.
+    (0.0, (_X + 2.55, _Y + 0.92, EYES), (_X + 2.55, _GLASS, 1.600), 44, 0.55),
+    (2.4, (_X + 2.55, _Y + 0.92, EYES), (_X + 2.52, _GLASS, 1.585), 42, 0.55),
+    (4.2, (_X + 2.50, _Y + 1.02, EYES), (_X + 2.30, _GLASS, 1.50), 34, 0.8),
+    (5.4, (_X + 2.10, _Y + 1.35, EYES), (_X + 0.70, _Y + 0.80, 1.45), 29, 1),
+    (6.6, (_X + 1.10, _Y + 1.85, EYES), (_X - 1.60, _Y + 2.10, 1.45), 26, 1),
+    (7.7, (_X - 0.12, _Y + 2.00, EYES), (_X - 4.40, _Y + 2.70, 1.45), 26, 1),
+    (9.6, (19.6, 2.80, EYES), (15.4, 4.30, 1.35), 26, 1),
+    (12.0, (15.9, 3.72, EYES), (11.6, 3.90, 1.40), 26, 1),
+    (14.4, (12.1, 3.90, EYES), (8.40, 4.80, 1.45), 26, 1),
+    (15.7, (10.1, 3.90, EYES), (6.90, 6.00, 1.45), 26, 1),
+    (18.0, (7.10, 5.40, EYES), (5.80, 9.00, 1.35), 27, 1),
+    (19.7, (5.60, 7.30, 1.52), (7.00, 9.90, 1.12), 29, 1),
+    (20.9, (6.25, 8.35, 1.36), (7.40, 9.95, 1.10), 32, 1),
+)
+
+
 def heading_of(picture):
     """What is looked at in one of the pictures of the round, some metres ahead."""
     flat, away = math.cos(picture["tilt"]), 4.0
@@ -125,6 +152,31 @@ def places():
     return found
 
 
+def from_the_mirror(found):
+    """The same, but for how it begins. The museum's own time goes slower until then: nothing in
+    those two rooms tells it."""
+    begins = [
+        (when, eye, look, lens, when * JOINS / (LONGER + JOINS), torch)
+        for when, eye, look, lens, torch in MIRRORED
+    ]
+    return begins + [(one[0] + LONGER, *one[1:]) for one in found if one[0] >= JOINS]
+
+
+def free(found):
+    """Nobody goes through what there is in the lavatories, in the hall nor in between."""
+    solid = [
+        (x + a, y + b, x + c, y + d)
+        for (x, y), things in ((plan.BATHS[0], baths.solid()), (plan.HALL[0], hall.solid()))
+        for a, b, c, d in things
+    ]
+    for (_, one, *_), (when, other, *_) in zip(found, found[1:]):
+        if when > MIRRORED[-1][0]:
+            break
+        for x, y in np.linspace(one[:2], other[:2], 40):
+            off = [math.hypot(max(a - x, x - c, 0), max(b - y, y - d, 0)) for a, b, c, d in solid]
+            assert min(off) > 0.22, f"through something at {when:.1f} s: {x:.2f}, {y:.2f}"
+
+
 def check(found):
     """It never goes back but in the museum's own time, no faster than somebody walks, and what
     is looked at is never where the eye is."""
@@ -137,15 +189,20 @@ def check(found):
 
 
 def main():
+    names = [name for name in sys.argv[1:] if not name.startswith("--")]
     found = places()
     check(found)
+    if "--desk" not in sys.argv:
+        found = from_the_mirror(found)
+        check(found)
+        free(found)
     dx, dy = plan.FIRST_CASE
     lines = [
         " ".join(f"{v:.3f}" for v in (when, x - dx, y - dy, z, p - dx, q - dy, r, lens, moment, torch))
         for when, (x, y, z), (p, q, r), lens, moment, torch in found
     ]  # fmt: skip
-    if len(sys.argv) > 1:
-        with open(sys.argv[1], "w", encoding="utf-8") as file:
+    if names:
+        with open(names[0], "w", encoding="utf-8") as file:
             file.write("\n".join(lines) + "\n")
     print(f"{len(found)} places, {found[-1][0]:.0f} seconds")
 
