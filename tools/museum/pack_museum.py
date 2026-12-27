@@ -24,7 +24,7 @@ import numpy as np
 import plan
 import under_ink
 from blocks import shared
-from finishes import FINISHES, LINEN, OF_LINEN, OF_WALNUT, SHEETS, WALNUT
+from finishes import ELSEWHERE, FINISHES, LINEN, OF_LINEN, OF_WALNUT, SHEETS, WALNUT
 from pack_engine import bytes_of, calmed, curved, evened, settled
 from plan import at
 
@@ -232,7 +232,7 @@ def corners(shapes, about, base=0, first=0):
         elif shape["name"] == "water":
             flags |= WATER
         # A sheet stays where it is in the room: what turns would slide under it.
-        finish = None if shape["moves"] else FINISHES.get(shape["name"])
+        finish = None if shape["moves"] else (FINISHES | ELSEWHERE).get(shape["name"])
         sheet, told = 0, [0.0] * 9
         walnut = shape["name"] in OF_WALNUT
         if shape["piece"]:

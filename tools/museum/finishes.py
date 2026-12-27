@@ -3,6 +3,7 @@ wood. Only numbers, no Blender: `building.py` puts them on, `sheets_to_engine.py
 makes the sheets they repeat and `pack_museum.py` tells the engine.
 """
 
+import pathlib
 from typing import NamedTuple
 
 
@@ -104,6 +105,34 @@ FINISHES = {
     "grey card": Finish("painted_plaster_wall", 0.8, (0.270, 0.205, 0.125), 0.85, 0.45, 1.0),
 }
 
+# What the rooms apart and the street are finished with. Each brings its own colours, that
+# `room_to_engine.py` takes out of Blender, and here is only the sheet that goes over them:
+# without it, their walls are the only flat ones there are.
+PLASTER, ENAMELLED = FINISHES["guard plaster"], FINISHES["green enamel"]
+STEEL, CARDBOARD = FINISHES["grey thing"], FINISHES["grey card"]
+ELSEWHERE = {
+    "stairs plaster": PLASTER,
+    "stairs paint": ENAMELLED,
+    "stairs concrete": FINISHES["concrete"],
+    "stairs door": STEEL,
+    "stairs carton": CARDBOARD,
+    "stairs wood": FINISHES["crate wood"],
+    "bath plaster": PLASTER,
+    "bath mortar": FINISHES["concrete"],
+    "bath wood": FINISHES["door"],
+    "hall plaster": PLASTER,
+    "hall pale wood": FINISHES["crate wood"],
+    "hall shop back": FINISHES["walnut"],
+    "server wall": PLASTER,
+    "server ceiling": FINISHES["ceiling"],
+    # Rain and years on what is out of doors: deeper, and dirtier at the foot.
+    **{
+        f"street {name}": PLASTER._replace(metres=2.6, bump=1.3, dirt=0.9)
+        for name in ("ochre", "white", "rose", "grey")
+    },
+    "street stone": FINISHES["concrete"]._replace(bump=1.4, dirt=0.8),
+}
+
 # For each room: its walls, the enamel under them, what runs along the floor,
 # and its ceiling. As high as the enamel gets, in metres.
 ENAMEL = 1.24
@@ -113,3 +142,21 @@ ROOMS = {
     "tapes": ("tapes plaster", "blue enamel", "rubber", "acoustic ceiling", "computer floor"),
     "courtyard": ("courtyard plaster", None, "black marble", "ceiling", "marble"),
 }
+
+
+def check():
+    """What is said of a room apart goes by the name its own file gives to that: with another
+    one it would be left flat, and nobody would be told."""
+    here = pathlib.Path(__file__).resolve().parent
+    files = {"bath": "baths", "server": "servers"}
+    for whole in ELSEWHERE:
+        room, name = whole.split(" ", 1)
+        told = (here / f"{files.get(room, room)}_room.py").read_text(encoding="utf-8")
+        assert f'("{name}", (' in told, f"no {whole}"
+    assert not ELSEWHERE.keys() & FINISHES.keys()
+    assert all(finish.sheet in SHEETS for finish in (FINISHES | ELSEWHERE).values())
+    print(f"{len(FINISHES)} finishes, and {len(ELSEWHERE)} more for what is apart")
+
+
+if __name__ == "__main__":
+    check()
