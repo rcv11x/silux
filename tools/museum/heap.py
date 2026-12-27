@@ -11,14 +11,28 @@ import numpy as np
 # The faces of a box, by its corners: round it, its foot and its top.
 SIDES = ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
 ENDS = ((0, 3, 2, 1), (4, 5, 6, 7))
+# How far what is round may be from being so, in metres: at half a metre nobody tells a tenth
+# of a millimetre. What is only seen from the other side of a street may be a good deal more.
+ROUND = 0.00012
+# The most sides anything has, and how much a box's edges are cut where nothing else is said.
+MOST_SIDES, EDGE = 112, 0.0014
+# What goes flush with what is beside it: cut, there would be a groove between both.
+FLUSH = ("plaster", "enamel", "paint", "wall", "ceiling", "mortar", "concrete", "marble")
+
+
+def sides(radius, near=ROUND):
+    """How many sides something that wide needs for them not to be seen."""
+    if radius <= near * 2:
+        return 5
+    return min(max(math.ceil(math.pi / math.acos(1 - near / radius)), 6), MOST_SIDES)
 
 
 class Heap:
     """An object to each material and stretch, instead of one to every stone: what isn't seen
     from somewhere is left out by stretches as long as `long`, along x or along y."""
 
-    def __init__(self, long=8.0, along=1, start=0.0):
-        self.long, self.along, self.start = long, along, start
+    def __init__(self, long=8.0, along=1, start=0.0, near=ROUND):
+        self.long, self.along, self.start, self.near = long, along, start, near
         # By material and stretch: the corners, how many there are and the faces. And where
         # there is a light: which, and its place.
         self.parts, self.many, self.lights = {}, {}, []
@@ -38,13 +52,18 @@ class Heap:
     # -- shapes -----------------------------------------------------------------
 
     def box(self, mat, low, high, turn=0.0, about=None, open_ends=False):
-        """From one corner to the other; `turn` round its middle, or round `about`."""
+        """From one corner to the other; `turn` round its middle, or round `about`. What is as
+        big as a thing, and not as a wall, has its edges cut: a sharp one takes no light."""
+        sizes = np.abs(np.subtract(high, low))
+        if self.near <= ROUND and not open_ends and sizes.min() > 0.007 and sizes.max() < 2.6:
+            if not mat.endswith(FLUSH):
+                return self.block(mat, low, high, min(EDGE, sizes.min() * 0.16), turn, about)
         (a, b, c), (d, e, f) = low, high
         verts = [(a, b, c), (d, b, c), (d, e, c), (a, e, c), (a, b, f), (d, b, f), (d, e, f), (a, e, f)]  # fmt: skip
         verts = np.array(verts, dtype=np.float64)
         if turn:
             verts = spun(verts, turn, about or ((a + d) / 2, (b + e) / 2))
-        self.add(mat, verts, SIDES if open_ends else SIDES + ENDS)
+        return self.add(mat, verts, SIDES if open_ends else SIDES + ENDS)
 
     def block(self, mat, low, high, soft=0.003, turn=0.0, about=None):
         """The same with its edges cut, for what is seen from near: no real thing has a
@@ -102,8 +121,11 @@ class Heap:
     def turned(self, mat, at, profile, steps=20, axis="z", part=1.0):
         """Something turned on a lathe: radius and how far along its axis, from its foot at
         `at`. `axis`, which way it goes, with a minus for the other; `part`, how much of the
-        way round there is."""
-        whole = part >= 1.0
+        way round there is. `steps`, how many sides at the least: a nut has six, and says so
+        with a minus."""
+        whole, wide = part >= 1.0, max(r for r, _far in profile)
+        enough = math.ceil(sides(wide, self.near) * part)
+        steps = -steps if steps < 0 else max(steps, enough)
         many = steps if whole else steps + 1
         verts, faces = [], []
         for r, far in profile:
@@ -125,9 +147,12 @@ class Heap:
             verts[:, (other + 1) % 3] *= -1
         self.add(mat, verts + np.array(at), faces)
 
-    def pipe(self, mat, points, r, sides=6, shut=False):
-        """A bar or a wire through those points; `shut`, with its two ends closed."""
+    def pipe(self, mat, points, r, steps=6, shut=False):
+        """A bar or a wire through those points; `shut`, with its two ends closed. `steps`, as
+        in `turned`."""
         points = [np.array(p, dtype=np.float64) for p in points]
+        wide = max(r) if isinstance(r, (list, tuple)) else r
+        many = -steps if steps < 0 else max(steps, sides(wide, self.near))
         verts, faces = [], []
         for n, here in enumerate(points):
             way = points[min(n + 1, len(points) - 1)] - points[max(n - 1, 0)]
@@ -136,16 +161,16 @@ class Heap:
             side /= np.linalg.norm(side)
             up = np.cross(side, way)
             thick = r[n] if isinstance(r, (list, tuple)) else r
-            for k in range(sides):
-                a = 2 * math.pi * k / sides
+            for k in range(many):
+                a = 2 * math.pi * k / many
                 verts.append(here + thick * (math.cos(a) * side + math.sin(a) * up))
         for n in range(len(points) - 1):
-            for k in range(sides):
-                m = (k + 1) % sides
-                faces.append(tuple(n * sides + i for i in (k, k + sides, m + sides, m)))
+            for k in range(many):
+                m = (k + 1) % many
+                faces.append(tuple(n * many + i for i in (k, k + many, m + many, m)))
         if shut:
-            last = (len(points) - 1) * sides
-            faces += [tuple(range(sides)), tuple(last + k for k in reversed(range(sides)))]
+            last = (len(points) - 1) * many
+            faces += [tuple(range(many)), tuple(last + k for k in reversed(range(many)))]
         self.add(mat, verts, faces)
 
     def sheet(self, mat, grid, turned=False, skip=None):
@@ -170,8 +195,18 @@ class Heap:
         way = np.cross(np.gradient(grid, axis=1), np.gradient(grid, axis=0))
         long = np.linalg.norm(way, axis=2, keepdims=True)
         off = way / np.maximum(long, 1e-12) * thick / 2
-        self.sheet(mat, (grid + off).tolist())
-        self.sheet(lining or mat, (grid - off).tolist(), turned=True)
+        # Each square in two, and both faces by the same line, the shorter: by another one, in
+        # a fold, one face would come out through the other.
+        rows, wide = grid.shape[:2]
+        a = (np.arange(rows - 1)[:, None] * wide + np.arange(wide - 1)).ravel()
+        b, c, d = a + 1, a + wide + 1, a + wide
+        flat = grid.reshape(-1, 3)
+        one = np.linalg.norm(flat[c] - flat[a], axis=1) <= np.linalg.norm(flat[d] - flat[b], axis=1)
+        first = np.where(one[:, None], np.stack([a, b, c], 1), np.stack([a, b, d], 1))
+        other = np.where(one[:, None], np.stack([a, c, d], 1), np.stack([b, c, d], 1))
+        faces = np.concatenate([first, other])
+        self.add(mat, (grid + off).reshape(-1, 3), faces.tolist())
+        self.add(lining or mat, (grid - off).reshape(-1, 3), faces[:, ::-1].tolist())
 
     def triangles(self):
         return sum(len(f) - 2 for _verts, faces in self.parts.values() for f in faces)
@@ -285,8 +320,19 @@ def check():
     assert bar > 0.06, bar
     heap = Heap(long=2.0, along=0)
     for x in range(8):
-        heap.box("a", (x, 0, 0), (x + 0.5, 1, 1))
+        heap.box("a wall", (x, 0, 0), (x + 0.5, 1, 1))
     assert len(heap.parts) == 4 and heap.triangles() == 8 * 12
+    # A thing has its edges cut, and what is seen from across a street doesn't need it.
+    for near, faces in ((ROUND, 44), (0.001, 12)):
+        heap = Heap(near=near)
+        heap.box("wood", (0, 0, 0), (0.5, 0.4, 0.3))
+        assert heap.triangles() == faces, heap.triangles()
+    # As many sides as it takes, and six if it says that it has six.
+    assert sides(0.0008) < 12 < sides(0.01) < 40 < sides(0.05) <= sides(3.0) == MOST_SIDES
+    for steps, many in ((12, sides(0.05)), (-6, 6)):
+        heap = Heap()
+        heap.turned("a", (0, 0, 0), [(0.05, 0), (0.05, 0.1)], steps)
+        assert heap.triangles() == many * 2, heap.triangles()
     # A cloth has two faces, and they aren't in the same place.
     grid = [[(x, y, 0.1 * x * y) for x in range(4)] for y in range(3)]
     twice, once = Heap(), Heap()
@@ -295,6 +341,17 @@ def check():
     once.cloth("wool", grid, "lining")
     assert back_to_back(twice) == {("wool", "lining"): 6} and not back_to_back(once)
     assert once.triangles() == twice.triangles()
+    # Nor does either come out through the other, however it folds: each triangle of one has the
+    # same corners as one of the other.
+    folded = [
+        [(0.02 * k, 0.02 * i, 0.006 * (-1) ** ((i + k) // 2)) for k in range(9)] for i in range(7)
+    ]
+    cloth = Heap()
+    cloth.cloth("wool", folded, "lining", 0.001)
+    front, behind = (
+        {tuple(sorted(f)) for f in cloth.parts[mat, 0][1]} for mat in ("wool", "lining")
+    )
+    assert front == behind and len(front) == 2 * 8 * 6
     # Two rooms and the gap between them: one gets by if it is as wide as they are.
     walls = [(0, -0.2, 4, 0), (0, 2, 4, 2.2), (-0.2, 0, 0, 2), (4, 0, 4.2, 2), (1.9, 0, 2.1, 1)]
     assert walked(walls, (1, 1))(3, 1) and not walked([*walls, (1.9, 1.5, 2.1, 2)], (1, 1))(3, 1)

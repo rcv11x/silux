@@ -52,7 +52,7 @@ class Street(Heap):
     how high, and not from where."""
 
     def __init__(self):
-        super().__init__(long=8.0, along=1, start=FROM)
+        super().__init__(long=8.0, along=1, start=FROM, near=0.0008)
 
     def turned(self, mat, x, y, profile, steps=20):
         super().turned(mat, (x, y, 0.0), profile, steps)
