@@ -114,6 +114,11 @@ ICON_FOLDERS = tuple(
 ) + tuple(f"{base}/icons" for base in _SHARES) + tuple(f"{base}/pixmaps" for base in _SHARES)
 ICON_VARIANTS = ("", "-dark", "-light", "-symbolic")
 ICON_FORMATS = (".svg", ".png")
+# The icon of a system whose os-release names none, by its ID: Debian's is in
+# `debconf`, which every Debian has (/usr/share/pixmaps/debian-logo.png,
+# Debian 13). By the ID and not by the file being there: `debconf` puts it in
+# its derivatives too, which aren't Debian.
+LOGO_BY_ID = {"debian": "debian-logo"}
 
 
 def logo_files(name: Optional[str]) -> tuple[str, ...]:
@@ -212,7 +217,7 @@ class SystemIdentity(Provider):
             version_id=release.get("VERSION_ID"),
             variant=release.get("VARIANT"),
             logo=release.get("LOGO") or None,
-            logo_files=logo_files(release.get("LOGO")),
+            logo_files=logo_files(release.get("LOGO") or LOGO_BY_ID.get(release.get("ID") or "")),
 
             kernel=" ".join(p for p in (uname.get("system"), uname.get("release")) if p) or None,
             kernel_build=on_its_own(draft, "system.kernel_build", self._kernel_build),

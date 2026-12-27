@@ -23,7 +23,10 @@ The cases:
 - one whose name is lost and one that only loses its edge;
 - a 24 px picture: never blown up to the header's height;
 - its files are the window's alone: not in the JSON;
-- no LOGO= (the dumps without it): nothing, the title on the margin.
+- no LOGO= (the dumps without it): nothing, the title on the margin;
+- Debian, whose os-release has none either: the picture `debconf` installs,
+  by the system's ID; not in Mint, which has the same file and isn't Debian,
+  nor in one whose LOGO= names another.
 """
 
 import contextlib
@@ -119,6 +122,30 @@ class TestTheDumpsLogo(unittest.TestCase):
         for name in ("../etc/passwd", "/usr/share/x", "two words", ""):
             with self.subTest(name=name):
                 self.assertEqual(system_provider.logo_files(name), ())
+
+
+class TestDebiansOwn(unittest.TestCase):
+    """`debconf` puts it in Debian and in all that comes from it."""
+
+    FOLDER = "usr/share/pixmaps"
+
+    def test_in_a_debian_its_the_logo(self):
+        with _with_icons("atom-n470", {"debian-logo.png": "#d70a53"}, self.FOLDER,
+                         size=(48, 48)) as snapshot:
+            self.assertEqual(snapshot.system.distribution_id, "debian")
+            self.assertEqual(snapshot.system.logo_files, ("/usr/share/pixmaps/debian-logo.png",))
+            # What os-release says is told as it is.
+            self.assertIsNone(snapshot.system.logo)
+            page = _header(snapshot, dark=False)
+            self.assertEqual(page.brand.shown, "distribution")
+            qt.close_and_delete(page)
+
+    def test_nowhere_else(self):
+        for dump in ("ryzen7-5800x-nouveau", "i7-10700f", "ryzen-ai9-hx370", "ryzen5-2500u"):
+            with self.subTest(dump), _with_icons(
+                    dump, {"debian-logo.png": "#d70a53"}, self.FOLDER, size=(48, 48)) as snapshot:
+                self.assertNotEqual(snapshot.system.distribution_id, "debian")
+                self.assertEqual(snapshot.system.logo_files, ())
 
 
 class TestAnIconAtTheTopOfTheIconsFolder(unittest.TestCase):
