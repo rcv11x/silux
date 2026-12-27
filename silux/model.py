@@ -2348,6 +2348,9 @@ class NetworkInterface:
     # The fastest a card with an RJ45 socket can go, where its driver says,
     # or a Wi-Fi one, by what it declares.
     card_max_mbps: Optional[int] = None
+    # The bands a Wi-Fi one goes that fast in, in GHz, if it declares another
+    # where it goes slower.
+    card_max_bands: tuple[float, ...] = field(default=(), metadata=WHERE_THERE_IS)
     # The USB port a board's card is soldered to, where it goes slower than
     # the card can: all it gives has to fit through there.
     usb_mbps: Optional[int] = field(default=None, metadata=WHERE_THERE_IS)

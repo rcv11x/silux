@@ -447,9 +447,53 @@ class TestTheFastest(unittest.TestCase):
     """By what the card declares and the standard's figures: those every such
     card is sold by."""
 
-    def _fastest(self, *card) -> int | None:
+    def _bands(self, *card) -> dict[str, int] | None:
         with FakeKernel(card=card).installed():
             return nl80211.fastest(3)
+
+    def _fastest(self, *card) -> int | None:
+        said = self._bands(*card)
+        return max(said.values()) if said else None
+
+    def _maximum(self, said) -> str:
+        """As it is read, in Spanish and in English."""
+        mbps, bands = wifi.fastest_of(said)
+        card = mock.Mock(kind="wifi", card_max_mbps=mbps, card_max_bands=bands)
+        texts = []
+        for language in ("es", "en"):
+            with i18n.speaking(language):
+                texts.append(render.card_maximum(card))
+        return " / ".join(texts)
+
+    def test_the_band_it_goes_that_fast_in(self):
+        """A Steam Deck on 2.4 GHz said «867 Mb/s», which it only does on 5.
+        Its band is said if the card declares another where it goes slower."""
+        two, five = _ht(2, 0x62), _ht(2, 0x62) + _vht(0xFFFA, 0x20)
+        six = _he(0x0C, 0xFFFA, 0xFFFA)
+        for name, card, said, text in (
+                ("Wi-Fi 5 with two streams", _bands(two=two, five=five), {"2.4": 300, "5": 867},
+                 "867 Mb/s, en 5 GHz / 867 Mb/s, on 5 GHz"),
+                ("a Raspberry Pi 3 B+'s kind", CARD, {"2.4": 72, "5": 433},
+                 "433 Mb/s, en 5 GHz / 433 Mb/s, on 5 GHz"),
+                ("as fast in two of three", _bands(two=_he(0x02, 0xFFFA), five=six, six=six),
+                 {"2.4": 574, "5": 2402, "6": 2402},
+                 "2.4 Gb/s, en 5 y 6 GHz / 2.4 Gb/s, on 5 and 6 GHz"),
+                ("as fast in all", _bands(two=two, five=two), {"2.4": 300, "5": 300},
+                 "300 Mb/s / 300 Mb/s"),
+                ("faster on 2.4", _bands(two=two, five=_ht(1, 0x20)), {"2.4": 300, "5": 72},
+                 "300 Mb/s, en 2.4 GHz / 300 Mb/s, on 2.4 GHz"),
+                ("one band alone", _bands(two=two), {"2.4": 300}, "300 Mb/s / 300 Mb/s"),
+                ("nothing said of the other", _bands(two=two, five=b""), {"2.4": 300},
+                 "300 Mb/s / 300 Mb/s")):
+            with self.subTest(name):
+                self.assertEqual(self._bands(card), said)
+                self.assertEqual(self._maximum(said), text)
+
+    def test_a_dump_with_the_figure_alone(self):
+        """The first reports with a Wi-Fi read: no band, as none was kept."""
+        self.assertEqual(wifi.fastest_of(867), (867, ()))
+        self.assertEqual(wifi.fastest_of(None), (None, ()))
+        self.assertEqual(self._maximum(867), "867 Mb/s / 867 Mb/s")
 
     def test_each_kind(self):
         three = 0xFFEA                                   # three streams, MCS 9
@@ -523,19 +567,23 @@ class TestOnTheMachine(unittest.TestCase):
 
         qt.app()
         card = self._read(FakeKernel())
-        self.assertEqual((card.wifi, card.card_max_mbps, card.speed_mbps), (LINK, 433, None))
+        self.assertEqual((card.wifi, card.card_max_mbps, card.card_max_bands, card.speed_mbps),
+                         (LINK, 433, (5.0,), None))
         window = full_report.build(self.snapshot)
         page = window.split(f"\n## {_('nav.network')}\n")[1].split("\n## ")[0]
         terminal = cli.dump(self.snapshot, cli.Style(False))
         speed = _("net.wifi.minute").format(ways=render.enumeration([
             _(key).format(speed=f"{mbps} Mb/s") for key, mbps in
             (("net.wifi.down", 234), ("net.wifi.up", 195))]))
+        maximum = _("net.wifi.max.band").format(speed="433 Mb/s", bands="5")
         for text in (page, terminal):
-            for said in (speed, render.wifi_channel(LINK), "−69 dBm", "433 Mb/s"):
+            for said in (speed, render.wifi_channel(LINK), "−69 dBm", maximum):
                 self.assertIn(said, text)
         data = to_jsonable(self.snapshot)
-        self.assertEqual(next(i for i in data["network"] if i["name"] == "wlan0")["wifi"], {
+        said = next(i for i in data["network"] if i["name"] == "wlan0")
+        self.assertEqual(said["wifi"], {
             **dataclasses.asdict(LINK), "band_ghz": 5.0, "channel": 60})
+        self.assertEqual((said["card_max_mbps"], said["card_max_bands"]), (433, [5.0]))
         for text in (window, terminal, str(data), repr(self.snapshot)):
             for secret in (NETWORK.decode(), ROUTER.hex(":"), ROUTER.hex()):
                 self.assertNotIn(secret, text)
@@ -647,7 +695,8 @@ class TestOnTheMachine(unittest.TestCase):
     def test_a_dump_keeps_the_figures_and_nothing_else(self):
         """Under the interface's name, covered as everywhere if it was put by
         hand. A reading, as the machine gave it: the minute isn't in it."""
-        answers = {"wifilink": {"wlan0": dataclasses.asdict(READING)}, "wifimax": {"wlan0": 433}}
+        answers = {"wifilink": {"wlan0": dataclasses.asdict(READING)},
+                   "wifimax": {"wlan0": {"2.4": 72, "5": 433}}}
         with made_up.mounted(self.FILES) as root, tempfile.TemporaryDirectory() as tmp:
             with mock.patch.dict(sysroot._recorded(), answers):
                 folder = volcado.dump("made-up", pathlib.Path(tmp),
@@ -655,11 +704,11 @@ class TestOnTheMachine(unittest.TestCase):
             with volcado.mounted(folder):
                 collector = Collector()
                 card = {c.name: c for c in collector.snapshot().network}["wlan0"]
-                kept = sysroot._recorded()["wifilink"]
+                kept = {space: sysroot._recorded()[space] for space in answers}
                 collector.close()
-        self.assertEqual(kept, {"wlan0": dataclasses.asdict(READING)})
-        self.assertEqual((card.wifi, card.card_max_mbps), (dataclasses.replace(
-            LINK, rx_kbps=None, tx_kbps=None, speed_pending=True), 433))
+        self.assertEqual(kept, answers)
+        self.assertEqual((card.wifi, card.card_max_mbps, card.card_max_bands), (
+            dataclasses.replace(LINK, rx_kbps=None, tx_kbps=None, speed_pending=True), 433, (5.0,)))
 
     def test_the_machine_the_tests_run_on(self):
         """If it has a Wi-Fi. Never without one: the kernel would load
@@ -737,7 +786,7 @@ class TestOnTheMachine(unittest.TestCase):
     def test_a_dump_without_the_answer_shows_what_it_showed(self):
         for card in shared_snapshot(EQUIPOS / "7800x3d").network:
             self.assertIsNone(card.wifi)
-            self.assertFalse({"wifi", "usb_mbps"} & set(to_jsonable(card)))
+            self.assertFalse({"wifi", "usb_mbps", "card_max_bands"} & set(to_jsonable(card)))
 
 
 if __name__ == "__main__":

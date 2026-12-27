@@ -10,7 +10,7 @@ else is refused before a socket is opened.
 Their answers carry more than is shown: the network's name (`ATTR_SSID`) and
 the router's address (`ATTR_MAC`), which say where someone lives. Neither is
 read out of the message: what leaves here is numbers, those of `Reading` and
-one speed.
+a speed for each band.
 
 A speed here is one packet's, not the link's: the last one with data that
 came (`ieee80211_rx_h_sta_process`, net/mac80211/rx.c) and the last the
@@ -48,6 +48,8 @@ OLD_RATES = frozenset({1000, 2000, 5500, 11000, 6000, 9000, 12000, 18000, 24000,
 BAND_HT_MCS, BAND_HT_CAPS, BAND_VHT_MCS, BAND_VHT_CAPS, BAND_IFTYPE_DATA = 3, 4, 7, 8, 9
 IFTYPE_IFTYPES, IFTYPE_HE_PHY, IFTYPE_HE_MCS, IFTYPE_EHT_PHY, IFTYPE_EHT_MCS = 1, 3, 4, 9, 10
 IFTYPE_STATION = 2
+# enum nl80211_band, in GHz: those a card and a router at home share.
+BANDS = {0: "2.4", 1: "5", 3: "6"}
 # enum nl80211_chan_width, in MHz.
 WIDTHS = {0: 20, 1: 20, 2: 40, 3: 80, 4: 160, 5: 160, 6: 5, 7: 10, 13: 320}
 # Those of a link without MCS: `20_NOHT`, 5 and 10.
@@ -296,8 +298,9 @@ def _eht(phy: bytes, mcs: bytes, he_phy: bytes, band: int) -> int:
     return best
 
 
-def read_fastest(answers: list[bytes]) -> Optional[int]:
-    """The fastest the card can receive, in Mb/s, by the bands it declares."""
+def read_fastest(answers: list[bytes]) -> Optional[dict[str, int]]:
+    """The fastest the card can receive in each band it declares, in Mb/s, by
+    the band's name in `BANDS`; None if it says none."""
     bands: dict[int, dict[int, bytes]] = {}
     # A band can come in several pieces.
     for answer in answers:
@@ -305,11 +308,12 @@ def read_fastest(answers: list[bytes]) -> Optional[int]:
             if kind == ATTR_WIPHY_BANDS:
                 for band, about in attributes(value):
                     bands.setdefault(band, {}).update(attributes(about))
-    best = 0
-    for band, said in bands.items():
+    fastest_in = {}
+    for band, name in BANDS.items():
+        said, best = bands.get(band, {}), 0
         ht, vht = said.get(BAND_HT_MCS, b""), said.get(BAND_VHT_MCS, b"")
         if len(ht) >= 4 and BAND_HT_CAPS in said:
-            best = max(best, _ht(ht, _number(said[BAND_HT_CAPS])))
+            best = _ht(ht, _number(said[BAND_HT_CAPS]))
         if band == 1 and len(vht) >= 4 and BAND_VHT_CAPS in said:
             best = max(best, _vht(vht, _number(said[BAND_VHT_CAPS])))
         for _index, value in attributes(said.get(BAND_IFTYPE_DATA, b"")):
@@ -321,11 +325,13 @@ def read_fastest(answers: list[bytes]) -> Optional[int]:
             best = max(best, _he(phy, mcs, band != 0))
             if data.get(IFTYPE_EHT_PHY) and data.get(IFTYPE_EHT_MCS):
                 best = max(best, _eht(data[IFTYPE_EHT_PHY], data[IFTYPE_EHT_MCS], phy, band))
-    return round(best / 1000) or None
+        if mbps := round(best / 1000):
+            fastest_in[name] = mbps
+    return fastest_in or None
 
 
-def fastest(ifindex: int) -> Optional[int]:
-    """The fastest `ifindex`'s card says it can go, in Mb/s."""
+def fastest(ifindex: int) -> Optional[dict[str, int]]:
+    """The fastest `ifindex`'s card says it can go in each band, in Mb/s."""
     try:
         return read_fastest(ask(GET_WIPHY, ifindex, _attribute(ATTR_SPLIT_WIPHY_DUMP, b""),
                                 dump=True))

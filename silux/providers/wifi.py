@@ -20,7 +20,7 @@ import collections
 import os
 import time
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, Union
 
 from .. import nl80211, sysroot
 from ..model import NetworkTraffic, WifiLink
@@ -63,25 +63,40 @@ def _kbps(bytes_per_second: Optional[float]) -> Optional[int]:
     return None if bytes_per_second is None else round(bytes_per_second * 8 / 1000)
 
 
+Maximum = tuple[Optional[int], tuple[float, ...]]
+
+
+def fastest_of(said: Union[dict[str, int], int, None]) -> Maximum:
+    """The fastest of what a card declares for each band, in Mb/s, and in
+    which it goes that fast, in GHz, if it goes slower in another. A dump may
+    have the figure alone, from before each band's was kept."""
+    if not isinstance(said, dict):
+        return said, ()
+    best = max(said.values())
+    bands = tuple(sorted(float(band) for band, mbps in said.items() if mbps == best))
+    return best, bands if len(bands) < len(said) else ()
+
+
 class WifiLinks:
 
     def __init__(self) -> None:
         self._links: dict[tuple[str, int], _Watch] = {}
-        self._fastest: dict[tuple[str, int], Optional[int]] = {}
+        self._fastest: dict[tuple[str, int], Maximum] = {}
 
     def of(self, name: str, base, ifindex: Optional[int], connected: bool,
-           traffic: NetworkTraffic) -> tuple[Optional[WifiLink], Optional[int]]:
-        """The link and the maximum, in Mb/s, of the interface in `base`."""
+           traffic: NetworkTraffic) -> tuple[Optional[WifiLink], Maximum]:
+        """The link and the maximum of the interface in `base`."""
         # `phy80211`: made by cfg80211, which is then loaded. Asking without
         # it would have the kernel load it.
         if ifindex is None or not os.path.lexists(base / "phy80211"):
-            return None, None
+            return None, (None, ())
         key = (name, ifindex)
         # Switched off, a card may fall asleep: what it said awake still holds.
         if is_suspended(base / "device"):
-            return None, self._fastest.get(key)
+            return None, self._fastest.get(key, (None, ()))
         if key not in self._fastest:
-            self._fastest[key] = sysroot.recorded("wifimax", name, nl80211.fastest, ifindex)
+            self._fastest[key] = fastest_of(
+                sysroot.recorded("wifimax", name, nl80211.fastest, ifindex))
         watch = self._watch(key) if connected else None
         if watch is None:
             self._links.pop(key, None)

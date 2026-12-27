@@ -1513,10 +1513,15 @@ def wifi_speed(kbps: Optional[int]) -> Optional[str]:
 
 
 def card_maximum(interface) -> Optional[str]:
-    """The fastest a network card can go: a wired one's is a round figure."""
-    if interface.kind == "wifi":
-        return wifi_speed((interface.card_max_mbps or 0) * 1000)
-    return network_speed(interface.card_max_mbps)
+    """The fastest a network card can go: a wired one's is a round figure; a
+    Wi-Fi's, «867 Mb/s, en 5 GHz», with the band if it goes slower in another."""
+    if interface.kind != "wifi":
+        return network_speed(interface.card_max_mbps)
+    speed = wifi_speed((interface.card_max_mbps or 0) * 1000)
+    if speed is None or not interface.card_max_bands:
+        return speed
+    return _("net.wifi.max.band").format(
+        speed=speed, bands=enumeration([f"{band:g}" for band in interface.card_max_bands]))
 
 
 def wifi_channel(link) -> Optional[str]:

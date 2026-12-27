@@ -2044,6 +2044,7 @@
   "net.virtual.many": "{n} virtual interfaces: {nombres}",
   "net.virtual.one": "{n} virtual interface: {nombres}",
   "net.wifi.down": "{speed} down",
+  "net.wifi.max.band": "{speed}, on {bands} GHz",
   "net.wifi.max.tip": "The most it can receive, by what the card itself declares. It only gets there with a router that gives as much, and very close to it.",
   "net.wifi.minute": "up to {ways} in the last minute",
   "net.wifi.pending": "takes a few seconds of readings",

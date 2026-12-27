@@ -179,10 +179,10 @@ class NetworkInterfaces(Provider):
         maximum = self._card_maximum(name, base, seen, up, soldered) if asks else None
         port = read_int(str(soldered / "speed")) if soldered is not None else None
         traffic = self._traffic(name, base, counters)
-        wifi = None
+        wifi, bands = None, ()
         if kind == "wifi" and not self._guest:
-            wifi, maximum = self._wifi.of(name, base, seen.ifindex, up and carrier is not False,
-                                          traffic)
+            wifi, (maximum, bands) = self._wifi.of(name, base, seen.ifindex,
+                                                   up and carrier is not False, traffic)
 
         return NetworkInterface(
             name=name,
@@ -199,6 +199,7 @@ class NetworkInterfaces(Provider):
             speed_mbps=speed if speed and speed > 0 else None,
             duplex=None if virtual else read_text(str(base / "duplex")) or None,
             card_max_mbps=maximum,
+            card_max_bands=bands,
             wifi=wifi,
             usb_mbps=port if port and max(maximum or 0, speed or 0) > port else None,
             # Not one that was asked while awake and didn't say: it isn't

@@ -2044,6 +2044,7 @@
   "net.virtual.many": "{n} interfaces virtuales: {nombres}",
   "net.virtual.one": "{n} interfaz virtual: {nombres}",
   "net.wifi.down": "{speed} de bajada",
+  "net.wifi.max.band": "{speed}, en {bands} GHz",
   "net.wifi.max.tip": "Lo más que puede recibir, por lo que ella misma declara. Solo llega con un router que dé lo mismo y muy cerca de él.",
   "net.wifi.minute": "hasta {ways} en el último minuto",
   "net.wifi.pending": "hacen falta unos segundos de lecturas",
