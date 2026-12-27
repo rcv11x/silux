@@ -47,19 +47,19 @@
       "width_mm": 2000,
       "files": [
         {
-          "name": "terrazzo_tiles_diff_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_diff_2k.jpg",
-          "sha256": "26cc390c19e468de03fc9699198398590a7adc1ddd4972e6d6fb65d76403bb66"
+          "name": "terrazzo_tiles_diff_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terrazzo_tiles/terrazzo_tiles_diff_4k.jpg",
+          "sha256": "e359b1f4e0113eb882561a181558d28d7b631e2991d951fe4e9d5883c5daf12f"
         },
         {
-          "name": "terrazzo_tiles_nor_gl_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_nor_gl_2k.jpg",
-          "sha256": "48f79a943f626c90cfeac4528b765d9f7df862883890a9d05ddf00a2209e0fa4"
+          "name": "terrazzo_tiles_nor_gl_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terrazzo_tiles/terrazzo_tiles_nor_gl_4k.jpg",
+          "sha256": "ef72dc5bb10c65f259cb16217379757253d6ffb9a8ba35cca795fcc49678ac3e"
         },
         {
-          "name": "terrazzo_tiles_rough_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_rough_2k.jpg",
-          "sha256": "23ee634b3550f8e0130406925671a35cc3ebae6be83ee1e543640a19283f64b5"
+          "name": "terrazzo_tiles_rough_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terrazzo_tiles/terrazzo_tiles_rough_4k.jpg",
+          "sha256": "9cf538ce02dc350c39e7512251894d5019d93bb04fba15017bc6659a2adcd3cc"
         }
       ]
     },
@@ -71,19 +71,19 @@
       "width_mm": 1000,
       "files": [
         {
-          "name": "grey_plaster_02_diff_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_diff_2k.jpg",
-          "sha256": "2094a17962b352299d8e6b01848acf2496deed0c283f96fdb373128334356d8e"
+          "name": "grey_plaster_02_diff_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_plaster_02/grey_plaster_02_diff_4k.jpg",
+          "sha256": "4148f19eb07a679066844b8f3aa5814acb609f19fae59a6b371531dd010a4595"
         },
         {
-          "name": "grey_plaster_02_nor_gl_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_nor_gl_2k.jpg",
-          "sha256": "cab8e86d685fd306868b838700ffb02e876ca8d322e6dd7deb5a93e3cdad366c"
+          "name": "grey_plaster_02_nor_gl_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_plaster_02/grey_plaster_02_nor_gl_4k.jpg",
+          "sha256": "b40ee2524f0e3e8b1e0ec20436cf30c51f41ae96801f895b1780f771fb7a864c"
         },
         {
-          "name": "grey_plaster_02_rough_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_rough_2k.jpg",
-          "sha256": "44692abcfa4cb15d18322dc3369751afc733fa8a056200acb7d6b57f0b97cc3b"
+          "name": "grey_plaster_02_rough_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_plaster_02/grey_plaster_02_rough_4k.jpg",
+          "sha256": "c0c8862e6b61ce80da2511a3b680b389b111606ae8d40d1856a9e66bea8eab7d"
         }
       ]
     },
@@ -95,19 +95,19 @@
       "width_mm": 270.7081392676629,
       "files": [
         {
-          "name": "rough_linen_diff_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_diff_2k.jpg",
-          "sha256": "e71016e08dfebea1dd4e8a2a675e3b617a889a782af782f1abb795906f4db1b4"
+          "name": "rough_linen_diff_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rough_linen/rough_linen_diff_4k.jpg",
+          "sha256": "dca61aacd6cf3194681070cede3c16a3b61a32cb3eef5bf4c52db698b2286d3d"
         },
         {
-          "name": "rough_linen_nor_gl_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_nor_gl_2k.jpg",
-          "sha256": "c5733ad50cfe0f90c546f3d4076590c1c78a4fd1a83c967cc9c92dc8175b99e6"
+          "name": "rough_linen_nor_gl_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rough_linen/rough_linen_nor_gl_4k.jpg",
+          "sha256": "1a591b2acd7e61f3511e483a731c5f18847cce36ec501d669b853b30c203d422"
         },
         {
-          "name": "rough_linen_rough_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_rough_2k.jpg",
-          "sha256": "48400d48fa203882bf5d984d5beb2f95edb1550309924601c018f2c4f3f80731"
+          "name": "rough_linen_rough_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rough_linen/rough_linen_rough_4k.jpg",
+          "sha256": "f94c35b6ddf1560783d3cd450810ebe4452a49028d562ce140b3e253b2bbf0b3"
         }
       ]
     },
@@ -231,19 +231,19 @@
       "width_mm": 3400,
       "files": [
         {
-          "name": "herringbone_parquet_diff_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_diff_2k.jpg",
-          "sha256": "8305c12adf1da61f4d267611948bfdc9293c9b9915da64e41cc1ab68c0167ff1"
+          "name": "herringbone_parquet_diff_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_parquet/herringbone_parquet_diff_4k.jpg",
+          "sha256": "8e585f4aecf0f5b09cb7496161ed994800a385c52861c002cce9a2eb475ebf80"
         },
         {
-          "name": "herringbone_parquet_nor_gl_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_nor_gl_2k.jpg",
-          "sha256": "8891325197ab8a77689506118fade7bc812944a03bcce47b802e4b8742e590cd"
+          "name": "herringbone_parquet_nor_gl_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_parquet/herringbone_parquet_nor_gl_4k.jpg",
+          "sha256": "4cc80aa6b655bc65ef3e1b8cf543d84b39adfefa67d885cabe2c57f31509bd18"
         },
         {
-          "name": "herringbone_parquet_rough_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_rough_2k.jpg",
-          "sha256": "9fd86e1c5bff348625bab72091d7ea2fa80d197f8e4a5452b378ce8ae0abd9e5"
+          "name": "herringbone_parquet_rough_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_parquet/herringbone_parquet_rough_4k.jpg",
+          "sha256": "1635bf00e87894f458100d6202a08cfd5d8aed41f7e077a5fa61ab68a01e87b5"
         }
       ]
     },
@@ -255,19 +255,19 @@
       "width_mm": 2000,
       "files": [
         {
-          "name": "painted_plaster_wall_diff_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg",
-          "sha256": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be"
+          "name": "painted_plaster_wall_diff_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/painted_plaster_wall/painted_plaster_wall_diff_4k.jpg",
+          "sha256": "0d175fb5bdcb8e8a1eedc87cd5ab41fbfd01de84ee7c4f8907017011181e3990"
         },
         {
-          "name": "painted_plaster_wall_nor_gl_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg",
-          "sha256": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1"
+          "name": "painted_plaster_wall_nor_gl_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/painted_plaster_wall/painted_plaster_wall_nor_gl_4k.jpg",
+          "sha256": "b79b9a12aead04861eb6b54e22b8cb5bbb19fd5c2a0dfeb65e32b852af5fead5"
         },
         {
-          "name": "painted_plaster_wall_rough_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_rough_2k.jpg",
-          "sha256": "35aad595469533cc3b7cc209cc6c7e065d660211f02c867f4492d3b371b1fee1"
+          "name": "painted_plaster_wall_rough_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/painted_plaster_wall/painted_plaster_wall_rough_4k.jpg",
+          "sha256": "69a4972ca8c26a752ceb7ef5e9289b83fbfab48ccb583d0f0d699ecd06120423"
         }
       ]
     },
@@ -279,19 +279,19 @@
       "width_mm": 2710,
       "files": [
         {
-          "name": "concrete_wall_008_diff_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_008/concrete_wall_008_diff_2k.jpg",
-          "sha256": "a3eb7b24c5cf6f113ec9b3be8ab1715360ef3cbf4b1699979414e44341f54846"
+          "name": "concrete_wall_008_diff_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_wall_008/concrete_wall_008_diff_4k.jpg",
+          "sha256": "9452c58ce2256afe9e96f04952712a1c22c012b61dc048ad10a18e62f6c26c63"
         },
         {
-          "name": "concrete_wall_008_nor_gl_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_008/concrete_wall_008_nor_gl_2k.jpg",
-          "sha256": "58ce9b818772d37fe16e1154ea0278f3ab423ed34073357e786ef44f9ceef052"
+          "name": "concrete_wall_008_nor_gl_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_wall_008/concrete_wall_008_nor_gl_4k.jpg",
+          "sha256": "52de09b25a87b1c21435b8cae0d946d9a29141188cac827f240c9392466f853d"
         },
         {
-          "name": "concrete_wall_008_rough_2k.jpg",
-          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_008/concrete_wall_008_rough_2k.jpg",
-          "sha256": "f88aab6f11e0cbe3d366a2beb4ea1e50468e8e31da32bf1ea4a098b3be2f984e"
+          "name": "concrete_wall_008_rough_4k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_wall_008/concrete_wall_008_rough_4k.jpg",
+          "sha256": "a680afcc21e0cb3009cce032f17a3e851cb3b0c03601b2b8ab7924887d7ad376"
         }
       ]
     }

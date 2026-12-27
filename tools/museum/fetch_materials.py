@@ -60,14 +60,29 @@ def unpack(archive: pathlib.Path, folder: pathlib.Path) -> None:
                 (folder / name).write_bytes(packed.read(member))
 
 
+def finer(material: dict, size: str) -> None:
+    """The same scan with more points: another file, whose SHA-256 is still to be known."""
+    for file in material["files"]:
+        if "/jpg/2k/" in file["url"] and file["name"].endswith("_2k.jpg"):
+            file["name"] = file["name"].replace("_2k.jpg", f"_{size}.jpg")
+            file["url"] = file["url"].replace("/2k/", f"/{size}/").replace("_2k.", f"_{size}.")
+            del file["sha256"]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--to", type=pathlib.Path, default=HERE.parents[2] / "museo" / "texturas")
     parser.add_argument(
         "--pin", action="store_true", help="write down the SHA-256 of the new files"
     )
+    parser.add_argument(
+        "--finer", metavar="4k", help="with --pin: the scans of Poly Haven at 2k, at that size"
+    )
     args = parser.parse_args()
     listed = json.loads(LIST.read_text(encoding="utf-8"))
+    if args.finer:
+        for material in listed["materials"].values():
+            finer(material, args.finer)
     wrong = 0
     for name, material in listed["materials"].items():
         folder = args.to / name

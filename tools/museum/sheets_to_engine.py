@@ -9,6 +9,7 @@ where those of the real ones are. Blender is only here to open the pictures.
 """
 
 import argparse
+import json
 import pathlib
 import sys
 
@@ -20,8 +21,12 @@ import moon  # noqa: E402
 import numpy as np  # noqa: E402
 from finishes import SHEETS  # noqa: E402
 
-SIDE = 2048
+# How many points to a side of a sheet: one of two metres has two to a millimetre. The joints
+# and the frames below are told in points of one half as big, whatever this is.
+SIDE = 4096
+POINT = SIDE / 2048
 SCANS = HERE.parents[2] / "museo" / "texturas"
+LISTED = json.loads((HERE / "materials.json").read_text(encoding="utf-8"))["materials"]
 
 
 def opened(path, side=SIDE):
@@ -46,11 +51,12 @@ def linear(values):
 
 
 def scan(name, side=SIDE):
-    folder = SCANS / name
+    # The ones in the list, that others of another size may be beside them.
+    files = [file["name"] for file in LISTED[name]["files"]]
     (diffuse,), (bumps,), (rough,) = (
-        list(folder.glob(f"*{end}*.jpg")) for end in ("_diff_", "_nor_gl_", "_rough_")
+        [file for file in files if end in file] for end in ("_diff_", "_nor_gl_", "_rough_")
     )
-    colour, lean, dull = (opened(path, side) for path in (diffuse, bumps, rough))
+    colour, lean, dull = (opened(SCANS / name / file, side) for file in (diffuse, bumps, rough))
     return linear(colour), lean[:, :, :2] * 2 - 1, dull[:, :, 0]
 
 
@@ -58,6 +64,8 @@ def noise(rng, low, high, slope=1.0, stretch=1.0):
     """Clouds that join at the edges: the waves between `low` and `high` to a
     side, the fine ones fainter. From 0 to 1, more or less."""
     across = np.fft.fftfreq(SIDE, 1 / SIDE)
+    # What goes on to the finest there was goes on to the finest there is.
+    high = high * POINT if high >= 400 else high
     far = np.hypot(across[None, :] * stretch, across[:, None])
     kept = np.where((far >= low) & (far <= high), 1 / np.maximum(far, 1) ** slope, 0.0)
     waves = np.fft.ifft2(np.fft.fft2(rng.normal(size=(SIDE, SIDE))) * kept).real
@@ -75,10 +83,10 @@ def leaning(height, metres):
 
 def to_joint(count):
     """How far each point is from the nearest joint of `count` tiles to a side,
-    in points, and which tile it is in."""
+    in points of a sheet of 2048, and which tile it is in."""
     tile = SIDE // count
     across = np.arange(SIDE) + 0.5
-    near = np.minimum(across % tile, tile - across % tile)
+    near = np.minimum(across % tile, tile - across % tile) / POINT
     which = (across // tile).astype(int)
     return np.minimum(near[None, :], near[:, None]), which[:, None], which[None, :]
 
@@ -181,15 +189,18 @@ def acoustic_tiles():
     """Tiles of pressed fibre with their little holes, in a white frame."""
     rng = np.random.default_rng(4)
     away, row, column = to_joint(4)
-    frame, tile = 10, SIDE // 4
+    frame, tile, reach = 10, SIDE // 4, int(5 * POINT)
     height = 0.0005 * noise(rng, 40, 600, 0.6)
     dark = np.ones((SIDE, SIDE))
-    ys, xs = np.mgrid[-5:6, -5:6]
+    ys, xs = np.mgrid[-reach : reach + 1, -reach : reach + 1]
     one = np.zeros((tile, tile))
+    inside = int((frame + 8) * POINT)
     for _ in range(1500):
-        y, x, r = *rng.integers(frame + 8, tile - frame - 8, 2), rng.uniform(1.0, 3.2)
-        hole = np.clip(r + 0.5 - np.hypot(ys, xs), 0, 1)
-        place = np.s_[y - 5 : y + 6, x - 5 : x + 6]
+        y, x, r = *rng.integers(inside, tile - inside, 2), rng.uniform(1.0, 3.2) * POINT
+        # Punched in a hurry: none is quite round.
+        far = np.hypot(ys * rng.uniform(0.85, 1.15), xs)
+        hole = np.clip(r + 0.5 - far, 0, 1)
+        place = np.s_[y - reach : y + reach + 1, x - reach : x + reach + 1]
         one[place] = np.maximum(one[place], hole)
     for r in range(4):
         for c in range(4):
@@ -207,7 +218,7 @@ def acoustic_tiles():
 def linen():
     """The threads of a dyed cloth: the scan is of a raw one, and the dye takes
     more in some threads than in others, as in `surfaces.lining`."""
-    colour, lean, rough = scan("rough_linen", SIDE // 2)
+    colour, lean, rough = scan("rough_linen", 2048)
     grey = np.clip((colour @ (0.2126, 0.7152, 0.0722) - 0.15) / 0.65, 0, 1)
     return np.repeat((0.35 + 1.85 * grey)[:, :, None], 3, axis=2), lean, np.full_like(rough, 0.95)
 
@@ -245,31 +256,32 @@ def wafer(side=1024):
     return found
 
 
-def handled(metres=0.24):
+def handled(metres=0.24, side=2048):
     """What is on every piece and too fine for its corners to carry: hairlines
     and the grease of fingers, as much more or less than usual, and dust. The
     same scans and the same dust as `surfaces.py`, `metres` to a side."""
-    marks = opened(SCANS / "Scratches005" / "Scratches005_2K-JPG_Opacity.jpg")[:, :, 0]
-    grease = opened(SCANS / "Fingerprints002" / "Fingerprints002_4K-JPG_Opacity.jpg")[:, :, 0]
+    marks = opened(SCANS / "Scratches005" / "Scratches005_2K-JPG_Opacity.jpg", side)[:, :, 0]
+    grease = SCANS / "Fingerprints002" / "Fingerprints002_4K-JPG_Opacity.jpg"
+    grease = opened(grease, side)[:, :, 0]
     rng = np.random.default_rng(24)
-    dust = np.zeros((SIDE, SIDE), dtype=np.float32)
-    point = metres / SIDE
+    dust = np.zeros((side, side), dtype=np.float32)
+    point = metres / side
 
     def speck(x, y, radius, much):
         reach = int(radius + 2)
         rows, columns = (int(c) + np.arange(-reach, reach + 1) for c in (y, x))
         far = np.hypot(columns[None, :] - x, rows[:, None] - y)
-        there = np.ix_(rows % SIDE, columns % SIDE)
+        there = np.ix_(rows % side, columns % side)
         dust[there] = np.maximum(dust[there], much * np.clip(radius + 0.5 - far, 0, 1))
 
     for cell, biggest in ((0.0016, 0.20), (0.0050, 0.13)):
         for _ in range(int((metres / cell) ** 2)):
             radius = rng.uniform() ** 5 * biggest * cell / point
             if radius > 0.25:
-                speck(*rng.uniform(0, SIDE, 2), radius, rng.uniform(0.35, 1.0))
+                speck(*rng.uniform(0, side, 2), radius, rng.uniform(0.35, 1.0))
     # A few hairs, none of them straight.
     for _ in range(16):
-        x, y, way = *rng.uniform(0, SIDE, 2), rng.uniform(0, 2 * np.pi)
+        x, y, way = *rng.uniform(0, side, 2), rng.uniform(0, 2 * np.pi)
         turn = rng.normal(0, 0.02)
         for _ in range(int(rng.uniform(0.003, 0.009) / point)):
             speck(x, y, 0.6, 0.45)
