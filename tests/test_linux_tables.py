@@ -27,6 +27,14 @@ class TestTheTables(unittest.TestCase):
                 (("radxa,rock-5b", "rockchip,rk3588"), "rockchip,rk3588"),
                 (("starfive,visionfive-2-v1.3b", "starfive,jh7110"), "starfive,jh7110"),
                 (("apple,j274", "apple,t8103", "apple,arm-platform"), "apple,t8103"),
+                # The chip before its family, which the last entry is.
+                (("libretech,aml-s905x-cc", "amlogic,s905x", "amlogic,meson-gxl"),
+                 "amlogic,s905x"),
+                # But no module or board of the chip's own maker.
+                (("nvidia,p3737-0000+p3701-0000", "nvidia,p3701-0000", "nvidia,tegra234"),
+                 "nvidia,tegra234"),
+                (("marvell,cn9131-db", "marvell,cn9130", "marvell,armada-ap807-quad",
+                  "marvell,armada-ap807"), "marvell,cn9130"),
                 (("arm,juno-r2", "arm,juno", "arm,vexpress"), None),
                 (("linux,dummy-virt",), None), ((), None)):
             with self.subTest(compatible):
@@ -44,6 +52,24 @@ class TestTheTables(unittest.TestCase):
 
 
 class TestTheGenerator(unittest.TestCase):
+
+    def test_a_chip_and_its_family(self):
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("without PyYAML, which only the generator uses")
+        schema = """
+properties:
+  $nodename: {const: '/'}
+  compatible:
+    oneOf:
+      - items: [{enum: [libretech,aml-s905x-cc]}, {const: 'amlogic,s905x'},
+                {const: 'amlogic,meson-gxl'}]
+      - items: [{const: 'x,board'}, {const: 'nvidia,p3701-0000'}, {const: 'nvidia,tegra234'}]
+      - items: [{const: 'x,board'}, {const: 'module,m1234'}, {const: 'fsl,imx8mm'}]
+"""
+        self.assertEqual(generator.socs([schema]), [
+            "amlogic,meson-gxl", "amlogic,s905x", "fsl,imx8mm", "nvidia,tegra234"])
 
     def test_only_what_libcpuid_lacks_with_a_name_to_read(self):
         source = ("#define ARM_CPU_IMP_ARM\t0x41\n#define ARM_CPU_IMP_APPLE\t0x61\n"

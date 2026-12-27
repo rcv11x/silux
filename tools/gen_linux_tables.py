@@ -15,7 +15,9 @@ Only facts are taken, none of the kernel's text or code:
   maker's prefix is («raspberrypi», Raspberry Pi Foundation).
 - From the schemas of each board's root node (`bindings/arm` and
   `bindings/riscv`), which `compatible` entries are a SoC: the last one of
-  each list, after the board and the modules it carries.
+  each list, after the board and the modules it carries, and before it the
+  chip's own where the last is its family's («amlogic,s905x» before
+  «amlogic,meson-gxl»).
 """
 
 from __future__ import annotations
@@ -33,8 +35,13 @@ BINDINGS = "Documentation/devicetree/bindings"
 
 # Every Apple's list ends in this one, after its SoC («apple,t8103»).
 GENERIC = {"apple,arm-platform"}
-# Arm's own are evaluation boards and reference designs, not SoCs.
-NOT_SOCS = "arm,"
+# Arm's own and Marvell's «rd» are evaluation boards and reference designs,
+# not SoCs.
+NOT_SOCS = ("arm,", "marvell,rd")
+# A chip's name between a board's and its family's: letters and a number, in
+# one word. The same makers' modules, boards and codenames in that place
+# («p3701-0000», «qcs8550-aim300», «cardhu») aren't written so.
+CHIP = re.compile(r"[a-z]{1,6}\d{2,}[a-z0-9]*")
 # Not a maker's prefix but Linux's own («linux,dummy-virt», QEMU's machine).
 NOT_VENDORS = {"linux"}
 # Models that simulate a processor, not cores somebody has.
@@ -101,6 +108,10 @@ def socs(schemas) -> list[str]:
                 entries = entries[:-1]
             if len(entries) > 1:
                 found.update(entries[-1])
+                makers = {entry.partition(",")[0] for entry in entries[-1]}
+                found.update(entry for middle in entries[1:-1] for entry in middle
+                             if entry.partition(",")[0] in makers
+                             and CHIP.fullmatch(entry.partition(",")[2]))
     return sorted(entry for entry in found - GENERIC if not entry.startswith(NOT_SOCS))
 
 
