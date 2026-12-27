@@ -50,7 +50,7 @@ quien llega con una placa no sabe qué glibc tiene.
 | Base | Ubuntu 20.04, la del compat |
 | Procesador | ARMv8.0, sin las atómicas LSE: un Cortex-A53 |
 | glibc | 2.30: Ubuntu 20.04, Debian 11 y posteriores |
-| Tamaño | 48 MB |
+| Tamaño | 50 MB |
 
 **El `<6.8.1` es de glibc.** Las ruedas de PySide6 para aarch64 piden 2.31
 hasta la 6.8.0.2, y 2.39 desde la 6.8.1 (`manylinux_2_31` y `manylinux_2_39`
@@ -76,6 +76,12 @@ En cada construcción se abre en Debian 11, 12 y 13, Ubuntu 20.04, 22.04, 24.04
 y 26.04 y Fedora 45, en la terminal, en las catorce páginas sin pantalla, en
 X11 y en Wayland; se comprueba lo que dice en un Debian de 32 bits, Alpine,
 Debian 10 y AlmaLinux 8; y su Python y su Qt corren en un Cortex-A53 emulado.
+
+La suite entera en un ARM va aparte, en `arm-suite.yml`, y solo informa: un
+test que falla no la deja en rojo. Corre con el Python y el Qt de la AppImage,
+y lo que falla se repite en un ARM con la pareja más nueva y en un x86 con las
+dos, para saber si es de ARM, de ese Qt o de la rama. Se pide con «[suite]» en
+el mensaje del commit, como la AppImage con «[appimage]».
 
 ## El módulo nativo
 
