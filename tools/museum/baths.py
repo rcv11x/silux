@@ -130,9 +130,22 @@ class Baths:
         for a, b in zip(edges[::2], edges[1::2]):
             four = [self.on(start, way, out, u, v, 0.0012) for u, v in ((a, 0), (b, 0), (b, TILED), (a, TILED))]  # fmt: skip
             heap.add("bath grout", four, self.facing([(0, 1, 2, 3)], way, out))
-            curve = [(0.0, TILED), (0.013, TILED + 0.003), (0.020, TILED + 0.014), (0.014, TILED + 0.026), (0.0, TILED + 0.030)]  # fmt: skip
-            grid = [[self.on(start, way, out, u, v, w) for u in np.linspace(a, b, 2)] for w, v in curve]  # fmt: skip
-            self.heap.sheet("bath green tile", grid, turned=self.turns(way, out))
+            if name == "basins":
+                # It stops at the mirror, that covers that much of the wall.
+                self.moulding(start, way, out, a, MIRROR[0] - 0.005)
+                self.moulding(start, way, out, MIRROR[1] + 0.005, b)
+            else:
+                self.moulding(start, way, out, a, b)
+
+    def moulding(self, start, way, out, a, b):
+        """What ends the tiles, from `a` to `b` along that wall, with both its ends shut."""
+        curve = [(0.0, TILED), (0.013, TILED + 0.003), (0.020, TILED + 0.014), (0.014, TILED + 0.026), (0.0, TILED + 0.030)]  # fmt: skip
+        grid = [[self.on(start, way, out, u, v, w) for u in (a, b)] for w, v in curve]
+        self.heap.sheet("bath green tile", grid, turned=self.turns(way, out))
+        many = len(curve)
+        for u, faces in ((a, [tuple(range(many))]), (b, [tuple(range(many))[::-1]])):
+            end = [self.on(start, way, out, u, v, w) for w, v in curve]
+            self.heap.add("bath green tile", end, self.facing(faces, way, out))
 
     @staticmethod
     def on(start, way, out, u, v, w):
@@ -534,6 +547,21 @@ def check():
     points = np.concatenate(tiles)
     by_it = (points[:, 0] < 0.05) & (points[:, 2] < DOOR[2])
     assert not (by_it & (points[:, 1] > DOOR[0]) & (points[:, 1] < DOOR[1])).any()
+    # Nothing goes across the long mirror: only its clips and what has got behind its silver.
+    a, b, low, high = MIRROR
+    for (mat, _stretch), (verts, faces) in heap.parts.items():
+        points = np.concatenate(verts)
+        near = np.flatnonzero((points[:, 1] > 0.0126) & (points[:, 1] < 0.04))
+        near = set(near.tolist())
+        for face in faces:
+            if near.isdisjoint(face):
+                continue
+            (x0, _, z0), (x1, _, z1) = (
+                points[list(face)].min(axis=0),
+                points[list(face)].max(axis=0),
+            )
+            over = x1 > a + 0.02 and x0 < b - 0.02 and z1 > low + 0.02 and z0 < high - 0.02
+            assert not over, f"{mat} goes across the mirror"
     # Each mirror sees the other: they are as high, and one is across from the other.
     assert MIRROR[2:] == OTHER_MIRROR[2:] and OTHER_MIRROR[0] < MIRROR[1]
     assert STALLS + 3 * STALL < OTHER_MIRROR[0]
