@@ -211,8 +211,9 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
 #endif
     vec3 got = torch_light(at + n * 0.0009, chance, l, far, shown);
     // In the museum's round glass, as in its panes: the torch, seen straight in
-    // it, would be right before what one is looking at.
-    if ((shape.flags & 1024u) != 0u) shown *= 1.0 - 0.92 * smoothstep(0.955, 0.985, dot(v, l));
+    // it, would be right before what one is looking at. The hand that holds it is a little to
+    // one side, and an arm away from the glass that is a good deal.
+    if ((shape.flags & 1024u) != 0u) shown *= 1.0 - 0.94 * smoothstep(0.910, 0.965, dot(v, l));
     float edge = pow(1.0 - seen, 5.0) * 0.45, passed = (1.0 - back) * (1.0 - edge);
     float thin = 0.0, thick = 0.0;
     bool valve = (shape.flags & 2u) != 0u;
@@ -228,7 +229,9 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     // One look for both: where one becomes the other, it is as blurred as both.
     vec3 seen_in_it = within.rgb;
     if (within.a < 1.0) seen_in_it += around(at, way, n, mix(even, max(dull, even), thin)) * (1.0 - within.a);
-    if (thin < 1.0) clear = (seen_in_it + got * shown * torch_shine(n, v, l, far, even)) * back;
+    // Of the torch, no more than what is plainly a lamp: the lens would spread any more all over
+    // what is behind.
+    if (thin < 1.0) clear = seen_in_it * back + capped(got * shown * torch_shine(n, v, l, far, even) * back, (shape.flags & 1024u) != 0u ? 1.1 : 1e4);
     if (thin > 0.0) {
         // Brown where it is thin, and only half a mirror; then silver.
         vec3 tone = mix(vec3(0.24, 0.14, 0.075) * 0.45, vec3(0.80, 0.775, 0.74), thick);
