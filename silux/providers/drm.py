@@ -299,6 +299,10 @@ class DrmGpus(Provider):
             gpu = draft.gpu(index)
             gpu["drm_node"] = node.name
             gpu["pci_slot"] = _slot(device)
+            if not is_pci_name(gpu["pci_slot"] or "") and (device / "of_node").exists():
+                # The device tree describes it, by the link the kernel gives
+                # each device it makes from a node (drivers/base/core.c).
+                gpu["pci_slot"], gpu["on_soc"] = None, True
             gpu["driver"] = _driver(device)
             gpu["primary"] = read_int(f"{device}/boot_vga") == 1
             # First, before touching anything that wakes it. The identity

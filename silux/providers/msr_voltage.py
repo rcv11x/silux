@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .. import rawcpuid
+from .. import features, rawcpuid
 from ..i18n import _
 from ..model import DriverHint, Need
 from ..privileged.client import HelperError, HelperMissingModule, PrivilegedClient
@@ -133,7 +133,7 @@ def missing_msr_module(draft: Draft, *, base: bool = False, voltage: bool = Fals
 
 
 def _is_x86() -> bool:
-    return rawcpuid.machine() in ("x86_64", "AMD64", "i686", "i386")
+    return features.is_x86(rawcpuid.machine())
 
 
 # Family 6 before Sandy Bridge (model 0x2A) that come after it in number:
@@ -195,7 +195,8 @@ class MsrVoltage(Provider):
         # missing, and why, depends on what the draft already has
         # (`collect`). Said from here, a board's sensor giving it was beside
         # a note saying the processor doesn't publish it.
-        return _is_x86() or bool(self.client and self.client.connected())
+        # Elsewhere there is no MSR, with the helper connected or not.
+        return _is_x86()
 
     def unavailable_reason(self):
         if self.available():

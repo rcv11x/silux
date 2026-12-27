@@ -211,6 +211,15 @@ NA_VIRTUAL = {
     "sensors": ((*SENSOR_FIELDS, "gpu.tile.power"), "gpu.na.virtual.sensors"),
 }
 
+# A card that is part of a SoC (vc4, panfrost, msm) isn't on PCI, where these
+# come from. What its driver could give and doesn't stays a dash.
+NA_ON_SOC = {
+    "card": (("gpu.field.subsystem", "gpu.field.id", "gpu.field.subid", "gpu.field.slot",
+              "gpu.field.vbios", "gpu.field.vbiosver"), "gpu.na.onsoc.card"),
+    "clocks": (("gpu.clock.link", "gpu.clock.linkmax", "gpu.clock.linkerrors"),
+               "gpu.na.onsoc.clocks"),
+}
+
 # What NVML does not publish for the card, or NVIDIA does not have (a SoC
 # clock, AMD's performance profile, rasterizer and shader engine counts,
 # which come from amdgpu's ioctl). A tester's RTX 4060 read about twenty
@@ -539,6 +548,10 @@ def _phrase_text(phrase) -> str:
 def _rules(gpu: Gpu) -> list:
     """The rules that apply to this card (`not_applicable`)."""
     rules = []
+    if gpu.on_soc:
+        rules.append(NA_ON_SOC)
+        if not gpu.memory.total_bytes:
+            rules.append(NA_SIN_VRAM)
     if gpu.virtual:
         rules.append(NA_VIRTUAL)
     if gpu.driver == "nvidia":

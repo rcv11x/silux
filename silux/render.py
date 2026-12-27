@@ -15,7 +15,7 @@ import re
 import time
 from typing import NamedTuple, Optional
 
-from . import harmless_errors
+from . import features, harmless_errors
 from .charts import GUIDE_STEPS
 from .i18n import _
 from .model import (
@@ -163,6 +163,8 @@ def disk_kind(kind: Optional[str]) -> str:
     """A disk's kind as shown: the acronyms as they are, flash by name."""
     if kind == "Flash":
         return _("storage.kind.flash")
+    if kind == "SD":
+        return _("storage.kind.sd")
     return kind or DASH
 
 
@@ -801,6 +803,31 @@ def signature_tooltip(cpu_type: CpuType) -> str:
         stepping=raw & 0xF)
 
 
+def midr(cpu_type: CpuType) -> Optional[str]:
+    """«0x410FD034», a processor's MIDR_EL1; None where it has CPUID."""
+    return signature(cpu_type.midr) if cpu_type.midr is not None else None
+
+
+# The rows of what CPUID or an x86 register gives.
+_CPUID_ROWS = frozenset({
+    "cpu.field.package", "cpu.field.family", "cpu.field.model", "cpu.field.stepping",
+    "cpu.field.signature", "cpu.field.microcode", "cpu.clock.bus", "cpu.clock.multiplier"})
+
+
+def rows_it_lacks(cpu_type: CpuType) -> frozenset[str]:
+    """The rows this processor has nothing for by the kind it is, which go: a
+    «—» would read as something Silux couldn't read. One identified by its
+    MIDR has no CPUID; the note on `cpu.cpuid` says it once."""
+    if cpu_type.midr is None:
+        return frozenset()
+    # These two the firmware or the kernel may give on any: only without them.
+    clocks = cpu_type.clocks
+    unsaid = {key for key, value in (("cpu.clock.maxsilicon", clocks.max_turbo_hz),
+                                     ("cpu.clock.turbo", clocks.turbo_enabled),
+                                     ("cpu.field.process", cpu_type.technology)) if value is None}
+    return _CPUID_ROWS | unsaid
+
+
 def virtual_machine(cpu_type: CpuType) -> Optional[str]:
     """Who's underneath, or nothing on bare metal.
 
@@ -891,6 +918,18 @@ def cache_label(cache: Cache) -> str:
     return _(keys.get(cache.kind, "cache.label.unified")).format(n=cache.level)
 
 
+def cache_line(cache) -> str:
+    """«línea 64 B · 2 hilos»: what of the two the kernel says. An ARM's line
+    size comes from its firmware, which may leave it out."""
+    if not cache.line_bytes:
+        return _("caches.shared.one" if cache.shared_by == 1 else "caches.shared.many").format(
+            n=cache.shared_by) if cache.shared_by else ""
+    if not cache.shared_by:
+        return _("cpu.cache.line.alone").format(b=cache.line_bytes)
+    return _("cpu.cache.line.one" if cache.shared_by == 1 else "cpu.cache.line").format(
+        b=cache.line_bytes, hilos=cache.shared_by)
+
+
 def from_cpu_table(value: Optional[str], translate_key=None) -> str:
     """A datum that comes from the processor table and not the silicon.
 
@@ -966,7 +1005,7 @@ def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
     # «P» and «E» are Intel's names; ARM calls the same thing big.LITTLE. The
     # split is the same, the name isn't, and whoever looks at their phone
     # doesn't recognize «E core» anywhere.
-    if (cpu_type.architecture or "").lower().startswith(("aarch64", "arm")):
+    if features.is_arm(cpu_type.architecture):
         keys = {"performance": "core.type.big", "efficiency": "core.type.little"}
     elif cpu_type.vendor == "AMD":
         # AMD names neither P nor E: «Zen 5» and «Zen 5c», or what its CPUID
@@ -980,7 +1019,9 @@ def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
                 "low_power": "core.type.lpe"}
     if cpu_type.key in keys:
         return tr(keys[cpu_type.key])
-    return tr("core.type.named").format(nombre=cpu_type.key)
+    # Its core's name where the processor gives one («Cortex-A720»): a phone's
+    # three types are neither big nor LITTLE.
+    return tr("core.type.named").format(nombre=cpu_type.label or cpu_type.key)
 
 
 def instructions(cpu_type: CpuType, limit: int | None = None) -> str:
@@ -1173,12 +1214,13 @@ def cores_by_type(cpu) -> str:
         return total
     parts = []
     for cpu_type in split:
-        if (cpu_type.architecture or "").lower().startswith(("aarch64", "arm")):
+        if features.is_arm(cpu_type.architecture):
             family = "arm"
         else:
             family = "amd" if cpu_type.vendor == "AMD" else "intel"
         key = CORE_TYPE_SHORT[family].get(cpu_type.key)
-        name = (family == "amd" and amd_core_name(cpu_type)) or (_(key) if key else cpu_type.key)
+        name = (family == "amd" and amd_core_name(cpu_type)) or (
+            _(key) if key else cpu_type.label or cpu_type.key)
         parts.append(f"{cpu_type.cores} {name}")
     return _("home.cores.split").format(nucleos=total, tipos=" + ".join(parts))
 
@@ -1288,6 +1330,7 @@ NOTE_NAMES = {
     "cpu.clocks.current_hz": "missing.cpu.clock", "cpu.clocks.driver": "missing.cpu.driver",
     "cpu.clocks.max_hz": "missing.cpu.max", "cpu.clocks.max_turbo_hz": "missing.cpu.maxturbo",
     "cpu.clocks.turbo_enabled": "missing.cpu.turbo", "cpu.codename": "missing.cpu.codename",
+    "cpu.caches": "nav.caches", "cpu.cpuid": "missing.cpu.cpuid",
     "cpu.identity": "missing.cpu.identity", "cpu.idle_states": "missing.cpu.idle",
     "cpu.power": "what.cpu.power", "cpu.power.core_w": "missing.cpu.corepower",
     "cpu.power.limits": "missing.cpu.limits", "cpu.socket": "what.cpu.socket",
@@ -3218,10 +3261,12 @@ def smart_rows(health, fahrenheit: bool = False,
     return rows
 
 
-def iommu(platform) -> str:
-    """«active (34 groups)» or «not enabled»."""
+def iommu(platform, board) -> Optional[str]:
+    """«active (34 groups)» or «not enabled»: what a BIOS has a setting for.
+    On a board with a device tree there may be none to enable, and nothing is
+    said."""
     if not platform.iommu_groups:
-        return _("plat.iommu.off")
+        return None if board.device_tree else _("plat.iommu.off")
     return counted("plat.iommu.on", platform.iommu_groups)
 
 
@@ -5177,6 +5222,22 @@ def tpm_tip(board) -> str:
     """What is known of a TPM that isn't in use; nothing of the others."""
     key = None if board.tpm_version else _TPM_TIPS.get(board.tpm_unused or "")
     return _(key) if key else ""
+
+
+def soc(board) -> Optional[str]:
+    """«Broadcom bcm2837»: the board's SoC, its model as the device tree
+    writes it."""
+    if not board.soc:
+        return None
+    return " ".join(p for p in (maker(board.soc_vendor), board.soc.partition(",")[2]) if p)
+
+
+def without_chipset(board) -> bool:
+    """Whether the board is one with no bridge to look a chipset up by: a
+    device tree describes it and PCI shows none. A SoC does its work, and
+    «the PCI database doesn't know it» isn't true."""
+    return bool(board.device_tree) and not (
+        board.chipset or board.chipset_full or board.host_bridge)
 
 
 def board_chipset(board) -> str:

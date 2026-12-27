@@ -1251,7 +1251,7 @@ class Plegable(QWidget):
 
     def __init__(self, titulo: str, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self._titulo = titulo
+        self._title = titulo
         columna = QVBoxLayout(self)
         columna.setContentsMargins(0, 0, 0, 0)
         columna.setSpacing(theme.METRICS.grid_vspace)
@@ -1273,12 +1273,17 @@ class Plegable(QWidget):
         columna.addWidget(self._caja)
         self.set_abierto(False)
 
+    def set_title(self, title: str) -> None:
+        if title != self._title:
+            self._title = title
+            self.set_abierto(self.abierto())
+
     def abierto(self) -> bool:
         return not self._caja.isHidden()
 
     def set_abierto(self, abierto: bool) -> None:
         self._caja.setVisible(abierto)
-        self.boton.set_full_text(f"{'▾' if abierto else '▸'} {self._titulo}")
+        self.boton.set_full_text(f"{'▾' if abierto else '▸'} {self._title}")
         self.updateGeometry()
 
 

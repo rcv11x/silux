@@ -412,7 +412,7 @@ NEVER_COPIED = ("/sys/firmware/dmi/tables/", "/sys/firmware/dmi/entries/",
 # kernel (`chosen`: the command line, random seeds), under names that depend
 # on the board. So only the properties that name the model, whatever is read.
 DEVICE_TREES = ("/proc/device-tree/", "/sys/firmware/devicetree/")
-DEVICE_TREE_KEPT = frozenset({"model", "compatible"})
+DEVICE_TREE_KEPT = frozenset({"model", "compatible", "chassis-type"})
 # Files Silux looks at only for being there, whose content says who uses the
 # machine: Podman's mark holds the container's name, id and image. A dump
 # keeps them, empty, so that they are still there.

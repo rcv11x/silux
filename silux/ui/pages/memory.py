@@ -480,7 +480,8 @@ class MemoryPage(ScrollPage):
         told = getattr(self, "_spd_reason_told", False)
         notes = [n for n in snapshot.notes
                  if (n.path.startswith("spd") and not (told and n.path == "spd"))
-                 or (n.path.startswith("modules") and snapshot.modules)
+                 or (n.path.startswith("modules")
+                     and (snapshot.modules or n.need is Need.PLATFORM))
                  or (n.path == "memory.traffic" and n.need is not Need.ROOT)]
         signature = tuple((n.path, n.need, n.title, n.message, n.hint) for n in notes)
         if signature == self._notice_signature:
@@ -584,6 +585,8 @@ class MemoryPage(ScrollPage):
                 return (_("memory.spd.read.one" if cuantos == 1
                           else "memory.spd.read.many").format(n=cuantos)
                         + velocidad + resto)
+            if snapshot.not_on_this_platform("modules"):
+                return _("memory.detail.nottold")
             return _("memory.detail.needsroot")
         # Cuántos módulos, y no «2 de 4 zócalos»: la tabla del firmware
         # declara ranuras que la placa no tiene (una H510M PRO-E tiene dos y
@@ -639,8 +642,9 @@ class MemoryPage(ScrollPage):
         # A virtual machine has no modules to read: its subtitle says so, and
         # asking for permissions to read them contradicted it. Nothing counts
         # it as missing either (no permission note).
+        # Nor has one whose firmware has no table of them: a notice says so.
         virtual = bool(snapshot.cpu.types) and snapshot.cpu.types[0].in_virtual_machine
-        if snapshot.modules or virtual:
+        if snapshot.modules or virtual or snapshot.not_on_this_platform("modules"):
             for piece in (self.elevation_text, self.elevation_hint, self.elevation_button,
                           self.explain_button):
                 piece.hide()

@@ -8,6 +8,7 @@ of the CPU page except the processor's identity, which only CPUID knows.
 from __future__ import annotations
 
 import dataclasses
+import glob
 import os
 import pathlib
 import re
@@ -16,6 +17,7 @@ from typing import Optional
 from .. import features, kernel, sysroot
 from ..i18n import _
 from ..model import Cache, Clocks, Need
+from . import armcpu
 from .base import Draft, Provider, mean, parse_cpu_list, parse_size, read_int, read_text
 from .turbo import policies_boost
 
@@ -47,34 +49,6 @@ def online_cpus() -> tuple[int, ...]:
         if entry.name[3:].isdigit():
             found.append(int(entry.name[3:]))
     return tuple(sorted(found)) or (0,)
-
-
-def _arm_cores(cpus: tuple[int, ...]) -> dict[str, list[int]]:
-    """Split an ARM's CPUs by the core each one is.
-
-    Empty unless there is more than one core type (not ARM, or a single-type
-    ARM), and then the usual split stands.
-    """
-    from .armcpu import is_arm, midr_by_cpu
-
-    if not is_arm():
-        return {}
-    midr = midr_by_cpu()
-    groups: dict[tuple, list[int]] = {}
-    for cpu in cpus:
-        identity = midr.get(cpu)
-        if identity is None or identity == (None, None):
-            return {}                     # incomplete: no guessing
-        groups.setdefault(identity, []).append(cpu)
-    if len(groups) < 2:
-        return {}
-
-    # Big cores first, as the maker numbers them: the part number orders
-    # them, higher for newer and bigger cores.
-    order = sorted(groups, key=lambda k: (k[1] or 0), reverse=True)
-    names = ["performance", "efficiency"] if len(order) == 2 else [
-        f"nucleo{i}" for i in range(len(order))]
-    return {names[i]: groups[key] for i, key in enumerate(order)}
 
 
 # AMD's heterogeneous cores (Zen 5 and Zen 5c on Strix Point) as the kernel
@@ -187,6 +161,7 @@ class SysfsTopology(Provider):
         address_bits = physical_address_bits()
         level = features.x86_64_level(common_flags())
         packages: set[int] = set()
+        without_size = False
         for key, members in by_type.items():
             entry = draft.type_for(key)
             entry["x86_64_level"] = level
@@ -213,11 +188,20 @@ class SysfsTopology(Provider):
             entry["cores"] = len(cores) or len(members)
             entry["smt"] = entry["threads"] > entry["cores"]
             entry["caches"] = self._caches_for(members)
+            if not entry["caches"] and glob.glob(
+                    sysroot.path(f"{SYS_CPU}/cpu{members[0]}/cache/index*/level")):
+                # The levels there are and not their size: an ARM core says
+                # the first, and the second is the firmware's to say, in the
+                # device tree or the ACPI's PPTT (arch/arm64/kernel/cacheinfo.c).
+                without_size = True
             entry["microcode"] = self._microcode(members[0])
             entry["microcode_old"] = newer_microcode(entry["microcode"])
             entry["clocks"] = self._static_clocks(members[0])
 
         draft.sockets = len(packages) or 1
+        if without_size:
+            draft.note("cpu.caches", Need.HARDWARE, _("prov.caches.nosize"),
+                       _("prov.caches.nosize.hint"))
 
     # -- internals ----------------------------------------------------------
 
@@ -243,7 +227,7 @@ class SysfsTopology(Provider):
             # An ARM big.LITTLE is as hybrid as a 12th-gen Intel, but the kernel
             # publishes no PMU per type. It does say which core each CPU is,
             # which splits them just the same.
-            if split := _arm_cores(tuple(buckets["general"])):
+            if split := armcpu.core_types(tuple(buckets["general"])):
                 return split, None
             # AMD publishes no PMU per type either: each core says which it is.
             if split := _amd_cores(tuple(buckets["general"])):

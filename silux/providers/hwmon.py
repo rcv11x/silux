@@ -22,7 +22,7 @@ import re
 import time
 from typing import Callable, Iterable, Iterator, Optional
 
-from .. import chip_turn, sysroot, system_deps, thermal
+from .. import chip_turn, features, rawcpuid, sysroot, system_deps, thermal
 from ..i18n import _
 from ..model import (
     CHIPSET_CHIPS,
@@ -1589,7 +1589,11 @@ class HwmonSensors(Provider):
         board_fans = any(s.kind is SensorKind.FAN and s.chip in FIRMWARE_FAN_CHIPS
                          for s in sensors)
 
-        if not laptop and not board_fans and not any(SUPERIO_CHIPS.match(chip) for chip in chips):
+        # A Super I/O hangs from x86's I/O ports, where sensors-detect looks
+        # for it: no other architecture has one to load.
+        x86 = features.is_x86(rawcpuid.machine())
+        if (x86 and not laptop and not board_fans
+                and not any(SUPERIO_CHIPS.match(chip) for chip in chips)):
             yield DriverHint(
                 module=SUPERIO,
                 provides=_("prov.hint.superio"),

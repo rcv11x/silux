@@ -17,6 +17,7 @@ from .. import render
 from .. import spd as spd_module
 from ..i18n import _
 from ..model import Need
+from . import devicetree
 from .base import Draft, Provider
 
 # The key of the note that says why no module's SPD chip can be read.
@@ -37,6 +38,11 @@ class SpdModules(Provider):
     def unavailable_reason_for(self, draft):
         if self.available():
             return None
+        if devicetree.stands_in_for_dmi():
+            # A device tree declares the chips there are, SPD ones too, and
+            # the kernel looks for no other: nothing is hidden by a BIOS.
+            return ("spd", Need.PLATFORM, _("prov.devicetree.nospd"),
+                    _("prov.devicetree.nospd.hint"))
         # The bus may be missing, reserved by the firmware, or just lack its
         # driver; each has a different fix, and «load ee1004» only helps the
         # last. Whether the memory is in modules is the firmware's table's

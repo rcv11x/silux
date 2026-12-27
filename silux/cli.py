@@ -120,19 +120,26 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                           render.from_cpu_table(cpu_type.codename)))
         if launch := render.cpu_launch(cpu_type):
             lines.append(_row(style, _("cpu.field.launch"), launch))
-        lines.append(_row(style, _("cpu.field.process"),
-                          render.from_cpu_table(cpu_type.technology)))
-        lines.append(_row(style, _("cpu.field.package"), render.cpu_socket(cpu_type.socket)))
+        absent = render.rows_it_lacks(cpu_type)
+        if "cpu.field.process" not in absent:
+            lines.append(_row(style, _("cpu.field.process"),
+                              render.from_cpu_table(cpu_type.technology)))
+        if "cpu.field.package" not in absent:
+            lines.append(_row(style, _("cpu.field.package"), render.cpu_socket(cpu_type.socket)))
         lines.append(_row(style, _("cpu.field.arch"), cpu_type.architecture or render.DASH))
         if level := render.x86_64_level(cpu_type):
             lines.append(_row(style, _("cpu.field.level"), level))
         lines.append(_row(style, _("cli.dump.corethreads"),
                           f"{cpu_type.cores} / {cpu_type.threads}"))
-        lines.append(_row(style, _("cpu.field.family"), render.hex_id(cpu_type.disp_family)))
-        lines.append(_row(style, _("cpu.field.model"), render.hex_id(cpu_type.disp_model)))
-        lines.append(_row(style, _("cpu.field.stepping"), render.dec(cpu_type.stepping)))
-        lines.append(_row(style, _("cpu.field.signature"), render.signature(cpu_type.signature)))
-        lines.append(_row(style, _("cpu.field.microcode"), render.microcode(cpu_type)))
+        for key, value in (("cpu.field.family", render.hex_id(cpu_type.disp_family)),
+                           ("cpu.field.model", render.hex_id(cpu_type.disp_model)),
+                           ("cpu.field.stepping", render.dec(cpu_type.stepping)),
+                           ("cpu.field.signature", render.signature(cpu_type.signature)),
+                           ("cpu.field.microcode", render.microcode(cpu_type))):
+            if key not in absent:
+                lines.append(_row(style, _(key), value))
+        if midr := render.midr(cpu_type):
+            lines.append(_row(style, _("cpu.field.midr"), midr))
         if address := render.physical_addresses(cpu_type):
             lines.append(_row(style, _("cpu.field.address"), address))
         if virtualization := render.virtualization(snapshot.platform):
@@ -145,17 +152,24 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
 
         clocks = cpu_type.clocks
         lines.append(style.bold(style.accent(f"├─ {_('cpu.card.clocks')}")))
-        lines.append(_row(style, _("cpu.clock.current"), _clock_now(clocks, style)))
+        with_multiplier = "cpu.clock.multiplier" not in absent
+        lines.append(_row(style, _("cpu.clock.current"),
+                          _clock_now(clocks, style, with_multiplier)))
         lines.append(_row(style, _("cpu.clock.base"), render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)))
         if configured := render.configured_base(clocks):
             lines.append(_row(style, _("cpu.clock.base.tdp"), configured))
-        lines.append(_row(style, _("cpu.clock.min"), f"{render.hz(clocks.min_hz)}  {render.multiplier(clocks.min_multiplier)}"))
-        lines.append(_row(style, _("cpu.clock.maxkernel"), f"{render.hz(clocks.max_hz)}  {render.multiplier(clocks.max_multiplier)}"))
+        for key, value, factor in (
+                ("cpu.clock.min", clocks.min_hz, clocks.min_multiplier),
+                ("cpu.clock.maxkernel", clocks.max_hz, clocks.max_multiplier)):
+            lines.append(_row(style, _(key), render.hz(value) + (
+                f"  {render.multiplier(factor)}" if with_multiplier else "")))
         # As the window gives it: AMD's boost where amd.com has the model.
         fastest = render.has_top_ceiling(cpu.types, cpu_type)
         ceiling, _tip = render.silicon_ceiling(cpu_type, fastest)
-        lines.append(_row(style, _("cpu.clock.maxsilicon"), ceiling))
-        lines.append(_row(style, _("cpu.clock.bus"), render.hz(clocks.bus_hz, 0)))
+        if "cpu.clock.maxsilicon" not in absent:
+            lines.append(_row(style, _("cpu.clock.maxsilicon"), ceiling))
+        if "cpu.clock.bus" not in absent:
+            lines.append(_row(style, _("cpu.clock.bus"), render.hz(clocks.bus_hz, 0)))
         # One row each, named, as in the window: two «performance» in a row
         # didn't say which was the governor and which the energy preference.
         lines.append(_row(style, _("cpu.clock.driver"), clocks.driver or render.DASH))
@@ -172,12 +186,17 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
 
         lines.sections = ("caches",)
         lines.append(style.bold(style.accent(f"├─ {_('nav.caches')}")))
+        if unread := next((n for n in snapshot.notes if n.path == "cpu.caches"), None):
+            lines.append(_row(style, "", style.dim(unread.message)))
         for cache in cpu_type.caches:
             detail = render.cache_summary(cache)
-            extra = (_("cli.dump.cacheline").format(line=cache.line_bytes,
-                                                    threads=cache.shared_by)
-                     if cache.shared_by else
-                     _("cli.dump.cacheline.alone").format(line=cache.line_bytes))
+            if not cache.line_bytes:
+                extra = render.cache_line(cache)
+            elif cache.shared_by:
+                extra = _("cli.dump.cacheline").format(line=cache.line_bytes,
+                                                       threads=cache.shared_by)
+            else:
+                extra = _("cli.dump.cacheline.alone").format(line=cache.line_bytes)
             lines.append(_row(style, render.cache_label(cache), f"{detail}   {style.dim(extra)}"))
         lines.append("")
         lines.sections = ("cpu",)
@@ -234,17 +253,21 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
     for gpu in snapshot.gpus:
         lines.append(style.bold(style.accent(f"├─ {render.gpu_name(gpu)}")))
         lines.append(_row(style, _("gpu.field.vendor"), gpu.vendor or render.DASH))
-        if gpu.built_in is None:
+        if gpu.built_in is None and not gpu.on_soc:
             lines.append(_row(style, _("gpu.field.subsystem"),
                               render.gpu_card_maker(gpu) or render.DASH))
         lines.append(_row(style, _("gpu.field.codename"), gpu.codename or render.DASH))
         lines.append(_row(style, _("gpu.field.driver"), f"{gpu.driver or render.DASH}"
                           + (f" · {gpu.driver_version}" if gpu.driver_version else "")))
-        lines.append(_row(style, _("gpu.field.id"), gpu.pci_id or render.DASH))
-        lines.append(_row(style, _("gpu.field.subid"), gpu.subsystem_id or render.DASH))
-        lines.append(_row(style, _("gpu.field.slot"), gpu.pci_slot or render.DASH))
-        lines.append(_row(style, _("gpu.field.vbios"), gpu.vbios or render.DASH))
-        lines.append(_row(style, _("gpu.clock.link"), render.pcie_link(gpu.link)))
+        if gpu.on_soc:
+            _wrapped_row(lines, style, "", _("gpu.na.onsoc.card"))
+        else:
+            for key, value in (("gpu.field.id", gpu.pci_id or render.DASH),
+                               ("gpu.field.subid", gpu.subsystem_id or render.DASH),
+                               ("gpu.field.slot", gpu.pci_slot or render.DASH),
+                               ("gpu.field.vbios", gpu.vbios or render.DASH),
+                               ("gpu.clock.link", render.pcie_link(gpu.link))):
+                lines.append(_row(style, _(key), value))
         if link_note := render.pcie_note(gpu.link):
             lines.append(_row(style, "", style.dim(link_note)))
         limit = render.pcie_limit_note(gpu.link)
@@ -462,6 +485,8 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("memory.field.vendor"), render.maker(board.vendor)),
         (_("storage.col.model"), board.name),
         (_("board.field.revision"), board.version),
+        ("SoC", render.soc(board)),
+        ("Device tree", " · ".join(board.device_tree)),
         (_("board.field.chassistype"), _(board.chassis) if board.chassis else None),
         (_("board.field.chassis"), render.maker(board.chassis_vendor))))
     if snapshot.cpu.in_virtual_machine:
@@ -471,8 +496,8 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     _heading(lines, style, _("storage.field.firmware"))
     # SeaBIOS writes «0.0»: a field left at zero, not a release.
     revision = board.bios_release if board.bios_release not in (None, "", "0.0") else None
-    # Secure Boot is UEFI's: with a legacy BIOS there is none to read.
-    legacy = board.secure_boot is None and not board.firmware_uefi
+    # Secure Boot is UEFI's: without it there is none to read.
+    no_uefi = board.secure_boot is None and not board.firmware_uefi
     secure = {True: _("board.on"), False: _("board.off"),
               None: _("board.unreadable")}[board.secure_boot]
     _rows(lines, style, (
@@ -481,26 +506,27 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("sys.field.version"), board.bios_version),
         (_("board.field.date"), render.bios_date(board.bios_date)),
         (_("board.field.smbios"), revision),
-        (_("board.field.secureboot"), None if legacy else secure),
+        (_("board.field.secureboot"), None if no_uefi else secure),
         ("TPM", render.tpm(board))))
-    if legacy:
+    if board.legacy_bios:
         lines.append(_row(style, "", style.dim(_("board.na.secureboot.legacy"))))
     lines.append("")
 
-    _heading(lines, style, _("board.field.chipset"))
-    # pci.ids gives some PCHs only their codename, and doesn't know the
-    # newest: the row that has nothing to say goes, and a line says why.
-    codename_only = not board.chipset and bool(board.chipset_full)
-    unknown = not board.chipset and not board.chipset_full
-    _rows(lines, style, (
-        (_("board.field.chipset"),
-         None if codename_only or unknown else render.board_chipset(board)),
-        (_("board.field.pciid"), board.chipset_full),
-        (_("board.field.hostbridge"), board.host_bridge)))
-    if codename_only or unknown:
-        lines.append(_row(style, "", style.dim(_(
-            "board.na.chipset.codename" if codename_only else "board.na.chipset.unknown"))))
-    lines.append("")
+    if not render.without_chipset(board):
+        _heading(lines, style, _("board.field.chipset"))
+        # pci.ids gives some PCHs only their codename, and doesn't know the
+        # newest: the row that has nothing to say goes, and a line says why.
+        codename_only = not board.chipset and bool(board.chipset_full)
+        unknown = not board.chipset and not board.chipset_full
+        _rows(lines, style, (
+            (_("board.field.chipset"),
+             None if codename_only or unknown else render.board_chipset(board)),
+            (_("board.field.pciid"), board.chipset_full),
+            (_("board.field.hostbridge"), board.host_bridge)))
+        if codename_only or unknown:
+            lines.append(_row(style, "", style.dim(_(
+                "board.na.chipset.codename" if codename_only else "board.na.chipset.unknown"))))
+        lines.append("")
 
     # «System» is for machines a maker built («ThinkCentre M80q»); on a
     # board bought apart those fields are factory codes.
@@ -515,7 +541,7 @@ def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         lines.append("")
 
     platform = snapshot.platform
-    rows = ((_("board.plat.iommu"), render.iommu(platform)),
+    rows = ((_("board.plat.iommu"), render.iommu(platform, board)),
             (_("board.plat.virt"), render.virtualization(platform)),
             (_("board.plat.above4g"), render.above_4g(platform)),
             (_("board.plat.sensors"),
@@ -598,7 +624,8 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         # Why there are none, in a row: the long why is in «Missing data».
         # A virtual machine has none to read, and Board says it's virtual.
         if not snapshot.spd and not snapshot.cpu.in_virtual_machine:
-            why = ("memory.elev.alreadyroot" if snapshot.privileged.already_root
+            why = ("report.need.platform" if snapshot.not_on_this_platform("modules")
+                   else "memory.elev.alreadyroot" if snapshot.privileged.already_root
                    else "report.need.root")
             lines.append(_row(style, _("cli.dump.modules"), style.dim(_(why))))
             lines.append("")
@@ -865,13 +892,13 @@ def _rest_legend(any_at_rest: bool, style: Style) -> str:
     return style.dim(f"   {REST_MARK} {_('cli.at_rest.legend')}") if any_at_rest else ""
 
 
-def _clock_now(clocks, style: Style) -> str:
-    """A processor's clock and its multiplier; at rest, the last one there
-    was, said so."""
+def _clock_now(clocks, style: Style, with_multiplier: bool = True) -> str:
+    """A processor's clock and its multiplier, where it has one; at rest, the
+    last one there was, said so."""
     if clocks.at_rest and clocks.last_hz:
         return f"{render.hz(clocks.last_hz)}  {style.dim('(' + _('cli.at_rest.last') + ')')}"
-    return (f"{render.cpu_clock(clocks.current_hz, clocks.at_rest)}  "
-            f"{render.multiplier(clocks.multiplier)}")
+    now = render.cpu_clock(clocks.current_hz, clocks.at_rest)
+    return f"{now}  {render.multiplier(clocks.multiplier)}" if with_multiplier else now
 
 
 def sensors_text(snapshot: Snapshot, style: Style) -> str:

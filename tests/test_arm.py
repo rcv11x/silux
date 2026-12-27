@@ -17,7 +17,6 @@ from unittest import mock
 from silux import db
 from silux.providers import armcpu
 from silux.providers.base import Draft
-from silux.providers.sysfs_cpu import _arm_cores
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures" / "arm"
 
@@ -79,7 +78,13 @@ class TestIdentidad(unittest.TestCase):
         """El de ARM, no el del núcleo: un Cortex-A72 es «Maia»."""
         entry = self._identidad("raspberry-pi-4.txt")
         self.assertEqual(entry["codename"], "Maia")
-        self.assertEqual(entry["technology"], "28-16 nm")
+
+    def test_the_node_is_the_chips_and_not_the_designs(self):
+        """A Cortex-A72's table says «28-16 nm», every node it was made in."""
+        self.assertIsNone(self._identidad("raspberry-pi-4.txt")["technology"])
+        # Whoever makes the core and the chip has one; a range is no node.
+        self.assertEqual(armcpu._node(0x46, "7 nm"), "7 nm")
+        self.assertIsNone(armcpu._node(0x51, "14-6 nm"))
 
     def test_la_revision_va_como_la_nombra_arm(self):
         """rXpY: es como ARM numera sus revisiones y sus erratas."""
@@ -117,22 +122,32 @@ class TestIdentidad(unittest.TestCase):
 class TestBigLittle(unittest.TestCase):
     """Un big.LITTLE es tan híbrido como un Intel de 12ª generación."""
 
-    def test_separa_los_grandes_de_los_pequenos(self):
+    def _split(self, capacity):
+        """The T606's cores with a `cpu_capacity` for each: made up, its
+        sample has only /proc/cpuinfo."""
         con_fichero, con_arch = _con("unisoc-t606.txt")
-        with con_fichero, con_arch:
-            reparto = _arm_cores((0, 1, 6, 7))
-        self.assertEqual(reparto, {"performance": [6, 7], "efficiency": [0, 1]})
+        with con_fichero, con_arch, mock.patch.object(
+                armcpu, "read_int",
+                lambda path: capacity.get(int(path.split("/cpu/cpu")[1].split("/")[0]))):
+            return armcpu.core_types((0, 1, 6, 7))
+
+    def test_separa_los_grandes_de_los_pequenos(self):
+        self.assertEqual(self._split({0: 500, 1: 500, 6: 1024, 7: 1024}),
+                         {"performance": [6, 7], "efficiency": [0, 1]})
+
+    def test_without_their_capacity_they_are_told_apart_and_no_more(self):
+        self.assertEqual(self._split({}), {"nucleo0": [0, 1], "nucleo1": [6, 7]})
 
     def test_un_solo_tipo_no_se_toca(self):
         """Con todos los núcleos iguales manda el reparto de siempre."""
         con_fichero, con_arch = _con("raspberry-pi-4.txt")
         with con_fichero, con_arch:
-            self.assertEqual(_arm_cores((0, 1)), {})
+            self.assertEqual(armcpu.core_types((0, 1)), {})
 
     def test_en_x86_no_se_mete(self):
         con_fichero, con_arch = _con("unisoc-t606.txt", arm=False)
         with con_fichero, con_arch:
-            self.assertEqual(_arm_cores((0, 1, 6, 7)), {})
+            self.assertEqual(armcpu.core_types((0, 1, 6, 7)), {})
 
 
 class TestTabla(unittest.TestCase):

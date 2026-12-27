@@ -425,10 +425,10 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
             QLabel, options=Qt.FindChildOption.FindDirectChildrenOnly)
             for line in w.text().split("\n")]
         # At its sibling cards' level: it sits beside them, not inside one.
-        return out + ["", f"{'#' * level} {widget._titulo}", ""] + [
+        return out + ["", f"{'#' * level} {widget._title}", ""] + [
             f"* {row}" for row in rows if row] + [""]
     if isinstance(widget, Plegable):
-        out += ["", f"{'#' * (level + 1)} {widget._titulo}", ""]
+        out += ["", f"{'#' * (level + 1)} {widget._title}", ""]
     if isinstance(widget, QScrollArea) and widget.widget() is not None:
         return out + _lineas(widget.widget(), raiz, level)
     # Placed by hand, without a layout to walk: it says what it holds.

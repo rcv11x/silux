@@ -160,31 +160,40 @@ def _processor(snapshot: Snapshot) -> str:
         sheet = render.sheet_boost_hz(cpu_type) if fastest else None
         silicon = (in_spanish("cpu.clock.maxsilicon.sheet").format(clock=render.hz(sheet))
                    if sheet else render.hz(clocks.max_turbo_hz))
+        with_cpuid = cpu_type.midr is None
         lines += [
             f"### {render.core_type_label(cpu_type, cpu.hybrid, in_spanish)}"
             if cpu.hybrid else f"**{cpu_type.brand or '?'}**",
             "",
             f"- Nombre en clave: {render.from_cpu_table(cpu_type.codename, in_spanish)}"
-            f" · {render.from_cpu_table(cpu_type.technology, in_spanish)}",
+            + (f" · {render.from_cpu_table(cpu_type.technology, in_spanish)}"
+               if with_cpuid or cpu_type.technology else ""),
             *([f"- Lanzamiento: {launch}"]
               if (launch := render.cpu_launch(cpu_type, in_spanish)) else []),
-            f"- Encapsulado: {render.cpu_socket(cpu_type.socket, in_spanish)}",
+            *([f"- Encapsulado: {render.cpu_socket(cpu_type.socket, in_spanish)}"]
+              if with_cpuid else []),
             *([f"- Nivel de x86-64: {level}"]
               if (level := render.x86_64_level(cpu_type)) else []),
             f"- Núcleos / hilos: {cpu_type.cores} / {cpu_type.threads}",
             *([f"- Virtualización: {virtualization}"]
               if (virtualization := render.virtualization(snapshot.platform, in_spanish)) else []),
-            f"- Familia {render.dec(cpu_type.disp_family)} · "
-            f"modelo {render.dec(cpu_type.disp_model)} · "
-            f"stepping {render.dec(cpu_type.stepping)} · "
-            f"firma {render.signature(cpu_type.signature)}",
-            f"- Microcódigo: {render.microcode(cpu_type, in_spanish)}",
+            *([f"- Familia {render.dec(cpu_type.disp_family)} · "
+               f"modelo {render.dec(cpu_type.disp_model)} · "
+               f"stepping {render.dec(cpu_type.stepping)} · "
+               f"firma {render.signature(cpu_type.signature)}",
+               f"- Microcódigo: {render.microcode(cpu_type, in_spanish)}"]
+              if with_cpuid else [f"- MIDR: {render.midr(cpu_type)}"]),
             *([f"- Direcciones físicas: {address}"]
               if (address := render.physical_addresses(cpu_type)) else []),
             f"- Relojes: base {render.hz(clocks.base_hz)} · "
             f"máx kernel {render.kernel_ceiling(clocks, in_spanish)} · "
             f"máx silicio {silicon} · "
-            f"bus {render.hz(clocks.bus_hz, 0)}",
+            f"bus {render.hz(clocks.bus_hz, 0)}" if with_cpuid else
+            # Without CPUID, only the ones somebody gives.
+            "- Relojes: " + " · ".join(
+                ([f"base {render.hz(clocks.base_hz)}"] if clocks.base_hz else [])
+                + [f"máx kernel {render.kernel_ceiling(clocks, in_spanish)}"]
+                + ([f"máx silicio {silicon}"] if clocks.max_turbo_hz else [])),
             f"- Driver: {clocks.driver or '—'} · {clocks.governor or '—'}",
             f"- Cachés: {_caches(cpu_type)}",
             "",
@@ -234,6 +243,8 @@ def _memory(snapshot: Snapshot) -> str:
                 f"{render.memory_speed(module.running_mts) or ''} MT/s "
                 f"{module.manufacturer or ''} {module.part_number or ''}".rstrip()
             )
+    elif snapshot.not_on_this_platform("modules"):
+        lines.append("- Detalle por módulo: no aplica (el firmware no tiene tabla SMBIOS)")
     else:
         lines.append("- Detalle por módulo: no leído (requiere permisos)")
 
@@ -263,6 +274,8 @@ def _memory(snapshot: Snapshot) -> str:
 
 def _board(snapshot: Snapshot, anonymous: bool) -> str:
     board = snapshot.board
+    if board.named_by_device_tree:
+        return _board_of_a_device_tree(board)
     return "\n".join([
         "", "## Placa base", "",
         f"- {render.board_name(board)}",
@@ -280,13 +293,36 @@ def _board(snapshot: Snapshot, anonymous: bool) -> str:
         f" · versión {board.system_version or '—'}"
         f" · familia {board.system_family or '—'}",
         f"- Chasis: {in_spanish(board.chassis) if board.chassis else '—'}",
+        # Raw too, and only where there is one.
+        *([f"- Device tree: {' · '.join(board.device_tree)}"
+           f" · SoC {render.soc(board) or '—'}"] if board.device_tree else []),
+    ])
+
+
+def _board_of_a_device_tree(board) -> str:
+    """The board where the firmware gives no DMI: what the device tree says,
+    and in one line what this kind of machine doesn't have."""
+    uefi = render.firmware_type(board, in_spanish)
+    return "\n".join([
+        "", "## Placa base", "",
+        f"- {render.board_name(board)}",
+        f"- Device tree: {board.vendor or '—'} · {board.name or '—'}"
+        f" · {' · '.join(board.device_tree)}",
+        *([f"- SoC: {soc}"] if (soc := render.soc(board)) else []),
+        *([f"- Firmware: {uefi} · arranque seguro: {_secure_boot(board)}"] if uefi else []),
+        f"- TPM: {render.tpm(board, in_spanish)}",
+        *([f"- Chasis: {in_spanish(board.chassis)}"] if board.chassis else []),
+        "- No aplica (el firmware no tiene DMI): "
+        + ("" if uefi else "BIOS, arranque seguro, ") + "chipset y DMI del sistema",
     ])
 
 
 def _secure_boot(board) -> str:
     """«no» only when the firmware says it is off, as the window says it."""
+    if board.legacy_bios:
+        return "no (BIOS heredada)"
     if board.secure_boot is None:
-        return "no (BIOS heredada)" if not board.firmware_uefi else in_spanish("board.unreadable")
+        return in_spanish("board.unreadable") if board.firmware_uefi else "—"
     return "sí" if board.secure_boot else "no"
 
 
@@ -306,6 +342,9 @@ def _graphics(snapshot: Snapshot, anonymous: bool) -> str:
         return "\n## Gráficos\n\nNo se detectó ninguna tarjeta.\n"
     lines = ["", "## Gráficos", ""]
     for gpu in snapshot.gpus:
+        if gpu.on_soc:
+            lines += _graphics_of_a_soc(gpu)
+            continue
         lines += [
             f"### {render.gpu_name(gpu)}",
             "",
@@ -333,13 +372,33 @@ def _graphics(snapshot: Snapshot, anonymous: bool) -> str:
         ]
         if not anonymous and render.unique_id(gpu.unique_id):
             lines.append(f"- Identificador único: {render.unique_id(gpu.unique_id)}")
-        for display in gpu.connected_displays:
-            monitor = display.monitor
-            detail = (f"{render.monitor_name(monitor)} · {render.display_mode(display)}"
-                       if monitor else render.display_summary(display))
-            lines.append(f"- {display.connector}: {detail}")
-        lines.append("")
+        lines += [*_displays(gpu), ""]
     return "\n".join(lines)
+
+
+def _displays(gpu) -> list[str]:
+    lines = []
+    for display in gpu.connected_displays:
+        monitor = display.monitor
+        detail = (f"{render.monitor_name(monitor)} · {render.display_mode(display)}"
+                  if monitor else render.display_summary(display))
+        lines.append(f"- {display.connector}: {detail}")
+    return lines
+
+
+def _graphics_of_a_soc(gpu) -> list[str]:
+    """A card that is part of a SoC: what it has, and in one line what only
+    one on PCI does."""
+    return [
+        f"### {render.gpu_name(gpu)}",
+        "",
+        *([f"- Fabricante: {gpu.vendor}"] if gpu.vendor else []),
+        f"- Driver: {gpu.driver or '—'} {gpu.driver_version or ''}".rstrip(),
+        f"- APIs: {', '.join(f'{a.name} {a.version}' for a in gpu.apis) or '—'}",
+        "- No aplica (es parte del SoC): identificador PCI, enlace, BIOS y memoria de video",
+        *_displays(gpu),
+        "",
+    ]
 
 
 def _storage(snapshot: Snapshot) -> str:
@@ -363,6 +422,8 @@ def _storage(snapshot: Snapshot) -> str:
         bus = render.disk_bus(disk.transport) if disk.transport else None
         kind = " · ".join(p for p in (disk.kind, bus if bus != disk.kind else None)
                           if p) or "—"
+        if disk.kind == "SD":
+            kind = in_spanish("storage.kind.sd")       # its bus says no more
         lines.append(f"- Tipo: {kind} · {render.decimal_size(disk.size_bytes)}")
         if disk.firmware:
             lines.append(f"- Firmware: {disk.firmware}")

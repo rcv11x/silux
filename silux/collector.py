@@ -31,6 +31,7 @@ from .providers import (
     CpuIdle,
     CpuUsage,
     DerivedSensors,
+    DeviceTreeBoard,
     Disks,
     DisplayOutputs,
     DmiBoard,
@@ -80,6 +81,7 @@ DEFAULT_PROVIDERS: tuple[type[Provider], ...] = (
     ArmIdentity,
     CppcClocks,         # fills in the clocks CPUID 0x16 couldn't give
     DmiBoard,           # the board's name, which the sensor tree uses
+    DeviceTreeBoard,    # after it: what it left empty, where a tree says it
     DrmGpus,            # lists the cards before anything asks them
     GpuApis,            # then asks OpenGL, Vulkan and OpenCL about them
     SystemDependencies,  # what the system lacks, saying it for the two above

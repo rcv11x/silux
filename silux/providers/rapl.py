@@ -16,7 +16,7 @@ import pathlib
 import time
 from typing import Optional
 
-from .. import render, sysroot
+from .. import features, rawcpuid, render, sysroot
 from ..i18n import _
 from ..model import Need, Power
 from ..privileged.client import HelperError, PrivilegedClient
@@ -305,6 +305,9 @@ class RaplPower(Provider):
         if _in_a_container():
             return ("cpu.power", Need.HARDWARE,
                     _("prov.rapl.container"), _("prov.rapl.container.hint"))
+        if not features.is_x86(rawcpuid.machine()):
+            return ("cpu.power", Need.PLATFORM,
+                    _("prov.rapl.notx86"), _("prov.rapl.notx86.hint"))
         return ("cpu.power", Need.HARDWARE,
                 _("prov.rapl.none"), _("prov.rapl.none.hint"))
 

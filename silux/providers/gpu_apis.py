@@ -238,6 +238,13 @@ class GpuApis(Provider):
                 ))
                 if by_software:
                     not_the_cards_driver.add(len(apis) - 1)
+                elif gpu.get("on_soc"):
+                    # No PCI identifiers to look up: its driver's own name for
+                    # it («VC4 V3D 2.1»), and its maker, but for «Mesa», which
+                    # is who writes the driver.
+                    gpu["name"] = gpu.get("name") or opengl.get("renderer")
+                    if (maker := opengl.get("vendor")) and maker != "Mesa":
+                        gpu["vendor"] = gpu.get("vendor") or maker
             for device in opencl:
                 if not _answers_for(f"{device.get('name') or ''} "
                                     f"{device.get('vendor') or ''}",

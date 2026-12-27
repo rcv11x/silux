@@ -36,6 +36,7 @@ from ..privileged.client import (
     PrivilegedClient,
     already_root,
 )
+from . import devicetree
 from .base import Draft, Provider, is_virtual_machine
 from .system import desktop
 
@@ -99,6 +100,13 @@ class PrivilegedMemory(Provider):
         # QEMU's SMBIOS declares a made-up «DIMM 0»: a virtual machine has no
         # modules to read, with permissions or without.
         if is_virtual_machine(draft):
+            return
+
+        # Nor does a machine whose firmware only gives a device tree: asked
+        # for, the password would bring nothing.
+        if devicetree.stands_in_for_dmi():
+            draft.note("modules", Need.PLATFORM, _("prov.devicetree.nomodules"),
+                       _("prov.devicetree.nomodules.hint"))
             return
 
         if already_root():

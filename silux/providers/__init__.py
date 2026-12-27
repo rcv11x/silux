@@ -8,6 +8,7 @@ from .cpuid_x86 import CpuidIdentity
 from .cpuidle import CpuIdle
 from .derived import DerivedSensors
 from .devices import ConnectedDevices
+from .devicetree import DeviceTreeBoard
 from .dmi import DmiBoard
 from .drm import DisplayOutputs, DrmGpus, GpuState
 from .gpu_apis import GpuApis
@@ -32,6 +33,7 @@ from .turbo import TurboState
 __all__ = [
     "Draft", "Provider",
     "SysfsTopology", "CpuidIdentity", "ArmIdentity", "CppcClocks", "DmiBoard", "TurboState",
+    "DeviceTreeBoard",
     "SysfsClocks", "CpuUsage", "HwmonSensors", "MsrVoltage", "AmdPstateClocks",
     "RaplPower", "ImcTraffic", "DerivedSensors",
     "Batteries",

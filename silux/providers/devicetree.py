@@ -8,20 +8,34 @@ Read through `/proc/device-tree`. It is a link to
 `/sys/firmware/devicetree/base` today, but the kernel's ABI says to follow the
 link, whose target may change (Documentation/ABI/testing/sysfs-firmware-ofw).
 
-Only `model` and `compatible` are read, which every board of a model shares.
-The tree also holds the board's serial number and its network addresses, which
-Silux never asks for (`volcado.DEVICE_TREE_KEPT`).
+Only what every board of a model shares is read: `model`, `compatible` and
+`chassis-type`. The tree also holds the board's serial number and its network
+addresses, which Silux never asks for (`volcado.DEVICE_TREE_KEPT`).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from typing import Optional
 
-from .. import sysroot
-from .base import read_text
+from .. import db, sysroot
+from ..i18n import _
+from ..model import Need
+from .base import Draft, Provider, read_text
+from .dmi import SYS_DMI, DmiBoard
 
 DEVICE_TREE = "/proc/device-tree"
+
+# The root node's `chassis-type` (Devicetree Specification, 3.2: 0.4's and
+# what its main branch has added since), as the keys `dmi.CHASSIS_TYPES` gives
+# SMBIOS's. The ones without one (a server, a phone, an embedded board) are
+# left unsaid.
+CHASSIS_TYPES = {
+    "desktop": "chassis.desktop", "laptop": "chassis.laptop",
+    "convertible": "chassis.convertible", "all-in-one": "chassis.aio",
+    "tablet": "chassis.tablet", "handheld": "chassis.handheld",
+}
 
 
 def is_described() -> bool:
@@ -30,6 +44,13 @@ def is_described() -> bool:
     CONFIG_OF on any machine, an arm64 server started with ACPI or x86's empty
     root too (drivers/of/base.c, of_core_init; drivers/of/empty_root.dts)."""
     return os.path.isfile(sysroot.path(f"{DEVICE_TREE}/compatible"))
+
+
+def stands_in_for_dmi() -> bool:
+    """Whether the device tree is all the firmware says of this machine: no
+    SMBIOS table, and so no memory modules, BIOS or chassis to read, with
+    permissions or without. A laptop may have both."""
+    return is_described() and not os.path.isdir(sysroot.path(SYS_DMI))
 
 
 def _texts(name: str) -> tuple[str, ...]:
@@ -47,3 +68,40 @@ def compatible() -> tuple[str, ...]:
     """What the machine is, from the most exact to the most general, each as
     «maker,model»: «raspberrypi,3-model-b-plus», «brcm,bcm2837»."""
     return _texts("compatible")
+
+
+class DeviceTreeBoard(Provider):
+    """The machine and its SoC. After `DmiBoard`, and only for what the DMI
+    left empty: where both name the machine, SMBIOS is the more detailed."""
+
+    name = "device-tree"
+    provides = "board"
+    static = True
+
+    def available(self) -> bool:
+        return is_described()
+
+    def unavailable_reason(self):
+        return None                  # `DmiBoard` says what is missing
+
+    def collect(self, draft: Draft) -> None:
+        draft.capabilities.add("device-tree")
+        entries, board = compatible(), draft.board
+        soc = db.device_tree_soc(entries)
+        found = {"device_tree": entries, "soc": soc,
+                 "soc_vendor": db.device_tree_vendor(soc) if soc else None}
+        if not board.name and not board.system_name:
+            found |= {"name": model(), "named_by_device_tree": True,
+                      "vendor": db.device_tree_vendor(entries[0]) if entries else None}
+        if not board.chassis:
+            found["chassis"] = CHASSIS_TYPES.get(next(iter(_texts("chassis-type")), ""))
+        if stands_in_for_dmi():
+            # U-Boot and others start Linux by UEFI with no SMBIOS table. No
+            # UEFI here isn't an old BIOS, so nothing is said of it.
+            uefi, bits = DmiBoard._firmware()
+            found |= {"firmware_uefi": uefi or None, "firmware_bits": bits,
+                      "secure_boot": DmiBoard._secure_boot(), "tpm_version": DmiBoard._tpm()}
+            draft.resolve("board")
+            draft.note("board", Need.PLATFORM, _("prov.devicetree.nodmi"),
+                       _("prov.devicetree.nodmi.hint"))
+        draft.board = dataclasses.replace(board, **found)

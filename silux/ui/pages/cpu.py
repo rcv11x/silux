@@ -62,7 +62,7 @@ PROCESSOR_FIELDS = (
 # para buscar una errata, y casi nunca para otra cosa: van plegados.
 IDENTITY_FIELDS = (
     "cpu.field.family", "cpu.field.model", "cpu.field.stepping", "cpu.field.signature",
-    "cpu.field.microcode", "cpu.field.address",
+    "cpu.field.midr", "cpu.field.microcode", "cpu.field.address",
 )
 
 CLOCK_FIELDS = (
@@ -88,14 +88,17 @@ def table_fields(cpu_type: CpuType) -> tuple:
 TOLD_PATHS = frozenset({
     "cpu.technology", "cpu.socket", "cpu.voltage_v", "cpu.clocks.base_hz",
     "cpu.clocks.bus_hz", "cpu.clocks.max_turbo_hz", "cpu.clocks.max_hz", "cpu.power",
+    "cpu.cpuid", "cpu.caches",
 })
 
 
 def told_on_the_page(snapshot) -> dict:
     """The informative notes (`render.is_informative`) about a datum of this
-    page, by path: they go to its «—»'s tooltip, not to a notice."""
+    page, by path: they go to its «—»'s tooltip, not to a notice. So do those
+    of what doesn't apply to this platform, which ask for nothing either."""
     return {n.path: n for n in snapshot.notes_for("cpu")
-            if render.is_informative(n) and n.path in TOLD_PATHS}
+            if n.path in TOLD_PATHS
+            and (render.is_informative(n) or n.need is Need.PLATFORM)}
 
 
 class TypeSection(QWidget):
@@ -271,11 +274,13 @@ class TypeSection(QWidget):
         virtual = cpu_type.in_virtual_machine
         self.virtual_foot.setVisible(virtual)
         self._socket = cpu_type.socket
+        lacked = render.rows_it_lacks(cpu_type)
         for key, value, notes in table_fields(cpu_type):
             # Not in the CPU table: «—», and the note that says why in its
             # tooltip. A virtual CPU is not looked up: its foot says so.
             told = next((why[n] for n in notes if n in why), None)
-            hidden = virtual or (not value and not explained.isdisjoint(notes) and told is None)
+            hidden = virtual or key in lacked or (
+                not value and not explained.isdisjoint(notes) and told is None)
             self.processor.set_visible(_(key), not hidden)
             if not hidden and not value and told is not None:
                 p(_(key), render.DASH, tooltip=render.note_tip(told))
@@ -321,8 +326,18 @@ class TypeSection(QWidget):
         # A virtual CPU has no microcode or voltage of its own, and when the
         # hypervisor gives no clock at all the card would be all dashes: the
         # notice below the cards says why.
+        for key in ("cpu.field.family", "cpu.field.model", "cpu.field.stepping",
+                    "cpu.field.signature"):
+            self.identity.set_visible(_(key), key not in lacked)
         self.identity.set_visible(_("cpu.field.microcode"),
-                                  not (virtual and cpu_type.microcode is None))
+                                  "cpu.field.microcode" not in lacked
+                                  and not (virtual and cpu_type.microcode is None))
+        midr = render.midr(cpu_type)
+        self.identity.set_visible(_("cpu.field.midr"), midr is not None)
+        self.identity_fold.set_title(
+            _("cpu.card.identity" if midr is None else "cpu.card.identity.midr"))
+        if midr is not None:
+            i(_("cpu.field.midr"), midr, tooltip=_("cpu.tip.midr"))
         # A processor that publishes no voltage: «—», with the why in its
         # tooltip (`why`); hidden only where nothing says why.
         voltage_why = why.get("cpu.voltage_v")
@@ -391,7 +406,7 @@ class TypeSection(QWidget):
         # with a base set by hand, even above AMD's turbo (a Ryzen 3 3100 at
         # 4.08 GHz, whose turbo is 3.90): it's the maker's figure, said so.
         silicon = clocks.max_turbo_hz or (render.sheet_boost_hz(cpu_type) if fastest else None)
-        hidden = set()
+        hidden = set(lacked)
         if sin_driver:
             hidden |= {"cpu.clock.min", "cpu.clock.maxkernel", "cpu.clock.driver",
                        "cpu.clock.governor", "cpu.clock.epp"}
@@ -469,10 +484,7 @@ class TypeSection(QWidget):
                 tooltip = f"{reparto}\n\n{tooltip}"
             self.caches.set(
                 label,
-                render.caches_summary(caches) + "    "
-                + (_("cpu.cache.line.one" if cache.shared_by == 1 else "cpu.cache.line").format(
-                    b=cache.line_bytes, hilos=cache.shared_by) if cache.shared_by
-                   else _("cpu.cache.line.alone").format(b=cache.line_bytes)),
+                render.caches_summary(caches) + "    " + render.cache_line(cache),
                 tooltip=tooltip,
             )
 
@@ -493,7 +505,8 @@ class TypeSection(QWidget):
 
         rest = len(cpu_type.features) - len(shown)
         self.feature_count.setText(
-            _("cpu.flags.count").format(n=len(cpu_type.features))
+            _("cpu.flags.count" if cpu_type.midr is None else "cpu.flags.count.kernel").format(
+                n=len(cpu_type.features))
             + (_("cpu.flags.rest").format(n=rest) if rest > 0 else "")
         )
         self.features_toggle.setText(

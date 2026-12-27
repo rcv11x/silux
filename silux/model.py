@@ -27,6 +27,9 @@ REPORT_ONLY = {"report_only": True}
 # report writes it (a file's path on this machine, to paint it). An idle
 # clock's last figure is also the terminal's: it is looked at live too.
 WINDOW_ONLY = {"window_only": True}
+# A field's metadata for what only some platforms have (a device tree, a MIDR):
+# the JSON carries it where it is, and says nothing of it elsewhere.
+WHERE_THERE_IS = {"where_there_is": True}
 
 
 class Need(str, Enum):
@@ -349,6 +352,9 @@ class CpuType:
     disp_family: Optional[int] = None
     disp_model: Optional[int] = None
     signature: Optional[int] = None
+    # The same for a processor without CPUID: the whole MIDR_EL1 register.
+    # With it, the family, the model and the rest of CPUID's don't exist here.
+    midr: Optional[int] = field(default=None, metadata=WHERE_THERE_IS)
     # How many bits the system has left for physical addresses: memory
     # encryption, turned on in the BIOS, takes some. What they reach isn't
     # the memory its machine takes. None in a virtual machine.
@@ -1270,6 +1276,11 @@ VENDOR_ALIASES: dict[str, str] = {
     "mediatek": "MediaTek",
     "qualcomm atheros": "Qualcomm Atheros",
     "broadcom inc": "Broadcom",
+    # A device tree's makers, as the kernel writes them, whose boards start
+    # with the brand or go by it (`db.device_tree_vendor`).
+    "raspberry pi foundation": "Raspberry Pi",
+    "broadcom corporation": "Broadcom",
+    "rockchip electronics": "Rockchip",
     "notebook": "",
 }
 
@@ -1449,6 +1460,22 @@ class Board:
 
     chassis_vendor: Optional[str] = None
     chassis: Optional[str] = None
+
+    # A device tree's `compatible`, as written: the machine first, then what
+    # it is built on. Empty where none describes the machine.
+    device_tree: tuple[str, ...] = field(default=(), metadata=WHERE_THERE_IS)
+    # Which of those is the SoC, «brcm,bcm2837», and who makes it.
+    soc: Optional[str] = field(default=None, metadata=WHERE_THERE_IS)
+    soc_vendor: Optional[str] = field(default=None, metadata=WHERE_THERE_IS)
+    # `vendor` and `name` are the device tree's, as the DMI gives none.
+    named_by_device_tree: bool = field(default=False, metadata=WHERE_THERE_IS)
+
+    @property
+    def legacy_bios(self) -> bool:
+        """Whether it starts from a BIOS older than UEFI, which has no Secure
+        Boot. A machine described by a device tree has no BIOS at all."""
+        return (self.secure_boot is None and not self.firmware_uefi
+                and not self.device_tree)
 
     @property
     def maker_built(self) -> bool:
@@ -1932,6 +1959,9 @@ class Gpu:
     # doesn't give the VRAM, and a dedicated card would otherwise end up as
     # integrated only because its memory couldn't be counted.
     integrated: Optional[bool] = None
+    # Part of a SoC, described by the device tree and not on PCI (vc4,
+    # panfrost, msm): no PCI identifiers, slot, link or video BIOS to give.
+    on_soc: bool = field(default=False, metadata=WHERE_THERE_IS)
     primary: bool = False
     # Suspended by the kernel's runtime PM (D3): a laptop's dedicated card
     # when nobody uses it. Reading almost anything wakes it, so nothing is
@@ -2519,7 +2549,7 @@ class DiskHealth:
 
 
 # The kinds of disk, in the order the pages count them.
-DISK_KINDS = ("NVMe", "SSD", "HDD", "Flash", "Virtual")
+DISK_KINDS = ("NVMe", "SSD", "HDD", "Flash", "SD", "Virtual")
 
 
 # The most PCIe lanes a drive's own slot has: M.2's M key and U.2 (SFF-8639).
@@ -3196,6 +3226,11 @@ class Snapshot:
         return tuple(d for d in self.pci_devices
                      if not d.driver and device(d.slot) not in driven)
 
+    def not_on_this_platform(self, path: str) -> bool:
+        """Whether a note says `path` is something this kind of machine
+        doesn't have: there is nothing to ask permissions for."""
+        return any(note.path == path and note.need is Need.PLATFORM for note in self.notes)
+
     def permission_note(self, path: str) -> Optional[Note]:
         """The permission note that field holds, if any.
 
@@ -3249,6 +3284,8 @@ def to_jsonable(obj: Any) -> Any:
         out: dict[str, Any] = {}
         for f in fields(obj):
             if f.metadata.get("report_only") or f.metadata.get("window_only"):
+                continue
+            if f.metadata.get("where_there_is") and not getattr(obj, f.name):
                 continue
             out[f.name] = to_jsonable(getattr(obj, f.name))
         for extra in _COMPUTED.get(type(obj).__name__, ()):

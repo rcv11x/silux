@@ -371,12 +371,17 @@ def _identity(name: str) -> _Identity:
         model = _clean(f"{read_text(str(base / 'device' / 'vendor'))}"
                        f"{read_text(str(base / 'device' / 'model')) or ''}")
         vendor = _maker_from_model(model)
+    kind = _kind(rotational, transport, virtual, removable, model, rotation_rpm)
+    if transport == "mmc" and read_text(str(base / "device" / "type")) == "SD":
+        # The card says it is one (`type_show`, drivers/mmc/core/bus.c). Not
+        # whether it is a microSD: that is its size, which nobody publishes.
+        kind = "SD"
     return _Identity(
         model=model,
         vendor=vendor,
         firmware=firmware,
         serial=_clean(read_text(str(base / "device" / "serial"))),
-        kind=_kind(rotational, transport, virtual, removable, model, rotation_rpm),
+        kind=kind,
         usb_bridge=bridge,
         rotation_rpm=rotation_rpm,
         transport=transport,

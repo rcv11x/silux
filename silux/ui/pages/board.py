@@ -41,8 +41,10 @@ from ..widgets import (
 )
 
 BOARD_FIELDS = ("memory.field.vendor", "storage.col.model",
-                "board.field.revision", "board.field.chassistype",
+                "board.field.revision", "SoC", "Device tree", "board.field.chassistype",
                 "board.field.chassis")
+# Written the same in every language, and no key.
+AS_IS = frozenset({"SoC", "Device tree", "TPM", "SKU"})
 FIRMWARE_FIELDS = ("memory.field.type", "memory.field.vendor",
                    "sys.field.version", "board.field.date",
                    "board.field.smbios", "board.field.secureboot", "TPM")
@@ -168,7 +170,7 @@ class BoardPage(ScrollPage):
         card = Card(title, kind=kind, color=self._p.muted)
         grid = InfoGrid()
         for name in fields:
-            grid.add(_(name))
+            grid.add(name if name in AS_IS else _(name))
         card.body.addWidget(grid)
         host.add(card)
         return grid
@@ -211,6 +213,9 @@ class BoardPage(ScrollPage):
         # virtual machine has no board: there the rows go, and the line under
         # the card says why.
         virtual = snapshot.cpu.in_virtual_machine
+        # Named by its device tree, there is no DMI that left a field unfilled:
+        # what it doesn't say has no row, and the page's notice says why.
+        no_dmi = board.named_by_device_tree
         for clave, valor in (
                 ("memory.field.vendor", render.maker(board.vendor)),
                 ("storage.col.model", board.name),
@@ -219,28 +224,37 @@ class BoardPage(ScrollPage):
                 ("board.field.chassis", render.maker(board.chassis_vendor))):
             why = None if valor else _("board.unfilled").format(campos=_(NO_DICE[clave]))
             self.board.set(_(clave), valor or d, tooltip=why)
-            self.board.set_visible(_(clave), bool(valor) or not virtual)
+            self.board.set_visible(_(clave), bool(valor) or not (virtual or no_dmi))
+        # Only on a machine a device tree describes, where it says them.
+        for name, value, tip in (
+                ("SoC", render.soc(board), _("board.tip.soc")),
+                ("Device tree", " · ".join(board.device_tree), _("board.tip.devicetree"))):
+            self.board.set(name, value or d, tooltip=tip)
+            self.board.set_visible(name, bool(value))
         pie = [_("board.virtual")] if virtual else []
 
         f = self.firmware.set
-        f(_("memory.field.type"), render.firmware_type(board) or d)
-        f(_("memory.field.vendor"), render.maker(board.bios_vendor) or d)
-        f(_("sys.field.version"), board.bios_version or d)
-        f(_("board.field.date"), render.bios_date(board.bios_date) or d)
+        for key, value in (("memory.field.type", render.firmware_type(board)),
+                           ("memory.field.vendor", render.maker(board.bios_vendor)),
+                           ("sys.field.version", board.bios_version),
+                           ("board.field.date", render.bios_date(board.bios_date))):
+            f(_(key), value or d)
+            self.firmware.set_visible(_(key), bool(value) or not no_dmi)
         # SeaBIOS writes «0.0»: a field left at zero, not a release.
         revision = board.bios_release if board.bios_release not in (None, "", "0.0") else None
         f(_("board.field.smbios"), revision or d, tooltip=_("board.tip.bios"))
         self.firmware.set_visible(_("board.field.smbios"), revision is not None)
         f(_("board.field.secureboot"), self._secure_boot(board))
-        # Secure Boot is UEFI's: with a legacy BIOS there is none. What doesn't
+        # Secure Boot is UEFI's: without it there is none. What doesn't
         # exist has no row; why, on the card's title (docs/convenciones.md).
-        legacy_bios = board.secure_boot is None and not board.firmware_uefi
-        self.firmware.set_visible(_("board.field.secureboot"), not legacy_bios)
+        no_uefi = board.secure_boot is None and not board.firmware_uefi
+        self.firmware.set_visible(_("board.field.secureboot"), not no_uefi)
         self.firmware.parentWidget().set_title_tooltip(
-            _("board.na.secureboot.legacy") if legacy_bios else "")
+            _("board.na.secureboot.legacy") if board.legacy_bios else "")
         f("TPM", render.tpm(board), tooltip=render.tpm_tip(board))
 
         c = self.chipset.set
+        self.chipset.parentWidget().setVisible(not render.without_chipset(board))
         c(_("board.field.chipset"), render.board_chipset(board))
         c(_("board.field.pciid"), board.chipset_full or d,
           tooltip=_("board.tip.chipset"))
@@ -282,7 +296,7 @@ class BoardPage(ScrollPage):
         # Without it, the card «Equipo» isn't there: why, on the board card's
         # title.
         self.board.parentWidget().set_title_tooltip(
-            "" if de_marca or virtual
+            "" if de_marca or virtual or board.device_tree
             else _("board.nosystem.built" if board.maker_built else "board.nosystem"))
         self.board_pie.setText(" ".join(pie))
         self.board_pie.setVisible(bool(pie))
@@ -395,7 +409,7 @@ class BoardPage(ScrollPage):
         plataforma = snapshot.platform
         chip = render.chip_name(plataforma.sensor_chip).upper() if plataforma.sensor_chip else None
         filas = (
-            ("board.plat.iommu", render.iommu(plataforma)),
+            ("board.plat.iommu", render.iommu(plataforma, snapshot.board)),
             ("board.plat.virt", render.virtualization(plataforma)),
             ("board.plat.above4g", render.above_4g(plataforma)),
             ("board.plat.sensors", chip),
@@ -405,16 +419,17 @@ class BoardPage(ScrollPage):
         for clave, valor in filas:
             self.platform.set(_(clave), valor or render.DASH, tooltip=tips.get(clave))
             self.platform.set_visible(_(clave), bool(valor))
+        self.platform_card.setVisible(any(row[1] for row in filas))
 
     @staticmethod
     def _subtitle(board: Board) -> str:
         # One line of what sets it apart: «Sobremesa · AMD X570». The
         # firmware, TPM and Secure Boot are in their card's rows (the
         # author's review of the headers).
-        parts = [_(board.chassis) if board.chassis else None, board.chipset]
+        parts = [_(board.chassis) if board.chassis else None, board.chipset or render.soc(board)]
         if any(parts):
             return " · ".join(p for p in parts if p)
-        if render.firmware_type(board):
+        if render.firmware_type(board) or board.device_tree:
             return ""
         return _("board.nofirmware")
 

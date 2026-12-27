@@ -152,7 +152,17 @@ def pretty(name: str) -> str:
     return PRETTY.get(name, name.upper().replace("_", "-"))
 
 
+# Which architecture an `uname -m` is, for what truly depends on it: what a
+# machine has is asked of what it publishes. These two are the only places
+# that decide it.
+def is_arm(architecture: Optional[str]) -> bool:
+    return (architecture or "").lower().startswith(("aarch64", "arm"))
+
+
+def is_x86(architecture: Optional[str]) -> bool:
+    return architecture in ("x86_64", "AMD64", "i686", "i386")
+
+
 def for_architecture(architecture: Optional[str]):
     """The highlighted flags and their names for this CPU's architecture."""
-    is_arm = (architecture or "").lower().startswith(("aarch64", "arm"))
-    return (HIGHLIGHTS_ARM, PRETTY_ARM) if is_arm else (HIGHLIGHTS, PRETTY)
+    return (HIGHLIGHTS_ARM, PRETTY_ARM) if is_arm(architecture) else (HIGHLIGHTS, PRETTY)
