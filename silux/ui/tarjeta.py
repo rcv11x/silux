@@ -64,6 +64,7 @@ def _fila(snapshot: Snapshot) -> list[tuple[str, str, str]]:
                   or tipo.clocks.max_hz)
         # What is missing goes, not a dash between two data.
         detalle = " · ".join(x for x in (
+            render.soc(snapshot.board) or "",
             render.counted("share.cores", snapshot.cpu.total_cores),
             render.counted("share.threads", snapshot.cpu.total_threads),
             render.hz(top_hz) if top_hz else "",

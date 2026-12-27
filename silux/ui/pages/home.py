@@ -581,7 +581,9 @@ class HomePage(ScrollPage):
         self.title.setText(machine or system.hostname or _("home.thispc"))
         self.brand.set_distribution(system.logo_files)
 
-        processor = [render.cpu_short_name(cpu.types[0].brand), render.cores_by_type(cpu),
+        # On a SoC the chip too, which its cores' name doesn't say.
+        processor = [render.soc(snapshot.board), render.cpu_short_name(cpu.types[0].brand),
+                     render.cores_by_type(cpu),
                      render.threads(cpu.total_threads)] if cpu.types else []
         # A hybrid laptop's other card, asleep, is still the machine's; alone,
         # its own card says it rests.

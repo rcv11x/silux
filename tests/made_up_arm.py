@@ -10,11 +10,10 @@ A real Raspberry Pi 3 B+'s report, with its raw data, confirms of
 `raspberry_pi` this: the model's name, the core and its revision, the caches
 and their sizes, `cpufreq-dt` with its turbo switch at 0 and no frequency
 behind it, `cpu_thermal`, `rpi_volt`'s name and place, vc4 off PCI and its
-renderer, the video decoder's and the image processor's nodes, the SD card
-with its maker's numbers, both network cards' folders, and the USB
-controller's name. The rest is as said below, and these two in particular
-have been seen on none: what `in0_lcrit_alarm` reads, and udev's record of
-the video nodes.
+renderer, the video decoder's and the image processor's nodes and what udev
+writes of each, the SD card with its maker's numbers, both network cards'
+folders, the USB controller's name, and `in0_lcrit_alarm` at 0. The rest is
+as said below. A camera, and a 1 in that alarm, have been seen on none.
 
 What each file looks like comes from the kernel, not from a board:
 - `/proc/cpuinfo`: arch/arm64/kernel/cpuinfo.c, `c_show` (7.4); its last three
@@ -74,17 +73,35 @@ LINKS = {
     "sys/class/hwmon/hwmon1": f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1",
 }
 VIDEO = f"{SOC}/3f00b840.mailbox"
-# The parts of the chip that work on images: each node's device, name and what
-# udev says it can do. The Pi has more of each; these are one of every kind.
+# The parts of the chip that work on images: each node's device, its bus, its
+# name and what udev says it can do, as a real one's wrote it (systemd 257).
+# The Pi has more of each; these are one of every kind.
 VIDEO_NODES = {
-    "video10": ("bcm2835-codec", "bcm2835-codec-decode", ":video_m2m:mplane:streaming:"),
-    "video13": ("bcm2835-isp", "bcm2835-isp-output0", ":video_output:streaming:"),
-    "video14": ("bcm2835-isp", "bcm2835-isp-capture0", ":capture:streaming:"),
+    "video10": (f"{VIDEO}/bcm2835-codec", "vchiq-bus", "bcm2835-codec-decode", ":"),
+    "video13": (f"{VIDEO}/bcm2835-isp", "vchiq-bus", "bcm2835-isp-output0", ":video_output:"),
+    "video14": (f"{VIDEO}/bcm2835-isp", "vchiq-bus", "bcm2835-isp-capture0", ":capture:"),
+    "video16": (f"{VIDEO}/bcm2835-isp", "vchiq-bus", "bcm2835-isp-stats2", ":"),
 }
-for _node, (_device, _name, _can) in VIDEO_NODES.items():
-    LINKS[f"sys/class/video4linux/{_node}"] = f"{VIDEO}/{_device}/video4linux/{_node}"
-    LINKS[f"{VIDEO}/{_device}/video4linux/{_node}/device"] = f"{VIDEO}/{_device}"
-    LINKS[f"{VIDEO}/{_device}/subsystem"] = "sys/bus/vchiq-bus"
+# A camera on the board's connector, by each of the three drivers that take
+# one (raspberrypi/linux, rpi-6.18.y): the nodes each registers, only once it
+# has a sensor, and their `device_caps`. None seen on a real board.
+CSI, CFE = f"{SOC}/3f801000.csi", "sys/devices/platform/axi/1f00128000.csi"
+CAMERA_NODES = {
+    # drivers/media/platform/bcm2835/bcm2835-unicam.c: up to the Pi 4.
+    "unicam": {"video0": (CSI, "platform", "unicam-image", ":capture:"),
+               "video1": (CSI, "platform", "unicam-embedded", ":")},
+    # drivers/staging/vc04_services/bcm2835-camera: the firmware's, older.
+    "firmware": {"video0": (f"{VIDEO}/bcm2835-camera", "vchiq-bus", "camera0",
+                            ":capture:video_overlay:")},
+    # drivers/media/platform/raspberrypi/rp1-cfe/cfe.c: the Pi 5.
+    "rp1": {"video0": (CFE, "platform", "rp1-cfe-csi2_ch0", ":capture:"),
+            "video4": (CFE, "platform", "rp1-cfe-fe_image0", ":capture:"),
+            "video7": (CFE, "platform", "rp1-cfe-fe_config", ":")},
+}
+for _nodes in (VIDEO_NODES, *CAMERA_NODES.values()):
+    for _node, (_device, _bus, _name, _can) in _nodes.items():
+        LINKS[f"{_device}/video4linux/{_node}/device"] = _device
+        LINKS[f"{_device}/subsystem"] = f"sys/bus/{_bus}"
 PI_COMPATIBLE = ("raspberrypi,3-model-b-plus", "brcm,bcm2837")
 CORTEX_A53, CORTEX_A55, CORTEX_A76 = (0x41, 0xD03), (0x41, 0xD05), (0x41, 0xD0B)
 
@@ -173,6 +190,19 @@ def system(host: str = "raspberrypi") -> dict:
     }
 
 
+def video(nodes: dict) -> dict:
+    """The files of these video nodes and udev's record of each."""
+    files = {}
+    for node, (device, bus, name, can) in nodes.items():
+        here, number = f"{device}/video4linux/{node}", node.removeprefix("video")
+        files |= {f"{here}/name": name + "\n", f"{here}/dev": f"81:{number}\n",
+                  f"sys/bus/{bus}/uevent": "",
+                  f"run/udev/data/c81:{number}":
+                      f"E:ID_V4L_VERSION=2\nE:ID_V4L_PRODUCT={name}\n"
+                      f"E:ID_V4L_CAPABILITIES={can}\n"}
+    return files
+
+
 def devices() -> dict:
     """The Pi's own: its two network cards, one on USB, its graphics and its
     SD card."""
@@ -189,16 +219,10 @@ def devices() -> dict:
         "sys/firmware/devicetree/base/soc/mmc@7e202000/compatible": "brcm,bcm2835-sdhost\0",
         f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1/name": "rpi_volt\n",
         f"{SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1/in0_lcrit_alarm": "0\n",
-        "sys/bus/vchiq-bus/uevent": "",
         f"{disk}/size": "124735488\n", f"{disk}/queue/rotational": "0\n",
         f"{disk}/removable": "0\n", f"{disk}/dev": "179:0\n",
     }
-    for node, (device, name, can) in VIDEO_NODES.items():
-        here, number = f"{VIDEO}/{device}/video4linux/{node}", node.removeprefix("video")
-        files |= {f"{here}/name": name + "\n", f"{here}/dev": f"81:{number}\n",
-                  f"run/udev/data/c81:{number}":
-                      f"E:ID_V4L_VERSION=2\nE:ID_V4L_PRODUCT={name}\n"
-                      f"E:ID_V4L_CAPABILITIES={can}\n"}
+    files |= video(VIDEO_NODES)
     for name, mac, state in (("eth0", MAC, "down"), ("wlan0", WIFI_MAC, "up")):
         here = LINKS[f"sys/class/net/{name}"]
         files |= {f"{here}/address": mac + "\n", f"{here}/operstate": state + "\n",
@@ -223,7 +247,9 @@ def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathli
     if (folder / "sys/firmware/devicetree/base").is_dir():
         (folder / "proc").mkdir(exist_ok=True)
         os.symlink("../sys/firmware/devicetree/base", folder / "proc/device-tree")
-    for link, target in LINKS.items():
+    nodes = {f"sys/class/video4linux/{path.name}": str(path.relative_to(folder))
+             for path in folder.glob("sys/devices/**/video4linux/video*")}
+    for link, target in {**LINKS, **nodes}.items():
         if (folder / target).is_dir():
             (folder / link).parent.mkdir(parents=True, exist_ok=True)
             os.symlink(os.path.relpath(folder / target, (folder / link).parent), folder / link)

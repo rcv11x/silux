@@ -1554,7 +1554,7 @@ class RenderWindow(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.view)
-        self.view.set_teaser(teaser_image(), _("cputest.teaser"))
+        self.view.set_teaser(teaser_image(), render.cpu_test_teaser())
         if run.picture is not None:
             self.view.set_picture(run.picture, run.tile, run.arrived)
         self.hint_shown = True
@@ -1679,7 +1679,7 @@ class CpuTestSection(QWidget):
         column.addWidget(self.header)
 
         self.view = RenderView(palette)
-        self.view.set_teaser(teaser_image(), _("cputest.teaser"))
+        self.view.set_teaser(teaser_image(), render.cpu_test_teaser())
         side = QWidget()
         inside = QVBoxLayout(side)
         inside.setContentsMargins(0, 0, 0, 0)

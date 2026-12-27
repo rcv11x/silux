@@ -503,6 +503,14 @@ def not_applicable(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
                     for card, said in phrases.items()}
 
 
+def gives_no_figures(gpu: Gpu) -> bool:
+    """Whether this is a SoC's GPU with none of what the page's four figures
+    say: one line tells it instead."""
+    return gpu.on_soc and all(value is None for value in (
+        gpu.busy_percent, gpu.clocks.core_hz, gpu.temp_c, gpu.package_temp_c,
+        gpu.power_w, gpu.graphics_power_w))
+
+
 def unpublished(gpu: Gpu) -> dict[str, dict[str, str]]:
     """By card, the fields this card has and its driver doesn't publish, each
     with its rule's phrase: their row shows «—» with it in the tooltip."""
@@ -1345,7 +1353,7 @@ class GpuSection(QWidget):
         self.tile_usage.setVisible(not gpu.virtual and not (blind and gpu.busy_percent is None))
         self.tile_clock.setVisible(not gpu.virtual
                                    and not (blind and gpu.clocks.core_hz is None))
-        no_figures = gpu.on_soc and all(tile.isHidden() for tile in self.tiles)
+        no_figures = gives_no_figures(gpu)
         self.tiles_row.setVisible(not no_figures)
         self.no_figures.setText(_("gpu.na.onsoc.figures").format(driver=gpu.driver)
                                 if no_figures else "")
@@ -1742,7 +1750,8 @@ class GpuSection(QWidget):
         self.now_pie.setText(foot if keep else "")
         self.now_pie.setVisible(bool(foot) and keep)
         self.now_card.setVisible(keep)
-        self._now_gap = "" if keep else foot
+        # Nor where one line already says it of the whole card.
+        self._now_gap = "" if keep or gives_no_figures(gpu) else foot
         # A driver that doesn't publish the card's temperature (radeon
         # without hwmon): its tile and row go, and this says why.
         self._temp_gap = (_("gpu.unread.temp").format(driver=gpu.driver)

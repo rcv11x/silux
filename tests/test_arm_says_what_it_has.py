@@ -114,12 +114,22 @@ class TestCameras(_WithAPi):
         self.assertNotIn("bcm2835-codec", self.text)
         self.assertNotIn("bcm2835-isp", self.text)
 
-    def test_the_boards_own_camera_is_one(self):
-        # A camera on its connector: the receiver's nodes only give images.
-        files = _without(made_up.raspberry_pi(), "video10", "video13")
-        files["run/udev/data/c81:14"] = "E:ID_V4L_CAPABILITIES=:capture:streaming:\n"
-        self.assertEqual([c.name for c in made_up.snapshot(files).cameras],
-                         ["bcm2835-isp-capture0"])
+    def test_a_real_one_on_the_boards_connector_is(self):
+        """By each driver that takes one, beside the decoder and the image
+        processor, whose «:capture:» nodes are none."""
+        for driver, name, nodes in (("unicam", "unicam-image", 2), ("firmware", "camera0", 1),
+                                    ("rp1", "rp1-cfe-csi2_ch0", 3)):
+            with self.subTest(driver):
+                snapshot = _snapshot(**made_up.video(made_up.CAMERA_NODES[driver]))
+                self.assertEqual([(c.name, c.nodes, c.virtual) for c in snapshot.cameras],
+                                 [(name, nodes, False)])
+                self.assertIn(name, _section(_report(snapshot), "nav.devices"))
+
+    def test_a_newer_udev_says_more_and_changes_nothing(self):
+        # systemd 258 on names what a decoder does, too.
+        nodes = {node: (device, bus, name, {":": ":video_m2m:mplane:streaming:"}.get(can, can))
+                 for node, (device, bus, name, can) in made_up.VIDEO_NODES.items()}
+        self.assertEqual(_snapshot(**made_up.video(nodes)).cameras, ())
 
     def test_without_udevs_word_none_is_said(self):
         self.assertEqual(made_up.snapshot(
@@ -150,6 +160,15 @@ class TestGraphics(_WithAPi):
         self.assertEqual(section.count(_("gpu.na.onsoc.figures").format(driver="vc4-drm")), 1)
         for key in ("gpu.tile.usage", "gpu.tile.clock", "gpu.tile.temp", "gpu.tile.power"):
             self.assertNotIn(f"{_(key)}: —", section)
+        # Nor a second time, engine by engine.
+        self.assertNotIn(_("gpu.now.gap").split("{")[0], section)
+
+    def test_an_x86s_engines_are_still_told(self):
+        from silux.ui.pages.graphics import gives_no_figures
+
+        for name in ("5800x3d", "ryzen7-5800x-nouveau", "i5-10400"):
+            for gpu in shared_snapshot(EQUIPOS / name).gpus:
+                self.assertFalse(gives_no_figures(gpu), name)
 
     def test_home_has_no_empty_card(self):
         import dataclasses
@@ -227,7 +246,82 @@ class TestMemoryAndBoard(_WithAPi):
                       _section(_report(self.snapshot, native=True), "nav.memory"))
 
 
+class TestNoDashOfWhatIsToldApart(_WithAPi):
+
+    def test_the_processors_base_and_voltage(self):
+        section = _section(self.text, "nav.cpu")
+        for key, note in (("cpu.clock.base", "cpu.clocks.base_hz"),
+                          ("cpu.field.voltage", "cpu.voltage_v")):
+            self.assertNotIn(f"- {_(key)}: —", section)
+            # Their why stays, on the line of what can't be read.
+            self.assertIn(f"{_(key)}: {_notes(self.snapshot)[note].message}", section)
+            self.assertNotRegex(self.terminal, rf"(?m)^\W*{_(key)}\s+—")
+
+    def test_a_voltage_there_is_is_shown(self):
+        import dataclasses
+
+        cpu_type = dataclasses.replace(self.snapshot.cpu.types[0], voltage_v=1.2)
+        self.assertNotIn("cpu.field.voltage", render.rows_it_lacks(cpu_type))
+
+    def test_an_x86_keeps_its_dashes(self):
+        for name in ("5800x3d", "i5-10400"):
+            for cpu_type in shared_snapshot(EQUIPOS / name).cpu.types:
+                self.assertEqual(render.rows_it_lacks(cpu_type), frozenset())
+
+    def _boot(self, snapshot):
+        from silux.ui import theme
+        from silux.ui.pages.system import SystemPage
+        from tests import qt
+
+        app = qt.app()
+        page = _applied(SystemPage(theme.palette_for(app, "light"), Preferences()), snapshot)
+        self.addCleanup(qt.close_and_delete, page)
+        rows = [page.boot.value_label(_(key)) for key in ("sys.boot.phase.firmware",
+                                                    "sys.boot.phase.loader")]
+        return [row.text() for row in rows if not row.isHidden()], page.boot_foot.isHidden()
+
+    def test_how_long_the_firmware_and_the_loader_take(self):
+        self.assertEqual(self._boot(self.snapshot), ([], False))
+        # An x86 whose loader doesn't say it: its two dashes, as before.
+        self.assertEqual(self._boot(shared_snapshot(EQUIPOS / "core2-e7400")),
+                         ([render.DASH] * 2, True))
+
+
+class TestTheProcessorsTest(unittest.TestCase):
+
+    def test_its_picture_says_it_doesnt_run_here(self):
+        import os
+
+        uname = os.uname()
+        for machine, native, said in (
+                ("aarch64", False, _("cputest.teaser.notyet").format(architecture="ARM")),
+                ("riscv64", False, _("cputest.teaser.notyet").format(architecture="riscv64")),
+                ("x86_64", True, _("cputest.teaser"))):
+            with self.subTest(machine), \
+                    mock.patch.object(features, "native_tests_run_here", return_value=native), \
+                    mock.patch("os.uname", return_value=os.uname_result(
+                        (*uname[:4], machine))):
+                self.assertEqual(render.cpu_test_teaser(), said)
+
+    def test_the_page_paints_it(self):
+        from silux.ui import theme
+        from silux.ui.pages.cputest import CpuTestSection
+        from tests import qt
+
+        app = qt.app()
+        with mock.patch.object(render, "cpu_test_teaser", return_value="not here"):
+            page = CpuTestSection(theme.palette_for(app, "light"), Preferences())
+        self.addCleanup(qt.close_and_delete, page)
+        self.assertEqual(page.view._teaser_text, "not here")
+
+
 class TestNames(_WithAPi):
+
+    def test_home_says_the_chip_too(self):
+        home = _section(self.text, "nav.home")
+        self.assertIn(f"{_('home.card.cpu')}: Broadcom BCM2837 · ARM Cortex-A53 r0p4", home)
+        self.assertNotIn("Broadcom", _section(_report(
+            shared_snapshot(EQUIPOS / "i5-10400"), native=True), "nav.home"))
 
     def test_the_soc_as_its_maker_writes_it(self):
         for text in (self.text, self.terminal):

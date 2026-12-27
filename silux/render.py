@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import os
 import pathlib
 import re
 import time
@@ -820,10 +821,13 @@ def rows_it_lacks(cpu_type: CpuType) -> frozenset[str]:
     MIDR has no CPUID; the note on `cpu.cpuid` says it once."""
     if cpu_type.midr is None:
         return frozenset()
-    # These two the firmware or the kernel may give on any: only without them.
+    # These the firmware or the kernel may give on any: only without them. The
+    # base and the voltage have a note each, which says why.
     clocks = cpu_type.clocks
     unsaid = {key for key, value in (("cpu.clock.maxsilicon", clocks.max_turbo_hz),
                                      ("cpu.clock.turbo", clocks.turbo_enabled),
+                                     ("cpu.clock.base", clocks.base_hz),
+                                     ("cpu.field.voltage", cpu_type.voltage_v),
                                      ("cpu.field.process", cpu_type.technology)) if value is None}
     return _CPUID_ROWS | unsaid
 
@@ -2136,6 +2140,16 @@ def test_blocked(by: Optional[str]) -> Optional[str]:
     if not features.native_tests_run_here():
         return _("bench.notx86")
     return None if by is None else _("bench.tabs.busy").format(test=by)
+
+
+def cpu_test_teaser() -> str:
+    """What the processor's test says over its picture before starting: how
+    to, or that it doesn't run on this kind of processor yet."""
+    if features.native_tests_run_here():
+        return _("cputest.teaser")
+    machine = os.uname().machine
+    return _("cputest.teaser.notyet").format(
+        architecture="ARM" if features.is_arm(machine) else machine)
 
 
 def update_reason(code: str, reset_at: Optional[float] = None,

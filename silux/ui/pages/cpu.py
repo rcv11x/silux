@@ -341,9 +341,10 @@ class TypeSection(QWidget):
         # A processor that publishes no voltage: «—», with the why in its
         # tooltip (`why`); hidden only where nothing says why.
         voltage_why = why.get("cpu.voltage_v")
-        self.processor.set_visible(_("cpu.field.voltage"), not (
-            (virtual or ("cpu.voltage_v" in absent and voltage_why is None))
-            and cpu_type.voltage_v is None))
+        self.processor.set_visible(_("cpu.field.voltage"), "cpu.field.voltage" not in lacked
+                                   and not ((virtual or ("cpu.voltage_v" in absent
+                                                         and voltage_why is None))
+                                            and cpu_type.voltage_v is None))
         self.clocks_card.setVisible(not (virtual and cpu_type.clocks.current_hz is None))
         # El voltaje va con los demás datos del silicio y no con los relojes:
         # es lo que la pieza pide para sostener la frecuencia que tiene puesta.
@@ -447,7 +448,11 @@ class TypeSection(QWidget):
                     "cpu.clock.multiplier"):
             self.clocks.set_visible(_(key), key not in hidden)
         for key, note in told.items():
-            if key not in hidden and not self.clocks.is_locked(_(key)):
+            if key in lacked:
+                # Its row goes with what this kind of processor lacks; its
+                # why stays, in the folded line.
+                self.told_rows[key] = note
+            elif key not in hidden and not self.clocks.is_locked(_(key)):
                 self.clocks.set(_(key), render.DASH, tooltip=render.note_tip(note))
                 self.told_rows[key] = note
         foot = render.clocks_footnote(clocks, cpu_type.midr)

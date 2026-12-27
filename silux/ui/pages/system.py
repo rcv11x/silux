@@ -200,6 +200,14 @@ class SystemPage(ScrollPage):
         for name in BOOT_FIELDS:
             self.boot.add(_(name))
         self.boot_card.body.addWidget(self.boot)
+        # What the firmware of a machine described by a device tree has no
+        # way to say, once and not on two dashes.
+        self.boot_foot = Label(_("sys.boot.devicetree"))
+        self.boot_foot.setObjectName("Muted")
+        self.boot_foot.setWordWrap(True)
+        self.boot_foot.setFont(ui_font(theme.METRICS.small_pt))
+        self.boot_foot.hide()
+        self.boot_card.body.addWidget(self.boot_foot)
         abajo.add(self.boot_card)
         layout.addWidget(abajo)
         # Lo que este equipo no publica, dicho: el arranque de un GRUB.
@@ -331,7 +339,7 @@ class SystemPage(ScrollPage):
 
         self._apply_security(system)
         self._apply_swap(system)
-        self._apply_boot(system)
+        self._apply_boot(system, snapshot.board.named_by_device_tree)
 
     def _apply_kernel_errors(self, system: System) -> None:
         errors, harmless = harmless_errors.split(system.kernel_errors or (), system.cpu_vendor_id)
@@ -402,7 +410,7 @@ class SystemPage(ScrollPage):
             for nombre, valor in filas:
                 self.swap.set(nombre, valor)
 
-    def _apply_boot(self, system: System) -> None:
+    def _apply_boot(self, system: System, device_tree: bool = False) -> None:
         boot = system.boot
         phases = dict(render.boot_phases(boot))
         has_any = bool(boot.loader or boot.entry or phases or boot.cmdline)
@@ -413,8 +421,12 @@ class SystemPage(ScrollPage):
         # published: «—», why in its tooltip. Without a boot
         # card at all, the line under the page says why.
         whys: dict[str, str] = {}
+        # systemd takes those two times from UEFI or ACPI, and such a machine
+        # started with neither.
+        untold = has_any and device_tree and boot.firmware_s is None
+        self.boot_foot.setVisible(untold)
         if has_any:
-            if boot.firmware_s is None:
+            if boot.firmware_s is None and not untold:
                 # Without a loader's name, not «Gestor de arranque no lo
                 # publica» with the generic word standing in for one.
                 why = (_("sys.boot.nofirmware").format(gestor=boot.loader)
@@ -439,7 +451,7 @@ class SystemPage(ScrollPage):
                   "sys.boot.cmdline": " ".join(boot.cmdline)}
         # The total adds only the phases measured: with one missing it read as
         # the whole boot, under its «—». Then it isn't shown.
-        if whys:
+        if whys or untold:
             values.pop("sys.boot.phase.total", None)
         for key in BOOT_FIELDS:
             value = values.get(key)

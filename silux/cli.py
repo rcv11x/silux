@@ -155,7 +155,9 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         with_multiplier = "cpu.clock.multiplier" not in absent
         lines.append(_row(style, _("cpu.clock.current"),
                           _clock_now(clocks, style, with_multiplier)))
-        lines.append(_row(style, _("cpu.clock.base"), render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)))
+        if "cpu.clock.base" not in absent:
+            lines.append(_row(style, _("cpu.clock.base"), render.clock_and_multiplier(
+                clocks.base_hz, clocks.base_multiplier)))
         if configured := render.configured_base(clocks):
             lines.append(_row(style, _("cpu.clock.base.tdp"), configured))
         for key, value, factor in (
@@ -221,7 +223,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                 _("cli.dump.limits.value").format(
                     sustained=limit(power.limit_long_w, power.limit_long_unlimited),
                     peak=limit(power.limit_short_w, power.limit_short_unlimited)))))
-        lines.append(_row(style, _("cpu.field.voltage"), render.volts(cpu_type.voltage_v)))
+        if "cpu.field.voltage" not in absent:
+            lines.append(_row(style, _("cpu.field.voltage"), render.volts(cpu_type.voltage_v)))
         lines.append("")
 
     if cpu.logical:
