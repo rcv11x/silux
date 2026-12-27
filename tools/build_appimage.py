@@ -65,8 +65,9 @@ COMPAT_BASE_IMAGE = "docker.io/library/ubuntu:20.04"
 ARCH = platform.machine()
 TRIAL = ARCH != "x86_64"
 TRIAL_MARK = "-prueba"
-# PySide6's aarch64 wheels ask for glibc 2.39 (manylinux_2_39), 24.04's.
-TRIAL_BASE_IMAGE = "docker.io/library/ubuntu:24.04"
+# One file for every 64-bit ARM system, the old ones too: built on the compat's
+# base. The PySide6 and the Python that go with it, by RANGO_PYSIDE.
+TRIAL_BASE_IMAGE = COMPAT_BASE_IMAGE
 
 # Se la pone `construir_en_contenedor` a la construcción de dentro, que si no
 # no tiene forma de saber dónde está. Sin ella el aviso final recomendaba
@@ -191,6 +192,23 @@ RANGO_PYSIDE = {False: "PySide6>=6.12", True: "PySide6>=6.6,<6.10"}
 # `tests/test_empaquetado.py` compares its matrix with this table.
 PYTHON = {False: "3.14", True: "3.10"}
 PYTHON_STANDALONE = "cpython-{version}-linux-" + ARCH + "-gnu"
+
+# aarch64's: the last PySide6 whose wheels ask for glibc 2.31, 6.8.0.2; from
+# 6.8.1 on they ask for 2.39 (their names on PyPI: manylinux_2_31 and
+# manylinux_2_39). With 2.39, Debian 12 and Ubuntu 22.04 had no window. Its
+# Python is the newest those wheels take.
+TRIAL_PYSIDE = "PySide6>=6.8,<6.8.1"
+TRIAL_PYTHON = "3.13"
+
+
+def pyside_range(compat: bool) -> str:
+    """Which PySide6 goes in what is built on this machine."""
+    return TRIAL_PYSIDE if TRIAL else RANGO_PYSIDE[compat]
+
+
+def python_version(compat: bool) -> str:
+    """Which Python goes in what is built on this machine."""
+    return TRIAL_PYTHON if TRIAL else PYTHON[compat]
 
 # Lo pone `main` al arrancar. Lo miran el nombre del archivo y la guarda.
 COMPAT = False
@@ -420,10 +438,10 @@ def main() -> int:
     # a mano en los dos sitios es como se le quedó un «>=6.6» sin techo, y con
     # él llegó un Qt que no arranca en los procesadores del paquete compat.
     if args.pyside_range:
-        print(RANGO_PYSIDE[args.compat])
+        print(pyside_range(args.compat))
         return 0
     if args.python_version:
-        print(PYTHON[args.compat])
+        print(python_version(args.compat))
         return 0
 
     if TRIAL and args.compat:
@@ -606,8 +624,8 @@ def construir_en_contenedor(imagen: str, compat: bool = False) -> int:
         motor, "run", "--rm",
         "-v", f"{ROOT}:/fuente:z",
         "-w", "/fuente",
-        "-e", f"PYSIDE={RANGO_PYSIDE[compat]}",
-        "-e", "SILUX_PYTHON=" + PYTHON_STANDALONE.format(version=PYTHON[compat]),
+        "-e", f"PYSIDE={pyside_range(compat)}",
+        "-e", "SILUX_PYTHON=" + PYTHON_STANDALONE.format(version=python_version(compat)),
         "-e", f"SILUX_BUILD={_marca_de_construccion()}",
         "-e", f"{EN_CONTENEDOR}=1",
         # Sin esto la salida sale desordenada y no se puede leer: dentro del
@@ -617,9 +635,6 @@ def construir_en_contenedor(imagen: str, compat: bool = False) -> int:
         # ocurre al revés. Hoy solo confunde; el día que falle un paso, el
         # registro no dirá en cuál.
         "-e", "PYTHONUNBUFFERED=1",
-        # From 23.04 on, Ubuntu's pip installs nothing in the system without
-        # this, and here the system is the container's.
-        *(["-e", "PIP_BREAK_SYSTEM_PACKAGES=1"] if TRIAL else []),
         imagen, "bash", "-c", RECETA, "--", *dentro,
     ]
     resultado = subprocess.run(orden, check=False)

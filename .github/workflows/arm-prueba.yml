@@ -3,7 +3,8 @@
 # the updater. What ships is appimage.yml's.
 #
 # On GitHub's arm64 runner, free for public repositories: 4 CPUs and 16 GB
-# (docs.github.com, «GitHub-hosted runners reference»).
+# (docs.github.com, «GitHub-hosted runners reference»). Built once; then
+# everything it is tried on, at the same time.
 #
 # Its artifact isn't private: in a public repository, anyone signed in to
 # GitHub can download it while it lasts. It lasts two days.
@@ -26,14 +27,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ contains(github.event.head_commit.message, '[appimage]') && 'build' || github.run_id }}
   cancel-in-progress: true
 
+env:
+  AI: silux-aarch64-prueba.AppImage
+
 jobs:
   appimage:
     if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[appimage]')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
-    env:
-      AI: silux-aarch64-prueba.AppImage
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,41 +49,65 @@ jobs:
           test -s "dist/$AI" && chmod +x "dist/$AI"
           ls -l "dist/$AI"
 
-      # On what a Raspberry Pi OS of today is made from, as a user and with no
-      # display: the report from the terminal, two pages of the window, and
-      # what this build says of itself.
-      - name: Open it with no display on Debian 13
+      # Up before it is tried, for the jobs below: good only if they all pass.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: silux-aarch64-prueba
+          path: dist/silux-aarch64-prueba.AppImage
+          retention-days: 2
+          if-no-files-found: error
+          compression-level: 0
+
+  # As a user, on systems old and new. What a container can't say is how the
+  # graphics drivers of a real board do.
+  systems:
+    needs: appimage
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:11", "debian:12", "debian:13", "ubuntu:20.04", "ubuntu:22.04",
+                "ubuntu:24.04", "ubuntu:26.04", "fedora:45"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download "$GITHUB_RUN_ID" -n silux-aarch64-prueba -D ai && chmod +x "ai/$AI"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Open it
         run: |
           mkdir -p out && chmod 777 out
-          docker run --rm -v "$PWD/dist":/ai:ro -v "$PWD/out":/out -e AI \
-            -e DEBIAN_FRONTEND=noninteractive docker.io/library/debian:13 sh -eu -c '
-              apt-get update -qq > /dev/null
-              apt-get install -y -qq --no-install-recommends libgl1 libegl1 libdbus-1-3 \
-                libfontconfig1 libfreetype6 libx11-6 libx11-xcb1 libxcb1 fonts-dejavu-core > /dev/null
-              cp "/ai/$AI" /tmp/ && cd /tmp
-              as_user() {
-                setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp \
-                  QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 "./$AI" "$@"
-              }
-              as_user --version | tee /out/version.txt
-              as_user --report /out/report.md --without-permissions
-              as_user --screenshot /out/inicio.png --page Inicio
-              as_user --screenshot /out/acerca.png --page "Acerca de Silux"
-              as_user --screenshot /out/rendimiento.png --page Rendimiento
-              # The processor test says it is not for ARM, instead of failing.
-              if as_user --cpu-test --duration 5 2> /out/cpu-test.txt; then
-                echo "::error::the processor test ran on ARM"; exit 1
-              fi'
-          cat out/version.txt out/cpu-test.txt
-          grep -q -- '-prueba' out/version.txt || { echo '::error::it does not say it is a trial'; exit 1; }
-          grep -qi traceback out/cpu-test.txt && { echo '::error::the processor test failed'; exit 1; }
-          for page in inicio acerca rendimiento; do test -s "out/$page.png"; done
-          test -s out/report.md && sed -n '1,60p' out/report.md
+          echo "name=$(echo '${{ matrix.image }}' | tr ':' '-')" >> "$GITHUB_ENV"
+          docker run --rm -v "$PWD/ai":/ai:ro -v "$PWD/out":/out -v "$PWD/.github/arm":/try:ro \
+            -e AI "docker.io/library/${{ matrix.image }}" sh /try/open-it.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ventana-${{ env.name }}
+          path: out
+          retention-days: 1
 
-      # The floor is a Cortex-A53: ARMv8.0, without the LSE atomics. The runner
-      # has them, so it proves nothing by itself: here the Python, Qt, PySide6
-      # and the native module inside run on an emulated A53, where one
-      # instruction it lacks ends the process. That it does is checked first.
+  # The processor test says it is not for ARM, instead of failing; and what
+  # it runs on. The floor is a Cortex-A53: ARMv8.0, without the LSE atomics.
+  # The runner has them, so it proves nothing by itself: here the Python, Qt,
+  # PySide6 and the native module inside run on an emulated A53, where one
+  # instruction it lacks ends the process. That it does is checked first.
+  cortex-a53:
+    needs: appimage
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n silux-aarch64-prueba -D dist && chmod +x "dist/$AI"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: The processor test isn't for ARM
+        run: |
+          if APPIMAGE_EXTRACT_AND_RUN=1 "dist/$AI" --cpu-test --duration 5 2> cpu-test.txt; then
+            echo '::error::the processor test ran on ARM'; exit 1
+          fi
+          cat cpu-test.txt
+          if grep -qi traceback cpu-test.txt; then echo '::error::the processor test failed'; exit 1; fi
       - name: Run it on an emulated Cortex-A53
         run: |
           sudo apt-get update -qq
@@ -117,10 +142,48 @@ jobs:
             --screenshot /tmp/ai/a53.png --page Sistema
           test -s /tmp/ai/a53.png || { echo '::error::no window on an emulated Cortex-A53'; exit 1; }
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+  # The Qt and the Python it carries are older than what Silux is written on:
+  # the tests of the window's own parts, and ARM's, with that pair and on an
+  # ARM. Not the whole suite, nor the dumps.
+  window:
+    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[appimage]')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - >-
+            apariencia contraste desktop dialog_size disabled_buttons casilla_marcada
+            the_screen_stays windows_keep_their_size qt qt_translations help_marks
+          - >-
+            launch arranque settings missing_libraries segundo_plano restyle_and_the_collector
+            theme_style_once tooltip_que_no_se_borra permissions_dialog inhibit
+          - >-
+            inicio_graficas chart_reading_across cifra_del_pico tabs_bold table_gaps tabla_hueco
+            sidebar_fits barra_lateral copied_toast identity log_in_the_window rolling_release
+          - >-
+            arm_says_what_it_has arm_machine usb_controller_name trial_build board_logo
+            distro_logo linux_tables gpu_apis
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: silux-aarch64-prueba
-          path: dist/silux-aarch64-prueba.AppImage
-          retention-days: 2
-          if-no-files-found: error
-          compression-level: 0
+          persist-credentials: false
+      - name: The pair it carries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgl1 libegl1 libdbus-1-3 \
+            libfontconfig1 libfreetype6 libglib2.0-0 libxkbcommon-x11-0 hwdata \
+            desktop-file-utils locales fonts-dejavu-core > /dev/null
+          sudo locale-gen es_ES.UTF-8 de_DE.UTF-8 > /dev/null
+          pip3 install --quiet --break-system-packages "uv>=0.13,<0.14"
+          export PATH="$HOME/.local/bin:$PATH"
+          uv venv --quiet --managed-python --python "$(python3 tools/build_appimage.py --python-version)" /tmp/pair
+          uv pip install --quiet --python /tmp/pair/bin/python --group dev \
+            "$(python3 tools/build_appimage.py --pyside-range)"
+          /tmp/pair/bin/python -c 'import sys, PySide6; print(sys.version, PySide6.__version__)'
+      - name: Its tests
+        run: |
+          files=""
+          for name in ${{ matrix.part }}; do files="$files tests/test_$name.py"; done
+          QT_QPA_PLATFORM=offscreen PYTHONPATH="$PWD" /tmp/pair/bin/python -m pytest -q -n 4 $files

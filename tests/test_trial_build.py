@@ -148,6 +148,49 @@ class TestTheWorkflow(unittest.TestCase):
         self.assertNotIn(name, (updates.NORMAL, updates.COMPAT))
 
 
+class TestWhatGoesInIt(unittest.TestCase):
+    """One file for every 64-bit ARM system: with what asked for glibc 2.38,
+    Debian 12 and Ubuntu 22.04 had no window. What it really asks for comes
+    out of each build, and the workflow opens it on those systems."""
+
+    def _asked(self, trial: bool, compat: bool = False) -> dict[str, str]:
+        """What the container is told to install, and its image."""
+        from tools import build_appimage as build
+
+        argv = ["build_appimage.py", "--container", *(["--compat"] if compat else [])]
+        with mock.patch.multiple(build, TRIAL=trial, COMPAT=False), \
+                mock.patch.object(build.shutil, "which", lambda _: "/usr/bin/docker"), \
+                mock.patch.object(build, "build_native_module", return_value=0), \
+                mock.patch.object(build.sys, "argv", argv), \
+                mock.patch.object(build.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0)
+            build.main()
+        order = run.call_args[0][0]
+        asked = dict(entry.split("=", 1) for flag, entry in zip(order, order[1:]) if flag == "-e")
+        return {**asked, "image": order[order.index("bash") - 1]}
+
+    def test_an_old_base_and_the_last_qt_for_it(self):
+        from tests.test_empaquetado import _admite
+
+        asked = self._asked(trial=True)
+        self.assertEqual(asked["image"], "docker.io/library/ubuntu:20.04")
+        self.assertTrue(_admite(asked["PYSIDE"], "6.8.0.2"))
+        for newer in ("6.8.1", "6.9.0", "6.12.1"):  # manylinux_2_39 on aarch64
+            self.assertFalse(_admite(asked["PYSIDE"], newer), newer)
+        self.assertIn("cpython-3.13-", asked["SILUX_PYTHON"])
+
+    def test_the_x86_ones_are_as_they_were(self):
+        for compat, image, pyside, python in (
+                (False, "ubuntu:22.04", "PySide6>=6.12", "3.14"),
+                (True, "ubuntu:20.04", "PySide6>=6.6,<6.10", "3.10")):
+            with self.subTest(compat=compat):
+                asked = self._asked(trial=False, compat=compat)
+                self.assertEqual(asked["image"], f"docker.io/library/{image}")
+                self.assertEqual(asked["PYSIDE"], pyside)
+                self.assertIn(f"cpython-{python}-", asked["SILUX_PYTHON"])
+                self.assertNotIn("PIP_BREAK_SYSTEM_PACKAGES", asked)
+
+
 class TestWhatAnArmv8Lacks(unittest.TestCase):
 
     def test_by_the_instruction_and_not_by_its_operands(self):
