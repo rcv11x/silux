@@ -123,7 +123,7 @@ fn glow(moment: f32) -> Option<(Vec3, Vec3, f32)> {
         // It goes with them: ahead and down, until they roll on the floor. What it lights
         // comes from lower and lower, and the shadows go up the walls.
         let ahead = Vec3::NEG_X * (0.12 + 0.62 * eased(gone / 1.1));
-        let falls = (2.2 * gone * gone).min(FUSE.z - 0.30).max(0.0);
+        let falls = (2.2 * gone * gone).clamp(0.0, FUSE.z - 0.30);
         let at = FUSE + ahead - Vec3::Z * falls;
         return Some((at, Vec3::NEG_X, eased(gone / 0.03) * much));
     }
