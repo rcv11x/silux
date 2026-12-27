@@ -240,5 +240,8 @@ de diferencia no dice nada.
   dice.
 - Sin páginas grandes (THP en `never`) la TLB adelanta los escalones y la RAM
   sale más lenta. La línea del método dice qué parte las tuvo.
-- La prueba no deja menos de 512 MiB libres: con poca memoria mide un bloque
-  más pequeño, o no mide la RAM, y lo dice.
+- La prueba deja libres 512 MiB, o un octavo de la memoria si es menos: con
+  poca memoria mide un bloque más pequeño, o no mide la RAM, y lo dice.
+- Si mientras mide vuelve del intercambio una centésima parte del bloque de la
+  RAM o más, no da cifras y dice por qué. Lo que el kernel manda al
+  intercambio al reservar el bloque no cuenta: pasa antes de medir.
