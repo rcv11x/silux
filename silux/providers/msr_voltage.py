@@ -204,6 +204,12 @@ class MsrVoltage(Provider):
         return ("cpu.voltage_v", Need.PLATFORM,
                 _("prov.msr.nox86"), _("prov.msr.nox86.hint"))
 
+    def unavailable_reason_for(self, draft):
+        """None where the chip's own voltage is shown (`pi_firmware`)."""
+        if any(entry.get("chip_voltage_v") is not None for entry in draft.types.values()):
+            return None
+        return self.unavailable_reason()
+
     def collect(self, draft: Draft) -> None:
         # KVM answers the voltage register with a constant: a virtual machine
         # has no voltage to read, with permissions or without.

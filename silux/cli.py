@@ -230,6 +230,9 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                     peak=limit(power.limit_short_w, power.limit_short_unlimited)))))
         if "cpu.field.voltage" not in absent:
             lines.append(_row(style, _("cpu.field.voltage"), render.volts(cpu_type.voltage_v)))
+        if cpu_type.chip_voltage_v is not None:
+            lines.append(_row(style, _("cpu.field.voltage.chip"),
+                              render.volts(cpu_type.chip_voltage_v)))
         lines.append("")
 
     if cpu.logical:

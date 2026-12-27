@@ -382,6 +382,9 @@ class CpuType:
 
     temp_c: Optional[float] = None
     voltage_v: Optional[float] = None
+    # Not the cores' but the whole chip's, where only that is given: a
+    # Raspberry Pi's firmware.
+    chip_voltage_v: Optional[float] = field(default=None, metadata=WHERE_THERE_IS)
     microcode: Optional[str] = None
     # The kernel knows a newer microcode for this processor than the one
     # loaded. False says nothing: its list has only Intel's.

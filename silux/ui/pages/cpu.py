@@ -58,6 +58,7 @@ PROCESSOR_FIELDS = (
     "cpu.field.process",
     "cpu.field.package", "cpu.field.arch", "cpu.field.level", "cpu.field.cores",
     "cpu.field.threads", "cpu.field.vcache", "cpu.field.virt", "cpu.field.voltage",
+    "cpu.field.voltage.chip",
 )
 # Con qué números se identifica el silicio. Hacen falta para un informe o
 # para buscar una errata, y casi nunca para otra cosa: van plegados.
@@ -358,6 +359,10 @@ class TypeSection(QWidget):
               tooltip=render.note_tip(voltage_why) if told_voltage else _("cpu.tip.voltage"))
             if told_voltage:
                 self.told_rows["cpu.field.voltage"] = voltage_why
+        chip = cpu_type.chip_voltage_v
+        self.processor.set_visible(_("cpu.field.voltage.chip"), chip is not None)
+        if chip is not None:
+            p(_("cpu.field.voltage.chip"), render.volts(chip), tooltip=_("cpu.tip.voltage.chip"))
 
         c = self.clocks.set
         clocks = cpu_type.clocks

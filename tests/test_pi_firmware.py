@@ -203,6 +203,62 @@ class TestSlowingDown(unittest.TestCase):
         self.assertEqual(self._rows("0x0")["cpu.heat.firmware.boot"], _("pi.brake.none"))
 
 
+class TestTheChipsVoltage(unittest.TestCase):
+    """On the CPU page and in the terminal it is the whole chip's, said so,
+    and the cores' isn't one more datum that can't be read."""
+
+    def _said(self, snapshot) -> tuple[str, str]:
+        from silux.ui import full_report
+        from tests import qt
+
+        qt.app()
+        page = full_report.build(snapshot).split(f"\n## {_('nav.cpu')}\n")[1].split("\n## ")[0]
+        return page, cli.dump(snapshot, cli.Style(False))
+
+    def _unread(self, snapshot) -> set[str]:
+        return {note.path for note in snapshot.notes_for("cpu")}
+
+    def test_its_row_and_no_reason_for_a_missing_one(self):
+        snapshot, = _snapshots(FakeFirmware())
+        cpu = snapshot.cpu.types[0]
+        self.assertEqual((cpu.chip_voltage_v, cpu.voltage_v), (1.3688, None))
+        self.assertNotIn("cpu.voltage_v", self._unread(snapshot))
+        page, terminal = self._said(snapshot)
+        for text in (page, terminal):
+            self.assertRegex(text, rf"{_('cpu.field.voltage.chip')}\W+1\.369 V")
+            self.assertNotIn(_("prov.msr.nox86"), text)
+
+    def test_the_kernels_where_it_gives_them(self):
+        """Linux 7.4's driver has the same four, by the firmware's names
+        (raspberrypi-hwmon.c): one is enough, and it isn't asked twice."""
+        hwmon = f"{made_up.SOC}/soc:firmware/raspberrypi-hwmon/hwmon/hwmon1"
+        files = {**made_up.raspberry_pi(),
+                 f"{hwmon}/in1_label": "core\n", f"{hwmon}/in1_input": "1363\n",
+                 f"{hwmon}/in2_label": "sdram_c\n", f"{hwmon}/in2_input": "1250\n"}
+        for readable in (True, False):
+            with self.subTest(readable):
+                firmware = FakeFirmware()
+                snapshot, = _snapshots(firmware, files, readable=readable)
+                self.assertEqual(snapshot.cpu.types[0].chip_voltage_v, 1.363)
+                self.assertNotIn("measure_volts core", firmware.asked)
+                self.assertNotIn("cpu.voltage_v", self._unread(snapshot))
+
+    def test_without_it_the_reason_stays(self):
+        snapshot, = _snapshots(FakeFirmware(), readable=False)
+        self.assertIsNone(snapshot.cpu.types[0].chip_voltage_v)
+        self.assertIn("cpu.voltage_v", self._unread(snapshot))
+        page, terminal = self._said(snapshot)
+        for text in (page, terminal):
+            self.assertNotIn(_("cpu.field.voltage.chip"), text)
+        self.assertIn(_("prov.msr.nox86"), page)
+
+    def test_an_x86_has_no_such_row(self):
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        self.assertNotIn("chip_voltage_v", to_jsonable(snapshot.cpu.types[0]))
+        for text in self._said(snapshot):
+            self.assertNotIn(_("cpu.field.voltage.chip"), text)
+
+
 class TestTheRealClock(unittest.TestCase):
     """The kernel gives the clock it last asked the firmware for, and the
     firmware lowers it without telling: which one is real is said.

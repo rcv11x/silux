@@ -50,7 +50,8 @@ GRAPHICS_CLOCK = "measure_clock v3d"
 # Pi's documentation of the mailbox). The kernel's is the last requested.
 PROCESSOR_CLOCK = "measure_clock arm"
 # Each voltage's question, and the name it goes by.
-VOLTAGES = {"measure_volts core": "sensor.pi.core", "measure_volts sdram_c": "sensor.pi.sdram",
+CHIP_VOLTAGE = "measure_volts core"
+VOLTAGES = {CHIP_VOLTAGE: "sensor.pi.core", "measure_volts sdram_c": "sensor.pi.sdram",
             "measure_volts sdram_i": "sensor.pi.sdram.io",
             "measure_volts sdram_p": "sensor.pi.sdram.phy"}
 QUESTIONS = frozenset({*ONCE, THROTTLED, GRAPHICS_CLOCK, PROCESSOR_CLOCK, *VOLTAGES})
@@ -202,11 +203,15 @@ class PiFirmwareState(Provider):
         installed = installed_bytes(read_text("/proc/cpuinfo") or "")
         if installed:
             draft.pi_firmware = PiFirmware(installed_bytes=installed)
+        # The kernel's own driver gives the voltages too since Linux 7.4, by
+        # the firmware's names.
+        by_the_kernel = [sensor for sensor in draft.sensors
+                         if sensor.chip == "rpi_volt" and sensor.kind is SensorKind.VOLTAGE]
+        for sensor in by_the_kernel:
+            if sensor.chip_label == "core":
+                self._chip_voltage(draft, sensor.value)
         if not self._may_ask():
             return
-        # The kernel's own driver gives them too since Linux 7.4.
-        by_the_kernel = any(sensor.chip == "rpi_volt" and sensor.kind is SensorKind.VOLTAGE
-                            for sensor in draft.sensors)
         answers = self._answers(voltages=not by_the_kernel)
         if self._failed:
             return
@@ -267,10 +272,17 @@ class PiFirmwareState(Provider):
             entry["clocks"] = clocks
 
     @staticmethod
+    def _chip_voltage(draft: Draft, volts: float) -> None:
+        for entry in draft.types.values():
+            entry["chip_voltage_v"] = round(volts, 4)
+
+    @staticmethod
     def _voltages(draft: Draft, answers: dict[str, Optional[str]]) -> None:
         _cpu, board = device_names(draft)
         for order, question in enumerate(VOLTAGES):
             if volts := _figure(r"volt=(\d+\.\d+)V", answers[question]):
+                if question == CHIP_VOLTAGE:
+                    PiFirmwareState._chip_voltage(draft, float(volts))
                 draft.sensors.append(Sensor(
                     key=f"pi-firmware/{question.split()[1]}", chip="pi-firmware", device=board,
                     device_kind=DeviceKind.BOARD, device_key="board", label=_(VOLTAGES[question]),
