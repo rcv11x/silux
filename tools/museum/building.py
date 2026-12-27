@@ -17,6 +17,9 @@ from shapes import _mesh, add, emission, lathe, material, rod, smooth, tube
 
 # Between a window and the next, for a beam never to end over the glass.
 BEAMS = (10.45, 12.45, 15.05, 17.65, 20.50, 23.80, 26.80)
+# The stairwell behind the way out, a box on the tapes' side of the wall: its left, the wall,
+# its right and its back.
+WELL = (8.00, 28.0, 9.70, 29.32)
 # How far open the leaf that somebody left is.
 AJAR = math.radians(-34)
 # Under which windows there is something to keep one's hands warm: middle and
@@ -115,12 +118,18 @@ class Building:
         edges = {a, b}
         for left, bottom, right, up, _high in plan.ROOMS.values():
             edges |= {v for v in ((left, right) if axis == "x" else (bottom, up)) if a < v < b}
+        # The stairwell of the way out is against this one: see `slab`.
+        beside_it = axis == "x" and across == WELL[1] and side > 0
+        if beside_it:
+            edges |= {v for v in (WELL[0], WELL[2]) if a < v < b}
         edges = sorted(edges)
         middle, front = across + side * THICK / 4, across + side * THICK / 2
         for p, q in zip(edges, edges[1:]):
             mid, off = (p + q) / 2, across + side * 0.3
             room = room_beside(*((mid, off) if axis == "x" else (off, mid)))
             plaster, enamel, skirting, *_ = ROOMS.get(room, ("other plaster", None, None))
+            if beside_it and WELL[0] < mid < WELL[2]:
+                plaster, enamel, skirting = "other plaster", "green enamel", None
             if room in ("guard", "valves") and top == high:
                 ceiling = plan.ROOMS[room][4]
                 for deep, tall in ((0.05, 0.15), (0.11, 0.07)):
@@ -188,15 +197,33 @@ class Building:
 
     # -- floors and ceilings --------------------------------------------------
 
-    def slab(self, name, z, mat):
-        """What a room has under it or over it: see `plan.reach`."""
+    def slab(self, name, z, mat, inside=None):
+        """What a room has under it or over it: see `plan.reach`. With `inside`, all but what is
+        in the stairwell of the way out, that is made of that: in one piece, the light of its
+        lamp would come out along with the ceiling."""
         left, bottom, right, top = plan.reach(name)
         size = (right - left, top - bottom, 0.1)
-        self.put(size, (left + right) / 2, (bottom + top) / 2, z, mat, 0.0)
+        if not inside:
+            self.put(size, (left + right) / 2, (bottom + top) / 2, z, mat, 0.0)
+            return
+        a, _b, c, d = WELL
+        self.put((c - a, d - bottom, 0.1), (a + c) / 2, (bottom + d) / 2, z, inside, 0.0)
+        # Its five parts share their corners, for no line to be seen between them.
+        xs, ys, up = (left, a, c, right), (bottom, d, top), z > 1.0
+        face = z if up else z + 0.1
+        verts = [at(x, y, face) for y in ys for x in xs]
+        cells = [(k + 4 * j) for j in range(2) for k in range(3) if (j, k) != (0, 1)]
+        faces = [(n, n + 1, n + 5, n + 4)[:: -1 if up else 1] for n in cells]
+        add("grey", _mesh("slab", verts, faces), self.mats[mat])
+        # And as thick as the rest, a hair behind it: the walls end inside of it, and without
+        # it their tops would see the night.
+        behind = z + 0.004 if up else z
+        size = (right - left, top - bottom, 0.096)
+        self.put(size, (left + right) / 2, (bottom + top) / 2, behind, "other plaster", 0.0)
 
     def floors(self):
         for name in ("guard", "valves", "tapes"):
-            self.slab(name, -0.1, ROOMS[name][4])
+            self.slab(name, -0.1, ROOMS[name][4], "terrazzo" if name == "tapes" else None)
         # Between the rooms: the way to the courtyard, and what is behind glass.
         for n in range(len(plan.BETWEEN)):
             self.slab(n, -0.1, "marble")
@@ -206,7 +233,8 @@ class Building:
 
     def ceilings(self):
         for name in ("guard", "valves", "tapes"):
-            self.slab(name, plan.ROOMS[name][4], ROOMS[name][3])
+            inside = "other plaster" if name == "tapes" else None
+            self.slab(name, plan.ROOMS[name][4], ROOMS[name][3], inside)
         for n in range(len(plan.BETWEEN)):
             self.slab(n, plan.BETWEEN_HIGH, "ceiling")
         for y in BEAMS:
@@ -312,7 +340,8 @@ class Building:
         """The stairs behind the way out, that are seen through its panes: a flight that
         climbs along the wall at the back, its handrail on iron balusters, and the lamp of
         the landing. All of it in a box of its own, on the tapes' side of the wall."""
-        left, right, front, back, tall = 8.00, 9.70, 28.0 + THICK / 2, 29.32, 4.2
+        (left, wall, right, back), tall = WELL, plan.ROOMS["tapes"][4]
+        front = wall + THICK / 2
         thick = 0.06
         middle, deep = (left + right) / 2, back - front
         for x in (left + thick / 2, right - thick / 2):
