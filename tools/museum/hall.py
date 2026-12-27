@@ -13,7 +13,8 @@ import math
 import logo
 import numpy as np
 import plan
-from heap import Heap, walked
+from heap import Heap, spun, walked
+from till import Till
 
 LONG, WIDE, HIGH = 12.0, 8.0, 4.20
 TURN = 2 * math.pi
@@ -40,6 +41,8 @@ def letter(size, coarse=1):
 class Hall:
     def __init__(self, seed=1957):
         self.heap, self.rng = Heap(long=3.0, along=0), np.random.default_rng(seed)
+        # What has words of its own: which, how big, where, which way they look and of what.
+        self.words = []
         self.floor()
         self.walls()
         self.street_door()
@@ -231,7 +234,10 @@ class Hall:
             heap.sheet(f"hall {colour} paper", tail)
             heap.sheet(f"hall {colour} paper", tail, turned=True)
         heap.pipe("hall brass", [(middle + 0.30, y0 + 0.22, 1.135), (middle + 0.68, y0 + 0.22, 1.135)], 0.006, 8)  # fmt: skip
-        self.till(middle - 0.50, y0 + 0.24, 1.055)
+        # The till looks at whoever sits there, and a little at whoever comes: on a stand, that
+        # the shelf isn't as deep as it is.
+        heap.block("hall walnut", (middle - 0.80, y0 + 0.335, 0.10), (middle - 0.22, y0 + 0.50, 1.055), 0.005)  # fmt: skip
+        self.till(middle - 0.53, y0 + 0.275, 1.055, math.radians(74))
         heap.turned("hall walnut", (middle, y0 + 0.90, 0.0), [(0.19, 0.10), (0.19, 0.12), (0.06, 0.15), (0.030, 0.30), (0.030, 0.62), (0.16, 0.70), (0.18, 0.72), (0.18, 0.745), (0.0, 0.752)], 32)  # fmt: skip
 
     def pane(self, outline, y):
@@ -243,34 +249,14 @@ class Hall:
             faces = [(k, (k + 1) % many, many) for k in range(many)]
             self.heap.add("hall pane", [*verts, tuple(middle)], [f if turned else f[::-1] for f in faces])  # fmt: skip
 
-    def till(self, x, y, z):
-        """Of cast brass, with its keys in rows, its drawer open and nothing in it."""
-        heap = self.heap
-        heap.block("hall walnut", (x - 0.21, y - 0.20, z), (x + 0.21, y + 0.21, z + 0.115), 0.005)
-        profile = [(-0.17, 0.115), (-0.17, 0.18), (-0.06, 0.30), (0.02, 0.36), (0.05, 0.47), (0.12, 0.49), (0.19, 0.47), (0.20, 0.115)]  # fmt: skip
-        for side in (-1, 1):
-            verts = [(x + side * 0.185, y + p, z + q) for p, q in profile]
-            face = tuple(range(len(profile)))
-            heap.add("hall brass", verts, [face[::-1] if side > 0 else face])
-        grid = [[(x + u, y + p, z + q) for u in np.linspace(-0.185, 0.185, 5)] for p, q in profile]
-        heap.sheet("hall brass", grid)
-        for row in range(4):
-            for k in range(8):
-                kx, ky = x - 0.145 + k * 0.0415, y - 0.158 + row * 0.028
-                kz = z + 0.190 + row * 0.031
-                heap.pipe("hall steel", [(kx, ky + 0.012, kz - 0.02), (kx, ky - 0.020, kz + 0.006)], 0.0028, 6)  # fmt: skip
-                heap.turned("hall ivory", (kx, ky - 0.020, kz + 0.004), [(0.0125, 0.0), (0.0125, 0.0035), (0.0, 0.0045)], 14)  # fmt: skip
-        heap.block("hall pane", (x - 0.155, y + 0.046, z + 0.385), (x + 0.155, y + 0.052, z + 0.462), 0.001)  # fmt: skip
-        for k, _mark in enumerate("000"):
-            heap.block("hall ivory", (x - 0.085 + k * 0.062, y + 0.060, z + 0.390), (x - 0.035 + k * 0.062, y + 0.064, z + 0.455), 0.001)  # fmt: skip
-        heap.pipe("hall steel", [(x + 0.19, y + 0.05, z + 0.24), (x + 0.235, y + 0.03, z + 0.25), (x + 0.240, y - 0.07, z + 0.33)], 0.0075, 10)  # fmt: skip
-        heap.turned("hall ivory", (x + 0.240, y - 0.07, z + 0.315), [(0.0, 0.0), (0.014, 0.008), (0.018, 0.028), (0.012, 0.048), (0.0, 0.054)], 16)  # fmt: skip
-        # The drawer, out by a hand: whoever shut the museum took all there was.
-        heap.block("hall walnut", (x - 0.190, y - 0.375, z + 0.014), (x + 0.190, y - 0.360, z + 0.098), 0.003)  # fmt: skip
-        for a, b in (((-0.184, -0.360), (-0.176, -0.19)), ((0.176, -0.360), (0.184, -0.19)), ((-0.05, -0.360), (-0.044, -0.19)), ((0.044, -0.360), (0.05, -0.19))):  # fmt: skip
-            heap.box("hall walnut", (x + a[0], y + a[1], z + 0.020), (x + b[0], y + b[1], z + 0.080))  # fmt: skip
-        heap.box("hall felt", (x - 0.184, y - 0.360, z + 0.018), (x + 0.184, y - 0.19, z + 0.024))
-        heap.turned("hall brass", (x, y - 0.375, z + 0.056), [(0.008, 0.0), (0.006, 0.010), (0.013, 0.018), (0.012, 0.026), (0.0, 0.029)], 16, "-y")  # fmt: skip
+    def till(self, x, y, z, turn):
+        """What `till.py` has, turned as far as that, and what it says."""
+        made, c, s = Till(letter), math.cos(turn), math.sin(turn)
+        for (mat, _stretch), (verts, faces) in made.heap.parts.items():
+            self.heap.add(mat, spun(np.concatenate(verts), turn, (0.0, 0.0)) + (x, y, z), faces)
+        for words, size, (px, py, pz), (up, round_it), mat in made.words:
+            place = (x + px * c - py * s, y + px * s + py * c, z + pz)
+            self.words.append((words, size, place, (up, 0.0, round_it + turn), mat))
 
     # -- the counter --------------------------------------------------------------------------
 

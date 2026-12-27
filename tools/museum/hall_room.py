@@ -30,6 +30,8 @@ VIEWS = {
     "shop": seen((7.60, 4.60, 1.62), (9.10, 0.60, 1.30), 28),
     "things": seen((9.00, 2.35, 1.50), (8.90, 0.30, 1.45), 32),
     "tickets": seen((3.10, 4.60, 1.60), (1.45, 6.60, 1.30), 34),
+    "till": seen((1.62, 6.02, 1.52), (1.02, 6.60, 1.28), 35),
+    "keys": seen((1.42, 6.28, 1.50), (1.06, 6.58, 1.32), 50),
     "model": seen((5.62, 4.70, 1.66), (5.58, 5.85, 1.06), 36),
     "cloakroom": seen((7.50, 4.10, 1.60), (10.20, 6.50, 1.15), 28),
 }
@@ -92,9 +94,10 @@ def materials():
 
 
 def build():
-    heap, mats = hall.Hall().heap, materials()
+    made, mats = hall.Hall(), materials()
+    heap = made.heap
     HERE.put(heap, mats, 34)
-    for words, size, place, turn, mat in WORDS:
+    for words, size, place, turn, mat in (*WORDS, *made.words):
         text("hall words", words, size, mats[mat], HERE(*place), turn, size * 0.012)
     # The S gives what it gives from in front of it and from behind.
     for _what, x, y, z in heap.lights:
