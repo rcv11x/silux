@@ -212,6 +212,9 @@ jobs:
             arm_says_what_it_has arm_machine arm_guards usb_controller_name trial_build board_logo
             distro_logo linux_tables gpu_apis arm_thermal_zones arm_graphics_figures
             arm_network_names pi_firmware wifi_link dump_block_chain
+          # With the native module: they measure, on an ARM.
+          - >-
+            memtest memtest_page cputest cputest_page
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -227,7 +230,8 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           uv venv --quiet --managed-python --python "$(python3 tools/build_appimage.py --python-version)" /tmp/pair
           uv pip install --quiet --python /tmp/pair/bin/python --group dev \
-            "$(python3 tools/build_appimage.py --pyside-range)"
+            "$(python3 tools/build_appimage.py --pyside-range)" \
+            ${{ contains(matrix.part, 'memtest') && './native/silux_bench' || '' }}
           /tmp/pair/bin/python -c 'import sys, PySide6; print(sys.version, PySide6.__version__)'
       - name: Its tests
         run: |
