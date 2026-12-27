@@ -1252,8 +1252,9 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 ## Propuestas sin aplicar
 
 * **ARM de 64 bits (aarch64)** (a medias). Hay una Raspberry Pi 3 B+ para
-  probarlo y un informe suyo, sin anexo: ningún volcado de ARM todavía. Los
-  tests usan equipos inventados, y lo dicen (`tests/made_up_arm.py`).
+  probarlo y un informe suyo con el anexo a medias: ningún volcado de ARM
+  todavía. Los tests usan equipos inventados, y dicen qué confirmó la real
+  (`tests/made_up_arm.py`).
   - **Hecho**:
     - el equipo, su fabricante y el SoC por el device tree donde no hay DMI
       (`providers/devicetree.py`), y el SoC también donde lo hay;
@@ -1267,17 +1268,21 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       como tarjeta SD;
     - **privacidad**: el número de serie de la placa, tapado en
       `/proc/cpuinfo`, en el device tree y en `soc0`: en el volcado, el
-      registro y `comprobar_privacidad.py`.
+      registro y `comprobar_privacidad.py`. El nombre de un controlador USB
+      del chip (`3f980000.usb`) no es un número de serie, y se deja;
+    - el aviso de tensión baja de una Raspberry Pi (`in0_lcrit_alarm` de
+      `raspberrypi-hwmon`), en Sensores;
+    - una máquina virtual ARM, por el fabricante que dice el DMI o por el
+      device tree de QEMU.
   - **Falta**:
-    - en la Raspberry Pi, el aviso de tensión baja y de frenado que publica
-      `raspberrypi-hwmon` (`in0_lcrit_alarm`), sin lanzar `vcgencmd`. En el
-      kernel 6.18 de la Pi solo da ese aviso; desde uno más nuevo, también
-      cuatro voltajes;
-    - **el controlador USB de la Pi**: el kernel da su nombre
-      (`3f980000.usb`) como número de serie del concentrador raíz, así que el
-      volcador lo busca y quita todo lo que cuelga de él, `eth0` incluida. Se
-      dice en el anexo. Dejarlo pide decidir que ese nombre no es de nadie,
-      como ya se decidió con las direcciones PCI;
+    - **ver en una Pi** qué da `in0_lcrit_alarm` y qué escribe udev de los
+      nodos de vídeo (`ID_V4L_CAPABILITIES`): los dos salen del código del
+      kernel y de systemd;
+    - los cuatro voltajes que `raspberrypi-hwmon` da en un kernel más nuevo
+      que el 6.18 de la Pi. El frenado no lo publica el kernel, solo
+      `vcgencmd`, que Silux no lanza;
+    - **el fabricante de una tarjeta SD** solo se dice en la ranura de una
+      placa con device tree; en un lector de x86 sigue sin salir;
     - **la clave de un chip repetido por USB**: sin PCI, el controlador USB
       es un dispositivo de plataforma, y la ruta de udev empieza por
       `platform-…` (algo como `platform-3f980000.usb-usb-0:1.2` en una Pi 3,
@@ -1298,7 +1303,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       QEMU), con su guarda del procesador: el suelo de la Pi 3 B+ es un
       Cortex-A53, ARMv8.0, sin las instrucciones atómicas LSE;
     - la memoria: la Pi 3 B+ tiene 1 GB, y el presupuesto de 200 MB es un
-      quinto. Medirlo antes de prometer nada;
+      quinto. Con la ventana abierta gasta de 172 a 184 MB (RSS, unos 85
+      compartidos) y de un 23 a un 33 % de un núcleo;
     - el actualizador tiene que elegir el AppImage de su arquitectura.
   - **Los volcados que harían falta**: la Pi 3 B+ con Raspberry Pi OS de 64
     bits (Cortex-A53, device tree sin DMI); un big.LITTLE (Pi 5 o un RK3588,
