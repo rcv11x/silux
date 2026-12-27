@@ -1,0 +1,472 @@
+"""The guard, all of him, as the engine takes him: his head, his hands and all he wears as one
+mesh, standing with the torch in his hand, and how much of each of his bones each corner goes
+with. The engine moves those bones (`guard.rs`), so from here he only stands. No Blender.
+
+    python3 tools/museum/guard.py SKIN FILE      makes it, with the maps `guard_skin.py` made
+    python3 tools/museum/guard.py                checks it
+
+He has fewer bones than a man: the ones that show under a coat. What he wears follows what is
+under it, but a skirt, that goes half way with each leg.
+"""
+
+import pathlib
+import struct
+import sys
+
+import numpy as np
+from guard_body import FOLDER
+from guard_cloth import normals
+from guard_coat import BELT, Coat, ramp
+from guard_dress import MADE, Dress
+from guard_hands import ISLANDS
+from guard_skin import head, laid, read_mesh
+
+MAGIC = b"SILUX GUARD 1\0\0\0"
+# What each bone hangs from, where it starts, and which of the body's go with it, by how they
+# begin; what is under one of those and isn't said goes with it too.
+BONES = (
+    ("hips", None, "spine05", ("root", "spine05", "pelvis")),
+    ("waist", "hips", "spine04", ("spine04", "spine03")),
+    ("chest", "waist", "spine02", ("spine02",)),
+    ("neck", "chest", "neck01", ("neck01",)),
+    ("head", "neck", "head", ("head",)),
+    ("eye.L", "head", "eye.L", ("eye.L",)),
+    ("eye.R", "head", "eye.R", ("eye.R",)),
+    ("lid.L", "head", "eye.L", ("orbicularis03.L",)),
+    ("lid.R", "head", "eye.R", ("orbicularis03.R",)),
+    ("shoulder.L", "chest", "clavicle.L", ("clavicle.L",)),
+    ("arm.L", "shoulder.L", "upperarm01.L", ("upperarm01.L",)),
+    ("forearm.L", "arm.L", "lowerarm01.L", ("lowerarm01.L",)),
+    ("twist.L", "forearm.L", "lowerarm02.L", ("lowerarm02.L",)),
+    ("hand.L", "twist.L", "wrist.L", ("wrist.L",)),
+    ("shoulder.R", "chest", "clavicle.R", ("clavicle.R",)),
+    ("arm.R", "shoulder.R", "upperarm01.R", ("upperarm01.R",)),
+    ("forearm.R", "arm.R", "lowerarm01.R", ("lowerarm01.R",)),
+    ("twist.R", "forearm.R", "lowerarm02.R", ("lowerarm02.R",)),
+    ("hand.R", "twist.R", "wrist.R", ("wrist.R",)),
+    ("thigh.L", "hips", "upperleg01.L", ("upperleg01.L",)),
+    ("shin.L", "thigh.L", "lowerleg01.L", ("lowerleg01.L",)),
+    ("foot.L", "shin.L", "foot.L", ("foot.L",)),
+    ("thigh.R", "hips", "upperleg01.R", ("upperleg01.R",)),
+    ("shin.R", "thigh.R", "lowerleg01.R", ("lowerleg01.R",)),
+    ("foot.R", "shin.R", "foot.R", ("foot.R",)),
+)
+NUMBER = {name: k for k, (name, *_) in enumerate(BONES)}
+# How round an eye is, and how much its front stands out: `guard_dress` has none of him.
+EYE = 0.0153
+# What he wears is told by its own part of the map: three maps to each, one after another.
+MAPS = ("head", "hand-l", "hand-r")
+KINDS = ("colour", "leans", "told")
+
+
+def shares(body):
+    """How much of each of these bones each corner of the body goes with."""
+    of = {}
+    for name in body.order:
+        mine = next((k for k, bone in enumerate(BONES) if name in bone[3]), None)
+        of[name] = mine if mine is not None else of.get(body.parents[name], 0)
+    found = np.zeros((len(body.points), len(BONES)))
+    for name, (which, much) in body.weights.items():
+        np.add.at(found[:, of[name]], which, much)
+    return found / np.maximum(found.sum(1, keepdims=True), 1e-9)
+
+
+def nearest(points, known, many=6, wide=0.08):
+    """The nearest of `known` to each point, and how much each of them counts. Those that are
+    in the same box look only at what is near it."""
+    which = np.empty((len(points), many), int)
+    much = np.empty((len(points), many))
+    _, box = np.unique(np.floor(points / wide).astype(int), axis=0, return_inverse=True)
+    order = np.argsort(box.ravel(), kind="stable")
+    for mine in np.split(order, np.nonzero(np.diff(box.ravel()[order]))[0] + 1):
+        some, room = points[mine], wide / 2
+        while True:
+            there = (known > some.min(0) - room) & (known < some.max(0) + room)
+            there = np.nonzero(there.all(1))[0]
+            if len(there) >= many:
+                far = ((some[:, None] - known[there][None]) ** 2).sum(2)
+                near = np.argpartition(far, many - 1, axis=1)[:, :many]
+                far = np.sqrt(np.take_along_axis(far, near, 1))
+                # Nothing out of what was looked at may be nearer.
+                if far.max() <= room or len(there) == len(known):
+                    break
+            room *= 2
+        which[mine], much[mine] = there[near], 1 / (far + 0.004) ** 2
+    return which, much / much.sum(1, keepdims=True)
+
+
+def only(weights, names):
+    """The same without any of the other bones."""
+    keep = np.zeros(len(BONES))
+    keep[[NUMBER[name] for name in names]] = 1
+    left = weights * keep
+    total = left.sum(1, keepdims=True)
+    left[total[:, 0] < 1e-6, NUMBER[names[0]]] = 1
+    return left / left.sum(1, keepdims=True)
+
+
+def evened(weights, faces, times):
+    """Little by little from each corner to the ones beside it."""
+    sides = np.concatenate([faces[:, [k, (k + 1) % 4]] for k in range(4)])
+    sides = np.concatenate([sides, sides[:, ::-1]])
+    sides = sides[np.argsort(sides[:, 0], kind="stable")]
+    some, starts, many = np.unique(sides[:, 0], return_index=True, return_counts=True)
+    weights = weights.copy()
+    for _ in range(times):
+        beside = np.add.reduceat(weights[sides[:, 1]], starts) / many[:, None]
+        weights[some] = 0.4 * weights[some] + 0.6 * beside
+    return weights
+
+
+class Guard:
+    def __init__(self, dress):
+        self.dress, self.stance = dress, dress.stance
+        body = self.stance.body
+        self.body, self.under = body, shares(body)
+        self.parts = []
+        self.skin()
+        self.eyes()
+        self.clothes()
+        self.joined()
+
+    def add(self, points, faces, made, weights, uv=None, out=None):
+        points, faces = np.asarray(points, float), np.asarray(faces)
+        tris = np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]])
+        ends = tris[:, [1, 2, 0]] != tris
+        tris = tris[ends.all(1)]
+        out = normals(points, tris) if out is None else out
+        uv = np.zeros((len(points), 2)) if uv is None else uv
+        self.parts.append((points, tris, out, uv, np.full(len(points), MADE.index(made)), weights))
+
+    # -- what is his -------------------------------------------------------------------------
+
+    def skin(self):
+        """His head, twice as fine as it comes; and his hands."""
+        body, stance = self.body, self.stance
+        rest, faces, *_ = head(body, 1)
+        spots, corners, on = read_mesh(FOLDER)
+        x, y, z = np.moveaxis(body.points[corners], 2, 0)
+        keep = z.min(1) > 1.505
+        keep |= (z.min(1) > 1.425) & (np.abs(x).max(1) < 0.074) & (y.min(1) > 0.030)
+        keep |= (z.min(1) > 1.470) & (np.hypot(x, y - 0.050).max(1) < 0.092)
+        used, inner = np.unique(corners[keep], return_inverse=True)
+        from guard_cloth import finer
+
+        inner = inner.reshape(-1, 4)
+        points, again = finer(stance.points[used], inner)
+        assert len(points) == len(rest) and (again == faces).all()
+        weights = np.concatenate(
+            [finer(self.under[used][:, k : k + 3], inner)[0] for k in range(0, 24, 3)]
+            + [finer(np.repeat(self.under[used][:, 24:], 3, 1), inner)[0][:, :1]],
+            1,
+        )
+        u, v = laid(rest)
+        tris = np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]])
+        out = normals(points, tris)
+        # Behind his head the map begins again: what goes across has its own corners past it.
+        across = np.ptp(u[faces], axis=1) > 0.5
+        past = np.unique(faces[across][u[faces[across]] < 0.5])
+        fresh = np.arange(len(points))
+        fresh[past] = len(points) + np.arange(len(past))
+        faces = faces.copy()
+        faces[across] = np.where(u[faces[across]] < 0.5, fresh[faces[across]], faces[across])
+        points, out, weights, v = (np.concatenate([a, a[past]]) for a in (points, out, weights, v))
+        u = np.concatenate([u, u[past] + 1])
+        self.add(points, faces, "skin", weights, np.stack([u, v], 1) / 2, out)
+        for n, side in enumerate("LR"):
+            left, low, wide, tall = ISLANDS[side]
+            place = (spots[on] - (left, low)) / (wide, tall)
+            wrist = body.heads[f"wrist.{side}"]
+            keep = ((place > 0) & (place < 1)).all((1, 2))
+            keep &= np.linalg.norm(body.points[corners].mean(1) - wrist, axis=1) < 0.26
+            faces, uv = corners[keep], place[keep]
+            # A corner of the mesh may be in two places of the map.
+            both = np.stack([np.repeat(faces.reshape(-1), 1), *np.round(uv.reshape(-1, 2) * 1e5).T], 1)  # fmt: skip
+            all_of_it, which = np.unique(both, axis=0, return_inverse=True)
+            corner = all_of_it[:, 0].astype(int)
+            place = all_of_it[:, 1:] / 1e5
+            faces = which.reshape(-1, 4)
+            whole, same = np.unique(corner, return_inverse=True)
+            points = stance.points[whole]
+            tris = same[np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]])]
+            out = normals(points, tris)[same]
+            uv = np.stack([place[:, 0], 1 - place[:, 1]], 1)
+            # All of a hand goes with it: its fingers are closed and stay so.
+            weights = only(self.under[corner], (f"hand.{side}", f"twist.{side}"))
+            points, faces, uv, out, weights = self.finer_hand(points[same], faces, uv, out, weights)
+            self.add(points, faces, "hand", weights, (uv + (n, 0)) / 2, out)
+
+    @staticmethod
+    def finer_hand(points, faces, uv, out, weights):
+        """Twice as fine, round where it bends: each new corner goes out as its normals say."""
+        sides = np.concatenate([faces[:, [k, (k + 1) % 4]] for k in range(4)])
+        pairs, which = np.unique(np.sort(sides, 1), axis=0, return_inverse=True)
+        which = which.reshape(4, -1).T + len(points)
+        middle = np.arange(len(faces)) + len(points) + len(pairs)
+
+        def mixed(values):
+            return np.concatenate([values, values[pairs].mean(1), values[faces].mean(1)])
+
+        def bulged(group):
+            """The middle, moved to the round surface that goes through its corners."""
+            base = points[group].mean(1)
+            off = ((base[:, None] - points[group]) * out[group]).sum(2, keepdims=True)
+            return base - (off * out[group]).mean(1) * 0.75
+
+        fine = np.concatenate([points, bulged(pairs), bulged(faces)])
+        quads = [np.stack([faces[:, k], which[:, k], middle, which[:, k - 1]], 1) for k in range(4)]
+        ways = mixed(out)
+        ways /= np.maximum(np.linalg.norm(ways, axis=1, keepdims=True), 1e-9)
+        return fine, np.concatenate(quads), mixed(uv), ways, mixed(weights)
+
+    def eyes(self):
+        many = 28
+        a, b = np.meshgrid(np.arange(many + 1), np.arange(2 * many), indexing="ij")
+        a, b = (one.ravel() * np.pi / many for one in (a, b))
+        way = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], 1)
+        k, j = np.meshgrid(np.arange(many), np.arange(2 * many), indexing="ij")
+        at = lambda k, j: (k * 2 * many + j % (2 * many)).ravel()  # noqa: E731
+        faces = np.stack([at(k, j), at(k, j + 1), at(k + 1, j + 1), at(k + 1, j)], 1)
+        # What is clear before the iris stands out a little.
+        out = EYE * (1 + 0.055 * np.clip((way[:, 1] - 0.86) / 0.14, 0, 1) ** 0.8)
+        for side in "LR":
+            weights = np.zeros((len(way), len(BONES)))
+            weights[:, NUMBER[f"eye.{side}"]] = 1
+            points = way * out[:, None] + self.body.heads[f"eye.{side}"]
+            self.add(points, faces, "eye", weights, out=way)
+
+    # -- what he wears -----------------------------------------------------------------------
+
+    def clothes(self):
+        coat, points = self.dress.coat, self.stance.points
+        known = np.unique(np.concatenate([np.unique(face) for face in self.body.faces]))
+        near = lambda at: nearest(at, points[known])  # noqa: E731
+
+        def under(at, names):
+            which, much = near(at)
+            return only((self.under[known][which] * much[..., None]).sum(1), names)
+
+        top = ("chest", "hips", "waist", "neck", "shoulder.L", "shoulder.R", "arm.L", "arm.R")
+        body_at, body_faces = coat.body.fine(1)
+        self.of_body = evened(self.skirt(body_at, under(body_at, top)), body_faces, 12)
+        self.body_at = body_at
+        sleeves = {}
+        for side, sleeve in coat.sleeves.items():
+            at, faces = sleeve.fine(1)
+            names = [f"{name}.{side}" for name in ("arm", "forearm", "twist", "shoulder")]
+            sleeves[side] = (at, evened(under(at, (*names, "chest")), faces, 8))
+        for at, faces, made, bone in self.dress.pieces:
+            made = MADE[made]
+            if bone is not None:
+                weights = np.zeros((len(at), len(BONES)))
+                weights[:, self.of(bone)] = 1
+            elif self.is_a_leg(at):
+                side = "L" if at[:, 0].mean() < 0 else "R"
+                # Over his shoe it still goes with his shin.
+                names = (f"shin.{side}", f"thigh.{side}", "hips")
+                weights = evened(under(at, names), faces, 10)
+            elif made in ("shirt",) or at[:, 2].min() > 1.385:
+                # A collar goes a little with his neck, and no more.
+                weights = under(at, ("chest", "neck", "shoulder.L", "shoulder.R"))
+                weights = evened(weights, faces, 4)
+            else:
+                weights = self.on_the_coat(at, sleeves)
+            hard = made in ("brass", "steel", "glass", "horn", "bulb") and bone is None
+            if hard:
+                weights = np.repeat(weights.mean(0, keepdims=True), len(weights), 0)
+            self.add(at, faces, made, weights)
+
+    @staticmethod
+    def of(bone):
+        """Which of these a bone of the body is."""
+        name, _, side = bone.partition(".")
+        known = {"wrist": "hand", "lowerarm02": "twist", "foot": "foot", "head": "head"}
+        return NUMBER[known[name] + (f".{side}" if side else "")]
+
+    @staticmethod
+    def is_a_leg(at):
+        return at[:, 2].min() < 0.12 and at[:, 2].max() > 0.5
+
+    @staticmethod
+    def skirt(at, weights):
+        """From the belt down, more and more with the legs, each side with its own."""
+        x, _, z = at.T
+        goes = 0.62 * ramp(BELT - 0.10, 0.58, z)
+        right = ramp(-0.13, 0.13, x)
+        legs = np.zeros_like(weights)
+        legs[:, NUMBER["thigh.R"]], legs[:, NUMBER["thigh.L"]] = right, 1 - right
+        hips = np.zeros_like(weights)
+        hips[:, NUMBER["hips"]] = 1
+        low = ramp(BELT + 0.02, BELT - 0.06, z)[:, None]
+        weights = weights * (1 - low) + hips * low
+        return weights * (1 - goes[:, None]) + legs * goes[:, None]
+
+    def on_the_coat(self, at, sleeves):
+        """What is laid on it goes with the cloth under it, whatever is."""
+        places, weights = [self.body_at], [self.of_body]
+        for side in "LR":
+            places.append(sleeves[side][0])
+            weights.append(sleeves[side][1])
+        # The cloth that is nearest to all of it: a sleeve, or the body of the coat.
+        some = at[:: max(len(at) // 60, 1)]
+        far = [((some[:, None] - place[None]) ** 2).sum(2).min(1).mean() for place in places]
+        k = int(np.argmin(far))
+        which, much = nearest(at, places[k], 4)
+        return (weights[k][which] * much[..., None]).sum(1)
+
+    # -- all of it ---------------------------------------------------------------------------
+
+    def joined(self):
+        first, tris = 0, []
+        for points, some, *_ in self.parts:
+            tris.append(some + first)
+            first += len(points)
+        self.tris = np.concatenate(tris)
+        self.points, self.out, self.uv, self.made, self.weights = (
+            np.concatenate([part[k] for part in self.parts]) for k in (0, 2, 3, 4, 5)
+        )
+        used = np.unique(self.tris)
+        fresh = np.full(len(self.points), -1)
+        fresh[used] = np.arange(len(used))
+        self.tris = fresh[self.tris]
+        for name in ("points", "out", "uv", "made", "weights"):
+            setattr(self, name, getattr(self, name)[used])
+        self.open = hollows(self.points, self.out, self.tris)
+
+    def four(self):
+        """Of each corner, the four bones that count the most, and how much of 255 each."""
+        order = np.argsort(-self.weights, axis=1)[:, :4]
+        much = np.take_along_axis(self.weights, order, 1)
+        much = much / much.sum(1, keepdims=True) * 255
+        whole = np.floor(much).astype(int)
+        # What is lost goes to the first, for them to be all of it.
+        whole[:, 0] += 255 - whole.sum(1)
+        return order, whole
+
+    def packed(self):
+        which, much = self.four()
+        corners = np.zeros(len(self.points), CORNER)
+        corners["at"] = self.points
+        out = self.out / np.maximum(np.linalg.norm(self.out, axis=1, keepdims=True), 1e-9)
+        corners["out"] = np.round(folded(out) * 32767).astype(np.int16)
+        corners["on"] = np.round(np.clip(self.uv, 0, 1) * 65535).astype(np.uint16)
+        corners["made"], corners["open"] = self.made, np.round(self.open * 255)
+        corners["which"], corners["much"] = which, much
+        return corners.tobytes(), self.tris.astype("<u4").tobytes()
+
+    def bones(self):
+        heads, placed = self.body.heads, self.stance.placed
+        rows = []
+        for _name, parent, joint, _ in BONES:
+            at = (placed[joint] @ np.append(heads[joint], 1))[:3]
+            rows.append(struct.pack("<i3f", -1 if parent is None else NUMBER[parent], *at))
+        return b"".join(rows)
+
+
+CORNER = np.dtype([("at", "<f4", 3), ("out", "<i2", 2), ("on", "<u2", 2), ("made", "u1"), ("open", "u1"), ("free", "<u2"), ("which", "u1", 4), ("much", "u1", 4)])  # fmt: skip
+
+
+def folded(n):
+    """A way in two numbers, as `cast.glsl` has it (Meyer and others, 2010)."""
+    n = n / np.abs(n).sum(1, keepdims=True)
+    turned = (1 - np.abs(n[:, [1, 0]])) * np.where(n[:, :2] >= 0, 1.0, -1.0)
+    return np.where(n[:, 2:] >= 0, n[:, :2], turned)
+
+
+CELL = 0.008
+
+
+def hollows(points, out, tris):
+    """How much of what is round each corner gets to it: what there is before it, near and not
+    so near, by the room it takes up in a grid."""
+    low = points.min(0) - 0.25
+    size = np.ceil((points.max(0) + 0.25 - low) / CELL).astype(int)
+    full = np.zeros(size, np.float32)
+    middles = points[tris].mean(1)
+    halves = (points[tris] + points[tris[:, [1, 2, 0]]]) / 2
+    for some in (points, middles, *np.moveaxis(halves, 1, 0)):
+        full[tuple(((some - low) / CELL).astype(int).T)] = 1
+    found = np.ones(len(points))
+    # How far ahead of it one looks, how much round that, and how much it counts.
+    for far, wide, much in ((0.030, 1, 0.55), (0.065, 3, 0.75), (0.130, 6, 0.90)):
+        soft = full
+        for axis in range(3):
+            for _ in range(2):
+                total = np.cumsum(soft, axis)
+                pad = [(wide + 1, wide) if k == axis else (0, 0) for k in range(3)]
+                total = np.pad(total, pad, mode="edge")
+                ends = [np.take(total, np.arange(size[axis]) + k, axis) for k in (2 * wide + 1, 0)]
+                soft = (ends[0] - ends[1]) / (2 * wide + 1)
+        there = ((points + out * far - low) / CELL).astype(int)
+        # A wall right across takes up about that much of what is looked at.
+        wall = 1 / (1.6 * wide + 1)
+        found *= 1 - much * np.clip(soft[tuple(there.T)] / wall, 0, 1)
+    return np.clip(found, 0.04, 1)
+
+
+def maps(folder):
+    """His skin, in blocks, with its smaller sizes."""
+    from blocks import _coded, _linear, bc7, levels
+    from PIL import Image
+
+    for name in MAPS:
+        for kind in KINDS:
+            image = np.asarray(Image.open(pathlib.Path(folder) / f"{name}-{kind}.png"))
+            if image.shape[2] == 3:
+                image = np.dstack([image, np.full(image.shape[:2], 255, np.uint8)])
+            tall, wide = image.shape[:2]
+            many = int(np.log2(tall)) - 1
+            how = (_linear, _coded) if kind == "colour" else (lambda a: a.astype(np.float32), lambda a: np.round(a).astype(np.uint8))  # fmt: skip
+            data = b"".join(bc7(small) for small in levels(image, many, *how))
+            yield struct.pack("<4I", wide, tall, many, int(kind == "colour")) + data
+
+
+def write(folder, file):
+    guard = Guard(Dress(Coat(steps=200)))
+    corners, order = guard.packed()
+    lens = guard.stance.lens
+    eyes = [guard.body.heads[f"eye.{side}"] for side in "LR"]
+    with open(file, "wb") as out:
+        out.write(MAGIC)
+        out.write(struct.pack("<4I", len(corners) // CORNER.itemsize, len(order) // 4, len(BONES), len(MAPS) * len(KINDS)))  # fmt: skip
+        out.write(struct.pack("<9f", *lens, *eyes[0], *eyes[1]))
+        out.write(guard.bones() + corners + order)
+        for one in maps(folder):
+            out.write(one)
+    size = pathlib.Path(file).stat().st_size
+    print(f"{len(guard.points)} corners, {len(guard.tris)} triangles, {size / 1e6:.0f} MB")
+    return guard
+
+
+def check():
+    assert CORNER.itemsize == 32
+    guard = Guard(Dress(Coat(steps=20)))
+    which, much = guard.four()
+    assert (much.sum(1) == 255).all() and much.min() >= 0 and which.max() < len(BONES)
+    assert np.isfinite(guard.points).all() and guard.tris.max() < len(guard.points)
+    assert np.abs(np.linalg.norm(guard.out, axis=1) - 1).max() < 0.01
+    # What he holds goes with his hand, and what he looks with, with his head.
+    glass = guard.made == MADE.index("glass")
+    assert (guard.weights[glass][:, NUMBER["hand.L"]] == 1).all()
+    for side, right in (("L", False), ("R", True)):
+        legs = guard.weights[:, NUMBER[f"thigh.{side}"]] > 0.7
+        assert ((guard.points[legs][:, 0] > 0) == right).mean() > 0.97
+    skin = guard.made == MADE.index("skin")
+    assert guard.weights[skin & (guard.points[:, 2] > 1.60)][:, NUMBER["head"]].mean() > 0.80
+    # Under his cap it is dark, and out on his shoulders it isn't.
+    crown = skin & (guard.points[:, 2] > 1.72)
+    shoulder = (guard.made == MADE.index("wool")) & (guard.points[:, 2] > 1.44)
+    assert guard.open[crown].mean() < 0.5 < guard.open[shoulder & (guard.out[:, 2] > 0.8)].mean()
+    some = np.random.default_rng(2).normal(0, 1, (500, 3))
+    some /= np.linalg.norm(some, axis=1, keepdims=True)
+    two = folded(some)
+    back = np.concatenate([two, 1 - np.abs(two).sum(1, keepdims=True)], 1)
+    low = back[:, 2] < 0
+    back[low, :2] = (1 - np.abs(back[low][:, [1, 0]])) * np.where(back[low, :2] >= 0, 1.0, -1.0)
+    back /= np.linalg.norm(back, axis=1, keepdims=True)
+    assert np.abs(back - some).max() < 1e-6
+    print(f"{len(guard.points)} corners and {len(guard.tris)} triangles, on {len(BONES)} bones")
+
+
+if __name__ == "__main__":
+    write(sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else check()
