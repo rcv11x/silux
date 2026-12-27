@@ -5,11 +5,11 @@ engine started anew, and compares them picture by picture and point by point. Li
     ../museo/blender/blender-5.2.6-linux-x64/5.2/python/bin/python3.13 \\
         tools/museum/same.py ENGINE CASE.bin MUSEUM.bin [FROM TO] [--rays] [--ending]
 
-Without rays there can't be any difference. With them, the driver sorts what they can
-meet with many threads at once, and in another order each time it starts: whatever
-depends on which of two things is met first changes from one round to another. That is
-a fault of the program that casts them, and it only shows now and then: one round that
-comes out right proves little, so with rays it is worth running a few times.
+Without rays there can't be any difference. With them, a driver may sort what they can
+meet in another order each time it starts, unless it is asked for the plain one, as
+`building` does in `rays.rs`; and whatever depends on which of two things is met first
+changes from one round to another. It only shows in some of the rounds, and in a few
+points: one that comes out right proves little, so with rays run it half a dozen times.
 """
 
 import subprocess
