@@ -69,6 +69,8 @@ class Style:
 # The width of a row's label: «Preferencia de energía» and «Base con el TDP
 # actual», the longest, pushed their value out of line at 20.
 LABEL_WIDTH = 22
+# The window's names that don't fit in it, and what the terminal says.
+SHORTER = {"cpu.heat.firmware": "cli.dump.slowed", "cpu.heat.firmware.boot": "cli.dump.slowed.boot"}
 
 
 def _label_cell(label: str, width: int, indent: str) -> str:
@@ -156,7 +158,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.clock.current"),
                           _clock_now(clocks, style, with_multiplier)))
         if measured := render.measured_clock(clocks):
-            lines.append(_row(style, _("cpu.clock.measured"), measured[0]))
+            lines.append(_row(style, _("cli.dump.measured"), measured[0]))
         if "cpu.clock.base" not in absent:
             lines.append(_row(style, _("cpu.clock.base"), render.clock_and_multiplier(
                 clocks.base_hz, clocks.base_multiplier)))
@@ -213,7 +215,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cli.dump.pkgtemp"), render.temperature(cpu.package_temp_c)))
         for key, (value, _tip) in (render.cpu_heat(cpu)
                                    + render.pi_firmware_brake(snapshot.pi_firmware)):
-            lines.append(_row(style, _(key), value))
+            lines.append(_row(style, _(SHORTER.get(key, key)), value))
         power = cpu.power
         consumption = render.watts(power.package_w)
         if headline := render.power_headline(power):

@@ -372,7 +372,7 @@ class TestTheRealClock(unittest.TestCase):
         clocks = snapshot.cpu.types[0].clocks
         self.assertIsNone(render.measured_clock(clocks))
         self.assertFalse({"measured_hz", "asked_hz"} & set(to_jsonable(clocks)))
-        self.assertNotIn(_("cpu.clock.measured"), cli.dump(snapshot, cli.Style(False)))
+        self.assertNotIn(_("cli.dump.measured"), cli.dump(snapshot, cli.Style(False)))
 
 
 class TestWhenItCant(unittest.TestCase):
@@ -446,7 +446,7 @@ class TestWhereItIsSeen(unittest.TestCase):
         self.assertNotIn(_("prov.devicetree.nodmi.hint"), section("nav.board"))
         self.assertIn("1.369", section("nav.sensors"))
         terminal = cli.dump(snapshot, cli.Style(False))
-        for said in (_("cpu.heat.firmware"), "a86983925695", "76 MiB"):
+        for said in (_("cli.dump.slowed"), _("cli.dump.slowed.boot"), "a86983925695", "76 MiB"):
             self.assertIn(said, terminal)
 
     def test_a_dump_keeps_the_answers(self):
