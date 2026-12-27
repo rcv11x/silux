@@ -69,6 +69,9 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # already in the JSON.
         ("Disk", "keeps_smart"),
         ("Disk", "asks_for_smart"),
+        # Whether a disk is a pen drive, a card or an eMMC, for the disk
+        # test's block and its notes: from the same two.
+        ("Disk", "wears_fast"),
         # Dice de dónde salió el refresco que se enseña, para que la interfaz
         # pueda aclarar que es el modo preferido y no un techo declarado. Los
         # dos campos de los que sale ya van en el JSON, así que quien lo lea
