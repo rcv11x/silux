@@ -19,6 +19,9 @@ const LAMPS: u32 = 40;
 /// each other.
 const GOES_DARK: [f32; 2] = [0.9, 1.7];
 const TOGETHER: [f32; 2] = [8.0, 15.0];
+/// How much of its lamps stays on: a night light, for the aisle to be seen from end to end and
+/// the pilots to be still what there is to see.
+const LEFT: f32 = 0.085;
 
 fn eased([from, to]: [f32; 2], now: f32) -> f32 {
     let share = ((now - from) / (to - from)).clamp(0.0, 1.0);
@@ -48,7 +51,7 @@ impl Inside {
     /// together.
     pub fn told(&self, moment: f32) -> Vec4 {
         Vec4::new(
-            1.0 - eased(GOES_DARK, self.0),
+            1.0 - (1.0 - LEFT) * eased(GOES_DARK, self.0),
             failing(moment),
             eased(TOGETHER, self.0),
             0.0,
@@ -74,7 +77,7 @@ mod tests {
             inside.go_on(0.1, SERVERS);
         }
         let told = inside.told(0.0);
-        assert_eq!((told.x, told.z), (0.0, 1.0));
+        assert!((told.x - LEFT).abs() < 1e-6 && told.z == 1.0);
         assert_eq!(told, Inside::settled(SERVERS).told(0.0));
         // However long one was in, out of there it takes as long.
         for _ in 0..25 {
@@ -94,7 +97,7 @@ mod tests {
             assert!(now <= last && last - now < 0.05);
             last = now;
         }
-        assert_eq!(last, 0.0);
+        assert!((last - LEFT).abs() < 1e-6);
     }
 
     #[test]

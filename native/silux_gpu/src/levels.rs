@@ -19,6 +19,14 @@ pub struct Quality {
     pub rays: bool,
     /// What the floor reflects, with as many points as the picture and not a quarter.
     pub mirror: bool,
+    /// What things are made of, seen from near: see `grain.glsl`. All the levels have it;
+    /// without it one finds out what it costs.
+    pub grain: bool,
+    /// How many times a ray is followed: off a mirror that sees another, more than once.
+    pub bounces: u32,
+    /// The light the mirrors keep, with as many points as it is drawn with. No level has it:
+    /// it is to find out what it would be like where there are no rays.
+    pub finer: bool,
 }
 
 impl Quality {
@@ -29,6 +37,9 @@ impl Quality {
         drop: 0,
         rays: false,
         mirror: false,
+        grain: true,
+        bounces: 2,
+        finer: false,
     };
 
     /// How many points across the round is seen with, for what can't be told apart from it
@@ -81,6 +92,9 @@ const LIGHT: Quality = Quality {
     drop: 1,
     rays: false,
     mirror: false,
+    grain: true,
+    bounces: 1,
+    finer: false,
 };
 
 pub const LEVELS: [Level; 6] = [
@@ -103,16 +117,17 @@ pub const LEVELS: [Level; 6] = [
             rays: true,
             ..Quality::FULL
         },
-        most: GIB * 11 / 2,
+        most: GIB * 13 / 2,
     },
     Level {
         name: "extreme",
         size: (3840, 2160),
         quality: Quality {
             rays: true,
+            bounces: 3,
             ..Quality::FULL
         },
-        most: GIB * 15 / 2,
+        most: GIB * 11,
     },
     Level {
         name: "custom",

@@ -1,6 +1,6 @@
 //! The rooms the guard doesn't go into: each in a file of its own beside the museum's, that
-//! only whoever walks free loads. The test never opens one, and nothing of it can weigh on
-//! what it measures.
+//! only whoever walks free loads, or a way of its own that goes by it (`tour.rs`). The test of
+//! his round never opens one, and nothing of it can weigh on what it measures.
 //!
 //! `pack_museum.py --apart` writes them. A room says where the museum has a hole for one to
 //! get in, that is a door that is shut the rest of the time. Every triangle that gets near
@@ -105,12 +105,39 @@ impl Ground {
     }
 }
 
-/// The rooms there are beside a museum, always in the same order.
-pub fn beside(museum: &Path) -> Vec<PathBuf> {
+/// Which of these rooms are wanted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Apart {
+    /// None: the guard's round doesn't go into any.
+    #[default]
+    None,
+    /// Those a way of its own goes by (`tour.rs`): the others would only take up memory.
+    OnTheWay,
+    /// All there are, for whoever walks free.
+    All,
+}
+
+impl Apart {
+    fn wants(self, room: &str) -> bool {
+        match self {
+            Self::None => false,
+            Self::OnTheWay => ["gallery", "servers", "stairs"].contains(&room),
+            Self::All => true,
+        }
+    }
+}
+
+/// The rooms there are beside a museum that are wanted, always in the same order.
+pub fn beside(museum: &Path, which: Apart) -> Vec<PathBuf> {
     let folder = museum.parent().and_then(|folder| folder.read_dir().ok());
     let all = folder.into_iter().flatten().flatten().map(|one| one.path());
+    let named = |path: &PathBuf| {
+        let name = path.file_stem().and_then(|name| name.to_str());
+        name.is_some_and(|name| which.wants(name))
+    };
     let mut found: Vec<_> = all
         .filter(|path| path.extension().is_some_and(|ends| ends == ENDS))
+        .filter(named)
         .collect();
     found.sort();
     found
@@ -186,17 +213,23 @@ mod tests {
     fn the_rooms_are_the_ones_beside_the_museum() {
         let folder = std::env::temp_dir().join(format!("silux-apart-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let names = ["street.room", "baths.room", "museum.bin", "room"];
+        let names = ["stairs.room", "baths.room", "museum.bin", "room"];
         for name in names {
             std::fs::write(folder.join(name), b"").unwrap();
         }
-        let found = beside(&folder.join("museum.bin"));
-        let found: Vec<_> = found.iter().filter_map(|path| path.file_name()).collect();
-        assert_eq!(found, ["baths.room", "street.room"]);
+        let named = |which| {
+            let found = beside(&folder.join("museum.bin"), which);
+            let names = found.iter().filter_map(|path| path.file_name()?.to_str());
+            names.map(str::to_owned).collect::<Vec<_>>()
+        };
+        assert_eq!(named(Apart::All), ["baths.room", "stairs.room"]);
+        // A way that is timed only takes up what it goes by, and the round there is, nothing.
+        assert_eq!(named(Apart::OnTheWay), ["stairs.room"]);
+        assert!(named(Apart::None).is_empty());
         for name in names {
             std::fs::remove_file(folder.join(name)).unwrap();
         }
         std::fs::remove_dir(&folder).unwrap();
-        assert!(beside(&folder.join("museum.bin")).is_empty());
+        assert!(named(Apart::All).is_empty());
     }
 }

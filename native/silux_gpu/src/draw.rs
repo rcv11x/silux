@@ -544,7 +544,7 @@ impl Drawing {
             None
         };
         let bounce = Bounce::new(gpu, memory)?;
-        let mirrors = Mirrors::new(gpu, memory, scene.mirrors.len())?;
+        let mirrors = Mirrors::new(gpu, memory, scene.mirrors.len(), quality.finer)?;
         let mut places = [Vec4::ZERO; MOST];
         let near = scene.mirrors.len().saturating_sub(scene.far);
         if near < 2 && scene.museum.is_some() {
@@ -1076,7 +1076,11 @@ impl Drawing {
         let seen: Vec<_> = (first..panes::COUNT)
             .filter_map(|n| Some((n, panes::seen_in(n, &frame, panes.size_of(n), ground)?)))
             .collect();
-        frame.panes.x = seen.iter().map(|(n, _)| 1 << n).sum::<i32>() as f32;
+        // After a bit for each of them, what else the level says: see `frame.glsl`.
+        let plain = i32::from(!self.quality.grain) << panes::COUNT;
+        let bounces = (self.quality.bounces as i32) << (panes::COUNT + 1);
+        let drawn = seen.iter().map(|(n, _)| 1 << n).sum::<i32>();
+        frame.panes.x = (drawn + plain + bounces) as f32;
         let mut told = vec![0u8; FRAME * (1 + panes::COUNT)];
         let all = seen.iter().map(|(n, (frame, _))| (n + 1, frame));
         for (n, frame) in all.chain([(0, &frame)]) {

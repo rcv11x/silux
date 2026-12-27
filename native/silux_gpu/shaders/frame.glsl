@@ -28,7 +28,8 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     vec4 look;        // exposure, pictures since the last cut, shadow map's side, air; under nought,
                       // the second is how many of a truth there are with this one: see `flicker.rs`
     vec4 lens;        // how far it is focused, points of blur, the picture's number, the nearest seen
-    vec4 panes;       // which of `panes.rs` have what they reflect drawn, one bit each; drawing that, under
+    vec4 panes;       // which of `panes.rs` have what they reflect drawn, one bit each, then one for things to go
+                      // without what they are made of, and from the ninth how many times a ray is followed; drawing that, under
                       // which height there is nothing to be seen; what to show: the picture, that without
                       // its grain, or how it moves; and for how much of a picture the shutter is open
     mat4 moon;        // from the museum to the moon's shadow map

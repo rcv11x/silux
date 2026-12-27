@@ -9,7 +9,7 @@ use ash::vk;
 use glam::Vec3;
 
 use crate::afar::{self, Looks};
-use crate::apart::{self, Ground, Many};
+use crate::apart::{self, Apart, Ground, Many};
 use crate::bounds::Bounds;
 use crate::debris;
 use crate::ending::{self, Pile};
@@ -719,8 +719,8 @@ pub struct How {
     pub tested: bool,
     /// For the prototype of the end, and not for the round.
     pub ending: bool,
-    /// With the rooms the round doesn't go into, for whoever walks free.
-    pub apart: bool,
+    /// With which of the rooms the round doesn't go into.
+    pub apart: Apart,
     /// Without what can't be told apart from the round in a picture of so many points
     /// across: see `afar.rs`.
     pub coarser: Option<u32>,
@@ -743,7 +743,7 @@ impl Scene {
             coarser,
         } = how;
         let mut from = Reader::open(path, drop)?;
-        let beside = rooms.filter(|_| apart).map(apart::beside);
+        let beside = rooms.map(|rooms| apart::beside(rooms, apart));
         let mut rooms = rooms
             .map(|path| Rooms::read(gpu, memory, path, drop))
             .transpose()?;

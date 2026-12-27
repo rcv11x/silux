@@ -194,13 +194,17 @@ float mirror_reach(float n, vec3 way) {
     return ahead * length(way) / max(across.x, max(across.y, across.z));
 }
 
+// How many times 256 points to a side the light the mirrors keep has: see `mirrors.rs`.
+float mirrors_finer() { return float(textureSize(samplerCubeArray(mirrored, smooth_sampler), 0).x) / 256.0; }
+
 // What a mirror has that way, as blurred as the shine is `wide` by the time it
 // gets there. Where the line ended in the air, or behind something, that isn't
 // what is reflected: the more it `missed`, the more blurred. By the still light
 // it hardly shows; under the torch it would, and it counts by how `sure` it is.
 vec4 mirror_there(vec4 there, float reach, float missed, float wide, float sure) {
     float level = log2((wide * 1.6 + 0.3 * min(missed / max(reach, 0.01), 0.5)) * 256.0);
-    vec4 light = textureLod(samplerCubeArray(mirrored, smooth_sampler), there, level);
+    vec4 light = textureLod(samplerCubeArray(mirrored, smooth_sampler), there, level + log2(mirrors_finer()));
+    // What the torch does to it is kept with half of 256, however fine the rest is.
     if (sure > 0.0)
         light.rgb += sure * textureLod(samplerCubeArray(relit, smooth_sampler), there, level - 1.0).rgb;
     return light;
@@ -236,7 +240,7 @@ vec4 mirror_seen(float n, vec3 at, vec3 way, float rough, out float gone, out fl
     }
     float missed = abs(reach - length(from + way * gone));
     sure = 1.0 - smoothstep(0.02, 0.20, missed / (gone + 0.004));
-    return mirror_there(vec4(from + way * gone, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.004), sure);
+    return mirror_there(vec4(from + way * gone, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.004 / mirrors_finer()), sure);
 }
 
 // The same for the panes, that only look at the mirrors of the room: with
@@ -250,7 +254,7 @@ vec4 mirror_far(float n, vec3 at, vec3 way, float rough, out float gone, out flo
     }
     float missed = abs(reach - length(from + way * gone));
     sure = 1.0 - smoothstep(0.02, 0.20, missed / (gone + 0.004));
-    return mirror_there(vec4(from + way * gone, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.004), sure);
+    return mirror_there(vec4(from + way * gone, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.004 / mirrors_finer()), sure);
 }
 
 // The same for what is rough: its reflection has no edges, so where it ends is
@@ -262,6 +266,7 @@ vec4 mirror_felt(float n, vec3 at, vec3 way, float rough, out float gone, out fl
     // On a whole wall, any less blurred, where a thing ends would draw a line;
     // and the same all over it, or its own spots would draw it.
     float blurred = (shape.flags & (1024u | 65536u)) == 1024u ? 6.5 : 5.0;
+    blurred += log2(mirrors_finer());
     vec3 there = way;
     // Any more tries, and two points side by side end up in different places.
     for (int k = 0; k < 2; k++) {
@@ -275,8 +280,8 @@ vec4 mirror_felt(float n, vec3 at, vec3 way, float rough, out float gone, out fl
     // as the rest, a lamp far away would cross it as a big square of light.
     // Nor any sharper than a mirror's points are: a wall of valves would come out
     // as scattered squares.
-    if (shape.kind == 2u) return mirror_there(vec4(there, n), reach, 0.0, (shape.flags & 1024u) != 0u ? 0.0062 : 0.0025, sure);
-    return mirror_there(vec4(there, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.008), sure);
+    if (shape.kind == 2u) return mirror_there(vec4(there, n), reach, 0.0, ((shape.flags & 1024u) != 0u ? 0.0062 : 0.0025) / mirrors_finer(), sure);
+    return mirror_there(vec4(there, n), reach, missed, max(rough * rough * gone / max(reach, 0.01), 0.008 / mirrors_finer()), sure);
 }
 
 // Which room of the museum a place is in, or the nearest.

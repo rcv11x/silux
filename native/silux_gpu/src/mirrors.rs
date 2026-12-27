@@ -47,6 +47,8 @@ pub struct Mirrors {
     pub to_relight: vk::ImageView,
     /// Six to each place.
     layers: u32,
+    /// Points to a side of the light that is kept, the one of the three that is seen.
+    fine: u32,
 }
 
 /// `Shape` in `common.glsl`, whole.
@@ -89,8 +91,10 @@ fn each<T>(mut make: impl FnMut(vk::Format) -> Result<T, Error>) -> Result<[T; 3
 }
 
 impl Mirrors {
-    /// Empty: `draw` fills them.
-    pub fn new(gpu: &Gpu, memory: &mut Memory, places: usize) -> Result<Self, Error> {
+    /// Empty: `draw` fills them. `finer`, the light of what they see with as many points as it
+    /// is drawn with: where no ray finds what is reflected, it is all there is of it.
+    pub fn new(gpu: &Gpu, memory: &mut Memory, places: usize, finer: bool) -> Result<Self, Error> {
+        let fine = if finer { DRAWN_SIDE } else { SIDE };
         let layers = 6 * places.clamp(1, MOST) as u32;
         let mut depth = Like::flat(
             DEPTH,
@@ -107,12 +111,13 @@ impl Mirrors {
             .format(LIGHT)
             .subresource_range(first);
         Ok(Self {
-            kept: each(|format| memory.image(gpu, "mirrors", kept(format, layers)))?,
+            kept: each(|format| memory.image(gpu, "mirrors", kept(format, layers, fine)))?,
             depth: memory.image(gpu, "mirrors' depth", depth)?,
             // SAFETY: the image is alive, and `close` destroys the view first.
             to_relight: unsafe { gpu.device.create_image_view(&asked, None)? },
             relit,
             layers,
+            fine,
         })
     }
 
@@ -201,13 +206,14 @@ impl Mirrors {
                 };
                 let onto = [drawn[0].view, drawn[1].view, drawn[2].view];
                 one(gpu, commands, scene, with, (onto, *depth), (look, only));
-                for (drawn, kept) in drawn.iter().zip(&self.kept) {
+                for ((drawn, kept), format) in drawn.iter().zip(&self.kept).zip(KEPT) {
                     turn(drawn, flat, (ON_COLOUR, from), DRAWN, copied);
-                    keep(gpu, commands, drawn, kept, n as u32);
+                    let side = side_of(format, self.fine);
+                    keep(gpu, commands, drawn, (kept, side), n as u32);
                 }
             }
             for (image, format) in self.kept.iter().zip(KEPT) {
-                halves(gpu, commands, image, kept(format, self.layers));
+                halves(gpu, commands, image, kept(format, self.layers, self.fine));
             }
             turn(&self.depth, part, (ON_DEPTH, SEEN), DEEP, READ);
         })?;
@@ -246,8 +252,14 @@ impl Mirrors {
     }
 }
 
-/// Puts a side that has just been drawn in its layer, at half its size.
-fn keep(gpu: &Gpu, commands: vk::CommandBuffer, drawn: &Image, kept: &Image, layer: u32) {
+/// Puts a side that has just been drawn in its layer, as big as that is.
+fn keep(
+    gpu: &Gpu,
+    commands: vk::CommandBuffer,
+    drawn: &Image,
+    (kept, side): (&Image, u32),
+    layer: u32,
+) {
     let layers = vk::ImageSubresourceLayers::default()
         .aspect_mask(vk::ImageAspectFlags::COLOR)
         .layer_count(1);
@@ -259,7 +271,7 @@ fn keep(gpu: &Gpu, commands: vk::CommandBuffer, drawn: &Image, kept: &Image, lay
         .src_subresource(layers)
         .src_offsets(end(DRAWN_SIDE))
         .dst_subresource(layers.base_array_layer(layer))
-        .dst_offsets(end(SIDE))];
+        .dst_offsets(end(side))];
     // SAFETY: `draw` has just left one to be read and the other written.
     unsafe {
         gpu.device.cmd_blit_image(
@@ -274,13 +286,24 @@ fn keep(gpu: &Gpu, commands: vk::CommandBuffer, drawn: &Image, kept: &Image, lay
     }
 }
 
+/// Points to a side of what is kept: of its colour and of which way it faces, only what the
+/// torch needs, that has fewer.
+fn side_of(format: vk::Format, fine: u32) -> u32 {
+    if format == LIGHT {
+        fine
+    } else {
+        SIDE
+    }
+}
+
 /// What is kept of each, every level more blurred than the one before.
-fn kept(format: vk::Format, layers: u32) -> Like {
+fn kept(format: vk::Format, layers: u32, fine: u32) -> Like {
+    let side = side_of(format, fine);
     let usage = vk::ImageUsageFlags::SAMPLED
         | vk::ImageUsageFlags::TRANSFER_SRC
         | vk::ImageUsageFlags::TRANSFER_DST;
-    let mut like = Like::flat(format, SIDE, SIDE, usage);
-    (like.layers, like.levels) = (layers, SIDE.ilog2() + 1);
+    let mut like = Like::flat(format, side, side, usage);
+    (like.layers, like.levels) = (layers, side.ilog2() + 1);
     like
 }
 

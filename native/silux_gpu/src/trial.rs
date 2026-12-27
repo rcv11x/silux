@@ -411,6 +411,8 @@ pub struct About<'a> {
     pub size: (u32, u32),
     pub rays: bool,
     pub samples: u32,
+    /// Which round it was: the guard's, or the one that goes by the balcony.
+    pub round: &'a str,
     pub screen: (u32, u32),
     pub window: bool,
     pub card: &'a str,
@@ -599,6 +601,8 @@ pub fn report(trial: &Trial, about: &About, chart: Option<&str>) -> String {
     made.put("samples", about.samples.to_string());
     made.put("screen", size(about.screen));
     made.put("full_screen", (!about.window).to_string());
+    made.put("round", Json::text(about.round));
+    made.put("round_seconds", Json::number(Some(trial.lasts), 1));
     made.put("laps", trial.laps.to_string());
     made.put("complete", trial.is_over().to_string());
     made.put("lost_focus", trial.lost_focus.to_string());
@@ -942,6 +946,7 @@ mod tests {
             size: (2560, 1440),
             rays: false,
             samples: 4,
+            round: "guard",
             screen: (2560, 1440),
             window: false,
             card: "A \"card\"",
@@ -976,6 +981,7 @@ mod tests {
             "\"scene_files\": [{\"bytes\": null, \"fingerprint\": null}, {",
             "\"scene\": \"museum\", \"scene_version\": \"0.1\", \"engine_version\": 1",
             "\"complete\": true, \"lost_focus\": false",
+            "\"round\": \"guard\", \"round_seconds\": ",
             "\"power_limit_watts\": 340.0, \"power_limit_usual_watts\": null",
             "\"clocks_and_voltage\": {\"OD_VDDGFX_OFFSET\": [\"-75mV\"]}",
             "\"other_programs_share\": null",

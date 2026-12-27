@@ -18,11 +18,13 @@
 //! `extreme` or `custom`, which takes the `--size` one wants and `--rays`. Each
 //! draws as many points as it says, whatever the screen has. Without it, it is
 //! `custom` at the window's size. `custom-light` is the same with the quality of
-//! `light`, for small cards. `--weigh` says what takes up its memory.
+//! `light`, for small cards. `--weigh` says what takes up its memory. `--plain`, with `--out`
+//! or `--round`, leaves out what things are made of seen from near, to know what it costs.
 //!
 //! `--test` times the round, once or as many as `--laps` says, with nothing to touch
 //! but F3 and Esc. It ends on the guard's desk with what came out, and keeps it for
-//! Silux in `--results`: see `trial.rs`. `--leave`, and it ends by itself.
+//! Silux in `--results`: see `trial.rs`. `--leave`, and it ends by itself. With `--views` and
+//! a way of its own (`tour.rs`) it times that one instead, with the rooms it goes by.
 //!
 //! F3, or Select on a controller, goes from the simple figures in the corner to all of them
 //! and to none; `--figures simple`, `all` or `none` says with which it begins. `--flip`
@@ -94,6 +96,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use ash::{khr, vk};
+use glam::Vec4;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use winit::application::ApplicationHandler;
 use winit::event::{
@@ -103,6 +106,7 @@ use winit::event::{
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
+use apart::Apart;
 use asked::{Asked, Mode};
 use camera::{Camera, Steps};
 use canvas::Canvas;
@@ -111,7 +115,7 @@ use draw::{Drawing, Written};
 use gpu::{Error, Gpu, Vulkan};
 use hour::Hour;
 use kept::Kept;
-use levels::Level;
+use levels::{Level, Quality};
 use memory::{Like, Memory};
 use museum::{Which, ROOMS};
 use pad::Pad;
@@ -120,6 +124,7 @@ use scene::{How, Scene};
 use screen::{Next, Screen, AHEAD};
 use sensors::Sensors;
 use setup::{Others, Tuning};
+use tour::Tour;
 use trace::Trace;
 use trial::{About, Picture, Print, Setup, Stage, Tally, Trial};
 use worked::Worked;
@@ -144,6 +149,8 @@ struct Options {
     /// torch.
     views: Option<PathBuf>,
     unlit: bool,
+    /// Without what things are made of, seen from near.
+    plain: bool,
     share: f32,
     pace: f32,
     again: usize,
@@ -215,6 +222,7 @@ fn options() -> Result<Options, Error> {
             }
             "--views" => found.views = Some(value()?.into()),
             "--unlit" => found.unlit = true,
+            "--plain" => found.plain = true,
             "--again" => found.again = value()?.parse()?,
             "--drift" => found.drift = value()?.parse()?,
             "--moment" => found.moment = Some(value()?.parse()?),
@@ -370,6 +378,10 @@ impl Pace {
 /// What a test has besides its sums: where it will be kept, and what it is made with.
 struct Tested {
     trial: Trial,
+    /// The way it goes by, if it isn't the guard's round; and, of the picture there is now, how
+    /// what changes by itself in the rooms that go apart is.
+    tour: Option<Tour>,
+    told: Option<Vec4>,
     results: Option<PathBuf>,
     /// The files it is made with, each known by its bytes, and which scene it is.
     prints: [Option<Print>; 3],
@@ -427,6 +439,15 @@ impl Figures {
     const HELP: f32 = 11.0;
     const NOTE: f32 = 2.6;
 
+    /// What is said once, as it opens, has to be read by somebody who doesn't expect it.
+    fn lasts(note: Note) -> f32 {
+        if note == Note::Slow {
+            3.5 * Self::NOTE
+        } else {
+            Self::NOTE
+        }
+    }
+
     fn new(shown: Shown, flips: bool, visits: bool) -> Self {
         Self {
             shown,
@@ -459,7 +480,8 @@ impl Figures {
         }
         let wanted = f32::from(u8::from(reads));
         self.reads += (wanted - self.reads) * (1.0 - (-since * 9.0).exp());
-        self.note = self.note.filter(|(_, from)| self.age - from < Self::NOTE);
+        let age = self.age;
+        self.note = (self.note).filter(|(note, from)| age - from < Self::lasts(*note));
     }
 
     /// The keys, seen for a while or, if they already are, no longer.
@@ -502,8 +524,8 @@ impl Figures {
         };
         let note = match self.note {
             Some((note, from)) => {
-                let gone = self.age - from;
-                let share = (gone / 0.2).min((Self::NOTE - gone) / 0.5);
+                let (gone, long) = (self.age - from, Self::lasts(note));
+                let share = (gone / 0.2).min((long - gone) / 0.5);
                 (note, share.clamp(0.0, 1.0))
             }
             None if pad => (Note::PadReads, self.reads),
@@ -633,12 +655,17 @@ impl Running {
             tested: wanted.test && !wanted.ending,
             ending: wanted.ending,
             // What is measured is the same whatever rooms there are to walk in.
-            apart: !wanted.test && !wanted.ending && !wanted.measure,
-            // Whoever walks free gets as near as they like to anything.
+            apart: match (&wanted.views, wanted.test) {
+                _ if wanted.ending || wanted.measure => Apart::None,
+                (Some(_), true) => Apart::OnTheWay,
+                (None, true) => Apart::None,
+                (_, false) => Apart::All,
+            },
+            // Whoever walks free gets as near as they like to anything, and so does another way.
             coarser: level
                 .quality
                 .coarser(level.size.0)
-                .filter(|_| wanted.test || wanted.ending),
+                .filter(|_| wanted.views.is_none() && (wanted.test || wanted.ending)),
         };
         let scene = Scene::load(&gpu, &mut memory, path, rooms, how)?;
         println!(
@@ -668,6 +695,12 @@ impl Running {
         if let Err(wrong) = level.fits(taken) {
             println!("{wrong}");
         }
+        if gpu.card.integrated {
+            println!(
+                "This graphics card is part of the processor: the museum will go slowly on it. \
+                 Any level can be tried, and light is the one it can do the most with."
+            );
+        }
         if wanted.weigh {
             still::weigh(&memory);
         }
@@ -683,8 +716,14 @@ impl Running {
         camera.sways = !wanted.steady;
         camera.begin(wanted.moment.filter(|_| !wanted.test).unwrap_or_default());
         let museum = scene.museum.as_ref();
+        let tour = wanted.views.as_deref().zip(museum);
+        let tour = tour.map(|(path, museum)| Tour::read(path, museum, &first));
+        let tour = tour.transpose()?;
+        let lasts = tour.as_ref().map(Tour::lasts);
         let tested = museum.filter(|_| wanted.test).map(|museum| Tested {
-            trial: Trial::new(wanted.laps, museum.lasts()),
+            trial: Trial::new(wanted.laps, lasts.unwrap_or(museum.lasts())),
+            tour,
+            told: None,
             results: wanted.results.clone(),
             prints,
             scene: rooms.and_then(Which::of),
@@ -706,14 +745,15 @@ impl Running {
             card: gpu.card.name.clone(),
             driver: gpu.card.driver.clone(),
         };
+        let shown = wanted.figures.unwrap_or(Shown::Simple);
+        let mut figures = Figures::new(shown, wanted.flip, !wanted.test);
+        if gpu.card.integrated && !wanted.test {
+            figures.say(Note::Slow);
+        }
         Ok(Self {
             tested,
             sensors: Sensors::of(gpu.card.bus.as_deref()),
-            figures: Figures::new(
-                wanted.figures.unwrap_or(Shown::Simple),
-                wanted.flip,
-                !wanted.test,
-            ),
+            figures,
             s,
             pad: Pad::new(!wanted.test),
             held: pad::Told::default(),
@@ -825,6 +865,7 @@ impl Running {
             size: self.heading.size,
             rays: level.quality.rays,
             samples: level.quality.samples.as_raw(),
+            round: (tested.tour.as_ref()).map_or("guard", |_| "balcony"),
             screen: (self.screen.size.width, self.screen.size.height),
             window: self.window.fullscreen().is_none(),
             card: &self.gpu.card.name,
@@ -916,12 +957,23 @@ impl Running {
         let Some(any) = self.scene.shots.first() else {
             return false;
         };
-        let trial = &mut tested.trial;
+        let (trial, tour) = (&mut tested.trial, tested.tour.as_ref());
+        // What is seen then, of which room it is and how what changes by itself is.
+        let seen = |moment: f32| match tour {
+            Some(tour) => {
+                let (view, told) = tour.seen(museum, moment, any);
+                (view, museum.room(view.at).min(ROOMS.len() - 1), Some(told))
+            }
+            None => {
+                let (view, room) = museum.at(moment, any);
+                (view, room, None)
+            }
+        };
         let was_over = trial.is_over();
         let picture = Picture {
             took: since.min(1.0),
             card: self.on_card.map(|took| took / 1000.0),
-            room: museum.at(trial.moment(), any).1,
+            room: seen(trial.moment()).1,
             // All of it but what was waited for: getting the last picture ready, sending
             // it, and whatever the system did meanwhile.
             worked: (since - self.sent.waited).max(0.0),
@@ -943,11 +995,17 @@ impl Running {
                 self.drawing.went[picture.room] = Some(room.0 as f32 / room.1);
             }
         }
-        self.camera.put(match trial.stage {
-            Stage::Over(gone) => slip::view(museum, any, gone),
-            _ => museum.at(trial.moment(), any).0,
-        });
-        trial.is_over() && !was_over
+        let (view, told) = match trial.stage {
+            Stage::Over(gone) => (slip::view(museum, any, gone), None),
+            _ => {
+                let (view, _, told) = seen(trial.moment());
+                (view, told)
+            }
+        };
+        let ends = trial.is_over() && !was_over;
+        self.camera.put(view);
+        tested.told = told;
+        ends
     }
 
     /// What there is to say in the corner, if there is something new.
@@ -1243,7 +1301,8 @@ impl Running {
             None => (target, vk::ImageLayout::PRESENT_SRC_KHR),
         };
         let view = self.camera.view();
-        self.drawing.apart = self.camera.inside.told(view.time);
+        let told = self.tested.as_ref().and_then(|tested| tested.told);
+        self.drawing.apart = told.unwrap_or_else(|| self.camera.inside.told(view.time));
         self.drawing.picture(
             &self.gpu,
             ahead.commands,
@@ -1551,12 +1610,17 @@ fn run() -> Result<(), Error> {
             again: wanted.again,
             drift: wanted.drift,
             size: size.unwrap_or((2560, 1440)),
-            quality: level.quality,
+            quality: Quality {
+                grain: !wanted.plain,
+                ..level.quality
+            },
             weigh: wanted.weigh,
             bus: wanted.bus.as_deref(),
             validate: wanted.validate,
             ending: wanted.ending,
         })?;
+    } else if wanted.plain {
+        return Err("--plain is for pictures and for --round: no figure comes of it".into());
     } else if wanted.case.is_some() {
         let events = EventLoop::new()?;
         let mut app = App {

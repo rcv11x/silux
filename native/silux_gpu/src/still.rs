@@ -8,9 +8,10 @@ use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 
 use ash::vk;
-use glam::Vec3;
+use glam::{Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
+use crate::apart::Apart;
 use crate::camera;
 use crate::draw::{Drawing, Showing, STEPS};
 use crate::flicker::{self, COMING, RATE, ROW};
@@ -90,6 +91,9 @@ struct Easel {
     image: Image,
     back: Buffer,
     size: vk::Extent2D,
+    /// How what changes by itself in the rooms that go apart is, if it is known; or else, as
+    /// it is once one has been there for a while.
+    told: Option<Vec4>,
 }
 
 impl Easel {
@@ -101,7 +105,11 @@ impl Easel {
             drop: quality.drop,
             ending: wanted.ending,
             // Looking from anywhere one can look into any room; the round goes into none.
-            apart: wanted.views.is_some() && !wanted.ending,
+            apart: if wanted.views.is_some() && !wanted.ending {
+                Apart::All
+            } else {
+                Apart::None
+            },
             // As a test has it, when it is its round that is looked at.
             coarser: quality
                 .coarser(wanted.size.0)
@@ -132,6 +140,7 @@ impl Easel {
             image,
             back,
             size,
+            told: None,
         })
     }
 
@@ -145,7 +154,8 @@ impl Easel {
             .museum
             .as_ref()
             .map_or(0, |museum| museum.which(view.at));
-        drawing.apart = Inside::settled(which).told(view.time);
+        let settled = || Inside::settled(which).told(view.time);
+        drawing.apart = self.told.unwrap_or_else(settled);
         let mut drawn = Ok(());
         self.memory.at_once(gpu, |commands| {
             drawn = drawing.picture(gpu, commands, turn % AHEAD, scene, view, target, from);
@@ -523,7 +533,10 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
     }
     easel.drawing.start_again();
     let mut last = *like;
-    let mut tour = wanted.views.map(Tour::read).transpose()?;
+    let museum = easel.scene.museum.as_ref();
+    let tour = wanted.views.zip(museum);
+    let tour = tour.map(|(path, museum)| Tour::read(path, museum, like));
+    let tour = tour.transpose()?;
     // The first ones, on the spot, only warm it up.
     for n in 0..SETTLING + many {
         let moment = round.from + n.saturating_sub(SETTLING) as f32 / round.rate;
@@ -532,10 +545,17 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
             .museum
             .as_ref()
             .ok_or("--round needs a museum")?;
-        let (view, room) = match &mut tour {
-            Some(tour) => (tour.seen(museum, moment, 1.0 / round.rate, like), 0),
-            None => museum.at(moment, like),
+        let (view, room, told) = match &tour {
+            Some(tour) => {
+                let (view, told) = tour.seen(museum, moment, like);
+                (view, museum.room(view.at), Some(told))
+            }
+            None => {
+                let (view, room) = museum.at(moment, like);
+                (view, room, None)
+            }
         };
+        easel.told = told;
         let kept = n >= SETTLING;
         easel.draw(n, &view, kept && (to.is_some() || jumps.is_some()))?;
         if !kept {

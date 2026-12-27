@@ -108,9 +108,15 @@ pub enum Note {
     PadReads,
     Kept,
     NotKept,
+    /// The card is part of the processor: nothing is kept from it, but it will go slowly.
+    Slow,
 }
 
-const NOTES: [(Note, Pair); 4] = [
+const NOTES: [(Note, Pair); 5] = [
+    (
+        Note::Slow,
+        ("Con una gráfica integrada irá lento", "prueba en Ligero"),
+    ),
     (Note::Read, ("E", "leer")),
     (Note::PadReads, ("A", "leer")),
     (Note::Kept, ("Foto guardada", "en tu carpeta de imágenes")),

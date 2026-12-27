@@ -1,6 +1,7 @@
-//! A way through the museum out of a file, to see a round before it is one: where one is
-//! every so many seconds, and what is between, as somebody walks it. With `--views` and
-//! `--round` together; the round there is, and what a test measures, know nothing of it.
+//! A way through the museum out of a file, that isn't the guard's round: where one is every so
+//! many seconds, and what is between, as somebody walks it. With `--views` and `--round`
+//! together, to film it, or with `--views` and `--test`, to time it; the round there is
+//! knows nothing of it.
 //!
 //! A line to each place: the second, the eye, what it looks at, the lens, the moment of the
 //! museum it is and how much of the torch is on. That moment may go back where nothing of
@@ -8,14 +9,17 @@
 
 use std::path::Path;
 
-use glam::Vec3;
+use glam::{Vec3, Vec4};
 
 use crate::gpu::Error;
 use crate::museum::Museum;
+use crate::pilots::Inside;
 use crate::scene::Shot;
 
 /// How much a second the eye gets used to another light, as walking free.
 const GETS_USED: f32 = 1.5;
+/// How many times a second what depends on what came before is worked out.
+const WORKED: f32 = 60.0;
 /// Two places nearer than this, in seconds, aren't a way: from one to the other it jumps.
 const JUMPS: f32 = 0.05;
 
@@ -28,12 +32,35 @@ struct Place {
 
 pub struct Tour {
     places: Vec<Place>,
-    exposure: Option<f32>,
+    /// What each moment owes to the ones before it: how bright it is seen, by then, and for
+    /// how long one has been among the servers. Worked out before it begins, for a picture to
+    /// be the same however fast the card goes.
+    worked: Vec<(f32, Inside)>,
 }
 
 impl Tour {
-    pub fn read(path: &Path) -> Result<Self, Error> {
-        Self::told(&std::fs::read_to_string(path)?)
+    /// Through that museum, by who sees it as `like`.
+    pub fn read(path: &Path, museum: &Museum, like: &Shot) -> Result<Self, Error> {
+        let mut tour = Self::told(&std::fs::read_to_string(path)?)?;
+        let (mut inside, mut is) = (Inside::default(), None);
+        let used = 1.0 - (-GETS_USED / WORKED).exp();
+        let mut worked = Vec::new();
+        for n in 0..(tour.lasts() * WORKED) as usize + 2 {
+            let ([lit, unlit], torch) = tour.stands(museum, n as f32 / WORKED, like);
+            let to = unlit.exposure + (lit.exposure - unlit.exposure) * torch;
+            let was = is.unwrap_or(to);
+            let now = was + (to - was) * used;
+            is = Some(now);
+            worked.push((now, inside));
+            inside.go_on(1.0 / WORKED, museum.which(lit.at));
+        }
+        tour.worked = worked;
+        Ok(tour)
+    }
+
+    /// For how many seconds.
+    pub fn lasts(&self) -> f32 {
+        self.places.last().map_or(0.0, |place| place.second)
     }
 
     fn told(text: &str) -> Result<Self, Error> {
@@ -59,7 +86,7 @@ impl Tour {
         }
         Ok(Self {
             places,
-            exposure: None,
+            worked: Vec::new(),
         })
     }
 
@@ -100,23 +127,30 @@ impl Tour {
         })
     }
 
-    /// What is seen then, `since` seconds after what was asked for before.
-    pub fn seen(&mut self, museum: &Museum, second: f32, since: f32, like: &Shot) -> Shot {
+    /// Where one stands then, with the torch on and with it out, and how much of it is on.
+    fn stands(&self, museum: &Museum, second: f32, like: &Shot) -> ([Shot; 2], f32) {
         let is = self.at(second);
         let vec3 = |k: usize| Vec3::new(is[k], is[k + 1], is[k + 2]);
         let mut view = *like;
         (view.at, view.target, view.lens, view.time) = (vec3(0), vec3(3), is[6], is[7]);
         // Somebody who walks: the head goes up and down with each step, a hair.
         view.at.z += 0.006 * (second * 1.9 * std::f32::consts::TAU).sin();
-        let torch = is[8].clamp(0.0, 1.0);
-        let (lit, unlit) = (museum.stood(&view, true), museum.stood(&view, false));
-        let mut seen = lit;
+        let both = [true, false].map(|lit| museum.stood(&view, lit));
+        (both, is[8].clamp(0.0, 1.0))
+    }
+
+    /// What is seen then, and how what changes by itself in the rooms that go apart is.
+    pub fn seen(&self, museum: &Museum, second: f32, like: &Shot) -> (Shot, Vec4) {
+        let ([mut seen, _], torch) = self.stands(museum, second, like);
         seen.watts *= torch;
-        let to = unlit.exposure + (lit.exposure - unlit.exposure) * torch;
-        let from = self.exposure.unwrap_or(to);
-        seen.exposure = from + (to - from) * (1.0 - (-since * GETS_USED).exp());
-        self.exposure = Some(seen.exposure);
-        seen
+        let last = self.worked.len().saturating_sub(1);
+        let place = (second.max(0.0) * WORKED).min(last as f32);
+        let one = self.worked.get(place as usize).copied();
+        let (exposure, inside) = one.unwrap_or((seen.exposure, Inside::default()));
+        let other = self.worked.get(place as usize + 1);
+        let other = other.map_or(exposure, |other| other.0);
+        seen.exposure = exposure + (other - exposure) * place.fract();
+        (seen, inside.told(seen.time))
     }
 }
 
