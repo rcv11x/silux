@@ -596,6 +596,42 @@ class TestOnTheMachine(unittest.TestCase):
         self.assertEqual((card.wifi, card.card_max_mbps), (None, 433))
         self.assertEqual(kernel.asked, [(1, True)])
 
+    def test_switched_off_with_the_window_open(self):
+        """Its speed, channel and signal go, and what the card can do stays,
+        awake or asleep: it was asked already, and it isn't asked again."""
+        from silux.settings import Preferences
+        from silux.ui import full_report, theme
+        from silux.ui.pages.network import NetworkPage
+        from tests import qt
+
+        kernel, device = FakeKernel(), WIFI.split("/net/")[0]
+        page = NetworkPage(theme.palette_for(qt.app(), "dark"), Preferences().normalized())
+        asked = mock.Mock(wraps=sysroot, recorded=lambda _space, _key, function, *args, kind=None:
+                          function(*args))
+        files = {**self.FILES, f"{device}/power/runtime_status": "active\n"}
+        with made_up.mounted(files) as root, kernel.installed(), \
+                mock.patch.multiple(wifi, sysroot=asked, FIRST_S=0.0, WINDOW_S=0.0):
+            collector = Collector()
+            self.addCleanup(collector.close)
+            for why, state, carrier, power in (("on", "up", 1, "active"), ("off", "down", 0, "active"),
+                                               ("off and asleep", "down", 0, "suspended"),
+                                               ("on again", "up", 1, "active")):
+                with self.subTest(why):
+                    (root / WIFI / "operstate").write_text(f"{state}\n")
+                    (root / WIFI / "carrier").write_text(f"{carrier}\n")
+                    (root / device / "power/runtime_status").write_text(f"{power}\n")
+                    snapshot, before = collector.snapshot(), len(kernel.asked)
+                    page.apply(snapshot)
+                    text = full_report.page_text(page).split("wlan0\n")[-1]
+                    link = [f"{_('net.field.speed')}: ", f"{_('net.field.channel')}: ",
+                            f"{_('net.field.signal')}: "]
+                    self.assertEqual([row for row in link if row in text], link if carrier else [])
+                    self.assertIn(f"{_('net.field.cardmax')}: 433 Mb/s", text)
+                    if not carrier:
+                        page.apply(collector.snapshot())
+                        self.assertEqual(len(kernel.asked), before)
+        self.assertEqual(kernel.asked.count((1, True)), 1)
+
     def test_who_isnt_asked(self):
         device = WIFI.split("/net/")[0]
         no_cfg80211 = {k: v for k, v in self.FILES.items() if "phy80211" not in k}

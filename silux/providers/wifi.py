@@ -74,10 +74,12 @@ class WifiLinks:
         """The link and the maximum, in Mb/s, of the interface in `base`."""
         # `phy80211`: made by cfg80211, which is then loaded. Asking without
         # it would have the kernel load it.
-        if ifindex is None or not os.path.lexists(base / "phy80211") \
-                or is_suspended(base / "device"):
+        if ifindex is None or not os.path.lexists(base / "phy80211"):
             return None, None
         key = (name, ifindex)
+        # Switched off, a card may fall asleep: what it said awake still holds.
+        if is_suspended(base / "device"):
+            return None, self._fastest.get(key)
         if key not in self._fastest:
             self._fastest[key] = sysroot.recorded("wifimax", name, nl80211.fastest, ifindex)
         watch = self._watch(key) if connected else None
