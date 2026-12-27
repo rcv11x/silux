@@ -88,13 +88,13 @@ pub const LEVELS: [Level; 6] = [
         name: "light",
         size: (1920, 1080),
         quality: LIGHT,
-        most: GIB * 3 / 2,
+        most: GIB * 5 / 2,
     },
     Level {
         name: "normal",
         size: (2560, 1440),
         quality: Quality::FULL,
-        most: 4 * GIB,
+        most: GIB * 7 / 2,
     },
     Level {
         name: "normal-rays",
@@ -103,7 +103,7 @@ pub const LEVELS: [Level; 6] = [
             rays: true,
             ..Quality::FULL
         },
-        most: 4 * GIB,
+        most: GIB * 11 / 2,
     },
     Level {
         name: "extreme",
@@ -112,7 +112,7 @@ pub const LEVELS: [Level; 6] = [
             rays: true,
             ..Quality::FULL
         },
-        most: 7 * GIB,
+        most: GIB * 15 / 2,
     },
     Level {
         name: "custom",
@@ -155,9 +155,9 @@ mod tests {
     #[test]
     fn a_level_says_when_it_takes_more_than_it_may() {
         let [light, .., custom, _] = LEVELS;
-        assert_eq!(light.fits(GIB * 3 / 2), Ok(()));
-        let said = light.fits(GIB * 2).err().unwrap_or_default();
-        assert!(said.contains("light takes 2.00 GiB") && said.contains("1.50"));
+        assert_eq!(light.fits(GIB * 5 / 2), Ok(()));
+        let said = light.fits(GIB * 3).err().unwrap_or_default();
+        assert!(said.contains("light takes 3.00 GiB") && said.contains("2.50"));
         assert_eq!(custom.fits(40 * GIB), Ok(()));
     }
 
