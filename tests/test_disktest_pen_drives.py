@@ -301,6 +301,65 @@ class TestASlowPenDrive(TabCase):
             self.assertEqual(tab.progress.bar.value(), round(1 / total * 100))
 
 
+class WhatItIs(TabCase):
+    """Which disks the page says are a pen drive, a card or an eMMC."""
+
+    TITLES = ("disktest.note.removable", "disktest.note.removable.sd",
+              "disktest.note.removable.mmc")
+
+    def said(self, tab) -> dict[str, list[str]]:
+        """What is said of each disk with a folder to test."""
+        found = {}
+        for index in range(tab.place_box.count()):
+            if folder := tab.place_box.itemData(index):
+                tab.place_box.setCurrentIndex(index)
+                tab._on_place(index)
+                shown = notices(tab)
+                for disk in disktest.where(folder).disks:
+                    found[disk] = [key for key in self.TITLES
+                                   if any(n.startswith(_(key) + " ") for n in shown)]
+        return found
+
+
+class TestOverUsb(WhatItIs):
+    """Hard disks and an SSD in their cases, a card in its reader and a pen
+    drive: an external disk was called a pen drive, that wears out soon."""
+
+    DUMP = "i7-12700kf"
+
+    def test_only_what_is_known_to_be_one(self):
+        said = self.said(self.tab())
+        self.assertEqual({disk: keys for disk, keys in said.items() if keys},
+                         {"sdf": ["disktest.note.removable"], "sdh": ["disktest.note.removable"]})
+        self.assertLessEqual({"sdd", "sde", "sdg"}, set(said))
+
+
+class TestAnExternalSsd(WhatItIs):
+    """One that says it doesn't spin."""
+
+    DUMP = "ryzen5-9600x"
+
+    def test_it_isnt_a_pen_drive(self):
+        self.assertEqual(self.said(self.tab())["sda"], [])
+
+
+class TestOnTheMmcBus(WhatItIs):
+    """A Steam Deck's, whose dump doesn't say if it is a card or an eMMC."""
+
+    DUMP = "custom-apu-0405"
+
+    def test_by_what_it_says_it_is(self):
+        for kind, title in ((None, "disktest.note.removable.mmc"),
+                            ("SD", "disktest.note.removable.sd")):
+            with self.subTest(kind):
+                tab = self.tab()
+                if kind:
+                    tab.apply(dataclasses.replace(self.snapshot, disks=tuple(
+                        dataclasses.replace(disk, kind=kind) if disk.name == "mmcblk0" else disk
+                        for disk in self.snapshot.disks)))
+                self.assertEqual(self.said(tab)["mmcblk0"], [title])
+
+
 class TestNtfsThroughTheCache(TabCase):
     """A hard disk with NTFS (ntfs3)."""
 

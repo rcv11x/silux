@@ -995,6 +995,8 @@
   "disktest.note.read_only.body": "The test has to write a temporary file and nothing can be written there. Choose another folder, or mount the disk again with writing allowed.",
   "disktest.note.removable": "It is a USB stick or a card",
   "disktest.note.removable.body": "They wear out after far fewer writes than a disk, and are usually slow. Better a small file and no writing, unless writing is what you want to measure.",
+  "disktest.note.removable.mmc": "It is eMMC storage or an SD card",
+  "disktest.note.removable.sd": "It is an SD card",
   "disktest.note.removable.slow": "They wear out after far fewer writes than a disk. Just creating the file takes about {fill} (at {rate}, what it wrote last time). Better a small file and no writing, unless writing is what you want to measure.",
   "disktest.note.removable.slow_link": "They wear out after far fewer writes than a disk. Just creating the file takes at least {fill} (at {rate}, the most its {link} link carries), and it may take much longer. Better a small file and no writing, unless writing is what you want to measure.",
   "disktest.note.rotational": "It is a hard disk",

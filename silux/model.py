@@ -2747,6 +2747,12 @@ class Disk:
         return self.keeps_smart and self.kind != "Flash"
 
     @property
+    def wears_fast(self) -> bool:
+        """A pen drive, a card or an eMMC, and only when it is known to be
+        one: over USB an external SSD or hard disk may not say what it is."""
+        return self.kind in ("Flash", "SD") or self.transport == "mmc"
+
+    @property
     def temp_level(self) -> str:
         """`thermal.level` of `temp_c`, by the drive's limits."""
         return thermal.level(self.temp_c, self.temp_high_c, self.temp_critical_c)

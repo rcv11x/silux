@@ -1269,7 +1269,8 @@ class DiskTestTab(ScrollPage):
                 # A pen drive's note says how long writing the file takes.
                 self._notices.addWidget(self._slow_fill(plan, disk, slow, removable=True)
                                         if warning == "removable" and slow else
-                                        self._note(warning))
+                                        self._note(warning, flash=disk if warning == "removable"
+                                                   else None))
             if slow and "removable" not in warnings:
                 self._notices.addWidget(self._slow_fill(plan, disk, slow))
         model = self._model_of(plan.disks)
@@ -1332,7 +1333,8 @@ class DiskTestTab(ScrollPage):
         seconds, source = estimate
         key = ("removable_slow" if removable else "slow_fill") + (
             "" if source == "last" else "_link")
-        return self._note(key, "smaller", fill=render.duration(seconds),
+        return self._note(key, "smaller", flash=disk if removable else None,
+                          fill=render.duration(seconds),
                           rate=render.disk_rate(plan.bytes_ / seconds),
                           link=render.disk_link(disk) if source == "link" else "")
 
@@ -1340,18 +1342,22 @@ class DiskTestTab(ScrollPage):
         found = list(place.warnings) if place is not None else []
         if disk is not None and disk.kind == "HDD":
             found.append("rotational")
-        if disk is not None and (disk.kind == "Flash" or disk.transport in ("usb", "mmc")):
+        if disk is not None and disk.wears_fast:
             found.append("removable")
         return found
 
-    def _note(self, key: str, action: Optional[str] = None, mark: str = "",
+    def _note(self, key: str, action: Optional[str] = None, mark: str = "", flash=None,
               **values) -> Notice:
         """What a key of the test means: what happened, why, and what can be
         done about it, with its button when there is something to do. An
         error, a doubt about the figures and a plain fact each have their
         colour, as everywhere else. `mark`: what the figures it speaks of
-        carry, before its title."""
+        carry, before its title. `flash`: the pen drive or card its title
+        says it is."""
         title, body = NOTES[key]
+        if flash is not None:
+            title = {"Flash": title, "SD": "disktest.note.removable.sd"}.get(
+                flash.kind, "disktest.note.removable.mmc")
         tone = "bad" if key in ERRORS else "warn" if key in DOUBTFUL else "idle"
         title = _(title).format(**values)
         note = Notice(f"{mark} {title}" if mark else title, _(body).format(mark=mark, **values),
