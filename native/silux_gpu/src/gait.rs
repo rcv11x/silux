@@ -100,11 +100,18 @@ impl Stands {
 
     /// Where the glass of the torch is in his hand, by his hip, for it to point `to` there with
     /// his wrist at ease: a little higher the higher it points, and out to the side it does.
+    /// Not much lower the lower it points: going down some stairs it would only light the first.
+    /// And to look at something that is near and under his eyes he lifts it, or the edge of
+    /// the table would hide what there is on it.
     pub fn holds(&self, eye: Vec3, to: Vec3) -> Vec3 {
         let (ahead, right) = (self.ahead(), right_of(self.ahead()));
+        let way = to - eye;
+        let near = 1.0 - smooth((way.length() - 0.6) / 0.9);
+        let under = smooth((-way.normalize_or(Vec3::Y).z - 0.10) / 0.35);
+        let lifts = 0.36 * near * under;
         let by = |aside: f32, up: f32| {
             let flat = right * (-0.285 - 0.10 * aside) + ahead * 0.12;
-            eye + flat.extend(0.36 * up - 0.54)
+            eye + flat.extend(0.36 * up.max(0.0) + 0.06 * up.min(0.0) - 0.54 + lifts)
         };
         let points = (to - by(0.0, 0.0)).normalize_or(ahead.extend(0.0));
         let aside = turned(yaw_of(points.truncate()) - self.yaw).clamp(-0.7, 0.7);
@@ -487,7 +494,22 @@ mod tests {
         ] {
             let lens = stands.holds(eye, to);
             assert!((-0.40..-0.18).contains(&lens.x), "{lens}");
-            assert!(lens.y > 0.1 && (0.80..1.35).contains(&lens.z), "{lens}");
+            assert!(lens.y > 0.1 && (0.80..1.40).contains(&lens.z), "{lens}");
         }
+    }
+
+    /// Bent over a table, the torch is over it too; and before a mirror, by his hip, for it
+    /// not to be before his face.
+    #[test]
+    fn he_lifts_the_torch_to_look_at_what_is_near_and_under_him() {
+        const TABLE: f32 = 0.78;
+        for (high, far) in [(1.02, 0.3), (1.20, 0.4), (1.36, 0.5)] {
+            let eye = Vec3::Z * high;
+            let lens = Stands::at_rest(eye, Vec3::Y).holds(eye, Vec3::new(0.0, far, TABLE));
+            assert!(lens.z > TABLE + 0.02, "{lens} from {high}");
+        }
+        let eye = Vec3::Z * EYES;
+        let lens = Stands::at_rest(eye, Vec3::Y).holds(eye, Vec3::new(0.0, 0.9, 1.60));
+        assert!(lens.z < EYES - 0.32, "{lens}");
     }
 }
