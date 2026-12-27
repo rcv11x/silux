@@ -11,6 +11,7 @@ metres of the plan.
 import math
 
 import numpy as np
+from finishes import ENAMEL
 from plan import CASE, CASES, THICK, THINGS, at
 
 HALF = THICK / 2
@@ -185,7 +186,8 @@ class Corners:
             # What hangs, hangs more the more of it there is.
             y -= 0.10 * past
         px, py = POSTER
-        return px - lift, py - x, 1.18 + y
+        # Clear of the moulding over the enamel, that stands out more than paper does.
+        return px - lift, py - x, ENAMEL + 0.045 + y
 
     def poster(self):
         """Of the room of the eighties: a sun in stripes over a sea of lines. The glue was
