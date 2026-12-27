@@ -2,7 +2,12 @@
 
 #include "frame.glsl"
 
+#ifdef LOOKS_ROUND
+// What draws nothing is told of no shape.
+struct Shape {
+#else
 layout(push_constant, scalar) uniform Shape {
+#endif
     uint sheet;
     uint maps;      // which of the four are there
     uint kind;      // 0 has a sheet, 1 carries it in its corners, 2 is glass
@@ -318,6 +323,7 @@ vec3 light_here = vec3(0.004);
 
 #ifdef RAYS
 #include "rays.glsl"
+#include "guard.glsl"
 #include "traced.glsl"
 #endif
 

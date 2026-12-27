@@ -9,14 +9,16 @@ layout(set = 0, binding = 34) uniform texture2DMS torch_samples;
 layout(set = 0, binding = 35) uniform texture2DMS shine_samples;
 layout(set = 0, binding = 36) uniform texture2DMS facing_samples;
 layout(set = 0, binding = 37) uniform texture2DMS depth_samples;
-// Two of each: what is reflected with how far it is, and how much of the torch's
-// bulb is seen. As they are cast, and with them from where; those of the picture
-// before this one, joined with the ones before it; the same with this one's; and
-// clean.
-layout(set = 0, binding = 38) uniform texture2D cast_now[3];
-layout(set = 0, binding = 39) uniform texture2D cast_before[2];
-layout(set = 0, binding = 40) uniform texture2D cast_steady[2];
-layout(set = 0, binding = 41) uniform texture2D cast_clean[2];
+// And the light that would come to it off what the torch falls on, with nothing in the way.
+layout(set = 0, binding = 55) uniform texture2DMS bounced_samples;
+// Three of each: what is reflected with how far it is, how much of the torch's
+// bulb is seen, and how much of what bounces. As they are cast, and before the last, from
+// where; those of the picture before this one, joined with the ones before it; the same
+// with this one's; and clean.
+layout(set = 0, binding = 38) uniform texture2D cast_now[4];
+layout(set = 0, binding = 39) uniform texture2D cast_before[3];
+layout(set = 0, binding = 40) uniform texture2D cast_steady[3];
+layout(set = 0, binding = 41) uniform texture2D cast_clean[3];
 
 // A way in two numbers, and back (Meyer and others, 2010).
 vec2 folded(vec3 n) {

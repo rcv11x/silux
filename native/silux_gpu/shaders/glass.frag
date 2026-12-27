@@ -26,6 +26,7 @@ layout(location = 0) out vec4 light;
 // It covers as much of what the rays have still to finish: see `cast.glsl`.
 layout(location = 1) out vec4 by_torch;
 layout(location = 2) out vec4 of_shine;
+layout(location = 3) out vec4 of_bounce;
 #endif
 
 // Dust that has settled: specks of every size, most of them tiny.
@@ -515,6 +516,6 @@ void main() {
     // So that one over the other covers as much as the whole of it would.
     light *= after ? sharp : (1.0 - sharp) / max(1.0 - sharp * light.a, 1.0 - sharp);
 #ifdef OVER_RAYS
-    by_torch = of_shine = vec4(vec3(0.0), light.a);
+    by_torch = of_shine = of_bounce = vec4(vec3(0.0), light.a);
 #endif
 }

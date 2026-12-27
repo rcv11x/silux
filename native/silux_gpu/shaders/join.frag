@@ -45,9 +45,11 @@ void main() {
         vec4 c = texelFetch(samples, here, k);
 #ifdef RAYS
         vec3 torch = texelFetch(torch_samples, here, k).rgb, shine = texelFetch(shine_samples, here, k).rgb;
-        if (torch.r + torch.g + torch.b + shine.r + shine.g + shine.b > 0.0) {
+        vec3 bounces = texelFetch(bounced_samples, here, k).rgb;
+        if (torch.r + torch.g + torch.b + shine.r + shine.g + shine.b + bounces.r + bounces.g + bounces.b > 0.0) {
             ivec2 there = cast_for(here, k, first);
-            c.rgb += torch * texelFetch(cast_clean[1], there, 0).r + shine * texelFetch(cast_clean[0], there, 0).rgb;
+            c.rgb += torch * texelFetch(cast_clean[1], there, 0).r + shine * texelFetch(cast_clean[0], there, 0).rgb
+                + bounces * texelFetch(cast_clean[2], there, 0).r;
         }
 #endif
         float w = 1.0 / (1.0 + max(c.r, max(c.g, c.b)) * frame.look.x);

@@ -16,6 +16,7 @@ layout(location = 0) out vec4 light;
 // It covers as much of what the rays have still to finish: see `cast.glsl`.
 layout(location = 1) out vec4 by_torch;
 layout(location = 2) out vec4 of_shine;
+layout(location = 3) out vec4 of_bounce;
 #endif
 
 void main() {
@@ -39,6 +40,6 @@ void main() {
     float covered = 1.0 - (1.0 - body) * (1.0 - body) * 0.7;
     light = vec4((got * (front + through) / PI + shine) * body + still * (2.0 - body), covered);
 #ifdef OVER_RAYS
-    by_torch = of_shine = vec4(vec3(0.0), covered);
+    by_torch = of_shine = of_bounce = vec4(vec3(0.0), covered);
 #endif
 }

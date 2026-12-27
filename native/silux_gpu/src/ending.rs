@@ -15,6 +15,7 @@ use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 
 use crate::bounds::Bounds;
 use crate::debris::{self, Heap};
+use crate::gait::Stands;
 use crate::lamps::Told as Lamp;
 use crate::museum::Museum;
 use crate::scene::{Moving, Shape, Shot, Told, CORNER};
@@ -653,10 +654,9 @@ pub fn view(museum: &Museum, now: f32, like: &Shot) -> Shot {
     let aside = round.perp() * 0.12 * (turns * PI).sin();
     shot.target = HEART + aside.extend(-0.10);
     (shot.focus, shot.lens, shot.roll) = (shot.target, 31.0, 0.0);
-    let left = Vec3::Z.cross(shot.target - shot.at).normalize_or(Vec3::X);
-    shot.torch_at = shot.at + left * 0.26 - Vec3::Z * 0.24;
     // At its foot, and not at its glass, that would only show the torch.
     shot.torch_to = HEART - Vec3::Z * 0.75;
+    shot.held(Stands::at_rest(shot.at, shot.target - shot.at));
     let flooded = eased((heat(shot.time) - 1.5) / 6.0);
     shot.watts = 150.0 * (1.0 - 0.7 * flooded) * (1.0 - shot.dawn);
     // The eye gets used to what the S gives, and to the day.

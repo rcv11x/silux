@@ -19,7 +19,8 @@
 //! draws as many points as it says, whatever the screen has. Without it, it is
 //! `custom` at the window's size. `custom-light` is the same with the quality of
 //! `light`, for small cards. `--weigh` says what takes up its memory. `--plain`, with `--out`
-//! or `--round`, leaves out what things are made of seen from near, to know what it costs.
+//! or `--round`, leaves out what things are made of seen from near, to know what it costs;
+//! and `--without` some of what rays do, by their names in `levels.rs`.
 //!
 //! `--test` times the round, once or as many as `--laps` says, with nothing to touch
 //! but F3 and Esc. It ends on the guard's desk with what came out, and keeps it for
@@ -57,7 +58,9 @@ mod draw;
 mod ending;
 mod flicker;
 mod floors;
+mod gait;
 mod gpu;
+mod guard;
 mod hour;
 mod ink;
 mod kept;
@@ -149,8 +152,9 @@ struct Options {
     /// torch.
     views: Option<PathBuf>,
     unlit: bool,
-    /// Without what things are made of, seen from near.
+    /// Without what things are made of, seen from near; and without some of what rays do.
     plain: bool,
+    without: String,
     share: f32,
     pace: f32,
     again: usize,
@@ -223,6 +227,7 @@ fn options() -> Result<Options, Error> {
             "--views" => found.views = Some(value()?.into()),
             "--unlit" => found.unlit = true,
             "--plain" => found.plain = true,
+            "--without" => found.without = value()?,
             "--again" => found.again = value()?.parse()?,
             "--drift" => found.drift = value()?.parse()?,
             "--moment" => found.moment = Some(value()?.parse()?),
@@ -1612,6 +1617,7 @@ fn run() -> Result<(), Error> {
             size: size.unwrap_or((2560, 1440)),
             quality: Quality {
                 grain: !wanted.plain,
+                traced: level.quality.traced.without(&wanted.without)?,
                 ..level.quality
             },
             weigh: wanted.weigh,
@@ -1619,8 +1625,9 @@ fn run() -> Result<(), Error> {
             validate: wanted.validate,
             ending: wanted.ending,
         })?;
-    } else if wanted.plain {
-        return Err("--plain is for pictures and for --round: no figure comes of it".into());
+    } else if wanted.plain || !wanted.without.is_empty() {
+        let said = "--plain and --without are for pictures and for --round";
+        return Err(format!("{said}: no figure comes of them").into());
     } else if wanted.case.is_some() {
         let events = EventLoop::new()?;
         let mut app = App {

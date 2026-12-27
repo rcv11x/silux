@@ -21,9 +21,9 @@ pub const SHADED: vk::Format = vk::Format::R16_SFLOAT;
 const FACES: vk::Format = LIGHT;
 
 /// What each sample of the scene leaves for the rays to finish, after its light:
-/// what the torch would give it, what it sends on of what it reflects, and which
-/// way it faces.
-pub fn left(gpu: &Gpu) -> [vk::Format; 3] {
+/// what the torch would give it, what it sends on of what it reflects, what would come to
+/// it off what the torch falls on, and which way it faces.
+pub fn left(gpu: &Gpu) -> [vk::Format; 4] {
     let small = vk::Format::B10G11R11_UFLOAT_PACK32;
     let needed = vk::FormatFeatureFlags::COLOR_ATTACHMENT_BLEND
         | vk::FormatFeatureFlags::SAMPLED_IMAGE
@@ -37,22 +37,23 @@ pub fn left(gpu: &Gpu) -> [vk::Format; 3] {
         told.optimal_tiling_features.contains(needed)
     };
     let light = if can { small } else { LIGHT };
-    [light, light, FACES]
+    [light, light, light, FACES]
 }
 
-/// What a step of it draws on: what is reflected and how much of the bulb is seen.
-pub type Pair = [Image; 2];
+/// What a step of it draws on: what is reflected, how much of the bulb is seen and how much
+/// of the light that bounces.
+pub type Three = [Image; 3];
 
 pub struct Cast {
     size: vk::Extent2D,
     /// By samples: see `left`.
-    pub samples: [Image; 3],
+    pub samples: [Image; 4],
     /// And with them, where each was cast from: how far, which way it faces and how
-    /// rough it is.
-    pub found: [Image; 3],
+    /// rough it is; and how much of the light that bounces gets there.
+    pub found: [Image; 4],
     /// Each turn's, joined with those before it.
-    pub steady: Vec<Pair>,
-    pub clean: Pair,
+    pub steady: Vec<Three>,
+    pub clean: Three,
 }
 
 pub struct With {
@@ -75,30 +76,34 @@ impl Cast {
             memory.image(gpu, name, like)
         };
         let one = vk::SampleCountFlags::TYPE_1;
-        let [torch, shine, faces] = left(gpu);
+        let [torch, shine, bounced, faces] = left(gpu);
         let made = Self {
             size,
             samples: [
                 image("rays, by the torch", torch, samples)?,
                 image("rays, of what shines", shine, samples)?,
+                image("rays, of what bounces", bounced, samples)?,
                 image("rays, which way it faces", faces, samples)?,
             ],
             found: [
                 image("rays, found", LIGHT, one)?,
                 image("rays, shade", SHADE, one)?,
                 image("rays, from where", LIGHT, one)?,
+                image("rays, all round", SHADED, one)?,
             ],
             steady: (0..AHEAD)
                 .map(|_| {
                     Ok([
                         image("rays, steady", LIGHT, one)?,
                         image("rays, how steady", LIGHT, one)?,
+                        image("rays, all round, steady", SHADE, one)?,
                     ])
                 })
                 .collect::<Result<Vec<_>, Error>>()?,
             clean: [
                 image("rays, clean", LIGHT, one)?,
                 image("rays, clean shade", SHADED, one)?,
+                image("rays, all round, clean", SHADED, one)?,
             ],
         };
         // The first picture finds something, though it won't use it, where the
@@ -113,22 +118,25 @@ impl Cast {
         Ok(made)
     }
 
-    /// Casts them and cleans what they find; `cast_all` is told in between. What
-    /// the scene left has to be ready to be read, and its set bound.
+    /// Casts them, joins them with those of before and cleans what they find; `done` is told
+    /// after each of the three. What the scene left has to be ready to be read, and its set
+    /// bound.
     pub fn draw(
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
         with: &With,
         now: usize,
-        cast_all: &dyn Fn(),
+        done: &dyn Fn(),
     ) {
         self.step(gpu, commands, with.cast, &self.found);
-        cast_all();
+        done();
         if let Some(steady) = self.steady.get(now) {
             self.step(gpu, commands, with.steady, steady);
         }
+        done();
         self.step(gpu, commands, with.clean, &self.clean);
+        done();
     }
 
     fn step(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline, onto: &[Image]) {

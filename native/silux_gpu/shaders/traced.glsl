@@ -34,8 +34,42 @@ float size_from(float far, float per_metre, float side) {
     return log2(max(far * 0.0016 * per_metre * side, 1.0));
 }
 
+// As `rays.rs` has him in the list of what there is.
+const uint THE_GUARD = 99u;
+// The plane of the mirror the ray comes off, if it is one, and how far from the eye that is: the
+// guard's own torch comes back to him off it, and his skin has a map for each size.
+vec4 off_mirror = vec4(0.0);
+float gone_before = 0.0;
+bool met_him = false;
+
+// How far the nearest thing that hides one place from another is, or nought. Of the glass, only
+// what no light goes through: the mica in a valve and its mirror. Any of them would do to know
+// that it is hidden, but which one is met first isn't always the same one, and how soft its
+// shade is comes out of how far it is.
+float hidden_at(vec3 from, vec3 way, float most) {
+    rayQueryEXT ray;
+    rayQueryInitializeEXT(ray, all_of_it, 0u, SOLID | DIM | CARD, from, 0.0, way, most);
+    while (rayQueryProceedEXT(ray)) {
+        Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, false) + rayQueryGetIntersectionGeometryIndexEXT(ray, false)];
+        float high = from.z + way.z * rayQueryGetIntersectionTEXT(ray, false);
+        // A little up its ragged edge, as `silver.frag` has it.
+        if ((met.flags & 8u) != 0u || high > mix(met.silver.x, met.silver.y, 0.36)) rayQueryConfirmIntersectionEXT(ray);
+    }
+    if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) return 0.0;
+    return max(rayQueryGetIntersectionTEXT(ray, true), 1e-4);
+}
+
+// Whether something solid hides one place from another: any of what there is will do, and the
+// first one that is found ends it.
+bool is_hidden(vec3 from, vec3 way, float most) {
+    rayQueryEXT ray;
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, SOLID | CARD, from, 0.0, way, most);
+    while (rayQueryProceedEXT(ray)) {}
+    return rayQueryGetIntersectionTypeEXT(ray, true) != gl_RayQueryCommittedIntersectionNoneEXT;
+}
+
 // What a ray meets. If it is a mirror, `sends` is how much of what comes to it goes on, from
-// where and which way; if not, nought.
+// where and which way; if not, nought. What of the guard shines sends some too.
 vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, out vec3 next, out vec3 turned) {
     sends = next = turned = vec3(0.0);
     rayQueryEXT ray;
@@ -49,8 +83,18 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
     far = rayQueryGetIntersectionTEXT(ray, true);
     // Many shapes go together in each thing there is: its first one, and which of them.
     Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, true) + rayQueryGetIntersectionGeometryIndexEXT(ray, true)];
-    uint at_order = met.first + uint(rayQueryGetIntersectionPrimitiveIndexEXT(ray, true)) * 3u;
+    uint triangle = uint(rayQueryGetIntersectionPrimitiveIndexEXT(ray, true)), at_order = met.first + triangle * 3u;
     vec2 share = rayQueryGetIntersectionBarycentricsEXT(ray, true);
+    if (met.kind == THE_GUARD) {
+        met_him = true;
+        vec3 there = from + way * far, faces;
+        Seen seen = seen_of_him(triangle, share, there, (gone_before + far) * a_point());
+        if (dot(seen.n, way) > 0.0) seen.n = seen.smooth_n = -seen.n;
+        vec3 found = of_him(seen, -way, off_mirror, sends, faces);
+        next = there + seen.smooth_n * 0.003;
+        turned = reflect(way, faces);
+        return found;
+    }
     vec3 parts = vec3(1.0 - share.x - share.y, share), n = vec3(0.0), diffuse = vec3(0.0), still = vec3(0.0), later = vec3(0.0);
     vec4 shine = vec4(0.0);
     vec2 place = vec2(0.0);
@@ -73,6 +117,8 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
     if (dot(n, way) > 0.0) n = -n;
     vec3 there = from + way * far;
     if (met.kind == 1u && uint(max(met.turn[2].x, 0.0)) == A_MIRROR) {
+        off_mirror = vec4(n, dot(n, there));
+        gone_before += far;
         sends = shine.rgb;
         next = there + n * 0.002;
         turned = reflect(way, n);
@@ -102,6 +148,8 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
                               vec2(dot(there, one), dot(there, other)) * per_metre, size_from(far, per_metre, side)).rgb
             * met.turn[1].x;
     }
+    // What is polished shows what there is before it, and not only how much light there is.
+    float glossy = traces(WHAT_SHINES_TOO) && (met.flags & 8192u) == 0u ? 1.0 - smoothstep(0.14, 0.34, shine.a) : 0.0;
     vec3 fell = vec3(0.0);
     if ((met.flags & 1024u) != 0u) {
         // On water, what it reflects is most of what is seen: about the sky's.
@@ -116,14 +164,38 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
             fell += frame.heart[2].rgb * max(dot(n, to_the_s) / sqrt(away), 0.0) / (PI * (away + 0.3));
         }
         fell += frame.sky.rgb * 0.25;
-        still = diffuse * fell + shine.rgb * fell * (0.10 + 0.55 * shine.a);
+#ifndef LOOKS_ROUND
+        // The lamps that change by themselves.
+        if (traces(SHADES_WITHIN))
+            for (int k = 0; k < 4; k++) {
+                vec3 to_lamp;
+                if (frame.lamps[k].light.w >= 0.0) fell += (of_the_lamp(k, there, n, -1.0, to_lamp) / PI + off_the_room(k, there)) * open_to_the_s(there);
+            }
+#endif
+        still = diffuse * fell + shine.rgb * fell * (0.10 + 0.55 * shine.a) * (1.0 - glossy);
     } else if (sheet && (met.maps & 1u) != 0u) {
         still = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u)], smooth_sampler), place, 0.0).rgb;
     }
+#ifdef LOOKS_ROUND
+    return still * fed(there);
+#endif
+    if (glossy > 0.0) {
+        sends = (shine.rgb + (1.0 - shine.rgb) * pow(1.0 - clamp(-dot(n, way), 0.0, 1.0), 5.0) * (1.0 - shine.a)) * glossy;
+        next = there + n * 0.002;
+        turned = reflect(way, n);
+    }
     vec3 l;
-    float away, shown;
-    vec3 got = torch_light(there + n * 0.002, -1.0, l, away, shown);
-    float lit = max(dot(n, l), 0.0);
+    float away, shown, lit;
+    vec3 got;
+    if (traces(SHADES_WITHIN)) {
+        // As sharp as what throws them, and not as the map has them.
+        got = torch_open(there + n * 0.002, l, away, shown);
+        lit = max(dot(n, l), 0.0);
+        if (got.r * lit > 0.0 && is_hidden(there + n * (0.0006 + 0.0004 * far), l, away - 0.03)) got = vec3(0.0);
+    } else {
+        got = torch_light(there + n * 0.002, -1.0, l, away, shown);
+        lit = max(dot(n, l), 0.0);
+    }
     return still * fed(from + way * far) + (diffuse / PI * lit + torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown) * got;
 }
 
@@ -133,10 +205,12 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
 vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     vec3 sends, next, turned, left = vec3(1.0), found = met_along(from, way, what, far, sends, next, turned);
     int more = (int(frame.panes.x) >> 8 & 7) - 1;
-    for (int k = 0; k < more && sends.g > 0.0; k++) {
+    for (int k = 0; k < more && max(sends.r, sends.g) > 0.01; k++) {
         float unused;
         left *= sends;
-        found = left * met_along(next, turned, what, unused, sends, next, turned);
+        // Off him, he isn't looked for again: he is in his own way.
+        uint others = met_him ? what & ~HIM : what;
+        found += left * met_along(next, turned, others, unused, sends, next, turned);
     }
     return found;
 }
@@ -144,22 +218,6 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
 // The same for clean glass: always the one way, that has no noise.
 vec3 traced(vec3 at, vec3 way, vec3 n) {
     float far;
-    return capped(seen_along(at + n * 0.0015, way, SOLID, far), 40.0);
-}
-
-// How far the nearest thing that hides one place from another is, or nought. Of the glass, only
-// what no light goes through: the mica in a valve and its mirror. Any of them would do to know
-// that it is hidden, but which one is met first isn't always the same one, and how soft its
-// shade is comes out of how far it is.
-float hidden_at(vec3 from, vec3 way, float most) {
-    rayQueryEXT ray;
-    rayQueryInitializeEXT(ray, all_of_it, 0u, SOLID | DIM | CARD, from, 0.0, way, most);
-    while (rayQueryProceedEXT(ray)) {
-        Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, false) + rayQueryGetIntersectionGeometryIndexEXT(ray, false)];
-        float high = from.z + way.z * rayQueryGetIntersectionTEXT(ray, false);
-        // A little up its ragged edge, as `silver.frag` has it.
-        if ((met.flags & 8u) != 0u || high > mix(met.silver.x, met.silver.y, 0.36)) rayQueryConfirmIntersectionEXT(ray);
-    }
-    if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) return 0.0;
-    return max(rayQueryGetIntersectionTEXT(ray, true), 1e-4);
+    gone_before = distance(at, frame.eye.xyz);
+    return capped(seen_along(at + n * 0.0015, way, SOLID | HIM, far), 40.0);
 }

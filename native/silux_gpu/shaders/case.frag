@@ -27,7 +27,17 @@ layout(location = 0) out vec4 light;
 // What is left for the rays to finish: see `cast.glsl`.
 layout(location = 1) out vec4 by_torch;
 layout(location = 2) out vec4 of_shine;
-layout(location = 3) out vec4 faces;
+layout(location = 3) out vec4 of_bounce;
+layout(location = 4) out vec4 faces;
+
+// How much of something that gives light is seen: a ray to some place of it, and what is joined
+// later puts them together. `wide`, half as wide as it is there.
+float seen_by_ray(vec3 from, vec3 to, float wide, float short_of, float chance) {
+    float away = length(to), angle = chance * 2.0 * PI * 5.0, out_to = sqrt(fract(chance * 7.3137)) * wide;
+    vec3 way = to / away, side = normalize(cross(way, abs(way.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
+    way = normalize(to + (side * cos(angle) + cross(way, side) * sin(angle)) * out_to);
+    return is_hidden(from, way, away - short_of) ? 0.0 : 1.0;
+}
 #endif
 
 // Every point is looked at from several places, in this picture and in those before it
@@ -448,7 +458,7 @@ void main() {
         light = vec4(of_the_amber(at, v, rest_way, rest_at, burns, of_torch), 1.0);
 #ifdef RAYS
         by_torch = vec4(0.0, 0.0, 0.0, 1.0);
-        of_shine = vec4(0.0, 0.0, 0.0, 1.0);
+        of_shine = of_bounce = vec4(0.0, 0.0, 0.0, 1.0);
         faces = vec4(folded(smooth_way), 1.0, 1.0);
 #endif
         return;
@@ -527,7 +537,19 @@ void main() {
     }
     // What gives light comes from `case.vert` as bright as it is now.
     if ((shape.flags & 4096u) == 0u && (shape.flags & 1024u) != 0u) {
+#ifdef RAYS
+        // The map of the moon has a point to each centimetre, and what is thinner than that has
+        // no shade in it: it says where to look, and a ray, what there is.
+        bool by_ray = traces(LAMPS_BY_RAYS);
+        fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, by_ray ? NO_MOON : chance);
+        float moonlit = dot(n, frame.moon_way.xyz);
+        if (by_ray && moonlit > 0.0 && frame.moon_light.g > 0.0 && in_the_moon(at + n * 0.012, chance) > 0.0)
+            fell += frame.moon_light.rgb * moonlit / PI * beside_the_s()
+                * seen_by_ray(at + smooth_way * (0.0010 + 0.0006 * distance(at, frame.eye.xyz)), frame.moon_way.xyz * 60.0, 0.27, 0.0, chance);
+        fell *= relief;
+#else
         fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance) * relief;
+#endif
 #ifndef TURNED
         fell += danced(at, n) + dawned(at, n);
 #endif
@@ -625,7 +647,9 @@ void main() {
     // Rougher than this, what is reflected has no edges, and the mirrors are as
     // good without the noise: some of each on the way there. Where there are none, a ray.
     float alone = beyond(at.xy);
-    float cast_share = frame.moon_way.w > 0.0 ? 1.0 - smoothstep(mix(0.28, 0.55, alone), mix(0.38, 0.72, alone), rough) : 0.0;
+    vec2 dull = traces(DULLER_TOO) ? vec2(0.52, 0.68) : vec2(0.28, 0.38);
+    dull = mix(dull, max(dull, vec2(0.55, 0.72)), alone);
+    float cast_share = frame.moon_way.w > 0.0 ? 1.0 - smoothstep(dull.x, dull.y, rough) : 0.0;
     vec3 sends = of_around(shine.rgb, rough, seen);
     // Of all there is, only a mirror sends light back exactly as it came.
     float how_rough = shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == OF_MIRROR ? 0.0 : rough;
@@ -667,7 +691,8 @@ void main() {
 #ifndef TURNED
     if (shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == OF_MIRROR) {
         // Before all that is in it, whoever looks.
-        vec4 who = whoever_looks(at, reflect(-v, even));
+        bool himself = (int(frame.panes.x) >> 11 & 1) == 1;
+        vec4 who = himself ? the_guard(at, reflect(-v, even)) : whoever_looks(at, reflect(-v, even));
         reflected = reflected * (1.0 - who.a) + who.rgb * of_around(shine.rgb, rough, seen);
 #ifdef RAYS
         of_shine.rgb *= 1.0 - who.a;
@@ -683,7 +708,17 @@ void main() {
 #endif
     if ((shape.flags & 1024u) != 0u) {
         for (int k = 0; k < 4; k++) {
+#ifdef RAYS
+            // The S of the end and the sun light a whole room: their maps will do.
+            bool by_ray = traces(LAMPS_BY_RAYS) && frame.lamps[k].at.w <= 20.0;
+            vec3 to_lamp, falls = of_the_lamp(k, at, n, by_ray ? UNSHADED : chance, to_lamp);
+            if (by_ray && falls.r + falls.g + falls.b > 0.0) {
+                vec3 over = at + smooth_way * (0.0010 + 0.0006 * distance(at, frame.eye.xyz));
+                falls *= seen_by_ray(over, frame.lamps[k].at.xyz - over, 0.022, 0.055, fract(chance + 0.37 * float(k)));
+            }
+#else
             vec3 to_lamp, falls = of_the_lamp(k, at, n, chance, to_lamp);
+#endif
             // Of one that never changes only its shine is missing: what it lights
             // was worked out in Blender.
             bool only_shine = frame.lamps[k].light.w < 0.0;
@@ -698,6 +733,14 @@ void main() {
     }
     // Off a metal it comes back too, the more evenly the rougher it is.
     vec3 again = bounced(at, n) * (diffuse + shine.rgb * rough) / PI;
+#ifdef RAYS
+    // What is in its way is for a ray to say: see `around_it` in `cast.frag`.
+    of_bounce = vec4(vec3(0.0), left);
+    if (traces(AROUND_BY_RAYS)) {
+        of_bounce.rgb = again;
+        again = vec3(0.0);
+    }
+#endif
 #ifndef TURNED
     if ((shape.flags & 33554432u) != 0u) {
         // Held up to a lamp, a sheet of paper lights up: what falls on its back.

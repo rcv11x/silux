@@ -9,6 +9,7 @@
 
 layout(location = 0) out vec4 seen;
 layout(location = 1) out float shade;
+layout(location = 2) out float gets_there;
 
 const int LOOKS = 12;
 
@@ -17,6 +18,8 @@ void main() {
     vec4 mine = texelFetch(cast_steady[0], here, 0), how = texelFetch(cast_steady[1], here, 0);
     seen = vec4(let_go(mine.rgb), 1.0);
     shade = how.r;
+    vec2 round_all = texelFetch(cast_steady[2], here, 0).rg;
+    gets_there = round_all.x;
     if (mine.a <= 0.0 || frame.look.y < 0.0) return;
     look_out();
     Spot spot = spot_at(here);
@@ -24,6 +27,23 @@ void main() {
     float metre = length(vec3(frame.now[0].x, frame.now[1].x, frame.now[2].x)) * 0.5 * float(last.x + 1) / spot.far;
     // The same places at every point and in every picture, or it would boil.
     float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 2.0 * PI;
+
+    // What bounces, among all that is on the same wall a hand round it: the fewer pictures there
+    // are in it, the further.
+    if (round_all.y > 0.0) {
+        float far_out = clamp(0.11 * metre, 3.0, 30.0) * mix(1.0, 0.55, smoothstep(4.0, 28.0, round_all.y));
+        float sum = round_all.x, total = 1.0;
+        for (int k = 0; k < LOOKS; k++) {
+            float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(LOOKS));
+            ivec2 there = here + ivec2(round(vec2(cos(angle), sin(angle)) * out_to * far_out));
+            if (any(lessThan(there, ivec2(0))) || any(greaterThan(there, last))) continue;
+            vec2 one = texelFetch(cast_steady[2], there, 0).rg;
+            float share = one.y > 0.0 ? alike(spot, spot_at(there)) * exp(-1.4 * out_to * out_to) * min(one.y, 8.0) / 8.0 : 0.0;
+            sum += one.x * share;
+            total += share;
+        }
+        gets_there = sum / total;
+    }
 
     // Its lobe, seen from the eye. After many pictures there is little to do.
     float a = spot.rough * spot.rough, reach = how.a * spot.far / (how.a + spot.far);

@@ -120,6 +120,12 @@ fn stands(floors: &[Floor], there: Vec2, foot: f32) -> Option<f32> {
     (up.is_finite() && !falls && !bumps).then_some(up)
 }
 
+/// How high a foot would be there, for whoever comes from about that high: as they were, if
+/// there is nowhere to put it.
+pub fn under(floors: &[Floor], there: Vec2, foot: f32) -> f32 {
+    stands(floors, there, foot).unwrap_or(foot)
+}
+
 /// The same for one who takes up some room: with floor to every side as far as a railing.
 pub fn stood(floors: &[Floor], there: Vec2, foot: f32) -> Option<f32> {
     let up = stands(floors, there, foot)?;

@@ -9,8 +9,9 @@
 
 use std::path::Path;
 
-use glam::{Vec3, Vec4};
+use glam::{Vec2, Vec3, Vec4};
 
+use crate::gait::Paces;
 use crate::gpu::Error;
 use crate::museum::Museum;
 use crate::pilots::Inside;
@@ -36,6 +37,8 @@ pub struct Tour {
     /// how long one has been among the servers. Worked out before it begins, for a picture to
     /// be the same however fast the card goes.
     worked: Vec<(f32, Inside)>,
+    /// How the guard walks it: see `gait.rs`.
+    paces: Option<Paces>,
 }
 
 impl Tour {
@@ -55,6 +58,14 @@ impl Tour {
             inside.go_on(1.0 / WORKED, museum.which(lit.at));
         }
         tour.worked = worked;
+        let looks = |second: f32| {
+            let is = tour.at(second);
+            let eye = Vec3::new(is[0], is[1], is[2]);
+            (eye, Vec3::new(is[3], is[4], is[5]) - eye)
+        };
+        let ground = |at: Vec2, foot: f32| museum.ground_at(at, foot);
+        let paces = Paces::of(tour.lasts() + 1.0, &looks, &ground);
+        tour.paces = Some(paces);
         Ok(tour)
     }
 
@@ -87,6 +98,7 @@ impl Tour {
         Ok(Self {
             places,
             worked: Vec::new(),
+            paces: None,
         })
     }
 
@@ -143,6 +155,9 @@ impl Tour {
     pub fn seen(&self, museum: &Museum, second: f32, like: &Shot) -> (Shot, Vec4) {
         let ([mut seen, _], torch) = self.stands(museum, second, like);
         seen.watts *= torch;
+        if let Some(stands) = self.paces.as_ref().and_then(|paces| paces.at(second)) {
+            seen.held(stands);
+        }
         let last = self.worked.len().saturating_sub(1);
         let place = (second.max(0.0) * WORKED).min(last as f32);
         let one = self.worked.get(place as usize).copied();

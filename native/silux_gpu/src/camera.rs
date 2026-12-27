@@ -4,6 +4,7 @@
 
 use glam::{Vec2, Vec3};
 
+use crate::gait::Gait;
 use crate::museum::{Museum, EYES};
 use crate::pilots::Inside;
 use crate::scene::{Shot, SHARP};
@@ -62,6 +63,8 @@ pub struct Camera {
     gone: f32,
     hand: Vec2,
     turning: Vec2,
+    /// Where each foot is, for whoever sees himself in a mirror.
+    gait: Gait,
     /// Whether the steps are felt.
     pub sways: bool,
     /// Walking free, all one does besides: see `visit.rs`. How bright one sees with the
@@ -121,6 +124,7 @@ impl Camera {
             gone: 0.0,
             hand: Vec2::ZERO,
             turning: Vec2::ZERO,
+            gait: Gait::default(),
             sways: true,
             hands: Hands::default(),
             inside: Inside::default(),
@@ -215,6 +219,10 @@ impl Camera {
                 let before = ((self.far, self.bright), self.measured);
                 let mut view = museum.seen_from(at, (way, hand), &self.first, before, seconds);
                 (view.time, view.roll) = (self.seconds, roll);
+                // His feet go under his eyes, and his body after them.
+                let ground = |at: Vec2, foot: f32| museum.ground_at(at, foot);
+                self.gait.go_on(seconds, (at, way), &ground);
+                view.held(self.gait.stands());
                 (self.far, self.bright) = (view.target.distance(at), view.exposure);
                 view.exposure -= self.hands.dimmed();
                 self.view = self.hands.seen(&view, self.aspect);
@@ -265,6 +273,7 @@ impl Camera {
         (self.stands, self.gone) = (self.view.at, 0.0);
         (self.foot, self.raised, self.inside) = (0.0, 0.0, Inside::default());
         self.hand = Vec2::new(self.heading, self.tilt);
+        self.gait.settle(self.view.at, way);
         self.seconds = self.seconds.max(ALL_ON);
         (self.hands, self.bright) = (Hands::default(), self.view.exposure);
         self.measured = None;

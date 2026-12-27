@@ -3,7 +3,7 @@
 
 use std::fs::File;
 use std::io::{BufReader, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ash::vk;
 use glam::Vec3;
@@ -13,7 +13,9 @@ use crate::apart::{self, Apart, Ground, Many};
 use crate::bounds::Bounds;
 use crate::debris;
 use crate::ending::{self, Pile};
+use crate::gait::Stands;
 use crate::gpu::{Error, Gpu};
+use crate::guard;
 use crate::memory::{taken, Buffer, Image, Like, Memory};
 use crate::mirrors::MOST;
 use crate::mishaps;
@@ -57,12 +59,15 @@ pub struct Shot {
     pub dawn: f32,
     /// Whether it is somebody who walks free who looks: the S turns to them.
     pub free: bool,
+    /// How whoever looks stands: the mirrors show him.
+    pub stands: Stands,
 }
 
 impl Shot {
     fn read(values: &[f32; 28]) -> Self {
         let v = |k: usize| Vec3::new(values[k], values[k + 1], values[k + 2]);
         Self {
+            stands: Stands::at_rest(v(0), v(3) - v(0)),
             at: v(0),
             target: v(3),
             lens: values[6],
@@ -114,7 +119,15 @@ impl Shot {
             roll: mix(self.roll, other.roll),
             dawn: mix(self.dawn, other.dawn),
             free: other.free,
+            stands: self.stands.between(&other.stands, share),
         }
+    }
+
+    /// Whoever looks stands so, with the torch in his hand, by his hip: its light comes from
+    /// there.
+    pub fn held(&mut self, stands: Stands) {
+        self.stands = stands;
+        self.torch_at = stands.holds(self.at, self.torch_to);
     }
 }
 
@@ -341,6 +354,8 @@ pub struct Scene {
     pub triangles: u32,
     /// How many corners there are.
     pub used: u32,
+    /// Where whoever makes the round is, if there is a museum to make it in.
+    pub guard: Option<PathBuf>,
     /// The museum round it, if it is there.
     pub museum: Option<Museum>,
     /// What its floors, walls and ceilings repeat, two sheets to each.
@@ -744,6 +759,7 @@ impl Scene {
         } = how;
         let mut from = Reader::open(path, drop)?;
         let beside = rooms.map(|rooms| apart::beside(rooms, apart));
+        let guard = rooms.map(|rooms| rooms.with_file_name(guard::FILE));
         let mut rooms = rooms
             .map(|path| Rooms::read(gpu, memory, path, drop))
             .transpose()?;
@@ -847,6 +863,8 @@ impl Scene {
             table.extend(shapes);
             museum.tracks.flights = [flights, more].concat();
             museum.ending = ending;
+            // Now that all the floors there are, are there.
+            museum.walk();
             if !tested {
                 museum.cards = cards(&table, &points, &data);
             }
@@ -936,6 +954,7 @@ impl Scene {
             sheets: painted,
             triangles: used / 3,
             used: many,
+            guard,
             museum,
             finishes,
             slip,

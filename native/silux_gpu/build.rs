@@ -4,7 +4,10 @@
 use std::path::Path;
 use std::process::Command;
 
-const SHADERS: [&str; 34] = [
+const SHADERS: [&str; 37] = [
+    "skin.comp",
+    "guard.vert",
+    "guard.frag",
     "moves.vert",
     "moves.frag",
     "lamp.vert",
@@ -43,7 +46,8 @@ const SHADERS: [&str; 34] = [
 
 /// The same program with something defined: what it is called, which one it is
 /// and what is defined.
-const VARIANTS: [(&str, &str, &str); 12] = [
+const VARIANTS: [(&str, &str, &str); 13] = [
+    ("round_him.comp", "round_him.comp", "-DRAYS"),
     ("pane.frag", "glass.frag", "-DONLY_FLAT"),
     ("turned.frag", "glass.frag", "-DTURNED"),
     ("turned_case.frag", "case.frag", "-DTURNED"),

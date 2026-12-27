@@ -9,6 +9,7 @@ use glam::Mat4;
 use gpu_allocator::MemoryLocation;
 
 use crate::gpu::{Error, Gpu};
+use crate::guard::{self, Guard};
 use crate::memory::{Buffer, Memory};
 use crate::moves::Moved;
 use crate::scene::{Scene, Shape};
@@ -52,10 +53,25 @@ struct Together {
     place: u64,
 }
 
+/// The guard, that is bent anew in every picture: what each turn has of him, and the row of
+/// `Met` that says who he is.
+struct Bends {
+    row: u32,
+    turns: Vec<Bent>,
+}
+
+struct Bent {
+    handle: vk::AccelerationStructureKHR,
+    place: u64,
+    room: Buffer,
+    scratch: Buffer,
+}
+
 pub struct Rays {
     things: Vec<Together>,
     rooms: Vec<Buffer>,
     lists: Vec<List>,
+    guard: Option<Bends>,
     pub met: Buffer,
 }
 
@@ -127,7 +143,12 @@ fn gathered<K: Ord>(mut all: Vec<Loose<K>>) -> Vec<Vec<usize>> {
 }
 
 impl Rays {
-    pub fn new(gpu: &Gpu, memory: &mut Memory, scene: &Scene) -> Result<Self, Error> {
+    pub fn new(
+        gpu: &Gpu,
+        memory: &mut Memory,
+        scene: &Scene,
+        guard: Option<&Guard>,
+    ) -> Result<Self, Error> {
         let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
         let there = (0..).zip(&scene.shapes).filter(|(_, shape)| is_met(shape));
         let there = gathered(
@@ -193,8 +214,16 @@ impl Rays {
             things: Vec::new(),
             rooms: Vec::new(),
             lists: Vec::new(),
+            guard: None,
             met: Self::known(gpu, memory, scene, &rows)?,
         };
+        if let Some(guard) = guard {
+            let turns = (0..AHEAD).map(|now| made.room_for(gpu, memory, guard, now));
+            made.guard = Some(Bends {
+                row: rows.len() as u32,
+                turns: turns.collect::<Result<_, _>>()?,
+            });
+        }
         // As many as fit in each go, and then only what they turned out to need.
         let mut left = plans.as_slice();
         while !left.is_empty() {
@@ -237,6 +266,11 @@ impl Rays {
                 turn: shape.told.turn,
                 silver: shape.told.silver,
             })
+            // The last row is the guard's, whether he is there or not.
+            .chain([Met {
+                kind: THE_GUARD,
+                ..Met::zeroed()
+            }])
             .collect();
         let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
         memory.filled(gpu, "what rays meet", bytemuck::cast_slice(&all), usage)
@@ -356,10 +390,87 @@ impl Rays {
         Ok(())
     }
 
+    /// Room for the guard as he is in that turn.
+    fn room_for(
+        &self,
+        gpu: &Gpu,
+        memory: &mut Memory,
+        guard: &Guard,
+        now: usize,
+    ) -> Result<Bent, Error> {
+        let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
+        let what = [of_him(gpu, guard, now)?];
+        let mut size = vk::AccelerationStructureBuildSizesInfoKHR::default();
+        // SAFETY: only a question.
+        unsafe {
+            with.get_acceleration_structure_build_sizes(
+                vk::AccelerationStructureBuildTypeKHR::DEVICE,
+                &bending(&what),
+                &[guard.count / 3],
+                &mut size,
+            );
+        }
+        let on_card = MemoryLocation::GpuOnly;
+        let whole = size.acceleration_structure_size;
+        let room = memory.buffer(gpu, "rays, the guard", whole, KEPT, on_card)?;
+        let work = size.build_scratch_size.max(size.update_scratch_size) + gpu.scratch_step;
+        let scratch = memory.buffer(gpu, "rays, scratch", work, WORK, on_card)?;
+        let plan = vk::AccelerationStructureCreateInfoKHR::default()
+            .buffer(room.handle)
+            .size(whole)
+            .ty(vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL);
+        // SAFETY: the buffer is all of it for this.
+        let handle = unsafe { with.create_acceleration_structure(&plan, None)? };
+        let asked =
+            vk::AccelerationStructureDeviceAddressInfoKHR::default().acceleration_structure(handle);
+        Ok(Bent {
+            handle,
+            // SAFETY: only a question.
+            place: unsafe { with.get_acceleration_structure_device_address(&asked) },
+            room,
+            scratch,
+        })
+    }
+
+    /// Puts the guard's triangles in order as he is in that turn. The first time, standing as
+    /// he was made in all of them; from then on his triangles only go where they go, and two
+    /// rounds find the same ones.
+    pub fn bend(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        (guard, now): (&Guard, usize),
+        first: bool,
+    ) -> Result<(), Error> {
+        let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
+        let Some(bends) = &self.guard else {
+            return Ok(());
+        };
+        let bent = bends.turns.get(now).ok_or("no such turn")?;
+        let what = [of_him(gpu, guard, now)?];
+        let on = up_to(address(gpu, &bent.scratch), gpu.scratch_step);
+        let mut asked = bending(&what)
+            .dst_acceleration_structure(bent.handle)
+            .scratch_data(vk::DeviceOrHostAddressKHR { device_address: on });
+        if !first {
+            asked = asked
+                .mode(vk::BuildAccelerationStructureModeKHR::UPDATE)
+                .src_acceleration_structure(bent.handle);
+        }
+        let range =
+            [vk::AccelerationStructureBuildRangeInfoKHR::default()
+                .primitive_count(guard.count / 3)];
+        // SAFETY: the caller is recording these commands, this turn has been waited for and
+        // the guard has been bent.
+        unsafe { with.cmd_build_acceleration_structures(commands, &[asked], &[&range]) };
+        wait(gpu, commands, BUILT, COPIED);
+        Ok(())
+    }
+
     /// Room for the list of a picture.
     fn list(&self, gpu: &Gpu, memory: &mut Memory) -> Result<List, Error> {
         let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
-        let many = self.things.len() as u32;
+        let many = self.many();
         let top = vk::AccelerationStructureTypeKHR::TOP_LEVEL;
         let what = places_at(0);
         let asked = building(top).geometries(&what);
@@ -409,6 +520,11 @@ impl Rays {
         })
     }
 
+    /// How many things there are in a list.
+    fn many(&self) -> u32 {
+        self.things.len() as u32 + u32::from(self.guard.is_some())
+    }
+
     /// The list the programs read in that turn.
     pub fn listed(&self, now: usize) -> Option<vk::AccelerationStructureKHR> {
         self.lists.get(now).map(|list| list.handle)
@@ -444,6 +560,18 @@ impl Rays {
             };
             told.extend_from_slice(bytemuck::bytes_of(&each));
         }
+        if let Some(bends) = &self.guard {
+            let bent = bends.turns.get(now).ok_or("no such turn")?;
+            // His corners already are where they are in the scene.
+            let each = Placed {
+                matrix: [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0.],
+                which: bends.row | HIM << 24,
+                how: (BOTH_SIDES | WHOLE) << 24,
+                place: bent.place,
+            };
+            told.extend_from_slice(bytemuck::bytes_of(&each));
+        }
+        let many = self.things.len() as u32 + u32::from(self.guard.is_some());
         crate::memory::copy_in(&mut list.places, &told)?;
         let what = places_at(start + skipped);
         let scratch = up_to(address(gpu, &list.scratch), gpu.scratch_step);
@@ -453,8 +581,7 @@ impl Rays {
             .scratch_data(vk::DeviceOrHostAddressKHR {
                 device_address: scratch,
             })];
-        let range = [vk::AccelerationStructureBuildRangeInfoKHR::default()
-            .primitive_count(self.things.len() as u32)];
+        let range = [vk::AccelerationStructureBuildRangeInfoKHR::default().primitive_count(many)];
         // SAFETY: the caller is recording these commands, and this turn's list
         // has been waited for.
         unsafe { with.cmd_build_acceleration_structures(commands, &asked, &[&range]) };
@@ -465,9 +592,16 @@ impl Rays {
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
         let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
         let lists = self.lists.iter().map(|list| list.handle);
-        for handle in self.things.iter().map(|thing| thing.handle).chain(lists) {
+        let bent = self.guard.into_iter().flat_map(|bends| bends.turns);
+        let bent: Vec<_> = bent.collect();
+        let things = self.things.iter().map(|thing| thing.handle);
+        for handle in things.chain(lists).chain(bent.iter().map(|one| one.handle)) {
             // SAFETY: only called with the card idle.
             unsafe { with.destroy_acceleration_structure(handle, None) };
+        }
+        for one in bent {
+            memory.forget_buffer(gpu, one.room)?;
+            memory.forget_buffer(gpu, one.scratch)?;
         }
         memory.forget_buffer(gpu, self.met)?;
         for room in self.rooms {
@@ -509,6 +643,9 @@ const SOLID: u32 = 1;
 const DIM: u32 = 2;
 const CARD: u32 = 4;
 const LETS_BY: u32 = 8;
+const HIM: u32 = 16;
+/// What kind of thing the guard is: as `traced.glsl` has it.
+const THE_GUARD: u32 = 99;
 /// Both sides of every triangle are met. Of what is solid none lets a ray through;
 /// of the rest, whoever traces it says.
 const BOTH_SIDES: u32 = vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE.as_raw();
@@ -534,9 +671,48 @@ const COPIED: Moment = (
     vk::AccessFlags2::ACCELERATION_STRUCTURE_READ_KHR,
 );
 const TRACED: Moment = (
-    vk::PipelineStageFlags2::FRAGMENT_SHADER,
+    vk::PipelineStageFlags2::from_raw(
+        vk::PipelineStageFlags2::FRAGMENT_SHADER.as_raw()
+            | vk::PipelineStageFlags2::COMPUTE_SHADER.as_raw(),
+    ),
     vk::AccessFlags2::ACCELERATION_STRUCTURE_READ_KHR,
 );
+
+/// The guard's triangles, as he is in that turn.
+fn of_him<'a>(
+    gpu: &Gpu,
+    guard: &Guard,
+    now: usize,
+) -> Result<vk::AccelerationStructureGeometryKHR<'a>, Error> {
+    let bent = guard.bent.get(now).ok_or("no such turn")?;
+    let what = vk::AccelerationStructureGeometryTrianglesDataKHR::default()
+        .vertex_format(vk::Format::R32G32B32_SFLOAT)
+        .vertex_data(vk::DeviceOrHostAddressConstKHR {
+            device_address: address(gpu, bent),
+        })
+        .vertex_stride(guard::BENT)
+        .max_vertex(guard.many.saturating_sub(1))
+        .index_type(vk::IndexType::UINT32)
+        .index_data(vk::DeviceOrHostAddressConstKHR {
+            device_address: address(gpu, &guard.order),
+        });
+    Ok(vk::AccelerationStructureGeometryKHR::default()
+        .geometry_type(vk::GeometryTypeKHR::TRIANGLES)
+        .geometry(vk::AccelerationStructureGeometryDataKHR { triangles: what })
+        .flags(vk::GeometryFlagsKHR::OPAQUE))
+}
+
+/// How what bends is put in order: for it to be put right in every picture.
+fn bending<'a>(
+    what: &'a [vk::AccelerationStructureGeometryKHR<'a>],
+) -> vk::AccelerationStructureBuildGeometryInfoKHR<'a> {
+    building(vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL)
+        .flags(
+            vk::BuildAccelerationStructureFlagsKHR::PREFER_FAST_BUILD
+                | vk::BuildAccelerationStructureFlagsKHR::ALLOW_UPDATE,
+        )
+        .geometries(what)
+}
 
 fn wait(gpu: &Gpu, commands: vk::CommandBuffer, before: Moment, after: Moment) {
     let barrier = [vk::MemoryBarrier2::default()

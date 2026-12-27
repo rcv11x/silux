@@ -11,6 +11,7 @@
 layout(location = 0) out vec4 seen;   // and how far the surface is, to know it again
 layout(location = 1) out vec4 shade;  // how much of the bulb is seen, how many pictures there are
                                       // in each of the two, and how far what is reflected is
+layout(location = 2) out vec2 round_all;  // how much of what bounces gets there, and in how many pictures
 
 // The four points of the past round a place, but only those of the same surface.
 // How much of it there was.
@@ -34,6 +35,21 @@ float of_past(vec2 uv, float far, out vec4 was, out vec4 how) {
     return total;
 }
 
+// The same, of how much of what bounces got there.
+vec2 round_before(vec2 uv, float far) {
+    vec2 size = vec2(textureSize(cast_before[0], 0)), on = uv * size - 0.5, base = floor(on), part = on - base;
+    vec2 found = vec2(0.0);
+    float total = 0.0;
+    for (int k = 0; k < 4; k++) {
+        ivec2 aside = ivec2(k & 1, k >> 1), there = clamp(ivec2(base) + aside, ivec2(0), ivec2(size) - 1);
+        vec2 one = texelFetch(cast_before[2], there, 0).rg, near = mix(1.0 - part, part, vec2(aside));
+        float share = one.y > 0.0 && abs(texelFetch(cast_before[0], there, 0).a - far) < 0.06 * far + 0.004 ? near.x * near.y : 0.0;
+        found += one * share;
+        total += share;
+    }
+    return total > 0.01 ? found / total : vec2(0.0);
+}
+
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(cast_now[0], 0) - 1;
     vec4 fresh = texelFetch(cast_now[0], here, 0);
@@ -42,12 +58,15 @@ void main() {
     Spot spot = spot_at(here);
     seen = vec4(held(fresh.rgb), spot.far);
     shade = vec4(bulb.r, 1.0, 1.0, max(fresh.a, 0.0));
+    float gets_there = texelFetch(cast_now[3], here, 0).r;
+    bool looked = gets_there <= 1.0;
+    round_all = vec2(min(gets_there, 1.0), looked ? 1.0 : 0.0);
     // For its truth, as they come: the many pictures there are of it do the rest.
     if (spot.far <= 0.0 || frame.look.y < 0.0) return;
 
     // What the ones beside it say. All alone, a ray that found a lamp is a spark.
     vec3 sum = vec3(0.0), square = vec3(0.0), brightest = vec3(0.0);
-    float many = 0.0, hits = 0.0, lit = 0.0, round_it = 0.0, least = 1.0, most = 0.0;
+    float many = 0.0, hits = 0.0, lit = 0.0, round_it = 0.0, least = 1.0, most = 0.0, gets = 0.0, of_those = 0.0;
     vec3 mine = held(fresh.rgb);
     const ivec2 BESIDE[13] = ivec2[](ivec2(0, 0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1),
                                      ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1), ivec2(2, 0), ivec2(-2, 0), ivec2(0, 2),
@@ -61,6 +80,13 @@ void main() {
         round_it += same;
         least = min(least, bulb_there);
         most = max(most, bulb_there);
+        if (looked) {
+            float gets_that = texelFetch(cast_now[3], there, 0).r;
+            if (gets_that <= 1.0) {
+                gets += gets_that * same;
+                of_those += same;
+            }
+        }
         // Most of what there is reflects nothing worth a ray.
         if (fresh.a < 0.0) continue;
         vec4 one = texelFetch(cast_now[0], there, 0);
@@ -84,6 +110,19 @@ void main() {
     if (by_itself.x < 9.0) old = is.xy / is.w * 0.5 + 0.5 + by_itself;
     vec2 slip = gl_FragCoord.xy / size - (is.xy / is.w * 0.5 + 0.5);
     float there_was = frame.look.y < 0.5 ? 0.0 : of_past(old + slip, on_it.w, was, how);
+    if (looked) {
+        // What hides a wall that is lit is as wide as a wall: its shade has no edges, and is
+        // put together out of many pictures.
+        float mean = gets / max(of_those, 1e-3);
+        round_all = vec2(mean, 1.0);
+        if (there_was > 0.0) {
+            vec2 before = round_before(old + slip, on_it.w);
+            if (before.y > 0.0) {
+                float count = min(before.y + 1.0, 32.0);
+                round_all = vec2(mix(clamp(before.x, mean - 0.45, mean + 0.45), mean, 1.0 / count), count);
+            }
+        }
+    }
     float even = round_it > 0.0 ? lit / round_it : bulb.r;
     shade.r = most > least ? even : bulb.r;
     if (there_was > 0.0) {

@@ -1,0 +1,23 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_scalar_block_layout : require
+#extension GL_EXT_nonuniform_qualifier : require
+#define BENDS
+#include "guard.glsl"
+
+// Each corner of the guard to where the bones it goes with have taken it: see `guard.rs`.
+
+layout(local_size_x = 64) in;
+
+void main() {
+    uint which = gl_GlobalInvocationID.x;
+    if (which >= uint(him_told.eyes[0].w)) return;
+    Sewn made = sewn[which];
+    mat4 goes = mat4(0.0);
+    for (uint k = 0u; k < 4u; k++) {
+        float much = float(made.much >> (8u * k) & 255u) / 255.0;
+        if (much > 0.0) goes += him_told.bones[made.which >> (8u * k) & 255u] * much;
+    }
+    vec3 n = mat3(goes) * faces_so(made.faces);
+    bent[which] = Bent((goes * vec4(made.at, 1.0)).xyz, folded_so(dot(n, n) > 1e-8 ? n : vec3(0.0, 0.0, 1.0)));
+}

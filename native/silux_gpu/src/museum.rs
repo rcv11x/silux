@@ -6,6 +6,7 @@ use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use crate::apart::{self, Flat, Ground};
 use crate::ending;
 use crate::floors::{self, Floor};
+use crate::gait::{Paces, Stands};
 use crate::lamps::{Lamp, Sparks, LAMP, MANY};
 use crate::moves::{Tracks, POSE, TRACK};
 use crate::scene::{Shot, SHARP};
@@ -250,6 +251,8 @@ pub struct Museum {
     /// how bright each is seen: none of it for a test. See `apart.rs`.
     floors: Vec<Floor>,
     apart: Vec<Apart>,
+    /// How the guard stands all along the round: see `gait.rs`.
+    paces: Option<Paces>,
 }
 
 /// Where one of the rooms that aren't in the round is, how bright it is seen and which.
@@ -302,6 +305,7 @@ impl Museum {
             ending: false,
             // They are looked for once all of it is there: see `scene.rs`.
             cards: Vec::new(),
+            paces: None,
             floors: Vec::new(),
             apart: Vec::new(),
             tracks,
@@ -424,12 +428,37 @@ impl Museum {
         let vec3 = |k: usize| Vec3::new(v[k], v[k + 1], v[k + 2]);
         let mut shot = *like;
         (shot.at, shot.target, shot.lens) = (vec3(0), vec3(3), v[6]);
-        (shot.torch_at, shot.torch_to, shot.watts) = (vec3(7), vec3(10), v[13]);
+        (shot.torch_to, shot.watts) = (vec3(10), v[13]);
         (shot.exposure, shot.roll) = (v[14], v[16]);
         shot.free = false;
+        // Where the file has the torch is from before there was a hand to hold it.
+        let stands = self.paces.as_ref().and_then(|paces| paces.at(moment));
+        shot.held(stands.unwrap_or_else(|| Stands::at_rest(shot.at, shot.target - shot.at)));
         self.carried(&mut shot);
         shot.time = moment;
         (shot, one[15] as usize)
+    }
+
+    /// Works out how the guard walks all along the round: only once, when all of it is there.
+    pub fn walk(&mut self) {
+        let last = (self.round.len() - 1) as f32;
+        let seen = |moment: f32| {
+            let place = (moment * self.fps).clamp(0.0, last);
+            let one = &self.round[place as usize];
+            let other = self.round.get(place as usize + 1).unwrap_or(one);
+            let vec3 = |k: usize| {
+                let of = |v: &[f32; TOLD]| Vec3::new(v[k], v[k + 1], v[k + 2]);
+                of(one).lerp(of(other), place.fract())
+            };
+            (vec3(0), vec3(3) - vec3(0))
+        };
+        let ground = |at: Vec2, foot: f32| self.ground_at(at, foot);
+        self.paces = Some(Paces::of(last / self.fps + 1.0, &seen, &ground));
+    }
+
+    /// How high the floor is there, for whoever comes from about that high.
+    pub fn ground_at(&self, at: Vec2, foot: f32) -> f32 {
+        floors::under(&self.floors, at, foot)
     }
 
     /// What doesn't change along it: the torch's spot, the lens and the haze.
@@ -568,10 +597,8 @@ impl Museum {
         let far = before.0 + (there - before.0) * calm;
         let mut shot = *like;
         (shot.at, shot.target, shot.lens) = (at, at + way * far, 26.0);
-        let left = Vec3::Z.cross(way).normalize_or(Vec3::X);
-        let up = way.cross(left);
-        shot.torch_at = at + left * 0.26 - up * 0.24 + way * 0.10;
         shot.torch_to = at + hand * far;
+        shot.held(Stands::at_rest(at, way));
         shot.watts = torch(far);
         // Near the first case there is more light than anywhere.
         let near = 1.0 - ((at.truncate().length() - 1.0) / 2.0).clamp(0.0, 1.0);
@@ -659,6 +686,7 @@ mod tests {
             cards: Vec::new(),
             floors: Vec::new(),
             apart: Vec::new(),
+            paces: None,
             ending: false,
         }
     }

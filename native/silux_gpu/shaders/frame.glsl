@@ -115,6 +115,11 @@ layout(set = 0, binding = 44) uniform texture2D lamp_maps[4];
 // What is written over the picture, as a screen has it: see `ink.rs`.
 layout(set = 0, binding = 45) uniform texture2D written;
 
+// What rays do in this level besides the torch's shadow and what shines: see `Traced` in
+// `levels.rs`.
+const int AROUND_BY_RAYS = 0, WHAT_SHINES_TOO = 1, LAMPS_BY_RAYS = 2, SHADES_WITHIN = 3, DULLER_TOO = 4;
+bool traces(int what) { return (int(frame.panes.x) >> (12 + what) & 1) == 1; }
+
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
 const float MIRROR_NEAREST = 0.004;
 
@@ -207,8 +212,10 @@ float in_the_torch(vec3 at, float chance) {
 
 // How much of the moon is seen from a point of the museum: it is half a degree
 // wide, so the bars of a window have a soft edge on the floor. With `chance`
-// under nought, only whether its middle is.
+// under nought, only whether its middle is; with `NO_MOON`, none.
+const float NO_MOON = -2.0;
 float in_the_moon(vec3 at, float chance) {
+    if (chance <= NO_MOON) return 0.0;
     vec3 on = (frame.moon * vec4(at, 1.0)).xyz;
     vec2 uv = on.xy * 0.5 + 0.5;
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
@@ -221,6 +228,9 @@ float in_the_moon(vec3 at, float chance) {
         total += textureLod(sampler2DShadow(moon_map, shadow_sampler), vec3(uv + in_disc(k, TRIES, chance) * wide, here), 0.0);
     return total / float(TRIES);
 }
+
+// For `chance`, below: whoever asks finds out by himself whether anything is in the way.
+const float UNSHADED = 9.0;
 
 // The light of one of the lamps that change where it falls on something that looks
 // along `n`, and which way it comes. With `chance` under nought, one look at its
@@ -252,6 +262,7 @@ vec3 of_the_lamp(int k, vec3 at, vec3 n, float chance, out vec3 to_lamp) {
     vec2 uv = on.xy / on.w * 0.5 + 0.5;
     float here = on.z / on.w * 1.002, seen = 0.0;
     if (chance < 0.0) seen = textureLod(sampler2DShadow(lamp_maps[k], shadow_sampler), vec3(uv, here), 0.0);
+    else if (chance >= UNSHADED) seen = 1.0;
     else {
         const int TRIES = 8;
         float wide = 2.2 / float(textureSize(lamp_maps[k], 0).x);

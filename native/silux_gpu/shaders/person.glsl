@@ -107,6 +107,22 @@ float to_them(vec3 p, Stands s, out int what) {
     return found;
 }
 
+// Over what there is, the lens of their torch: right before them, there is little else one can
+// see. `wide`, how big its glass is.
+vec4 with_its_lens(vec4 found, vec3 from, vec3 way, float wide) {
+    vec3 lens = frame.torch_at.xyz - from;
+    float along = dot(lens, way), aside = length(lens - way * along), straight = max(dot(frame.torch_way.xyz, -way), 0.0);
+    if (along > 0.0) {
+        float strong = frame.torch_at.w * 0.55 * pow(straight, 24.0) + 0.02 * frame.torch_at.w * straight;
+        vec3 light = vec3(1.0, 0.80, 0.54) * strong;
+        float disc = 1.0 - smoothstep(wide - 0.002, wide + 0.003, aside);
+        // Round it the eye gets nothing but its glare, that thins out little by little.
+        found.rgb = mix(found.rgb, light * 3.0, disc) + light * (0.16 * exp(-aside * 24.0) + 0.034 * exp(-aside * 7.0) + 0.0060 * exp(-aside * 2.2));
+        found.a = max(found.a, disc);
+    }
+    return found;
+}
+
 // What the mirror sends of them, that way from there, and how much of what is behind they
 // hide. The torch's light gets to them by the mirror too: as much as would get to the place
 // they seem to be at.
@@ -188,16 +204,16 @@ vec4 whoever_looks(vec3 from, vec3 way) {
         found.rgb *= found.a;
     }
 
-    // And, over all of it, its lens: right before them, there is little else one can see.
-    vec3 lens = frame.torch_at.xyz - from;
-    float along = dot(lens, way), aside = length(lens - way * along), straight = max(dot(frame.torch_way.xyz, -way), 0.0);
-    if (along > 0.0) {
-        float strong = frame.torch_at.w * 0.55 * pow(straight, 24.0) + 0.02 * frame.torch_at.w * straight;
-        vec3 light = vec3(1.0, 0.80, 0.54) * strong;
-        float disc = 1.0 - smoothstep(0.026, 0.031, aside);
-        // Round it the eye gets nothing but its glare, that thins out little by little.
-        found.rgb = mix(found.rgb, light * 3.0, disc) + light * (0.16 * exp(-aside * 24.0) + 0.034 * exp(-aside * 7.0) + 0.0060 * exp(-aside * 2.2));
-        found.a = max(found.a, disc);
-    }
-    return found;
+    return with_its_lens(found, from, way, 0.028);
+}
+
+// The same, once `guard.rs` has the guard himself: rays find him as they find anything else, and
+// without them `guard.frag` has drawn what a mirror shows of him.
+layout(set = 0, binding = 52) uniform texture2D guard_seen;
+vec4 the_guard(vec3 from, vec3 way) {
+    vec4 found = vec4(0.0);
+#ifndef RAYS
+    found = texelFetch(guard_seen, ivec2(gl_FragCoord.xy), 0);
+#endif
+    return with_its_lens(found, from, way, 0.0215);
 }
