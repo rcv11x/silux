@@ -2118,6 +2118,14 @@ UPDATE_REASONS = {
 }
 
 
+def test_blocked(by: Optional[str]) -> Optional[str]:
+    """Why the processor's or the memory's test can't start now: it isn't for
+    this architecture, or the test called `by` is running. None when it can."""
+    if not features.native_tests_run_here():
+        return _("bench.notx86")
+    return None if by is None else _("bench.tabs.busy").format(test=by)
+
+
 def update_reason(code: str, reset_at: Optional[float] = None,
                   status: Optional[int] = None) -> str:
     """Why it failed, as the window and the report say it."""

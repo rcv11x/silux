@@ -119,9 +119,8 @@ class BenchmarksPage(QWidget):
         for key, test in self._tests.items():
             test.running_changed.connect(
                 lambda running, key=key: self._block_the_rest(key if running else None))
-        running = self.running()
-        if running is not None:
-            self._block_the_rest(running)
+        # With none running too: a test may not be for this architecture.
+        self._block_the_rest(self.running())
 
     def _block_the_rest(self, running: Optional[str]) -> None:
         """Tell every other test that the one of `running` is under way, or

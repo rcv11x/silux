@@ -241,6 +241,8 @@ class AboutPage(ScrollPage):
         # The two things that go on the network, both asked for or switched off.
         self.network_note = self._label(_("about.network"), "Muted", small)
         card.body.addWidget(self.network_note)
+        if updates.is_trial():
+            card.body.addWidget(self._label(_("about.trial"), "Muted", small))
         if updates.normal_would_run():
             self.compat_note = self._label(
                 _("about.compat.normal").format(archivo=updates.NORMAL), "Muted", small)

@@ -1912,6 +1912,9 @@ class MainWindow(QMainWindow):
         """Pregunta a GitHub por la última versión, fuera de este hilo."""
         if self._tarea_de_red is not None and self._tarea_de_red.isRunning():
             return
+        if updates.is_trial():
+            self.settings_page.set_update_status(_("updates.trial"))
+            return
         self.settings_page.set_update_status(_("updates.checking"), buscando=True)
         self._lanzar(self._buscar_version, self._buscada)
 

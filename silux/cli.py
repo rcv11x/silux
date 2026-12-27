@@ -1472,8 +1472,11 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     What it ran in comes from the snapshots taken before, during and after it."""
     import dataclasses
 
-    from . import cputest
+    from . import cputest, features
 
+    if not features.native_tests_run_here():
+        print(_("bench.notx86"), file=sys.stderr)
+        return 1
     module = cputest.native_module()
     if module is None:
         print(_("cli.cputest.nomodule"), file=sys.stderr)

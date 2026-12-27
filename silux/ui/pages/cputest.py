@@ -1975,9 +1975,10 @@ class CpuTestSection(QWidget):
     def set_blocked(self, by: Optional[str]) -> None:
         """Another test is under way, called `by`, or none is."""
         self._blocked = by
-        self.run_button.setEnabled(by is None and not self.running)
-        self.blocked_note.setText("" if by is None else _("bench.tabs.busy").format(test=by))
-        self.blocked_note.setVisible(by is not None)
+        why = render.test_blocked(by)
+        self.run_button.setEnabled(why is None and not self.running)
+        self.blocked_note.setText(why or "")
+        self.blocked_note.setVisible(why is not None)
 
     def start(self) -> None:
         if self.running or not self.run_button.isEnabled():

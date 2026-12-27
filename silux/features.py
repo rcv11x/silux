@@ -6,6 +6,7 @@ Each entry is (leaf, subleaf, register, bit, name). Names follow
 
 from __future__ import annotations
 
+import os
 from typing import Optional
 
 EAX, EBX, ECX, EDX = 0, 1, 2, 3
@@ -161,6 +162,14 @@ def is_arm(architecture: Optional[str]) -> bool:
 
 def is_x86(architecture: Optional[str]) -> bool:
     return architecture in ("x86_64", "AMD64", "i686", "i386")
+
+
+def native_tests_run_here() -> bool:
+    """Whether the processor and memory tests are offered on the machine
+    running Silux. Their loops are written for x86-64 and only checked there:
+    another architecture gets a plain version whose figures would say less
+    than the machine does, and couldn't be compared with anyone's."""
+    return is_x86(os.uname().machine)
 
 
 def for_architecture(architecture: Optional[str]):

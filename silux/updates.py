@@ -26,7 +26,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import BinaryIO, Callable, Mapping, Optional
 
-from . import __version__, build_id
+from . import __version__, build_id, features
 
 REPO = "rcv11x/silux"
 RELEASES_URL = f"https://github.com/{REPO}/releases"
@@ -39,6 +39,9 @@ DOWNLOAD_URL = f"{RELEASES_URL}/download"
 SUMS = "SHA256SUMS"
 NORMAL = "silux-x86_64.AppImage"
 COMPAT = "silux-x86_64-compat.AppImage"
+# What the packager leaves at the end of a trial build's mark. It isn't a
+# release's and no release has one to change it for: it never updates.
+TRIAL_MARK = "-prueba"
 
 # Caps on what each reply may bring. An AppImage is about 120 MB.
 MAX_SUMS_BYTES = 64 << 10
@@ -167,6 +170,17 @@ def asset_name(build: Optional[str] = None) -> str:
     return COMPAT if build_mark.endswith("-compat") else NORMAL
 
 
+def is_trial(build: Optional[str] = None) -> bool:
+    """Whether this copy is a trial build, handed to someone to try."""
+    return (build_id() if build is None else build).endswith(TRIAL_MARK)
+
+
+def can_replace_itself() -> bool:
+    """Whether a release has a file for this copy: every one published is for
+    x86-64, and another architecture would be left with one it can't run."""
+    return not is_trial() and features.is_x86(os.uname().machine)
+
+
 def normal_would_run(build: Optional[str] = None) -> bool:
     """Whether this is the compatible AppImage on a processor that runs the
     normal one: it carries an older Python and Qt for no reason there."""
@@ -226,7 +240,8 @@ def replaceable_path(environ: Optional[Mapping[str, str]] = None) -> Optional[pa
     the AppImage itself as it was.
     """
     appimage = own_appimage(environ)
-    if appimage is None or not os.access(appimage.parent, os.W_OK | os.X_OK):
+    if (appimage is None or not can_replace_itself()
+            or not os.access(appimage.parent, os.W_OK | os.X_OK)):
         return None
     return appimage
 
@@ -512,6 +527,10 @@ def install(release: Release, target: pathlib.Path, name: Optional[str] = None,
     whole or the new one whole. If anything fails, the temporary file is
     removed and `target` is left as it was.
     """
+    if not can_replace_itself():
+        # Nobody asks for it without a `replaceable_path`; if someone did,
+        # nothing is downloaded.
+        raise UpdateError("noasset", "no release for this copy")
     name = name or asset_name()
     expected = expected_hash(release, name, opener)
     descriptor, temp_path = tempfile.mkstemp(prefix=".silux-", suffix=".part",
