@@ -99,12 +99,14 @@ class TestTheClock(unittest.TestCase):
 
     def test_on_the_page_and_in_the_terminal(self):
         page = section("ryzen7-5700u", _("nav.graphics"))
-        for field, why in (("gpu.clock.memory", "gpu.na.renoir.clocks"),
-                           ("gpu.clock.memmax", "gpu.na.renoir.clocks"),
-                           ("gpu.vram.bandwidth", "gpu.na.renoir.memory"),
-                           ("gpu.vram.datarate", "gpu.na.renoir.memory")):
-            with self.subTest(field=field):
-                self.assertIn(f"- {_(field)}: {render.DASH} ({_(why)})", page)
+        # The two rows of each card share their why: on the first, the second
+        # right under it.
+        for first, second, why in (
+                ("gpu.clock.memory", "gpu.clock.memmax", "gpu.na.renoir.clocks"),
+                ("gpu.vram.bandwidth", "gpu.vram.datarate", "gpu.na.renoir.memory")):
+            with self.subTest(field=first):
+                self.assertIn(f"- {_(first)}: {render.DASH} ({_(why)})\n"
+                              f"- {_(second)}: {render.DASH}\n", page)
         self.assertNotIn(_("gpu.expert.mclk"), page)
         self.assertIn(_("gpu.expert.fclk"), page)
         lines = cli.dump(shared_snapshot(EQUIPOS / "ryzen7-5700u"), cli.Style(False)).splitlines()
