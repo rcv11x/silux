@@ -2154,6 +2154,7 @@
   "prov.apis.novaapi.nvidia": "el driver de NVIDIA no la incluye",
   "prov.apis.novaapi.onsoc": "no existe para esta gráfica, así que es lo normal en este equipo",
   "prov.apis.novulkan": "Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo.",
+  "prov.apis.novulkan.onsoc": "Sin Vulkan: no existe para esta gráfica, así que es lo normal en este equipo.",
   "prov.apis.step.codecs": "su driver no da ningún códec",
   "prov.apis.step.context": "su driver no dio un contexto",
   "prov.apis.step.devices": "sus drivers no ven ninguna tarjeta",

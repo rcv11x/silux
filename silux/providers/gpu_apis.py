@@ -108,7 +108,11 @@ class GpuApis(Provider):
         drivers_said = drivers_said or {}
         said, names, failing = [], [], {}
         if no_vulkan and "vulkan" not in failed:
-            if "vulkan" not in expected_libraries(draft.gpus):
+            if _nobody_makes_vulkan(draft.gpus):
+                draft.note("gpus.apis.vulkan", _why_not(draft.gpus),
+                           _("prov.apis.novulkan.onsoc"), key="prov.apis.novulkan.onsoc",
+                           title=_("prov.apis.absent.title"))
+            elif "vulkan" not in expected_libraries(draft.gpus):
                 draft.note("gpus.apis.vulkan", _why_not(draft.gpus), _("prov.apis.novulkan"),
                            key="prov.apis.novulkan", title=_("prov.apis.absent.title"))
             else:
@@ -183,8 +187,12 @@ class GpuApis(Provider):
 
         draft.capabilities.add("gpu-apis")
         # Only where the answer has the list: one recorded before is unknown.
+        # What Mesa draws with the processor (llvmpipe) isn't the card's, where
+        # nobody makes one for it.
+        only_the_processors = _nobody_makes_vulkan(draft.gpus) and all(
+            device.get("kind") == "CPU" for device in vulkan)
         self._note_the_silent(draft, data.get("failed") or {}, data.get("failed_said"),
-                              no_vulkan="vulkan" in data and not vulkan)
+                              no_vulkan="vulkan" in data and (not vulkan or only_the_processors))
         primary = _primary_index(draft.gpus)
         processors = frozenset(" ".join((entry.get("brand") or "").split())
                                for entry in draft.types.values())
@@ -342,6 +350,12 @@ def _without_vaapi(gpu: dict) -> bool:
 # older Mali and Vivante's, and its Broadcom one is for V3D, not for the VC4
 # before it (meson.build, `with_*_vk`, and src/broadcom/vulkan, Mesa 26.2).
 WITHOUT_VULKAN = frozenset({"vc4-drm", "lima", "etnaviv"})
+
+
+def _nobody_makes_vulkan(gpus: list[dict]) -> bool:
+    """Whether every card that renders here is one of `WITHOUT_VULKAN`'s."""
+    rendering = [gpu for gpu in gpus if _renders(gpu)]
+    return bool(rendering) and all(gpu.get("driver") in WITHOUT_VULKAN for gpu in rendering)
 
 
 def expected_libraries(gpus: list[dict]) -> frozenset[str]:

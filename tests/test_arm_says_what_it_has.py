@@ -11,7 +11,8 @@ ones are the dumps of real machines.
 import unittest
 from unittest import mock
 
-from silux import cli, features, privacidad, render, updates
+from silux import cli, features, privacidad, render, sysroot, updates
+from silux.collector import Collector
 from silux.i18n import _
 from silux.model import Need, to_jsonable
 from silux.settings import Preferences
@@ -213,6 +214,36 @@ class TestGraphics(_WithAPi):
         self.assertEqual(notes["gpus.apis.vaapi"].key, "prov.apis.novaapi")
         self.assertIn(_("prov.apis.novaapi.onsoc"), notes["gpus.apis.vaapi"].message)
         self.assertNotIn(_("prov.apis.failed.title"), self.text)
+
+    def test_without_vulkan_even_if_the_processor_draws_it(self):
+        """A real one's answer: Mesa's software Vulkan, which isn't the
+        card's. Nothing was said of Vulkan, while OpenCL and VA-API had
+        their why."""
+        software = {"kind": "CPU", "name": "llvmpipe (LLVM 19.1.7, 128 bits)", "device_id": 0,
+                    "vendor_id": 65541, "driver_name": "llvmpipe", "api_version": "1.4.354",
+                    "driver_version": 109060104, "device_memory_bytes": 948940800}
+        for vulkan in ([software], []):
+            with self.subTest(vulkan), made_up.mounted(made_up.raspberry_pi()):
+                with mock.patch.dict(sysroot._recorded()["gpuapi"]["consultar"], vulkan=vulkan):
+                    collector = Collector()
+                    snapshot = collector.snapshot()
+                    collector.close()
+                note = _notes(snapshot)["gpus.apis.vulkan"]
+                self.assertEqual(note.message, _("prov.apis.novulkan.onsoc"))
+                self.assertNotIn("gpus.apis.failed", _notes(snapshot))
+                section = _section(_report(snapshot), "nav.graphics")
+                self.assertEqual(section.count(_("prov.apis.novulkan.onsoc")), 1)
+                self.assertNotIn("llvmpipe", section)
+
+    def test_a_card_with_vulkan_isnt_said_to_have_none(self):
+        from silux.providers import gpu_apis
+
+        with mock.patch.object(gpu_apis, "_renders", return_value=True):
+            for drivers, nobody in ((["vc4-drm"], True), (["v3d"], False), (["panfrost"], False),
+                                    (["i915"], False), (["vc4-drm", "amdgpu"], False), ([], False)):
+                with self.subTest(drivers):
+                    cards = [{"driver": driver} for driver in drivers]
+                    self.assertEqual(gpu_apis._nobody_makes_vulkan(cards), nobody)
 
     def test_vaapi_failing_on_a_card_that_has_it_is_a_fault(self):
         from silux.providers.gpu_apis import _without_vaapi
