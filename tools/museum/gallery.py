@@ -10,6 +10,7 @@ tells the engine, and `floors.rs` walks on it as `stood` does here.
 
 import math
 
+import covered
 import numpy as np
 import plan
 from heap import Heap
@@ -209,6 +210,15 @@ def check():
     inside = (upstairs[:, 0] > LEFT + 0.02) & (upstairs[:, 0] < RIGHT - 0.02) & (upstairs[:, 1] < TOP - 0.02)  # fmt: skip
     on_the_way = np.hypot(upstairs[:, 0] - X, upstairs[:, 1] - Y) < 1.9
     assert not (inside & ~on_the_way).any(), "somebody walks on the air"
+    # What is under the sheets, with them on, is between the wall and the railing's posts.
+    for name, ((x, y), turn) in THINGS.items():
+        heap_of_it = Heap()
+        covered.EVERY[name](heap_of_it)
+        points = np.concatenate([p for verts, _f in heap_of_it.parts.values() for p in verts])
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        across = x + c * points[:, 0] - s * points[:, 1]
+        low, high = (12 + FACE, LEFT - 0.045) if x < 20 else (RIGHT + 0.045, 28 - FACE)
+        assert low < across.min() and across.max() < high, (name, across.min(), across.max())
     # What was there before gives way, and none of the rest does.
     for (x, y), _turn in THINGS.values():
         assert not any(a < x < c and b < y < d for a, b, c, d in OLD)

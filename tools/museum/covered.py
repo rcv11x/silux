@@ -47,9 +47,10 @@ def _close(points, each=1.0):
     return found
 
 
-def drape(heap, half, top, falls, seed, mat="cover sheet"):
+def drape(heap, half, top, falls, seed, mat="cover sheet", room=None):
     """A sheet over something as big as `half`, by x and y, and as high as `top` says of each
-    place of it; `falls`, how far down it gets each way round, that is what isn't covered."""
+    place of it; `falls`, how far down it gets each way round, that is what isn't covered.
+    `room`, how far aside there is something it lies against."""
     rng = np.random.default_rng(seed)
     waves = [(int(rng.integers(5, 17)), rng.uniform(0, TURN), rng.uniform(0.3, 1.0)) for _ in range(6)]  # fmt: skip
     around, over, down = 168, 14, 26
@@ -79,6 +80,10 @@ def drape(heap, half, top, falls, seed, mat="cover sheet"):
                 if z < 0.006:
                     spare = 0.006 - z
                     x, y, z = x + c * spare * 0.8, y + s * spare * 0.8, 0.006 + 0.010 * abs(fold)
+            if room and abs(x) > half[0]:
+                # Its folds are pressed there, the more the further they would go.
+                left = room - half[0]
+                x = math.copysign(half[0] + left * math.tanh((abs(x) - half[0]) / left), x)
             line.append((x, y, z))
         grid.append(line)
     heap.cloth(mat, grid, thick=0.0010)
@@ -395,7 +400,8 @@ def arcade(heap):
 
     # As deep as its name, that comes out more than the rest of its front.
     cover = Heap()
-    drape(cover, (0.350, 0.365), top, falls, 21)
+    # Between the wall and the railing there is a hand's width to each side of it.
+    drape(cover, (0.350, 0.365), top, falls, 21, room=0.410)
     for (mat, _s), (verts, faces) in cover.parts.items():
         heap.add(mat, np.concatenate(verts) + np.array((0.0, 0.065, 0.0)), faces)
 
