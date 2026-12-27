@@ -155,6 +155,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         with_multiplier = "cpu.clock.multiplier" not in absent
         lines.append(_row(style, _("cpu.clock.current"),
                           _clock_now(clocks, style, with_multiplier)))
+        if measured := render.measured_clock(clocks):
+            lines.append(_row(style, _("cpu.clock.measured"), measured[0]))
         if "cpu.clock.base" not in absent:
             lines.append(_row(style, _("cpu.clock.base"), render.clock_and_multiplier(
                 clocks.base_hz, clocks.base_multiplier)))

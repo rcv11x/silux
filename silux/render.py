@@ -326,6 +326,17 @@ def cpu_clock_why(at_rest: bool) -> str:
     return _("cpu.clock.at_rest.why") if at_rest else ""
 
 
+def measured_clock(clocks) -> Optional[tuple[str, str]]:
+    """The clock a board's firmware measures and its why, saying it is the
+    real one where the kernel's is another; None where nobody measures it."""
+    if not clocks.measured_hz:
+        return None
+    clock = hz(clocks.measured_hz)
+    if clocks.asked_hz is not None:
+        clock = _("cpu.clock.measured.real").format(clock=clock, asked=hz(clocks.asked_hz))
+    return clock, _("cpu.clock.measured.tip")
+
+
 def last_clock_why(last_hz: Optional[float]) -> str:
     """What the figure of a thread at rest is, on hover: the last clock
     measured on it, or why there is only a dash."""

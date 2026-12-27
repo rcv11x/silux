@@ -2,10 +2,11 @@
 of which changes anything, and nothing else ever.
 
 `ANSWERS` are a real Raspberry Pi 3 B+'s, as `vcgencmd` printed them on it
-(the version's text cut short). The firmware here is a stand-in: it checks
-what is sent as the kernel's driver does (vcio.c in raspberrypi/linux,
-rpi-6.18.y) and answers those. That a real one answers Silux the same, only
-one can say.
+(the version's text cut short, and the clocks' numbers in brackets, which
+nothing reads, MADE UP). The firmware here is a stand-in: it checks what is
+sent as the kernel's driver does (vcio.c in raspberrypi/linux, rpi-6.18.y)
+and answers those. That a real one answers Silux the same, only one can say.
+The clocks it slows down to are MADE UP too.
 """
 
 import ast
@@ -24,9 +25,11 @@ from silux.providers import pi_firmware
 from tests import made_up_arm as made_up
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
+CPUS = "sys/devices/system/cpu"
 ANSWERS = {
     "get_throttled": "throttled=0x0",
     "measure_clock v3d": "frequency(46)=300000000",
+    "measure_clock arm": "frequency(48)=1400146000",
     "measure_volts core": "volt=1.3688V", "measure_volts sdram_c": "volt=1.2500V",
     "measure_volts sdram_i": "volt=1.2500V", "measure_volts sdram_p": "volt=1.2250V",
     "get_mem arm": "arm=948M", "get_mem gpu": "gpu=76M",
@@ -37,7 +40,8 @@ ANSWERS = {
 # after it: with a parameter, `get_throttled` forgets what it kept.
 REFUSED = (
     "otp_dump", "get_throttled 0x1", "get_throttled 0", "get_throttled ", "display_power 0",
-    "measure_clock arm", "measure_clock", "measure_volts", "get_config int", "commands",
+    "measure_clock arm ", "measure_clock arm 1", "measure_clock ARM", "measure_clock core",
+    "measure_clock", "measure_volts", "get_config int", "commands",
     "set_logging level=1", "vcos version", "pmic_read_adc", "version\0otp_dump",
     "version\notp_dump", " version", "VERSION", "get_mem", "")
 
@@ -197,6 +201,122 @@ class TestSlowingDown(unittest.TestCase):
     def test_nothing_isnt_said_to_have_never_happened(self):
         """The kernel's driver makes it forget."""
         self.assertEqual(self._rows("0x0")["cpu.heat.firmware.boot"], _("pi.brake.none"))
+
+
+class TestTheRealClock(unittest.TestCase):
+    """The kernel gives the clock it last asked the firmware for, and the
+    firmware lowers it without telling: which one is real is said.
+
+    The cases: both the same but for the firmware's own rounding; lower, by
+    the heat, and higher; the kernel asking for another meanwhile, or since;
+    a kernel that measures it itself (a Raspberry Pi 5's cores can), or has
+    no frequency driver; and an answer that is no figure."""
+
+    def _files(self, scaling_cur_freq: int, **more: int) -> dict:
+        return {**made_up.raspberry_pi(),
+                **{f"{CPUS}/cpu{cpu}/cpufreq/{name}": f"{khz}\n" for cpu in range(4)
+                   for name, khz in {"scaling_cur_freq": scaling_cur_freq, **more}.items()}}
+
+    def _clocks(self, hz: int, files: dict):
+        self.snapshot, = _snapshots(
+            FakeFirmware({**ANSWERS, "measure_clock arm": f"frequency(48)={hz}"}), files)
+        return self.snapshot.cpu.types[0].clocks
+
+    def _said(self, clocks) -> str:
+        return render.measured_clock(clocks)[0]
+
+    def test_the_same_but_for_the_firmwares_rounding(self):
+        clocks = self._clocks(1_400_146_000, self._files(1_400_000))
+        self.assertEqual((clocks.measured_hz, clocks.asked_hz), (1_400_146_000, None))
+        self.assertEqual((self._said(clocks), clocks.current_hz), ("1.40 GHz", 1_400_000_000))
+
+    def test_slowed_down_the_real_one_is_the_measured(self):
+        clocks = self._clocks(1_200_126_000, self._files(1_400_000))
+        self.assertEqual((clocks.measured_hz, clocks.asked_hz, clocks.current_hz),
+                         (1_200_126_000, 1_400_000_000, 1_200_126_000))
+        self.assertEqual(self._said(clocks), _("cpu.clock.measured.real").format(
+            clock="1.20 GHz", asked="1.40 GHz"))
+
+    def test_also_when_it_runs_faster(self):
+        clocks = self._clocks(1_000_000_000, self._files(600_000))
+        self.assertEqual((clocks.asked_hz, clocks.current_hz), (600_000_000, 1_000_000_000))
+
+    def test_nothing_is_compared_with_a_clock_that_was_changing(self):
+        """Asked for 600 MHz before the question and 1.4 GHz after it."""
+        with mock.patch.object(pi_firmware, "_asked_khz", side_effect=[600_000, 1_400_000]):
+            clocks = self._clocks(1_400_146_000, self._files(600_000))
+        self.assertEqual((clocks.measured_hz, clocks.asked_hz, clocks.current_hz),
+                         (1_400_146_000, None, 600_000_000))
+
+    def test_nor_with_one_asked_for_since(self):
+        """Between two questions the kernel's clock goes on being read."""
+        with mock.patch.object(pi_firmware, "_asked_khz", return_value=1_400_000):
+            clocks = self._clocks(1_200_126_000, self._files(600_000))
+        self.assertEqual((clocks.asked_hz, clocks.current_hz), (None, 600_000_000))
+
+    def test_nor_where_the_kernel_measures_it(self):
+        """Two measures taken a moment apart: neither is what was asked for,
+        even when the kernel's is that very figure."""
+        for average in (1_700_000, 2_400_000):
+            with self.subTest(average):
+                clocks = self._clocks(1_500_000_000,
+                                      self._files(2_400_000, cpuinfo_avg_freq=average))
+                self.assertEqual((clocks.measured_hz, clocks.asked_hz, clocks.current_hz),
+                                 (1_500_000_000, None, average * 1000))
+
+    def test_without_a_frequency_driver_only_the_measured(self):
+        files = {name: text for name, text in made_up.raspberry_pi().items()
+                 if "/cpufreq/" not in name}
+        clocks = self._clocks(1_200_126_000, files)
+        self.assertEqual((clocks.measured_hz, clocks.asked_hz), (1_200_126_000, None))
+
+    def test_no_figure_no_row(self):
+        for answer in ("frequency(48)=0", "error=2 error_msg=\"Invalid arguments\"", ""):
+            with self.subTest(answer):
+                snapshot, = _snapshots(FakeFirmware({**ANSWERS, "measure_clock arm": answer}),
+                                       self._files(1_400_000))
+                clocks = snapshot.cpu.types[0].clocks
+                self.assertEqual((clocks.measured_hz, clocks.asked_hz), (None, None))
+                self.assertIsNone(render.measured_clock(clocks))
+
+    def test_between_two_questions_it_goes_on_being_the_real_one(self):
+        """The kernel's is read twice as often as the firmware is asked."""
+        firmware = FakeFirmware({**ANSWERS, "measure_clock arm": "frequency(48)=1200126000"})
+        snapshots = _snapshots(firmware, self._files(1_400_000), times=2)
+        self.assertEqual(firmware.asked.count("measure_clock arm"), 1)
+        self.assertEqual([s.cpu.types[0].clocks.current_hz for s in snapshots],
+                         [1_200_126_000] * 2)
+
+    def test_everywhere_it_is_seen(self):
+        """The kernel's is left only in the row that says whose it is."""
+        from silux.ui import full_report
+        from tests import qt
+
+        qt.app()
+        clocks = self._clocks(1_200_126_000, self._files(1_300_000))
+        said = self._said(clocks)
+        text = full_report.build(self.snapshot)
+        pages = {key: text.split(f"\n## {_(key)}\n")[1].split("\n## ")[0]
+                 for key in ("nav.home", "nav.cpu", "nav.sensors")}
+        terminal = cli.dump(self.snapshot, cli.Style(False))
+        for page in (pages["nav.cpu"], terminal):
+            self.assertIn(said, page)
+            self.assertNotIn("1.30 GHz", page.replace(said, ""))
+        self.assertIn("1.20 GHz", pages["nav.home"])
+        self.assertNotIn("1.30 GHz", pages["nav.home"])
+        clocks_seen = {s.value for s in self.snapshot.sensors if s.key.startswith("clock/cpu")}
+        self.assertEqual(clocks_seen, {1200.1})
+        self.assertIn("1200", pages["nav.sensors"])
+        as_json = to_jsonable(self.snapshot)["cpu"]["types"][0]["clocks"]
+        self.assertEqual((as_json["current_hz"], as_json["measured_hz"], as_json["asked_hz"]),
+                         (1_200_126_000, 1_200_126_000, 1_300_000_000))
+
+    def test_an_x86_has_no_such_row(self):
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        clocks = snapshot.cpu.types[0].clocks
+        self.assertIsNone(render.measured_clock(clocks))
+        self.assertFalse({"measured_hz", "asked_hz"} & set(to_jsonable(clocks)))
+        self.assertNotIn(_("cpu.clock.measured"), cli.dump(snapshot, cli.Style(False)))
 
 
 class TestWhenItCant(unittest.TestCase):

@@ -1,6 +1,6 @@
 """What only a Raspberry Pi's firmware knows: the board's voltages, its
-graphics' clock, how the memory is shared out, its own version and whether it
-is slowing the processor down.
+graphics' clock, how the memory is shared out, its own version, whether it is
+slowing the processor down and the clock that leaves it at.
 
 Asked as Raspberry Pi's own `vcgencmd` asks it, without running it: a text
 goes to the firmware through `/dev/vcio_gencmd`, which Raspberry Pi OS lets
@@ -34,21 +34,31 @@ from typing import Optional
 
 from .. import sysroot
 from ..i18n import _
-from ..model import DeviceKind, GpuClocks, PiFirmware, Sensor, SensorKind
+from ..model import Clocks, DeviceKind, GpuClocks, PiFirmware, Sensor, SensorKind
 from . import devicetree
-from .base import Draft, Provider, read_text
+from .base import Draft, Provider, read_int, read_text
 from .hwmon import device_names
+from .sysfs_cpu import SYS_CPU
 
 DEVICE = "/dev/vcio_gencmd"
 # They don't change while it runs.
 ONCE = ("version", "get_mem arm", "get_mem gpu")
 THROTTLED = "get_throttled"
 GRAPHICS_CLOCK = "measure_clock v3d"
+# «The true/actual clock rate (instead of the last requested value […]) which
+# respects clamping, throttling and clock divider limitations» (Raspberry
+# Pi's documentation of the mailbox). The kernel's is the last requested.
+PROCESSOR_CLOCK = "measure_clock arm"
 # Each voltage's question, and the name it goes by.
 VOLTAGES = {"measure_volts core": "sensor.pi.core", "measure_volts sdram_c": "sensor.pi.sdram",
             "measure_volts sdram_i": "sensor.pi.sdram.io",
             "measure_volts sdram_p": "sensor.pi.sdram.phy"}
-QUESTIONS = frozenset({*ONCE, THROTTLED, GRAPHICS_CLOCK, *VOLTAGES})
+QUESTIONS = frozenset({*ONCE, THROTTLED, GRAPHICS_CLOCK, PROCESSOR_CLOCK, *VOLTAGES})
+# The kernel's clock beside the measured one, on a line of its own.
+_KERNEL = "kernel_khz="
+# Under one part in a hundred they are the same: the firmware's dividers don't
+# give the exact figure asked for (1,400,146,000 for 1,400,000,000).
+_SAME = 0.01
 # As often as the kernel's own driver asks it (raspberrypi-hwmon.c, 7.4).
 EVERY_S = 2.0
 
@@ -92,9 +102,24 @@ def ask(question: str) -> str:
     return message[_HEAD.size:].split(b"\0", 1)[0].decode("ascii", "replace").strip()
 
 
+def _asked_khz() -> Optional[int]:
+    """The clock the kernel asked the firmware for: every core has the same.
+    None where it measures it too (cpufreq's average, by the cores' own
+    counters): then it isn't what was asked for."""
+    here = f"{SYS_CPU}/cpu0/cpufreq"
+    if read_int(f"{here}/cpuinfo_avg_freq") is not None:
+        return None
+    return read_int(f"{here}/scaling_cur_freq")
+
+
 def _to_keep(question: str) -> str:
     """The answer as a dump keeps it: of the version, its date and how it
-    starts, which is what is shown."""
+    starts, which is what is shown; and with the processor's clock, the one
+    the kernel gives, if it was the same before the question and after."""
+    if question == PROCESSOR_CLOCK:
+        before = _asked_khz()
+        answer = ask(question)
+        return f"{answer}\n{_KERNEL}{before}" if before and before == _asked_khz() else answer
     answer = ask(question)
     if question != "version":
         return answer
@@ -167,7 +192,8 @@ class PiFirmwareState(Provider):
             self._once = {question: self._asked(question) for question in ONCE}
         if time.monotonic() - self._at >= EVERY_S:
             self._last = {question: self._asked(question) for question in
-                          (THROTTLED, GRAPHICS_CLOCK, *(VOLTAGES if voltages else ()))}
+                          (THROTTLED, GRAPHICS_CLOCK, PROCESSOR_CLOCK,
+                           *(VOLTAGES if voltages else ()))}
             self._at = time.monotonic()
         return {**self._once, **self._last}
 
@@ -195,6 +221,7 @@ class PiFirmwareState(Provider):
             since_boot=states(int(bits, 16) >> 16) if bits else None)
         self._version(draft, answers["version"] or "")
         self._clock(draft, _figure(r"frequency\(\d+\)=(\d+)", answers[GRAPHICS_CLOCK]))
+        self._processor(draft, answers[PROCESSOR_CLOCK] or "")
         if not by_the_kernel:
             self._voltages(draft, answers)
 
@@ -218,6 +245,26 @@ class PiFirmwareState(Provider):
             if hz and gpu.get("driver") in GRAPHICS and not gpu.get("display_only"):
                 gpu["clocks"] = dataclasses.replace(gpu.get("clocks") or GpuClocks(),
                                                     core_hz=int(hz))
+
+    @staticmethod
+    def _processor(draft: Draft, answer: str) -> None:
+        """The clock it really has. If the kernel's is another, it is every
+        core's from here on, as they all run at one, and the kernel's is kept
+        to say so."""
+        found = re.fullmatch(rf"frequency\(\d+\)=(\d+)(?:\n{_KERNEL}(\d+))?", answer)
+        measured = int(found[1]) if found else 0
+        if not measured:
+            return
+        asked = int(found[2] or 0) * 1000
+        for entry in draft.types.values():
+            clocks = entry.get("clocks") or Clocks()
+            clocks = dataclasses.replace(clocks, measured_hz=measured)
+            # Asked for another since the question, there is nothing to compare.
+            if asked and asked == clocks.current_hz and abs(measured - asked) > asked * _SAME:
+                clocks = dataclasses.replace(clocks, current_hz=measured, asked_hz=asked)
+                for index in entry.get("cpus", ()):
+                    draft.logical[index]["freq_hz"] = measured
+            entry["clocks"] = clocks
 
     @staticmethod
     def _voltages(draft: Draft, answers: dict[str, Optional[str]]) -> None:

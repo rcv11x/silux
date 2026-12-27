@@ -67,8 +67,8 @@ IDENTITY_FIELDS = (
 )
 
 CLOCK_FIELDS = (
-    "cpu.clock.current", "cpu.clock.multiplier", "cpu.clock.base", "cpu.clock.base.tdp",
-    "cpu.clock.min",
+    "cpu.clock.current", "cpu.clock.measured", "cpu.clock.multiplier", "cpu.clock.base",
+    "cpu.clock.base.tdp", "cpu.clock.min",
     "cpu.clock.maxk", "cpu.clock.maxs", "cpu.clock.bus", "cpu.clock.turbo",
     "cpu.clock.driver", "bench.cond.governor", "bench.cond.epp",
 )
@@ -373,6 +373,10 @@ class TypeSection(QWidget):
             self.clocks.set_old(_(key), f"{old} ({_('cli.at_rest.last')})" if old else "")
             c(_(key), old or now, tooltip=(render.last_clock_why(old_hz) if old
                                            else why_none) or None)
+        measured = render.measured_clock(clocks)
+        self.clocks.set_visible(_("cpu.clock.measured"), measured is not None)
+        if measured:
+            c(_("cpu.clock.measured"), measured[0], tooltip=measured[1])
         self._base_hz = clocks.base_hz
         self._base_texto = render.base_clock(clocks)
         if self._base_hz is not None or not self.clocks.is_locked(_("cpu.clock.base")):

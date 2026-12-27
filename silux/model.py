@@ -188,6 +188,11 @@ class Clocks:
     # Where current_hz comes from: "cpufreq", or without a frequency driver
     # "cpuinfo" (/proc/cpuinfo) or "msr" (the processor's P-state).
     current_from: Optional[str] = None
+    # Where the firmware measures it (a Raspberry Pi's): what it really runs
+    # at. And the one the kernel gives, only where it is another: then the
+    # measured one is `current_hz` too.
+    measured_hz: Optional[int] = field(default=None, metadata=WHERE_THERE_IS)
+    asked_hz: Optional[int] = field(default=None, metadata=WHERE_THERE_IS)
 
     def _mult(self, hz: Optional[int]) -> Optional[float]:
         if not hz or not self.bus_hz:
