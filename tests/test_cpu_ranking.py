@@ -248,6 +248,10 @@ class TestAddingAReport(unittest.TestCase):
         "virtual": ({"virtual": "KVM"}, False),
         "limited": ({"cpus_allowed": 4}, False),
         "busy": ({"background_pct": 12.0}, False),
+        # As those two, until the author says: the heat is what the machine
+        # has every day, and a poor charger isn't its processor.
+        "firmware": ({"firmware_brakes": ("capped", "hot")}, True),
+        "undervoltage": ({"firmware_brakes": ("capped", "undervoltage")}, False),
     }
 
     def test_every_warning_means_the_same_in_the_window_and_in_the_tool(self):

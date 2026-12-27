@@ -408,10 +408,35 @@ class TestTheConditions(unittest.TestCase):
             watch = cputest.Watch(dataclasses.replace(laptop, batteries=batteries))
             self.assertEqual(watch.conditions()["on_battery"], on_battery, status)
 
+    def test_what_a_raspberry_pis_firmware_did_meanwhile(self):
+        """MADE UP: a real one's firmware said these with other words, one at
+        a time. Kept each once, though they come and go; and said after it."""
+        from silux.i18n import _
+        from silux.model import PiFirmware
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        before = dataclasses.replace(shared_snapshot(EQUIPOS / "5800x3d"),
+                                     pi_firmware=PiFirmware(now=()))
+        watch = cputest.Watch(before)
+        for now in (("hot",), (), ("undervoltage", "hot"), None):
+            watch.take(dataclasses.replace(later(before, 1.0), pi_firmware=PiFirmware(now=now)))
+        result = watch.apply(cputest.Result(timestamp=1.0, rate=2.0))
+        self.assertEqual(result.firmware_brakes, ("hot", "undervoltage"))
+        self.assertIn("undervoltage", cputest.warnings_after(result))
+        hot = dataclasses.replace(result, firmware_brakes=("throttled", "hot"))
+        self.assertIn("firmware", cputest.warnings_after(hot))
+        self.assertEqual(render.cpu_test_after("firmware", hot),
+                         _("cputest.after.firmware").format(why=render.enumeration(
+                             [_("pi.brake.throttled"), _("pi.brake.hot")], "list.and")))
+        quiet = cputest.Watch(before)
+        quiet.take(later(before, 1.0))
+        self.assertEqual(quiet.conditions()["firmware_brakes"], ())
+
     def test_without_a_snapshot_nothing_is_known(self):
         conditions = cputest.Watch(None).conditions()
-        # A curve with no points is an empty one.
+        # A curve with no points is an empty one, and so are no warnings.
         self.assertEqual(conditions.pop("clock_curve"), ())
+        self.assertEqual(conditions.pop("firmware_brakes"), ())
         self.assertEqual(set(conditions.values()), {None})
 
     def test_from_the_terminal_the_peak_is_of_the_whole_run(self):

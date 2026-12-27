@@ -592,18 +592,20 @@ def cpu_heat(cpu, fahrenheit: bool = False) -> list[tuple[str, tuple[str, str]]]
     return rows
 
 
+def pi_brakes(states) -> str:
+    """«low voltage and temperature limit»: why a Raspberry Pi's firmware
+    holds the processor down."""
+    return enumeration([_(f"pi.brake.{state}") for state in states], "list.and")
+
+
 def pi_firmware_brake(firmware) -> list[tuple[str, tuple[str, str]]]:
     """The rows of what a Raspberry Pi's firmware does about the heat or the
     voltage by itself, as `cpu_heat`'s."""
     if firmware is None or firmware.now is None:
         return []
-
-    def named(states) -> str:
-        return enumeration([_(f"pi.brake.{state}") for state in states], "list.and")
-
-    return [("cpu.heat.firmware", (_("pi.brake.yes").format(why=named(firmware.now))
+    return [("cpu.heat.firmware", (_("pi.brake.yes").format(why=pi_brakes(firmware.now))
                                    if firmware.now else _("pi.brake.no"), _("pi.brake.tip"))),
-            ("cpu.heat.firmware.boot", (named(firmware.since_boot) if firmware.since_boot
+            ("cpu.heat.firmware.boot", (pi_brakes(firmware.since_boot) if firmware.since_boot
                                         else _("pi.brake.none"), _("pi.brake.boot.tip")))]
 
 
@@ -2157,7 +2159,9 @@ CPU_TEST_AFTER = {"battery": "cputest.after.battery", "saving": "cputest.after.s
                   "turbo_off": "cputest.after.turbo_off", "busy": "cputest.after.busy",
                   "throttled": "cputest.after.throttled", "hot": "cputest.after.hot",
                   "virtual": "cputest.after.virtual", "limited": "cputest.after.limited",
-                  "clock_dropped": "cputest.after.clock_dropped"}
+                  "clock_dropped": "cputest.after.clock_dropped",
+                  "firmware": "cputest.after.firmware",
+                  "undervoltage": "cputest.after.undervoltage"}
 CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
                     "no_module": "cputest.reason.no_module"}
 # The same choices as the full report writes them, in a sentence.
@@ -2512,6 +2516,8 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
     """What a finished test has to be read with (`cputest.warnings_after`)."""
     if code == "throttled" and result.throttled_ms is None:
         return _("cputest.after.throttled.untimed")
+    if code == "firmware":
+        return _("cputest.after.firmware").format(why=pi_brakes(result.firmware_brakes))
     if code == "clock_dropped":
         from . import cputest
 
@@ -2536,6 +2542,7 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
 # Why a measured result isn't set beside other machines', and what to do.
 CPU_TEST_UNRANKED = {
     "wrong": "cputest.unranked.wrong", "battery": "cputest.unranked.battery",
+    "undervoltage": "cputest.unranked.undervoltage",
     "saving": "cputest.unranked.saving", "turbo_off": "cputest.unranked.turbo_off",
     "virtual": "cputest.unranked.virtual", "limited": "cputest.unranked.limited",
     "busy": "cputest.unranked.busy", "others_unknown": "cputest.unranked.others_unknown",

@@ -80,7 +80,7 @@ RANKED_BUSY_PCT = 3.0
 # machines': a processor at the temperature or the power limit it was made
 # with does what it does every day. Any other warning keeps it out: the
 # machine was held back by how it was set or by what it was given.
-RANKED_WARNINGS = ("throttled", "clock_dropped", "hot")
+RANKED_WARNINGS = ("throttled", "firmware", "clock_dropped", "hot")
 # A thread this busy runs at the clock it can: at rest a core clocks down,
 # and that says nothing.
 WORKING_PCT = 50.0
@@ -198,6 +198,9 @@ class Result:
     temperature_critical_c: Optional[float] = None
     throttled: Optional[bool] = None
     throttled_ms: Optional[int] = None
+    # What a Raspberry Pi's firmware said it was doing about the heat or the
+    # voltage while it ran, by `pi_firmware.STATES`.
+    firmware_brakes: tuple[str, ...] = ()
     platform_profile: Optional[str] = None
     # Inside a virtual machine (its hypervisor, or "unknown") or a container,
     # and how many CPUs the test could use when the machine has more: what
@@ -458,9 +461,13 @@ class Watch:
         self._counting_to_ns = self._counting_from_ns + round((plan.seconds if plan else 0) * 1e9)
         # (ns, mean MHz of the test's threads) from each snapshot that counts.
         self._clocks: list[tuple[int, float]] = []
+        # In the order they came, each once.
+        self._brakes: dict[str, None] = {}
 
     def take(self, snapshot) -> None:
         self._last = snapshot
+        if snapshot.pi_firmware is not None:
+            self._brakes.update(dict.fromkeys(snapshot.pi_firmware.now or ()))
         degrees = _temperature(snapshot)
         if degrees is not None and (self._peak is None or degrees > self._peak):
             self._peak = degrees
@@ -523,6 +530,7 @@ class Watch:
             "temperature_critical_c": critical,
             "throttled": throttled,
             "throttled_ms": throttled_ms,
+            "firmware_brakes": tuple(self._brakes),
             "platform_profile": before.cpu.platform_profile if before is not None else None,
             "virtual": virtual,
             "clock_curve": self.clock_curve(),
@@ -684,8 +692,9 @@ def latest_comparable(results: Sequence[Result], threads: str) -> Optional[Resul
 
 def warnings_after(result: Result) -> tuple[str, ...]:
     """What a finished test has to be read with, as codes: those of
-    `warnings_before` as it ran, "throttled", "clock_dropped"
-    (`clock_dropped`), "hot" (it reached the high
+    `warnings_before` as it ran, "throttled", "undervoltage" (a Raspberry Pi's
+    firmware says it was short of it), "firmware" (or that it held it down for
+    the heat), "clock_dropped" (`clock_dropped`), "hot" (it reached the high
     limit its sensor declares), "virtual" and "limited" (fewer CPUs than
     the machine has, or a quota)."""
     found = []
@@ -700,6 +709,10 @@ def warnings_after(result: Result) -> tuple[str, ...]:
         found.append("busy")
     if result.throttled:
         found.append("throttled")
+    if "undervoltage" in result.firmware_brakes:
+        found.append("undervoltage")
+    elif result.firmware_brakes:
+        found.append("firmware")
     if clock_dropped(result) is not None:
         found.append("clock_dropped")
     if reached_high(result):
@@ -1136,7 +1149,8 @@ PARTS = (("threads", Thread, ("cpu",), ()),)
 def _from_dict(row: dict) -> Result:
     # JSON gives the curves back as lists.
     row = dict(row, curve=tuple(row.get("curve") or ()),
-               clock_curve=tuple(row.get("clock_curve") or ()))
+               clock_curve=tuple(row.get("clock_curve") or ()),
+               firmware_brakes=tuple(row.get("firmware_brakes") or ()))
     return saved.from_dict(Result, row, PARTS)
 
 
