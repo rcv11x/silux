@@ -6,12 +6,21 @@ kernel's code says it writes. They don't prove what a real board publishes,
 so nothing here goes in `tests/fixtures/equipos/` nor counts as a machine
 Silux was tested on.
 
+A real Raspberry Pi 3 B+'s report, with no raw data in it, confirms of
+`raspberry_pi` only this: the model's name, the core and its revision, the
+caches and their sizes, `cpufreq-dt`, `cpu_thermal`, vc4 off PCI, the SD card,
+and the wireless card's folder. The rest is as said below.
+
 What each file looks like comes from the kernel, not from a board:
 - `/proc/cpuinfo`: arch/arm64/kernel/cpuinfo.c, `c_show` (7.4); its last three
   lines, from the same file in raspberrypi/linux, rpi-6.18.y.
 - `/proc/device-tree`: drivers/of/kobj.c (each property is a file with its raw
   bytes: a text ends in a NUL, a list has one after each).
-- The Pi's names: bcm2710-rpi-3-b-plus.dts in raspberrypi/linux, rpi-6.18.y.
+- The Pi's `compatible`: bcm2710-rpi-3-b-plus.dts in raspberrypi/linux,
+  rpi-6.18.y. Its `model` there is «Raspberry Pi 3 Model B+», which the
+  firmware rewrites.
+- The card's `type`: drivers/mmc/core/bus.c (7.4). A root hub's `serial`:
+  drivers/usb/core/hcd.c. OpenGL's names: Mesa's vc4_screen.c.
 - `/sys/devices/soc0`: drivers/base/soc.c (7.4).
 - `cpu_capacity`: drivers/base/arch_topology.c (7.4).
 
@@ -30,7 +39,26 @@ from silux import volcado
 SERIAL = "10000000a1b2c3d4"
 # The Raspberry Pi's prefix and that serial's last three bytes.
 MAC = ":".join(("b8", "27", "eb", "b2", "c3", "d4"))
-PI_MODEL = "Raspberry Pi 3 Model B+"
+WIFI_MAC = ":".join(("b8", "27", "eb", "e7", "96", "81"))
+PI_MODEL = "Raspberry Pi 3 Model B Plus Rev 1.3"
+SOC = "sys/devices/platform/soc"
+# Where every BCM2837 has its USB controller: its address and what it is.
+USB_CONTROLLER = "3f980000.usb"
+USB = f"{SOC}/{USB_CONTROLLER}/usb1"
+# The links of sysfs, by where they are: what `write` makes of them.
+LINKS = {
+    "sys/class/net/eth0": f"{USB}/1-1/1-1.1/1-1.1.1/1-1.1.1:1.0/net/eth0",
+    "sys/class/net/wlan0":
+        f"{SOC}/3f300000.mmcnr/mmc_host/mmc1/mmc1:0001/mmc1:0001:1/net/wlan0",
+    "sys/bus/usb/devices/usb1": USB,
+    "sys/class/drm/card0": f"{SOC}/soc:gpu/drm/card0",
+    f"{SOC}/soc:gpu/drm/card0/device": f"{SOC}/soc:gpu",
+    f"{SOC}/soc:gpu/of_node": "sys/firmware/devicetree/base/soc/gpu",
+    f"{SOC}/soc:gpu/driver": "sys/bus/platform/drivers/vc4-drm",
+    "sys/block/mmcblk0": f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0",
+    f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0/device":
+        f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa",
+}
 PI_COMPATIBLE = ("raspberrypi,3-model-b-plus", "brcm,bcm2837")
 CORTEX_A53, CORTEX_A55, CORTEX_A76 = (0x41, 0xD03), (0x41, 0xD05), (0x41, 0xD0B)
 
@@ -62,7 +90,7 @@ def device_tree(model=PI_MODEL, compatible=PI_COMPATIBLE, serial=SERIAL) -> dict
     return files
 
 
-def cpus(cores, capacities=None) -> dict:
+def cpus(cores, capacities=None, sizes: bool = True) -> dict:
     """The processor's folders in sysfs."""
     base = "sys/devices/system/cpu"
     span = f"0-{len(cores) - 1}\n"
@@ -83,6 +111,16 @@ def cpus(cores, capacities=None) -> dict:
         }
         if capacities is not None:
             files[f"{here}/cpu_capacity"] = f"{capacities[cpu]}\n"
+        # The levels an ARM core says itself; their size, only with `sizes`,
+        # as the kernel leaves the file out when it doesn't know it
+        # (drivers/base/cacheinfo.c, cache_default_attrs_is_visible).
+        for index, (level, kind, shared) in enumerate((
+                (1, "Data", f"{cpu}\n"), (1, "Instruction", f"{cpu}\n"), (2, "Unified", span))):
+            cache = f"{here}/cache/index{index}"
+            files |= {f"{cache}/level": f"{level}\n", f"{cache}/type": f"{kind}\n",
+                      f"{cache}/shared_cpu_list": shared}
+            if sizes:
+                files[f"{cache}/size"] = ("512K\n" if level == 2 else "32K\n")
     return files
 
 
@@ -105,11 +143,33 @@ def system(host: str = "raspberrypi") -> dict:
     }
 
 
+def devices() -> dict:
+    """The Pi's own: its two network cards, one on USB, its graphics and its
+    SD card."""
+    card, disk = f"{SOC}/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa", LINKS["sys/block/mmcblk0"]
+    files = {
+        f"{USB}/serial": USB_CONTROLLER + "\n", f"{USB}/idVendor": "1d6b\n",
+        f"{USB}/idProduct": "0002\n", f"{USB}/bDeviceClass": "09\n", f"{USB}/speed": "480\n",
+        "sys/class/net/lo/address": "00:00:00:00:00:00\n", "sys/class/net/lo/type": "772\n",
+        f"{SOC}/soc:gpu/drm/card0/dev": "226:0\n",
+        "sys/firmware/devicetree/base/soc/gpu/compatible": "brcm,bcm2835-vc4\0",
+        "sys/bus/platform/drivers/vc4-drm/uevent": "",
+        f"{card}/type": "SD\n", f"{card}/name": "SD64G\n",
+        f"{disk}/size": "124735488\n", f"{disk}/queue/rotational": "0\n",
+        f"{disk}/removable": "0\n", f"{disk}/dev": "179:0\n",
+    }
+    for name, mac, state in (("eth0", MAC, "down"), ("wlan0", WIFI_MAC, "up")):
+        here = LINKS[f"sys/class/net/{name}"]
+        files |= {f"{here}/address": mac + "\n", f"{here}/operstate": state + "\n",
+                  f"{here}/type": "1\n"}
+    return files
+
+
 def raspberry_pi(host: str = "raspberrypi", serial: str = SERIAL) -> dict:
     cores = [CORTEX_A53] * 4
     tail = f"Revision\t: a020d3\nSerial\t\t: {serial}\nModel\t\t: {PI_MODEL}\n"
     return {"proc/cpuinfo": cpuinfo(cores, tail), **device_tree(serial=serial),
-            **cpus(cores, [1024] * 4), **system(host)}
+            **cpus(cores, [1024] * 4), **system(host), **devices()}
 
 
 def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathlib.Path:
@@ -122,9 +182,17 @@ def write(folder: pathlib.Path, files: dict, machine: str = "aarch64") -> pathli
     if (folder / "sys/firmware/devicetree/base").is_dir():
         (folder / "proc").mkdir(exist_ok=True)
         os.symlink("../sys/firmware/devicetree/base", folder / "proc/device-tree")
+    for link, target in LINKS.items():
+        if (folder / target).is_dir():
+            (folder / link).parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(os.path.relpath(folder / target, (folder / link).parent), folder / link)
     (folder / volcado.MANIFEST).write_text(
-        json.dumps({"vacios": [], "sin_leer": [], "ilegibles": []}))
-    (folder / "grabado.json").write_text(json.dumps({"plataforma": {
+        json.dumps({"vacios": ["/sys/class/drm", "/sys/class/power_supply"],
+                    "sin_leer": [], "ilegibles": []}))
+    opengl = {"renderer": "VC4 V3D 2.1", "vendor": "Broadcom", "version": "2.1 Mesa 26.2.8",
+              "glsl": "1.20"}
+    (folder / "grabado.json").write_text(json.dumps({"gpuapi": {"consultar": {
+        "opengl": opengl, "opencl": [], "vaapi": [], "vulkan": []}}, "plataforma": {
         "machine": machine,
         "uname": {"system": "Linux", "node": "raspberrypi", "release": "6.18.0-v8",
                   "version": "#1 SMP PREEMPT", "machine": machine}}}))

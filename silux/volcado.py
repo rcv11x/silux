@@ -1344,6 +1344,32 @@ class _Anonymizer:
                 macs.setdefault(real, privacidad.fake_mac(len(macs)))
         return macs
 
+    def renumber_addresses(self) -> None:
+        """The cards' substitute addresses, numbered again by the cards left.
+
+        What couldn't be covered is taken out whole (`_without_found`), and a
+        card can go with it: one on USB, for its controller's name. The next
+        one kept the number it had with that card there, `anonymize` counts
+        without it, and the two differing refused the dump. Only substitutes
+        are changed for substitutes, never a real address: one that got here
+        isn't touched, and the checks that follow find it.
+        """
+        written: list[str] = []
+        net_dir = self.target / "sys" / "class" / "net"
+        for entry in sorted(e.name for e in net_dir.iterdir()) if net_dir.is_dir() else ():
+            path = net_dir / entry / "address"
+            address = path.read_text(errors="replace").strip().lower() if path.is_file() else ""
+            if address and address != privacidad.NO_MAC and address not in written:
+                written.append(address)
+        # From the first: each takes a number the one before it has just left.
+        for number, old in enumerate(written):
+            new = privacidad.fake_mac(number)
+            if old == new or not privacidad.is_substitute(old):
+                continue
+            self._rename_all({old: new, **{
+                name: privacidad.name_with_mac(name, new)
+                for name in (prefix + old.replace(":", "") for prefix in ("enx", "wlx", "wwx"))}})
+
     def _uuid(self, match: re.Match) -> str:
         """A UUID's substitute: zeros, and its number in the last digits, the
         same for every place it appears. With one substitute for all, two LUKS
@@ -2327,6 +2353,7 @@ def dump(name: str, base: pathlib.Path,
             sysroot.RECORDING_FILE, MANIFEST)])
         _second_reading_of_what_is_left(work)
         removed += _without_found(work, findings())
+        clean.renumber_addresses()
         snapshot = snapshot_of(work)
         left = _what_anonymize_would_cover(snapshot)
         if dropped := _without_free_texts(work, left):

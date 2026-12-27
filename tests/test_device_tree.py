@@ -18,7 +18,7 @@ class TestReading(unittest.TestCase):
     def test_the_model_and_the_list_without_their_nuls(self):
         with made_up_arm.mounted(made_up_arm.device_tree()):
             self.assertTrue(devicetree.is_described())
-            self.assertEqual(devicetree.model(), "Raspberry Pi 3 Model B+")
+            self.assertEqual(devicetree.model(), made_up_arm.PI_MODEL)
             self.assertEqual(devicetree.compatible(),
                              ("raspberrypi,3-model-b-plus", "brcm,bcm2837"))
 
