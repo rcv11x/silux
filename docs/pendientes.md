@@ -1290,10 +1290,20 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       `in0_lcrit_alarm`: los dos salen del código del kernel. Una cámara
       saldría con el nombre de su receptor («unicam-image»), no con el de su
       sensor;
-    - **ver en una placa de verdad** las zonas térmicas, la gráfica y los
-      nombres de red: están hechos con el código y los device tree del kernel
-      7.4. Y el firmware, en una Raspberry Pi: las respuestas de los tests son
-      las que dio `vcgencmd` en una;
+    - **ver en una placa de verdad** la gráfica por devfreq y el Ethernet del
+      chip: están hechos con el código y los device tree del kernel 7.4. El
+      firmware, la zona térmica y el nombre del Ethernet ya se han visto en una
+      Raspberry Pi 3 B+; el chip de su Wi-Fi y la velocidad de su enlace,
+      todavía no;
+    - **el chip de una Wi-Fi de Broadcom con el firmware comprimido en zstd**
+      (Ubuntu, Arch): la AppImage de ARM lleva Python 3.13, que no lo abre, y
+      sale «Wi-Fi de Broadcom»;
+    - **el modelo de una Wi-Fi de Texas Instruments por SDIO** puede ser falso:
+      los WL12xx y los WL18xx dan el mismo número, y Silux dice «WL1271»
+      (`wl1271_devices`, drivers/net/wireless/ti/wlcore/sdio.c);
+    - **la escala de la prueba de disco** salió una vez sin colocar en una
+      Raspberry Pi, encima de «Lectura». Sin colocar ya no tapa nada; no se
+      sabe cómo llegó a eso;
     - **«desde el arranque» en el frenado de una Raspberry Pi**: el driver
       `raspberrypi-hwmon` le pide al firmware cada dos segundos que olvide esos
       avisos. Falta saber si los borra también para quien pregunta por
