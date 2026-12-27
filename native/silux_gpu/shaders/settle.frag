@@ -22,11 +22,15 @@ vec3 apart(vec3 c) {
 vec3 together(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
 
 // The past, read with a sharp filter: read plainly, it would blur a little
-// more every time the camera moves (Catmull-Rom in nine readings).
+// more every time the camera moves (a cubic in nine readings: Keys, 1981). With half it would
+// be Catmull and Rom's, that still loses the finest detail, picture after picture; this loses
+// hardly any, and what it goes beyond by an edge is held by what there is now.
+const float KEEN = 0.82;
+
 vec3 of_past(vec2 uv, vec2 size) {
-    vec2 at = uv * size, middle = floor(at - 0.5) + 0.5, f = at - middle;
-    vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
-    vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+    vec2 at = uv * size, middle = floor(at - 0.5) + 0.5, f = at - middle, g = 1.0 - f;
+    vec2 w0 = -KEEN * f * g * g, w3 = -KEEN * g * f * f;
+    vec2 w1 = 1.0 + f * f * ((2.0 - KEEN) * f - (3.0 - KEEN)), w2 = 1.0 + g * g * ((2.0 - KEEN) * g - (3.0 - KEEN));
     vec2 w12 = w1 + w2, near = (middle - 1.0) / size, far = (middle + 2.0) / size;
     vec2 inner = (middle + w2 / w12) / size;
     vec2 places[3] = vec2[](near, inner, far), weights[3] = vec2[](w0, w12, w3);
@@ -113,6 +117,6 @@ void main() {
 
     // Moving, the past is read between its points, and loses a little each time: the fewer
     // times, the sharper.
-    float part = max(1.0 / (frame.look.y + 1.0), mix(0.095, 0.030, still));
+    float part = max(1.0 / (frame.look.y + 1.0), mix(0.115, 0.030, still));
     light = vec4(max(spread(together(mix(before, fresh, part))), vec3(0.0)), 1.0);
 }
