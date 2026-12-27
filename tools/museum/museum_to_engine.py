@@ -60,25 +60,37 @@ SWITCHED |= {f"tube {what}": MACHINE for what in ("disc", "neon", "dial")}
 # How something moves: the numbers `Moving::read` knows, in `scene.rs`.
 SPIN, TRACK, FLOCK = 1, 2, 3
 # How long the sides of a triangle can be, for light worked out at its corners.
-FINE = {"grey wall": 0.36, "grey floor": 0.20, "stone": 0.24}
-FINE |= {name: 0.36 for name in FINISHES} | {"ceiling": 0.45, "acoustic ceiling": 0.45}
-FINE |= {"parquet": 0.20, "terrazzo": 0.20, "computer floor": 0.20, "marble": 0.24}
+FINE = {"grey wall": 0.17, "grey floor": 0.090, "stone": 0.11}
+FINE |= {name: 0.17 for name in FINISHES} | {"ceiling": 0.24, "acoustic ceiling": 0.24}
+FINE |= {"parquet": 0.090, "terrazzo": 0.090, "computer floor": 0.090, "marble": 0.095}
 FINE |= {
-    "walnut": 0.22,
-    "door": 0.25,
-    "sill": 0.25,
-    "rubber": 0.40,
-    "rail": 0.40,
-    "frame": 0.40,
-    "brass": 0.30,
-    "balcony iron": 0.32,
-    "balcony rail": 0.16,
-    "grey thing": 0.11,
-    "dark grey": 0.11,
+    "walnut": 0.12,
+    "door": 0.12,
+    "sill": 0.10,
+    "rubber": 0.20,
+    "rail": 0.20,
+    "frame": 0.20,
+    "brass": 0.16,
+    "balcony iron": 0.16,
+    "balcony rail": 0.10,
+    "grey thing": 0.060,
+    "dark grey": 0.060,
     # Brighter where its bulb is: see `pack_museum.behind_glass`.
     "lantern": 0.022,
 }
-USUAL = 0.13
+USUAL = 0.075
+# What other things stand on, hang from or lean against. By each of them the light changes in a
+# finger's breadth: a foot with no dark line under it floats.
+LAID = ("grey wall", "grey floor", "stone", "ceiling", "acoustic ceiling", "marble", "black marble")
+LAID += ("parquet", "terrazzo", "computer floor", "green enamel", "blue enamel", "concrete", "sill")
+# And in the rooms that go apart, by how they end.
+LAID_ENDS = (" plaster", " floor", " marble", " enamel", " paint", " concrete", " mortar", " wall")
+
+
+def is_laid(name):
+    return name in LAID or (name.endswith(LAID_ENDS) and not name.startswith("street "))
+
+
 # How many corners are worked out at once, when it can be by parts: a tenth of them all. Each
 # is there twice while it is its turn, and with more there wouldn't be memory left.
 AT_ONCE = 3_000_000
@@ -321,18 +333,18 @@ def collect(museum, bare=False):
         found.append((group[0], name, list(moves) or None))
     # What each was made out of, that nobody has any more, takes gigabytes.
     bpy.data.batch_remove([mesh for mesh in bpy.data.meshes if not mesh.users])
-    near, pilots = _by_the_glow(found), _by_the_pilots(found)
+    glow, pilots, things = _by_the_glow(found), _by_the_pilots(found), _by_the_things(found)
     for obj, name, moves in found:
         if moves and moves[0] == FLOCK:
             # All its pieces have to have as many corners.
             continue
         if obj.get("piece"):
             longest = 0.02 if name.startswith(EVEN) else GRAINED.get(name, OF_A_PIECE)
-            _cut_up(obj.data, longest, name, pilots if name in PANELS else None)
+            _cut_up(obj.data, longest, name, [pilots] if name in PANELS else [])
         elif moves is None or moves[0] == TRACK:
             # What is behind the door is all lamps, and only seen through the gap.
-            beside = None if name.startswith(("eighties", "sign")) else near
-            _cut_up(obj.data, FINE.get(name, USUAL), name, beside)
+            beside = [] if name.startswith(("eighties", "sign")) else [glow]
+            _cut_up(obj.data, FINE.get(name, USUAL), name, beside + [things] * is_laid(name))
     return found
 
 
@@ -357,6 +369,26 @@ def _by_the_pilots(found):
     fingers away, and with corners further apart than that it lit where there was none."""
     spots = [v.co for obj, name, _spin in found if name in PILOTS for v in obj.data.vertices]
     return (_tree_of(spots, 3), 0.55, 0.0080) if spots else None
+
+
+def _by_the_things(found):
+    """And of all that stands on a floor or by a wall: places of it, one to each three
+    centimetres."""
+    spots = []
+    for obj, name, moves in found:
+        if is_laid(name) or name in OUTSIDE or (moves and moves[0] == FLOCK):
+            continue
+        points = np.empty(len(obj.data.vertices) * 3, dtype=np.float32)
+        obj.data.vertices.foreach_get("co", points)
+        spots.append(np.unique(np.round(points.reshape(-1, 3) / 0.03).astype(np.int32), axis=0))
+    if not spots:
+        return None
+    spots = np.unique(np.concatenate(spots), axis=0) * 0.03
+    tree = KDTree(len(spots))
+    for n, spot in enumerate(spots.tolist()):
+        tree.insert(spot, n)
+    tree.balance()
+    return tree, 0.50, 0.020
 
 
 def _tree_of(spots, digits):
@@ -422,14 +454,17 @@ def _smaller(shape, longest, name, near):
         under = [face for face in shape.faces if face.normal.z < -0.5]
         bmesh.ops.delete(shape, geom=under, context="FACES")
 
-    tree, share, least = near or (None, 0.0, longest)
+    near = [each for each in near or () if each]
 
     def too_long(edge):
         long = edge.calc_length()
-        if long <= least or long > longest:
-            return long > longest
+        if long > longest:
+            return True
         middle = (edge.verts[0].co + edge.verts[1].co) / 2
-        return long > max(share * tree.find(middle)[2], least)
+        for tree, share, least in near:
+            if long > least and long > max(share * tree.find(middle)[2], least):
+                return True
+        return False
 
     if name not in ("grey pane", "water", *OUTSIDE):
         for _ in range(11):
