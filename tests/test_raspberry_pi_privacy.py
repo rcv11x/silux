@@ -20,11 +20,14 @@ that `tools/comprobar_privacidad.py` finds none written in this file.
 
 import contextlib
 import importlib.util
+import json
 import pathlib
 import tempfile
 import unittest
 
 from silux import privacidad, volcado
+from silux.collector import Collector
+from silux.model import to_jsonable
 from tests.test_equipos import EQUIPOS
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
@@ -42,6 +45,10 @@ def _pi_lines(serial: str = SERIAL) -> str:
 CMDLINE = ("coherent_pool=1M 8250.nr_uarts=0 bcm2708_fb.fbwidth=656 "
            f"smsc95xx.macaddr={PI_MAC} vc_mem.mem_base=0x3ec00000 "
            "console=tty1 root=PARTUUID=0b3b2a8c-02 rootfstype=ext4 rootwait")
+# What Raspberry Pi Imager adds to it, with the moment it wrote the card.
+MOMENT = "1234567890123"
+IMAGER_CMDLINE = (f"rootwait quiet ds=nocloud;i=rpi-imager-{MOMENT} "
+                  "cfg80211.ieee80211_regdom=ES")
 
 
 def _cpuinfo(serial: str = SERIAL) -> str:
@@ -111,6 +118,13 @@ class TestCommandLine(unittest.TestCase):
                 key = parameter.partition("=")[0]
                 self.assertEqual(privacidad.hide_cmdline_identifiers(parameter), (f"{key}=…",))
 
+    def test_the_moment_its_card_was_written(self):
+        # Raspberry Pi Imager names the installation by the millisecond it
+        # wrote the card, and hands it to cloud-init on the command line
+        # (rpi-imager, src/cmdline_params.h, `newInstanceId`).
+        self.assertEqual(privacidad.hide_cmdline_identifiers(IMAGER_CMDLINE),
+                         ("rootwait", "quiet", "ds=nocloud;…", "cfg80211.ieee80211_regdom=ES"))
+
     def test_what_only_looks_like_one_stays(self):
         # An Arch ISO's date, the same for whoever boots it (`i5-4570`).
         parameter = "archisosearchuuid=2026-11-23-00-22-34-00"
@@ -156,6 +170,21 @@ class TestTheDump(unittest.TestCase):
         with _dumped(cmdline=CMDLINE) as (folder, everything):
             self.assertIn("smsc95xx.macaddr=…", (folder / "proc" / "cmdline").read_text())
             self.assertNotIn(PI_MAC.encode(), everything.upper())
+
+    def test_the_moment_a_card_was_written_doesnt_reach_the_dump(self):
+        # cloud-init reads the same parameter on any machine, a virtual one
+        # or a server above all.
+        with _dumped(cmdline=IMAGER_CMDLINE) as (folder, everything):
+            self.assertIn("ds=nocloud;…", (folder / "proc" / "cmdline").read_text())
+            self.assertNotIn(MOMENT.encode(), everything)
+
+    def test_nor_the_window_or_the_json(self):
+        with volcado.mounted(EQUIPOS / "i5-10400") as root:
+            (root / "proc" / "cmdline").write_text(IMAGER_CMDLINE + "\n")
+            with contextlib.closing(Collector()) as collector:
+                photo = collector.snapshot()
+        self.assertIn("ds=nocloud;…", photo.system.boot.cmdline)
+        self.assertNotIn(MOMENT, json.dumps(to_jsonable(photo)))
 
 
 class TestTheChecker(unittest.TestCase):

@@ -109,8 +109,20 @@ SYSTEM_PARAMETERS = (
     "mitigations=off", "amdgpu.ppfeaturemask=0xffffffff", "nvidia-drm.modeset=1", "vt.handoff=7",
     "archisosearchuuid=2026-11-23-00-22-34-00", "archisolabel=ARCH_202611", "username=mint",
     "console-setup/layoutcode=eu", "quiet,nova_core,nova_core", "rd.luks.options=discard",
-    "systemd.unit=multi-user.target", 'dyndbg="file drivers/usb/* +p"', "rd.lvm=0", "root=")
+    "systemd.unit=multi-user.target", 'dyndbg="file drivers/usb/* +p"', "rd.lvm=0", "root=",
+    "ds=nocloud", "ds=openstack", "ci.ds=NoCloud")
 PRIVATE_PARAMETERS = {
+    # What cloud-init is told of this machine alone: its instance, its name,
+    # the server it asks, its network and a configuration of its own.
+    "ds=nocloud;i=rpi-imager-1234567890123": "ds=nocloud;…",
+    "ds=nocloud-net;h=zorro": "ds=nocloud-net;…",
+    "ds=nocloud;s=https://nas.casa/x/;local-hostname=zorro quiet": "ds=nocloud;… quiet",
+    r"ds=nocloud\;i=zorro": "ds=nocloud;…", '"ds=nocloud;h=mi zorro"': "ds=nocloud;…",
+    "ds=;i=zorro": "ds=…",
+    "cloud-config-url=http://nas.casa/x": "cloud-config-url=…",
+    "network-config=em9ycm8K": "network-config=…",
+    "ro cc: ssh_import_id: [zorro, ana] end_cc quiet": "ro cc:… end_cc quiet",
+    "ro cc:ssh_import_id: [zorro]": "ro cc:…",
     # Where a swap file starts on its disk: no other machine's is the same.
     "resume_offset=8577599": "resume_offset=…", "resume-offset=8577599": "resume-offset=…",
     "real_root=/dev/mapper/zorro": "real_root=/dev/mapper/…",
