@@ -355,8 +355,10 @@ vec4 splinter(vec3 v, vec3 n, float seen) {
     // Which way its edge is, out of how what is said of it changes from point to point.
     vec3 x = dFdx(at), y = dFdy(at);
     vec2 less = vec2(dFdx(still.x), dFdy(still.x));
-    vec3 outwards = -(x * less.x / max(dot(x, x), 1e-12) + y * less.y / max(dot(y, y), 1e-12));
-    outwards -= n * dot(outwards, n);
+    // Seen aslant, what is beside a point and what is over it aren't at a right angle on the
+    // glass: it is worked out for whichever they are at.
+    float turned = dot(n, cross(x, y));
+    vec3 outwards = abs(turned) > 1e-14 ? -(less.x * cross(y, n) + less.y * cross(n, x)) / turned : vec3(0.0);
     float steep = length(outwards), ground = 1.0 - smoothstep(0.0, 0.16, still.x);
     vec3 leans = steep > 1e-5 ? outwards / steep * ground : vec3(0.0);
     // No pane is as flat as a mirror's.
