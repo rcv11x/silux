@@ -454,21 +454,22 @@ impl Drawing {
             kinds.extend([(sampled, 1); 4]);
             kinds.extend([4, 3, 3, 3].map(|many| (sampled, many)));
         }
-        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..57).collect();
+        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..59).collect();
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, lamps::MANY as u32));
         kinds.push((sampled, 1));
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         // The guard: see `guard.glsl`. Where there is none, nothing is in these places.
-        // And, with rays, what is left of the light that bounces for them to finish, and what
-        // the panes reflect.
-        let of_him = kinds.len()..kinds.len() + 10;
+        // And, with rays, what is left of the light that bounces for them to finish, what the
+        // panes reflect and what `blurred.comp` writes to.
+        let of_him = kinds.len()..kinds.len() + 12;
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
         kinds.push((sampled, guard::MAPS as u32));
         kinds.push((sampled, 1));
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 2]);
         kinds.extend([(sampled, 1); 2]);
+        kinds.extend([(vk::DescriptorType::STORAGE_IMAGE, 1); 2]);
         let bindings: Vec<_> = places
             .into_iter()
             .zip(&kinds)
@@ -760,6 +761,13 @@ impl Drawing {
             let to_relight = [vk::DescriptorImageInfo::default()
                 .image_view(self.mirrors.to_relight)
                 .image_layout(vk::ImageLayout::GENERAL)];
+            let blurred = t.cast.as_ref().map(|cast| {
+                cast::BLURRED.map(|which| {
+                    [vk::DescriptorImageInfo::default()
+                        .image_view(cast.found[which].view)
+                        .image_layout(vk::ImageLayout::GENERAL)]
+                })
+            });
             // With two turns, the past of one is what the other settled.
             views.extend(t.settled.get(now).map(|image| (9, image.view)));
             views.extend(
@@ -839,6 +847,11 @@ impl Drawing {
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .image_info(&to_relight),
             ];
+            all.extend((57..).zip(blurred.iter().flatten()).map(|(n, image)| {
+                write(n)
+                    .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                    .image_info(image)
+            }));
             all.extend(views.iter().chain(&sheets).map(|(n, element, image)| {
                 write(*n)
                     .dst_array_element(*element)
@@ -2225,7 +2238,7 @@ impl Drawing {
                 .chain(p.sharp)
                 .chain(
                     p.cast
-                        .map(|c| [c.cast, c.steady, c.clean])
+                        .map(|c| [c.cast, c.blurred, c.steady, c.clean])
                         .into_iter()
                         .flatten(),
                 )
@@ -2556,7 +2569,8 @@ impl Pipelines {
                     })
                 };
                 Some(cast::With {
-                    cast: onto(shader!("cast.frag"), &[cast::SHADE, LIGHT, cast::SHADED])?,
+                    cast: onto(shader!("cast.frag"), &[cast::SHADE, LIGHT, cast::WRITTEN])?,
+                    blurred: working(gpu, layout, shader!("blurred.comp"))?,
                     steady: onto(shader!("steady.frag"), &[LIGHT, cast::SHADE])?,
                     clean: onto(shader!("clean.frag"), &[cast::SHADED; 2])?,
                 })

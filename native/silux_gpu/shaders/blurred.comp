@@ -1,0 +1,32 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "cast.glsl"
+#include "casting.glsl"
+
+// The rays of what ends up blurred: what something dull reflects, and how much of the light
+// that bounces gets to a place. Only from the points whose turn it is, one beside another: with
+// those that wait among them, the card would have half of its threads doing nothing.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+// Two of what `cast.frag` leaves: see `cast.rs`.
+layout(set = 0, binding = 57, rgba16f) uniform writeonly image2D reflected_here;
+layout(set = 0, binding = 58, r32f) uniform writeonly image2D all_round_here;
+
+void main() {
+    // For its truth every point is looked at from, there.
+    if (frame.look.y < 0.0) return;
+    ivec2 here = ivec2(gl_GlobalInvocationID.xy);
+    here.x = 2 * here.x + ((here.y + int(mod(frame.lens.z, 4096.0))) & 1);
+    if (any(greaterThanEqual(here, textureSize(depth_samples)))) return;
+    vec3 shine = texelFetch(shine_samples, here, 0).rgb;
+    bool gets = gets_some(texelFetch(bounced_samples, here, 0).rgb), sends = sent_of(shine) > LEAST_SENT;
+    if (!gets && !sends) return;
+    Spot spot = spot_of(here);
+    if (spot.far <= 0.0) return;
+    vec3 from = over(spot);
+    vec4 chance = chances(here);
+    if (gets) imageStore(all_round_here, here, vec4(around_it(spot, from, chance)));
+    if (sends && spot.rough > BLURRED) imageStore(reflected_here, here, reflected(spot, from, shine, chance));
+}

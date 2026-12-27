@@ -1,14 +1,15 @@
 //! The rays of a picture, once the scene is drawn: from each point, one to the
 //! torch and one to what it reflects. As few leave noise, so each is joined with
 //! those of the pictures before it and with the ones beside it. The programs are
-//! `cast.frag`, `steady.frag` and `clean.frag`, and `join.frag` adds what they find
-//! to the light.
+//! `cast.frag`, `blurred.comp`, `steady.frag` and `clean.frag`, and `join.frag` adds what
+//! they find to the light.
 
 use ash::vk;
 
 use crate::draw::{view_all, Moment, DRAWN, LIGHT, NEW, ON_COLOUR, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
+use crate::mirrors::WORKED;
 use crate::screen::AHEAD;
 use crate::whole;
 
@@ -16,6 +17,10 @@ use crate::whole;
 pub const SHADE: vk::Format = vk::Format::R16G16_SFLOAT;
 /// And that much by itself.
 pub const SHADED: vk::Format = vk::Format::R16_SFLOAT;
+
+/// How much of what bounces gets to each point, as `blurred.comp` writes it: any card can write
+/// to one like this.
+pub const WRITTEN: vk::Format = vk::Format::R32_SFLOAT;
 
 /// Which way a surface faces, and how rough it is.
 const FACES: vk::Format = LIGHT;
@@ -56,8 +61,14 @@ pub struct Cast {
     pub clean: Three,
 }
 
+/// Which of what is found `blurred.comp` writes to.
+pub const BLURRED: [usize; 2] = [0, 3];
+/// How many points a group of it takes each way: one of every two across.
+const GROUP: [u32; 2] = [16, 8];
+
 pub struct With {
     pub cast: vk::Pipeline,
+    pub blurred: vk::Pipeline,
     pub steady: vk::Pipeline,
     pub clean: vk::Pipeline,
 }
@@ -70,12 +81,20 @@ impl Cast {
         samples: vk::SampleCountFlags,
     ) -> Result<Self, Error> {
         let usage = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
-        let mut image = |name: &str, format, samples| {
+        let written = usage | vk::ImageUsageFlags::STORAGE;
+        let mut used = |name: &str, format, samples, usage| {
             let mut like = Like::flat(format, size.width, size.height, usage);
             like.samples = samples;
             memory.image(gpu, name, like)
         };
         let one = vk::SampleCountFlags::TYPE_1;
+        let found = [
+            used("rays, found", LIGHT, one, written)?,
+            used("rays, shade", SHADE, one, usage)?,
+            used("rays, from where", LIGHT, one, usage)?,
+            used("rays, all round", WRITTEN, one, written)?,
+        ];
+        let mut image = |name: &str, format, samples| used(name, format, samples, usage);
         let [torch, shine, bounced, faces] = left(gpu);
         let made = Self {
             size,
@@ -85,12 +104,7 @@ impl Cast {
                 image("rays, of what bounces", bounced, samples)?,
                 image("rays, which way it faces", faces, samples)?,
             ],
-            found: [
-                image("rays, found", LIGHT, one)?,
-                image("rays, shade", SHADE, one)?,
-                image("rays, from where", LIGHT, one)?,
-                image("rays, all round", SHADED, one)?,
-            ],
+            found,
             steady: (0..AHEAD)
                 .map(|_| {
                     Ok([
@@ -130,6 +144,7 @@ impl Cast {
         done: &dyn Fn(),
     ) {
         self.step(gpu, commands, with.cast, &self.found);
+        self.blurred(gpu, commands, with.blurred);
         done();
         if let Some(steady) = self.steady.get(now) {
             self.step(gpu, commands, with.steady, steady);
@@ -137,6 +152,29 @@ impl Cast {
         done();
         self.step(gpu, commands, with.clean, &self.clean);
         done();
+    }
+
+    /// What ends up blurred, over what the first step left for it.
+    fn blurred(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline) {
+        let turn = |layouts, before, after| {
+            for which in BLURRED {
+                let flat = whole(vk::ImageAspectFlags::COLOR);
+                let image = self.found[which].handle;
+                change(gpu, commands, image, flat, layouts, before, after);
+            }
+        };
+        turn((SEEN, vk::ImageLayout::GENERAL), READ, WORKED);
+        let groups = [
+            self.size.width.div_ceil(GROUP[0]),
+            self.size.height.div_ceil(GROUP[1]),
+        ];
+        // SAFETY: as in `step`.
+        unsafe {
+            let device = &gpu.device;
+            device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::COMPUTE, with);
+            device.cmd_dispatch(commands, groups[0], groups[1], 1);
+        }
+        turn((vk::ImageLayout::GENERAL, SEEN), WORKED, READ);
     }
 
     fn step(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline, onto: &[Image]) {
