@@ -46,7 +46,8 @@ from ..widgets import (
 INTERFACE_FIELDS = (
     "gpu.sensor.state", "memory.field.type", "net.field.ipv4",
     "net.field.mask", "net.field.gateway", "net.field.ipv6",
-    "net.field.mac", "net.field.speed", "net.field.cardmax", "MTU", "gpu.field.driver",
+    "net.field.mac", "net.field.speed", "net.field.channel", "net.field.signal",
+    "net.field.cardmax", "MTU", "gpu.field.driver",
     "storage.col.model", "net.field.slot", "net.field.usbport",
 )
 
@@ -126,6 +127,12 @@ class _InterfaceCard(Card):
         for campo in INTERFACE_FIELDS:
             self.grid.add(_(campo))
         self.body.addWidget(self.grid)
+        # That it goes through a port slower than it (`usb_narrower`).
+        self.narrower = Label("")
+        self.narrower.setObjectName("Muted")
+        self.narrower.setWordWrap(True)
+        self.narrower.hide()
+        self.body.addWidget(self.narrower)
 
 
 class NetworkPage(ScrollPage):
@@ -495,7 +502,11 @@ class NetworkPage(ScrollPage):
             f(_("net.field.ipv6"), interfaz.ipv6[0] if interfaz.ipv6 else d,
               tooltip="\n".join(interfaz.ipv6) if len(interfaz.ipv6) > 1 else "")
             f(_("net.field.mac"), interfaz.mac or d)
-            f(_("net.field.speed"), render.link_summary(interfaz) or d)
+            f(_("net.field.speed"), render.link_summary(interfaz) or d,
+              tooltip=_("net.wifi.speed.tip") if interfaz.wifi else "")
+            channel, signal = render.wifi_channel(interfaz.wifi), render.wifi_signal(interfaz.wifi)
+            f(_("net.field.channel"), channel or d)
+            f(_("net.field.signal"), signal or d, tooltip=_("net.wifi.signal.tip"))
             # Una interfaz sin enlace no tiene dirección, puerta ni velocidad:
             # no son datos por leer. Cinco guiones seguidos no decían más que
             # el «sin cable» de la primera fila.
@@ -503,11 +514,17 @@ class NetworkPage(ScrollPage):
                                  ("net.field.mask", interfaz.netmask),
                                  ("net.field.gateway", interfaz.gateway),
                                  ("net.field.ipv6", interfaz.ipv6),
-                                 ("net.field.speed", render.link_summary(interfaz))):
+                                 ("net.field.speed", render.link_summary(interfaz)),
+                                 ("net.field.channel", channel),
+                                 ("net.field.signal", signal)):
                 grid.set_visible(_(clave), bool(valor))
-            card_maximum = render.network_speed(interfaz.card_max_mbps)
+            narrower = render.usb_narrower(interfaz)
+            card.narrower.setText(narrower or "")
+            card.narrower.setVisible(narrower is not None)
+            card_maximum = render.card_maximum(interfaz)
             asleep = _("board.pci.asleep") if interfaz.asleep else ""
-            why = _("net.na.cardmax.asleep") if asleep else ""
+            why = (_("net.na.cardmax.asleep") if asleep
+                   else _("net.wifi.max.tip") if card_maximum and interfaz.kind == "wifi" else "")
             f(_("net.field.cardmax"), card_maximum or asleep or d, tooltip=why)
             grid.set_report_text(_("net.field.cardmax"), f"{asleep} ({why})" if asleep else "")
             grid.set_visible(_("net.field.cardmax"), card_maximum is not None or interfaz.asleep)

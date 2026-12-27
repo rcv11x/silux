@@ -719,8 +719,10 @@ def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         _rows(lines, style, (
             (_("gpu.sensor.state"), render.interface_state(interface)),
             (_("net.field.speed"), render.link_summary(interface)),
+            (_("net.field.channel"), render.wifi_channel(interface.wifi)),
+            (_("net.field.signal"), render.wifi_signal(interface.wifi)),
             (_("net.field.cardmax"), _("board.pci.asleep") if interface.asleep
-             else render.network_speed(interface.card_max_mbps)),
+             else render.card_maximum(interface)),
             (_("storage.col.model"), render.network_model(interface)),
             (_("gpu.field.driver"), interface.driver),
             (_("net.field.ipv4"), interface.ipv4),
@@ -730,6 +732,8 @@ def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("net.field.mac"), interface.mac),
             (_("net.field.slot"), interface.pci_slot),
             (_("net.field.usbport"), render.usb_port(interface.usb_port))))
+        if narrower := render.usb_narrower(interface):
+            _wrapped_row(lines, style, "", narrower)
         lines.append("")
     if virtual:
         _heading(lines, style, _("net.card.virtual"))

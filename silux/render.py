@@ -1500,8 +1500,55 @@ def network_speed(mbps: Optional[int]) -> Optional[str]:
     return f"{mbps / 1000:g} Gb/s" if mbps >= 1000 else f"{mbps} Mb/s"
 
 
+def wifi_speed(kbps: Optional[int]) -> Optional[str]:
+    """«234 Mb/s», «6.5 Mb/s» or «2.4 Gb/s»: a Wi-Fi speed, rounded, as its
+    steps aren't round figures."""
+    if not kbps:
+        return None
+    if kbps >= 1_000_000:
+        return f"{figure(kbps / 1e6, 1)} Gb/s"
+    return f"{figure(kbps / 1000, 1 if kbps < 10_000 else 0)} Mb/s"
+
+
+def card_maximum(interface) -> Optional[str]:
+    """The fastest a network card can go: a wired one's is a round figure."""
+    if interface.kind == "wifi":
+        return wifi_speed((interface.card_max_mbps or 0) * 1000)
+    return network_speed(interface.card_max_mbps)
+
+
+def wifi_channel(link) -> Optional[str]:
+    """«60 · 5 GHz · 80 MHz de ancho»: where the card and its router talk."""
+    if link is None or link.channel is None:
+        return None
+    parts = [str(link.channel), f"{link.band_ghz:g} GHz"]
+    if link.width_mhz:
+        parts.append(_("net.wifi.width").format(mhz=link.width_mhz))
+    return " · ".join(parts)
+
+
+def wifi_signal(link) -> Optional[str]:
+    """«−69 dBm»."""
+    return None if link is None or link.signal_dbm is None else f"−{-link.signal_dbm} dBm"
+
+
+def usb_narrower(interface) -> Optional[str]:
+    """That a board's card goes through a USB port slower than it."""
+    if not interface.usb_mbps:
+        return None
+    return _("net.usb.narrower").format(
+        usb=network_speed(interface.usb_mbps),
+        card=network_speed(max(interface.card_max_mbps or 0, interface.speed_mbps or 0)))
+
+
 def link_summary(interface) -> Optional[str]:
-    """«2.5 Gb/s · dúplex completo»: how the link was negotiated."""
+    """«2.5 Gb/s · dúplex completo»: how the link was negotiated; a Wi-Fi's,
+    what it is now each way."""
+    if interface.wifi is not None:
+        ways = [_(key).format(speed=speed) for key, speed in (
+            ("net.wifi.down", wifi_speed(interface.wifi.rx_kbps)),
+            ("net.wifi.up", wifi_speed(interface.wifi.tx_kbps))) if speed]
+        return " · ".join(ways) or None
     speed = link_speed(interface)
     if speed is None:
         return None

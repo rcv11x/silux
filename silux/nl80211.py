@@ -1,0 +1,274 @@
+"""A Wi-Fi card's link and the fastest it can go, asked of the kernel as `iw`
+does, without running it.
+
+nl80211 (include/uapi/linux/nl80211.h, Linux 7.4) also takes orders by the
+same door: connecting, scanning, switching the radio. So only the three
+questions in `QUESTIONS` are ever sent, which any user may ask
+(`nl80211_ops`, net/wireless/nl80211.c: no `GENL_ADMIN_PERM`), and anything
+else is refused before a socket is opened.
+
+Their answers carry more than is shown: the network's name (`ATTR_SSID`) and
+the router's address (`ATTR_MAC`), which say where someone lives. Neither is
+read out of the message: what leaves here is numbers, those of `WifiLink` and
+one speed.
+
+Only for a machine with a Wi-Fi card (`/sys/class/net/*/phy80211`): on one
+without, the kernel would load cfg80211 just to answer (`ctrl_getfamily`,
+net/netlink/genetlink.c).
+"""
+
+from __future__ import annotations
+
+import itertools
+import socket
+import struct
+from typing import Iterator, Optional
+
+from .model import WifiLink
+
+GET_WIPHY, GET_INTERFACE, GET_STATION = 1, 5, 17
+QUESTIONS = frozenset({GET_WIPHY, GET_INTERFACE, GET_STATION})
+
+ATTR_IFINDEX, ATTR_STA_INFO, ATTR_WIPHY_BANDS = 3, 21, 22
+ATTR_WIPHY_FREQ, ATTR_CHANNEL_WIDTH, ATTR_SPLIT_WIPHY_DUMP = 38, 159, 174
+STA_SIGNAL, STA_TX_BITRATE, STA_RX_BITRATE = 7, 8, 14
+RATE_BITRATE, RATE_BITRATE32 = 1, 5              # in units of 100 kb/s
+BAND_HT_MCS, BAND_HT_CAPS, BAND_VHT_MCS, BAND_VHT_CAPS, BAND_IFTYPE_DATA = 3, 4, 7, 8, 9
+IFTYPE_IFTYPES, IFTYPE_HE_PHY, IFTYPE_HE_MCS, IFTYPE_EHT_PHY, IFTYPE_EHT_MCS = 1, 3, 4, 9, 10
+IFTYPE_STATION = 2
+# enum nl80211_chan_width, in MHz.
+WIDTHS = {0: 20, 1: 20, 2: 40, 3: 80, 4: 160, 5: 160, 6: 5, 7: 10, 13: 320}
+
+NETLINK_GENERIC, GENL_ID_CTRL = 16, 0x10
+CTRL_GETFAMILY, CTRL_FAMILY_ID, CTRL_FAMILY_NAME = 3, 1, 2
+NLM_F_REQUEST, NLM_F_ACK, NLM_F_DUMP = 0x1, 0x4, 0x300
+NLMSG_ERROR, NLMSG_DONE = 2, 3
+_MESSAGE = struct.Struct("=IHHII")               # length, type, flags, sequence, port
+_COMMAND = struct.Struct("=BBH")                 # command, version, reserved
+_ATTRIBUTE = struct.Struct("=HH")                # length, type
+_TYPE_MASK = 0x3FFF                              # without the nested and byte order bits
+TIMEOUT_S = 1.0
+_sequence = itertools.count(1)
+
+
+class NotAQuestion(ValueError):
+    """Something that isn't in `QUESTIONS`: it was not sent."""
+
+
+def _attribute(kind: int, payload: bytes) -> bytes:
+    body = _ATTRIBUTE.pack(_ATTRIBUTE.size + len(payload), kind) + payload
+    return body + b"\0" * (-len(body) % 4)
+
+
+def attributes(data: bytes) -> Iterator[tuple[int, bytes]]:
+    """Each attribute of a message or of a nested one: its type and content."""
+    at = 0
+    while at + _ATTRIBUTE.size <= len(data):
+        length, kind = _ATTRIBUTE.unpack_from(data, at)
+        if length < _ATTRIBUTE.size or at + length > len(data):
+            return
+        yield kind & _TYPE_MASK, data[at + _ATTRIBUTE.size:at + length]
+        at += length + (-length % 4)
+
+
+def _exchange(handle: socket.socket, family: int, command: int, payload: bytes,
+              dump: bool) -> list[bytes]:
+    """The answers' attributes. OSError if the kernel refuses, or is silent."""
+    sequence = next(_sequence)
+    body = _COMMAND.pack(command, 1, 0) + payload
+    handle.send(_MESSAGE.pack(_MESSAGE.size + len(body), family,
+                              NLM_F_REQUEST | (NLM_F_DUMP if dump else NLM_F_ACK),
+                              sequence, 0) + body)
+    answers: list[bytes] = []
+    while True:
+        data = handle.recv(1 << 16)
+        at = 0
+        while at + _MESSAGE.size <= len(data):
+            length, kind, _flags, which, _port = _MESSAGE.unpack_from(data, at)
+            if length < _MESSAGE.size:
+                raise OSError("a netlink message with no length")
+            content = data[at + _MESSAGE.size:at + length]
+            at += length + (-length % 4)
+            if which != sequence:
+                continue                         # of a question before this one
+            if kind == NLMSG_DONE:
+                return answers
+            if kind == NLMSG_ERROR:
+                code = -struct.unpack_from("=i", content)[0]
+                if code:
+                    raise OSError(code, "nl80211")
+                return answers                   # the acknowledgement
+            answers.append(content[_COMMAND.size:])
+
+
+def ask(command: int, ifindex: int, more: bytes = b"", dump: bool = False) -> list[bytes]:
+    """The kernel's answers to one of `QUESTIONS` about an interface."""
+    if command not in QUESTIONS:
+        raise NotAQuestion(command)
+    with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW | socket.SOCK_CLOEXEC,
+                       NETLINK_GENERIC) as handle:
+        handle.settimeout(TIMEOUT_S)
+        handle.bind((0, 0))
+        found = _exchange(handle, GENL_ID_CTRL, CTRL_GETFAMILY,
+                          _attribute(CTRL_FAMILY_NAME, b"nl80211\0"), False)
+        family = next((struct.unpack("=H", value)[0] for answer in found
+                       for kind, value in attributes(answer) if kind == CTRL_FAMILY_ID), None)
+        if family is None:
+            return []
+        return _exchange(handle, family, command,
+                         _attribute(ATTR_IFINDEX, struct.pack("=I", ifindex)) + more, dump)
+
+
+def _number(value: bytes) -> int:
+    return int.from_bytes(value, "little" if struct.pack("=H", 1)[0] else "big")
+
+
+def _kbps(rate: bytes) -> Optional[int]:
+    """A nested rate: the 32-bit figure, or the older 16-bit one. A zero is
+    the driver not knowing."""
+    found = dict(attributes(rate))
+    value = found.get(RATE_BITRATE32) or found.get(RATE_BITRATE)
+    return _number(value) * 100 or None if value else None
+
+
+def read_link(interface: list[bytes], stations: list[bytes]) -> Optional[WifiLink]:
+    """The link in the answers about an interface and about who it is
+    connected to; None without a connection. With several it isn't one card
+    to its router (an access point, a mesh), and nothing is said."""
+    about = [value for answer in stations for kind, value in attributes(answer)
+             if kind == ATTR_STA_INFO]
+    if len(about) != 1:
+        return None
+    channel = {kind: _number(value) for answer in interface for kind, value in attributes(answer)
+               if kind in (ATTR_WIPHY_FREQ, ATTR_CHANNEL_WIDTH)}
+    station = dict(attributes(about[0]))
+    signal = station.get(STA_SIGNAL)
+    return WifiLink(
+        freq_mhz=channel.get(ATTR_WIPHY_FREQ) or None,
+        width_mhz=WIDTHS.get(channel.get(ATTR_CHANNEL_WIDTH, -1)),
+        # Two's complement in one byte: 0xBB is −69. Zero is no measure.
+        signal_dbm=(signal[0] - 256 if signal[0] > 127 else None) if signal else None,
+        rx_kbps=_kbps(station.get(STA_RX_BITRATE, b"")),
+        tx_kbps=_kbps(station.get(STA_TX_BITRATE, b"")))
+
+
+def link(ifindex: int) -> Optional[WifiLink]:
+    """What `ifindex`'s card is doing now, or None if it can't be said."""
+    try:
+        stations = ask(GET_STATION, ifindex, dump=True)
+        return read_link(ask(GET_INTERFACE, ifindex), stations) if stations else None
+    except (OSError, struct.error):
+        return None
+
+
+# ---------------------------------------------------------------------------
+# The fastest a card can go, by what it declares it can do. The figures are
+# the standard's (IEEE 802.11-2020, 17.3.2.2, 19.5 and 21.5; 802.11ax-2021,
+# 27.5; 802.11be-2024, 36.5): the data that goes in each symbol by how long
+# the symbol lasts, with the shortest pause the card says it can keep.
+# ---------------------------------------------------------------------------
+
+# Data tones of a channel, by its width.
+_TONES = {20: 52, 40: 108, 80: 234, 160: 468}               # HT and VHT
+_WIDE_TONES = {20: 234, 40: 468, 80: 980, 160: 1960, 320: 3920}      # HE and EHT
+# The bits a tone carries, error correction taken off, by the highest MCS.
+_BITS = {7: 6 * 5 / 6, 8: 8 * 3 / 4, 9: 8 * 5 / 6, 11: 10 * 5 / 6, 13: 12 * 5 / 6}
+
+
+def _speed(tones: int, mcs: int, streams: int, symbol_us: float) -> int:
+    """In kb/s."""
+    return int(tones * _BITS[mcs] * streams / symbol_us * 1000)
+
+
+def _best_streams(mcs_map: int, highest: dict[int, int]) -> list[tuple[int, int]]:
+    """(streams, highest MCS) of a map with two bits per number of streams;
+    3 is «not with that many»."""
+    return [(streams, highest[mcs_map >> 2 * (streams - 1) & 3]) for streams in range(1, 9)
+            if mcs_map >> 2 * (streams - 1) & 3 != 3]
+
+
+def _ht(mcs: bytes, capabilities: int) -> int:
+    streams = sum(1 for byte in mcs[:4] if byte == 0xFF)
+    wide = bool(capabilities & 0x2)
+    short = bool(capabilities & (0x40 if wide else 0x20))
+    return _speed(_TONES[40 if wide else 20], 7, streams, 3.6 if short else 4.0)
+
+
+def _vht(mcs: bytes, capabilities: int) -> int:
+    """In the 5 GHz band, the only one the standard has it for: some drivers
+    declare it in the other too, where its 80 MHz don't fit."""
+    if capabilities >> 30 & 3:
+        return 0            # some widths with fewer streams than it says here
+    wide = bool(capabilities >> 2 & 3)
+    short = bool(capabilities & (0x40 if wide else 0x20))
+    received, limit = struct.unpack_from("<HH", mcs)
+    best = max((_speed(_TONES[160 if wide else 80], highest, streams, 3.6 if short else 4.0)
+                for streams, highest in _best_streams(received, {0: 7, 1: 8, 2: 9})), default=0)
+    limit &= 0x1FFF         # in Mb/s, with the long pause; 0 when it states none
+    return min(best, int(limit * 1000 * (4.0 / 3.6 if short else 1))) if limit else best
+
+
+def _he(phy: bytes, mcs: bytes, five: bool) -> int:
+    """`five`: in the 5 or 6 GHz band, where the widest channels are."""
+    widths = [(80 if five and phy[0] & 0x04 else 40 if not five and phy[0] & 0x02 else 20, 0)]
+    if five and phy[0] & 0x08 and len(mcs) >= 8:
+        widths.append((160, 4))
+    return max((_speed(_WIDE_TONES[width], highest, streams, 13.6)
+                for width, at in widths
+                for streams, highest in _best_streams(struct.unpack_from("<H", mcs, at)[0],
+                                                      {0: 7, 1: 9, 2: 11})), default=0)
+
+
+def _eht(phy: bytes, mcs: bytes, he_phy: bytes, band: int) -> int:
+    """Three bytes for each width it has, up to 80, 160 and 320 MHz: how many
+    streams with each MCS, the low half of the byte receiving."""
+    if not he_phy[0] & 0x06:
+        return 0            # a card of 20 MHz alone writes them another way
+    five = band != 0
+    widths = [80 if five else 40]
+    if five and he_phy[0] & 0x08:
+        widths.append(160)
+    if band == 3 and phy[0] & 0x02:
+        widths.append(320)
+    best = 0
+    for index, width in enumerate(widths):
+        for highest, byte in zip((9, 11, 13), mcs[3 * index:3 * index + 3]):
+            best = max(best, _speed(_WIDE_TONES[width], highest, byte & 0xF, 13.6))
+    return best
+
+
+def read_fastest(answers: list[bytes]) -> Optional[int]:
+    """The fastest the card can receive, in Mb/s, by the bands it declares."""
+    bands: dict[int, dict[int, bytes]] = {}
+    # A band can come in several pieces.
+    for answer in answers:
+        for kind, value in attributes(answer):
+            if kind == ATTR_WIPHY_BANDS:
+                for band, about in attributes(value):
+                    bands.setdefault(band, {}).update(attributes(about))
+    best = 0
+    for band, said in bands.items():
+        ht, vht = said.get(BAND_HT_MCS, b""), said.get(BAND_VHT_MCS, b"")
+        if len(ht) >= 4 and BAND_HT_CAPS in said:
+            best = max(best, _ht(ht, _number(said[BAND_HT_CAPS])))
+        if band == 1 and len(vht) >= 4 and BAND_VHT_CAPS in said:
+            best = max(best, _vht(vht, _number(said[BAND_VHT_CAPS])))
+        for _index, value in attributes(said.get(BAND_IFTYPE_DATA, b"")):
+            data = dict(attributes(value))
+            kinds = {kind for kind, _none in attributes(data.get(IFTYPE_IFTYPES, b""))}
+            phy, mcs = data.get(IFTYPE_HE_PHY, b""), data.get(IFTYPE_HE_MCS, b"")
+            if IFTYPE_STATION not in kinds or not phy or len(mcs) < 4:
+                continue
+            best = max(best, _he(phy, mcs, band != 0))
+            if data.get(IFTYPE_EHT_PHY) and data.get(IFTYPE_EHT_MCS):
+                best = max(best, _eht(data[IFTYPE_EHT_PHY], data[IFTYPE_EHT_MCS], phy, band))
+    return round(best / 1000) or None
+
+
+def fastest(ifindex: int) -> Optional[int]:
+    """The fastest `ifindex`'s card says it can go, in Mb/s."""
+    try:
+        return read_fastest(ask(GET_WIPHY, ifindex, _attribute(ATTR_SPLIT_WIPHY_DUMP, b""),
+                                dump=True))
+    except (OSError, struct.error):
+        return None

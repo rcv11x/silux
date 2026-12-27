@@ -189,6 +189,53 @@ class TestARaspberryPi(_Named):
         self.assertEqual(lan.kind, "vendor")
 
 
+class TestTheWiredCardsMaximum(unittest.TestCase):
+    """A Raspberry Pi 3 B+'s goes to 1 Gb/s and is soldered to a USB port at
+    480 Mb/s. Without a cable too: it is the USB device that sleeps, not its
+    interface, which has no power state of its own."""
+
+    AWAKE = {**made_up.raspberry_pi(), f"{LAN}/power/runtime_status": "active\n"}
+
+    def _card(self, files: dict, maximum: int | None = 1000):
+        with made_up.mounted(files), \
+                mock.patch.dict(sysroot._recorded(), {"ethtool": {"eth0": maximum}}):
+            collector = Collector()
+            self.snapshot = collector.snapshot()
+            collector.close()
+        return {card.name: card for card in self.snapshot.network}["eth0"]
+
+    def test_without_a_cable_and_through_what(self):
+        from silux import cli
+        from silux.ui import full_report
+        from tests import qt
+
+        qt.app()
+        card = self._card(self.AWAKE)
+        self.assertEqual((card.up, card.speed_mbps, card.card_max_mbps, card.usb_mbps),
+                         (False, None, 1000, 480))
+        said = _("net.usb.narrower").format(usb="480 Mb/s", card="1 Gb/s")
+        page = full_report.build(self.snapshot).split(f"\n## {_('nav.network')}\n")[1]
+        self.assertEqual(page.split("\n## ")[0].count(said), 1)
+        terminal = " ".join(cli.dump(self.snapshot, cli.Style(False)).split())
+        self.assertIn(said, terminal)
+
+    def test_a_sleeping_one_isnt_asked_and_says_so(self):
+        card = self._card({**self.AWAKE, f"{LAN}/power/runtime_status": "suspended\n"})
+        self.assertEqual((card.card_max_mbps, card.asleep, card.usb_mbps), (None, True, None))
+
+    def test_where_it_fits_nothing_is_said(self):
+        for files, maximum in ((self.AWAKE, 100), (self.AWAKE, None),
+                               ({**self.AWAKE, f"{LAN}/speed": "5000\n"}, 1000)):
+            with self.subTest(maximum):
+                self.assertIsNone(self._card(files, maximum).usb_mbps)
+
+    def test_an_adapter_plugged_in_isnt_asked(self):
+        """Some give less in a slower port: theirs isn't always the same."""
+        card = self._card({k: v for k, v in self.AWAKE.items() if k != f"{LAN}/of_node"})
+        self.assertEqual((card.usb_port, card.card_max_mbps, card.usb_mbps, card.asleep),
+                         ("1-1.1.1", None, None, False))
+
+
 class TestTheFirmwaresChip(unittest.TestCase):
 
     def test_each_by_its_own(self):

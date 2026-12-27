@@ -2243,6 +2243,39 @@ class Gpu:
 
 
 @dataclass(frozen=True, slots=True)
+class WifiLink:
+    """What a Wi-Fi card and its router agree on right now (`nl80211`). Which
+    network it is, and whose router, isn't here nor anywhere in Silux."""
+
+    rx_kbps: Optional[int] = None
+    tx_kbps: Optional[int] = None
+    freq_mhz: Optional[int] = None
+    width_mhz: Optional[int] = None
+    signal_dbm: Optional[int] = None
+
+    @property
+    def band_ghz(self) -> Optional[float]:
+        """The band people know it by: 2.4, 5 or 6."""
+        if not self.freq_mhz:
+            return None
+        for first, last, band in ((2400, 2500, 2.4), (5150, 5925, 5.0), (5926, 7125, 6.0)):
+            if first <= self.freq_mhz <= last:
+                return band
+        return None
+
+    @property
+    def channel(self) -> Optional[int]:
+        """The channel's number, by its centre (IEEE 802.11-2020, annex E;
+        `ieee80211_freq_khz_to_channel`, net/wireless/util.c, Linux 7.4)."""
+        band, freq = self.band_ghz, self.freq_mhz
+        if band is None:
+            return None
+        if freq in (2484, 5935):
+            return 14 if freq == 2484 else 2
+        return (freq - {2.4: 2407, 5.0: 5000, 6.0: 5950}[band]) // 5
+
+
+@dataclass(frozen=True, slots=True)
 class NetworkTraffic:
     """What has gone through an interface, and at what rate now."""
 
@@ -2306,8 +2339,13 @@ class NetworkInterface:
     default_route: bool = False
     speed_mbps: Optional[int] = None
     duplex: Optional[str] = None
-    # The fastest a card with an RJ45 socket can go, where its driver says.
+    wifi: Optional[WifiLink] = field(default=None, metadata=WHERE_THERE_IS)
+    # The fastest a card with an RJ45 socket can go, where its driver says,
+    # or a Wi-Fi one, by what it declares.
     card_max_mbps: Optional[int] = None
+    # The USB port a board's card is soldered to, where it goes slower than
+    # the card can: all it gives has to fit through there.
+    usb_mbps: Optional[int] = field(default=None, metadata=WHERE_THERE_IS)
     # That it isn't known because the card sleeps: asking would wake it.
     asleep: bool = False
     mtu: Optional[int] = None
@@ -3379,6 +3417,7 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
     "Gpu": ("display_name", "pci_id", "subsystem_id", "connected_displays", "temp_level",
             "built_in", "temp_is_the_chips", "codecs_decode_only",
             "patented_codecs_left_out", "memory_average_hz"),
+    "WifiLink": ("band_ghz", "channel"),
     "NetworkTraffic": ("dropped", "errors", "total_bytes", "total_rate_bps", "problems"),
     "NetworkInterface": ("display_name", "active", "received_packets_fit",
                          "sent_packets_fit"),

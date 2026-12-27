@@ -35,6 +35,7 @@ from .base import (
     read_text,
 )
 from .counters import rate
+from .wifi import WifiLinks
 
 SYS_NET = "/sys/class/net"
 PROC_ROUTE = "/proc/net/route"
@@ -93,6 +94,7 @@ class NetworkInterfaces(Provider):
         # say), and the listing in which one asleep was last looked at.
         self._maximums: dict[tuple[str, Optional[int]], Optional[int]] = {}
         self._tried: dict[str, _Seen] = {}
+        self._wifi = WifiLinks()
         # Whether this is a virtual machine.
         self._guest = False
 
@@ -169,9 +171,16 @@ class NetworkInterfaces(Provider):
         up = _is_up(read_text(str(base / "operstate")), base)
         # Not a virtual machine's maximum, whose figure is the hypervisor's
         # (e1000, vmxnet3), nor a USB adapter's, which gives less in a slower
-        # port (aqc111).
-        asks = kind == "ethernet" and not self._guest and "usb_port" not in identity
-        maximum = self._card_maximum(name, base, seen, up) if asks else None
+        # port (aqc111); but yes one soldered to its board, whose port is
+        # always the same.
+        soldered = board_net.soldered_usb(base) if "usb_port" in identity else None
+        asks = (kind == "ethernet" and not self._guest
+                and ("usb_port" not in identity or soldered is not None))
+        maximum = self._card_maximum(name, base, seen, up, soldered) if asks else None
+        port = read_int(str(soldered / "speed")) if soldered is not None else None
+        wifi = None
+        if kind == "wifi" and not self._guest:
+            wifi, maximum = self._wifi.of(name, base, seen.ifindex, up and carrier is not False)
 
         return NetworkInterface(
             name=name,
@@ -188,9 +197,12 @@ class NetworkInterfaces(Provider):
             speed_mbps=speed if speed and speed > 0 else None,
             duplex=None if virtual else read_text(str(base / "duplex")) or None,
             card_max_mbps=maximum,
+            wifi=wifi,
+            usb_mbps=port if port and max(maximum or 0, speed or 0) > port else None,
             # Not one that was asked while awake and didn't say: it isn't
             # sleeping that keeps it.
-            asleep=asks and key not in self._maximums and is_suspended(base / "device"),
+            asleep=asks and key not in self._maximums and is_suspended(
+                soldered or base / "device"),
             mtu=seen.mtu,
             driver=driver,
             traffic=self._traffic(name, base, counters),
@@ -198,8 +210,10 @@ class NetworkInterfaces(Provider):
         )
 
     def _card_maximum(self, name: str, base: pathlib.Path, seen: _Seen,
-                      up: bool) -> Optional[int]:
+                      up: bool, soldered: Optional[pathlib.Path] = None) -> Optional[int]:
         """The fastest the card can go, asked once: it doesn't change.
+        `soldered`: the USB device it is, which is what sleeps: a USB
+        interface has no power state of its own.
 
         Never of a sleeping card: the kernel would resume it to answer
         (`ethtool`), and one with no cable may sleep. Without a link, only if
@@ -212,7 +226,7 @@ class NetworkInterfaces(Provider):
         if self._tried.get(name) is seen:
             return None
         self._tried[name] = seen
-        device = base / "device"
+        device = soldered or base / "device"
         awake = (not is_suspended(device) if up
                  else read_text(str(device / "power" / "runtime_status")) == "active")
         if not awake:

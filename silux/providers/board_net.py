@@ -164,6 +164,13 @@ def named(base: pathlib.Path, known: dict) -> dict:
     return {**known, "model": phy, "model_source": "phy"}
 
 
+def soldered_usb(base: pathlib.Path) -> Optional[pathlib.Path]:
+    """The USB device behind this interface, if it is soldered to the board:
+    the device tree has a node for it."""
+    device = (base / "device").resolve().parent
+    return device if devicetree.is_described() and os.path.lexists(device / "of_node") else None
+
+
 def is_the_boards_card(node: str, interfaces: list[str]) -> bool:
     """Whether a USB device is a network card soldered to the board: the
     device tree has a node for it, and the kernel made an interface of it."""
