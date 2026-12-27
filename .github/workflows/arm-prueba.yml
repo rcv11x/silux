@@ -190,9 +190,9 @@ jobs:
 
   # The Qt and the Python it carries are older than what Silux is written on:
   # the tests of the window's own parts, and ARM's, with that pair and on an
-  # ARM. Not the whole suite, nor the dumps.
+  # ARM. Not the whole suite, nor the dumps. Alone with «[window]».
   window:
-    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[appimage]')
+    if: github.ref == 'refs/heads/arm' && (contains(github.event.head_commit.message, '[appimage]') || contains(github.event.head_commit.message, '[window]'))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     strategy:
@@ -223,7 +223,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends libgl1 libegl1 libdbus-1-3 \
-            libfontconfig1 libfreetype6 libglib2.0-0 libxkbcommon-x11-0 hwdata \
+            libfontconfig1 libfreetype6 libglib2.0-0 libxkbcommon-x11-0 hwdata pkexec \
             desktop-file-utils locales fonts-dejavu-core > /dev/null
           sudo locale-gen es_ES.UTF-8 de_DE.UTF-8 > /dev/null
           pip3 install --quiet --break-system-packages "uv>=0.13,<0.14"

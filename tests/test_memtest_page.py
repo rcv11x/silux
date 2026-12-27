@@ -89,13 +89,14 @@ class TestWhatItSaysBeforeStarting(TabCase):
         self.assertEqual((tab.intro.text(), tab.help.toolTip()), everything)
 
     def test_the_help_promises_no_skipping_where_there_is_none(self):
-        skips = _("memtest.help.moves")
-        self.assertIn(skips, render.memory_test_help())
-        with mock.patch.object(memtest, "operations",
-                               return_value=memtest.operations("aarch64")):
-            text = render.memory_test_help(("L1", "L2"))
-        self.assertNotIn(skips, text)
-        self.assertIn(_("memtest.help.moves.cached"), text)
+        skips, cached = _("memtest.help.moves"), _("memtest.help.moves.cached")
+        for machine, said, unsaid in (("x86_64", skips, cached), ("aarch64", cached, skips)):
+            with self.subTest(machine), \
+                    mock.patch.object(memtest, "operations",
+                                      return_value=memtest.operations(machine)):
+                lines = render.memory_test_help(("L1", "L2")).splitlines()
+                self.assertIn(said, lines)
+                self.assertNotIn(unsaid, lines)
 
     def test_without_room_it_says_so_and_starts_nothing(self):
         tab = self.tab()

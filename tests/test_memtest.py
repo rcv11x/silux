@@ -272,7 +272,9 @@ class TestNativeRun(unittest.TestCase):
         self.assertTrue(all(0 < p.nanoseconds < 10_000 for p in result.points))
         self.assertEqual(result.cpu, plan.cpu)
         kinds = {(r.operation, r.non_temporal, r.threads) for r in result.rates}
-        self.assertEqual(len(kinds), len(memtest.OPERATIONS) * (2 if plan.multi_bytes else 1))
+        self.assertEqual({(operation, skips) for operation, skips, _threads in kinds},
+                         set(memtest.operations()))
+        self.assertEqual(len(kinds), len(memtest.operations()) * (2 if plan.multi_bytes else 1))
         self.assertTrue(all(r.bytes_per_second > 0 and r.isa for r in result.rates))
         self.assertEqual([l.level for l in result.levels], ["L1"])
         # Every point with its frequency, or none of them.
