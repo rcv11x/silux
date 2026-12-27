@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::Command;
 
 const SHADERS: [&str; 37] = [
+    "glints.frag",
     "skin.comp",
     "guard.vert",
     "guard.frag",
@@ -38,7 +39,6 @@ const SHADERS: [&str; 37] = [
     "focus.frag",
     "case.vert",
     "case.frag",
-    "glass.frag",
     "shadow.vert",
     "show.vert",
     "show.frag",
@@ -46,17 +46,24 @@ const SHADERS: [&str; 37] = [
 
 /// The same program with something defined: what it is called, which one it is
 /// and what is defined.
-const VARIANTS: [(&str, &str, &str); 13] = [
+const VARIANTS: [(&str, &str, &str); 20] = [
     ("round_him.comp", "round_him.comp", "-DRAYS"),
+    ("seek.frag", "seek.frag", "-DRAYS"),
+    ("amber.frag", "case.frag", "-DONLY_THE_S"),
+    ("blown.frag", "glass.frag", "-DBLOWN"),
+    ("flat.frag", "glass.frag", "-DFLAT"),
     ("pane.frag", "glass.frag", "-DONLY_FLAT"),
     ("turned.frag", "glass.frag", "-DTURNED"),
     ("turned_case.frag", "case.frag", "-DTURNED"),
     // The same, tracing rays: only for a card that does. The glass goes over what
     // the rays have still to finish, or over the finished picture.
     ("traced_case.frag", "case.frag", "-DRAYS"),
-    ("traced_glass.frag", "glass.frag", "-DRAYS -DOVER_RAYS"),
-    ("traced_sharp.frag", "glass.frag", "-DRAYS"),
-    ("traced_pane.frag", "glass.frag", "-DRAYS -DONLY_FLAT"),
+    ("traced_amber.frag", "case.frag", "-DRAYS -DONLY_THE_S"),
+    ("traced_blown.frag", "glass.frag", "-DRAYS -DOVER_RAYS -DBLOWN"),
+    ("traced_flat.frag", "glass.frag", "-DRAYS -DOVER_RAYS -DFLAT"),
+    ("traced_sharp.frag", "glass.frag", "-DRAYS -DBLOWN"),
+    ("traced_pane.frag", "glass.frag", "-DRAYS -DONLY_FLAT -DGLINTS"),
+    ("film.frag", "glass.frag", "-DONLY_FLAT -DFILM"),
     ("traced_mica.frag", "mica.frag", "-DOVER_RAYS"),
     ("traced_join.frag", "join.frag", "-DRAYS"),
     ("cast.frag", "cast.frag", "-DRAYS"),

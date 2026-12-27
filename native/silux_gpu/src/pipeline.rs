@@ -25,6 +25,9 @@ pub struct Plan<'a> {
     /// Whether it is for the end, where the last case breaks: what only that has costs
     /// something to every pane of glass, even with no splinter in sight.
     pub ends: bool,
+    /// Whether there is a file of the guard. Without it he is worked out point by point
+    /// (`person.glsl`), and that is so long that all that is painted would pay for it.
+    pub himself: bool,
     /// To how many of its images it does write, from the first: none, for what only
     /// leaves how far it is. The rest stay as they were.
     pub onto: usize,
@@ -70,12 +73,17 @@ pub fn pipeline(gpu: &Gpu, layout: vk::PipelineLayout, plan: &Plan) -> Result<vk
             .module(module)
             .name(c"main")
     };
-    // The only constant a program is told as it is put together: see `glass.frag`.
-    let ends = u32::from(plan.ends).to_ne_bytes();
-    let told = [vk::SpecializationMapEntry::default().size(ends.len())];
+    // All that a program is told as it is put together: see `glass.frag` and `case.frag`.
+    let ends = [u32::from(plan.ends), u32::from(plan.himself)];
+    let told = [0, 1].map(|n| {
+        vk::SpecializationMapEntry::default()
+            .constant_id(n)
+            .offset(n * 4)
+            .size(4)
+    });
     let told = vk::SpecializationInfo::default()
         .map_entries(&told)
-        .data(&ends);
+        .data(bytemuck::bytes_of(&ends));
     let mut stages = vec![stage(vk::ShaderStageFlags::VERTEX, vertex)];
     stages
         .extend(fragment.map(|module| {

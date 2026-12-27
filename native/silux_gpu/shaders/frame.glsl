@@ -83,9 +83,19 @@ layout(set = 0, binding = 11) uniform texture2D blurry;   // half way there
 layout(set = 0, binding = 12) uniform textureCubeArray mirrored;
 layout(set = 0, binding = 13) uniform textureCubeArray mirrored_depth;
 layout(set = 0, binding = 14) uniform sampler exact_sampler;
+// Which of the four points of the picture that each one of `glints.frag` stands for has its turn
+// in this one: from one corner to the other, and then the other two.
+ivec2 turn_of_the_glints() {
+    int n = int(mod(frame.lens.z, 4.0));
+    return ivec2(n == 1 || n == 2, n == 1 || n == 3);
+}
+
 // What the torch falls on sends on: what of it, and the lamps made out of it.
 layout(set = 0, binding = 15) uniform texture2D thrown;
-layout(set = 0, binding = 16) uniform texture2D lamps;
+// Of those there are thirty-two: where each is and how big, then which way it faces, then its
+// light. They are the same for the whole picture, so they are told and not looked up.
+const int LAMPS = 32;
+layout(set = 0, binding = 16, std140) uniform Thrown { vec4 lamps[3 * LAMPS]; };
 // This picture's light, before `join.frag` makes one of the samples of a point.
 layout(set = 0, binding = 17) uniform texture2DMS samples;
 // At half the size, light and how far it is: see `halve.frag`.
@@ -117,7 +127,7 @@ layout(set = 0, binding = 45) uniform texture2D written;
 
 // What rays do in this level besides the torch's shadow and what shines: see `Traced` in
 // `levels.rs`.
-const int AROUND_BY_RAYS = 0, WHAT_SHINES_TOO = 1, LAMPS_BY_RAYS = 2, SHADES_WITHIN = 3, DULLER_TOO = 4;
+const int AROUND_BY_RAYS = 0, LAMPS_BY_RAYS = 1, SHADES_WITHIN = 2, DULLER_TOO = 3;
 bool traces(int what) { return (int(frame.panes.x) >> (12 + what) & 1) == 1; }
 
 // Nothing nearer than this to a mirror's place is seen from it: `mirrors.rs`.
@@ -229,9 +239,6 @@ float in_the_moon(vec3 at, float chance) {
     return total / float(TRIES);
 }
 
-// For `chance`, below: whoever asks finds out by himself whether anything is in the way.
-const float UNSHADED = 9.0;
-
 // The light of one of the lamps that change where it falls on something that looks
 // along `n`, and which way it comes. With `chance` under nought, one look at its
 // map; if not, several, as wide apart as the lamp is big.
@@ -262,7 +269,6 @@ vec3 of_the_lamp(int k, vec3 at, vec3 n, float chance, out vec3 to_lamp) {
     vec2 uv = on.xy / on.w * 0.5 + 0.5;
     float here = on.z / on.w * 1.002, seen = 0.0;
     if (chance < 0.0) seen = textureLod(sampler2DShadow(lamp_maps[k], shadow_sampler), vec3(uv, here), 0.0);
-    else if (chance >= UNSHADED) seen = 1.0;
     else {
         const int TRIES = 8;
         float wide = 2.2 / float(textureSize(lamp_maps[k], 0).x);

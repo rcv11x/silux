@@ -60,9 +60,9 @@ vec3 of_the_amber(vec3 at, vec3 v, mat3 rest_way, vec3 rest_at, vec3 burns, vec3
 
     vec3 way = refract(d, n, 1.0 / BENDS), left = vec3(1.0 - faces);
     p -= n * 0.03;
-    for (int k = 0; k < 5; k++) {
+    [[dont_unroll]] for (int k = 0; k < 5; k++) {
         float gone = 0.0;
-        for (int step = 0; step < 40; step++) {
+        [[dont_unroll]] for (int step = 0; step < 40; step++) {
             vec2 here = amber_at(p);
             if (here.x > -0.012 && gone > 0.06) break;
             // No step is so long that the wire would be missed.

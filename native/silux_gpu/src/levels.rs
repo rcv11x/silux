@@ -11,8 +11,6 @@ use ash::vk;
 pub struct Traced {
     /// The torch's light that comes back off what it falls on is hidden by what is in its way.
     pub around: bool,
-    /// What shines is seen in what shines, and not only in a mirror.
-    pub polished: bool,
     /// The moon and the lamps that change have shadows as sharp as they are.
     pub lamps: bool,
     /// And what is reflected has them too.
@@ -23,19 +21,17 @@ pub struct Traced {
 }
 
 impl Traced {
-    pub const NAMES: [&str; 5] = ["around", "polished", "lamps", "within", "duller"];
+    pub const NAMES: [&str; 4] = ["around", "lamps", "within", "duller"];
     pub const ALL: Self = Self {
         around: true,
-        polished: true,
         lamps: true,
         within: true,
         duller: true,
     };
 
-    fn each(&mut self) -> [&mut bool; 5] {
+    fn each(&mut self) -> [&mut bool; 4] {
         [
             &mut self.around,
-            &mut self.polished,
             &mut self.lamps,
             &mut self.within,
             &mut self.duller,
@@ -101,7 +97,7 @@ impl Quality {
     /// How many points across the round is seen with, for what can't be told apart from it
     /// to be left out of the card's memory: only the lightest needs to. See `afar.rs`.
     pub fn coarser(&self, wide: u32) -> Option<u32> {
-        (self.drop > 0 && wide > 0).then_some(wide)
+        (wide > 0).then_some(wide)
     }
 }
 
@@ -249,14 +245,14 @@ mod tests {
     /// Each of what rays do can be left out by itself, and only by its name.
     #[test]
     fn what_rays_do_can_be_left_out_one_by_one() {
-        assert_eq!(Traced::ALL.bits(), 0b11111);
+        assert_eq!(Traced::ALL.bits(), 0b1111);
         for (n, name) in Traced::NAMES.iter().enumerate() {
             let left = Traced::ALL.without(name).unwrap_or_default();
-            assert_eq!(left.bits(), 0b11111 & !(1 << n), "{name}");
+            assert_eq!(left.bits(), 0b1111 & !(1 << n), "{name}");
         }
         assert_eq!(
             Traced::ALL.without("around,duller").map(Traced::bits),
-            Ok(0b01110)
+            Ok(0b0110)
         );
         assert_eq!(Traced::ALL.without(""), Ok(Traced::ALL));
         assert!(Traced::ALL.without("fog").is_err());

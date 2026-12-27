@@ -20,6 +20,7 @@ use crate::memory::{taken, Buffer, Image, Like, Memory};
 use crate::mirrors::MOST;
 use crate::mishaps;
 use crate::museum::{self, Museum, Spin, FINISHES};
+use crate::parts::Parts;
 use crate::slip;
 use crate::visit::Card;
 
@@ -344,6 +345,8 @@ pub struct Scene {
     /// How many of them, the last ones, only see the room.
     pub far: usize,
     pub shapes: Vec<Shape>,
+    /// The big ones of them, cut: see `parts.rs`.
+    pub parts: Parts,
     /// Where each corner is, and what else it carries.
     pub points: Buffer,
     pub corners: Buffer,
@@ -914,6 +917,7 @@ impl Scene {
                 shape.bounds = moves.reach(shape.bounds, museum.as_ref());
             }
         }
+        let parts = Parts::made(&table, &points, &mut data, gpu.rays.is_some());
         let order = memory.filled(gpu, "order", &data, vk::BufferUsageFlags::INDEX_BUFFER)?;
         let data = from.bytes((tones as usize).pow(3) * 8)?;
         let mut like = Like::flat(
@@ -947,6 +951,7 @@ impl Scene {
             mirrors,
             far: far as usize,
             shapes: table,
+            parts,
             points: at,
             corners,
             order,

@@ -59,7 +59,9 @@ void main() {
     seen = vec4(held(fresh.rgb), spot.far);
     shade = vec4(bulb.r, 1.0, 1.0, max(fresh.a, 0.0));
     float gets_there = texelFetch(cast_now[3], here, 0).r;
-    bool looked = gets_there <= 1.0;
+    // Of what ends up blurred only one point of every two is looked for: the rest, that wait,
+    // have what those beside them found.
+    bool looked = gets_there <= 1.0 || gets_there > 2.5, waits = fresh.a < -1.5, reflects = fresh.a >= 0.0 || waits;
     round_all = vec2(min(gets_there, 1.0), looked ? 1.0 : 0.0);
     // For its truth, as they come: the many pictures there are of it do the rest.
     if (spot.far <= 0.0 || frame.look.y < 0.0) return;
@@ -88,7 +90,7 @@ void main() {
             }
         }
         // Most of what there is reflects nothing worth a ray.
-        if (fresh.a < 0.0) continue;
+        if (!reflects) continue;
         vec4 one = texelFetch(cast_now[0], there, 0);
         if (one.a < 0.0) continue;
         vec3 c = held(one.rgb);
@@ -113,11 +115,13 @@ void main() {
     if (looked) {
         // What hides a wall that is lit is as wide as a wall: its shade has no edges, and is
         // put together out of many pictures.
-        float mean = gets / max(of_those, 1e-3);
+        bool some = of_those > 0.01;
+        float mean = some ? gets / of_those : 1.0;
         round_all = vec2(mean, 1.0);
         if (there_was > 0.0) {
             vec2 before = round_before(old + slip, on_it.w);
-            if (before.y > 0.0) {
+            if (before.y > 0.0 && !some) round_all = before;
+            else if (before.y > 0.0) {
                 float count = min(before.y + 1.0, 32.0);
                 round_all = vec2(mix(clamp(before.x, mean - 0.45, mean + 0.45), mean, 1.0 / count), count);
             }
@@ -134,12 +138,19 @@ void main() {
         shade.r = mix(past, shade.r, 1.0 / count);
         shade.b = count;
     }
-    if (fresh.a < 0.0 || many <= 0.0) return;
+    if (many <= 0.0) {
+        // Nobody beside it is of the same thing: as it was.
+        if (waits && there_was > 0.0) {
+            seen.rgb = was.rgb;
+            shade.ga = how.ga;
+        }
+        return;
+    }
 
     // What is reflected.
     vec3 mean = sum / many, wide = sqrt(max(square / many - mean * mean, vec3(0.0)));
     float hit = many / hits - 0.05;
-    mine = min(mine, brightest);
+    mine = waits ? mean : min(mine, brightest);
     // A mirror has no noise, and its image would only be blurred.
     float noisy = smoothstep(0.022, 0.10, spot.rough);
     mine = mix(held(fresh.rgb), mix(mine, mean, 0.5), noisy);

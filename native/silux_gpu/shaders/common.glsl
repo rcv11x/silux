@@ -1,4 +1,5 @@
 // What the programs that draw shapes share.
+#extension GL_EXT_control_flow_attributes : require
 
 #include "frame.glsl"
 
@@ -106,14 +107,14 @@ vec3 way_of(vec3 facing, vec3 looks) {
 // burn what it touches. What is in the way isn't looked at.
 vec3 bounced(vec3 at, vec3 n) {
     vec3 found = vec3(0.0);
-    for (int k = 0; k < 32; k++) {
-        vec4 where = texelFetch(lamps, ivec2(k, 0), 0);
-        if (where.w <= 0.0) continue;
+    // Written out one by one, in each of the places that ask for it, the program would be too
+    // long for the card to have all of it at hand.
+    [[dont_unroll]] for (int k = 0; k < LAMPS; k++) {
+        vec4 where = lamps[k];
         vec3 way = where.xyz - at;
-        float far = max(length(way), 1e-4);
-        way /= far;
-        float in_front = max(dot(n, way), 0.0) * max(dot(texelFetch(lamps, ivec2(k, 1), 0).xyz, -way), 0.0);
-        found += texelFetch(lamps, ivec2(k, 2), 0).rgb * in_front / (PI * far * far + where.w);
+        float far = max(dot(way, way), 1e-8), in_front = max(dot(n, way), 0.0) * max(-dot(lamps[LAMPS + k].xyz, way), 0.0);
+        // One that isn't there sends nothing.
+        found += lamps[2 * LAMPS + k].rgb * (in_front / (far * (PI * far + where.w)));
     }
     return found;
 }
@@ -331,7 +332,7 @@ vec3 light_here = vec3(0.004);
 // room, and for anything as flat as a pane, those that only see the room: what
 // is near would show that it was drawn from elsewhere.
 vec3 around(vec3 at, vec3 way, vec3 n, float rough) {
-#ifdef RAYS
+#if defined(RAYS) && !defined(NO_GLASS)
     // Clean glass, in the museum. What is duller finds as much in the mirrors, and
     // what is solid has its own rays: see `cast.frag`.
     float by_ray = frame.moon_way.w > 0.0 && shape.kind == 2u ? 1.0 - smoothstep(0.05, 0.09, rough) : 0.0;

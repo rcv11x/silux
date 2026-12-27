@@ -1,8 +1,14 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
+// What is flat and what is blown have a program each (`FLAT`, `BLOWN`): in one, the card would
+// carry both to every point of a pane. In the pictures of `panes.rs`, that are small, both go
+// together.
+#ifdef ONLY_FLAT
+#define FLAT
+#endif
 #include "common.glsl"
 #include "chance.glsl"
-#if !defined(TURNED) && !defined(ONLY_FLAT)
+#ifdef BLOWN
 #include "amber.glsl"
 #endif
 
@@ -10,11 +16,18 @@
 // it covers is taken away. What is on it (dust, fingers, the even film every
 // pane has) is worked out from where it is, as `surfaces.py` does.
 
+#ifdef GLINTS
+// Only what a pane reflects, in half as many points to a side: each stands for one of four of
+// the picture, now one and then another. See `glints.frag`, that puts them back.
+layout(location = 0) in vec3 middle;
+vec3 at;
+#else
 layout(location = 0) in vec3 at;
+#endif
 layout(location = 1) centroid in vec3 facing;
 // Of a crack, when it gets there and which edge of its strip it is.
 layout(location = 2) in vec2 on_sheet;
-#if !defined(TURNED) && !defined(ONLY_FLAT)
+#ifdef BLOWN
 // And how much it leans, to one side or the other.
 layout(location = 4) in vec4 lean;
 #endif
@@ -126,18 +139,19 @@ vec3 the_torch_itself(vec3 way, vec3 l, float far, vec3 got) {
     return (vec3(1.0, 0.88, 0.70) * 90.0 * hot + vec3(1.0, 0.76, 0.48) * 9.0 * mirror) * share;
 }
 
-// A pane of a case.
-vec4 pane(vec3 v, vec3 n, float blur, float back) {
+#ifndef BLOWN
+// A pane of a case or, of one face and dark, the door of a cabinet (`surfaces.smoked_glass`).
+vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
     vec3 l;
     float far, shown;
     // On so thin a film the edge of a shadow doesn't show how soft it is.
-    vec3 got = torch_light(at, -1.0, l, far, shown);
+    vec3 got = is_door ? vec3(0.0) : torch_light(at, -1.0, l, far, shown);
     // Dust takes light from either side and sends it to both.
     float point = max(length(dFdx(at)), length(dFdy(at)));
     vec2 on = abs(n.y) > 0.5 ? at.xz : abs(n.x) > 0.5 ? at.yz : at.xy;
     float sharp = 1.0 - smoothstep(2.5, 5.0, blur);
     float amount = 0.0140;
-    if (sharp > 0.0) {
+    if (sharp > 0.0 && !is_door) {
         // Each face of a pane has its own.
         on += dot(facing, vec3(1.0, 2.0, 3.0)) * 17.0;
         // As wide as a point and a half, for none to fall between two of them.
@@ -148,14 +162,28 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
     }
     vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
     vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;
-    vec3 reflected = around(at, reflect(-v, n), n, 0.02 + 0.2 * amount);
-#ifndef RAYS
+    float of_door = 0.11 + 0.8 * back / (2.0 - back);
+#ifdef RAYS
+    carries = is_door ? of_door : back;
+#endif
+#ifdef FILM
+    // The rest goes apart.
+    vec3 reflected = vec3(0.0);
+#else
+    vec3 reflected = around(at, reflect(-v, n), n, is_door ? 0.06 : 0.02 + 0.2 * amount);
+#endif
+    if (is_door) return vec4(reflected * of_door, 1.0 - 0.62 * (1.0 - of_door));
+#if !defined(RAYS) && !defined(FILM)
     // Out of the few places the mirrors look from, what is alight in the room comes
     // out drawn aslant, in flames: fainter, they are only something over there.
     if ((shape.flags & 1024u) != 0u) reflected = capped(reflected, 1.1);
 #endif
+#ifdef GLINTS
+    film = vec3(0.0);
+#else
     reflected += the_torch_itself(reflect(-v, n), l, far, got);
-#ifndef TURNED
+#endif
+#if !defined(TURNED) && !defined(RAYS) && !defined(FILM)
     // Not while drawing just that: there are no panes in it.
     int which = pane_of_the_case(n);
     if (which >= 0) {
@@ -170,12 +198,9 @@ vec4 pane(vec3 v, vec3 n, float blur, float back) {
     return vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
 }
 
-// A dark door, of one face: `surfaces.smoked_glass`.
-vec4 door(vec3 v, vec3 n, float back) {
-    float share = 0.11 + 0.8 * back / (2.0 - back);
-    return vec4(around(at, reflect(-v, n), n, 0.06) * share, 1.0 - 0.62 * (1.0 - share));
-}
+#endif
 
+#ifndef FLAT
 // What the glass of a valve sees looking down inside it: its two upper leaves of
 // mica, that its heater lights. Its top is round, as `valve.glass_outline` has
 // it, so the way it looks tells how far its middle is. With it, how much of what
@@ -233,6 +258,9 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     if (thin > 0.0) dull = rough_here(0.10 + 0.16 * (0.5 + 0.7 * (cloud(at / 0.004, 3) - 0.5)), bent);
     // One look for both: where one becomes the other, it is as blurred as both.
     vec3 seen_in_it = within.rgb;
+#ifdef RAYS
+    carries = mix(back, 0.8, thin) * (1.0 - within.a);
+#endif
     if (within.a < 1.0) seen_in_it += around(at, way, n, mix(even, max(dull, even), thin)) * (1.0 - within.a);
     // Of the torch, no more than what is plainly a lamp: the lens would spread any more all over
     // what is behind.
@@ -252,7 +280,9 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     return vec4(mix(clear + dust, mirror, thin) + still, covered);
 }
 
-#if !defined(TURNED) && !defined(ONLY_FLAT)
+#endif
+
+#ifdef BLOWN
 // Whether this is the end, where the last case breaks (`Plan::ends`). In the round, the
 // little glass there is on the floor is drawn as any other.
 layout(constant_id = 0) const bool ENDS = true;
@@ -477,17 +507,27 @@ vec4 splinter(vec3 v, vec3 n, float seen) {
 #endif
 
 void main() {
+    ivec2 here = ivec2(gl_FragCoord.xy);
+    float depth = gl_FragCoord.z;
+#ifdef GLINTS
+    // From between the four it stands for to the middle of the one whose turn it is.
+    ivec2 which = turn_of_the_glints();
+    vec2 aside = 0.5 * vec2(which) - 0.25;
+    at = middle + dFdx(middle) * aside.x + dFdy(middle) * aside.y;
+    depth += dFdx(depth) * aside.x + dFdy(depth) * aside.y;
+    here = 2 * here + which;
+#endif
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v), bent = fwidth(n);
     bool flat_pane = (shape.flags & 32u) != 0u;
     // Its far face is counted in the near one. A splinter's and a crack's too.
     if ((flat_pane || (shape.flags & 150994944u) != 0u) && dot(n, v) < 0.0) discard;
 #ifdef ONLY_FLAT
     // Drawn over the finished picture, what is before it is looked at by hand.
-    if (gl_FragCoord.z < texelFetch(depths, ivec2(gl_FragCoord.xy), 0).r) discard;
+    if (depth < texelFetch(depths, here, 0).r) discard;
 #endif
     // Out of focus it is drawn before the lens blurs the picture; in focus,
     // after it (see `Drawing::panes`), and in between, some of each.
-    float away = frame.lens.w / gl_FragCoord.z;
+    float away = frame.lens.w / depth;
     float blur = abs(away - frame.lens.x) / away * frame.lens.y;
     float sharp = 1.0 - smoothstep(2.0, 6.0, blur);
     bool after = (shape.flags & 256u) != 0u;
@@ -496,13 +536,15 @@ void main() {
     if (dot(n, v) < 0.0) n = -n;
     float seen = clamp(dot(n, v), 0.0, 1.0);
     float back = two_faces(seen);
-    if (flat_pane) light = pane(v, n, blur, back);
-    else if ((shape.flags & 16u) != 0u) light = door(v, n, back);
-#if !defined(TURNED) && !defined(ONLY_FLAT)
-    else if (ENDS && (shape.flags & 16777216u) != 0u) light = splinter(v, n, seen);
+#ifdef FLAT
+    light = pane(v, n, blur, back, !flat_pane);
+#else
+#ifdef BLOWN
+    if (ENDS && (shape.flags & 16777216u) != 0u) light = splinter(v, n, seen);
     else if (ENDS && (shape.flags & 134217728u) != 0u) light = crack(v, n);
+#else
+    if ((shape.flags & 48u) != 0u) light = pane(v, n, blur, back, !flat_pane);
 #endif
-#ifndef ONLY_FLAT
     else {
         light = blown(v, n, seen, back, bent);
         // At the end, the S lights the water and the glass there is round it.

@@ -32,6 +32,8 @@ const CORNER: usize = 32;
 pub const BENT: u64 = 16;
 /// As many corners as `skin.comp` takes at once.
 const AT_ONCE: u32 = 64;
+/// How many groups look for the light round him: as in `round_him.comp`.
+const GROUPS: u32 = 14;
 /// His skin: his head and each hand, by its colour, how it leans and four numbers more.
 pub const MAPS: usize = 9;
 /// As `OF_MIRROR` in `grain.glsl`.
@@ -486,7 +488,7 @@ impl Guard {
             )?,
             light: each(
                 "the light round the guard",
-                256,
+                u64::from(12 * 16 * (GROUPS + 1)),
                 kept,
                 MemoryLocation::GpuOnly,
             )?,
@@ -549,7 +551,8 @@ impl Guard {
         }
     }
 
-    /// Looks round him, with rays, for the light he is in.
+    /// Looks round him, with rays, for the light he is in: many at once, and then one that adds
+    /// up what they have found.
     pub fn look_round(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline) {
         let device = &gpu.device;
         let wait = [vk::MemoryBarrier2::default()
@@ -561,8 +564,10 @@ impl Guard {
         // SAFETY: as above.
         unsafe {
             device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::COMPUTE, with);
-            device.cmd_dispatch(commands, 1, 1, 1);
-            device.cmd_pipeline_barrier2(commands, &wait);
+            for groups in [GROUPS, 1] {
+                device.cmd_dispatch(commands, groups, 1, 1);
+                device.cmd_pipeline_barrier2(commands, &wait);
+            }
         }
     }
 

@@ -76,6 +76,7 @@ mod museum;
 mod pad;
 mod panel;
 mod panes;
+mod parts;
 mod pilots;
 mod pipeline;
 mod rays;

@@ -26,6 +26,7 @@ use crate::moon::Moon;
 use crate::moves::Moved;
 use crate::museum::{Museum, FINISHES};
 use crate::panes::{self, Panes};
+use crate::parts::{self, Shown};
 use crate::pilots;
 use crate::pipeline::{pipeline, working, Plan};
 use crate::rays::Rays;
@@ -185,8 +186,9 @@ struct Targets {
     panes_depth: Image,
     /// What the lens spills, each half as big as the one before.
     glares: Vec<(Image, vk::Extent2D)>,
-    /// What the rays find, if there are.
+    /// What the rays find, if there are, and what the panes reflect, at half the size.
     cast: Option<Cast>,
+    glints: Option<Image>,
     /// And if there aren't, what the mirrors show of the guard.
     reflected: Option<Reflected>,
     /// How far what moves by itself has gone since the picture before.
@@ -208,7 +210,9 @@ struct Pipelines {
     moon: vk::Pipeline,
     sky: vk::Pipeline,
     case: vk::Pipeline,
-    /// The same, over what is under it where it is worn.
+    /// The S of the fountain, that is like nothing else: see `amber.glsl`.
+    amber: vk::Pipeline,
+    /// The same as `case`, over what is under it where it is worn.
     worn: vk::Pipeline,
     /// For what the mirrors see: see `relight.comp`.
     relight: vk::Pipeline,
@@ -217,9 +221,13 @@ struct Pipelines {
     bend: vk::Pipeline,
     round_him: Option<vk::Pipeline>,
     guard: Option<vk::Pipeline>,
-    glass: vk::Pipeline,
-    /// What is in focus: the panes, and the rest of it over the picture.
+    /// Glass: the valves and all that is blown, and the panes.
+    blown: vk::Pipeline,
+    flat: vk::Pipeline,
+    /// What is in focus: the panes, and the rest of it over the picture. With rays, what the
+    /// panes reflect goes apart, and then over it: see `glints.frag`.
     pane: vk::Pipeline,
+    glints: Option<[vk::Pipeline; 2]>,
     over: vk::Pipeline,
     silver: vk::Pipeline,
     mica: vk::Pipeline,
@@ -429,7 +437,9 @@ impl Drawing {
         kinds.extend([(sampled, 1); 11]);
         kinds[6].1 = SHEET_MAPS;
         kinds.push((vk::DescriptorType::SAMPLER, 1));
-        kinds.extend([(sampled, 1); 6]);
+        kinds.push((sampled, 1));
+        kinds.push((vk::DescriptorType::UNIFORM_BUFFER, 1));
+        kinds.extend([(sampled, 1); 4]);
         kinds.push((vk::DescriptorType::STORAGE_IMAGE, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, panes::COUNT as u32));
@@ -444,20 +454,21 @@ impl Drawing {
             kinds.extend([(sampled, 1); 4]);
             kinds.extend([4, 3, 3, 3].map(|many| (sampled, many)));
         }
-        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..56).collect();
+        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..57).collect();
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, lamps::MANY as u32));
         kinds.push((sampled, 1));
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         // The guard: see `guard.glsl`. Where there is none, nothing is in these places.
-        // And, with rays, what is left of the light that bounces for them to finish.
-        let of_him = kinds.len()..kinds.len() + 9;
+        // And, with rays, what is left of the light that bounces for them to finish, and what
+        // the panes reflect.
+        let of_him = kinds.len()..kinds.len() + 10;
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
         kinds.push((sampled, guard::MAPS as u32));
         kinds.push((sampled, 1));
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 2]);
-        kinds.push((sampled, 1));
+        kinds.extend([(sampled, 1); 2]);
         let bindings: Vec<_> = places
             .into_iter()
             .zip(&kinds)
@@ -559,7 +570,8 @@ impl Drawing {
         };
         let targets = Targets::new(gpu, memory, size, (quality, guard.is_some()))?;
         let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
-        let pipelines = Pipelines::new(gpu, layout, shown_as, (quality, ends))?;
+        let how = (quality, ends, guard.is_some());
+        let pipelines = Pipelines::new(gpu, layout, shown_as, how)?;
         let rays = if quality.rays {
             Some(Rays::new(gpu, memory, scene, guard.as_ref())?)
         } else {
@@ -687,22 +699,21 @@ impl Drawing {
             return Ok(());
         };
         let work = vk::PipelineBindPoint::COMPUTE;
-        let mut wrong = Ok(());
-        memory.at_once(gpu, |commands| {
-            for (now, set) in self.sets.iter().enumerate() {
+        // Each turn in a go of its own: see `Rays::put_in_order`.
+        for (now, set) in self.sets.iter().enumerate() {
+            let mut bent = Ok(());
+            memory.at_once(gpu, |commands| {
                 // SAFETY: `at_once` waits for all of this, and what it reads is alive.
                 unsafe {
                     let (device, set) = (&gpu.device, [*set]);
                     device.cmd_bind_descriptor_sets(commands, work, self.layout, 0, &set, &[0]);
                 }
                 guard.bend(gpu, commands, self.pipelines.bend);
-                let bent = rays.bend(gpu, commands, (guard, now), true);
-                if bent.is_err() {
-                    wrong = bent;
-                }
-            }
-        })?;
-        wrong
+                bent = rays.bend(gpu, commands, (guard, now), true);
+            })?;
+            bent?;
+        }
+        Ok(())
     }
 
     /// Says where everything the programs read is.
@@ -736,7 +747,6 @@ impl Drawing {
                 (12, self.mirrors.kept[0].view),
                 (13, self.mirrors.depth.view),
                 (15, self.bounce.thrown.view),
-                (16, self.bounce.lamps.view),
                 (17, t.rough.view),
                 (18, t.halved.view),
                 (19, self.mirrors.kept[1].view),
@@ -808,9 +818,16 @@ impl Drawing {
                     maps.map(|(n, map)| (51, n, image(map.view)))
                 }))
                 .chain((t.reflected.iter()).map(|seen| (52, 0, image(seen.light.view))))
+                .chain((t.glints.iter()).map(|seen| (56, 0, image(seen.view))))
                 .collect();
             let sampler = vk::DescriptorType::SAMPLER;
+            let lamps = [vk::DescriptorBufferInfo::default()
+                .buffer(self.bounce.told.handle)
+                .range(vk::WHOLE_SIZE)];
             let mut all = vec![
+                write(16)
+                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                    .buffer_info(&lamps),
                 write(0)
                     .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER_DYNAMIC)
                     .buffer_info(&frame),
@@ -1239,17 +1256,48 @@ impl Drawing {
         let broken = ends && ending::is_broken(view.time);
         let walls = scene.museum.as_ref().map(|museum| museum.walls.as_slice());
         let walls = walls.unwrap_or_default();
-        let there = |through: &Mat4, from: (Vec4, Option<f32>)| -> Vec<&Shape> {
-            let all = scene.shapes.iter();
-            let mut there: Vec<_> = all
-                .filter(|shape| shape.is_there(broken) && shape.bounds.is_seen(through))
-                .filter(|shape| !hidden(walls, from.0.truncate(), from.1, &shape.bounds))
-                .map(|shape| (shape.bounds.away(through).0, shape))
+        let (shapes, parts) = (&scene.shapes, &scene.parts);
+        let there = move |through: &Mat4, from: (Vec4, Option<f32>), loose: f32| -> Vec<Shown> {
+            let look = parts::Look {
+                through,
+                walls,
+                from: from.0.truncate(),
+                over: from.1,
+                loose,
+            };
+            let mut there: Vec<_> = (0..)
+                .zip(shapes)
+                .filter(|(_, shape)| shape.is_there(broken) && shape.bounds.is_seen(through))
+                .filter(|(_, shape)| !hidden(walls, look.from, look.over, &shape.bounds))
+                .filter_map(|(n, shape)| parts.seen(n, shape, &look))
+                .map(|shown| (shown.bounds.away(through).0, shown))
                 .collect();
             there.sort_by(|one, other| one.0.total_cmp(&other.0));
-            there.into_iter().map(|(_, shape)| shape).collect()
+            there.into_iter().map(|(_, shown)| shown).collect()
         };
-        let mut lit = there(&frame.lit, (frame.torch_at, None));
+        // All of them at once, each in a thread: the card waits for the first of them.
+        let turned = seen.iter().map(|(n, (turned, _))| {
+            // The case's panes are looked at from behind them, and there is nothing under.
+            let over = (*n >= panes::WATER).then_some(turned.panes.y);
+            // How big a point of it is, a metre away.
+            let wide = panes.size_of(*n).width as f32;
+            let loose = 2.0 / (turned.seen.row(0).truncate().length() * wide);
+            (&turned.seen, (turned.eye, over), loose)
+        });
+        let eye = (&frame.now, (frame.eye, None), 0.0);
+        // Where rays find the shades, the torch's map only says where its haze has light.
+        let loose = if self.rays.is_some() { 0.01 } else { 0.0 };
+        let (mut lit, others) = std::thread::scope(|scope| {
+            let others = std::iter::once(eye).chain(turned);
+            let others: Vec<_> = others
+                .map(|(through, from, loose)| scope.spawn(move || there(through, from, loose)))
+                .collect();
+            let lit = there(&frame.lit, (frame.torch_at, None), loose);
+            let others: Result<Vec<_>, _> = others.into_iter().map(|one| one.join()).collect();
+            (lit, others)
+        });
+        let mut others = others.map_err(|_| "what is seen isn't known")?.into_iter();
+        let before_the_eye = others.next().unwrap_or_default();
         // The torch goes through the S, and leaves its amber behind: see `through_the_s`.
         lit.retain(|shape| !shape.amber());
         self.shadows(gpu, commands, &self.shadow, &lit, None);
@@ -1265,7 +1313,7 @@ impl Drawing {
                     *drawn = lamp.through;
                 }
                 self.lamps_drawn.set(drawn);
-                let near = there(&lamp.through, (lamp.at, None));
+                let near = there(&lamp.through, (lamp.at, None), 0.0);
                 let mut near: Vec<_> = near.into_iter().filter(|s| s.of_the_museum()).collect();
                 if ends {
                     // What flies would leave its shade behind.
@@ -1275,14 +1323,13 @@ impl Drawing {
             }
         }
         mark();
+        // Rays find by themselves what the torch falls on.
+        let thrown = self.rays.is_none().then_some(lit.as_slice());
         self.bounce
-            .draw(gpu, commands, &lit, self.layout, (p.throw, p.gather));
+            .draw(gpu, commands, thrown, self.layout, (p.throw, p.gather));
         self.mirrors.relight(gpu, commands, p.relight);
         mark();
-        for (n, (turned, part)) in &seen {
-            // The case's panes are looked at from behind them, and there is nothing under.
-            let over = (*n >= panes::WATER).then_some(turned.panes.y);
-            let there = there(&turned.seen, (turned.eye, over));
+        for ((n, (_, part)), there) in seen.iter().zip(others) {
             self.mirrored(gpu, commands, &there, set[0], (*n, *part));
         }
         if let (Some(guard), Some(seen), Some(with)) = (&self.guard, &t.reflected, p.guard) {
@@ -1298,7 +1345,7 @@ impl Drawing {
             }
         }
         mark();
-        let there = there(&frame.now, (frame.eye, None));
+        let there = before_the_eye;
         self.scene(gpu, commands, &there);
         self.followed(gpu, commands, &there);
         mark();
@@ -1503,12 +1550,12 @@ impl Drawing {
     }
 
     /// Draws these, with `with` and whatever is bound.
-    fn shapes<'a>(
+    fn shapes<'a, 'b: 'a>(
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
         with: vk::Pipeline,
-        shapes: impl Iterator<Item = &'a &'a Shape>,
+        shapes: impl Iterator<Item = &'a Shown<'b>>,
         flags: u32,
     ) {
         let device = &gpu.device;
@@ -1544,8 +1591,9 @@ impl Drawing {
                     let told = bytemuck::bytes_of(&told);
                     device.cmd_push_constants(commands, self.layout, BOTH, 0, told);
                 }
-                let shown = shape.shown(self.moon.now);
-                device.cmd_draw_indexed(commands, shown, 1, shape.first, 0, 0);
+                for (first, many) in shape.runs(self.moon.now) {
+                    device.cmd_draw_indexed(commands, many, 1, first, 0, 0);
+                }
             }
         }
     }
@@ -1556,7 +1604,7 @@ impl Drawing {
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
-        there: &[&Shape],
+        there: &[Shown],
         set: vk::DescriptorSet,
         (n, part): (usize, vk::Rect2D),
     ) {
@@ -1639,7 +1687,7 @@ impl Drawing {
         gpu: &Gpu,
         commands: vk::CommandBuffer,
         map: &Image,
-        lit: &[&Shape],
+        lit: &[Shown],
         lamp: Option<u32>,
     ) {
         let device = &gpu.device;
@@ -1698,7 +1746,7 @@ impl Drawing {
 
     /// The shapes and the glass over them. The light is left still being drawn
     /// on, and the depth to be read.
-    fn scene(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[&Shape]) {
+    fn scene(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[Shown]) {
         let (device, t) = (&gpu.device, &self.targets);
         let (flat, part) = (
             whole(vk::ImageAspectFlags::COLOR),
@@ -1779,7 +1827,11 @@ impl Drawing {
         let p = &self.pipelines;
         type Which = fn(&Shape) -> bool;
         // Painting is dear, and half of what there is hides behind the rest.
-        let solid: [(vk::Pipeline, Which); 2] = [(p.first, Shape::solid), (p.case, Shape::solid)];
+        let solid: [(vk::Pipeline, Which); 3] = [
+            (p.first, Shape::solid),
+            (p.case, |shape| shape.solid() && !shape.amber()),
+            (p.amber, Shape::amber),
+        ];
         let others: [(vk::Pipeline, Which); 3] = [
             (p.worn, Shape::worn),
             // The leaves inside the valves, under their glass.
@@ -1804,7 +1856,12 @@ impl Drawing {
             others.into_iter().for_each(draw);
             // Glass, from the furthest: each one is seen through the next.
             let glass = there.iter().rev().filter(|shape| shape.clear());
-            self.shapes(gpu, commands, p.glass, glass, 0);
+            let glass: Vec<_> = glass.collect();
+            for alike in glass.chunk_by(|one, other| one.flat() == other.flat()) {
+                let is_flat = alike.first().is_some_and(|shape| shape.flat());
+                let with = if is_flat { p.flat } else { p.blown };
+                self.shapes(gpu, commands, with, alike.iter().copied(), 0);
+            }
             device.cmd_end_rendering(commands);
         }
         change(
@@ -1833,7 +1890,7 @@ impl Drawing {
 
     /// How far each thing that moves by itself was in the picture before, where it
     /// is what is seen.
-    fn followed(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[&Shape]) {
+    fn followed(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[Shown]) {
         let (device, t) = (&gpu.device, &self.targets);
         let flat = whole(vk::ImageAspectFlags::COLOR);
         let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
@@ -1930,19 +1987,24 @@ impl Drawing {
 
     /// The glass that is in focus, over what the lens has already blurred: what
     /// is seen through it is often much further than it is.
-    fn sharp_glass(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[&Shape], frame: &Frame) {
+    fn sharp_glass(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[Shown], frame: &Frame) {
         let (device, t) = (&gpu.device, &self.targets);
         let sharp: Vec<_> = there
             .iter()
-            .filter(|shape| shape.clear() && frame.is_sharp(&shape.bounds))
-            .copied()
+            .filter(|shape| shape.clear() && frame.is_sharp(&shape.within))
             .collect();
         let blown = sharp.iter().filter(|shape| shape.blown());
         let part = blown
-            .filter_map(|shape| shape.bounds.part(&frame.now, t.size))
+            .filter_map(|shape| shape.within.part(&frame.now, t.size))
             .reduce(joined);
         if let Some(part) = part {
             self.sharp_valves(gpu, commands, &sharp, part);
+        }
+        let flat = || sharp.iter().copied().filter(|shape| shape.flat());
+        let glints = self.pipelines.glints.zip(t.glints.as_ref());
+        let glints = glints.filter(|_| flat().next().is_some());
+        if let Some(([with, _], image)) = &glints {
+            self.glints(gpu, commands, *with, image, flat());
         }
         // The panes, right over the picture: their edges are behind the posts.
         change(
@@ -1967,10 +2029,49 @@ impl Drawing {
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.size);
-            let flat = sharp.iter().filter(|shape| shape.flat());
-            self.shapes(gpu, commands, self.pipelines.pane, flat, AFTER);
+            self.shapes(gpu, commands, self.pipelines.pane, flat(), AFTER);
+            if let Some(([_, with], _)) = glints {
+                device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
+                device.cmd_draw(commands, 3, 1, 0, 0);
+            }
             device.cmd_end_rendering(commands);
         }
+    }
+
+    /// What those panes reflect, by rays, at half the size of the picture.
+    fn glints<'a, 'b: 'a>(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        with: vk::Pipeline,
+        image: &Image,
+        panes: impl Iterator<Item = &'a Shown<'b>>,
+    ) {
+        let device = &gpu.device;
+        let flat = whole(vk::ImageAspectFlags::COLOR);
+        let turn = |layouts, before, after| {
+            change(gpu, commands, image.handle, flat, layouts, before, after);
+        };
+        let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
+        turn((NEW, ON_COLOUR), used, DRAWN);
+        let colours = [vk::RenderingAttachmentInfo::default()
+            .image_view(image.view)
+            .image_layout(ON_COLOUR)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .store_op(vk::AttachmentStoreOp::STORE)];
+        let size = halved(self.targets.size);
+        let pass = vk::RenderingInfo::default()
+            .render_area(size.into())
+            .layer_count(1)
+            .color_attachments(&colours);
+        // SAFETY: see `picture`.
+        unsafe {
+            device.cmd_begin_rendering(commands, &pass);
+            view_all(device, commands, size);
+            self.shapes(gpu, commands, with, panes, AFTER);
+            device.cmd_end_rendering(commands);
+        }
+        turn((ON_COLOUR, SEEN), DRAWN, READ);
     }
 
     /// What is blown of it, on the part of the picture it takes up: drawn apart,
@@ -1979,7 +2080,7 @@ impl Drawing {
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
-        sharp: &[&Shape],
+        sharp: &[&Shown],
         part: vk::Rect2D,
     ) {
         let (device, t) = (&gpu.device, &self.targets);
@@ -2036,10 +2137,10 @@ impl Drawing {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.size);
             device.cmd_set_scissor(commands, 0, &[part]);
-            let silver = sharp.iter().filter(|shape| shape.silvered());
+            let silver = sharp.iter().copied().filter(|shape| shape.silvered());
             let [mirror, glass] = self.pipelines.sharp;
             self.shapes(gpu, commands, mirror, silver, AFTER);
-            let blown = sharp.iter().rev().filter(|shape| shape.blown());
+            let blown = sharp.iter().copied().rev().filter(|shape| shape.blown());
             self.shapes(gpu, commands, glass, blown, AFTER);
             device.cmd_end_rendering(commands);
         }
@@ -2108,8 +2209,8 @@ impl Drawing {
         unsafe {
             let first = [p.shadow, p.moon, p.sky, p.near, p.throw, p.gather, p.first];
             let shapes = [
-                p.case, p.worn, p.relight, p.glass, p.pane, p.over, p.silver, p.mica, p.shade,
-                p.join, p.bend,
+                p.case, p.amber, p.worn, p.relight, p.blown, p.flat, p.pane, p.over, p.silver,
+                p.mica, p.shade, p.join, p.bend,
             ];
             for each in first
                 .into_iter()
@@ -2117,6 +2218,7 @@ impl Drawing {
                 .chain([p.air, p.mist, p.settle, p.smear, p.halve, p.focus])
                 .chain([p.fill, p.show, p.mote, p.lamp, p.moves])
                 .chain(p.turned)
+                .chain(p.glints.into_iter().flatten())
                 .chain(p.round_him)
                 .chain(p.guard)
                 .chain(p.glare)
@@ -2179,24 +2281,28 @@ impl Pipelines {
         gpu: &Gpu,
         layout: vk::PipelineLayout,
         shown_as: vk::Format,
-        (quality, ends): (Quality, bool),
+        (quality, ends, himself): (Quality, bool, bool),
     ) -> Result<Self, Error> {
         let one = vk::SampleCountFlags::TYPE_1;
         let make = |plan: &Plan| pipeline(gpu, layout, plan);
-        let [painted, glass, sharp, pane, mica, join]: [&[u8]; 6] = if quality.rays {
+        let [painted, amber, blown, flat, sharp, pane, mica, join]: [&[u8]; 8] = if quality.rays {
             [
                 shader!("traced_case.frag"),
-                shader!("traced_glass.frag"),
+                shader!("traced_amber.frag"),
+                shader!("traced_blown.frag"),
+                shader!("traced_flat.frag"),
                 shader!("traced_sharp.frag"),
-                shader!("traced_pane.frag"),
+                shader!("film.frag"),
                 shader!("traced_mica.frag"),
                 shader!("traced_join.frag"),
             ]
         } else {
             [
                 shader!("case.frag"),
-                shader!("glass.frag"),
-                shader!("glass.frag"),
+                shader!("amber.frag"),
+                shader!("blown.frag"),
+                shader!("flat.frag"),
+                shader!("blown.frag"),
                 shader!("pane.frag"),
                 shader!("mica.frag"),
                 shader!("join.frag"),
@@ -2213,6 +2319,7 @@ impl Pipelines {
             shapes: true,
             only_where: false,
             ends,
+            himself,
             onto: 1,
         };
         // With rays, the scene leaves something more to finish: see `cast.rs`.
@@ -2233,6 +2340,7 @@ impl Pipelines {
             shapes: false,
             only_where: false,
             ends,
+            himself,
             onto: 1,
         };
         let single = Plan {
@@ -2305,13 +2413,21 @@ impl Pipelines {
                 onto: 0,
                 ..scene
             })?,
-            throw: make(&Plan {
-                vertex: shader!("throw.vert"),
-                fragment: Some(shader!("throw.frag")),
-                colour: Some(SENT),
-                samples: one,
-                ..shape
-            })?,
+            throw: if quality.rays {
+                make(&Plan {
+                    fragment: Some(shader!("seek.frag")),
+                    colour: Some(SENT),
+                    ..step
+                })?
+            } else {
+                make(&Plan {
+                    vertex: shader!("throw.vert"),
+                    fragment: Some(shader!("throw.frag")),
+                    colour: Some(SENT),
+                    samples: one,
+                    ..shape
+                })?
+            },
             gather: make(&Plan {
                 fragment: Some(shader!("gather.frag")),
                 colour: Some(LAMPS),
@@ -2325,8 +2441,15 @@ impl Pipelines {
                 onto: KEPT.len(),
                 ..shape
             })?,
-            glass: make(&Plan {
-                fragment: Some(glass),
+            blown: make(&Plan {
+                fragment: Some(blown),
+                depth: Some(false),
+                over: true,
+                onto: 4,
+                ..scene
+            })?,
+            flat: make(&Plan {
+                fragment: Some(flat),
                 depth: Some(false),
                 over: true,
                 onto: 4,
@@ -2356,6 +2479,23 @@ impl Pipelines {
                 over: true,
                 ..single
             })?,
+            glints: (quality.rays)
+                .then(|| -> Result<_, Error> {
+                    Ok([
+                        make(&Plan {
+                            fragment: Some(shader!("traced_pane.frag")),
+                            depth: None,
+                            over: true,
+                            ..single
+                        })?,
+                        make(&Plan {
+                            fragment: Some(shader!("glints.frag")),
+                            over: true,
+                            ..step
+                        })?,
+                    ])
+                })
+                .transpose()?,
             shade: make(&Plan {
                 vertex: shader!("shade.vert"),
                 fragment: Some(shader!("shade.frag")),
@@ -2375,6 +2515,11 @@ impl Pipelines {
                 ..scene
             })?,
             case: make(&Plan { onto: 5, ..scene })?,
+            amber: make(&Plan {
+                fragment: Some(amber),
+                onto: 5,
+                ..scene
+            })?,
             // What is printed faces the same way as what it is printed on.
             worn: make(&Plan {
                 depth: Some(false),
@@ -2543,9 +2688,13 @@ impl Targets {
         let reflected = (himself && !quality.rays)
             .then(|| Reflected::new(gpu, memory, size))
             .transpose()?;
+        let glints = (quality.rays)
+            .then(|| memory.image(gpu, "what the panes reflect", half))
+            .transpose()?;
         Ok(Self {
             size,
             cast,
+            glints,
             reflected,
             rough: memory.image(gpu, "light, in samples", rough)?,
             rough_depth: memory.image(gpu, "depth, in samples", rough_depth)?,
@@ -2578,7 +2727,7 @@ impl Targets {
         self.panes.close(gpu, memory)?;
         let through = [self.halved, self.blurry, self.focused, self.panes_depth];
         let all = [self.rough, self.rough_depth, self.picture, self.depth];
-        for image in through.into_iter().chain([self.moves]) {
+        for image in through.into_iter().chain([self.moves]).chain(self.glints) {
             memory.forget_image(gpu, image)?;
         }
         let glares = self.glares.into_iter().map(|(image, _)| image);

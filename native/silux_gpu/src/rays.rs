@@ -1,6 +1,6 @@
 //! What rays are traced through: the triangles of the solid shapes, put in order once for
 //! the card to find quickly the one a ray meets, and a list of where each is, made again
-//! in every picture because some of them turn. What never moves goes together, by rooms:
+//! in every picture because some of them turn. What never moves goes together, by blocks:
 //! see `gathered`. The programs that trace them are in `rays.glsl`.
 
 use ash::{khr, vk};
@@ -113,12 +113,23 @@ fn met_by(shape: &Shape) -> u32 {
 /// would be more than what is left of its memory.
 const MOST: u32 = 2_500_000;
 
-/// What `gathered` has to know of a shape: its number, how many triangles it has and what
-/// it has in common with the ones it can go with; nothing, if it moves.
+/// What there is of a shape in a block of the museum, by its corners, and what it has in
+/// common with the pieces it can go with: which rays meet it, and the block. Nothing, if it
+/// moves.
+struct Piece {
+    shape: usize,
+    first: u32,
+    count: u32,
+    like: Option<(u32, u32)>,
+}
+
+/// What `gathered` has to know of a piece: its number, how many triangles it has and what
+/// it has in common with others.
 type Loose<K> = (usize, u32, Option<K>);
 
-/// Which shapes go together. The boxes of a room's are in one another, and a ray would have
-/// to look into them all: made one, it goes straight to the triangle it meets.
+/// Which pieces go together: all there is in a block. The boxes of the shapes of a room are in
+/// one another, and a ray would have to look into them all; and out of the whole of a room, the
+/// card can't put in order what is smaller than a finger. From one block it goes to the next.
 fn gathered<K: Ord>(mut all: Vec<Loose<K>>) -> Vec<Vec<usize>> {
     all.sort_by(|one, other| one.2.cmp(&other.2));
     let mut found: Vec<Vec<usize>> = Vec::new();
@@ -151,20 +162,26 @@ impl Rays {
     ) -> Result<Self, Error> {
         let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
         let there = (0..).zip(&scene.shapes).filter(|(_, shape)| is_met(shape));
-        let there = gathered(
-            there
-                .map(|(n, shape)| {
-                    let middle = 0.5 * (shape.bounds.low + shape.bounds.high);
-                    let museum = scene.museum.as_ref().filter(|_| shape.of_the_museum());
-                    let room = museum.map(|museum| museum.room(middle));
-                    let like = shape.moves.is_none().then(|| (met_by(shape), room));
-                    (n, shape.count / 3, like)
+        let pieces: Vec<Piece> = there
+            .flat_map(|(n, shape)| {
+                let mut first = shape.first;
+                let like = |block: u32| (met_by(shape), block);
+                let blocks = scene.parts.blocks(n, shape).into_iter();
+                blocks.map(move |(block, count)| {
+                    first += count;
+                    Piece {
+                        shape: n,
+                        first: first - count,
+                        count,
+                        like: shape.moves.is_none().then(|| like(block)),
+                    }
                 })
-                .collect(),
-        );
+            })
+            .collect();
+        let there = (0..).zip(&pieces);
+        let there = gathered(there.map(|(n, one)| (n, one.count / 3, one.like)).collect());
         let (points, order) = (address(gpu, &scene.points), address(gpu, &scene.order));
-        let shape_of = |n: usize| scene.shapes.get(n).ok_or("no such shape");
-        let triangles = |shape: &Shape| {
+        let triangles = |piece: &Piece| {
             let what = vk::AccelerationStructureGeometryTrianglesDataKHR::default()
                 .vertex_format(vk::Format::R32G32B32_SFLOAT)
                 .vertex_data(vk::DeviceOrHostAddressConstKHR {
@@ -174,7 +191,7 @@ impl Rays {
                 .max_vertex(scene.used.saturating_sub(1))
                 .index_type(vk::IndexType::UINT32)
                 .index_data(vk::DeviceOrHostAddressConstKHR {
-                    device_address: order + shape.first as u64 * 4,
+                    device_address: order + piece.first as u64 * 4,
                 });
             vk::AccelerationStructureGeometryKHR::default()
                 .geometry_type(vk::GeometryTypeKHR::TRIANGLES)
@@ -184,10 +201,9 @@ impl Rays {
         let bottom = vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL;
         let (mut plans, mut row) = (Vec::new(), 0);
         for group in &there {
-            let shapes = group.iter().map(|n| shape_of(*n));
-            let shapes = shapes.collect::<Result<Vec<_>, _>>()?;
-            let what: Vec<_> = shapes.iter().map(|shape| triangles(shape)).collect();
-            let many: Vec<u32> = shapes.iter().map(|shape| shape.count / 3).collect();
+            let some: Vec<_> = group.iter().filter_map(|n| pieces.get(*n)).collect();
+            let what: Vec<_> = some.iter().map(|piece| triangles(piece)).collect();
+            let many: Vec<u32> = some.iter().map(|piece| piece.count / 3).collect();
             let asked = building(bottom).geometries(&what);
             let mut size = vk::AccelerationStructureBuildSizesInfoKHR::default();
             // SAFETY: only a question about how much room it would take.
@@ -200,7 +216,7 @@ impl Rays {
                 );
             }
             plans.push(Plan {
-                shape: *group.first().ok_or("a group of nothing")?,
+                shape: some.first().ok_or("a group of nothing")?.shape,
                 row,
                 what,
                 many,
@@ -209,7 +225,8 @@ impl Rays {
             });
             row += group.len() as u32;
         }
-        let rows: Vec<usize> = there.into_iter().flatten().collect();
+        let rows = there.iter().flatten().filter_map(|n| pieces.get(*n));
+        let rows: Vec<&Piece> = rows.collect();
         let mut made = Self {
             things: Vec::new(),
             rooms: Vec::new(),
@@ -251,13 +268,13 @@ impl Rays {
         gpu: &Gpu,
         memory: &mut Memory,
         scene: &Scene,
-        rows: &[usize],
+        rows: &[&Piece],
     ) -> Result<Buffer, Error> {
         let all: Vec<_> = rows
             .iter()
-            .filter_map(|n| scene.shapes.get(*n))
-            .map(|shape| Met {
-                first: shape.first,
+            .filter_map(|piece| Some((piece, scene.shapes.get(piece.shape)?)))
+            .map(|(piece, shape)| Met {
+                first: piece.first,
                 kind: shape.told.kind,
                 flags: shape.told.flags,
                 sheet: shape.told.sheet,
@@ -279,7 +296,7 @@ impl Rays {
     fn put_in_order(&mut self, gpu: &Gpu, memory: &mut Memory, some: &[Plan]) -> Result<(), Error> {
         let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
         let room = some.iter().map(|plan| plan.size).sum();
-        let scratch: u64 = some.iter().map(|plan| plan.scratch).sum();
+        let scratch = some.iter().map(|plan| plan.scratch).max().unwrap_or(0);
         let bottom = vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL;
         let rough = memory.buffer(
             gpu,
@@ -295,8 +312,10 @@ impl Rays {
             WORK,
             MemoryLocation::GpuOnly,
         )?;
-        let (mut at, mut on) = (0, up_to(address(gpu, &work), gpu.scratch_step));
-        let (mut handles, mut asked, mut ranges) = (Vec::new(), Vec::new(), Vec::new());
+        let on = up_to(address(gpu, &work), gpu.scratch_step);
+        let (mut at, mut handles) = (0, Vec::new());
+        // Each in a go of its own, and not several at once: some drivers don't always end them
+        // alike, and in two rounds a point here and there would differ. See `same.py`.
         for plan in some {
             let room = vk::AccelerationStructureCreateInfoKHR::default()
                 .buffer(rough.handle)
@@ -306,19 +325,21 @@ impl Rays {
             // SAFETY: that part of the buffer is nobody else's.
             let handle = unsafe { with.create_acceleration_structure(&room, None)? };
             handles.push(handle);
-            asked.push(
-                building(bottom)
-                    .geometries(&plan.what)
-                    .dst_acceleration_structure(handle)
-                    .scratch_data(vk::DeviceOrHostAddressKHR { device_address: on }),
-            );
+            let asked = [building(bottom)
+                .geometries(&plan.what)
+                .dst_acceleration_structure(handle)
+                .scratch_data(vk::DeviceOrHostAddressKHR { device_address: on })];
             let each = plan.many.iter().map(|many| {
                 vk::AccelerationStructureBuildRangeInfoKHR::default().primitive_count(*many)
             });
-            ranges.push(each.collect::<Vec<_>>());
-            (at, on) = (at + plan.size, on + plan.scratch);
+            let each: Vec<_> = each.collect();
+            memory.at_once(gpu, |commands| {
+                // SAFETY: `at_once` waits for all of this to end, and all it uses is alive
+                // until then.
+                unsafe { with.cmd_build_acceleration_structures(commands, &asked, &[&each]) };
+            })?;
+            at += plan.size;
         }
-        let ranges: Vec<&[_]> = ranges.iter().map(|range| &range[..]).collect();
         let kind = vk::QueryType::ACCELERATION_STRUCTURE_COMPACTED_SIZE_KHR;
         let pool = vk::QueryPoolCreateInfo::default()
             .query_type(kind)
@@ -326,12 +347,10 @@ impl Rays {
         // SAFETY: it is destroyed below, once it has been read.
         let pool = unsafe { gpu.device.create_query_pool(&pool, None)? };
         memory.at_once(gpu, |commands| {
-            // SAFETY: `at_once` waits for all of this to end, and all it uses is
-            // alive until then.
+            // SAFETY: as above.
             unsafe {
                 gpu.device
                     .cmd_reset_query_pool(commands, pool, 0, handles.len() as u32);
-                with.cmd_build_acceleration_structures(commands, &asked, &ranges);
                 wait(gpu, commands, BUILT, COPIED);
                 with.cmd_write_acceleration_structures_properties(
                     commands, &handles, kind, pool, 0,

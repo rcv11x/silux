@@ -7,36 +7,45 @@
 // something that faces each of the six ways, about his chest and about his knees. A few
 // each time and joined with those of the pictures before, for it to change little by little.
 // Without the torch's own, that `bounced` puts on him with its place and its colour.
+//
+// Asked for by several groups, each looks with its share of the rays and leaves what it has
+// found after the light; by one, it adds up what they all found. One ray after another, the
+// whole card would wait for a few of its threads.
 
 layout(local_size_x = 64) in;
 
 layout(set = 0, binding = 54, scalar) readonly buffer RoundHimBefore { vec4 round_him_before[12]; };
 
-const int EACH = 14;
+// As `guard.rs` asks for them.
+const uint GROUPS = 14u;
 shared vec3 parts[64][12];
 
 void main() {
     uint mine = gl_LocalInvocationIndex;
+    if (gl_NumWorkGroups.x == 1u) {
+        if (mine >= 12u) return;
+        vec3 all = vec3(0.0);
+        for (uint group = 1u; group <= GROUPS; group++) all += round_him[12u * group + mine].rgb;
+        if (any(isnan(all)) || any(isinf(all))) all = vec3(0.0);
+        float share = frame.look.y < 0.5 ? 1.0 : 0.10;
+        round_him[mine] = vec4(share >= 1.0 ? all : mix(round_him_before[mine].rgb, all, share), 1.0);
+        return;
+    }
     for (int k = 0; k < 12; k++) parts[mine][k] = vec3(0.0);
     float turns = mod(frame.lens.z, 4096.0) * 0.61803399;
-    const float ALL = 64.0 * float(EACH);
-    for (int high = 0; high < 2; high++)
-        for (int n = 0; n < EACH; n++) {
-            // Evenly all round, and never the same ones as in the picture before.
-            float k = float(mine * uint(EACH) + uint(n)) + fract(turns + 0.5 * float(high));
-            float up = 1.0 - 2.0 * k / ALL, angle = 2.0 * PI * fract(k * 0.61803399 + turns);
-            vec3 way = vec3(sqrt(max(1.0 - up * up, 0.0)) * vec2(cos(angle), sin(angle)), up), sends, next, turned;
-            float far;
-            vec3 found = capped(met_along(him_told.stands[high].xyz, way, SOLID, far, sends, next, turned), 4.0) * 4.0 / ALL;
-            for (int axis = 0; axis < 3; axis++) parts[mine][high * 6 + axis * 2 + (way[axis] < 0.0 ? 1 : 0)] += found * abs(way[axis]);
-        }
-    barrier();
-    if (mine != 0u) return;
-    float share = frame.look.y < 0.5 ? 1.0 : 0.10;
-    for (int k = 0; k < 12; k++) {
-        vec3 all = vec3(0.0);
-        for (int n = 0; n < 64; n++) all += parts[n][k];
-        if (any(isnan(all)) || any(isinf(all))) all = vec3(0.0);
-        round_him[k] = vec4(share >= 1.0 ? all : mix(round_him_before[k].rgb, all, share), 1.0);
+    const float ALL = 64.0 * float(GROUPS);
+    [[dont_unroll]] for (int high = 0; high < 2; high++) {
+        // Evenly all round, and never the same ones as in the picture before.
+        float k = float(gl_GlobalInvocationID.x) + fract(turns + 0.5 * float(high));
+        float up = 1.0 - 2.0 * k / ALL, angle = 2.0 * PI * fract(k * 0.61803399 + turns);
+        vec3 way = vec3(sqrt(max(1.0 - up * up, 0.0)) * vec2(cos(angle), sin(angle)), up), sends, next, turned;
+        float far;
+        vec3 found = capped(met_along(him_told.stands[high].xyz, way, SOLID, far, sends, next, turned), 4.0) * 4.0 / ALL;
+        for (int axis = 0; axis < 3; axis++) parts[mine][high * 6 + axis * 2 + (way[axis] < 0.0 ? 1 : 0)] += found * abs(way[axis]);
     }
+    barrier();
+    if (mine >= 12u) return;
+    vec3 all = vec3(0.0);
+    for (int n = 0; n < 64; n++) all += parts[n][mine];
+    round_him[12u * (gl_WorkGroupID.x + 1u) + mine] = vec4(all, 1.0);
 }

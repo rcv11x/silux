@@ -41,6 +41,9 @@ const uint THE_GUARD = 99u;
 vec4 off_mirror = vec4(0.0);
 float gone_before = 0.0;
 bool met_him = false;
+// How much of what the ray finds gets to the eye: in what hardly reflects, neither a second
+// reflection nor how sharp a shade is can be told.
+float carries = 1.0;
 
 // How far the nearest thing that hides one place from another is, or nought. Of the glass, only
 // what no light goes through: the mica in a valve and its mirror. Any of them would do to know
@@ -66,6 +69,31 @@ bool is_hidden(vec3 from, vec3 way, float most) {
     rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, SOLID | CARD, from, 0.0, way, most);
     while (rayQueryProceedEXT(ray)) {}
     return rayQueryGetIntersectionTypeEXT(ray, true) != gl_RayQueryCommittedIntersectionNoneEXT;
+}
+
+// How much of the light that falls on it the first thing that way sends on, and its colour:
+// as `throw.vert` and `throw.frag` have it.
+vec3 sent_on(vec3 from, vec3 way) {
+    rayQueryEXT ray;
+    rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, SOLID | CARD, from, 0.0, way, 60.0);
+    while (rayQueryProceedEXT(ray)) {}
+    if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) return vec3(0.0);
+    Met met = known[rayQueryGetIntersectionInstanceCustomIndexEXT(ray, true) + rayQueryGetIntersectionGeometryIndexEXT(ray, true)];
+    uint at_order = met.first + uint(rayQueryGetIntersectionPrimitiveIndexEXT(ray, true)) * 3u;
+    vec2 share = rayQueryGetIntersectionBarycentricsEXT(ray, true), place = vec2(0.0);
+    vec3 parts = vec3(1.0 - share.x - share.y, share), found = vec3(0.0);
+    for (int k = 0; k < 3; k++) {
+        Corner corner = corners[order[at_order + uint(k)]];
+        place += parts[k] * unpackUnorm2x16(corner.place);
+        found += parts[k] * (pow(unpackUnorm4x8(corner.diffuse).rgb, vec3(2.2)) + 0.5 * pow(unpackUnorm4x8(corner.shine).rgb, vec3(2.2)));
+    }
+    if (met.kind == 0u && (met.maps & 2u) != 0u) {
+        // Each point of this picture is as big as a finger: no need to look any closer.
+        found = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u + 1u)], smooth_sampler), place, 2.0).rgb;
+        if ((met.maps & 4u) != 0u)
+            found += 0.5 * textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u + 2u)], smooth_sampler), place, 2.0).rgb;
+    }
+    return found;
 }
 
 // What a ray meets. If it is a mirror, `sends` is how much of what comes to it goes on, from
@@ -148,8 +176,6 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
                               vec2(dot(there, one), dot(there, other)) * per_metre, size_from(far, per_metre, side)).rgb
             * met.turn[1].x;
     }
-    // What is polished shows what there is before it, and not only how much light there is.
-    float glossy = traces(WHAT_SHINES_TOO) && (met.flags & 8192u) == 0u ? 1.0 - smoothstep(0.14, 0.34, shine.a) : 0.0;
     vec3 fell = vec3(0.0);
     if ((met.flags & 1024u) != 0u) {
         // On water, what it reflects is most of what is seen: about the sky's.
@@ -172,22 +198,17 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
                 if (frame.lamps[k].light.w >= 0.0) fell += (of_the_lamp(k, there, n, -1.0, to_lamp) / PI + off_the_room(k, there)) * open_to_the_s(there);
             }
 #endif
-        still = diffuse * fell + shine.rgb * fell * (0.10 + 0.55 * shine.a) * (1.0 - glossy);
+        still = diffuse * fell + shine.rgb * fell * (0.10 + 0.55 * shine.a);
     } else if (sheet && (met.maps & 1u) != 0u) {
         still = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u)], smooth_sampler), place, 0.0).rgb;
     }
 #ifdef LOOKS_ROUND
     return still * fed(there);
 #endif
-    if (glossy > 0.0) {
-        sends = (shine.rgb + (1.0 - shine.rgb) * pow(1.0 - clamp(-dot(n, way), 0.0, 1.0), 5.0) * (1.0 - shine.a)) * glossy;
-        next = there + n * 0.002;
-        turned = reflect(way, n);
-    }
     vec3 l;
     float away, shown, lit;
     vec3 got;
-    if (traces(SHADES_WITHIN)) {
+    if (traces(SHADES_WITHIN) && carries > 0.25) {
         // As sharp as what throws them, and not as the map has them.
         got = torch_open(there + n * 0.002, l, away, shown);
         lit = max(dot(n, l), 0.0);
@@ -203,14 +224,20 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
 // has before it; and with another before that one, each inside the other as many times as the
 // level follows a ray.
 vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
-    vec3 sends, next, turned, left = vec3(1.0), found = met_along(from, way, what, far, sends, next, turned);
-    int more = (int(frame.panes.x) >> 8 & 7) - 1;
-    for (int k = 0; k < more && max(sends.r, sends.g) > 0.01; k++) {
-        float unused;
+    vec3 sends, next, turned, left = vec3(1.0), found = vec3(0.0);
+    int most = int(frame.panes.x) >> 8 & 7;
+    far = 60.0;
+    // All that is done with what a ray meets is long: it is asked for from one place only.
+    [[dont_unroll]] for (int k = 0; k < most; k++) {
+        float gone;
+        found += left * met_along(from, way, what, gone, sends, next, turned);
+        if (k == 0) far = gone;
         left *= sends;
+        if (max(left.r, left.g) * carries <= 0.030) break;
         // Off him, he isn't looked for again: he is in his own way.
-        uint others = met_him ? what & ~HIM : what;
-        found += left * met_along(next, turned, others, unused, sends, next, turned);
+        if (met_him) what &= ~HIM;
+        from = next;
+        way = turned;
     }
     return found;
 }

@@ -49,7 +49,7 @@ uint folded_so(vec3 n) {
 // The light there is round him, as much as falls on something that faces each of the six ways,
 // over pi: about his chest and about his knees. `round_him.comp` finds it with rays.
 #ifdef LOOKS_ROUND
-layout(set = 0, binding = 53, scalar) buffer RoundHim { vec4 round_him[12]; };
+layout(set = 0, binding = 53, scalar) buffer RoundHim { vec4 round_him[]; };
 #else
 layout(set = 0, binding = 53, scalar) readonly buffer RoundHim { vec4 round_him[12]; };
 #endif

@@ -117,7 +117,7 @@ vec4 with_its_lens(vec4 found, vec3 from, vec3 way, float wide) {
         vec3 light = vec3(1.0, 0.80, 0.54) * strong;
         float disc = 1.0 - smoothstep(wide - 0.002, wide + 0.003, aside);
         // Round it the eye gets nothing but its glare, that thins out little by little.
-        found.rgb = mix(found.rgb, light * 3.0, disc) + light * (0.16 * exp(-aside * 24.0) + 0.034 * exp(-aside * 7.0) + 0.0060 * exp(-aside * 2.2));
+        found.rgb = mix(found.rgb, light * 3.0, disc) + light * (0.13 * exp(-aside * 27.0) + 0.018 * exp(-aside * 8.0) + 0.0040 * exp(-aside * 2.2));
         found.a = max(found.a, disc);
     }
     return found;
@@ -209,6 +209,7 @@ vec4 whoever_looks(vec3 from, vec3 way) {
 
 // The same, once `guard.rs` has the guard himself: rays find him as they find anything else, and
 // without them `guard.frag` has drawn what a mirror shows of him.
+layout(constant_id = 1) const bool HIMSELF = true;
 layout(set = 0, binding = 52) uniform texture2D guard_seen;
 vec4 the_guard(vec3 from, vec3 way) {
     vec4 found = vec4(0.0);

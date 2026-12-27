@@ -1,6 +1,12 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_scalar_block_layout : require
+// Whatever a program can do, the card carries all of it to each point it paints. The S of
+// amber, that follows many rays, goes in one of its own (`ONLY_THE_S`): with it in this one,
+// that paints all the rest, it was ten times as long.
+#ifndef ONLY_THE_S
+#define NO_GLASS
+#endif
 #include "common.glsl"
 #ifdef RAYS
 #include "cast.glsl"
@@ -8,7 +14,7 @@
 #include "waves.glsl"
 #include "chance.glsl"
 #include "fountain.glsl"
-#ifndef TURNED
+#ifdef ONLY_THE_S
 #include "amber.glsl"
 #endif
 
@@ -443,8 +449,8 @@ void main() {
     vec4 shine = of_corner_shine;
     vec3 v = normalize(frame.eye.xyz - at), n = way_of(facing, v);
     vec3 smooth_way = dot(n, v) < 0.0 ? reflect(n, v) : n, bent = fwidth(n);
-#ifndef TURNED
-    if (shape.kind == 3u) {
+#ifdef ONLY_THE_S
+    {
         // The S: all that is seen of it is what comes out of its glass.
         bool turns = (shape.flags & 2048u) != 0u;
         mat3 rest_way = turns ? transpose(mat3(shape.through)) : mat3(1.0);
@@ -538,14 +544,19 @@ void main() {
     // What gives light comes from `case.vert` as bright as it is now.
     if ((shape.flags & 4096u) == 0u && (shape.flags & 1024u) != 0u) {
 #ifdef RAYS
-        // The map of the moon has a point to each centimetre, and what is thinner than that has
-        // no shade in it: it says where to look, and a ray, what there is.
+        // The map of the moon has a point to each centimetre: what is thinner than that has no
+        // shade in it, and what touches something is a little apart from its own. It says what
+        // comes from far, and a short ray, what is near.
         bool by_ray = traces(LAMPS_BY_RAYS);
         fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, by_ray ? NO_MOON : chance);
         float moonlit = dot(n, frame.moon_way.xyz);
-        if (by_ray && moonlit > 0.0 && frame.moon_light.g > 0.0 && in_the_moon(at + n * 0.012, chance) > 0.0)
-            fell += frame.moon_light.rgb * moonlit / PI * beside_the_s()
-                * seen_by_ray(at + smooth_way * (0.0010 + 0.0006 * distance(at, frame.eye.xyz)), frame.moon_way.xyz * 60.0, 0.27, 0.0, chance);
+        if (by_ray && moonlit > 0.0 && frame.moon_light.g > 0.0) {
+            const float NEAR = 1.2;
+            float there = in_the_moon(at + n * 0.012, chance);
+            if (there > 0.0)
+                fell += frame.moon_light.rgb * moonlit / PI * beside_the_s() * there
+                    * seen_by_ray(at + smooth_way * (0.0010 + 0.0006 * distance(at, frame.eye.xyz)), frame.moon_way.xyz * NEAR, 0.0045 * NEAR, 0.0, chance);
+        }
         fell *= relief;
 #else
         fell = of_the_museum(at, n, still, of_corner_later, shape.silver.x, chance) * relief;
@@ -691,8 +702,7 @@ void main() {
 #ifndef TURNED
     if (shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == OF_MIRROR) {
         // Before all that is in it, whoever looks.
-        bool himself = (int(frame.panes.x) >> 11 & 1) == 1;
-        vec4 who = himself ? the_guard(at, reflect(-v, even)) : whoever_looks(at, reflect(-v, even));
+        vec4 who = HIMSELF ? the_guard(at, reflect(-v, even)) : whoever_looks(at, reflect(-v, even));
         reflected = reflected * (1.0 - who.a) + who.rgb * of_around(shine.rgb, rough, seen);
 #ifdef RAYS
         of_shine.rgb *= 1.0 - who.a;
@@ -709,12 +719,15 @@ void main() {
     if ((shape.flags & 1024u) != 0u) {
         for (int k = 0; k < 4; k++) {
 #ifdef RAYS
-            // The S of the end and the sun light a whole room: their maps will do.
-            bool by_ray = traces(LAMPS_BY_RAYS) && frame.lamps[k].at.w <= 20.0;
-            vec3 to_lamp, falls = of_the_lamp(k, at, n, by_ray ? UNSHADED : chance, to_lamp);
+            // The S of the end and the sun light a whole room: their maps will do. So does that
+            // of a lamp of which only the shine is missing. Of the rest, the map says what comes
+            // from far, and a short ray, what touches what it falls on.
+            bool by_ray = traces(LAMPS_BY_RAYS) && frame.lamps[k].at.w <= 20.0 && frame.lamps[k].light.w >= 0.0;
+            vec3 to_lamp, falls = of_the_lamp(k, at, n, chance, to_lamp);
             if (by_ray && falls.r + falls.g + falls.b > 0.0) {
-                vec3 over = at + smooth_way * (0.0010 + 0.0006 * distance(at, frame.eye.xyz));
-                falls *= seen_by_ray(over, frame.lamps[k].at.xyz - over, 0.022, 0.055, fract(chance + 0.37 * float(k)));
+                vec3 over = at + smooth_way * (0.0010 + 0.0006 * distance(at, frame.eye.xyz)), whole = frame.lamps[k].at.xyz - over;
+                float share = min(0.35 / max(length(whole) - 0.055, 1e-3), 1.0);
+                falls *= seen_by_ray(over, whole * share, 0.022 * share, share < 1.0 ? 0.0 : 0.055, fract(chance + 0.37 * float(k)));
             }
 #else
             vec3 to_lamp, falls = of_the_lamp(k, at, n, chance, to_lamp);
