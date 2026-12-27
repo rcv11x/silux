@@ -64,7 +64,8 @@ historial agrupa cada perfil aparte: sus cifras no se comparan entre sí.
 - **En un pendrive o una tarjeta.** Aguantan pocas escrituras: en una
   tarjeta SD, una eMMC o una memoria USB, la prueba viene con 256 MiB y sin
   medir la escritura, y lo que se cambie se respeta. Un disco externo por
-  USB no entra ahí, ni aunque su caja diga que es extraíble. FAT32 no guarda archivos de 4 GiB o
+  USB no entra ahí: su caja no se anuncia como extraíble o, si lo hace,
+  ofrece UAS, que las memorias casi nunca tienen. FAT32 no guarda archivos de 4 GiB o
   más: la pestaña lo dice antes de empezar y ofrece 4095 MiB, si hay sitio
   libre para ellos. Si escribir el
   archivo va a tardar, lo dice también: con lo que escribió ese disco la

@@ -8,7 +8,8 @@
 # newest: what fails only on ARM is ARM's, what fails with the older Qt is
 # Qt's, and what fails everywhere, the branch's. The table is in the run's
 # summary. «[again N]», with the number of a run, does only that second part
-# with what failed in it.
+# with what failed in it. «[dumps]» compares what every dump gives with what
+# it gave before the branch, and that one does end red if anything moved.
 #
 # On Ubuntu 24.04 all of it: the newest PySide6 for aarch64 asks for its glibc.
 name: ARM (suite)
@@ -119,6 +120,45 @@ jobs:
           - {name: x86-carried, on: ubuntu-24.04, pair: carried}
           - {name: x86-newest, on: ubuntu-24.04, pair: newest}
     steps: *steps
+
+  # Whether any dump of an x86 gives another JSON or another report than
+  # before the branch: with «[dumps]». In one folder of one machine, as what
+  # it saves depends on both.
+  dumps:
+    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[dumps]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Python, PySide6 and the native module
+        env:
+          WHICH: newest
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends $SYSTEM > /dev/null
+          sudo locale-gen es_ES.UTF-8 de_DE.UTF-8 > /dev/null
+          pip3 install --quiet --break-system-packages "uv>=0.13,<0.14"
+          export PATH="$HOME/.local/bin:$PATH"
+          { read -r python; read -r pyside; } < <(python3 -c "$PAIR" "$WHICH")
+          uv venv --quiet --managed-python --python "$python" /tmp/pair
+          uv pip install --quiet --python /tmp/pair/bin/python --group dev "$pyside" ./native/silux_bench
+      - name: Each dump before the branch and now
+        run: |
+          now=$(git rev-parse HEAD)
+          before=$(git merge-base "$now" origin/version-siguiente)
+          echo "before: $before"
+          git checkout --quiet "$before"
+          /tmp/pair/bin/python tools/dump_fingerprint.py --save --dir /tmp/fingerprint | tail -3
+          ls /tmp/fingerprint | wc -l
+          git checkout --quiet "$now"
+          /tmp/pair/bin/python tools/dump_fingerprint.py --compare --dir /tmp/fingerprint > differ.txt && code=0 || code=$?
+          echo "same: $(grep -c '^same ' differ.txt), changed: $(grep -c '^changed ' differ.txt)"
+          grep '^[-+] ' differ.txt | sort | uniq -c | sort -rn | head -60 || true
+          grep -v '^same ' differ.txt | head -400 || true
+          exit "$code"
 
   table:
     needs: again
