@@ -43,7 +43,7 @@ import tempfile
 import time
 from typing import Optional
 
-from . import chip_turn, container, kernel_log, privacidad, spd, sysroot
+from . import annex, chip_turn, container, kernel_log, privacidad, spd, sysroot
 from .free_text import DISK, HIDDEN, VOLUME, FreeText
 from .pci_address import is_pci_name
 from .providers.devices import UDEV_CAPABILITIES
@@ -56,9 +56,12 @@ from .providers.system import is_dump_line
 WATCHED_TREES = sysroot.PREFIXES
 # The drivers of keyboards, mice and the like, one folder each.
 HID_DRIVERS = "/sys/bus/hid/drivers/"
-# A sysfs or procfs file larger than this isn't what's read to describe a
-# machine; copying it would only bloat the repository.
-MAX_BYTES = 512 * 1024
+# The most of one file that goes into a dump, by what it takes written in the
+# annex, where a byte that isn't text takes five characters. Four times the
+# largest there is, and a quarter of what a report may weigh to be sent
+# (`report_send.MAX_BYTES`): one alone never keeps a report from going.
+MAX_WRITTEN = 256 * 1024
+IN_HEXADECIMAL = 5
 # Between a dump's two readings of its counters: the Collector's interval,
 # which is what the tests' clock moves between two snapshots.
 COUNTER_INTERVAL_S = 1.0
@@ -416,7 +419,15 @@ RECORDED_ELSEWHERE = frozenset({"/etc/ld.so.cache"})
 # and its modules (an ACPI table can carry a licence key). Parsed, what
 # Silux shows of them leaves those out; raw, they never go into a dump.
 NEVER_COPIED = ("/sys/firmware/dmi/tables/", "/sys/firmware/dmi/entries/",
-                "/sys/firmware/acpi/tables/", "/sys/firmware/fdt")
+                "/sys/firmware/acpi/tables/", "/sys/firmware/fdt",
+                # Debian's links to the program chosen for each thing. Some
+                # firmware hangs from one: which chip it is for is recorded
+                # (`board_net._broadcom_chip`), and its neighbours only say
+                # what is installed.
+                "/etc/alternatives")
+# Links whose name is all that is asked. As root, or in a container, where
+# this one leads can be read: the program that starts the system, whole.
+LINK_IS_ENOUGH = frozenset({"/proc/1/exe"})
 # A device tree is readable by all, and carries the board's serial number, its
 # network addresses (`local-mac-address`) and what the firmware hands the
 # kernel (`chosen`: the command line, random seeds), under names that depend
@@ -766,6 +777,17 @@ def link_inside(path: str, target: str) -> str:
 HWMON_FOLDER = re.compile(r"/hwmon\d+$")
 
 
+def _what_fits(data: bytes) -> bytes | None:
+    """What goes into a dump of a file with this in it: all of it, or the
+    whole lines that fit in `MAX_WRITTEN`; None if nothing does, as of one
+    that isn't text, where a piece says nothing."""
+    if len(data) <= MAX_WRITTEN and (annex.is_text(data)
+                                     or len(data) * IN_HEXADECIMAL <= MAX_WRITTEN):
+        return data
+    lines = data[:data.rfind(b"\n", 0, MAX_WRITTEN) + 1]
+    return lines if lines and annex.is_text(lines) else None
+
+
 class _Copy:
     """Reproduce caminos del sistema dentro del volcado, con sus enlaces.
 
@@ -777,6 +799,8 @@ class _Copy:
     def __init__(self, target: pathlib.Path):
         self.target = target
         self.unreadable: set[str] = set()
+        # What didn't go whole, and how much of it did.
+        self.cut: dict[str, int] = {}
         # When each counter file was copied, for its second reading.
         self.counters: dict[str, float] = {}
         # The folders whose entries were all recorded. Any other folder in
@@ -848,7 +872,7 @@ class _Copy:
             else:
                 with (chip_turn.turn(self._of_a_board_chip(real_path)),
                       open(sysroot.path(real_path), "rb") as source):
-                    data = source.read(MAX_BYTES)
+                    data = source.read(MAX_WRITTEN + 1)
         except PermissionError:
             # The file is left and noted: when the dump is mounted it loses
             # its permissions, so reading it fails the same way as here.
@@ -857,9 +881,23 @@ class _Copy:
             return
         except OSError:
             return
-        inside.write_bytes(data)
+        if not self._write(real_path, inside, data):
+            return
         if sysroot.is_counter_file(real_path):
             self.counters[real_path] = time.monotonic()
+
+    def _write(self, path: str, inside: pathlib.Path, data: bytes) -> bool:
+        """Write what fits of a file, noting what doesn't; whether any did."""
+        kept = _what_fits(data)
+        if kept != data:
+            self.cut[path] = len(kept or b"")
+        if kept is None:
+            return False
+        if inside.is_symlink():
+            inside.unlink()
+        inside.parent.mkdir(parents=True, exist_ok=True)
+        inside.write_bytes(kept)
+        return True
 
     def _of_a_board_chip(self, real_path: str) -> bool:
         """Whether reading this file reads a board's sensor chip, which the
@@ -883,7 +921,7 @@ class _Copy:
             try:
                 with (chip_turn.turn(self._of_a_board_chip(real_path)),
                       open(sysroot.path(real_path), "rb") as source):
-                    text = source.read(MAX_BYTES).decode("ascii")
+                    text = source.read(MAX_WRITTEN).decode("ascii")
             except (OSError, UnicodeDecodeError):
                 continue
             if sysroot.is_counter_text(text):
@@ -896,6 +934,8 @@ class _Copy:
         `/etc/os-release` points to `../usr/lib/os-release`. Copying `/usr`
         makes no sense, so the file goes where the link was.
         """
+        if path in LINK_IS_ENOUGH:
+            return
         try:
             real_path = sysroot.unrooted(os.path.realpath(sysroot.path(path)))
         except OSError:
@@ -906,14 +946,10 @@ class _Copy:
             return
         try:
             with open(sysroot.path(real_path), "rb") as source:
-                data = source.read(MAX_BYTES)
+                data = source.read(MAX_WRITTEN + 1)
         except OSError:
             return
-        inside = self._inside(path)
-        if inside.is_symlink():
-            inside.unlink()
-        inside.parent.mkdir(parents=True, exist_ok=True)
-        inside.write_bytes(data)
+        self._write(path, self._inside(path), data)
 
     def directory(self, path: str) -> None:
         real_path = self.resolve(path)
@@ -2338,6 +2374,8 @@ def dump(name: str, base: pathlib.Path,
         # «vacios» were read and are empty; «sin_leer» are there, but what
         # they hold wasn't recorded.
         read_empty, unread_empty = _empty_folders(work, copy.walked, clean)
+        cut = [{"ruta": clean._replace_text(path), "van": kept}
+               for path, kept in sorted(copy.cut.items())]
         (work / MANIFEST).write_text(json.dumps({
             "herramienta": 1,
             "vacios": read_empty,
@@ -2349,6 +2387,7 @@ def dump(name: str, base: pathlib.Path,
             "de_una_maquina_virtual": sleeping.passed_through,
             "sin_grabar": [*NOT_RECORDED] + sleeping.not_recorded() + ([f"{dropped} interfaces de red en serie (de Docker o de "
                   "Proxmox): queda una de cada"] if dropped else []),
+            **({"recortados": cut} if cut else {}),
         }, ensure_ascii=False, indent=1) + "\n")
 
         # What wasn't covered goes, file by file, and the annex says so: a

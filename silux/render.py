@@ -5035,6 +5035,19 @@ def annex_removed(removed: list[dict]) -> Optional[str]:
     return _(key).format(n=len(removed), lista=items)
 
 
+def annex_cut(files: list[dict]) -> Optional[str]:
+    """Which files the annex doesn't hold whole for their size, and how much
+    of each it does, or None."""
+    if not files:
+        return None
+    parts = []
+    for file in files[:10]:
+        kept = file.get("van")
+        parts.append(_("report.annex.cut.first" if kept else "report.annex.cut.none").format(
+            path=file.get("ruta", ""), size=size(kept)))
+    return _("report.annex.cut").format(files="; ".join(parts))
+
+
 def turbo(clocks: Clocks) -> str:
     """«activado», «desactivado», or «no tiene» for a part without one."""
     if clocks.turbo_supported is False:

@@ -98,6 +98,11 @@ def _as_text(data: bytes) -> Optional[str]:
         return None
 
 
+def is_text(data: bytes) -> bool:
+    """Whether it is written as it is, and not in hexadecimal."""
+    return _as_text(data) is not None
+
+
 def _checked(name: str) -> str:
     if not name or not _plain(name) or "\t" in name or " -> " in name:
         raise AnnexError(f"a name the annex cannot write: {name!r}")
@@ -454,16 +459,26 @@ def _mounts_someone_chose() -> dict[str, str]:
     return chosen
 
 
-def removed(block: str) -> list[dict]:
-    """What the dumper took away because it could not cover it, from the
-    block's manifest: [{"ruta": …, "dato": kind}]."""
+def _in_the_manifest(block: str, key: str) -> list[dict]:
     for kind, rest, content, current in _entries(block):
         if current == "/" and kind == "file" and rest == "manifiesto.json":
             try:
-                return list(json.loads(_file(kind, rest, content)[1]).get("quitados") or ())
+                return list(json.loads(_file(kind, rest, content)[1]).get(key) or ())
             except (ValueError, AttributeError):
                 return []
     return []
+
+
+def removed(block: str) -> list[dict]:
+    """What the dumper took away because it could not cover it, from the
+    block's manifest: [{"ruta": …, "dato": kind}]."""
+    return _in_the_manifest(block, "quitados")
+
+
+def cut(block: str) -> list[dict]:
+    """What the dumper didn't take whole for its size, from the block's
+    manifest: [{"ruta": …, "van": bytes}]."""
+    return _in_the_manifest(block, "recortados")
 
 
 def of_this_machine() -> tuple[Optional[str], Optional[str]]:
@@ -500,8 +515,8 @@ def section(block: Optional[str], reason: Optional[str], preview: bool = False) 
     from . import render
 
     summary = summary_of(block)
-    without = render.annex_removed(removed(block))
-    intro = _("report.annex.intro") + (f"\n\n{without}" if without else "")
+    intro = "\n\n".join(filter(None, (_("report.annex.intro"), render.annex_removed(removed(block)),
+                                      render.annex_cut(cut(block)))))
     if preview:
         return head + intro + "\n\n" + summary + ". " + _("report.annex.onsave") + ".\n"
     return (head + intro + "\n\n<details>\n<summary>" + summary
