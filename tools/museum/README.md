@@ -48,6 +48,11 @@ used here, to make things: Silux doesn't carry it or need it.
 | `ordinary.py`, `details.py` | What every building has and nobody looks at: extinguishers, sockets, benches, the guards' coffee, the plants, and the door of the room that isn't open yet |
 | `falling.py` | How a punched card falls: it turns over, slides on the air and bounces |
 | `letters.py` | The letters the engine writes with, out of a font's own outlines |
+| `guard_body.py`, `guard_stance.py`, `guard_face.py` | The guard, who is only seen in what reflects: his body, how he stands and holds the torch, and what his skin is like in each place |
+| `guard_skin.py`, `guard_hands.py` | The skin of his head and of his hands, laid flat |
+| `guard_cloth.py`, `guard_coat.py`, `guard_dress.py` | How cloth settles over him, his coat, and all the rest he wears, with the torch |
+| `guard.py` | All of him in one file for the engine |
+| `guard_pieces.py`, `guard_pieces.json` | What of him comes from MakeHuman, with its licence and its SHA-256 |
 | `alive.py` | What the things in the cases do as the guard comes by |
 | `moves.py` | The way of everything that moves by itself, and when sparks fly: worked out once, for every round to be the same |
 | `moon.py` | The side of the moon that is seen from here, out of NASA's map, for the sky and the newspaper |
@@ -91,6 +96,10 @@ NASA endorses it. All the others are CC0, from
 [ambientCG](https://docs.ambientcg.com/license/). One that doesn't have the
 SHA-256 in the list is deleted, not used.
 
+The guard starts from [MakeHuman](https://github.com/makehumancommunity/makehuman)'s
+own mesh, bones and skin, which are CC0 too. They are put by hand in
+`../museo/guardia/bajado`, and `guard_pieces.py` checks each one.
+
 ## Rendering
 
 ```bash
@@ -133,6 +142,10 @@ tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/salas --
 # When little has changed, only the light of that: the rest comes from the museum there was.
 tools/museum/blender.sh tools/museum/museum_to_engine.py --out ../museo/new --device HIP --samples 384 \
   --before ../museo/salas --again 27.7,32.8,2.0,9    # and round a lamp that is new: where, and how far
+# The guard. The engine looks for him next to the museum; without him, it draws a plainer one.
+python3 tools/museum/guard_skin.py ../museo/guardia/piel
+python3 tools/museum/guard_hands.py ../museo/guardia/piel
+python3 tools/museum/guard.py ../museo/guardia/piel ../museo/salas/silux-guard.bin
 cd native/silux_gpu
 cargo run --release -- --case ../../../museo/motor/case.bin --museum ../../../museo/salas/museum.bin
 cargo run --release -- --case CASE --museum MUSEUM --round 0:120:60    # how long the card takes, room by room
