@@ -283,7 +283,7 @@ Algunos proveedores, por lo que no es obvio de su nombre:
 - `devicetree.py`, `thermal_zones.py`, `soc_gpu.py` y `board_net.py` son lo que
   cuenta el kernel de una placa que describe un device tree. En un equipo con
   ACPI, como cualquier PC, no leen nada.
-- `raspberry_pi.py` lee el aviso de tensión del kernel. `pi_firmware.py` le
+- `raspberry_pi.py` lee el aviso de voltaje del kernel. `pi_firmware.py` le
   pregunta al firmware de una Raspberry Pi, y es el único que habla con uno:
   por el mismo sitio se le dan órdenes, así que solo salen las preguntas de una
   lista cerrada, comparadas enteras antes de abrir el dispositivo.

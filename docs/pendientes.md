@@ -1271,7 +1271,7 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       registro y `comprobar_privacidad.py`. El nombre de un controlador USB
       del chip (`3f980000.usb`, `xhci-hcd.0.auto`) no es un número de serie, y
       se deja;
-    - el aviso de tensión baja de una Raspberry Pi (`in0_lcrit_alarm` de
+    - el aviso de voltaje bajo de una Raspberry Pi (`in0_lcrit_alarm` de
       `raspberrypi-hwmon`), en Sensores;
     - las zonas térmicas del device tree (`providers/thermal_zones.py`): la
       temperatura del procesador en cualquier placa que la dé, desde dónde la
@@ -1291,7 +1291,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       saldría con el nombre de su receptor («unicam-image»), no con el de su
       sensor;
     - **ver en una placa de verdad** la gráfica por devfreq y el Ethernet del
-      chip: están hechos con el código y los device tree del kernel 7.4. El
+      chip: están hechos con el código y los device tree del kernel 7.4. Y la
+      gráfica de una Raspberry Pi 4, una 5 y una Le Potato, que su driver
+      suspende entre dos fotogramas: solo se ha probado con equipos
+      inventados. Hace falta un informe de cualquiera de las tres. El
       firmware, la zona térmica y el nombre del Ethernet ya se han visto en una
       Raspberry Pi 3 B+; el chip de su Wi-Fi y la velocidad de su enlace,
       todavía no;
