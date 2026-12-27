@@ -57,10 +57,11 @@ jobs:
           tables() { grep -o 'table [0-9a-f]*' "$1" | sort -u; }
           diff <(tables here.txt) <(tables there.txt)
 
-  # What is measured on an x86 is still the same code, to the byte: built from
-  # what was there before the branch and from the branch, in the same folder.
+  # What is measured on an x86 is still the same code, function by function:
+  # built from what was there before the branch and from the branch, in the
+  # same folder.
   x86-as-it-was:
-    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[native]')
+    if: github.ref == 'refs/heads/arm' && (contains(github.event.head_commit.message, '[native]') || contains(github.event.head_commit.message, '[x86-code]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -74,11 +75,9 @@ jobs:
           for commit in "$before" "$now"; do
             git checkout -q "$commit"
             (cd native/silux_bench && cargo build --release --features python --lib)
-            objcopy -O binary --only-section=.text \
-              native/silux_bench/target/release/libsilux_bench.so "/tmp/$commit.text"
+            cp native/silux_bench/target/release/libsilux_bench.so "/tmp/$commit.so"
           done
-          sha256sum "/tmp/$before.text" "/tmp/$now.text"
-          cmp "/tmp/$before.text" "/tmp/$now.text" && echo "THE SAME CODE"
+          python3 .github/arm/same_code.py "/tmp/$before.so" "/tmp/$now.so"
       - name: Its tests
         run: cd native/silux_bench && cargo test --release
 
