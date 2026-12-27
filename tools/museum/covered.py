@@ -11,7 +11,7 @@ import math
 
 import logo
 import numpy as np
-from heap import Heap
+from heap import Heap, back_to_back
 from pieces.hand import Hand, written
 
 TURN = 2 * math.pi
@@ -81,8 +81,7 @@ def drape(heap, half, top, falls, seed, mat="cover sheet"):
                     x, y, z = x + c * spare * 0.8, y + s * spare * 0.8, 0.006 + 0.010 * abs(fold)
             line.append((x, y, z))
         grid.append(line)
-    heap.sheet(mat, grid)
-    heap.sheet(mat, grid, turned=True)
+    heap.cloth(mat, grid, thick=0.0010)
 
 
 def gear(heap, mat, at, r, teeth, thick, axis="y", turn=0.0):
@@ -154,8 +153,7 @@ def writer(heap):
             a = -math.pi / 2 - 2.15 + 4.30 * k / many
             row.append((wide * math.cos(a), 0.14 + deep * math.sin(a), z))
         grid.append(row)
-    heap.sheet("cover velvet", grid)
-    heap.sheet("cover lining", grid, turned=True)
+    heap.cloth("cover velvet", grid, "cover lining", 0.0012)
     for k in range(6):
         z = 0.47 + k * 0.062
         heap.turned("cover brass", (0.012, 0.14 - 0.106, z), [(0.0085, 0.0), (0.0070, 0.004), (0.0, 0.006)], 14, "-y")  # fmt: skip
@@ -221,8 +219,7 @@ def self_arms(heap, on, tip):
         wide = 0.021 * math.sin(math.pi * min(t * 1.05 + 0.04, 1.0)) ** 0.6
         here = grip + (end - grip) * (0.35 + 0.65 * t) + np.array((0, 0, 0.010 * math.sin(math.pi * t)))  # fmt: skip
         vane.append([here + flat * wide * w - spine * abs(w) * 0.016 for w in (-1, -0.5, 0, 0.5, 1)])  # fmt: skip
-    heap.sheet("cover quill", vane)
-    heap.sheet("cover quill", vane, turned=True)
+    heap.cloth("cover quill", vane)
 
 
 def cams(heap):
@@ -281,8 +278,8 @@ def plotter(heap):
 
     ts = np.linspace(0.0, 1.05, 90)
     grid = [[paper(x, t) for x in np.linspace(-wide, wide, 9)] for t in ts]
-    heap.sheet("cover paper", grid, turned=True)
-    heap.sheet("cover paper", grid)
+    # Thinner than the ink is lifted over it.
+    heap.cloth("cover paper", grid, thick=0.0004)
     lift = lambda x, t: tuple(
         np.array(paper(x, t)) + np.array((0, -0.0006 if t < 0.45 else 0.0, 0.0006))
     )  # noqa: E731, E501
@@ -414,6 +411,7 @@ def check():
         points = np.concatenate([p for verts, _f in heap.parts.values() for p in verts])
         low, high = points.min(axis=0), points.max(axis=0)
         assert np.isfinite(points).all(), name
+        assert not back_to_back(heap), (name, back_to_back(heap))
         assert -0.002 < low[2] < 0.01, f"the {name} starts {low[2]:.3f} m high"
         wide, deep, tall = high - low
         assert wide < 1.9 and deep < 1.25 and tall < 1.9, f"{name}: {wide:.2f} {deep:.2f} {tall:.2f}"  # fmt: skip

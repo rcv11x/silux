@@ -13,7 +13,7 @@ import math
 import logo
 import numpy as np
 import plan
-from heap import Heap, spun, walked
+from heap import Heap, back_to_back, spun, walked
 from till import Till
 
 LONG, WIDE, HIGH = 12.0, 8.0, 4.20
@@ -231,8 +231,7 @@ class Hall:
             x = middle + 0.34 + k * 0.075
             heap.turned(f"hall {colour} paper", (x, y0 + 0.22, 1.135), [(0.010, 0.0), (0.050, 0.0), (0.050, 0.048), (0.010, 0.048)], 28, "x")  # fmt: skip
             tail = [[(x + w, y0 + 0.17 - 0.004 * math.sin(t * 3), 1.135 - 0.078 * t) for w in (0.0, 0.048)] for t in np.linspace(0, 1, 6)]  # fmt: skip
-            heap.sheet(f"hall {colour} paper", tail)
-            heap.sheet(f"hall {colour} paper", tail, turned=True)
+            heap.cloth(f"hall {colour} paper", tail)
         heap.pipe("hall brass", [(middle + 0.30, y0 + 0.22, 1.135), (middle + 0.68, y0 + 0.22, 1.135)], 0.006, 8)  # fmt: skip
         # The till looks at whoever sits there, and a little at whoever comes: on a stand, that
         # the shelf isn't as deep as it is.
@@ -294,8 +293,7 @@ class Hall:
         for k in range(13):
             a = math.pi * k / 12
             shade.append([(lx + u, ly - 0.075 * math.cos(a), 1.384 + 0.055 * math.sin(a)) for u in np.linspace(-0.135, 0.135, 9)])  # fmt: skip
-        heap.sheet("hall green glass", shade)
-        heap.sheet("hall opal", shade, turned=True)
+        heap.cloth("hall green glass", shade, "hall opal", 0.0030)
 
     def model(self, x, y, z):
         """The museum itself, out of its own plan: its walls in pale wood on a board, with a
@@ -392,8 +390,7 @@ class Hall:
                 fold = 1 + 0.16 * (down / 1.12) ** 1.4 * math.sin(a * 9 + 0.6) + 0.05 * down * math.sin(a * 17)  # fmt: skip
                 row.append((x + deep * math.sin(a) * fold, y + wide * math.cos(a) * (0.96 + 0.04 * fold), top - down - 0.010 * down * math.sin(3 * a)))  # fmt: skip
             grid.append(row)
-        heap.sheet("hall coat", grid, turned=False)
-        heap.sheet("hall coat", grid, turned=True)
+        heap.cloth("hall coat", grid, thick=0.0020)
         for side in (-1, 1):
             sleeve = [(x, y + side * 0.195, top - 0.055), (x + 0.02, y + side * 0.245, top - 0.20), (x + 0.03, y + side * 0.262, top - 0.42), (x + 0.035, y + side * 0.262, top - 0.63)]  # fmt: skip
             heap.pipe("hall coat", sleeve, [0.060, 0.062, 0.057, 0.060], 16)
@@ -418,8 +415,7 @@ class Hall:
             for t in (0.0, 0.3, 0.7):
                 grid.append([(x, deep - 0.040 + 0.0085 * math.sin(math.pi * t), z - each * t) for x in (a + 0.12, b - 0.12)])  # fmt: skip
             z -= each
-        heap.sheet("hall shutter", grid, turned=True)
-        heap.sheet("hall shutter", grid)
+        heap.cloth("hall shutter", grid, thick=0.0010)
         heap.block("hall steel", (a + 0.12, deep - 0.055, SHUTTER), (b - 0.12, deep - 0.025, SHUTTER + 0.055), 0.004)  # fmt: skip
         for x in ((a + b) / 2 - 0.7, (a + b) / 2 + 0.7):
             heap.pipe("hall steel", [(x - 0.06, deep - 0.025, SHUTTER + 0.028), (x - 0.05, deep + 0.012, SHUTTER + 0.028), (x + 0.05, deep + 0.012, SHUTTER + 0.028), (x + 0.06, deep - 0.025, SHUTTER + 0.028)], 0.0065, 8)  # fmt: skip
@@ -676,6 +672,7 @@ def check():
         assert points[:, 0].min() > -0.03 and points[:, 0].max() < LONG + 0.03, mat
         assert points[:, 1].min() > -0.20 and points[:, 1].max() < WIDE + 0.03, mat
         assert points[:, 2].min() > -0.02 and points[:, 2].max() < HIGH + 0.01, mat
+    assert not back_to_back(heap), back_to_back(heap)
     gets_to = walked(solid(), (0.30, 3.90))
     for name, x, y in (("lavatories", 11.9, 2.30), ("shop", 9.0, 2.0), ("tickets", 1.5, 5.8), ("coats", 10.0, 6.0), ("street door", 4.2, 0.4), ("counter", 5.6, 5.2)):  # fmt: skip
         assert gets_to(x, y), f"nobody gets to the {name}"

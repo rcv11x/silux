@@ -103,8 +103,7 @@ class Till:
         heap.block("hall steel", (0.066, -0.0345, 0.3415), (0.150, -0.0200, 0.3625), 0.002)
         heap.block("hall dark", (0.072, -0.0352, 0.3490), (0.144, -0.0300, 0.3545), 0.0006)
         slip = [[(x, -0.034 - 0.030 * math.sin(1.5 * t), 0.3520 - 0.034 * t * t) for x in (0.0755, 0.1405)] for t in np.linspace(0, 1, 9)]  # fmt: skip
-        heap.sheet("hall cream paper", slip, turned=True)
-        heap.sheet("hall cream paper", slip)
+        heap.cloth("hall cream paper", slip, thick=0.0003)
 
     def drawer(self):
         """The case it runs in, of walnut, and the drawer: four cups for coins, three places

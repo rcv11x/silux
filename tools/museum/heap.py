@@ -162,6 +162,17 @@ class Heap:
                 faces.append(four[::-1] if turned else four)
         self.add(mat, [p for row in grid for p in row], faces)
 
+    def cloth(self, mat, grid, lining=None, thick=0.0006):
+        """What is thin and seen from both sides, by rows of points: its two faces, a hair
+        apart. In the same place, now one would be drawn and now the other. `lining`, what it
+        is made of behind."""
+        grid = np.asarray(grid, dtype=np.float64)
+        way = np.cross(np.gradient(grid, axis=1), np.gradient(grid, axis=0))
+        long = np.linalg.norm(way, axis=2, keepdims=True)
+        off = way / np.maximum(long, 1e-12) * thick / 2
+        self.sheet(mat, (grid + off).tolist())
+        self.sheet(lining or mat, (grid - off).tolist(), turned=True)
+
     def triangles(self):
         return sum(len(f) - 2 for _verts, faces in self.parts.values() for f in faces)
 
@@ -217,6 +228,33 @@ def turned_away(heap, mats, inside, near=0.05):
     return found
 
 
+# What is thin and seen from both sides. Two boxes that touch are back to back too, but there
+# nobody sees them.
+THIN = ("paper", "sheet", "towel", "coat", "shutter", "quill", "lining", "opal")
+
+
+def back_to_back(heap):
+    """Where two faces of something thin are in the same place looking opposite ways, by what
+    they are made of: the card draws now one and now the other, a chequerboard. `Heap.cloth`
+    is for that."""
+    found, there = {}, {}
+    for (mat, _stretch), (verts, faces) in heap.parts.items():
+        points = np.concatenate(verts)
+        for face in faces:
+            corners = points[list(face)]
+            way = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+            long = np.linalg.norm(way)
+            # What is as small as a needle's head isn't seen to blink.
+            if long < 1e-7:
+                continue
+            where = tuple(np.round(corners.mean(axis=0) * 1e5).astype(int))
+            for other, other_way in there.get(where, ()):
+                if other_way @ way / long < -0.99 and (other.endswith(THIN) or mat.endswith(THIN)):
+                    found[other, mat] = found.get((other, mat), 0) + 1
+            there.setdefault(where, []).append((mat, way / long))
+    return found
+
+
 def volume(heap):
     """How much there is inside of all of it: under nought, it is inside out."""
     found = 0.0
@@ -249,6 +287,14 @@ def check():
     for x in range(8):
         heap.box("a", (x, 0, 0), (x + 0.5, 1, 1))
     assert len(heap.parts) == 4 and heap.triangles() == 8 * 12
+    # A cloth has two faces, and they aren't in the same place.
+    grid = [[(x, y, 0.1 * x * y) for x in range(4)] for y in range(3)]
+    twice, once = Heap(), Heap()
+    twice.sheet("wool", grid)
+    twice.sheet("lining", grid, turned=True)
+    once.cloth("wool", grid, "lining")
+    assert back_to_back(twice) == {("wool", "lining"): 6} and not back_to_back(once)
+    assert once.triangles() == twice.triangles()
     # Two rooms and the gap between them: one gets by if it is as wide as they are.
     walls = [(0, -0.2, 4, 0), (0, 2, 4, 2.2), (-0.2, 0, 0, 2), (4, 0, 4.2, 2), (1.9, 0, 2.1, 1)]
     assert walked(walls, (1, 1))(3, 1) and not walked([*walls, (1.9, 1.5, 2.1, 2)], (1, 1))(3, 1)

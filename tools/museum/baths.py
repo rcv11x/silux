@@ -11,7 +11,7 @@ from them, and one comes in by x nought. `baths_room.py` makes it in Blender.
 import math
 
 import numpy as np
-from heap import Heap, walked
+from heap import Heap, back_to_back, walked
 
 LONG, WIDE, HIGH = 5.40, 4.20, 3.05
 DOOR = (1.55, 2.45, 2.12)
@@ -399,8 +399,7 @@ class Baths:
         heap.turned("bath paper", (px + 0.004, py, 0.78), [(0.020, 0.0), (0.056, 0.0), (0.056, 0.100), (0.020, 0.100)], 28, "x")  # fmt: skip
         heap.pipe("bath brass", [(px - 0.072, py, 0.78), (px + 0.112, py, 0.78)], 0.0055, 8)
         fall = [[(px + 0.004 + w, py - 0.056 - 0.003 * math.sin(t * 5), 0.78 - t * 0.16) for w in (0.0, 0.100)] for t in np.linspace(0, 1, 8)]  # fmt: skip
-        heap.sheet("bath paper", fall)
-        heap.sheet("bath paper", fall, turned=True)
+        heap.cloth("bath paper", fall)
 
     # -- the rest ------------------------------------------------------------------------
 
@@ -457,8 +456,7 @@ class Baths:
                 px = x - 0.055 - 0.021 * math.sin(a) * (1 + 0.4 * (0.5 - 0.5 * math.cos(a))) + fold
                 row.append((px, y0 + (y1 - y0) * u, 1.752 - 0.70 * (0.5 - 0.5 * math.cos(a)) ** 0.8))  # fmt: skip
             grid.append(row)
-        heap.sheet("bath towel", grid)
-        heap.sheet("bath towel", grid, turned=True)
+        heap.cloth("bath towel", grid, thick=0.0012)
         # The bin, of enamel with its lid by a pedal.
         bx, by = 4.86, 0.26
         heap.turned("bath enamel", (bx, by, 0.0), [(0.125, 0.0), (0.132, 0.010), (0.132, 0.315), (0.138, 0.320), (0.138, 0.330), (0.100, 0.352), (0.0, 0.362)], 36)  # fmt: skip
@@ -499,6 +497,7 @@ def check():
         assert points[:, 0].min() > -0.26 and points[:, 0].max() < LONG + 0.03, mat
         assert points[:, 1].min() > -0.02 and points[:, 1].max() < WIDE + 0.02, mat
         assert points[:, 2].min() > -0.03 and points[:, 2].max() < HIGH + 0.01, mat
+    assert not back_to_back(heap), back_to_back(heap)
     # Each mirror sees the other: they are as high, and one is across from the other.
     assert MIRROR[2:] == OTHER_MIRROR[2:] and OTHER_MIRROR[0] < MIRROR[1]
     assert STALLS + 3 * STALL < OTHER_MIRROR[0]
