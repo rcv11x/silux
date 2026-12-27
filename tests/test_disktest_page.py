@@ -14,6 +14,7 @@ import unittest
 from unittest import mock
 
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel
 
 from silux import disktest, render, sysroot
 from silux.i18n import _
@@ -237,6 +238,29 @@ class TestBeforeAnyTest(TabCase):
                             for _bar, figure in tab.rows._cells.values()))
         bars = [bar for bar, _figure in tab.rows._cells.values()] + tab.rows._axes
         self.assertFalse(any(bar.isVisibleTo(tab) for bar in bars))
+
+    def test_a_bar_without_its_place_yet_covers_nothing(self):
+        """On a real Raspberry Pi one stayed as Qt makes it, 640 px wide at
+        the table's corner, and its scale covered «Read». How it got there
+        isn't known: a thousand ways of filling, showing and widening the
+        table don't leave one so. Without a place, it has no width."""
+        from silux.ui import theme
+        from silux.ui.pages.disktest import TestRows
+
+        rows = TestRows(theme.palette_for(self.app, "dark"))
+        self.addCleanup(rows.deleteLater)
+        rows.set_rows(disktest.PROFILES["standard"], True)
+        bars = [bar for bar, _figure in rows._cells.values()] + rows._axes
+        self.assertEqual({bar.width() for bar in bars}, {0})
+        rows.resize(1200, 400)
+        rows.show()
+        for _turn in range(4):
+            self.app.processEvents()
+        heads = [head for head in rows.findChildren(QLabel) if head.objectName() == "ColumnTitle"]
+        self.assertEqual(len(heads), 2)
+        for bar in bars:
+            self.assertGreater(bar.width(), 100)
+            self.assertFalse(any(bar.geometry().intersects(head.geometry()) for head in heads))
 
     def test_the_options_change_the_plan_and_what_is_said_of_it(self):
         tab = self.tab()

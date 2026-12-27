@@ -508,6 +508,10 @@ class TestRows(QWidget):
             axis = Axis(self._p)
             self._axes.append(axis)
             self._grid.addWidget(axis, len(tests) + 1, 1 + 2 * index)
+        # Until the layout gives them their place, none: Qt makes a widget
+        # 640 px wide, at the corner, and there they covered «Read».
+        for widget in [bar for bar, _figure in self._cells.values()] + self._axes:
+            widget.resize(0, widget.height())
         unit = Label(_("disktest.unit"))
         unit.setObjectName("Muted")
         unit.setFont(ui_font(theme.METRICS.small_pt))
@@ -541,6 +545,8 @@ class TestRows(QWidget):
         self._grid.setHorizontalSpacing(self.GAP if room else self.NARROW_GAP)
         for widget in [bar for bar, _figure in self._cells.values()] + self._axes:
             widget.setVisible(room)
+        # Placed at once, not when the layout's turn comes.
+        self._grid.activate()
 
     def set_rows(self, tests: tuple, writes: bool) -> None:
         """The tests to show, each with nothing measured yet."""
