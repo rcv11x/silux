@@ -48,6 +48,8 @@ def materials():
         plain("plaster", (0.430, 0.415, 0.345), 0.88),
         # Its silver is no longer new: it gives back less, and a little green.
         plain("mirror", (0.800, 0.840, 0.815), 0.015, 1.0),
+        plain("brown silver", (0.092, 0.066, 0.040), 0.34),
+        plain("dead silver", (0.022, 0.020, 0.018), 0.55),
         plain("dark", (0.006, 0.006, 0.006), 0.80),
         plain("chrome", (0.640, 0.640, 0.650), 0.10, 1.0),
         plain("brass", (0.560, 0.370, 0.140), 0.26, 1.0),

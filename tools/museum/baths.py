@@ -21,6 +21,7 @@ TILED, TILE, GAP = 1.575, (0.150, 0.075), 0.0022
 BROKEN = {("basins", 4, 27), ("end", 13, 9), ("stalls", 7, 30)}
 CHANGED = {("basins", 9, 8)}
 BASINS, BASIN_UP = (1.45, 2.55, 3.65), 0.815
+TURN = 2 * math.pi
 MIRROR = (0.85, 4.25, 1.16, 2.06)
 # Where the stalls begin, how wide and how deep each is, and how far open each door is.
 STALLS, STALL, FRONT = 0.95, 0.98, 2.88
@@ -212,9 +213,33 @@ class Baths:
                     lo, hi = sorted((z - up * 0.014, z + up * 0.012))
                     y0, y1 = sorted((y - out * 0.004, y + out * 0.0035))
                     self.heap.block("bath chrome", (x - 0.013, y0, lo), (x + 0.013, y1, hi), 0.0012)
+            self.tarnish(a, b, low, high, y + out * 0.0003, out)
         # The wall the second hangs from, that closes the row of stalls.
         x = STALLS + 3 * STALL
         self.heap.block("bath stall", (x + 0.018, FRONT, 0.0), (LONG, FRONT + 0.05, 2.30), 0.002)
+
+    def tarnish(self, a, b, low, high, y, out):
+        """Where damp has got behind its silver: in from its corners, as islands with ragged
+        shores, dark in their middle and brown at their edge, and a few drops by themselves."""
+        rng = np.random.default_rng(int(a * 1000))
+        for u, v, across, up in ((a, low, 1, 1), (b, low, -1, 1), (a, high, 1, -1), (b, high, -1, -1)):  # fmt: skip
+            for k in range(int(rng.integers(9, 16))):
+                # The nearer the corner the bigger, along one edge or the other.
+                far = 0.012 + 0.26 * rng.random() ** 2.4
+                aside = 0.004 + 0.030 * rng.random() ** 2
+                p, q = (far, aside) if rng.random() < 0.5 else (aside, far)
+                size = (0.020 * (1 - far / 0.34) + 0.0025) * rng.uniform(0.35, 1.0)
+                x, z = u + across * p, v + up * q
+                waves = [(n, rng.uniform(0, TURN), rng.uniform(0.05, 0.26) / n**0.45) for n in (2, 3, 5, 7, 11, 17)]  # fmt: skip
+                for scale, mat, lift in ((1.0, "bath brown silver", 0.0), (0.74, "bath dead silver", 0.0002)):  # fmt: skip
+                    ring = []
+                    for t in np.linspace(0, TURN, 41)[:-1]:
+                        r = size * scale * max(1 + sum(much * math.sin(n * t + at) for n, at, much in waves), 0.25)  # fmt: skip
+                        ring.append((min(max(x + r * math.cos(t), a), b), y + out * lift, min(max(z + r * math.sin(t), low), high)))  # fmt: skip
+                    many = len(ring)
+                    faces = [(n, (n + 1) % many, many) for n in range(many)]
+                    faces = [f[::-1] for f in faces] if out > 0 else faces
+                    self.heap.add(mat, [*ring, (x, y + out * lift, z)], faces)
 
     # -- the basins -------------------------------------------------------------------
 

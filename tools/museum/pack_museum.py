@@ -73,7 +73,8 @@ SEEN = np.array((0.2126, 0.7152, 0.0722), dtype=np.float32)
 # makes what is right before it, and how much of the light only goes round inside.
 BULB_UP, BULB_SHOWS, GLASS_ROUND = 0.46, 1.65, 0.13
 # Where no finger leaves a mark, nor a cloth; nor on stone with water always on it.
-UNTOUCHED = ("cushion velvet", "fan fluff", "fountain marble")
+# Nor is a mirror: with the hairlines of a table on it, all that is in it would be a blur.
+UNTOUCHED = ("cushion velvet", "fan fluff", "fountain marble", "bath mirror")
 # Two cheeks, each with its grain from front to back.
 ACROSS = ("modem wood",)
 # Newsprint hardly shines: a hand away from a bulb, the little that any varnish does is a
@@ -403,15 +404,15 @@ def numbers(values):
     return np.array(values, dtype="<f4").tobytes()
 
 
-def round_the_doors(museum, ways, gone, made, used):
+def round_the_doors(museum, ways, made, used):
     """What is left of the museum round the doors to a room, for its file to bring it: the
     engine leaves out all that touches them. After `made` corners and `used` places in the
-    order, as `corners` gives them. `gone`, the names of what isn't brought back."""
+    order, as `corners` gives them."""
     vertices, indices, table = [], [], []
     about = json.loads((museum / "museum.json").read_text(encoding="utf-8"))["shapes"]
     with np.load(museum / "museum.npz") as shapes:
         for n, shape in enumerate(about):
-            if shape["moves"] or shape["name"] in (*NOT_FOR_THE_ENGINE, *gone) or "typed" in shape:
+            if shape["moves"] or shape["name"] in NOT_FOR_THE_ENGINE or "typed" in shape:
                 continue
             three = shapes[f"{n}-point"][shapes[f"{n}-corner"].reshape(-1, 3)]
             if not cut.touched(three, ways).any():
@@ -441,8 +442,7 @@ def one_apart(folder, beside):
         vertices, indices, table, made, used = corners(shapes, told["shapes"])
     if many[2]:
         ways = ground[-6 * many[2] :]
-        gone = apart.GONE.get(room, ())
-        *parts, made, used = round_the_doors(beside, ways, gone, made, used)
+        *parts, made, used = round_the_doors(beside, ways, made, used)
         vertices, indices, table = (
             a + b for a, b in zip((vertices, indices, table), parts, strict=True)
         )
