@@ -3062,6 +3062,20 @@ class SupplyAlarm:
     seen: bool                         # in any reading since Silux was opened
 
 
+@dataclass(frozen=True, slots=True)
+class PiFirmware:
+    """What a Raspberry Pi's firmware answers (`providers/pi_firmware.py`)."""
+
+    installed_bytes: Optional[int] = None      # by the board's revision code
+    arm_bytes: Optional[int] = None            # the part of it for Linux
+    gpu_bytes: Optional[int] = None            # and what the graphics keep
+    # What it is doing about the heat or the voltage, by `pi_firmware.STATES`;
+    # None if it didn't say. Since it started, only what it remembers: the
+    # kernel's driver asks it every two seconds to forget.
+    now: Optional[tuple[str, ...]] = None
+    since_boot: Optional[tuple[str, ...]] = None
+
+
 # --------------------------------------------------------------------------
 # Snapshot
 # --------------------------------------------------------------------------
@@ -3093,6 +3107,7 @@ class Snapshot:
     privileged: PrivilegedState = field(default_factory=PrivilegedState)
     sensors: tuple[Sensor, ...] = ()
     supply: Optional[SupplyAlarm] = field(default=None, metadata=WHERE_THERE_IS)
+    pi_firmware: Optional[PiFirmware] = field(default=None, metadata=WHERE_THERE_IS)
     driver_hints: tuple[DriverHint, ...] = ()
     capabilities: frozenset[str] = frozenset()
     notes: tuple[Note, ...] = ()
@@ -3194,6 +3209,8 @@ class Snapshot:
         modules = [m.size_bytes for m in self.modules if m.populated and m.size_bytes]
         if modules:
             return sum(modules)
+        if self.pi_firmware is not None and self.pi_firmware.installed_bytes:
+            return self.pi_firmware.installed_bytes
         spd = [i.capacity_bytes for i in self.spd if i.capacity_bytes]
         if not spd or not self.spd_accounts_for_all_memory:
             return None

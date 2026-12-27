@@ -581,6 +581,21 @@ def cpu_heat(cpu, fahrenheit: bool = False) -> list[tuple[str, tuple[str, str]]]
     return rows
 
 
+def pi_firmware_brake(firmware) -> list[tuple[str, tuple[str, str]]]:
+    """The rows of what a Raspberry Pi's firmware does about the heat or the
+    voltage by itself, as `cpu_heat`'s."""
+    if firmware is None or firmware.now is None:
+        return []
+
+    def named(states) -> str:
+        return enumeration([_(f"pi.brake.{state}") for state in states], "list.and")
+
+    return [("cpu.heat.firmware", (_("pi.brake.yes").format(why=named(firmware.now))
+                                   if firmware.now else _("pi.brake.no"), _("pi.brake.tip"))),
+            ("cpu.heat.firmware.boot", (named(firmware.since_boot) if firmware.since_boot
+                                        else _("pi.brake.none"), _("pi.brake.boot.tip")))]
+
+
 def limits_name_the_fan_point(high: Optional[float], critical: Optional[float],
                               fans: bool) -> bool:
     """Whether `temperature_limits` lists the fan point: there's a high one,

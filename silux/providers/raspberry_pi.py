@@ -8,8 +8,8 @@ under the limit since the last time, and clears it: a 1 lasts while it goes
 on, and a dip shorter than that shows too (drivers/hwmon/raspberrypi-hwmon.c).
 
 The firmware also knows whether it is slowing the processor down, by the heat
-or by the voltage. No file of the kernel's gives that, only a program that
-asks the firmware itself (`vcgencmd get_throttled`), so Silux doesn't say it.
+or by the voltage. No file of the kernel's gives that: `pi_firmware.py` asks
+the firmware itself.
 """
 
 from __future__ import annotations

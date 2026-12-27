@@ -416,6 +416,8 @@ class MemoryPage(ScrollPage):
         # usable; an Intel's share isn't published, and nothing is said.
         reserved = sum(g.memory.total_bytes or 0 for g in snapshot.gpus
                        if g.integrated and g.driver == "amdgpu")
+        if snapshot.pi_firmware is not None:
+            reserved = snapshot.pi_firmware.gpu_bytes or 0
         if reserved:
             heading += " · " + _("mem.title.igpu").format(reserved=render.size(reserved))
         self.title.setText(heading)

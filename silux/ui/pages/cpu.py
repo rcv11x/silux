@@ -52,7 +52,7 @@ from .cpulive import CpuLiveSection
 # con los bits en crudo, que por sí solos no significan nada) y ahora se
 # enseñan los valores compuestos, con el desglose en el tooltip de la firma.
 LIMIT_FIELDS = ("cpu.limit.tdp", "cpu.limit.pl1", "cpu.limit.pl2", "cpu.throttle")
-HEAT_FIELDS = ("cpu.heat.limits", "cpu.heat.brake")
+HEAT_FIELDS = ("cpu.heat.limits", "cpu.heat.brake", "cpu.heat.firmware", "cpu.heat.firmware.boot")
 PROCESSOR_FIELDS = (
     "cpu.field.vendor", "cpu.field.spec", "cpu.field.codename", "cpu.field.launch",
     "cpu.field.process",
@@ -677,7 +677,7 @@ class CpuPage(ScrollPage):
         self.module_notices.apply(snapshot.driver_hints)
         self.notices.settle()
         self._apply_energy(snapshot)
-        self._apply_heat(cpu)
+        self._apply_heat(snapshot)
         if not cpu.types:
             self._apply_unread(snapshot)
             return
@@ -785,8 +785,9 @@ class CpuPage(ScrollPage):
         self.energy_card.setVisible(hay_limites or bool(estados) or frenos is not None
                                     or bool(potencia.tdp_w))
 
-    def _apply_heat(self, cpu) -> None:
-        rows = dict(render.cpu_heat(cpu, self._prefs.fahrenheit))
+    def _apply_heat(self, snapshot: Snapshot) -> None:
+        rows = dict(render.cpu_heat(snapshot.cpu, self._prefs.fahrenheit)
+                    + render.pi_firmware_brake(snapshot.pi_firmware))
         for key in HEAT_FIELDS:
             value, tip = rows.get(key, ("", ""))
             self.heat.set(_(key), value or render.DASH, tooltip=tip or None)

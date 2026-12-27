@@ -209,7 +209,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                           render.load_average(cpu.load_average, cpu.total_threads)))
         lines.append(_row(style, _("cli.dump.temp"), render.temperature(cpu_type.temp_c)))
         lines.append(_row(style, _("cli.dump.pkgtemp"), render.temperature(cpu.package_temp_c)))
-        for key, (value, _tip) in render.cpu_heat(cpu):
+        for key, (value, _tip) in (render.cpu_heat(cpu)
+                                   + render.pi_firmware_brake(snapshot.pi_firmware)):
             lines.append(_row(style, _(key), value))
         power = cpu.power
         consumption = render.watts(power.package_w)
@@ -566,6 +567,9 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     heading = (_("mem.title.installed").format(instalada=render.size(installed),
                                                util=render.size(memory.total_bytes))
                if installed else _("mem.title").format(util=render.size(memory.total_bytes)))
+    if snapshot.pi_firmware is not None and snapshot.pi_firmware.gpu_bytes:
+        heading += " · " + _("mem.title.igpu").format(
+            reserved=render.size(snapshot.pi_firmware.gpu_bytes))
     _heading(lines, style, heading)
     swap = bool(memory.swap_total_bytes)
     _rows(lines, style, (

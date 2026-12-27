@@ -19,6 +19,7 @@ from .msr_voltage import MsrVoltage
 from .network import NetworkInterfaces
 from .nvidia import NvidiaGpus
 from .pci import PciDevices, PlatformInfo
+from .pi_firmware import PiFirmwareState
 from .privileged_memory import PrivilegedMemory
 from .procfs import CpuUsage
 from .rapl import PowerLimits, RaplPower
@@ -37,6 +38,7 @@ __all__ = [
     "Draft", "Provider",
     "SysfsTopology", "CpuidIdentity", "ArmIdentity", "CppcClocks", "DmiBoard", "TurboState",
     "DeviceTreeBoard", "SupplyVoltage", "ThermalZones", "SocGraphics",
+    "PiFirmwareState",
     "SysfsClocks", "CpuUsage", "HwmonSensors", "MsrVoltage", "AmdPstateClocks",
     "RaplPower", "ImcTraffic", "DerivedSensors",
     "Batteries",

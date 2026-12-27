@@ -33,6 +33,7 @@ from ..model import (
     MemoryTraffic,
     Need,
     Note,
+    PiFirmware,
     Platform,
     Power,
     PrivilegedState,
@@ -91,6 +92,7 @@ class Draft:
     privileged: PrivilegedState = field(default_factory=PrivilegedState)
     sensors: list[Sensor] = field(default_factory=list)
     supply: Optional[SupplyAlarm] = None
+    pi_firmware: Optional[PiFirmware] = None
     driver_hints: list[DriverHint] = field(default_factory=list)
     capabilities: set[str] = field(default_factory=set)
     notes: list[Note] = field(default_factory=list)
@@ -199,6 +201,7 @@ class Draft:
             privileged=self.privileged,
             sensors=tuple(self.sensors),
             supply=self.supply,
+            pi_firmware=self.pi_firmware,
             driver_hints=tuple(self.driver_hints),
             capabilities=frozenset(self.capabilities),
             notes=tuple(self.notes),

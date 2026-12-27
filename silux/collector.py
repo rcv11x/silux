@@ -45,6 +45,7 @@ from .providers import (
     NetworkInterfaces,
     NvidiaGpus,
     PciDevices,
+    PiFirmwareState,
     PlatformInfo,
     PowerLimits,
     PrivilegedMemory,
@@ -115,6 +116,7 @@ DEFAULT_PROVIDERS: tuple[type[Provider], ...] = (
     HwmonSensors,       # names the devices with what is already known
     ThermalZones,       # after it: what a board's device tree adds to it
     SocGraphics,        # after both, and after GpuState: a chip's own graphics
+    PiFirmwareState,    # after them: what only a Raspberry Pi's firmware knows
     SupplyVoltage,
     MsrVoltage,         # after it: the voltage no sensor labelled
     DerivedSensors,     # last: it only transforms what was collected

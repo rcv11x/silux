@@ -1641,6 +1641,8 @@ class GpuSection(QWidget):
         at_rest = clocks.core_hz == 0
         # At 0 the driver read 0: the figure, and «en reposo» under it.
         self.tile_clock.update_value(render.figure(core_mhz))
+        if gpu.driver in ("vc4-drm", "v3d") and core_mhz is not None:
+            self.tile_clock.set_tooltip(_("gpu.tip.clock.firmware"))
         memory = None
         # The same figure as Clocks' memory row, as GPU-Z writes it.
         if clocks.memory_hz:
