@@ -1,0 +1,93 @@
+{
+  "about": "What of the guard comes from outside, taken on 2026-12-27. All CC0 1.0: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md",
+  "author": "The MakeHuman team (Data Collection AB, Joel Palmius and Jonas Hauquier)",
+  "licence": "CC0 1.0",
+  "parts": {
+    "mesh": {
+      "source": "https://github.com/makehumancommunity/makehuman, makehuman/data: 3dobjs, rigs",
+      "files": {
+        "base.obj": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+        "default.mhskel": "99f179bce0aa850b45d4191a1d0d234c5851f881c057439470ded3bddf729a24",
+        "default_weights.mhw": "0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625"
+      }
+    },
+    "features": {
+      "source": "https://github.com/makehumancommunity/makehuman, makehuman/data/targets",
+      "files": {
+        "african-male-old.target": "59ec94956b3525dbb30238d1239b2bce52adc3bfae091f12cd85d2570aa1933c",
+        "african-male-young.target": "894abc1fbb3d28543a51fef16f89d5d4bdf9aa2e1534413339811a3d47818b7d",
+        "asian-male-old.target": "36dc5a3a135ded33885e814806b0e3668ca5bf44bddcebdee48ae75ae68bc3d3",
+        "asian-male-young.target": "ed2e8c191cb6b87b4a2d97c80486acb2604fa549316c7aa2a738a5d5a14334dc",
+        "caucasian-male-old.target": "b0d2b1d58cba0358af59833740e70229265f7da1c20a11240f4123b7192cfd6d",
+        "caucasian-male-young.target": "70e228ba7164737dae664454394536fc5935fa48d333c1a97d77e2dc6eacc5f5",
+        "chin-bones-incr.target": "245b7a9506a10d5828531922ab2ec6da0e813f71bd995dae48c9a4dfad171a49",
+        "chin-height-incr.target": "8b13d4a1e0f4b105cb51a346cd8a3618c9349e620d0197cc442905e83de8ae53",
+        "chin-jaw-drop-incr.target": "e145bddcf7007a8e4fc56f48202d445e6cf0b3a8f4705b082553f6ead314bbb9",
+        "chin-prominent-incr.target": "d2493ca5f69aabeb8557d77a56c49cfcf2062ff90c0cad03073d87990d11448b",
+        "chin-width-incr.target": "deef506bfe1883d9d4c38667332c9970785226566efbae4724fd3d60c02efcf4",
+        "eyebrows-trans-down.target": "38f7de378d535d51f2e50dc2568121a8769445f9a62423bd0a5e688c47ea3225",
+        "eyebrows-trans-forward.target": "b02d5416bf663e3b77d3ccb44348f735a3a046f5c7df7dd4160b88485a02e7bd",
+        "forehead-nubian-decr.target": "7475d8f15103e4319e5af3229e8333721055d0c9e145ab0473059b1a9b6ad07d",
+        "forehead-trans-backward.target": "f5f16d4c7837cbad69a3bd9dd6cfedd9b2b3232cd922ce37958988f8f952e015",
+        "head-age-incr.target": "ff677345bd81e3f439bdf75496bbee620ca3c3f029955a546837afd283abf73a",
+        "head-fat-incr.target": "075d18cdfea9e781ae0152132bfea97ea9b901ffdece8d5e6866cb1744f10056",
+        "head-rectangular.target": "bbfcbd4d6334df18515e73abb707b8a948adb74e0aba88a728c8e146dd5f4e4b",
+        "l-cheek-trans-down.target": "66210ebfcb05056429dcce2c34ee366be25e316ea5c26bf4813b87e6d3b9f974",
+        "l-cheek-volume-decr.target": "527d19395f33c02caf3b32254e78702156cdf63c17e4c0e3dd79cca004fa27be",
+        "l-ear-lobe-incr.target": "e4bd014dbcf89fc32c095e7827ad72415e78a985e7a26757a95d78c0e8336298",
+        "l-ear-scale-incr.target": "8112e638fb6ecc46569c527494f5b20acd0c5544d891dbf09c7876402eac384c",
+        "l-ear-wing-incr.target": "0db8c028668131078eaa2d8e38b3062389626ffda0be4273f8e7c5ae68ef7b70",
+        "l-eye-bag-incr.target": "fd3fc50d640d510ffee64862bac239d81495e6f57eae1a5772375f4973ca04cb",
+        "l-eye-corner2-down.target": "16944395e9723983dd2d381a0c92d8a6fc4efafbfa2b027cd3dc50f9451f9fc3",
+        "l-eye-eyefold-down.target": "4cbc747fc0be444ccf1546387203370fb9d6a7fffb77ffd84a0ccb75449d7c46",
+        "l-eye-height2-decr.target": "11f97a658461ab341b75165acc280dd5541a0ebf57d84dab24819a3af8ee5d25",
+        "l-eye-scale-decr.target": "a66719f1a42badd955fb0c725ac453969d7fda05cc6e4f4770d388b076703dc7",
+        "mouth-angles-down.target": "39181b6688e6f5ada15b47a82977c75379152434c61dafe8822afb3f551d4fa6",
+        "mouth-dimples-in.target": "bc74f0fdc6f5779f4a69b801ba9201d625948af6e21acbb404b8cb6c4fce8c4e",
+        "mouth-laugh-lines-in.target": "73ffbdf95dfbb2c6b6381d6a78621c9b97a8823c2129f99244bb7535edd055db",
+        "mouth-lowerlip-volume-decr.target": "45f1fe355546cdaa86581512810ee1cd2c6971ac67ffb46d3391ac438e539d15",
+        "mouth-scale-horiz-incr.target": "ccfc39cca249883ebc46af6f2c96c4130df13a67ebce30a2550af17a48637770",
+        "mouth-upperlip-height-decr.target": "9ec5e25eedc30442f06d0df75275438ba8778d48910b8fd6478efecf78621349",
+        "mouth-upperlip-volume-decr.target": "20b285d94ecb62cf605907d65659ab11ff760dbb938ba9ae7fc13429b1e3ba16",
+        "neck-double-incr.target": "095d6a532e3cb4da3cef1f41b940b5fec830a90e61b0ddf8b56d84f9021a2217",
+        "neck-scale-depth-incr.target": "05d69f134d945677193d37c49796516c183e4b2dd3da20e528ff09a6b0a6e93d",
+        "neck-scale-horiz-incr.target": "60be8afb75b4c6e41f0157a157cdeba09b6efb5597e417ccd155e14cb06a216d",
+        "neck-scale-vert-decr.target": "971bae2a8ab215aa45d6073979a9ed85d0c35327434e3fc9c6e6171a90056229",
+        "nose-hump-incr.target": "87f167e76cc908e8f28fed8623cf55e737f59499e8338cfe78f5d635382a5191",
+        "nose-point-down.target": "decda7e7827d53f0906663d10ff6ee0173d501b8f3bf30dda3540e4465fa6021",
+        "nose-scale-depth-incr.target": "6bb03c3065e048d6e9abbcfa58961bfbe1753a307be0d3de477cac6aeaf5f750",
+        "nose-scale-vert-incr.target": "b87163e4272d77bcdb7b51328504167f71a7a47b630dc9b13da9c68e0f06c20f",
+        "nose-volume-incr.target": "510730156376c91322f7391154a211c7222184c24c48f3345b7212dfbc583738",
+        "nose-width1-incr.target": "d340bc76601f9061826849d2fc9146ba6fbf7ee0604799849a417c934f53bea0",
+        "nose-width2-incr.target": "13a9ab9ab6429a5875b47fe90cb33a4d754258af63819ee8913a93d61f312d76",
+        "nose-width3-incr.target": "32a88f1b999ea83f57889dda7fbda05347b57b41e0118e7c4cd4466e6b0ba6ec",
+        "r-cheek-trans-down.target": "27921a4e0920e419f6848a4f08b29a29adc76ce3bae76a44fa5dc5fd1302cddc",
+        "r-cheek-volume-decr.target": "3a356f2f6434ccefa633981dff1b7866ce1feb8427918f35f81b6adffa4599b5",
+        "r-ear-lobe-incr.target": "884b026675b3a4f387348f3c74ff7d5cc4d325a697be3bd25cf2bb2d8c2ed58f",
+        "r-ear-scale-incr.target": "4fa34a2a4d7254fdb5ac514b85b755b8ed0d73ed21450778b2dcb64275a3619d",
+        "r-ear-wing-incr.target": "392f18098b531cbf62c15ea68e647b918a9d88f730ac34c2a260bbe1a282ba4d",
+        "r-eye-bag-incr.target": "60bdf910850f5cc89bccb2950b5f1a63fa5960e79ec42746cf5f486719e3662f",
+        "r-eye-corner2-down.target": "cf227aed9a80fd4250f699aa37e5e0e4b726f2726d6a8f51ed90f706c8b27e30",
+        "r-eye-eyefold-down.target": "44569bba940133d44e07cb66f2946c419e36ff59b45a0e24497930468b749b8a",
+        "r-eye-height2-decr.target": "8fbe66bf11786f68697b5ba720f6f76e1a99f0db066249d369e4476e016f3f64",
+        "r-eye-scale-decr.target": "f43ba41146723a192c755330aa8baa77b638bc28f3736c448e5ce72e8a588f32",
+        "stomach-pregnant-incr.target": "559c384d27b42097432f847d5cf61488f029fd8aa68b6e69d442c00cd0589057",
+        "stomach-tone-decr.target": "74806fe39dad66fd525662833026d0de327a4b8eee1d7bbbd65f3ff3958a8439",
+        "torso-muscle-dorsi-incr.target": "a9eb27874c600716c4ac058caf922671c6556427f00373d0d31c7615d31ded56",
+        "torso-scale-depth-incr.target": "095c3fd83173dc91c20d7ed06655ff67fe823795fb7f2df2c5560845f661a0dc",
+        "torso-scale-horiz-incr.target": "73f278c2be9c6eebead7ac4cd206879810a9e0202519493af0ed8b2e3842fbb5",
+        "torso-vshape-incr.target": "9d0ac9eec39a14d51d7db50e48292b3db67aed9b91e654b379f4dbe348644684",
+        "universal-male-old-averagemuscle-maxweight.target": "ac49086cf6a33f38fa3e0208c3036d335a70529e22f15f0836244b7c7448c10b",
+        "universal-male-old-maxmuscle-averageweight.target": "6385a3125af0dbc445b8f2a10100166ba93a7c62ac2d49a13557feb3791f2c74",
+        "universal-male-young-averagemuscle-maxweight.target": "3e77ff5a07a9b870db5226507e1cf8a295f0e09c109fb72142770f5f50427b5e",
+        "universal-male-young-maxmuscle-averageweight.target": "c171ff9cc95e96273beb3e3b1969a01988c2d4982ebc6fe04bf81cf72ee3b295"
+      }
+    },
+    "skin": {
+      "source": "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip, skins/middleage_caucasian_male",
+      "files": {
+        "middleage_lightskinned_male_diffuse.png": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb"
+      }
+    }
+  }
+}
