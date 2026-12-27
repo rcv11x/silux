@@ -22,7 +22,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # A window as `silux.ui.app` opens it, that does `what` once it is on screen.
 WINDOW = """
 import sys
-from PySide6.QtCore import QTimer, qCritical, qInfo, qWarning
+from PySide6.QtCore import QLoggingCategory, QTimer, qCInfo, qCritical, qWarning
+# PySide6 6.8 has no plain qInfo.
+qInfo = lambda text: qCInfo(QLoggingCategory("default"), text)
 from silux import launch
 from silux.ui import app
 
