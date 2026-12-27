@@ -37,6 +37,46 @@ y Debian 11 (glibc 2.31), y su Python y su Qt corren en un Core 2 emulado
 (`qemu-x86_64-static -cpu Conroe`), donde el Qt 6.12 del normal se cae con
 «Instrucción ilegal».
 
+## El de ARM, de prueba
+
+Lo construye `.github/workflows/arm-prueba.yml` en la rama `arm`, y no se
+publica. Es **uno para todos los sistemas de 64 bits**, viejos y nuevos:
+quien llega con una placa no sabe qué glibc tiene.
+
+| | |
+|---|---|
+| Python | 3.13: el más nuevo que admiten esas ruedas de PySide6 |
+| PySide6 | 6.8.0.2 (`TRIAL_PYSIDE`) |
+| Base | Ubuntu 20.04, la del compat |
+| Procesador | ARMv8.0, sin las atómicas LSE: un Cortex-A53 |
+| glibc | 2.30: Ubuntu 20.04, Debian 11 y posteriores |
+| Tamaño | 48 MB |
+
+**El `<6.8.1` es de glibc.** Las ruedas de PySide6 para aarch64 piden 2.31
+hasta la 6.8.0.2, y 2.39 desde la 6.8.1 (`manylinux_2_31` y `manylinux_2_39`
+en PyPI). Con la última, Debian 12 y Ubuntu 22.04 se quedaban sin ventana. Lo
+que se pierde: `QFont.Tag` no admite un nombre, así que no se piden cifras de
+ancho fijo a la letra del sistema, que casi siempre las trae ya así; y los
+arreglos de Qt posteriores a octubre de 2024. En memoria no se nota: 162 MB
+contra 161 con la 6.12, con las mismas páginas pintadas en un x86.
+
+Dos guardas en su AppRun (`write_arm_guards`), que los de x86 no llevan:
+
+- **antes de arrancar Python**, si falta `/lib/ld-linux-aarch64.so.1`: el
+  sistema es de 32 bits sobre un kernel de 64 (Raspberry Pi OS de 32 bits en
+  una Pi 4 o 5) o no usa glibc (Alpine, postmarketOS). Sin ella, el error era
+  «python3: not found», de un archivo que está ahí;
+- **antes de la ventana**, si la glibc es más vieja de lo que pide lo que va
+  dentro, medido en cada construcción. La terminal sigue funcionando.
+
+Con un kernel de 32 bits no se ejecuta nada de dentro, ni siquiera la guarda:
+eso hay que decirlo en la descarga.
+
+En cada construcción se abre en Debian 11, 12 y 13, Ubuntu 20.04, 22.04, 24.04
+y 26.04 y Fedora 45, en la terminal, en las catorce páginas sin pantalla, en
+X11 y en Wayland; se comprueba lo que dice en un Debian de 32 bits, Alpine,
+Debian 10 y AlmaLinux 8; y su Python y su Qt corren en un Cortex-A53 emulado.
+
 ## El módulo nativo
 
 Los dos AppImage llevan `silux_bench`, el módulo en Rust de las pruebas de

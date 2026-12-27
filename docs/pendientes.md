@@ -1269,9 +1269,20 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     - **privacidad**: el número de serie de la placa, tapado en
       `/proc/cpuinfo`, en el device tree y en `soc0`: en el volcado, el
       registro y `comprobar_privacidad.py`. El nombre de un controlador USB
-      del chip (`3f980000.usb`) no es un número de serie, y se deja;
+      del chip (`3f980000.usb`, `xhci-hcd.0.auto`) no es un número de serie, y
+      se deja;
     - el aviso de tensión baja de una Raspberry Pi (`in0_lcrit_alarm` de
       `raspberrypi-hwmon`), en Sensores;
+    - las zonas térmicas del device tree (`providers/thermal_zones.py`): la
+      temperatura del procesador en cualquier placa que la dé, desde dónde la
+      frena el kernel, dónde la apaga y si la está frenando;
+    - de la gráfica del chip (`providers/soc_gpu.py`), el uso con v3d, el
+      reloj por devfreq y su temperatura. Sus drivers la suspenden entre dos
+      fotogramas: eso no es una tarjeta dormida;
+    - el nombre de la Wi-Fi y del Ethernet de la placa
+      (`providers/board_net.py`);
+    - lo que solo sabe el firmware de una Raspberry Pi
+      (`providers/pi_firmware.py`), con una lista cerrada de preguntas;
     - una máquina virtual ARM, por el fabricante que dice el DMI o por el
       device tree de QEMU.
   - **Falta**:
@@ -1279,9 +1290,19 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       `in0_lcrit_alarm`: los dos salen del código del kernel. Una cámara
       saldría con el nombre de su receptor («unicam-image»), no con el de su
       sensor;
-    - los cuatro voltajes que `raspberrypi-hwmon` da en un kernel más nuevo
-      que el 6.18 de la Pi. El frenado no lo publica el kernel, solo
-      `vcgencmd`, que Silux no lanza;
+    - **ver en una placa de verdad** las zonas térmicas, la gráfica y los
+      nombres de red: están hechos con el código y los device tree del kernel
+      7.4. Y el firmware, en una Raspberry Pi: las respuestas de los tests son
+      las que dio `vcgencmd` en una;
+    - **«desde el arranque» en el frenado de una Raspberry Pi**: el driver
+      `raspberrypi-hwmon` le pide al firmware cada dos segundos que olvide esos
+      avisos. Falta saber si los borra también para quien pregunta por
+      `/dev/vcio_gencmd`;
+    - el uso de la gráfica con lima, panfrost, panthor y msm: solo lo dan por
+      programa, y con panfrost y panthor hay que encenderlo escribiendo como
+      root;
+    - `end0`, el nombre que systemd da al Ethernet de una placa, sale en el
+      informe como «interfaz1»: se toma por un nombre puesto a mano;
     - **el fabricante de una tarjeta SD** solo se dice en la ranura de una
       placa con device tree; en un lector de x86 sigue sin salir;
     - **la clave de un chip repetido por USB**: sin PCI, el controlador USB
@@ -1292,17 +1313,12 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       nada y la clave se queda con el nombre del dispositivo. Con un volcado
       de ARM, añadir el caso de plataforma.
   - **El empaquetado de aarch64**:
-    - Python de python-build-standalone para aarch64, y PySide6, cuyas ruedas
-      de Linux aarch64 piden glibc 2.39 (`manylinux_2_39`, desde la 6.8.1
-      hasta la 6.12.1; por dentro, `libQt6Gui` usa hasta la 2.38). Raspberry
-      Pi OS sobre Debian 12 (glibc 2.36) se queda fuera del AppImage: ahí,
-      desde el código con el PySide6 de la distribución, o solo la terminal.
-      El de Debian 13 (glibc 2.41) sí entra;
-    - el módulo nativo, compilado para aarch64 (Rust lo hace; hay que
-      probar sus medidas, que hoy son de x86);
-    - la construcción en un contenedor aarch64 (runners ARM de GitHub o
-      QEMU), con su guarda del procesador: el suelo de la Pi 3 B+ es un
-      Cortex-A53, ARMv8.0, sin las instrucciones atómicas LSE;
+    - **hecho, de prueba**: uno solo para todos los sistemas de 64 bits, desde
+      glibc 2.30, y donde no puede ir dice por qué
+      ([empaquetado.md](empaquetado.md)). Falta su sitio en `appimage.yml` y en
+      una versión, y decir en la descarga que hace falta un sistema de 64
+      bits: en uno de 32 no puede avisar;
+    - probar las medidas del módulo nativo, que hoy son de x86;
     - la memoria: la Pi 3 B+ tiene 1 GB, y el presupuesto de 200 MB es un
       quinto. Con la ventana abierta gasta de 172 a 184 MB (RSS, unos 85
       compartidos) y de un 23 a un 33 % de un núcleo;

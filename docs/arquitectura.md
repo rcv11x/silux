@@ -280,6 +280,13 @@ Algunos proveedores, por lo que no es obvio de su nombre:
   con él a su gráfica. Solo un volcado viejo, sin la lista del bus, lee
   `codec#M` como antes.
 - `cpuidle.py` da el tiempo en cada estado de reposo, restando dos lecturas.
+- `devicetree.py`, `thermal_zones.py`, `soc_gpu.py` y `board_net.py` son lo que
+  cuenta el kernel de una placa que describe un device tree. En un equipo con
+  ACPI, como cualquier PC, no leen nada.
+- `raspberry_pi.py` lee el aviso de tensión del kernel. `pi_firmware.py` le
+  pregunta al firmware de una Raspberry Pi, y es el único que habla con uno:
+  por el mismo sitio se le dan órdenes, así que solo salen las preguntas de una
+  lista cerrada, comparadas enteras antes de abrir el dispositivo.
 
 En `ui/`, `widgets.py` son las primitivas que usan varias páginas; el widget
 que solo monta una vive en su propio módulo (`sensortree`, `corematrix`,
