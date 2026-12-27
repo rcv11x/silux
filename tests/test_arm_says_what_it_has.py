@@ -234,6 +234,9 @@ class TestGraphics(_WithAPi):
                 section = _section(_report(snapshot), "nav.graphics")
                 self.assertEqual(section.count(_("prov.apis.novulkan.onsoc")), 1)
                 self.assertNotIn("llvmpipe", section)
+                # With OpenCL's and VA-API's whys, folded: it asks for nothing.
+                self.assertIn(f"\n* {_('prov.apis.novulkan.onsoc')}\n", section)
+                self.assertNotIn(_("prov.apis.absent.title"), section)
 
     def test_a_card_with_vulkan_isnt_said_to_have_none(self):
         from silux.providers import gpu_apis

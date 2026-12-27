@@ -102,7 +102,8 @@ DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 # folded in a grey line under the header, not a notice (the author's
 # decision).
 FOLDED_NOTES = frozenset({"prov.drm.nouveau", "prov.apis.noopencl", "prov.apis.novaapi",
-                          "prov.apis.novulkan", "deps.graphics.loader"})
+                          "prov.apis.novulkan", "prov.apis.novulkan.onsoc",
+                          "deps.graphics.loader"})
 
 
 def is_folded(note) -> bool:
