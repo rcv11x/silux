@@ -246,9 +246,9 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     return found;
 }
 
-// The same for clean glass: always the one way, that has no noise.
+// The same for clean glass: always the one way, that has no noise. And how far what it sees is.
+float met_far = 0.0;
 vec3 traced(vec3 at, vec3 way, vec3 n) {
-    float far;
     gone_before = distance(at, frame.eye.xyz);
-    return capped(seen_along(at + n * 0.0015, way, SOLID | HIM, far), 40.0);
+    return capped(seen_along(at + n * 0.0015, way, SOLID | HIM, met_far), 40.0);
 }

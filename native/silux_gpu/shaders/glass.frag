@@ -35,6 +35,10 @@ layout(location = 4) in vec4 lean;
 layout(location = 5) centroid in vec3 still;
 
 layout(location = 0) out vec4 light;
+#ifdef GLINTS
+// How far what it reflects is, as an image behind the glass; the pane that is nearest says it.
+layout(location = 1) out vec4 behind;
+#endif
 #ifdef OVER_RAYS
 // It covers as much of what the rays have still to finish: see `cast.glsl`.
 layout(location = 1) out vec4 by_torch;
@@ -562,6 +566,7 @@ void main() {
     light *= after ? sharp : (1.0 - sharp) / max(1.0 - sharp * light.a, 1.0 - sharp);
 #ifdef GLINTS
     light.rgb = as_seen(light.rgb);
+    behind = vec4(distance(at, frame.eye.xyz) + met_far, 0.0, 0.0, 1.0);
 #endif
 #ifdef OVER_RAYS
     by_torch = of_shine = of_bounce = vec4(vec3(0.0), light.a);
