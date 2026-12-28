@@ -71,6 +71,10 @@ struct Bones {
     at: [Vec3; BONES],
 }
 
+/// What his free arm turns to hang by his side, from how he is made: towards him, forwards and
+/// what its elbow opens, in radians.
+const AT_EASE: [f32; 3] = [0.10, 0.30, -0.70];
+
 /// Something that looks along `ahead`, with what `aside` it has as near as can be.
 fn frame_of(ahead: Vec3, aside: Vec3) -> Mat3 {
     let ahead = ahead.normalize_or(Vec3::Y);
@@ -143,6 +147,23 @@ fn blink(now: f32) -> f32 {
     once(now - starts).max(again)
 }
 
+/// How far his eyes are from what he looks at: nobody's stay still, they go from one point of
+/// it to another in a moment and rest there for a second or so. Always at the same moments.
+fn glance(now: f32) -> Mat3 {
+    const EVERY: f32 = 1.15;
+    const TAKES: f32 = 0.035;
+    let chance = |n: f32, salt: f32| ((n * 78.233 + salt).sin() * 43758.547).rem_euclid(1.0);
+    let rests = |n: f32| {
+        let aside = 0.052 * (chance(n, 1.7) - 0.5);
+        glam::Vec2::new(aside, 0.030 * (chance(n, 5.3) - 0.5))
+    };
+    let turn = (now / EVERY).floor();
+    let starts = (turn + 0.75 * chance(turn, 9.1)) * EVERY;
+    let share = ((now - starts) / TAKES).clamp(0.0, 1.0);
+    let at = rests(turn - 1.0).lerp(rests(turn), share);
+    Mat3::from_rotation_z(at.x) * Mat3::from_rotation_x(at.y)
+}
+
 impl Made {
     fn long(&self, one: usize, other: usize) -> f32 {
         self.heads[one].distance(self.heads[other])
@@ -178,11 +199,18 @@ impl Made {
         let hips = (-0.34 * strides).clamp(-0.16, 0.16);
         let breath = (seen.time * 1.65).sin();
         let leans = 0.26 * (-tilt).clamp(0.0, 0.9) + 0.05 * strides.abs();
-        let turn =
-            |yaw: f32, back: f32| whole * Mat3::from_rotation_z(yaw) * Mat3::from_rotation_x(back);
-        bones.turns[HIPS] = turn(hips, 0.0);
-        bones.turns[WAIST] = turn(0.2 * hips + 0.05 * aside, -0.5 * leans);
-        bones.turns[CHEST] = turn(-0.55 * hips + 0.12 * aside, 0.010 * breath - leans);
+        // The hip of the leg that has no weight on it falls a little, and his shoulders make up
+        // for it the other way.
+        let over = stands.over;
+        let turn = |yaw: f32, back: f32, falls: f32| {
+            whole
+                * Mat3::from_rotation_z(yaw)
+                * Mat3::from_rotation_x(back)
+                * Mat3::from_rotation_y(falls * over)
+        };
+        bones.turns[HIPS] = turn(hips, 0.0, -0.062);
+        bones.turns[WAIST] = turn(0.2 * hips + 0.05 * aside, -0.5 * leans, -0.020);
+        bones.turns[CHEST] = turn(-0.55 * hips + 0.12 * aside, 0.010 * breath - leans, 0.030);
         bones.turns[HEAD] = head;
         bones.turns[NECK] = part_way(bones.turns[CHEST], head, 0.5);
         for pair in [[HIPS, WAIST], [WAIST, CHEST], [CHEST, NECK], [NECK, HEAD]] {
@@ -192,9 +220,11 @@ impl Made {
         let off = seen.at - (bones.at[HEAD] + head * (self.eyes - self.heads[HEAD]));
         // His hips go down as his feet go apart, and his back gives a little at each joint.
         let sinks = 0.028 * (strides.abs() / 0.6).min(1.0).powi(2);
-        let gives = [1.0, 0.62, 0.28, 0.0, 0.0];
+        // And they go over the foot that has his weight.
+        let gives = [1.0, 0.66, 0.33, 0.0, 0.0];
+        let goes = whole * Vec3::X * 0.015 * over - Vec3::Z * sinks;
         for (bone, gives) in [HIPS, WAIST, CHEST, NECK, HEAD].into_iter().zip(gives) {
-            bones.at[bone] += off - Vec3::Z * sinks * gives;
+            bones.at[bone] += off + goes * gives;
         }
         // The lid goes down with what he looks at, and shuts. He is made with heavy ones, and
         // at work he has them further up.
@@ -204,7 +234,7 @@ impl Made {
             for bone in [EYES[side], LIDS[side]] {
                 bones.at[bone] = self.hangs(&bones, HEAD, bone);
             }
-            bones.turns[EYES[side]] = eyes;
+            bones.turns[EYES[side]] = eyes * glance(seen.time);
             bones.turns[LIDS[side]] = head * Mat3::from_rotation_x(lid);
             let [shoulder, arm, ..] = ARMS[side];
             bones.at[shoulder] = self.hangs(&bones, CHEST, shoulder);
@@ -223,13 +253,15 @@ impl Made {
     /// The right one, that goes forward so much.
     fn free_arm(&self, bones: &mut Bones, swing: f32) {
         let [shoulder, arm, forearm, twists, hand] = ARMS[1];
-        let from = bones.turns[shoulder];
+        // He is made with it out and his elbow bent, for his sleeve to be good at any angle: at
+        // ease it hangs by his side, all but straight.
+        let from = bones.turns[shoulder] * Mat3::from_rotation_y(AT_EASE[0]);
         let bends = swing.max(0.0);
         let turned = |angle: f32| from * Mat3::from_rotation_x(angle);
-        bones.turns[arm] = turned(swing);
-        bones.turns[forearm] = turned(swing + 0.70 * bends);
+        bones.turns[arm] = turned(AT_EASE[1] + swing);
+        bones.turns[forearm] = turned(AT_EASE[2] + swing + 0.70 * bends);
         bones.turns[twists] = bones.turns[forearm];
-        bones.turns[hand] = turned(swing + 0.85 * bends);
+        bones.turns[hand] = turned(AT_EASE[2] + 0.12 + swing + 0.85 * bends);
         for pair in [[arm, forearm], [forearm, twists], [twists, hand]] {
             bones.at[pair[1]] = self.hangs(bones, pair[0], pair[1]);
         }
@@ -834,6 +866,48 @@ mod tests {
             let half = 0.5 * (bones.at[thigh] + bones.at[ankle]);
             assert!(bones.at[shin].y > half.y + 0.05);
         }
+    }
+
+    /// At ease his free arm hangs: he is made with it bent, and walked with it so.
+    #[test]
+    fn his_free_arm_hangs_by_his_side() {
+        let made = made();
+        let eye = Vec3::new(0.0, 0.0, museum::EYES);
+        let stands = Stands::at_rest(eye, Vec3::Y);
+        let bones = made.posed(&stands, &seen(eye, eye + Vec3::Y, stands));
+        let [_, arm, forearm, _, hand] = ARMS[1].map(|bone| bones.at[bone]);
+        let bends = (forearm - arm).angle_between(hand - forearm);
+        assert!((0.3..0.7).contains(&bends), "{bends}");
+        assert!((hand - arm).normalize().z < -0.95);
+    }
+
+    /// His hip comes up on the side of the foot he stands on, and goes over it, and his eyes
+    /// stay where they were.
+    #[test]
+    fn his_weight_goes_over_one_foot() {
+        let made = made();
+        let eye = Vec3::new(0.0, 0.0, museum::EYES);
+        let stands = Stands::at_rest(eye, Vec3::Y);
+        let hips = |over: f32| {
+            let stands = Stands { over, ..stands };
+            let bones = made.posed(&stands, &seen(eye, eye + Vec3::Y, stands));
+            let [left, right] = LEGS.map(|leg| bones.at[leg[0]]);
+            (right.z - left.z, 0.5 * (left.x + right.x), bones.at[HEAD])
+        };
+        let (none, right, left) = (hips(0.0), hips(1.0), hips(-1.0));
+        assert!(none.0.abs() < 1e-4 && right.0 > 0.008 && left.0 < -0.008);
+        assert!(right.1 > none.1 + 0.010 && left.1 < none.1 - 0.010);
+        assert!(right.2.distance(left.2) < 1e-4);
+    }
+
+    /// His eyes go from one point to another and rest there: most of the time they are still,
+    /// and never far from what he looks at.
+    #[test]
+    fn his_eyes_move_a_little_and_rest() {
+        let at = |n: usize| glance(n as f32 / 60.0) * Vec3::Y;
+        let moves = (1..3600).filter(|n| at(*n).distance(at(n - 1)) > 1e-4);
+        assert!((40..260).contains(&moves.count()));
+        assert!((0..3600).all(|n| at(n).angle_between(Vec3::Y) < 0.035));
     }
 
     #[test]

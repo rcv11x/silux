@@ -23,6 +23,8 @@ const NECK: f32 = 1.20;
 /// How far under his eyes the torch is when he stands, and the least that can be.
 const HANGS: f32 = 0.54;
 const UNDER_HIS_EYES: f32 = 0.10;
+/// How long he has to have been on both feet to rest on one of them, in seconds.
+const RESTS: f32 = 0.9;
 /// Nobody walks this fast, in metres a second: he has been taken somewhere else.
 const JUMPS: f32 = 8.0;
 
@@ -41,6 +43,8 @@ pub struct Stands {
     pub yaw: f32,
     /// The left one and the right one.
     pub feet: [Foot; 2],
+    /// Which of them has his weight: from -1, all of it on the left one, to 1.
+    pub over: f32,
 }
 
 /// Which way that is.
@@ -80,6 +84,7 @@ impl Stands {
         Self {
             yaw,
             feet: [foot; 2],
+            over: 0.0,
         }
     }
 
@@ -94,6 +99,7 @@ impl Stands {
         Self {
             yaw: angle(self.yaw, other.yaw),
             feet,
+            over: self.over + (other.over - self.over) * share,
         }
     }
 
@@ -245,6 +251,15 @@ impl Gait {
             }
         }
         self.feet(pace, later, ground);
+        // His weight goes over to the foot that stays down. Standing, nobody has it on both for
+        // long: he rests on one leg and, some seconds later, on the other.
+        let (over, soon) = match self.swing {
+            Some(swing) => (1.0 - 2.0 * swing.which as f32, 0.11),
+            None if self.rested < RESTS => (0.0, 0.16),
+            None => (0.75 * ((self.rested - RESTS) * 0.62).sin(), 0.60),
+        };
+        let stands = &mut self.stands;
+        stands.over += (over - stands.over) * (1.0 - (-EACH / soon).exp());
     }
 
     /// How long from one step to the next, at that pace.
