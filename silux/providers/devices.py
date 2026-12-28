@@ -22,7 +22,7 @@ from typing import Optional
 from .. import hid_descriptor, sysroot, usbids
 from ..model import BluetoothAdapter, Camera, SoundCard, UsbDevice
 from ..usbids import maker_string
-from . import board_net, hdaudio
+from . import board_net, devicetree, hdaudio
 from .base import Draft, Provider, read_hex, read_text
 
 USB = "/sys/bus/usb/devices"
@@ -195,8 +195,11 @@ UDEV_NODE = "/run/udev/data/c{dev}"
 
 
 def _in_the_chip(physical: str) -> bool:
-    """Whether a video device is a part of the machine's own chip: neither
-    plugged in nor a card, by the bus the kernel links it to."""
+    """Whether a video device is a part of a board's own chip: neither
+    plugged in nor a card, by the bus the kernel links it to. On a PC, what
+    isn't on either is a laptop's camera (the `auxiliary` bus of an IPU6)."""
+    if not devicetree.is_described():
+        return False
     bus = os.path.join(physical, "subsystem")
     return os.path.exists(bus) and os.path.basename(os.path.realpath(bus)) not in ("usb", "pci")
 

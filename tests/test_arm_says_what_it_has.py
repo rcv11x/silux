@@ -11,10 +11,11 @@ ones are the dumps of real machines.
 import unittest
 from unittest import mock
 
-from silux import cli, features, privacidad, render, sysroot, updates
+from silux import cli, features, privacidad, render, sysroot, updates, volcado
 from silux.collector import Collector
 from silux.i18n import _
 from silux.model import Need, to_jsonable
+from silux.providers import devices
 from silux.settings import Preferences
 from tests import made_up_arm as made_up
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -135,6 +136,22 @@ class TestCameras(_WithAPi):
     def test_without_udevs_word_none_is_said(self):
         self.assertEqual(made_up.snapshot(
             _without(made_up.raspberry_pi(), "run/udev")).cameras, ())
+
+    def test_a_laptops_that_is_on_neither_stays_without_udev(self):
+        """An IPU6's is on the `auxiliary` bus, and a container has no udev
+        to say what it gives. MADE UP on an x86's dump: none has one."""
+        with volcado.mounted(EQUIPOS / "i5-1340p") as root:
+            device = root / "sys/devices/pci0000:00/0000:00:05.0/intel_ipu6.isys.40"
+            node = device / "video4linux/video40"
+            node.mkdir(parents=True)
+            (root / "sys/bus/auxiliary").mkdir(parents=True, exist_ok=True)
+            (device / "subsystem").symlink_to(root / "sys/bus/auxiliary")
+            (node / "name").write_text("Intel IPU6 ISYS Capture 0\n")
+            (node / "device").symlink_to(device)
+            (root / "sys/class/video4linux").mkdir(parents=True, exist_ok=True)
+            (root / "sys/class/video4linux/video40").symlink_to(node)
+            cameras = devices.ConnectedDevices._cameras()
+        self.assertIn("Intel IPU6 ISYS Capture 0", [c.name for c in cameras])
 
     def test_those_of_x86_stay(self):
         # On USB, and one made by a program.
