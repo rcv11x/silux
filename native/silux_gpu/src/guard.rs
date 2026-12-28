@@ -398,7 +398,7 @@ fn bytes(from: &mut impl Read, many: usize) -> Result<Vec<u8>, Error> {
     let mut raw = Vec::new();
     from.take(many as u64).read_to_end(&mut raw)?;
     if raw.len() < many {
-        return Err("the guard's file ends too soon".into());
+        return Err(format!("{FILE} isn't whole: download it again").into());
     }
     Ok(raw)
 }

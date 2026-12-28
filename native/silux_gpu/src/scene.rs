@@ -2,7 +2,7 @@
 //! to the card.
 
 use std::fs::File;
-use std::io::{BufReader, Read};
+use std::io::{BufReader, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 use ash::vk;
@@ -606,18 +606,31 @@ fn half_as_big(data: &[u8], side: usize, format: vk::Format) -> Vec<u8> {
     made
 }
 
-/// The file, and how many of the biggest sizes of each sheet stay in it.
-struct Reader(BufReader<File>, u32);
+/// The file, how many of the biggest sizes of each sheet stay in it, and where it is.
+struct Reader(BufReader<File>, u32, PathBuf);
 
 impl Reader {
     fn open(path: &Path, drop: u32) -> Result<Self, Error> {
         let file = File::open(path).map_err(|wrong| format!("{}: {wrong}", path.display()))?;
-        Ok(Self(BufReader::with_capacity(1 << 20, file), drop))
+        let file = BufReader::with_capacity(1 << 20, file);
+        Ok(Self(file, drop, path.to_owned()))
+    }
+
+    fn fill(&mut self, raw: &mut [u8]) -> Result<(), Error> {
+        self.0.read_exact(raw).map_err(|wrong| {
+            let file = self.2.display();
+            // A download that was cut short, and what the system says of it tells nobody.
+            match wrong.kind() {
+                ErrorKind::UnexpectedEof => format!("{file} isn't whole: download it again"),
+                _ => format!("{file}: {wrong}"),
+            }
+        })?;
+        Ok(())
     }
 
     fn some<const N: usize>(&mut self) -> Result<[u32; N], Error> {
         let mut raw = [0u32; N];
-        self.0.read_exact(bytemuck::cast_slice_mut(&mut raw))?;
+        self.fill(bytemuck::cast_slice_mut(&mut raw))?;
         Ok(raw)
     }
 
@@ -724,7 +737,7 @@ impl Reader {
 
     fn bytes(&mut self, size: usize) -> Result<Vec<u8>, Error> {
         let mut raw = vec![0; size];
-        self.0.read_exact(&mut raw)?;
+        self.fill(&mut raw)?;
         Ok(raw)
     }
 }
@@ -997,6 +1010,22 @@ fn in_two(corner: u32) -> (f32, f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A file that ends before its time says which one it is, and what to do.
+    #[test]
+    fn a_file_that_was_cut_short_says_so() {
+        let path = std::env::temp_dir().join(format!("silux-short-{}.bin", std::process::id()));
+        std::fs::write(&path, [7u8; 10]).unwrap();
+        let mut from = Reader::open(&path, 0).unwrap();
+        assert_eq!(from.some::<2>().unwrap(), [0x0707_0707; 2]);
+        let wrong = from.some::<1>().unwrap_err().to_string();
+        assert_eq!(
+            wrong,
+            format!("{} isn't whole: download it again", path.display())
+        );
+        assert!(from.bytes(1 << 10).is_err() && from.numbers(9).is_none());
+        std::fs::remove_file(&path).unwrap();
+    }
 
     /// With twenty million corners, that the museum has, and with as many as there can be.
     #[test]
