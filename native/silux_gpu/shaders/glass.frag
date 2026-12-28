@@ -411,12 +411,14 @@ vec4 crack(vec3 v, vec3 n) {
 #endif
             shines += capped(found, 5.0) * vec3(0.90, 0.985, 0.95) * lets;
         }
-        // Its edge is rough: some of what the S gives stays on it.
+        // Its edge is rough: some of what the S gives stays on it, all along. With no more than
+        // what shines, a crack was a few strokes with nothing between them.
         vec3 to_the_s = frame.heart[0].xyz - at;
         float away = dot(to_the_s, to_the_s);
         vec3 half_way = normalize(v + to_the_s / sqrt(away));
-        shines += frame.heart[2].rgb / (away + 0.30) * pow(max(abs(dot(face, half_way)), 0.0), 40.0) * 0.10;
-        takes = there * sends;
+        float gleams = pow(max(abs(dot(face, half_way)), 0.0), 40.0), thread = 0.35 + lumps(at * 60.0);
+        shines += frame.heart[2].rgb / (away + 0.30) * (0.10 * gleams + 0.012 * thread);
+        takes = there * max(sends, 0.30);
     }
     // The two sides have parted a hair and lean apart: what is behind doesn't quite match
     // from one to the other.
