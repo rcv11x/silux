@@ -20,6 +20,7 @@ import unittest
 from unittest import mock
 
 from silux import cli, cputest, render
+from silux.i18n import _
 from tests.test_cputest_tab import standard
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -66,7 +67,7 @@ class CpuTest(unittest.TestCase):
                 mock.patch.dict(os.environ, environment), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = cli.main(["--cpu-test", *(arguments or ("--duration", "300"))])
-        return code, json.loads(out.getvalue())
+        return code, json.loads(out.getvalue() or "null")
 
     def until(self, condition):
         limit = time.monotonic() + 10
@@ -182,6 +183,17 @@ class TestHowItGoes(CpuTest):
         err = io.StringIO()
         self.main(err)
         self.assertEqual(err.getvalue(), "")
+
+    def test_ctrl_c_says_so_and_gives_no_figure(self):
+        """It left Python's traceback on the terminal."""
+        def test(hears):
+            raise KeyboardInterrupt
+
+        err = Terminal()
+        code, said = self.main(err, test)
+        self.assertEqual((code, said), (130, None))
+        self.assertEqual(err.getvalue(), _("cputest.reason.cancelled") + "\n")
+        self.assertEqual(cputest.load_history(), [])
 
 
 # `--cpu-test` in a process of its own, to its very end, with a child that

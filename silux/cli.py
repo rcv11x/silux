@@ -1613,12 +1613,18 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     if module is None:
         print(_("cli.cputest.nomodule"), file=sys.stderr)
         return 1
-    progress = CpuTestProgress()
+    progress, result = CpuTestProgress(), None
     try:
         result = cputest.run_watched(collector, module.allowed_cpus(), threads, seconds,
                                      progress.start)
+    except KeyboardInterrupt:
+        pass
     finally:
         progress.finish()
+    if result is None:
+        # Ctrl+C: said, with no traceback, and no JSON of a test cut short.
+        print(_("cputest.reason.cancelled"), file=sys.stderr)
+        return 130
     # Not saved as root: what runs as root reads and never writes. The
     # result is printed all the same.
     if result.measured and os.geteuid() != 0:

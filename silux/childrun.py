@@ -139,6 +139,7 @@ def run(module: str, argument: str,
         # of five minutes held the terminal until its end.
         killed.set()
         child.kill()
+        child.wait()
         raise
     finally:
         finished.set()
