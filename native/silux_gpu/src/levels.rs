@@ -94,6 +94,16 @@ impl Quality {
         finer: false,
     };
 
+    /// The same with what rays find by themselves. The torch's map is left with its light in
+    /// the haze and on the film of a pane, where half as many points to a side are as good.
+    const fn by_rays(self) -> Self {
+        Self {
+            rays: true,
+            shadow: 2048,
+            ..self
+        }
+    }
+
     /// How many points across the round is seen with, for what can't be told apart from it
     /// to be left out of the card's memory: only the lightest needs to. See `afar.rs`.
     pub fn coarser(&self, wide: u32) -> Option<u32> {
@@ -166,19 +176,15 @@ pub const LEVELS: [Level; 6] = [
     Level {
         name: "normal-rays",
         size: (2560, 1440),
-        quality: Quality {
-            rays: true,
-            ..Quality::FULL
-        },
+        quality: Quality::FULL.by_rays(),
         most: GIB * 13 / 2,
     },
     Level {
         name: "extreme",
         size: (3840, 2160),
         quality: Quality {
-            rays: true,
             bounces: 3,
-            ..Quality::FULL
+            ..Quality::FULL.by_rays()
         },
         most: GIB * 11,
     },
@@ -207,7 +213,9 @@ pub fn chosen(name: &str, size: Option<(u32, u32)>, rays: bool) -> Result<Level,
         .ok_or_else(|| format!("there is no level {name}: they are {}", names()))?;
     if name.starts_with("custom") {
         found.size = size.unwrap_or_default();
-        found.quality.rays = rays;
+        if rays {
+            found.quality = found.quality.by_rays();
+        }
     } else if size.is_some_and(|size| size != found.size) || (rays && !found.quality.rays) {
         return Err(format!(
             "{name} has its own size and its own quality: --level custom takes others"
@@ -234,6 +242,12 @@ mod tests {
         let four_k = Some((3840, 2160));
         let made = chosen("custom", four_k, true).unwrap_or(LEVELS[0]);
         assert_eq!((made.size, made.quality.rays), ((3840, 2160), true));
+        // A picture made to measure is as the level with rays shows it.
+        assert_eq!(made.quality, LEVELS[2].quality);
+        assert_eq!(
+            chosen("custom", four_k, false).unwrap().quality,
+            LEVELS[1].quality
+        );
         let small = chosen("custom-light", Some((1280, 800)), false).unwrap_or(LEVELS[1]);
         assert_eq!((small.size, small.quality), ((1280, 800), LIGHT));
         assert_eq!(chosen("extreme", four_k, true), Ok(LEVELS[3]));
