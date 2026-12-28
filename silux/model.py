@@ -1436,7 +1436,9 @@ def clean_dmi(value: Optional[str]) -> Optional[str]:
     return value
 
 
-_KIND_OF_COMPANY = re.compile(r",?\s+(?:corporation|corp\.?|inc\.?|ltd\.?)$", re.IGNORECASE)
+# «Hardkernel Co., Ltd», «ArmSoM Technology Co., Ltd.».
+_KIND_OF_COMPANY = re.compile(
+    r"(?:,?\s+(?:technology|corporation|corp\.?|inc\.?|co\.?|ltd\.?))+$", re.IGNORECASE)
 
 
 def _branded(brand: Optional[str], name: Optional[str]) -> Optional[str]:

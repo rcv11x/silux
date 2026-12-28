@@ -21,7 +21,7 @@ from typing import Optional
 
 from .. import db, sysroot
 from ..i18n import _
-from ..model import Need
+from ..model import Board, Need
 from .base import Draft, Provider, read_text
 from .dmi import SYS_DMI, DmiBoard
 
@@ -70,6 +70,16 @@ def compatible() -> tuple[str, ...]:
     return _texts("compatible")
 
 
+def _made_from_the_tree(board: Board, entries: tuple[str, ...]) -> bool:
+    """Whether the SMBIOS table names the machine with the device tree's words.
+    U-Boot, which starts most boards, makes one from it for UEFI: the maker is
+    the prefix of `compatible`, «raspberrypi», and the product is `model`
+    (`sysinfo_to_dt`, lib/smbios.c, U-Boot 2026.07)."""
+    prefix = entries[0].partition(",")[0] if entries else ""
+    return bool(prefix) and prefix in (board.system_vendor, board.vendor) \
+        and model() in (board.system_name, board.name)
+
+
 class DeviceTreeBoard(Provider):
     """The machine and its SoC. After `DmiBoard`, and only for what the DMI
     left empty: where both name the machine, SMBIOS is the more detailed."""
@@ -90,9 +100,12 @@ class DeviceTreeBoard(Provider):
         soc = db.device_tree_soc(entries)
         found = {"device_tree": entries, "soc": soc,
                  "soc_vendor": db.device_tree_vendor(soc) if soc else None}
-        if not board.name and not board.system_name:
-            found |= {"name": model(), "named_by_device_tree": True,
-                      "vendor": db.device_tree_vendor(entries[0]) if entries else None}
+        if not (board.name or board.system_name) or _made_from_the_tree(board, entries):
+            # A table with the tree's words and no more is still a table: its
+            # BIOS is told, and what it left unfilled.
+            found |= {"name": model(), "named_by_device_tree": stands_in_for_dmi(),
+                      "vendor": db.device_tree_vendor(entries[0]) if entries else None,
+                      "system_name": None, "system_vendor": None}
         if not board.chassis:
             found["chassis"] = CHASSIS_TYPES.get(next(iter(_texts("chassis-type")), ""))
         if stands_in_for_dmi():
