@@ -133,6 +133,13 @@ def run(module: str, argument: str,
             elif on_message is not None:
                 on_message(message)
         child.wait()
+    except BaseException:
+        # Ctrl+C in a terminal: the child goes with it. Left running, its
+        # standard error couldn't be closed while `drain` reads it, and a test
+        # of five minutes held the terminal until its end.
+        killed.set()
+        child.kill()
+        raise
     finally:
         finished.set()
         watcher.join(timeout=2)

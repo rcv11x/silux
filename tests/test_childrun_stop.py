@@ -67,6 +67,32 @@ class TestStoppingAChild(unittest.TestCase):
         self.assertEqual(outcome, childrun.Outcome(cancelled=True))
         self.assertLess(took, 2.0)
 
+    def test_ctrl_c_takes_the_child_with_it(self):
+        """In a terminal it comes up in whoever reads the child. The child went
+        on, and the terminal with it, until its test was over."""
+        said = []
+
+        def on_message(message: dict) -> None:
+            said.append(message)
+            raise KeyboardInterrupt
+
+        began = time.monotonic()
+        with self.assertRaises(KeyboardInterrupt):
+            childrun.run(CHILD, json.dumps({"quiet_s": 12}), on_message)
+        self.assertLess(time.monotonic() - began, 6)
+        # Gone, or on its way: no process of that number does anything.
+        pid, deadline = said[0]["pid"], time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                with open(f"/proc/{pid}/stat", encoding="utf-8") as stat:
+                    if stat.read().rpartition(")")[2].split()[0] == "Z":
+                        break
+            except (FileNotFoundError, ProcessLookupError):
+                break
+            time.sleep(0.05)
+        else:
+            self.fail("the child is still running")
+
     def test_the_child_keeps_the_descriptors_it_is_handed(self):
         read_end, write_end = os.pipe()
         try:

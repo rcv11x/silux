@@ -39,6 +39,11 @@ def main() -> int:
         sys.stderr.flush()
         emit({"result": {"noisy": True}})
         return 0
+    if "quiet_s" in plan:
+        # One message, and nothing else until its time is up.
+        emit({"pid": os.getpid()})
+        time.sleep(plan["quiet_s"])
+        return 0
     asked = threading.Event()
     if plan.get("listens"):
         childrun.when_input_closes(asked.set)
