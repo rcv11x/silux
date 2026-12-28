@@ -93,9 +93,8 @@ class TestAServer(unittest.TestCase):
     def test_it_is_a_server_and_doesnt_fit(self):
         self.assertEqual((self.snapshot.cpu.total_threads, self.snapshot.cpu.sockets), (256, 8))
         self.assertGreater(annex.too_large_to_send(self.report, self.block), report_send.MAX_BYTES)
-        # With all of `/proc/cpuinfo` it would be more still: it is cut, and
-        # it is said, and it isn't enough.
-        self.assertEqual([cut["ruta"] for cut in self.manifest["recortados"]], ["/proc/cpuinfo"])
+        # All of it, saved: its `/proc/cpuinfo` was cut at 136 threads.
+        self.assertNotIn("recortados", self.manifest)
 
     def test_the_window_says_it_before_and_sends_it_without_them(self):
         for language in ("es", "en"):

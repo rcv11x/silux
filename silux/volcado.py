@@ -57,10 +57,10 @@ WATCHED_TREES = sysroot.PREFIXES
 # The drivers of keyboards, mice and the like, one folder each.
 HID_DRIVERS = "/sys/bus/hid/drivers/"
 # The most of one file that goes into a dump, by what it takes written in the
-# annex, where a byte that isn't text takes five characters. Four times the
-# largest there is, and a quarter of what a report may weigh to be sent
-# (`report_send.MAX_BYTES`): one alone never keeps a report from going.
-MAX_WRITTEN = 256 * 1024
+# annex, where a byte that isn't text takes five characters: half of what a
+# report may weigh to be sent (`report_send.MAX_BYTES`), so one alone never
+# keeps a report from going. It is a /proc/cpuinfo of some 270 threads.
+MAX_WRITTEN = 512 * 1024
 IN_HEXADECIMAL = 5
 # Between a dump's two readings of its counters: the Collector's interval,
 # which is what the tests' clock moves between two snapshots.

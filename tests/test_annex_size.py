@@ -91,9 +91,9 @@ class TestAFilesShare(unittest.TestCase):
         with _machine("i5-12450h") as (root, out):
             cpuinfo = root / "proc/cpuinfo"
             one = cpuinfo.read_bytes()
-            cpuinfo.write_bytes(one * (400_000 // len(one) + 1))
+            cpuinfo.write_bytes(one * (600_000 // len(one) + 1))
             edid = next(root.glob("sys/devices/pci0000:00/**/edid"))
-            edid.write_bytes(edid.read_bytes() + bytes(range(256)) * 400)
+            edid.write_bytes(edid.read_bytes() + bytes(range(256)) * 500)
             folder, manifest, _bytes = _dump(out)
             where = sysroot.unrooted(str(edid))
             left = (folder / "proc/cpuinfo").read_bytes()
