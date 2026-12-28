@@ -110,10 +110,11 @@ impl Easel {
             } else {
                 Apart::None
             },
-            // As a test has it, when it is its round that is looked at.
+            // As a test has it, when it is its round that is looked at, or the other way there is.
             coarser: quality
                 .coarser(wanted.size.0)
-                .filter(|_| wanted.views.is_none()),
+                .filter(|_| wanted.views.is_none() || wanted.round.is_some()),
+            way: wanted.views.filter(|_| wanted.round.is_some()),
             ..How::default()
         };
         let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, how)?;
