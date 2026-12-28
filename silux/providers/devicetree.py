@@ -70,6 +70,15 @@ def compatible() -> tuple[str, ...]:
     return _texts("compatible")
 
 
+def maker_of(device: str) -> Optional[str]:
+    """Who designed a device of the chip, by the last entry of its node's
+    `compatible`: from the chip's own to the design it is of, an RK3588's
+    «rockchip,rk3588-mali», «arm,mali-valhall-csf»."""
+    entries = [text for part in (read_text(f"{device}/of_node/compatible") or "").split("\x00")
+               if (text := part.strip())]
+    return db.device_tree_vendor(entries[-1]) if entries else None
+
+
 def sockets() -> Optional[int]:
     """How many processors `cpu-map` has: its `socketN` nodes, or one where it
     has none, as `parse_socket` counts them (drivers/base/arch_topology.c,

@@ -23,6 +23,7 @@ from typing import Optional
 from .. import amdgpu, gpuapi, render, sysroot, system_deps
 from ..i18n import _
 from ..model import GpuApi, GpuMemory, Need, VideoCodec
+from . import devicetree
 from .base import Draft, Provider, read_text
 from .drm import GENERIC_FRAMEBUFFER
 
@@ -277,6 +278,10 @@ class GpuApis(Provider):
                 # the unit, and they arrived before NVML and i915's ioctl, which
                 # then could not set the right one. OpenCL's figure stays in its
                 # row of the libraries table, where it is understood.
+
+            if gpu.get("on_soc") and not gpu.get("vendor"):
+                # Mesa signs a Mali's and an Apple's driver as its own.
+                gpu["vendor"] = devicetree.maker_of(f"/sys/class/drm/{gpu.get('drm_node')}/device")
 
             if not apis:
                 gpu["api_rejections"] = _rejections(gpu, draft.gpus, primary, index,

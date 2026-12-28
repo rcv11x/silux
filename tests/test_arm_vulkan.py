@@ -13,6 +13,7 @@ from unittest import mock
 
 from silux.model import GpuMemory
 from silux.providers import gpu_apis
+from tests import made_up_arm as made_up
 
 ADRENO = {"name": "Adreno X1-85", "kind": "integrada", "vendor_id": 0x5143, "device_id": 0x43050C01,
           "device_memory_bytes": 12129927168}
@@ -64,6 +65,42 @@ class TestWhoseItIs(unittest.TestCase):
         self.assertIsNone(self.found(SOC, [MALI], [SOC, dict(SOC)]))
         # And a card of the bus is still told by its ids alone.
         self.assertIsNone(self.found({"vendor_id": 0x10DE, "device_id": 0x2484}, [MALI], []))
+
+
+class TestItsMaker(unittest.TestCase):
+    """MADE UP: the `compatible` of each one's graphics in Linux 7.4
+    (arch/arm64/boot/dts), and what its Mesa driver signs as (`get_vendor`)."""
+
+    def test_by_the_design_where_mesa_signs_as_its_own(self):
+        node = "sys/firmware/devicetree/base/soc/apb@d0000000/gpu@c0000/compatible"
+        for compatible, signs, maker in (
+                # An RK3588, an RK3576, an RK3399, an S905X and an S922X: ARM's.
+                (("rockchip,rk3588-mali", "arm,mali-valhall-csf"), "Mesa", "ARM Ltd."),
+                (("rockchip,rk3576-mali", "arm,mali-bifrost"), "Mesa", "ARM Ltd."),
+                (("rockchip,rk3399-mali", "arm,mali-t860"), "Mesa", "ARM Ltd."),
+                (("amlogic,meson-gxl-mali", "arm,mali-450"), "Mesa", "ARM Ltd."),
+                (("amlogic,meson-g12a-mali", "arm,mali-bifrost"), "Mesa", "ARM Ltd."),
+                # An M1, and an i.MX 8M.
+                (("apple,agx-g13g",), "Mesa", "Apple Inc."),
+                (("vivante,gc",), "Mesa", "Vivante Corporation"),
+                # Who signs is who made it: a Raspberry Pi 5's and an Adreno.
+                (("brcm,2712-v3d",), "Broadcom", "Broadcom"),
+                (("qcom,adreno-43050c01", "qcom,adreno"), "freedreno", "Qualcomm")):
+            files = made_up.le_potato() | {node: "".join(f"{name}\0" for name in compatible)}
+            with self.subTest(compatible[0]):
+                snapshot = made_up.snapshot(files, opengl={**made_up.OPENGL_LIMA, "vendor": signs})
+                drawing, = (gpu for gpu in snapshot.gpus if not gpu.display_only)
+                self.assertEqual(drawing.vendor, maker)
+                # The part that puts the picture out is the chip's own.
+                screen, = (gpu for gpu in snapshot.gpus if gpu.display_only)
+                self.assertEqual(screen.vendor, "Amlogic, Inc.")
+
+    def test_none_where_nothing_says_it(self):
+        files = made_up.le_potato()
+        files = {name: text for name, text in files.items() if not name.endswith("gpu@c0000/compatible")}
+        snapshot = made_up.snapshot(files, opengl=made_up.OPENGL_LIMA)
+        drawing, = (gpu for gpu in snapshot.gpus if not gpu.display_only)
+        self.assertIsNone(drawing.vendor)
 
 
 class TestItsMemory(unittest.TestCase):
