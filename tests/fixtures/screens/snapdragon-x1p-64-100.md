@@ -573,10 +573,7 @@ Sensores: 104 en 11 dispositivos
     - pmc8380-5 · 37.0 °C
     - pmc8380-6 · 41.6 °C
     - video · 41.5 °C
-- surface_fan
-  - Ventiladores
-    - Ventilador 1 · 2999 RPM
-- surface_thermal
+- Temperaturas (EC de la Surface)
   - Temperaturas
     - I_RTS1 1 · —
     - I_RTS2 1 · 40.8 °C
@@ -587,6 +584,9 @@ Sensores: 104 en 11 dispositivos
     - I_RTS2 2 · 39.6 °C
     - I_RTS3 2 · 39.7 °C
     - I_RTS4 2 · —
+- Ventilador (EC de la Surface)
+  - Ventiladores
+    - Ventilador 1 · 2999 RPM
 - wsa884x 1
   - Temperaturas
     - Temperatura 1 · 43.0 °C

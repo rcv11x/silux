@@ -2616,6 +2616,8 @@
   "sensor.dev.power": "Power · {n}",
   "sensor.dev.steamdeck_ec": "Steam Deck EC",
   "sensor.dev.storage": "Storage",
+  "sensor.dev.surface_fan": "Fan (Surface EC)",
+  "sensor.dev.surface_thermal": "Temperatures (Surface EC)",
   "sensor.dev.usbc": "USB-C port",
   "sensor.dev.wifi": "Wi-Fi",
   "sensor.edge": "Edge",

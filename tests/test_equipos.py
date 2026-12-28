@@ -196,7 +196,9 @@ class TestEquiposVolcados(unittest.TestCase):
                 finally:
                     recolector.close()
                 self.assertEqual([g.name for g in f.gpus], manifiesto["gpus"])
-                self.assertTrue(all(g.subsystem_name for g in f.gpus if not g.integrated))
+                # A SoC's graphics aren't on the bus: no board maker to look up.
+                self.assertTrue(all(g.subsystem_name for g in f.gpus
+                                    if not (g.integrated or g.on_soc)))
         self.assertGreater(grabaron, 0, "ningún volcado lleva los nombres grabados")
 
     def test_la_cpu_cuadra_consigo_misma(self):
@@ -346,9 +348,12 @@ class TestEquiposVolcados(unittest.TestCase):
         # escala mal da miles. Mejor esconderlo que enseñarlo como bueno.
         for nombre, (_carpeta, f, _tocados) in self.equipos.items():
             with self.subTest(equipo=nombre):
+                # But for zero kelvin, a Surface's answer for a probe it hasn't:
+                # `Sensor.plausible` tells it, and «—» is what is shown.
                 malas = [(s.key, s.value) for s in f.sensors
                          if s.kind == SensorKind.TEMPERATURE and s.value is not None
-                         and not -30 <= s.value <= 125]
+                         and not -30 <= s.value <= 125
+                         and not (s.value < -273 and not s.plausible)]
                 self.assertEqual(malas, [])
 
     def test_el_volcado_no_delata_a_nadie(self):

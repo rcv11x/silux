@@ -66,6 +66,11 @@ class TestWhatABoardChipCantRead(unittest.TestCase):
         for folder in volcados():
             snapshot = shared_snapshot(folder)
             for sensor in snapshot.sensors:
+                if sensor.kind is SensorKind.TEMPERATURE and sensor.value < -273:
+                    # Zero kelvin: what a Surface's firmware answers for a
+                    # probe it hasn't. It is one of those the rule is for.
+                    self.assertFalse(sensor.plausible)
+                    continue
                 if sensor.device_kind == "board" and sensor.kind in (
                         SensorKind.TEMPERATURE, SensorKind.FAN, SensorKind.VOLTAGE):
                     with self.subTest(dump=folder.name, sensor=sensor.key):
