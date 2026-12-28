@@ -146,6 +146,50 @@ class TestEachMachinesCores(unittest.TestCase):
         self.assertEqual(made_up.snapshot(files).cpu.sockets, 2)
 
 
+# Each cluster's caches in KiB, by the same files: L1 of data and of
+# instructions, L2 and whether each core has its own, and the L3 of them all.
+# An RK3576's, a Raspberry Pi 4's and a Snapdragon X's give no size.
+CACHES = {
+    "an RK3588": (((32, 32, 128, True), (64, 64, 512, True), (64, 64, 512, True)), 3072),
+    "an RK3399": (((32, 32, 512, False), (32, 48, 1024, False)), None),
+    "a Raspberry Pi 5": (((64, 64, 512, True),), 2048),
+    "an Amlogic S922X": (((32, 32, 256, False), (64, 64, 1024, False)), None),
+    "an Allwinner H6": (((32, 32, 512, False),), None),
+    "an Apple M1": (((64, 128, 4096, False), (128, 192, 12288, False)), None),
+}
+
+
+class TestEachMachinesCaches(unittest.TestCase):
+    """Made up, from their device trees."""
+
+    def test_each_once_and_shared_by_who_shares_it(self):
+        for name, (clusters, l3) in CACHES.items():
+            files, first, wanted = machine(MACHINES[name]), 0, {}
+            files = {path: text for path, text in files.items() if "/cache/" not in path}
+            everyone = f"0-{sum(count for count, *_rest in MACHINES[name]) - 1}"
+            for (count, *_rest), (data, code, l2, own) in zip(MACHINES[name], clusters, strict=True):
+                cluster = f"{first}-{first + count - 1}"
+                for cpu in range(first, first + count):
+                    levels = [(1, "Data", data, cpu), (1, "Instruction", code, cpu),
+                              (2, "Unified", l2, cpu if own else cluster)]
+                    levels += [(3, "Unified", l3, everyone)] if l3 else []
+                    for index, (level, kind, size, shared) in enumerate(levels):
+                        here = f"sys/devices/system/cpu/cpu{cpu}/cache/index{index}"
+                        files |= {f"{here}/level": f"{level}\n", f"{here}/type": f"{kind}\n",
+                                  f"{here}/size": f"{size}K\n", f"{here}/shared_cpu_list": f"{shared}\n"}
+                        wanted[level, kind, str(shared)] = size << 10
+                first += count
+            with self.subTest(name):
+                types = made_up.snapshot(files).cpu.types
+                # The L3 is in each type that shares it, and is one.
+                found = {}
+                for cache in (cache for kind in types for cache in kind.caches):
+                    for cpus in cache.instance_cpus:
+                        found[cache.level, cache.kind, cpus] = cache.size_bytes
+                self.assertEqual(sum(found.values()), sum(wanted.values()))
+                self.assertEqual(len(found), len(wanted))
+
+
 class TestARealSnapdragon(unittest.TestCase):
     """A Surface Pro 11's Snapdragon X Plus: 4 + 3 + 3 cores."""
 
