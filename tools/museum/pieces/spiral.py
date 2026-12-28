@@ -30,7 +30,8 @@ def _cast(name, outlines, thick, mat):
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions, curve.fill_mode = "2D", "BOTH"
     curve.extrude, curve.bevel_depth = thick / 2 - 0.0016, 0.0016
-    curve.bevel_resolution = 1
+    # Cut once: twice, its edges alone were half of what the balcony has.
+    curve.bevel_resolution = 0
     for outline in outlines:
         line = curve.splines.new("POLY")
         line.points.add(len(outline) - 1)

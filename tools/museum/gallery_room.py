@@ -8,6 +8,7 @@ lamps, once all that is its own has been taken note of.
 
 import math
 
+import bpy
 import covered
 import gallery
 import plan
@@ -86,6 +87,12 @@ def build():
         heap = Heap()
         covered.EVERY[name](heap)
         Placed(where, turn, gallery.UP).put(heap, mats, 38)
+    # A sheet has as many faces where it hangs flat as in its folds, and all of them are drawn
+    # from the other side of the courtyard: here only its folds keep them.
+    for obj in bpy.context.collection.objects:
+        if obj.name.startswith("cover sheet"):
+            fewer = obj.modifiers.new("Fewer", "DECIMATE")
+            fewer.ratio = 0.38
 
 
 def around():
