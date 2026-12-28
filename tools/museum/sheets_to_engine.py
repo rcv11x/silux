@@ -57,7 +57,23 @@ def scan(name, side=SIDE):
         [file for file in files if end in file] for end in ("_diff_", "_nor_gl_", "_rough_")
     )
     colour, lean, dull = (opened(SCANS / name / file, side) for file in (diffuse, bumps, rough))
-    return linear(colour), lean[:, :, :2] * 2 - 1, dull[:, :, 0]
+    colour = linear(colour)
+    if name == "painted_plaster_wall":
+        colour = less_pitted(colour, side)
+    return colour, lean[:, :, :2] * 2 - 1, dull[:, :, 0]
+
+
+def less_pitted(colour, side, wide=0.005, metres=2.0, left=0.30):
+    """A plaster whose pores, that somebody has painted over, are hardly darker than what is
+    round them: its bumps already say that they are there, and with a cold light on them they
+    were black spots. What is wider than a finger stays."""
+    far = np.fft.fftfreq(side, metres / side)
+    keeps = np.exp(-2 * (np.pi * wide) ** 2 * (far[None, :] ** 2 + far[:, None] ** 2))
+    round_it = np.stack(
+        [np.fft.ifft2(np.fft.fft2(colour[:, :, k]) * keeps).real for k in range(3)], axis=2
+    )
+    share = colour / np.maximum(round_it, 1e-4)
+    return (round_it * np.where(share < 1, 1 - (1 - share) * left, share)).astype(np.float32)
 
 
 def noise(rng, low, high, slope=1.0, stretch=1.0):
