@@ -189,6 +189,7 @@ class Server(Frame):
             for d in np.arange(0.19, DEEP, 0.085):
                 self.box("server dark", (x + 0.0030 * inwards, x + 0.0066 * inwards), (d, d + 0.013), (HIGH, HIGH + 0.00012))  # fmt: skip
         self.box(zinc, (0.0, WIDE), (DEEP - 0.0012, DEEP), (0.0, HIGH))
+        self.back()
         # The lid of the discs, that stays: with its vents and what its places are called.
         self.grid(zinc, (0.0, 0.004, HIGH), (WIDE, 0, 0), (0, CAGE, 0), 0.010)
         self.box(zinc, (0.0, WIDE), (0.004, 0.004 + CAGE), (HIGH - 0.0012, HIGH - 0.0002))
@@ -196,6 +197,31 @@ class Server(Frame):
         for x in (0.010, 0.150, 0.290, WIDE - 0.010):
             self.screw(x, 0.014, HIGH)
         self.box(zinc, (0.0, WIDE), (0.004 + CAGE - 0.0012, 0.004 + CAGE), (HIGH - 0.012, HIGH))
+
+    def back(self):
+        """Its back wall, from inside: what is open for each card, with the bright bracket that
+        holds it, and all the holes the hot air goes out by."""
+        d = DEEP - 0.00135
+
+        def hole(x, h, r, sides=6):
+            ring = [(x + r * math.cos(a), d, h + r * math.sin(a)) for a in [2 * math.pi * k / sides for k in range(sides)]]  # fmt: skip
+            self.add("server dark", ring, [tuple(range(sides))])
+
+        # From the lying card's bracket to the standing one's, and the empty places between.
+        for a, b, low, high in ((0.0935, 0.2025, 0.0500, 0.0690), (0.0445, 0.0675, 0.0120, 0.0780), (0.0130, 0.0330, 0.0120, 0.0780)):  # fmt: skip
+            self.box("server chrome", (a, b), (d - 0.0010, d), (low, high), 0.0003)
+            for x, h in ((a + 0.0035, high - 0.0035), (b - 0.0035, high - 0.0035)):
+                self.pipe("server steel", [(x, d - 0.0010, h), (x, d - 0.0030, h)], 0.0024, 14)
+        for k in range(5):
+            # The one of the place where there is none is all slots.
+            h = 0.0200 + k * 0.0100
+            self.add("server dark", [(0.0170, d - 0.0012, h), (0.0290, d - 0.0012, h), (0.0290, d - 0.0012, h + 0.0050), (0.0170, d - 0.0012, h + 0.0050)], [(0, 1, 2, 3)])  # fmt: skip
+        for row in range(3):
+            for k in range(25):
+                hole(0.0960 + k * 0.0042 + 0.0021 * (row % 2), 0.0730 + row * 0.0036, 0.0016)
+        for row in range(6):
+            for k in range(28):
+                hole(0.0760 + k * 0.0044 + 0.0022 * (row % 2), 0.0180 + row * 0.0038, 0.0017)
 
     def front(self):
         """Eight discs in their carriers, one half out, and over them what tells how it is."""
@@ -404,11 +430,11 @@ class Server(Frame):
             self.leaf(left, front + cut, front + long - cut, foot + 0.0004, top, k)
         for k, d in enumerate((0.026, 0.042, 0.058, 0.074)):
             high = foot + (0.0200 if k % 2 else 0.0370)
-            r = 0.0030
+            r = 0.0027
             for side in (-1, 1):
                 edge = x + side * half
                 way = [(edge - side * 0.010, front + d, foot - 0.0010), (edge + side * 0.0010, front + d, foot - 0.0010), (edge + side * 0.0068, front + d, foot + 0.0045), (edge + side * 0.0072, front + d, (foot + high) / 2), (edge + side * 0.0060, front + d, high - 0.0045), (edge + side * 0.0005, front + d, high), (edge - side * 0.012, front + d, high)]  # fmt: skip
-                self.pipe("server copper", bent(way, 6), r, 14)
+                self.pipe("server copper", bent(way, 9), r, 24)
                 # Its end, that was shut with a drop of tin.
             self.pipe("server copper", [(x - half + 0.010, front + d, high), (x + half - 0.010, front + d, high)], r, 14)  # fmt: skip
         for sx in (-1, 1):
@@ -505,7 +531,7 @@ class Server(Frame):
                     # The one that keeps the others in step, in the middle.
                     own.box("server chip", (long / 2 - 0.0045, long / 2 + 0.0045), (0.0095, 0.0150), out(0.0009))  # fmt: skip
                     continue
-                at = 0.0068 + k * 0.0123 + (0.0 if k < 5 else -0.0025)
+                at = 0.0050 + k * 0.0112 if k < 5 else long - 0.0050 - (9 - k) * 0.0126 - 0.0088
                 own.box("server chip", (at, at + 0.0088), (0.0125, 0.0250), out(0.0011))
             if not outer:
                 own.box("server gold", (0.004, long - 0.004), (0.0006, 0.0034), out(0.00005))
@@ -568,12 +594,13 @@ class Server(Frame):
             sign = (b - 0.021, d0 + 0.072)
             self.flat("server yellow tab", [(sign[0] - 0.009, sign[1]), (sign[0] + 0.009, sign[1]), (sign[0], sign[1] + 0.0155)], at)  # fmt: skip
             self.say("!", 0.0110, (sign[0], sign[1] + 0.0055, at + 0.0001))
-            self.say("NO PARTS INSIDE TO REPAIR", 0.0036, (middle, d0 + 0.0600, at))
+            self.say("NO USER-SERVICEABLE PARTS INSIDE", 0.0032, (middle, d0 + 0.0600, at))
             # What it plugs into, on the board.
             self.box("server black resin", (a + 0.010, b - 0.010), (d0 - 0.0200, d0 - 0.0010), (TOP, TOP + 0.0210), 0.0008)  # fmt: skip
-            for k in range(14):
-                px = a + 0.0135 + k * 0.0042
-                self.box("server gold", (px, px + 0.0024), (d0 - 0.0170, d0 - 0.0050), (TOP + 0.0210, TOP + 0.0212))  # fmt: skip
+            # Its contacts go into it, and all one sees are the ribs of its plug.
+            for k in range(9):
+                px = a + 0.0140 + k * 0.0066
+                self.box("server black resin", (px, px + 0.0030), (d0 - 0.0190, d0 - 0.0020), (TOP + 0.0208, TOP + 0.0222), 0.0004)  # fmt: skip
             self.light(b - 0.0100, d0 + 0.0380, top, "green", (0.0022, 0.0022, 0.0009))
         self.box("server steel", (0.3462, 0.3488), (0.486, DEEP - 0.003), (TOP, TOP + 0.0560))
 
@@ -626,7 +653,7 @@ class Server(Frame):
             self.can(0.1090 + k * 0.0100, 0.5400, h, 0.0040, 0.0062)
         for k in range(4):
             self.chip(0.1760, 0.5480 + k * 0.0180, h, 0.0100, 0.0120, None)
-        self.scatter((0.0990, 0.1960), (0.5340, 0.6400), h, 120, ((0.126, 0.568, 0.170, 0.612), (0.103, 0.533, 0.156, 0.547), (0.168, 0.540, 0.184, 0.612)))  # fmt: skip
+        self.scatter((0.0990, 0.1960), (0.5340, 0.6400), h, 120, ((0.126, 0.568, 0.170, 0.612), (0.103, 0.533, 0.156, 0.547), (0.168, 0.540, 0.184, 0.612), (0.130, 0.624, 0.199, 0.637)))  # fmt: skip
         self.say("SLX NET  2 x 25 Gb/s", 0.0052, (0.1660, 0.6300, h + 0.0002), mat="print")
 
     def sink(self, x, d, h, wide, tall, many, mat):
@@ -966,13 +993,13 @@ def lid(heap, foot, top):
         square(*at(x, 0.508), *at(x + 0.084, 0.700))
     square(*at(0.096, 0.530), *at(0.200, 0.696))
     say = lambda words_, tall, x, y: words.append((words_, tall, own(x, y, out + 0.0001), up, "server ink"))  # noqa: E731, E501  # fmt: skip
-    say("SLX 2091   WHAT IS INSIDE", 0.0125, 0.0, 0.445)
-    lines = ("1  Discs", "2  Fans", "3  Processors", "4  Memory", "5  Power supplies", "6  Network card")  # fmt: skip
+    say("SLX 2091   QUÉ HAY DENTRO   WHAT IS INSIDE", 0.0100, 0.0, 0.446)
+    lines = ("1  Discos  Discs", "2  Ventiladores  Fans", "3  Procesadores  Processors", "4  Memoria  Memory", "5  Fuentes  Power supplies", "6  Tarjeta de red  Network card")  # fmt: skip
     for k, words_ in enumerate(lines):
-        say(words_, 0.0088, 0.072, 0.405 - k * 0.0150)
-    for k, words_ in enumerate(("Take the lid off for no more than", "five minutes: without it the air", "doesn't go where it has to.")):  # fmt: skip
-        say(words_, 0.0062, 0.068, 0.292 - k * 0.0100)
-    for name, x, y in (("1", 0.2185, 0.075), ("2", 0.2185, 0.245), ("3", 0.112, 0.372), ("3", 0.325, 0.372), ("4", 0.2185, 0.372), ("5", 0.304, 0.604), ("5", 0.391, 0.604), ("6", 0.148, 0.613)):  # fmt: skip
+        say(words_, 0.0074, 0.072, 0.407 - k * 0.0145)
+    for k, words_ in enumerate(("Sin la tapa, el aire no va por donde debe.", "Póngala antes de cinco minutos.", "Without its lid the air goes astray.", "Put it back within five minutes.")):  # fmt: skip
+        say(words_, 0.0052, 0.070, 0.298 - k * 0.0098 - (0.004 if k > 1 else 0.0))
+    for name, x, y in (("1", 0.1660, 0.075), ("2", 0.2185, 0.245), ("3", 0.112, 0.372), ("3", 0.325, 0.372), ("4", 0.2185, 0.372), ("5", 0.304, 0.604), ("5", 0.391, 0.604), ("6", 0.148, 0.613)):  # fmt: skip
         say(name, 0.0100, *at(x, y))
     # The handle that shuts it, and the holes where the air of the discs comes out.
     own.box("server blue touch", (-0.030, 0.030), (long - 0.075, long - 0.030), (0.0, 0.0042), 0.0015)  # fmt: skip

@@ -69,7 +69,7 @@ def materials():
         plain("strap", (0.006, 0.006, 0.006), 0.95),
         plain("steel", (0.42, 0.43, 0.45), 0.34, 1.0),
         plain("board", (0.008, 0.052, 0.024), 0.40),
-        plain("blade", (0.062, 0.065, 0.071), 0.36),
+        plain("blade", (0.115, 0.120, 0.130), 0.34),
         plain("copper", (0.78, 0.34, 0.17), 0.24, 1.0),
         # What there is in the one that is open.
         plain("zinc", (0.46, 0.47, 0.48), 0.42, 1.0),
@@ -86,7 +86,7 @@ def materials():
         plain("black resin", (0.014, 0.014, 0.015), 0.40),
         plain("white resin", (0.560, 0.550, 0.500), 0.42),
         plain("blue touch", (0.010, 0.095, 0.400), 0.34),
-        plain("ribbon", (0.070, 0.088, 0.115), 0.38),
+        plain("ribbon", (0.026, 0.028, 0.032), 0.42),
         plain("sleeve", (0.016, 0.016, 0.017), 0.70),
         plain("grip", (0.300, 0.014, 0.012), 0.36),
         plain("bag", (0.520, 0.250, 0.330), 0.24),
@@ -106,7 +106,8 @@ def materials():
         plain("print", (0.62, 0.63, 0.64), 0.60),
         # As dark as a pair of sunglasses, for each side to be seen in the other.
         thin_glass("server glass", (0.46, 0.48, 0.51)),
-        emission("server tube", COLD, 9.0),
+        # As bright as what it lights says it is, or it would be a sheet of paper stuck up there.
+        emission("server tube", COLD, 3.4),
         emission("server screen", (0.10, 0.62, 0.34), 1.6),
         # The cart's is never quite black, as they weren't, and its letters are what gives light.
         emission("server console", (0.0010, 0.0050, 0.0030), 1.0),

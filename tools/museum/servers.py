@@ -182,17 +182,18 @@ class Cabinet:
 
     def label(self, u, v, wide=0.034, ink=True):
         """A sticker with its bars, that whoever counts them reads one by one."""
-        self.face("server label", (u, u + wide), (v, v + 0.0100), 0.0750)
+        # Stuck on whatever there is there, a vent too.
+        self.face("server label", (u, u + wide), (v, v + 0.0100), 0.0741)
         if not ink:
             return
         at = u + 0.003
         while at < u + wide * 0.62:
             thick = float(self.rng.choice((0.0004, 0.0007, 0.0011)))
-            self.face("server ink", (at, at + thick), (v + 0.0020, v + 0.0082), 0.0746)
+            self.face("server ink", (at, at + thick), (v + 0.0020, v + 0.0082), 0.0738)
             at += thick + float(self.rng.choice((0.0005, 0.0009)))
         # And under them what they say, too small to be read from anywhere.
         for k in range(3):
-            self.face("server ink", (u + wide * 0.70, u + wide * (0.95 - 0.08 * (k % 2))), (v + 0.0070 - 0.0023 * k, v + 0.0077 - 0.0023 * k), 0.0746)  # fmt: skip
+            self.face("server ink", (u + wide * 0.70, u + wide * (0.95 - 0.08 * (k % 2))), (v + 0.0070 - 0.0023 * k, v + 0.0077 - 0.0023 * k), 0.0738)  # fmt: skip
 
     def fan(self, u, v, r):
         """One of those that take the air in: its blades, its middle and the rings that keep
@@ -325,6 +326,14 @@ class Cabinet:
         self.grille((0.080, 0.230), (low, high), 0.0085)
         self.grille((0.370, 0.520), (low, high), 0.0085)
         self.face("server screen", (0.262, 0.338), (low + 0.016, high - 0.016), 0.0748)
+        # What it says: how much there is in its batteries, by its fifths, and how much it gives.
+        foot, full = low + 0.016, int(self.rng.integers(3, 6))
+        for k in range(full):
+            self.face("server ink", (0.267 + k * 0.0075, 0.273 + k * 0.0075), (foot + 0.0050, foot + 0.0130), 0.0745)  # fmt: skip
+        for k in range(3):
+            long = float(self.rng.uniform(0.35, 1.0)) * 0.022
+            self.face("server ink", (0.311, 0.311 + long), (foot + 0.0050 + k * 0.0055, foot + 0.0072 + k * 0.0055), 0.0745)  # fmt: skip
+        self.face("server ink", (0.267, 0.300), (foot + 0.0180, foot + 0.0205), 0.0745)
         for k in range(5):
             self.pilot(0.268 + k * 0.014, low + 0.004, "green" if k < 4 else "amber", (0.0045, 0.0045))  # fmt: skip
 
@@ -361,6 +370,30 @@ class Cabinet:
 # -- the room ----------------------------------------------------------------------------
 
 
+def grating(heap, x0, y0, side, deep=0.020):
+    """A tile that lets the cold air through, `side` to a side: its slots go down into it, with
+    the bright edge that whatever rolls over them leaves, and there is nothing at the bottom."""
+    slots = [
+        [(0.063 + i * 0.0672 - 0.024, 0.063 + i * 0.0672 + 0.024) for i in range(8)],
+        [(0.048 + j * 0.0620 - 0.0085, 0.048 + j * 0.0620 + 0.0085) for j in range(9)],
+    ]
+    cuts = [[0.0, *(v for slot in way for v in slot), side] for way in slots]
+    for i, (a, b) in enumerate(zip(cuts[0], cuts[0][1:])):
+        for j, (c, d) in enumerate(zip(cuts[1], cuts[1][1:])):
+            four = [(x0 + a, y0 + c), (x0 + b, y0 + c), (x0 + b, y0 + d), (x0 + a, y0 + d)]
+            if not (i % 2 and j % 2):
+                heap.add("server floor", [(*p, 0.0) for p in four], [(0, 1, 2, 3)])
+                continue
+            heap.add("server dark", [(*p, -deep) for p in four], [(0, 1, 2, 3)])
+            for mat, top, foot in (("server rail", 0.0, -0.0016), ("server foot", -0.0016, -deep)):
+                ring = [(*p, z) for z in (foot, top) for p in four]
+                heap.add(mat, ring, [(k, k + 4, (k + 1) % 4 + 4, (k + 1) % 4) for k in range(4)])
+    for a, b, c, d in ((0, 0, 1, 0), (1, 0, 1, 1), (1, 1, 0, 1), (0, 1, 0, 0)):
+        ends = [(x0 + a * side, y0 + b * side), (x0 + c * side, y0 + d * side)]
+        foot, top = ([(*p, z) for p in ends] for z in (-0.03, 0.0))
+        heap.add("server floor", [*foot, *top[::-1]], [(0, 1, 2, 3)])
+
+
 def shell(heap, rng):
     """Black all round, and a floor of loose tiles where half let the cold air through."""
     half, e = WIDE / 2, 0.002
@@ -374,14 +407,10 @@ def shell(heap, rng):
             a, b = max(low, -half), min(low + each, half)
             if b - a < 0.05:
                 continue
-            holed = row in (2, 3) and (k + row) % 2 == 0
-            heap.block("server floor", (left + e, a + e, -0.03), (right - e, b - e, 0.0), 0.0025)
-            if holed:
-                # Rows of slots, as in a grating: dark, with their edges worn to steel.
-                for i in range(8):
-                    for j in range(9):
-                        x, y = left + 0.065 + i * 0.0672, a + 0.050 + j * 0.0620
-                        heap.box("server dark", (x - 0.024, y - 0.0085, 0.0), (x + 0.024, y + 0.0085, 0.0006))  # fmt: skip
+            if row in (2, 3) and (k + row) % 2 == 0 and right - left > each - 0.01:
+                grating(heap, left + e, a + e, each - 2 * e)
+            else:
+                heap.block("server floor", (left + e, a + e, -0.03), (right - e, b - e, 0.0), 0.0025)  # fmt: skip
     heap.add("server under", [(0, -half, -0.03), (LONG, -half, -0.03), (LONG, half, -0.03), (0, half, -0.03)], [(0, 1, 2, 3)])  # fmt: skip
     a, b, top = SERVICE
     walls = (
