@@ -274,6 +274,8 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
             return ["un número de serie de monitor (EDID, bytes 12-15)"]
         if _edid_serials(edid):
             return ["un número de serie de monitor (EDID, descriptor 0xFF)"]
+        if privacidad.edid_extension_serials(edid):
+            return ["un número de serie de monitor (EDID, en una extensión)"]
         return []
     if nombre in _SERIES_EN_VOLCADOS:
         valor = _read(ruta)
@@ -285,7 +287,8 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
         if _read(ruta) not in _NOMBRES_DE_EQUIPO_FALSOS:
             return [f"un nombre de equipo que no es «{privacidad.HOST_NAME}»"]
     if nombre in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relativa:
-        if any(run.strip("0") for run in privacidad.SERIAL_IN_VERSION.findall(_read(ruta))):
+        # As the dumper leaves it: a run of digits, or a row of codes, covered.
+        if privacidad.version_without_serial(texto := _read(ruta)) != texto:
             return [f"un {nombre} con lo que parece un número de serie"]
     if nombre == "+dmi:id" and "/run/udev/data/" in relativa:
         # What systemd publishes of the firmware also carries the machine's

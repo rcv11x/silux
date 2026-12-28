@@ -1022,6 +1022,43 @@ def _edid_serials(edid: bytes) -> list[str]:
     return serials
 
 
+# Where a DisplayID's blocks carry one unit's number: from and to, in the
+# block's own bytes, by its tag (None: to its end). Three of version 1 and
+# three of version 2 (drivers/gpu/drm/drm_displayid_internal.h, Linux 7.4): the
+# product's identification, which is three bytes of maker, two of product and
+# four of serial (a panel's has there the product and the year of its base
+# block); the serial number as text; a tiled display's topology, with that same
+# identification in its last nine (`struct displayid_tiled_block`); and the
+# ContainerID.
+DISPLAYID_SERIALS = {0x00: (5, 9), 0x0A: (0, None), 0x12: (18, 22),
+                     0x20: (5, 9), 0x28: (18, 22), 0x29: (0, None)}
+
+
+def edid_extension_serials(edid: bytes) -> list[tuple[int, int]]:
+    """Where an EDID's extensions carry the unit's number and it isn't covered,
+    from and to. The base block's two places are looked at apart."""
+    places = []
+    for base in range(128, len(edid) - 127, 128):
+        block = edid[base:base + 128]
+        if block[0] == 0x02:
+            # CTA-861: the base block's descriptors, where byte 2 says.
+            places += [(base + at + 5, base + at + 18) for at in range(block[2] or 127, 110, 18)
+                       if block[at:at + 3] == b"\0\0\0" and block[at + 3] == 0xFF]
+        elif block[0] == 0x70:
+            at, end = 5, min(5 + block[2], 126)
+            while at + 3 <= end:
+                tag, length = block[at], block[at + 2]
+                if not tag and not length:
+                    break                                   # padding
+                if tag in DISPLAYID_SERIALS:
+                    first, last = DISPLAYID_SERIALS[tag]
+                    last = length if last is None else min(last, length)
+                    if first < last:
+                        places.append((base + at + 3 + first, base + at + 3 + last))
+                at += 3 + length
+    return [(start, end) for start, end in places if edid[start:end].strip(b"\0 0\n")]
+
+
 def of_this_machine() -> dict[str, str]:
     """What identifies the machine being worked on right now."""
     data = {}
