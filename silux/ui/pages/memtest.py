@@ -501,8 +501,8 @@ class MemoryTestTab(ScrollPage):
         # the installed helper out of date.
         self._channels_locked = False
         self._helper_outdated = False
-        # Or because the machine publishes them nowhere.
-        self._channels_unpublished = False
+        # And why there is no maximum where permissions wouldn't bring it.
+        self._no_maximum = ""
         self._booted_at: Optional[float] = None
         self._failure: Optional[Notice] = None
         self.result: Optional[memtest.Result] = None
@@ -891,9 +891,8 @@ class MemoryTestTab(ScrollPage):
             self.share_button.setText(_("perm.replace.button" if self._helper_outdated
                                         else "perm.read.button"))
         else:
-            self.share.setText("" if not result.rates
-                               else _("memtest.share.nochannels") if self._channels_unpublished
-                               else _("memtest.share.unknown"))
+            self.share.setText((self._no_maximum or _("memtest.share.unknown"))
+                               if result.rates else "")
         self.share_value.setVisible(share is not None)
         self.share.setVisible(bool(self.share.text()))
         self.facts["share"].setVisible(bool(self.share.text()))
@@ -989,19 +988,18 @@ class MemoryTestTab(ScrollPage):
         parts = render.memory_theoretical_parts(snapshot.modules)
         self._memory = memtest.Memory(
             render.memory_theoretical_bandwidth(snapshot.modules), *(parts or (None, None)))
+        # As Memory's card and Settings: the permissions are offered where the
+        # collector says they would bring the modules, and nowhere else. A
+        # virtual machine has none, nor has a board that only a device tree
+        # describes, and the offer did nothing there.
         state = snapshot.privileged
-        # As Memory's card: without the modules, it's the permissions when
-        # there is a helper to ask and we aren't root already. A board that
-        # only a device tree describes has no table of them to read.
-        unpublished = snapshot.not_on_this_platform("modules")
-        locked = (not snapshot.modules and state.supported and not state.already_root
-                  and not unpublished)
-        outdated = bool(state.outdated)
+        locked = (not snapshot.modules and not state.already_root
+                  and snapshot.permission_note("modules") is not None)
         uptime = snapshot.system.uptime_seconds
         self._booted_at = time.time() - uptime if uptime else None
-        why = (locked, outdated, unpublished)
-        changed = why != (self._channels_locked, self._helper_outdated, self._channels_unpublished)
-        self._channels_locked, self._helper_outdated, self._channels_unpublished = why
+        why = (locked, bool(state.outdated), render.no_memory_maximum(snapshot))
+        changed = why != (self._channels_locked, self._helper_outdated, self._no_maximum)
+        self._channels_locked, self._helper_outdated, self._no_maximum = why
         if self.result is None:
             return
         # Permissions just given: this boot's tests get their share.

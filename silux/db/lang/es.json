@@ -1900,6 +1900,8 @@
   "memtest.share": "La lectura más rápida, {rate} con {threads}, de {channels} × {mts} MT/s × 8 B = {total}.",
   "memtest.share.locked": "Para el porcentaje hace falta saber cuántos canales hay ocupados, y eso solo se lee con permisos.",
   "memtest.share.nochannels": "Este equipo no publica cuántos canales de memoria tiene, así que no se puede calcular su máximo.",
+  "memtest.share.nomodules": "El firmware de este equipo no dice qué módulos de memoria tiene, tampoco con permisos, así que no se puede calcular su máximo.",
+  "memtest.share.virtual": "Una máquina virtual no tiene módulos de memoria que leer, así que no se puede calcular su máximo.",
   "memtest.share.unknown": "Sin saber cuántos canales de memoria están ocupados, no se puede calcular el máximo teórico.",
   "memtest.step": "{what} ({n} de {of})",
   "memtest.step.latency": "Midiendo la latencia",

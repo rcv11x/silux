@@ -2400,6 +2400,7 @@ class MainWindow(QMainWindow):
         for boton in (self.memory_page.elevation_button,
                       self.board_page.elevation_button,
                       self.storage_page.elevation_button,
+                      self.benchmarks_page.memory_tab.share_button,
                       self.settings_page.permission_button):
             if not boton.isEnabled():
                 boton.setEnabled(True)
@@ -2502,6 +2503,7 @@ class MainWindow(QMainWindow):
         for boton in [self.memory_page.elevation_button,
                       self.board_page.elevation_button,
                       self.storage_page.elevation_button,
+                      self.benchmarks_page.memory_tab.share_button,
                       self.settings_page.permission_button,
                       *self.graphics_page.elevation_buttons]:
             boton.setEnabled(False)

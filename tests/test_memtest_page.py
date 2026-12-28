@@ -595,9 +595,56 @@ class TestTheChannelsWaitForPermissions(TabCase):
         tab = self.tab()
         tab.apply(root)
         tab.show_result(recorded())
-        self.assertEqual(tab.share.text(), _("memtest.share.unknown"))
+        self.assertEqual(tab.share.text(), _("memtest.share.nomodules"))
         self.assertFalse(tab.share_lock.isVisibleTo(tab))
         self.assertFalse(tab.share_button.isVisibleTo(tab))
+
+    def test_where_permissions_bring_nothing_it_says_why(self):
+        """The offer did nothing when pressed: no window, no word. It went by
+        there being no modules, and not by why, as the other pages do."""
+        from silux.model import Need, Note
+
+        def pc(notes=None, **state):
+            """This one after asking: its note goes, as the provider leaves it."""
+            return dataclasses.replace(
+                self.without, notes=tuple(notes or ()),
+                privileged=dataclasses.replace(self.without.privileged, supported=True, **state))
+
+        machine = shared_snapshot(EQUIPOS / "qemu-kvm")
+        machine = dataclasses.replace(machine, privileged=dataclasses.replace(
+            machine.privileged, supported=True))
+        agent = Note("privileged.agent", Need.PACKAGE, _("deps.polkitagent"), "")
+        without_pkexec = dataclasses.replace(self.without, privileged=dataclasses.replace(
+            self.without.privileged, supported=False))
+        for why, snapshot, said in (
+                ("a virtual machine", machine, _("memtest.share.virtual")),
+                ("given, and a table with no modules", pc(connected=True),
+                 _("memtest.share.nomodules")),
+                ("nobody to ask for the password", pc([agent]), _("deps.polkitagent")),
+                ("without pkexec", without_pkexec, _("memory.elev.nopkexec"))):
+            with self.subTest(why):
+                tab = self.tab()
+                tab.show_result(recorded())
+                tab.apply(snapshot)
+                self.assertEqual(tab.share.text(), said)
+                self.assertFalse(tab.share_button.isVisibleTo(tab))
+                self.assertFalse(tab.share_lock.isVisibleTo(tab))
+
+    def test_pressed_it_waits_as_the_other_pages_do(self):
+        """And after the answer, whatever it was, it can be pressed again."""
+        offered = dataclasses.replace(self.without, privileged=dataclasses.replace(
+            self.without.privileged, supported=True))
+        with pantalla.Ventana(offered) as window:
+            tab = window.benchmarks_page.memory_tab
+            tab.show_result(recorded())
+            with mock.patch.object(window.sampler, "request_elevation") as asked:
+                window._elevar()
+            asked.assert_called_once_with()
+            self.assertEqual((tab.share_button.text(), tab.share_button.isEnabled()),
+                             (_("perm.waiting"), False))
+            window._on_sample(offered)
+            self.assertEqual((tab.share_button.text(), tab.share_button.isEnabled()),
+                             (_("perm.read.button"), True))
 
     def test_once_given_a_test_of_this_boot_gets_its_share_on_the_spot(self):
         from tests.test_al_momento import con_permisos

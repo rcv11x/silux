@@ -1900,6 +1900,8 @@
   "memtest.share": "The fastest read, {rate} with {threads}, out of {channels} × {mts} MT/s × 8 B = {total}.",
   "memtest.share.locked": "The percentage needs the number of populated channels, and that can only be read with permissions.",
   "memtest.share.nochannels": "This computer doesn't publish how many memory channels it has, so its maximum can't be worked out.",
+  "memtest.share.nomodules": "This computer's firmware doesn't say which memory modules it has, even with permissions, so its maximum can't be worked out.",
+  "memtest.share.virtual": "A virtual machine has no memory modules to read, so its maximum can't be worked out.",
   "memtest.share.unknown": "Without knowing how many memory channels are populated, the theoretical maximum can't be worked out.",
   "memtest.step": "{what} ({n} of {of})",
   "memtest.step.latency": "Measuring latency",

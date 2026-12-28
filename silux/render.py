@@ -2995,6 +2995,25 @@ def memory_theoretical_bandwidth(modules) -> Optional[int]:
     return mts * 1_000_000 * channel_bytes * channels
 
 
+def no_memory_maximum(snapshot) -> str:
+    """Why the memory test can't say what share of the maximum it read, where
+    it isn't for want of permissions: offered there, they brought nothing."""
+    state = snapshot.privileged
+    if snapshot.modules:
+        return _("memtest.share.unknown")
+    if snapshot.not_on_this_platform("modules"):
+        return _("memtest.share.nochannels")
+    if snapshot.cpu.in_virtual_machine:
+        return _("memtest.share.virtual")
+    if state.already_root or state.connected:
+        return _("memtest.share.nomodules")
+    if not state.supported:
+        return _("memory.elev.nopkexec")
+    # Nobody in the session to ask for the password: its note says it.
+    agent = next((n.message for n in snapshot.notes if n.path == "privileged.agent"), None)
+    return agent or _("memtest.share.unknown")
+
+
 def memory_theoretical_parts(modules) -> Optional[tuple[int, int]]:
     """The populated channels and the MT/s the theoretical figure is made of."""
     channels = memory_channels(modules)
