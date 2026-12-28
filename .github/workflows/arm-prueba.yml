@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
 
       - name: Build
-        run: python3 tools/build_appimage.py --container
+        run: python3 tools/build_appimage.py --container --trial
 
       - name: Own what was built
         run: |

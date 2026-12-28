@@ -17,15 +17,11 @@ from unittest import mock
 from silux import cli, render, updates
 from silux.i18n import _
 from silux.settings import Preferences
+from tests.architecture import machine as _machine
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TRIAL = "20261227.0123abcd-prueba"
 NORMAL = "20261227.0123abcd"
-
-
-def _machine(name: str):
-    real = os.uname()
-    return mock.patch.object(os, "uname", lambda: os.uname_result((*real[:4], name)))
 
 
 class TestItNeverUpdates(unittest.TestCase):
@@ -47,19 +43,20 @@ class TestItNeverUpdates(unittest.TestCase):
                                   return_value=pathlib.Path(tmp) / "silux.AppImage"):
             return updates.replaceable_path()
 
-    def test_nothing_to_replace_in_a_trial_nor_on_arm(self):
+    def test_nothing_to_replace_in_a_trial_nor_where_nothing_is_published(self):
         self.assertIsNotNone(self._replaceable(NORMAL, "x86_64"))
         self.assertIsNotNone(self._replaceable(NORMAL + "-compat", "x86_64"))
+        self.assertIsNotNone(self._replaceable(NORMAL, "aarch64"))
         self.assertIsNone(self._replaceable(TRIAL, "x86_64"))
         self.assertIsNone(self._replaceable(TRIAL, "aarch64"))
-        self.assertIsNone(self._replaceable(NORMAL, "aarch64"))
+        self.assertIsNone(self._replaceable(NORMAL, "riscv64"))
 
     def test_asked_all_the_same_nothing_is_downloaded(self):
         def network(*_args):
             self.fail("it went on the network")
 
         release = updates.release_for_tag("2099.1.1")
-        for build, machine in ((TRIAL, "aarch64"), (NORMAL, "aarch64"), (TRIAL, "x86_64")):
+        for build, machine in ((TRIAL, "aarch64"), (NORMAL, "riscv64"), (TRIAL, "x86_64")):
             with self.subTest(build, machine=machine), tempfile.TemporaryDirectory() as tmp, \
                     _machine(machine), mock.patch.object(updates, "build_id", return_value=build):
                 target = pathlib.Path(tmp) / "silux-aarch64-prueba.AppImage"
@@ -143,11 +140,15 @@ class TestTheWorkflow(unittest.TestCase):
     def test_what_it_builds_has_no_releases_name(self):
         from tools import build_appimage
 
-        with mock.patch.multiple(build_appimage, TRIAL=True, ARCH="aarch64"):
+        with mock.patch.multiple(build_appimage, ARM=True, TRIAL=True, ARCH="aarch64"):
             name = build_appimage.appimage_name(False)
         self.assertEqual(name, "silux-aarch64-prueba.AppImage")
         self.assertIn(name, self.text)
-        self.assertNotIn(name, (updates.NORMAL, updates.COMPAT))
+        self.assertIn("tools/build_appimage.py --container --trial\n", self.text)
+        self.assertNotIn(name, (updates.NORMAL, updates.COMPAT, updates.ARM))
+        # Without it, on the same machine, a release's.
+        with mock.patch.multiple(build_appimage, ARM=True, ARCH="aarch64"):
+            self.assertEqual(build_appimage.appimage_name(False), updates.ARM)
 
 
 class TestWhatGoesInIt(unittest.TestCase):
@@ -155,12 +156,13 @@ class TestWhatGoesInIt(unittest.TestCase):
     Debian 12 and Ubuntu 22.04 had no window. What it really asks for comes
     out of each build, and the workflow opens it on those systems."""
 
-    def _asked(self, trial: bool, compat: bool = False) -> dict[str, str]:
-        """What the container is told to install, and its image."""
+    def _asked(self, arm: bool, *options: str) -> dict[str, str]:
+        """What the container is told to install, its image and what the
+        packager is called with inside."""
         from tools import build_appimage as build
 
-        argv = ["build_appimage.py", "--container", *(["--compat"] if compat else [])]
-        with mock.patch.multiple(build, TRIAL=trial, COMPAT=False), \
+        argv = ["build_appimage.py", "--container", *options]
+        with mock.patch.multiple(build, ARM=arm, TRIAL=False, COMPAT=False), \
                 mock.patch.object(build.shutil, "which", lambda _: "/usr/bin/docker"), \
                 mock.patch.object(build, "build_native_module", return_value=0), \
                 mock.patch.object(build.sys, "argv", argv), \
@@ -169,24 +171,34 @@ class TestWhatGoesInIt(unittest.TestCase):
             build.main()
         order = run.call_args[0][0]
         asked = dict(entry.split("=", 1) for flag, entry in zip(order, order[1:]) if flag == "-e")
-        return {**asked, "image": order[order.index("bash") - 1]}
+        return {**asked, "image": order[order.index("bash") - 1],
+                "inside": order[order.index("--") + 1:]}
 
     def test_an_old_base_and_the_last_qt_for_it(self):
         from tests.test_empaquetado import _admite
 
-        asked = self._asked(trial=True)
-        self.assertEqual(asked["image"], "docker.io/library/ubuntu:20.04")
-        self.assertTrue(_admite(asked["PYSIDE"], "6.8.0.2"))
-        for newer in ("6.8.1", "6.9.0", "6.12.1"):  # manylinux_2_39 on aarch64
-            self.assertFalse(_admite(asked["PYSIDE"], newer), newer)
-        self.assertIn("cpython-3.13-", asked["SILUX_PYTHON"])
+        for options in ((), ("--trial",)):
+            with self.subTest(options):
+                asked = self._asked(True, *options)
+                self.assertEqual(asked["image"], "docker.io/library/ubuntu:20.04")
+                self.assertTrue(_admite(asked["PYSIDE"], "6.8.0.2"))
+                for newer in ("6.8.1", "6.9.0", "6.12.1"):  # manylinux_2_39 on aarch64
+                    self.assertFalse(_admite(asked["PYSIDE"], newer), newer)
+                self.assertIn("cpython-3.13-", asked["SILUX_PYTHON"])
+                self.assertEqual(asked["inside"], list(options))
+
+    def test_each_option_only_where_it_means_something(self):
+        for arm, option in ((True, "--compat"), (False, "--trial")):
+            with self.subTest(option), self.assertRaises(SystemExit), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self._asked(arm, option)
 
     def test_the_x86_ones_are_as_they_were(self):
         for compat, image, pyside, python in (
                 (False, "ubuntu:22.04", "PySide6>=6.12", "3.14"),
                 (True, "ubuntu:20.04", "PySide6>=6.6,<6.10", "3.10")):
             with self.subTest(compat=compat):
-                asked = self._asked(trial=False, compat=compat)
+                asked = self._asked(False, *["--compat"] * compat)
                 self.assertEqual(asked["image"], f"docker.io/library/{image}")
                 self.assertEqual(asked["PYSIDE"], pyside)
                 self.assertIn(f"cpython-{python}-", asked["SILUX_PYTHON"])

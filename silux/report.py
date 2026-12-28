@@ -976,7 +976,8 @@ UPDATE_RUNS = {"appimage": "report.diag.updates.runs.appimage",
                "readonly": "report.diag.updates.runs.readonly",
                "source": "report.diag.updates.runs.source"}
 UPDATE_FOUND = {"newer": "report.diag.updates.newer", "current": "report.diag.updates.current",
-                "ahead": "report.diag.updates.ahead", "none": "report.diag.updates.none"}
+                "ahead": "report.diag.updates.ahead", "none": "report.diag.updates.none",
+                "elsewhere": "report.diag.updates.elsewhere"}
 
 
 def _update_check(snapshot: Snapshot, t) -> list[str]:

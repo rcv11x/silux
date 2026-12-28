@@ -243,6 +243,8 @@ class AboutPage(ScrollPage):
         card.body.addWidget(self.network_note)
         if updates.is_trial():
             card.body.addWidget(self._label(_("about.trial"), "Muted", small))
+        elif updates.asset_name() == updates.ARM:
+            card.body.addWidget(self._label(_("about.arm"), "Muted", small))
         if updates.normal_would_run():
             self.compat_note = self._label(
                 _("about.compat.normal").format(archivo=updates.NORMAL), "Muted", small)

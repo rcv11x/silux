@@ -1946,7 +1946,13 @@ class MainWindow(QMainWindow):
             return
         if release is not None:
             self._last_check["version"] = release.version_text
-        if updates.is_newer(release):
+        if updates.is_newer(release) and not release.for_this_copy:
+            # Published for others: nothing to offer, and nothing to download.
+            self._last_check["found"] = "elsewhere"
+            self._version_nueva = None
+            self.settings_page.set_update_status(
+                _("updates.elsewhere").format(version=render.version(release.version_text)))
+        elif updates.is_newer(release):
             self._last_check["found"] = "newer"
             self._version_nueva = release
             self.settings_page.set_update_status(

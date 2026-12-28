@@ -22,7 +22,7 @@ import urllib.error
 from unittest import mock
 
 from silux import __version__, desktop, updates
-from tests.architecture import as_x86
+from tests.architecture import appimage, as_x86
 from tests.test_desktop import HAS_SVG, _EnCasaFalsa
 
 V = f"{updates.DOWNLOAD_URL}/v0.5.0/"
@@ -115,7 +115,8 @@ class TestLasVersiones(unittest.TestCase):
         self.assertEqual(release.url, "https://github.com/rcv11x/silux/releases/tag/2026.12.7")
         base = "https://github.com/rcv11x/silux/releases/download/2026.12.7/"
         self.assertEqual(release.assets, {name: base + name for name in
-                                          (updates.NORMAL, updates.COMPAT, updates.SUMS)})
+                                          (updates.NORMAL, updates.COMPAT, updates.ARM,
+                                           updates.SUMS)})
 
 
 class TestLaVersionDePrueba(unittest.TestCase):
@@ -378,7 +379,7 @@ class TestLaRed(unittest.TestCase):
 
 @as_x86
 class TestSustituir(unittest.TestCase):
-    NUEVO = b"\x7fELF el silux nuevo" * 1000
+    NUEVO = appimage("x86_64", b"el silux nuevo" * 1000)
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -575,7 +576,7 @@ class TestElAccesoDirecto(_EnCasaFalsa):
         acceso = desktop.shortcut_path().read_text()
         self.assertEqual(desktop.status(lanzador).state, "current")
 
-        nuevo = b"el nuevo" * 100
+        nuevo = appimage("x86_64", b"el nuevo" * 100)
         red = Red({V + updates.SUMS: f"{hashlib.sha256(nuevo).hexdigest()}  "
                                      f"{updates.NORMAL}\n".encode(),
                    V + updates.NORMAL: nuevo})

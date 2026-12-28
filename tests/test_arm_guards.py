@@ -131,17 +131,17 @@ class TestGlibc(_AppRun):
 
 class TestWhichAppRunHasThem(unittest.TestCase):
 
-    def _written(self, trial: bool) -> str:
+    def _written(self, arm: bool) -> str:
         with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.multiple(build, TRIAL=trial, APPDIR=pathlib.Path(tmp),
+                mock.patch.multiple(build, ARM=arm, APPDIR=pathlib.Path(tmp),
                                     _glibc_minima=lambda: "2.30"):
             pathlib.Path(tmp, "usr", "lib").mkdir(parents=True)
             build.escribir_metadatos()
             return pathlib.Path(tmp, "AppRun").read_text()
 
     def test_aarch64s_alone(self):
-        self.assertIn("ld-linux-aarch64", self._written(trial=True))
-        self.assertEqual(self._written(trial=False),
+        self.assertIn("ld-linux-aarch64", self._written(arm=True))
+        self.assertEqual(self._written(arm=False),
                          build.APPRUN.replace("# %%GUARDA%%\n", ""))
 
     def test_it_is_a_script_any_shell_reads(self):

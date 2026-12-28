@@ -21,12 +21,13 @@ import math
 import os
 import pathlib
 import re
+import sys
 import tempfile
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import BinaryIO, Callable, Mapping, Optional
 
-from . import __version__, build_id, features
+from . import __version__, build_id
 
 REPO = "rcv11x/silux"
 RELEASES_URL = f"https://github.com/{REPO}/releases"
@@ -39,6 +40,11 @@ DOWNLOAD_URL = f"{RELEASES_URL}/download"
 SUMS = "SHA256SUMS"
 NORMAL = "silux-x86_64.AppImage"
 COMPAT = "silux-x86_64-compat.AppImage"
+ARM = "silux-aarch64.AppImage"
+# What a release may have for each architecture, and how the header of a
+# program says it is for it (`e_machine`, include/uapi/linux/elf-em.h).
+FILES = {"x86_64": (NORMAL, COMPAT), "aarch64": (ARM,)}
+ELF_MACHINES = {62: "x86_64", 183: "aarch64"}
 # What the packager leaves at the end of a trial build's mark. It isn't a
 # release's and no release has one to change it for: it never updates.
 TRIAL_MARK = "-prueba"
@@ -79,6 +85,8 @@ class Release:
     assets: Mapping[str, str] = field(default_factory=dict)
     # The test version's number (0.4.0rc3 is 3); None for a final.
     prerelease: Optional[int] = None
+    # Whether it has a file for the copy that asked (`check`).
+    for_this_copy: bool = True
 
     @property
     def version_text(self) -> str:
@@ -134,13 +142,13 @@ def release_for_tag(tag: str) -> Optional[Release]:
     """The release a tag names, with where its page and its files are; None
     if the tag isn't a version, or is a prueba's (never offered).
 
-    The files are always the same three: what isn't published answers 404
-    when it's asked for (`noasset`, `nosums`)."""
+    The files are always the same: what isn't published answers 404 when
+    it's asked for (`noasset`, `nosums`)."""
     tag = (tag or "").strip()
     match = _VERSION.fullmatch(tag)
     if match is None or match.group(5) is not None:
         return None
-    files = {name: f"{DOWNLOAD_URL}/{tag}/{name}" for name in (NORMAL, COMPAT, SUMS)}
+    files = {name: f"{DOWNLOAD_URL}/{tag}/{name}" for name in (NORMAL, COMPAT, ARM, SUMS)}
     return Release(_numbers(match), tag, f"{RELEASES_URL}/tag/{tag}", files)
 
 
@@ -159,15 +167,27 @@ def is_current(release: Optional[Release], current: str = __version__) -> bool:
 # -- which copy this is -------------------------------------------------------
 
 
-def asset_name(build: Optional[str] = None) -> str:
-    """The AppImage of the same kind as the one running.
+def own_architecture() -> str:
+    """What this copy is built for, «x86_64» or «aarch64», by its own Python
+    and not by the system: under an emulator `uname` may say another's, and
+    it is this copy that gets replaced."""
+    built_for = getattr(sys.implementation, "_multiarch", "").partition("-")[0]
+    return built_for or os.uname().machine
+
+
+def asset_name(build: Optional[str] = None) -> Optional[str]:
+    """The AppImage of the same kind as the one running; None on an
+    architecture no release has one for.
 
     The packager leaves a trailing `-compat` in the compatible one's build
     mark; it is inside the package and doesn't depend on what the user named
     the file.
     """
+    files = FILES.get(own_architecture())
+    if files is None:
+        return None
     build_mark = build_id() if build is None else build
-    return COMPAT if build_mark.endswith("-compat") else NORMAL
+    return COMPAT if COMPAT in files and build_mark.endswith("-compat") else files[0]
 
 
 def is_trial(build: Optional[str] = None) -> bool:
@@ -176,9 +196,9 @@ def is_trial(build: Optional[str] = None) -> bool:
 
 
 def can_replace_itself() -> bool:
-    """Whether a release has a file for this copy: every one published is for
-    x86-64, and another architecture would be left with one it can't run."""
-    return not is_trial() and features.is_x86(os.uname().machine)
+    """Whether a release may have a file for this copy: a trial's has none,
+    nor has an architecture nothing is published for."""
+    return not is_trial() and asset_name() is not None
 
 
 def normal_would_run(build: Optional[str] = None) -> bool:
@@ -228,6 +248,18 @@ def _is_appimage(path: pathlib.Path) -> bool:
     except OSError:
         return False
     return head[:4] == b"\x7fELF" and head[8:] == b"AI\x02"
+
+
+def architecture_of(path: pathlib.Path) -> Optional[str]:
+    """What an AppImage is for, by its header; None if it isn't one of ours."""
+    if not _is_appimage(path):
+        return None
+    try:
+        with open(path, "rb") as file:
+            head = file.read(20)
+    except OSError:
+        return None
+    return ELF_MACHINES.get(int.from_bytes(head[18:20], "little"))
 
 
 def replaceable_path(environ: Optional[Mapping[str, str]] = None) -> Optional[pathlib.Path]:
@@ -461,8 +493,9 @@ def _open_download(opener: Opener, url: str) -> BinaryIO:
         raise _network_error(error, missing="noasset") from error
 
 
-def check(opener: Opener = open_url) -> Optional[Release]:
-    """The newest normal release; None if none is published.
+def check(opener: Opener = open_url, copy: Optional[str] = None) -> Optional[Release]:
+    """The newest normal release; None if none is published. `copy`: which
+    of its files the AppImage that asks is.
 
     GitHub sends `LATEST_URL` to that release's page, and the address it
     lands on says the tag: nothing of the page is read. It's the release
@@ -476,7 +509,14 @@ def check(opener: Opener = open_url) -> Optional[Release]:
         raise
     except _failures() as error:
         raise _network_error(error) from error
-    return _release_at(landed)
+    release = _release_at(landed)
+    # Every release has x86-64's files, and one may go without aarch64's:
+    # its list of sums says which it has. Not asked for on an x86-64.
+    if copy == ARM and is_newer(release):
+        sums = _read_all(opener, release.assets[SUMS], MAX_SUMS_BYTES, missing="nosums")
+        return replace(release, for_this_copy=copy in parse_sums(
+            sums.decode("utf-8", errors="replace")))
+    return release
 
 
 def _release_at(url: str) -> Optional[Release]:
@@ -532,6 +572,8 @@ def install(release: Release, target: pathlib.Path, name: Optional[str] = None,
         # nothing is downloaded.
         raise UpdateError("noasset", "no release for this copy")
     name = name or asset_name()
+    if name not in FILES[own_architecture()]:
+        raise UpdateError("otherarch", name)
     expected = expected_hash(release, name, opener)
     descriptor, temp_path = tempfile.mkstemp(prefix=".silux-", suffix=".part",
                                             dir=str(target.parent))
@@ -558,6 +600,11 @@ def install(release: Release, target: pathlib.Path, name: Optional[str] = None,
             os.fsync(out.fileno())
         if digest.hexdigest() != expected:
             raise UpdateError("badhash", name)
+        # Whole and as published, and even so looked at before it takes this
+        # one's place: one for another processor would leave nobody to say
+        # that it doesn't open.
+        if architecture_of(pathlib.Path(temp_path)) != own_architecture():
+            raise UpdateError("otherarch", name)
         os.chmod(temp_path, 0o755)
         os.replace(temp_path, target)
     except BaseException as error:
@@ -622,7 +669,8 @@ INSTALL_CHILD_S = 3600
 
 def check_in_child() -> Optional[Release]:
     """`check`, in a Python of its own."""
-    answer = _ask_child({"do": "check"}, CHECK_CHILD_S)
+    copy = asset_name() if own_appimage() is not None else None
+    answer = _ask_child({"do": "check", "copy": copy}, CHECK_CHILD_S)
     release = answer.get("release")
     return _release_from(release) if release else None
 
@@ -637,7 +685,8 @@ def install_in_child(release: Release, target: pathlib.Path,
 
 def _release_from(raw: dict) -> Release:
     return Release(version=tuple(raw["version"]), tag=raw["tag"], url=raw["url"],
-                   assets=dict(raw.get("assets") or {}), prerelease=raw.get("prerelease"))
+                   assets=dict(raw.get("assets") or {}), prerelease=raw.get("prerelease"),
+                   for_this_copy=raw.get("for_this_copy", True))
 
 
 def _ask_child(question: dict, timeout_s: float) -> dict:
@@ -657,7 +706,7 @@ def _ask_child(question: dict, timeout_s: float) -> dict:
 def _answer(question: dict) -> dict:
     try:
         if question.get("do") == "check":
-            release = check()
+            release = check(copy=question.get("copy"))
             return {"release": asdict(release) if release else None}
         if question.get("do") == "install":
             path = install(_release_from(question["release"]),

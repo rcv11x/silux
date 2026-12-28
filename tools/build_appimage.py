@@ -59,15 +59,17 @@ IMAGEN_BASE = "docker.io/library/ubuntu:22.04"
 COMPAT_BASE_IMAGE = "docker.io/library/ubuntu:20.04"
 
 # An AppImage carries the binaries of the machine it is built on, so this is
-# what it is for. x86-64 is what ships. aarch64 is only tried for now: always
-# a trial build (`updates.TRIAL_MARK`), with another name, of no release and
-# without a compat.
+# what it is for: x86-64, or aarch64, whose is a release's too and has no compat.
 ARCH = platform.machine()
-TRIAL = ARCH != "x86_64"
-TRIAL_MARK = "-prueba"
+ARM = ARCH != "x86_64"
 # One file for every 64-bit ARM system, the old ones too: built on the compat's
 # base. The PySide6 and the Python that go with it, by RANGO_PYSIDE.
-TRIAL_BASE_IMAGE = COMPAT_BASE_IMAGE
+ARM_BASE_IMAGE = COMPAT_BASE_IMAGE
+# `--trial`, aarch64's alone: one handed to somebody to try. It has another
+# name and says so (`updates.TRIAL_MARK`), it is of no release, and it never
+# updates itself. Set by `main`, as COMPAT.
+TRIAL = False
+TRIAL_MARK = "-prueba"
 
 # Se la pone `construir_en_contenedor` a la construcción de dentro, que si no
 # no tiene forma de saber dónde está. Sin ella el aviso final recomendaba
@@ -197,18 +199,18 @@ PYTHON_STANDALONE = "cpython-{version}-linux-" + ARCH + "-gnu"
 # 6.8.1 on they ask for 2.39 (their names on PyPI: manylinux_2_31 and
 # manylinux_2_39). With 2.39, Debian 12 and Ubuntu 22.04 had no window. Its
 # Python is the newest those wheels take.
-TRIAL_PYSIDE = "PySide6>=6.8,<6.8.1"
-TRIAL_PYTHON = "3.13"
+ARM_PYSIDE = "PySide6>=6.8,<6.8.1"
+ARM_PYTHON = "3.13"
 
 
 def pyside_range(compat: bool) -> str:
     """Which PySide6 goes in what is built on this machine."""
-    return TRIAL_PYSIDE if TRIAL else RANGO_PYSIDE[compat]
+    return ARM_PYSIDE if ARM else RANGO_PYSIDE[compat]
 
 
 def python_version(compat: bool) -> str:
     """Which Python goes in what is built on this machine."""
-    return TRIAL_PYTHON if TRIAL else PYTHON[compat]
+    return ARM_PYTHON if ARM else PYTHON[compat]
 
 # Lo pone `main` al arrancar. Lo miran el nombre del archivo y la guarda.
 COMPAT = False
@@ -504,6 +506,9 @@ def main() -> int:
                         help="empaqueta la última serie de Qt que se compila "
                              "para x86-64 a secas, para procesadores "
                              "anteriores a 2008 (Intel) o 2011 (AMD)")
+    parser.add_argument("--trial", action="store_true",
+                        help="de ARM, para que la pruebe alguien: con otro nombre, "
+                             "de ninguna release, y sin actualizarse sola")
     parser.add_argument("--container", metavar="IMAGEN", nargs="?",
                         const=True,
                         help="construye dentro de un contenedor con una "
@@ -529,16 +534,18 @@ def main() -> int:
         print(python_version(args.compat))
         return 0
 
-    if TRIAL and args.compat:
+    if ARM and args.compat:
         parser.error(f"--compat is for x86-64; this machine is {ARCH}")
+    if args.trial and not ARM:
+        parser.error(f"--trial is for aarch64; this machine is {ARCH}")
 
-    global COMPAT
-    COMPAT = args.compat
+    global COMPAT, TRIAL
+    COMPAT, TRIAL = args.compat, args.trial
 
     if args.container:
         imagen = args.container if isinstance(args.container, str) else (
-            TRIAL_BASE_IMAGE if TRIAL else COMPAT_BASE_IMAGE if args.compat else IMAGEN_BASE)
-        return construir_en_contenedor(imagen, args.compat)
+            ARM_BASE_IMAGE if ARM else COMPAT_BASE_IMAGE if args.compat else IMAGEN_BASE)
+        return construir_en_contenedor(imagen, args.compat, args.trial)
 
     if APPDIR.exists():
         shutil.rmtree(APPDIR)
@@ -678,7 +685,7 @@ def _marca_de_construccion() -> str:
     return _ask_git()
 
 
-def construir_en_contenedor(imagen: str, compat: bool = False) -> int:
+def construir_en_contenedor(imagen: str, compat: bool = False, trial: bool = False) -> int:
     """Repite la construcción dentro de una distribución antigua.
 
     Un AppImage se lleva dentro los binarios de donde se construyó. Hecho en
@@ -704,7 +711,7 @@ def construir_en_contenedor(imagen: str, compat: bool = False) -> int:
     # El `pip` de dentro no ve los argumentos de aquí, así que la versión va
     # por entorno; la opción se repite para que el build de dentro sepa cómo
     # llamar al archivo y qué guarda escribir.
-    dentro = ["--compat"] if compat else []
+    dentro = ["--compat"] * compat + ["--trial"] * trial
     orden = [
         motor, "run", "--rm",
         "-v", f"{ROOT}:/fuente:z",
@@ -926,7 +933,7 @@ def copiar_silux() -> None:
 NATIVE_MODULE = "silux_bench"
 # «generic» is ARMv8.0 on aarch64, a Cortex-A53's: anything newer, like the LSE
 # atomics, goes behind a question to the CPU.
-NATIVE_TARGET_CPU = "generic" if TRIAL else "x86-64"
+NATIVE_TARGET_CPU = "generic" if ARM else "x86-64"
 NATIVE_WHEELS = DIST / "native"
 
 NATIVE_RECIPE = APT_INSTALL + """
@@ -1201,7 +1208,7 @@ ARM_SETS = (
     ("sve", re.compile(r"\t(?:ptrue|whilel\w|rdvl|cnt[bhwd])\t")),
     ("paca", re.compile(r"\t(?:reta[ab]|b(?:l)?ra[ab]z?|ldra[ab])\b")),
 )
-SETS = ARM_SETS if TRIAL else JUEGOS
+SETS = ARM_SETS if ARM else JUEGOS
 
 SOBRE_LA_BASE = re.compile(
     "|".join(patron.pattern for _juego, patron in SETS))
@@ -1254,9 +1261,9 @@ def comprobar_juego_de_instrucciones() -> set[str]:
         sospechosos[objeto.name] = malos
         banderas |= juegos
 
-    if TRIAL:
+    if ARM:
         # Said, and no guard written: whether it starts on an ARMv8.0 is what
-        # the trial's workflow tries, on an emulated Cortex-A53.
+        # the workflows try, on an emulated Cortex-A53.
         print("  ARMv8.0: " + ("nothing exported asks for more" if not sospechosos
                                else f"to look at, {' '.join(sorted(banderas))} in"))
         for name, symbols in sorted(sospechosos.items()):
@@ -1556,7 +1563,7 @@ def escribir_metadatos(banderas: set[str] = frozenset()) -> None:
         relleno = (GUARDA.replace("%%JUEGOS%%", " ".join(sorted(banderas)))
                          .replace("%%NOMBRE%%", f"{APP_ID}-x86_64"))
     guion = APPRUN.replace("# %%GUARDA%%\n", relleno)
-    apprun.write_text(write_arm_guards(APPRUN, _glibc_minima()) if TRIAL else guion,
+    apprun.write_text(write_arm_guards(APPRUN, _glibc_minima()) if ARM else guion,
                       encoding="utf-8")
     apprun.chmod(0o755)
 
@@ -1653,8 +1660,8 @@ def quitar_simbolos() -> None:
 def appimage_name(compat: bool) -> str:
     """The file built, as it is published and as the updater asks for it; a
     trial's, which neither does, by a name that says so."""
-    if TRIAL:
-        return f"{APP_ID}-{ARCH}{TRIAL_MARK}.AppImage"
+    if ARM:
+        return f"{APP_ID}-{ARCH}{TRIAL_MARK if TRIAL else ''}.AppImage"
     return f"{APP_ID}-x86_64{'-compat' if compat else ''}.AppImage"
 
 
