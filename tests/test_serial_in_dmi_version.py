@@ -127,7 +127,8 @@ class TestTheDump(unittest.TestCase):
         relative = "tests/fixtures/equipos/x/sys/devices/virtual/dmi/id/board_version"
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "board_version"
-            for text, found in ((LENOVO, True), (COVERED, False), ("SDK0J40697 WIN", False)):
+            for text, found in ((LENOVO, True), (COVERED, False), ("SDK0J40697 WIN", False),
+                                (CODES, True), (CODES_COVERED, False)):
                 with self.subTest(text=text):
                     path.write_text(text + "\n")
                     self.assertEqual(bool(_comprobador()._en_un_volcado(path, relative)), found)

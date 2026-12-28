@@ -1026,16 +1026,29 @@ def _edid_serials(edid: bytes) -> list[str]:
 # block's own bytes, by its tag (None: to its end). Three of version 1 and
 # three of version 2 (drivers/gpu/drm/drm_displayid_internal.h, Linux 7.4): the
 # product's identification, which is three bytes of maker, two of product and
-# four of serial (a panel's has there the product and the year of its base
-# block); the serial number as text; a tiled display's topology, with that same
-# identification in its last nine (`struct displayid_tiled_block`); and the
-# ContainerID.
+# four of serial; the serial number as text; a tiled display's topology, with
+# that same identification in its last nine (`struct displayid_tiled_block`);
+# and the ContainerID. Its free text (0x0B) isn't looked at, as the base block's
+# (0xFE) isn't: what the panels write there is their model.
 DISPLAYID_SERIALS = {0x00: (5, 9), 0x0A: (0, None), 0x12: (18, 22),
                      0x20: (5, 9), 0x28: (18, 22), 0x29: (0, None)}
 # A headset's or a specialised monitor's block in the CTA-861, of 21 bytes: this
 # maker, a version, flags and the unit's ContainerID (`cea_db_is_microsoft_vsdb`
 # and `drm_parse_microsoft_vsdb`, drivers/gpu/drm/drm_edid.c, Linux 7.4).
 MICROSOFT_OUI = b"\x5c\x12\xca"
+# A DisplayID's block with a CTA-861's own blocks inside (`DATA_BLOCK_CTA`).
+DISPLAYID_CTA = 0x81
+
+
+def _containers(block: bytes, start: int, end: int) -> list[tuple[int, int]]:
+    """Where the CTA-861 blocks from `start` to `end` carry a ContainerID."""
+    places, at = [], start
+    while at < end:
+        length = block[at] & 0x1F
+        if block[at] >> 5 == 3 and length == 21 and block[at + 1:at + 4] == MICROSOFT_OUI:
+            places.append((at + 6, min(at + 22, end)))
+        at += 1 + length
+    return places
 
 
 def edid_extension_serials(edid: bytes) -> list[tuple[int, int]]:
@@ -1049,12 +1062,8 @@ def edid_extension_serials(edid: bytes) -> list[tuple[int, int]]:
             # before them its own blocks.
             places += [(base + at + 5, base + at + 18) for at in range(block[2] or 127, 110, 18)
                        if block[at:at + 3] == b"\0\0\0" and block[at + 3] == 0xFF]
-            at, end = 4, min(block[2], 127)
-            while at < end:
-                length = block[at] & 0x1F
-                if block[at] >> 5 == 3 and length == 21 and block[at + 1:at + 4] == MICROSOFT_OUI:
-                    places.append((base + at + 6, min(base + at + 22, base + 127)))
-                at += 1 + length
+            places += [(base + first, base + last)
+                       for first, last in _containers(block, 4, min(block[2], 127))]
         elif block[0] == 0x70:
             at, end = 5, min(5 + block[2], 126)
             while at + 3 <= end:
@@ -1069,6 +1078,9 @@ def edid_extension_serials(edid: bytes) -> list[tuple[int, int]]:
                     last = length if last is None else min(last, length)
                     if first < last:
                         places.append((base + at + 3 + first, base + at + 3 + last))
+                elif tag == DISPLAYID_CTA:
+                    places += [(base + first, base + last) for first, last
+                               in _containers(block, at + 3, at + 3 + length)]
                 at += 3 + length
     return [(start, end) for start, end in places if edid[start:end].strip(b"\0 0\n")]
 
