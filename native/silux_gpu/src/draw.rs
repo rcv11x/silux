@@ -152,6 +152,8 @@ pub fn from_a_lamp(degrees: f32, at: Vec3, to: Vec3) -> Mat4 {
 const FRAME: usize = std::mem::size_of::<Frame>().next_multiple_of(256);
 /// Which of them is the mirror's, after all of the panes', and how many there are.
 const OF_THE_MIRROR: usize = 1 + panes::COUNT;
+/// The pane whose place takes what a mirror shows that is seen in another one.
+const IN_THE_OTHER: usize = 0;
 const FRAMES: usize = OF_THE_MIRROR + 1;
 
 /// The same as `Text` in `show.frag`.
@@ -1253,10 +1255,32 @@ impl Drawing {
             })
             .filter_map(|(n, on)| Some((n, panes::in_a_mirror(&frame, self.targets.size, on)?)))
             .max_by_key(|(_, glass)| glass.part.extent.width * glass.part.extent.height);
+        let (mut seen, mut glass) = (seen, glass);
         if let Some((_, glass)) = &glass {
-            let mut way = Vec4::W * glass.level * glass.faces;
-            way[glass.axis] = glass.faces;
-            (frame.mirror, frame.mirror_back) = (way, glass.told.seen.inverse());
+            (frame.mirror, frame.mirror_back) = (glass.plane(), glass.told.seen.inverse());
+        }
+        // And in it, another that is before it. What that one shows goes where the first pane of
+        // the case has what it reflects: from in front of a mirror the case is out of sight.
+        let mut other = None;
+        if let (Some(guard), Some((which, glass))) = (&self.guard, &mut glass) {
+            let from = Frame {
+                now: glass.told.seen,
+                ..glass.told
+            };
+            let size = self.targets.panes.size_of(IN_THE_OTHER);
+            other = (guard.mirrors().enumerate())
+                .filter(|(n, _)| n != which && seen.iter().all(|(pane, _)| *pane != IN_THE_OTHER))
+                .filter(|(_, (low, high))| {
+                    let middle = 0.5 * (low[glass.axis] + high[glass.axis]);
+                    (middle - glass.level) * glass.faces > 0.05
+                })
+                .filter_map(|(_, on)| panes::in_a_mirror(&from, size, on))
+                .max_by_key(|glass| glass.part.extent.width * glass.part.extent.height);
+            if let Some(other) = &mut other {
+                glass.told.mirror = other.plane();
+                other.told.now = glass.told.now;
+                seen.push((IN_THE_OTHER, (other.told, other.part)));
+            }
         }
         let mut told = vec![0u8; FRAME * FRAMES];
         let all = seen.iter().map(|(n, (frame, _))| (n + 1, frame));
@@ -1324,12 +1348,16 @@ impl Drawing {
         let ends = view.ends;
         let broken = ends.then(|| ending::is_broken(view.time));
         // Of a mirror, only the walls that are before it.
-        let before_it: Vec<_> = (glass.iter())
-            .flat_map(|(_, glass)| {
-                let kept = |wall: &Wall| wall.before(glass.axis, glass.level, glass.faces);
-                walls.iter().filter_map(kept)
+        let before = |glass: Option<&panes::Glass>| -> Vec<Wall> {
+            let kept = |glass: &panes::Glass, wall: &Wall| {
+                wall.before(glass.axis, glass.level, glass.faces)
+            };
+            glass.map_or_else(Vec::new, |glass| {
+                walls.iter().filter_map(|wall| kept(glass, wall)).collect()
             })
-            .collect();
+        };
+        let before_it = before(glass.as_ref().map(|(_, glass)| glass));
+        let before_other = before(other.as_ref());
         let (shapes, parts) = (&scene.shapes, &scene.parts);
         type From = (Vec4, Option<f32>);
         let seen_by = move |walls: &[Wall], through: &Mat4, from: From, loose: f32| -> Vec<Shown> {
@@ -1359,6 +1387,10 @@ impl Drawing {
             // The case's panes are looked at from behind them, and there is nothing under.
             let over = (*n >= panes::WATER).then_some(turned.panes.y);
             let loose = a_point(turned, panes.size_of(*n).width);
+            let walls = match &other {
+                Some(_) if *n == IN_THE_OTHER => before_other.as_slice(),
+                _ => walls,
+            };
             (walls, &turned.seen, (turned.eye, over), loose)
         });
         let in_glass = glass.iter().map(|(_, glass)| {
@@ -1413,14 +1445,18 @@ impl Drawing {
             .draw(gpu, commands, thrown, self.layout, (p.throw, p.gather));
         self.mirrors.relight(gpu, commands, p.relight);
         mark();
-        for ((n, (_, part)), there) in seen.iter().zip(others.by_ref()) {
-            self.mirrored(gpu, commands, &there, set[0], (*n, *part));
+        for ((n, (_, part)), mut there) in seen.iter().zip(others.by_ref()) {
+            let of_it = other.as_ref().filter(|_| *n == IN_THE_OTHER);
+            if let Some(glass) = of_it {
+                there.retain(|s| glass.is_before(&s.bounds));
+            }
+            let room = *n >= panes::WATER || of_it.is_some();
+            self.mirrored(gpu, commands, &there, set[0], (*n, *part, room));
         }
         if let (Some(guard), Some(seen), Some(with)) = (&self.guard, &t.reflected, p.guard) {
             let mut before_it = others.next().unwrap_or_default();
             if let Some((_, glass)) = &glass {
-                let far = |at: Vec3| (at[glass.axis] - glass.level) * glass.faces;
-                before_it.retain(|s| far(s.bounds.low).max(far(s.bounds.high)) > 0.0);
+                before_it.retain(|s| glass.is_before(&s.bounds));
             }
             let which = glass.as_ref().map(|(n, glass)| (*n, glass.part));
             let bind = |frame: usize| {
@@ -1723,14 +1759,15 @@ impl Drawing {
     }
 
     /// What the `n`th pane of the case reflects, on the part of the picture it
-    /// takes up: all there is in the case, seen from behind it.
+    /// takes up: all there is in the case, seen from behind it. Or the `room`, in the water, in
+    /// the floor and where a mirror is seen in another one.
     fn mirrored(
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
         there: &[Shown],
         set: vk::DescriptorSet,
-        (n, part): (usize, vk::Rect2D),
+        (n, part, room): (usize, vk::Rect2D, bool),
     ) {
         let (device, t) = (&gpu.device, &self.targets);
         let Some(image) = t.panes.images.get(n) else {
@@ -1779,9 +1816,8 @@ impl Drawing {
             device.cmd_set_scissor(commands, 0, &[part]);
             // In the water and the floor, all of the museum but its glass, that
             // is hardly seen there, and the water itself.
-            let ground = n >= panes::WATER;
             self.turned(gpu, commands, there, |shape| {
-                (ground && !shape.flat() && !shape.water()) || shape.in_the_case()
+                (room && !shape.flat() && !shape.water()) || shape.in_the_case()
             });
             device.cmd_end_rendering(commands);
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &[set], &[0]);

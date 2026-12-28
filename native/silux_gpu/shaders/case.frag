@@ -54,6 +54,8 @@ const float SHARPER = 0.66;
 // The sheets before this one, in the order of `finishes.py`, have no joints: plaster and
 // concrete, that can be laid from anywhere.
 const uint LOOSE = 2u;
+// What a mirror is made of: `OF_MIRROR` in `grain.glsl`, that isn't here for what is reflected.
+const uint IS_A_MIRROR = 28u;
 
 #ifndef TURNED
 #include "grain.glsl"
@@ -723,6 +725,15 @@ void main() {
     } else
 #endif
     reflected = around(at, reflect(-v, even), even, rough) * of_around(shine.rgb, rough, seen) * open_to_the_s(at);
+#ifdef TURNED
+    // A mirror that is seen in the one that is being drawn: `draw.rs` has left what it shows
+    // where the first pane of the case keeps its own.
+    if (shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == IS_A_MIRROR && dot(frame.mirror.xyz, frame.mirror.xyz) > 0.5
+        && abs(dot(at, frame.mirror.xyz) - frame.mirror.w) < 0.02) {
+        vec2 uv = gl_FragCoord.xy / vec2(textureSize(sampler2D(depths, smooth_sampler), 0));
+        reflected = capped(textureLod(sampler2D(in_pane[0], smooth_sampler), uv, 0.0).rgb, 8.0) * of_around(shine.rgb, rough, seen);
+    }
+#endif
 #ifdef RAYS
     reflected *= 1.0 - cast_share;
 #endif

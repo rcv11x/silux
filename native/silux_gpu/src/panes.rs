@@ -5,7 +5,7 @@
 use ash::vk;
 use glam::{Mat4, Vec2, Vec3, Vec4};
 
-use crate::bounds::{before, part_of};
+use crate::bounds::{before, part_of, Bounds};
 use crate::draw::{halved, Frame, LIGHT, NEW, READ, SEEN};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, Image, Like, Memory};
@@ -210,6 +210,21 @@ pub struct Glass {
     pub axis: usize,
     pub level: f32,
     pub faces: f32,
+}
+
+impl Glass {
+    /// Which way it faces and how far along it is, as the programs read it.
+    pub fn plane(&self) -> Vec4 {
+        let mut way = Vec4::W * self.level * self.faces;
+        way[self.axis] = self.faces;
+        way
+    }
+
+    /// Whether some of that is before it: the mirror itself isn't, that would cover what it shows.
+    pub fn is_before(&self, what: &Bounds) -> bool {
+        let far = |at: Vec3| (at[self.axis] - self.level) * self.faces;
+        far(what.low).max(far(what.high)) > 0.0
+    }
 }
 
 /// The mirror that has those two corners, in a picture of that `size`. Unlike a pane it has a
