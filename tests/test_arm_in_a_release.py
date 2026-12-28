@@ -13,6 +13,7 @@ from silux import updates
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FLOW = (ROOT / ".github" / "workflows" / "appimage.yml").read_text(encoding="utf-8")
+X86_JOBS = ("rust", "tests", "build", "updates")
 ARM_JOBS = ("arm", "arm-opens", "arm-runs")
 
 
@@ -25,7 +26,7 @@ def job(name: str) -> str:
 def handed_out(without_arm: bool, publishable: str = "yes", cancelled: bool = False, **results) -> bool:
     """What the condition of `appimages` says, read as GitHub does."""
     condition = re.search(r"if: >-\n\s+\$\{\{(.*?)\}\}", job("appimages"), re.DOTALL).group(1)
-    needs = {name: "success" for name in ("rust", "tests", "build", *ARM_JOBS)}
+    needs = {name: "success" for name in (*X86_JOBS, *ARM_JOBS)}
     needs.update({name.replace("_", "-"): result for name, result in results.items()})
     said = re.sub(r"needs\.([\w-]+)\.result", lambda m: repr(needs[m[1]]), " ".join(condition.split()))
     for words, value in (("needs.build.outputs.publishable", publishable),
@@ -51,7 +52,7 @@ class TestWhatAReleaseIsMadeFrom(unittest.TestCase):
 
     def test_that_forgives_nothing_of_x86(self):
         skipped = {"arm": "skipped", "arm_opens": "skipped", "arm_runs": "skipped"}
-        for name, result in itertools.product(("rust", "tests", "build"), ("failure", "skipped", "cancelled")):
+        for name, result in itertools.product(X86_JOBS, ("failure", "skipped", "cancelled")):
             with self.subTest(job=name, result=result):
                 self.assertFalse(handed_out(without_arm=True, **{**skipped, name: result}))
         self.assertFalse(handed_out(without_arm=True, publishable="no", **skipped))
@@ -106,7 +107,7 @@ class TestHowItIsBuilt(unittest.TestCase):
 
     def test_it_updates_itself_before_anyone_has_it(self):
         runs = job("arm-runs")
-        self.assertIn("tools/probar_actualizador.py", runs)
+        self.assertIn(".github/update-itself.sh", runs)
         self.assertIn(".github/arm/on-an-a53.sh", runs)
 
     def test_its_scripts_are_there(self):

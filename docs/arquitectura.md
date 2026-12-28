@@ -632,7 +632,8 @@ viejo, con su propio Python, contra un GitHub de mentira
 publica el nuevo como versión siguiente. Pasa cuatro casos: bien, una suma
 que no coincide, una redirección a `http://` y una carpeta de solo lectura; y
 en un ARM, uno más: una versión que ha salido sin su archivo. El CI los pasa
-con el de ARM en cada construcción.
+con los tres AppImage en cada construcción, y si uno no se actualiza no deja
+de qué hacer la release.
 
 ## Instalación en el escritorio
 

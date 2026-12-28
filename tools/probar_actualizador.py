@@ -18,7 +18,8 @@ de menú, y la ventana sin pantalla dentro del Python del propio AppImage
 contestando que sí. Los casos:
 
 - bien: queda NUEVO en la misma ruta, ejecutable, y es lo que corre tras
-  reiniciar; la entrada de menú sigue apuntando ahí;
+  reiniciar; la entrada de menú sigue apuntando ahí, y lo que ha bajado es el
+  archivo de su clase (el normal, el `-compat` o el de ARM);
 - sha-mal: el SHA256SUMS no casa: se avisa y VIEJO no se toca;
 - http: la descarga se redirige a http://: se corta y VIEJO no se toca;
 - solo-lectura: la carpeta no se puede escribir: solo se da el enlace;
@@ -26,7 +27,8 @@ contestando que sí. Los casos:
   dice que no hay para este equipo, y no se baja nada, tampoco el de x86.
 
 En un ARM hace falta que VIEJO sea el que se publica, y no uno de prueba, que
-nunca se actualiza. El CI lo hace en cada construcción (`arm-runs`).
+nunca se actualiza. El CI lo hace en cada construcción con los tres
+(`.github/update-itself.sh`), y sin eso no hay de qué hacer la release.
 
 Sale con código 1 si algún caso no da lo que debe.
 """
@@ -57,10 +59,23 @@ def version(appimage: pathlib.Path) -> str:
     return salida.stdout.strip().splitlines()[-1] if salida.stdout.strip() else ""
 
 
+def downloaded(asked: list[str]) -> set[str]:
+    """The AppImages among what was asked for, by their name: each is asked
+    for twice, at github.com and where that one sends."""
+    return {url.rsplit("/", 1)[1] for url in asked if url.endswith(".AppImage")}
+
+
+def its_own_file(said: str, asked: list[str]) -> bool:
+    """Whether a copy, by what its `--version` says, took the AppImage of its
+    kind and no other: the normal one doesn't open where the compat one is
+    needed, and here both are the same file."""
+    return downloaded(asked) == {updates.asset_name(said.rstrip(")"))}
+
+
 def nothing_for_arm(log: list[str], asked: list[str], untouched: bool) -> tuple[bool, str]:
     """Whether a copy for ARM said there is nothing for it, and downloaded
     nothing, not even another's."""
-    downloads = [url for url in asked if url.endswith(".AppImage")]
+    downloads = sorted(downloaded(asked))
     said = next((line for line in log if line.startswith("Ajustes dice:")), "sin respuesta")
     return (untouched and bool(asked) and not downloads and "encuentra: elsewhere" in log,
             f"{said}; baja: {', '.join(downloads) or 'nada'}")
@@ -117,8 +132,9 @@ def caso(nombre: str, viejo: pathlib.Path, nuevo: pathlib.Path, raiz: pathlib.Pa
     nuevo_sha = hashlib.sha256(nuevo.read_bytes()).hexdigest()
     if nombre == "bien":
         bien = (despues == nuevo_sha and os.access(destino, os.X_OK) and not restos
-                and bool(corre) and str(destino) in exec_)
-        detalle = (f"{version(destino)}; reinicia: {'sí' if corre else 'no'}; "
+                and bool(corre) and str(destino) in exec_ and its_own_file(version(viejo), asked))
+        detalle = (f"baja: {', '.join(sorted(downloaded(asked))) or 'nada'}; "
+                   f"{version(destino)}; reinicia: {'sí' if corre else 'no'}; "
                    f"entrada: {'apunta ahí' if str(destino) in exec_ else exec_}")
     elif nombre == "sin-arm":
         shutil.rmtree(base, ignore_errors=True)
