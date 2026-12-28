@@ -32,8 +32,9 @@ const FACES: [Vec3; COUNT] = [
     Vec3::Z,
     Vec3::Z,
 ];
-/// Further from the case than this, nobody tells what its panes reflect.
-const FAR: f32 = 4.5;
+/// Further from the case than this, nobody tells what its panes reflect. It comes little by
+/// little from there on, and is all of it at two thirds: `glass.frag` has the same.
+const FAR: f32 = 9.0;
 
 /// Which of them is the floor, the only one so rough that what it reflects is
 /// looked at in several sizes: from its own down to the thirtieth part of the picture.

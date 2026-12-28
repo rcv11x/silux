@@ -204,6 +204,8 @@ vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
         // What is inside, over the room that would be seen past it.
         vec4 found = textureLod(sampler2D(in_pane[nonuniformEXT(which)], smooth_sampler),
                                 gl_FragCoord.xy / vec2(textureSize(depths, 0)), 0.0);
+        // As one comes nearer it is there little by little: see `panes.rs`.
+        found *= 1.0 - smoothstep(6.0, 9.0, distance(frame.eye.xyz, vec3(0.0, 0.0, 1.0)));
         // A glint there is one point, drawn or not by chance: any brighter, and
         // the lens would make a disc of it that comes and goes.
         reflected = capped(found.rgb, 3.0) + reflected * (1.0 - min(found.a, 1.0));
