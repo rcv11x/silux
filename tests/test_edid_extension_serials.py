@@ -5,11 +5,13 @@ that follows, and a monitor's in the CTA-861: both went into a dump as they
 were, and the checker said nothing. The numbers here are made up.
 """
 
+import dataclasses
 import pathlib
+import random
 import tempfile
 import unittest
 
-from silux import privacidad, volcado
+from silux import edid, privacidad, volcado
 from tools import comprobar_privacidad
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
@@ -41,6 +43,9 @@ EXTENSIONS = {
     "the number as text": (display_id((0x0A, TEXT.strip()), version=0x13), TEXT.strip()),
     "half of a tiled display": (display_id((0x28, bytes(13) + PRODUCT[:9])), NUMBER),
     "its container": (display_id((0x29, bytes(range(1, 17)))), bytes(range(1, 17))),
+    "a headset's container, in the CTA-861": (
+        _closed(bytes([2, 3, 4 + 3 + 22, 0]) + b"\x42\x10\x04" + b"\x75\x5c\x12\xca\x03\x40"
+                + bytes(range(1, 17))), bytes(range(1, 17))),
     "a descriptor of the CTA-861": (cta(b"\1\x1d" + bytes(16), b"\0\0\0\xff\0" + TEXT), TEXT.strip()),
 }
 
@@ -50,17 +55,17 @@ class TestTheExtensions(unittest.TestCase):
     def test_covered_with_their_checksums(self):
         for what, (extension, number) in EXTENSIONS.items():
             with self.subTest(what):
-                edid = BASE + extension
+                data = BASE + extension
                 self.assertEqual(sum(extension) % 256, 0)
-                self.assertTrue(privacidad.edid_extension_serials(edid))
-                covered = volcado._edid_without_serial(edid)
+                self.assertTrue(privacidad.edid_extension_serials(data))
+                covered = volcado._edid_without_serial(data)
                 self.assertNotIn(number, covered)
                 self.assertEqual(privacidad.edid_extension_serials(covered), [])
                 self.assertEqual([sum(covered[at:at + 128]) % 256 for at in (0, 128)], [0, 0])
                 if extension[0] == 0x70:
                     self.assertEqual(sum(covered[129:129 + 5 + extension[2]]) % 256, 0)
                 # The maker, the product and the rest stay.
-                changed = sum(a != b for a, b in zip(edid[128:], covered[128:]))
+                changed = sum(a != b for a, b in zip(data[128:], covered[128:]))
                 self.assertLessEqual(changed, len(number) + 3)
 
     def test_what_has_none_stays_as_it_was(self):
@@ -68,13 +73,56 @@ class TestTheExtensions(unittest.TestCase):
                 ("nothing to cover", display_id((0x20, PRODUCT[:5] + bytes(4) + PRODUCT[9:]))),
                 ("another block", display_id((0x21, bytes(range(29))))),
                 ("a mode and its name", cta(b"\0\0\0\xfc\0" + TEXT)),
-                ("cut short", b"\x70\x20\x79\x02\0\x20\0\x19\x3c"),
-                ("lengths past its end", _closed(b"\x70\x20\xff\x02\0\x20\0\xff" + b"\1" * 3))):
+                ("cut short", b"\x70\x20\x79\x02\0\x20\0\x19\x3c")):
             with self.subTest(what):
                 covered = volcado._edid_without_serial(BASE + extension)
-                if what != "lengths past its end":
-                    self.assertEqual(covered[128:], extension)
-                self.assertEqual(len(covered), 128 + len(extension))
+                self.assertEqual(covered[128:], extension)
+
+    def test_a_false_length_stays_within_its_extension(self):
+        """A block that says it is longer than its section took the next
+        extension's modes with it, or made the file longer."""
+        good = (FIXTURES / "edid" / "lg-27gl850-144hz.bin").read_bytes()[128:256]
+        for tag in privacidad.DISPLAYID_SERIALS:
+            for length in (0x40, 0x7F, 0xFF):
+                inside = bytes([tag, 0, length]) + bytes(range(1, 60))
+                section = bytes([0x20, len(inside), 2, 0]) + inside
+                broken = _closed(b"\x70" + section + bytes([-sum(section) % 256]))
+                with self.subTest(tag=tag, length=length):
+                    data = BASE + broken + good
+                    covered = volcado._edid_without_serial(data)
+                    self.assertEqual(len(covered), len(data))
+                    self.assertEqual(covered[256:], good)
+                    self.assertEqual(privacidad.edid_extension_serials(covered), [])
+                    self.assertEqual(dataclasses.replace(edid.parse(data), serial=None),
+                                     dataclasses.replace(edid.parse(covered), serial=None))
+
+    def test_whatever_it_brings(self):
+        """Any bytes, the same each time: covered at once, and as long."""
+        chance = random.Random(2026)
+        for _case in range(3000):
+            size = chance.choice((40, 128, 172, 256))
+            extension = bytearray(chance.randbytes(size))
+            extension[0] = chance.choice((0x02, 0x70))
+            covered = volcado._edid_without_serial(BASE + bytes(extension))
+            self.assertEqual(len(covered), 128 + size)
+            self.assertEqual(privacidad.edid_extension_serials(covered), [], extension.hex())
+
+    def test_four_bytes_are_a_number_whatever_they_read_as(self):
+        """One that begins with a line feed was looked for nowhere, and one of
+        four letters only as text."""
+        for number in (b"\x0a\x3b\x9a\x05", b"AB\n\x05", b"ABCD"):
+            extension = display_id((0x20, PRODUCT[:5] + number + PRODUCT[9:]))
+            with self.subTest(number), tempfile.TemporaryDirectory() as folder:
+                root = pathlib.Path(folder)
+                path = root / "sys/devices/platform/gpu/drm/card0/card0-eDP-1/edid"
+                path.parent.mkdir(parents=True)
+                path.write_bytes(BASE + extension)
+                (root / "copy").write_bytes(b"before" + BASE + extension)
+                cleaner = volcado._Anonymizer(root, {})
+                cleaner.clean_contents()
+                self.assertIn(str(int.from_bytes(number, "little")), cleaner.secrets)
+                found = volcado.found_in(root, cleaner.secrets, cleaner.raw_secrets, own={})
+                self.assertEqual({where for where, _kind, _what in found}, {"copy"})
 
     def test_the_dump_looks_for_it_elsewhere(self):
         with tempfile.TemporaryDirectory() as folder:

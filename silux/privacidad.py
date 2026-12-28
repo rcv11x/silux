@@ -1032,6 +1032,10 @@ def _edid_serials(edid: bytes) -> list[str]:
 # ContainerID.
 DISPLAYID_SERIALS = {0x00: (5, 9), 0x0A: (0, None), 0x12: (18, 22),
                      0x20: (5, 9), 0x28: (18, 22), 0x29: (0, None)}
+# A headset's or a specialised monitor's block in the CTA-861, of 21 bytes: this
+# maker, a version, flags and the unit's ContainerID (`cea_db_is_microsoft_vsdb`
+# and `drm_parse_microsoft_vsdb`, drivers/gpu/drm/drm_edid.c, Linux 7.4).
+MICROSOFT_OUI = b"\x5c\x12\xca"
 
 
 def edid_extension_serials(edid: bytes) -> list[tuple[int, int]]:
@@ -1041,13 +1045,23 @@ def edid_extension_serials(edid: bytes) -> list[tuple[int, int]]:
     for base in range(128, len(edid) - 127, 128):
         block = edid[base:base + 128]
         if block[0] == 0x02:
-            # CTA-861: the base block's descriptors, where byte 2 says.
+            # CTA-861: the base block's descriptors, where byte 2 says, and
+            # before them its own blocks.
             places += [(base + at + 5, base + at + 18) for at in range(block[2] or 127, 110, 18)
                        if block[at:at + 3] == b"\0\0\0" and block[at + 3] == 0xFF]
+            at, end = 4, min(block[2], 127)
+            while at < end:
+                length = block[at] & 0x1F
+                if block[at] >> 5 == 3 and length == 21 and block[at + 1:at + 4] == MICROSOFT_OUI:
+                    places.append((base + at + 6, min(base + at + 22, base + 127)))
+                at += 1 + length
         elif block[0] == 0x70:
             at, end = 5, min(5 + block[2], 126)
             while at + 3 <= end:
-                tag, length = block[at], block[at + 2]
+                tag = block[at]
+                # Never past the section, whatever length it says: what
+                # follows is another block's, or another extension's.
+                length = min(block[at + 2], end - at - 3)
                 if not tag and not length:
                     break                                   # padding
                 if tag in DISPLAYID_SERIALS:

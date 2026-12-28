@@ -1017,7 +1017,9 @@ def _in_an_edid(content: bytes, serial: bytes) -> bool:
     found anywhere else are chance."""
     start = content.find(EDID_HEADER)
     while start != -1:
-        if content[start + 12:start + 16] == serial:
+        edid = content[start:start + 128 * 256]
+        if edid[12:16] == serial or any(edid[first:last] == serial for first, last
+                                        in privacidad.edid_extension_serials(edid)):
             return True
         start = content.find(EDID_HEADER, start + 1)
     return False
@@ -1644,11 +1646,14 @@ class _Anonymizer:
                 if text := _edid_serial_text(data):
                     self._secret(text, "monitor_serial")
                 for start, end in privacidad.edid_extension_serials(data):
-                    text = data[start:end].split(b"\n", 1)[0].decode("ascii", "replace").strip()
-                    if text.isprintable() and "�" not in text:
+                    number = data[start:end]
+                    text = number.split(b"\n", 1)[0].decode("ascii", "replace").strip()
+                    if len(text) >= 4 and text.isprintable() and "\ufffd" not in text:
                         self._secret(text, "monitor_serial")
-                    elif end - start == 4 and data[start:end] not in EDID_NO_SERIAL:
-                        for form in _edid_serial_forms(data[start:end]):
+                    # Four bytes are a number, even where they read as letters.
+                    if len(number) == 4 and number not in EDID_NO_SERIAL:
+                        self.raw_secrets[number] = "monitor_serial"
+                        for form in _edid_serial_forms(number):
                             self._secret(form, "monitor_serial_number")
                 path.write_bytes(_edid_without_serial(data))
                 continue
