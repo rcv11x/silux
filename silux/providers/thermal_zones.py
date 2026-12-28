@@ -153,8 +153,14 @@ def find() -> Found:
             type=kind, name=re.sub(r"[-_]thermal$", "", kind), chip=chip,
             key=f"{chip}/temp{seen[chip]}", file=f"{folder}/temp",
             high=high, critical=critical, slows_cpu=slows_cpu))
+    # The kernel makes the brake wherever it changes the clock, used or not.
+    # Tied to no zone it never moves: there, whoever slows the processor down
+    # is its firmware, and a 0 isn't «it wasn't slowed down» (a Snapdragon X
+    # Plus went from 3.4 to 0.85 GHz at 95 °C with its three at 0).
+    used = any(zone.slows_cpu for zone in zones)
     return Found(tuple(zones), tuple(f"{folder}/cur_state" for folder, kind
-                                     in numbered("cooling_device") if _CPU_BRAKE.match(kind)))
+                                     in numbered("cooling_device")
+                                     if used and _CPU_BRAKE.match(kind)))
 
 
 def of_the_processor(zones: tuple[Zone, ...]) -> tuple[Zone, ...]:
