@@ -296,7 +296,12 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         summary = render.gpu_memory_summary(gpu.memory)
         if summary == render.DASH and gpu.memory.total_bytes:
             summary = render.size(gpu.memory.total_bytes)
-        lines.append(_row(style, _("cli.dump.vram"), summary))
+        if gpu.on_soc and summary == render.DASH and gpu.memory.gtt_total_bytes:
+            # It works in the system's memory: there is no VRAM to be missing.
+            lines.append(_row(style, _("gpu.vram.shared"), _("gpu.vram.shared.upto").format(
+                total=render.size(gpu.memory.gtt_total_bytes))))
+        else:
+            lines.append(_row(style, _("cli.dump.vram"), summary))
         detail_text = " · ".join(p for p in (
             f"{render.vram_kind(gpu.memory)} · {render.vram_bus(gpu.memory)}"
             if gpu.memory.kind else None,

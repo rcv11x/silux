@@ -207,6 +207,14 @@ class TestARealSnapdragon(unittest.TestCase):
         self.assertIsNone(gpu.memory.total_bytes)
         self.assertEqual(gpu.memory.gtt_total_bytes, 12129927168)
 
+    def test_its_graphics_memory_in_the_terminal(self):
+        """The system's, and not a dash for a VRAM it hasn't."""
+        from silux import cli
+
+        said = cli.dump(self.snapshot, cli.Style(enabled=False), only=["graphics"])
+        self.assertIn(_("gpu.vram.shared.upto").format(total="11.3 GiB"), said)
+        self.assertNotIn(_("cli.dump.vram") + " ", said)
+
     def test_its_graphics_without_their_driver(self):
         """MADE UP from it: an install that brings Mesa's Vulkan by the
         processor and not the Adreno's. Nothing was said of Vulkan."""
