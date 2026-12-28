@@ -4,9 +4,17 @@ word of it in the JSON. It was six minutes without saying anything."""
 
 import contextlib
 import dataclasses
+import fcntl
 import io
 import json
 import os
+import pathlib
+import pty
+import struct
+import subprocess
+import sys
+import tempfile
+import termios
 import time
 import unittest
 from unittest import mock
@@ -15,6 +23,7 @@ from silux import cli, cputest, render
 from tests.test_cputest_tab import standard
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 NATIVE = cputest.native_module()
 SECOND = 1_000_000_000
 
@@ -28,13 +37,6 @@ def report(second: float, units: int = 1, rays: float = 1.3e6) -> dict:
 class Terminal(io.StringIO):
     def isatty(self):
         return True
-
-
-class Broken(io.StringIO):
-    """A standard error whose reader is gone."""
-
-    def write(self, text):
-        raise BrokenPipeError(32, "Broken pipe")
 
 
 class CpuTest(unittest.TestCase):
@@ -104,10 +106,14 @@ class TestTheResult(CpuTest):
                 self.assertTrue(self.printed(standard(**brakes))["comparable"])
 
     def test_one_that_didnt_measure_has_no_score_and_one_reason(self):
-        code, said = self.main(io.StringIO(), result=cputest.Result(
-            timestamp=300.0, seconds_asked=300.0, reason="cancelled", background_pct=0.5))
-        self.assertEqual((code, said["score"], said["comparable"], said["not_comparable_why"]),
-                         (1, None, False, ["unmeasured"]))
+        for why, changes in ((["unmeasured"], {"reason": "cancelled", "background_pct": 0.5}),
+                             (["unmeasured"], {"reason": "no_memory", "seconds_asked": 60.0}),
+                             (["unmeasured", "wrong"], {"reason": "wrong_units", "wrong": 2})):
+            with self.subTest(changes):
+                code, said = self.main(io.StringIO(), result=cputest.Result(
+                    **{"timestamp": 300.0, "seconds_asked": 300.0, **changes}))
+                self.assertEqual((code, said["score"], said["comparable"]), (1, None, False))
+                self.assertEqual(said["not_comparable_why"], why)
 
     def test_what_it_had_is_as_it_was_and_what_is_saved_too(self):
         said = self.printed(standard())
@@ -172,38 +178,97 @@ class TestHowItGoes(CpuTest):
         self.assertNotIn("\r", err.getvalue())
         self.assertEqual(err.getvalue().count("\n"), 1)
 
-    def test_nobody_reading_it_costs_no_test(self):
-        def test(hears):
-            hears(report(2))
-            time.sleep(0.1)
-
-        self.assertEqual(self.main(Broken(), test)[1]["score"], 987.0)
-        # Closed from the start (`2>&-`): Python has none.
-        heard = []
-        self.assertEqual(self.main(None, heard.append)[1]["score"], 987.0)
-        self.assertEqual(heard, [None])
-
-    def test_a_terminal_somebody_paused_doesnt_hold_the_test(self):
-        """Ctrl+S: whoever writes waits. The child is heard all the same, or
-        it would wait too, and the test with it."""
-        class Paused(Terminal):
-            def write(self, text):
-                time.sleep(3)
-
-        def test(hears):
-            hears(report(2))
-            time.sleep(0.1)
-            for second in range(3, 60):
-                hears(report(second))
-
-        began = time.monotonic()
-        self.assertEqual(self.main(Paused(), test, TERM="xterm")[1]["score"], 987.0)
-        self.assertLess(time.monotonic() - began, 2.5)
-
     def test_one_that_starts_nothing_says_nothing(self):
         err = io.StringIO()
         self.main(err)
         self.assertEqual(err.getvalue(), "")
+
+
+# `--cpu-test` in a process of its own, to its very end, with a child that
+# says something every tenth of a second for one and gives a figure.
+PROCESS = """
+import json, sys, time
+from unittest import mock
+from silux import cli, cputest
+
+def run_watched(collector, allowed, threads, seconds, follow):
+    hears = follow(cputest.make_plan(allowed, threads, seconds))
+    for tenth in range(1, 11):
+        if hears is not None:
+            hears({"done": [[0, 1, 0]], "active": [], "ns": tenth * 3_000_000_000,
+                   "rays": tenth * 3_900_000, "work": 9})
+        time.sleep(0.1)
+    return cputest.Result(timestamp=300.0, rate=1.5e9)
+
+with mock.patch.object(cputest, "native_module", return_value=mock.Mock(allowed_cpus=lambda: [0])), \\
+        mock.patch.object(cputest, "run_watched", run_watched), \\
+        mock.patch.object(cputest, "append_history"), \\
+        mock.patch.object(cli.CpuTestProgress, "EVERY_S", 0.1):
+    code = cli.cpu_test(None, "all", 300.0)
+sys.exit(code)
+"""
+
+
+class TestWhereverItIsWritten(unittest.TestCase):
+    """That how it goes never gets in the way of the result, nor of how the
+    process ends: by the very descriptors, as a shell gives them."""
+
+    def ends(self, err, *before: str) -> tuple[int, str]:
+        """How it ends with that standard error, and what the file its result
+        goes to has. `err` gets that file, and gives the descriptor; `before`
+        is what starts the process, if it isn't started as it is."""
+        with tempfile.TemporaryFile() as out:
+            done = subprocess.run([*before, sys.executable, "-c", PROCESS], stdout=out,
+                                  stderr=err(out), timeout=30,
+                                  env={**os.environ, "PYTHONPATH": str(ROOT),
+                                       "LANGUAGE": "es", "TERM": "xterm"})
+            out.seek(0)
+            return done.returncode, out.read().decode()
+
+    def terminal(self, rows: int = 24, columns: int = 80) -> tuple[int, int]:
+        ours, its = pty.openpty()
+        for descriptor in (ours, its):
+            self.addCleanup(os.close, descriptor)
+        fcntl.ioctl(its, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
+        return ours, its
+
+    def assert_the_result(self, ended: tuple[int, str]) -> None:
+        code, said = ended
+        self.assertEqual((code, json.loads(said)["rate"]), (0, 1.5e9))
+
+    def test_in_the_same_file_as_the_result_nothing_is_said(self):
+        """`nohup` sends the standard error there by itself, and it is how a
+        test is left running on a board: the JSON began with «Calentando»."""
+        self.assert_the_result(self.ends(lambda out: out))
+
+    def test_with_nobody_reading_it(self):
+        """What couldn't be written was tried again as Python ended, and a
+        good test ended in an error."""
+        reads, writes = os.pipe()
+        os.close(reads)
+        self.addCleanup(os.close, writes)
+        self.assert_the_result(self.ends(lambda out: writes))
+        with open("/dev/full", "w") as full:
+            self.assert_the_result(self.ends(lambda out: full))
+
+    def test_closed(self):
+        # Python has no standard error then.
+        self.assert_the_result(self.ends(lambda out: None, "sh", "-c", 'exec "$@" 2>&-', "sh"))
+
+    def test_on_a_terminal_somebody_paused(self):
+        """Ctrl+S: whoever writes waits. The test doesn't, and neither does
+        its end: it aborted there, waiting for who was writing."""
+        _ours, its = self.terminal()
+        termios.tcflow(its, termios.TCOOFF)
+        began = time.monotonic()
+        self.assert_the_result(self.ends(lambda out: its))
+        self.assertLess(time.monotonic() - began, 15)
+
+    def test_on_a_terminal_that_doesnt_know_its_size(self):
+        """A serial console, as a board's: 0 by 0, and every line was empty."""
+        ours, its = self.terminal(0, 0)
+        self.assert_the_result(self.ends(lambda out: its))
+        self.assertIn("Calentando", os.read(ours, 65536).decode())
 
 
 @unittest.skipUnless(NATIVE is not None, "this branch's silux_bench isn't installed")

@@ -1120,11 +1120,32 @@ def _columned(run: list[str], indent: int, width: int) -> list[str]:
 
 def _terminal_size(out) -> os.terminal_size:
     """The size of the terminal `out` writes to; of the program's own one if
-    it can't be asked (a file object without a descriptor)."""
+    it can't be asked (a file object without a descriptor) or doesn't know: a
+    serial console says 0 by 0, and nothing fits in that."""
     try:
-        return os.get_terminal_size(out.fileno())
+        size = os.get_terminal_size(out.fileno())
     except (OSError, ValueError, AttributeError, io.UnsupportedOperation):
         return shutil.get_terminal_size()
+    return size if size.columns > 0 and size.lines > 0 else shutil.get_terminal_size()
+
+
+def _descriptor(stream) -> Optional[int]:
+    """The descriptor `stream` writes to; None without one."""
+    try:
+        return stream.fileno()
+    except (OSError, ValueError, AttributeError, io.UnsupportedOperation):
+        return None
+
+
+def _same_file(one, other) -> bool:
+    """Whether two streams end in the same file or pipe."""
+    ends = [_descriptor(stream) for stream in (one, other)]
+    if None in ends:
+        return False
+    try:
+        return os.path.samestat(*map(os.fstat, ends))
+    except OSError:
+        return False
 
 
 def _pause(sources: list[int], seconds: float) -> list[int]:
@@ -1499,16 +1520,20 @@ class CpuTestProgress:
     On a terminal, one line written over itself every second; anywhere else,
     a file or a pipe, a line every `LINE_EVERY_S`. From a thread of its own:
     a terminal somebody paused (Ctrl+S) holds whoever writes on it, and that
-    can't be the one that hears the test."""
+    can't be the one that hears the test. And straight to the descriptor:
+    what a stream couldn't write it tries again as Python ends, which then
+    waits for its lock, or ends in an error."""
 
     EVERY_S = 1.0
     LINE_EVERY_S = 30.0
 
     def __init__(self) -> None:
-        # None if it was closed (`2>&-`): then nothing is followed.
         self._out = sys.stderr
-        self._over_itself = (self._out is not None and self._out.isatty()
-                             and os.environ.get("TERM", "dumb") != "dumb")
+        terminal = self._out is not None and self._out.isatty()
+        # Closed (`2>&-`), or the very file the result goes to (`2>&1`, and
+        # `nohup`, which does it by itself): nothing is said.
+        self._silent = self._out is None or (not terminal and _same_file(sys.stdout, self._out))
+        self._over_itself = terminal and os.environ.get("TERM", "dumb") != "dumb"
         self._plan = self._live = None
         self._told_s: Optional[float] = None
         self._done = threading.Event()
@@ -1518,7 +1543,7 @@ class CpuTestProgress:
         """What hears the child of a test with this `plan`."""
         from . import cputest
 
-        if self._out is None:
+        if self._silent:
             return None
         # No picture is followed here: without tiles, the units are counted.
         self._plan, self._live = plan, cputest.Live(plan.cpus, 0)
@@ -1554,9 +1579,12 @@ class CpuTestProgress:
             self._write(f"{line}\n")
 
     def _write(self, text: str) -> None:
+        descriptor = _descriptor(self._out)
         try:
-            self._out.write(text)
-            self._out.flush()
+            if descriptor is None:
+                self._out.write(text)
+            else:
+                os.write(descriptor, text.encode(self._out.encoding or "utf-8", "replace"))
         except (OSError, ValueError):
             # Nobody reads it any more: the test goes on.
             self._done.set()

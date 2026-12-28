@@ -687,10 +687,13 @@ def score(result: Result) -> Optional[float]:
 def left_out(result: Result) -> tuple[str, ...]:
     """Why a test isn't one to set beside other machines', as codes; none if
     it is: "length" (only the standard one is), those of `unranked` and
-    "no_score" (measured, with no reference to score it against)."""
+    "no_score" (no reference to score it against). Without a figure, only
+    that, and whether it calculated wrong: the rest says nothing of it."""
+    if not result.measured:
+        return ("unmeasured", "wrong") if result.wrong else ("unmeasured",)
     found = [] if result.seconds_asked == STANDARD_S else ["length"]
     found += unranked(result)
-    if result.measured and score(result) is None:
+    if score(result) is None:
         found.append("no_score")
     return tuple(found)
 
