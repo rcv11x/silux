@@ -204,6 +204,17 @@ def _bulkhead(heap, x, y, z, mat, out):
     heap.pipe("stairs iron", hoop, 0.0030, 6)
 
 
+def _with_elbows(way, cut, steps=8):
+    """That way, that goes round each of its corners from `cut` before it to `cut` after."""
+    found = [way[0]]
+    for before, here, after in zip(way, way[1:], way[2:]):
+        a = np.add(here, np.subtract(before, here) * cut / math.dist(before, here))
+        b = np.add(here, np.subtract(after, here) * cut / math.dist(after, here))
+        for t in np.linspace(0, 1, steps + 1):
+            found.append(tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * np.array(here) + t * t * b))
+    return [*found, way[-1]]
+
+
 def _things(heap):
     """The pipe that goes up with one, the hose in its box, two lamps of which one is alive,
     a bucket with a broom, and boxes nobody took any further."""
@@ -211,7 +222,13 @@ def _things(heap):
     marks = (EAST - 0.05, FIRST[0], FIRST[1], LAST[0], LAST[1], WEST + 0.06)
     for off, r, mat in ((0.0, 0.028, "stairs red"), (0.085, 0.014, "stairs iron")):
         way = [(x, y - 0.012 * (r < 0.02), over(x) + 2.32 + off) for x in marks]
-        heap.pipe(mat, way, r, 14)
+        heap.pipe(mat, _with_elbows(way, 4.2 * r), r, 14)
+        # At each end of an elbow, the sleeve that joins it to the length that comes.
+        for before, here, after in zip(way, way[1:], way[2:]):
+            for there in (before, after):
+                out = np.subtract(there, here) / math.dist(there, here)
+                sleeve = [np.add(here, out * far) for far in (4.0 * r, 4.0 * r + 0.8 * r + 0.012)]
+                heap.pipe(mat, sleeve, 1.16 * r, 16, shut=True)
         for (x, _y, z), (p, _q, w) in zip(way, way[1:]):
             for share in (0.25, 0.75):
                 a, up = x + (p - x) * share, z + (w - z) * share
