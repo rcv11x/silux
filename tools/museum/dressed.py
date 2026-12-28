@@ -13,6 +13,7 @@ import math
 import logo
 import numpy as np
 import plan
+from finishes import ENAMEL
 from heap import Heap
 
 TURN = 2 * math.pi
@@ -429,7 +430,8 @@ def guard():
     heap = Heap(long=9.0, along=0)
     south = Wall(heap, (10.0, FACE), (-1, 0), (0, 1))
     _shelf(south, 7.70, 1.86, 1.35, 7)
-    _round(south, 6.45, 1.62)
+    # Over the rail the enamel ends in, that is thicker than a frame is deep.
+    _round(south, 6.45, 1.81)
     _keys(south, 5.05, 1.60)
     _first_aid(south, 3.90, 1.58)
     _fuses(south, 1.45, 1.66)
@@ -468,6 +470,11 @@ def check():
             assert left < x < right and bottom < y < top and 0 < z < high and size > 0.005, mat
         print(f"{name}: {heap.triangles()} triangles and {len(words)} words")
     heap, _words = guard()
+    # The rail of the wall at its south comes further out than a sheet of paper lies.
+    paper = [p for (mat, _s), (verts, _f) in heap.parts.items() if mat.endswith(" paper") for p in verts]  # fmt: skip
+    paper = np.concatenate(paper)
+    under = (paper[:, 1] < FACE + 0.0135) & (paper[:, 2] < ENAMEL + 0.015)
+    assert not under.any(), "the rail goes through something that hangs there"
     points = np.concatenate([p for verts, _f in heap.parts.values() for p in verts])
     a, b = 3.30, 4.50
     door = (points[:, 0] > 9.7) & (points[:, 1] > a) & (points[:, 1] < b) & (points[:, 2] < 2.3)
