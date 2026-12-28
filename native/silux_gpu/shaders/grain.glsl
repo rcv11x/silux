@@ -75,7 +75,7 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         // Steel, and what has rusted of it.
         float rust = smoothstep(0.45, 0.62, cloud(p / 0.0021 + 3.0, 2));
         diffuse = mix(diffuse, mix(vec3(0.030), vec3(0.120, 0.042, 0.014), rust), bare);
-        shine = mix(shine, mix(vec4(vec3(0.36, 0.35, 0.33), 0.36), vec4(vec3(0.03), 0.85), rust), bare);
+        shine = mix(shine, mix(vec4(vec3(0.22, 0.21, 0.20), 0.48), vec4(vec3(0.03), 0.85), rust), bare);
         shine.a = mix(shine.a, 0.62, primer * (1.0 - bare));
         high -= (primer + bare) * 0.000045;
         diffuse = mix(diffuse, vec3(0.022, 0.018, 0.013), 0.60 * grime * (0.5 + 0.5 * clouds));
