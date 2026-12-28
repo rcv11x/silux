@@ -5496,8 +5496,9 @@ def tpm(board, translate=None) -> str:
 
 def tpm_tip(board) -> str:
     """What is known of a TPM that isn't in use, and that «not detected» isn't
-    that there is none; nothing of one that is used."""
-    if board.tpm_version:
+    that there is none; nothing of one that is used, not even where an old
+    kernel offers it without its version."""
+    if board.tpm_version or board.tpm_offered:
         return ""
     return _(_TPM_TIPS.get(board.tpm_unused or "", "board.tpm.none.tip"))
 

@@ -1485,6 +1485,8 @@ class Board:
     # or «disabled» when the firmware says so. None with one in use, or with
     # none declared, which isn't that there is none.
     tpm_unused: Optional[str] = None
+    # The kernel offers one, whether or not it says its version.
+    tpm_offered: bool = field(default=False, metadata=WINDOW_ONLY)
 
     chipset: Optional[str] = None           # "Intel H510"
     chipset_full: Optional[str] = None      # pci.ids' full name
@@ -1510,8 +1512,8 @@ class Board:
     soc_vendor: Optional[str] = field(default=None, metadata=WHERE_THERE_IS)
     # `vendor` and `name` are the device tree's, as the DMI gives none.
     named_by_device_tree: bool = field(default=False, metadata=WHERE_THERE_IS)
-    # `name` is a device tree's `model`, which has the brand in it («Xunlong
-    # Orange Pi 5»): the company's name isn't put in front.
+    # `name` is a device tree's `model`, the board's whole name («Xunlong Orange
+    # Pi 5»): the company's isn't put in front.
     whole_name: bool = field(default=False, metadata=WINDOW_ONLY)
 
     @property

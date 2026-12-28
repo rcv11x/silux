@@ -171,6 +171,7 @@ class DmiBoard(Provider):
             secure_boot=self._secure_boot(),
             tpm_version=tpm,
             tpm_unused=None if tpm or offered else in_firmware,
+            tpm_offered=offered,
 
             chipset=model,
             chipset_full=chipset_full,

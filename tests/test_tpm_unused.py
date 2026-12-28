@@ -62,6 +62,8 @@ class TestWhatTheFirmwareSays(unittest.TestCase):
                 DmiBoard().collect(draft)
                 self.assertEqual((draft.board.tpm_version, draft.board.tpm_unused),
                                  (version, None))
+                # Linux does see it: nothing says that it doesn't.
+                self.assertEqual(render.tpm_tip(draft.board), "")
 
     def test_without_the_status(self):
         # No `_STA` to read: only the kernel's own device says it is there.
