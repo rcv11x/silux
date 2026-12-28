@@ -1327,21 +1327,18 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       nada y la clave se queda con el nombre del dispositivo. Con un volcado
       de ARM, añadir el caso de plataforma.
   - **El empaquetado de aarch64**:
-    - **hecho, de prueba**: uno solo para todos los sistemas de 64 bits, desde
-      glibc 2.30, y donde no puede ir dice por qué
-      ([empaquetado.md](empaquetado.md)). Falta su sitio en `appimage.yml` y en
-      una versión, y decir en la descarga que hace falta un sistema de 64
-      bits: en uno de 32 no puede avisar;
+    - **hecho, experimental**: uno solo para todos los sistemas de 64 bits,
+      desde glibc 2.30, y donde no puede ir dice por qué
+      ([empaquetado.md](empaquetado.md)). Con un kernel de 32 bits no puede
+      avisar: lo dice la descarga;
     - probar las medidas del módulo nativo, que hoy son de x86;
     - la memoria: la Pi 3 B+ tiene 1 GB, y el presupuesto de 200 MB es un
       quinto. Con la ventana abierta gasta de 172 a 184 MB (RSS, unos 85
-      compartidos) y de un 23 a un 33 % de un núcleo;
-    - el actualizador tiene que elegir el AppImage de su arquitectura.
-  - **Los volcados que harían falta**: la Pi 3 B+ con Raspberry Pi OS de 64
-    bits (Cortex-A53, device tree sin DMI); un big.LITTLE (Pi 5 o un RK3588,
-    para los tipos de núcleo); un portátil ARM con UEFI, ACPI y SMBIOS
-    (Snapdragon X), y un servidor o una máquina virtual ARM con SMBIOS
-    (Ampere, Graviton).
+      compartidos) y de un 23 a un 33 % de un núcleo.
+  - **Los volcados que harían falta**, además del de la Pi 3 B+: un
+    big.LITTLE (un RK3588, para los tipos de núcleo); una Pi 4 o 5; un
+    portátil ARM con UEFI, ACPI y SMBIOS (Snapdragon X), y un servidor o una
+    máquina virtual ARM con SMBIOS (Ampere, Graviton).
   - **Una gráfica de plataforma** (vc4 de la Raspberry Pi, panfrost o lima
     de Mali, msm, asahi, etnaviv): no cuelga de PCI. Sin `cardN` en
     `/sys/class/drm`, un equipo con device tree no prueba que no tenga

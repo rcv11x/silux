@@ -555,7 +555,14 @@ sola vez (`check_updates_migrated`); si después se apaga, se queda apagado.
 |---|---|---|
 | Buscar | `https://github.com/rcv11x/silux/releases/latest`: solo a dónde redirige | nada se lee |
 | Sumas | `…/releases/download/<etiqueta>/SHA256SUMS` | 64 kB |
-| Bajar | el AppImage del mismo tipo que el que corre (normal o `-compat`), en la misma carpeta | 400 MB |
+| Bajar | el AppImage del mismo tipo que el que corre (normal, `-compat` o el de ARM), en la misma carpeta | 400 MB |
+
+**Nunca el de otra arquitectura.** El nombre sale de para qué está hecho el
+Python que corre (`own_architecture`), y lo bajado se mira en su cabecera ELF
+antes de sustituir nada: si es de otra, se borra. En ARM, si `SHA256SUMS` no
+nombra su archivo, la versión ha salido sin él: Ajustes dice que no hay versión
+nueva para ese equipo, y no se ofrece ni se baja nada. En x86 no se mira,
+porque los dos suyos están siempre.
 
 **Sin la API de GitHub.** Sin cuenta, la API admite 60 consultas por hora y
 por dirección. Detrás del NAT de una operadora (CGNAT), mucha gente sale por
@@ -623,7 +630,9 @@ release.
 viejo, con su propio Python, contra un GitHub de mentira
 (`tools/actualizador/github_falso.py`, un complemento de mitmproxy) que
 publica el nuevo como versión siguiente. Pasa cuatro casos: bien, una suma
-que no coincide, una redirección a `http://` y una carpeta de solo lectura.
+que no coincide, una redirección a `http://` y una carpeta de solo lectura; y
+en un ARM, uno más: una versión que ha salido sin su archivo. El CI los pasa
+con el de ARM en cada construcción.
 
 ## Instalación en el escritorio
 

@@ -270,6 +270,24 @@ es el último de `master` o no tiene un CI en verde, si la etiqueta ya existe
 en otro commit, o si las notas están sin acabar o les falta algún punto del
 CHANGELOG de la versión en cualquiera de los dos idiomas.
 
+**La AppImage de ARM es una más, y si falla para la release.** Sin su archivo,
+los equipos ARM verían una versión que no pueden bajar. Para publicar solo las
+de x86, a propósito:
+
+1. `gh workflow run appimage.yml --ref master -f without_arm=true`: un CI
+   nuevo del mismo commit, que ni la construye ni la espera.
+2. Su artefacto `appimages`, como en el paso 3. Lleva las dos de x86, y sus
+   `SHA256SUMS` no nombran la de ARM: así las copias de ARM dicen que no hay
+   versión nueva para ese equipo, y no bajan nada.
+3. En las notas, fuera la fila de ARM, la frase de debajo de la tabla y su
+   mención en la línea de glibc, en los dos idiomas.
+4. `python3 tools/publish_release.py CARPETA NOTAS --sin-arm`. Se niega si las
+   sumas o las notas todavía la nombran.
+
+Un x86 no puede preguntarle su versión a la de ARM: el CI la apunta donde la
+construye, en `silux-aarch64.txt`, con su suma. Ese archivo va en el artefacto
+y no se publica.
+
 El CI hace su parte (`tools/check_version.py`), también para quien publique a
 mano: con una etiqueta que no sea la versión del código no construye ninguna
 AppImage, y mientras el código diga una versión ya publicada, lo que construye

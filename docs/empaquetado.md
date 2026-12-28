@@ -37,16 +37,21 @@ y Debian 11 (glibc 2.31), y su Python y su Qt corren en un Core 2 emulado
 (`qemu-x86_64-static -cpu Conroe`), donde el Qt 6.12 del normal se cae con
 «Instrucción ilegal».
 
-## El de ARM, de prueba
+## El de ARM, experimental
 
-Lo construye `.github/workflows/arm-prueba.yml` en la rama `arm`, y no se
-publica. Es **uno para todos los sistemas de 64 bits**, viejos y nuevos:
-quien llega con una placa no sabe qué glibc tiene.
+`silux-aarch64.AppImage` lo construye `appimage.yml` con los otros dos, en una
+máquina ARM (`ubuntu-24.04-arm`): en un x86 no se puede construir ni abrir. Es
+**uno para todos los sistemas de 64 bits**, viejos y nuevos: quien llega con
+una placa no sabe qué glibc tiene.
+
+El de prueba, `silux-aarch64-prueba.AppImage`, es el mismo con otro nombre
+(`--trial`), dice «-prueba» en su versión y no se actualiza nunca. Lo construye
+`.github/workflows/arm-prueba.yml` en la rama `arm`, y no se publica.
 
 | | |
 |---|---|
 | Python | 3.13: el más nuevo que admiten esas ruedas de PySide6 |
-| PySide6 | 6.8.0.2 (`TRIAL_PYSIDE`) |
+| PySide6 | 6.8.0.2 (`ARM_PYSIDE`) |
 | Base | Ubuntu 20.04, la del compat |
 | Procesador | ARMv8.0, sin las atómicas LSE: un Cortex-A53 |
 | glibc | 2.30: Ubuntu 20.04, Debian 11 y posteriores |
@@ -73,12 +78,17 @@ Dos guardas en su AppRun (`write_arm_guards`), que los de x86 no llevan:
   dentro, medido en cada construcción. La terminal sigue funcionando.
 
 Con un kernel de 32 bits no se ejecuta nada de dentro, ni siquiera la guarda:
-eso hay que decirlo en la descarga.
+eso lo dice la descarga.
 
-En cada construcción se abre en Debian 11, 12 y 13, Ubuntu 20.04, 22.04, 24.04
-y 26.04 y Fedora 45, en la terminal, en las catorce páginas sin pantalla, en
-X11 y en Wayland; se comprueba lo que dice en un Debian de 32 bits, Alpine,
-Debian 10 y AlmaLinux 8; y su Python y su Qt corren en un Cortex-A53 emulado.
+El de una versión se abre en Debian 11 y 13, Ubuntu 26.04 y Fedora 45, en la
+terminal, en las catorce páginas sin pantalla, en X11 y en Wayland; se
+comprueba lo que dice en Alpine y en Debian 10; su Python y su Qt corren en un
+Cortex-A53 emulado; y se actualiza a sí mismo contra un GitHub de mentira
+(`tools/probar_actualizador.py`), también cuando la versión sale sin archivo
+para ARM. Si algo de eso falla, no hay artefacto del que hacer la release; cómo
+publicar sin él, a propósito, está en [convenciones.md](convenciones.md). El de
+prueba pasa por más sistemas: Debian 12, Ubuntu 20.04, 22.04 y 24.04, un Debian
+de 32 bits y AlmaLinux 8.
 
 La suite entera en un ARM va aparte, en `arm-suite.yml`, y solo informa: un
 test que falla no la deja en rojo. Corre con el Python y el Qt de la AppImage,
