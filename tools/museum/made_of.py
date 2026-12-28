@@ -242,7 +242,8 @@ EXACTLY = {
     "server ceiling": KEPT,
     "bench wood": VARNISH,
     "kitchen wood": VARNISH,
-    "crate wood": PINE,
+    # Its boards lie, but for its corners.
+    "crate wood": BOARD,
     "museum rope": CLOTH,
     "brass": METAL,
     "rope post": METAL,

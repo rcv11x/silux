@@ -282,7 +282,7 @@ def homely():
     """What is for the ones who spend the night there, and not to be looked at."""
     return {
         "clay": material("pot clay", (0.260, 0.095, 0.045), 0.80),
-        "soil": material("pot soil", (0.030, 0.020, 0.013), 0.95),
+        "soil": material("pot soil", (0.062, 0.040, 0.025), 0.95),
         "blade": material("plant blade", (0.050, 0.095, 0.038), 0.42),
         "pale blade": material("plant rim", (0.250, 0.230, 0.070), 0.50),
         "dry blade": material("dry blade", (0.270, 0.170, 0.070), 0.80),
@@ -321,9 +321,21 @@ def plant(x, y, size, mats, seed):
         made.lathe([(r * size, z * size) for r, z in profile], 0, 0, 0, "clay", steps=56)
     soil = [(0.0, 0.222), (0.060, 0.226), (0.121, 0.214)]
     made.lathe([(r * size, z * size) for r, z in soil], 0, 0, 0, "soil", steps=40)
-    for n in range(19):
+    for _ in range(150):
+        # Clods and grit: it has never been stirred.
+        a, out, big = rng.uniform(0, 2 * math.pi), 0.115 * math.sqrt(rng.random()), rng.uniform(0.003, 0.010)  # fmt: skip
+        spot = (out * math.cos(a) * size, out * math.sin(a) * size, (0.226 - 0.010 * (out / 0.115) ** 2 - 0.35 * big) * size)  # fmt: skip
+        made.box((big * size, big * 0.8 * size, big * 0.7 * size), *spot, "clay" if rng.random() < 0.12 else "soil", big * 0.25, tuple(rng.uniform(-0.6, 0.6, 3)))  # fmt: skip
+    roots = []
+    while len(roots) < 19:
+        # No two come out of the same place, and the ones that dry are the outer ones.
         a, out = rng.uniform(0, 2 * math.pi), 0.088 * math.sqrt(rng.random())
-        dry = n % 6 == 5
+        spot = np.array((out * math.cos(a), out * math.sin(a)))
+        if all(np.linalg.norm(spot - other[2]) > 0.021 for other in roots):
+            roots.append((a, out, spot))
+    roots.sort(key=lambda root: root[1])
+    for n, (a, out, _spot) in enumerate(roots):
+        dry = n >= 16
         tall = rng.uniform(0.34, 0.78) * (0.72 if dry else 1.0)
         lean = rng.uniform(0.03, 0.20) + out * 1.6 + (0.45 if dry else 0.0)
         bend, twist = rng.uniform(0.0, 0.35) + (1.1 if dry else 0.0), rng.normal(0, 0.7)
@@ -350,10 +362,17 @@ def plant(x, y, size, mats, seed):
             _two_faces(leaf, 0.0016)
             made._set(leaf)
     # One that has fallen, on the floor beside it.
-    for k in range(2):
-        a = 1.1 + k * 2.3
-        spot = Vector((math.cos(a), math.sin(a), 0)) * 0.24 * size
-        made.box((0.26 * size, 0.030 * size, 0.0025), spot.x, spot.y, 0.004, "dry blade", 0.001, (0.05, 0.03, a + 0.8))  # fmt: skip
+    lies, rows = Matrix.Rotation(1.9, 3, "Z"), []
+    for t in np.linspace(0, 1, 15):
+        # It has curled as it dried, and touches the floor by its middle.
+        half = max(0.017 * (0.62 + 1.15 * t - 1.72 * t**2.6), 0.0004) * size
+        px, up = (0.22 + 0.27 * t + 0.05 * math.sin(3 * t)) * size, 0.004 + 0.055 * (t - 0.45) ** 2 * size  # fmt: skip
+        rows.append([lies @ Vector((px, side * half + 0.05 * t * t * size, up + 0.35 * abs(side) * half)) for side in (-1, 0, 1)])  # fmt: skip
+    faces = [(3 * k + c, 3 * k + c + 1, 3 * k + c + 4, 3 * k + c + 3) for k in range(14) for c in (0, 1)]  # fmt: skip
+    leaf = _mesh("plant", [p for row in rows for p in row], faces, mats["dry blade"])
+    leaf = add("plant", smooth(leaf, 60))
+    _two_faces(leaf, 0.0016)
+    made._set(leaf)
 
 
 def coffee(x, y, turn, mats):
@@ -420,6 +439,32 @@ def coffee(x, y, turn, mats):
         made.words(line, size, 0.120, -0.0036, z, "ink", bold=0.0001)
 
 
+def _crushed(made, where, rng):
+    """A sheet crushed in one hand: a ball all creases, that go in and out, with a corner that
+    sticks out of it."""
+    *place, size = where
+    ways = rng.normal(size=(9, 3))
+    ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+    often, begins = rng.uniform(2.2, 6.5, 9), rng.uniform(0, 6.3, 9)
+    rings, sides, verts, faces = 12, 18, [], []
+    for i in range(rings + 1):
+        for j in range(sides):
+            a, b = math.pi * i / rings, 2 * math.pi * (j + 0.5 * (i % 2)) / sides
+            way = np.array((math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a)))
+            # Each crease is a line where it changes its mind.
+            folds = np.abs(np.sin(ways @ way * often + begins))
+            r = size * (0.46 + 0.86 * folds.mean() - 0.20 * folds.min() + rng.uniform(-0.05, 0.05))
+            corner = max(float(ways[0] @ way) - 0.93, 0.0) * 5.5 * size
+            verts.append(tuple((r + corner) * way))
+    for i in range(rings):
+        for j in range(sides):
+            k = (j + 1) % sides
+            faces.append((i * sides + j, (i + 1) * sides + j, (i + 1) * sides + k, i * sides + k))
+    ball = _mesh("litter", verts, faces, made.mats["paper"])
+    # Left with all its edges: paper bends in lines, and between them it is flat.
+    made._set(add("litter", ball, None, tuple(place)))
+
+
 def litter(x, y, mats):
     """A bin of wire, with the leaflets nobody took home."""
     made, rng = Ordinary(x, y, 0.0, 0.3, mats), np.random.default_rng(26)
@@ -432,27 +477,21 @@ def litter(x, y, mats):
         ring = [(r * math.cos(a), r * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, 41)]
         made.tube(ring, 0.0030, "wire", 2)
     made.lathe([(0.0, 0.0), (low, 0.0), (low, 0.004), (0, 0.004)], 0, 0, 0.004, "wire", steps=40)
-    for n in range(9):
-        # A sheet crushed in one hand: a ball with corners.
-        size = rng.uniform(0.026, 0.042)
-        verts, faces = [], []
-        rings, sides = 6, 9
-        for i in range(rings + 1):
-            for j in range(sides):
-                a, b = math.pi * i / rings, 2 * math.pi * j / sides
-                r = size * rng.uniform(0.70, 1.18)
-                verts.append(
-                    (r * math.sin(a) * math.cos(b), r * math.sin(a) * math.sin(b), r * math.cos(a))
-                )
-        for i in range(rings):
-            for j in range(sides):
-                k = (j + 1) % sides
-                faces.append(
-                    (i * sides + j, (i + 1) * sides + j, (i + 1) * sides + k, i * sides + k)
-                )
-        a, out = rng.uniform(0, 6.3), 0.075 * math.sqrt(rng.random())
-        ball = add("litter", _mesh("litter", verts, faces, mats["paper"]), None, (out * math.cos(a), out * math.sin(a), 0.045 + 0.030 * n))  # fmt: skip
-        made._set(ball)
+    lie = []
+    for _ in range(17):
+        # Each falls to the lowest place there is for it, on the bottom or on the others.
+        size, found = rng.uniform(0.026, 0.040), None
+        for _try in range(90):
+            a, out = rng.uniform(0, 2 * math.pi), (low - size - 0.004) * math.sqrt(rng.random())
+            px, py, z = out * math.cos(a), out * math.sin(a), 0.008 + 0.88 * size
+            for ox, oy, oz, other in lie:
+                near = 0.90 * (size + other)
+                off = near * near - (px - ox) ** 2 - (py - oy) ** 2
+                z = max(z, oz + math.sqrt(off)) if off > 0 else z
+            if found is None or z < found[2]:
+                found = (px, py, z, size)
+        lie.append(found)
+        _crushed(made, found, rng)
 
 
 def crate(x, y, turn, mats):
@@ -492,18 +531,63 @@ def crate(x, y, turn, mats):
             # Bent by the bar it was opened with.
             tip = on_the_lid(-0.040, -0.275 + k * 0.110 + rng.normal(0, 0.004), up + 0.031)
             made.tube([on_the_lid(-0.008, -0.275 + k * 0.110, up + 0.035), tip], 0.0013, "steel", 4)
-    # Straw, out of it and round it.
-    for n in range(420):
-        a = rng.uniform(0, 2 * math.pi)
-        px, py = rng.uniform(-0.42, 0.42), rng.uniform(-0.29, 0.29)
-        z = 0.545 + 0.050 * math.cos(px * 5) * math.cos(py * 6) + rng.uniform(-0.02, 0.03)
-        if n % 8 == 0:
-            px, py, z = rng.uniform(-0.80, 0.75), -rng.uniform(0.36, 0.72), 0.004
-        long = rng.uniform(0.05, 0.13)
-        made.box((long, 0.0030, 0.0018), px, py, z, "straw", 0.0, (rng.normal(0, 0.3), rng.normal(0, 0.45 if z > 0.1 else 0.0), a))  # fmt: skip
-    # What is in it, that the straw hardly shows: a television of its time, lying askew.
-    made.box((0.420, 0.340, 0.330), -0.080, 0.020, 0.300, "red", 0.018, (0.10, 0.16, 0.30))
-    made.box((0.300, 0.012, 0.235), -0.120, -0.145, 0.360, "black", 0.020, (0.10, 0.16, 0.30))
+    # Straw, that fills it up to there: what is under it isn't seen, and each of those on top
+    # lies on it from an end to the other, bent as it fell.
+    lumpy = rng.uniform(0, 6.3, 6)
+
+    def bed(px, py):
+        waves = math.sin(px * 13 + lumpy[0]) * math.cos(py * 11 + lumpy[1]) + 0.6 * math.sin(px * 29 + py * 23 + lumpy[2])  # fmt: skip
+        up = 0.030 * math.exp(-((((px + 0.08) / 0.26) ** 2 + ((py - 0.02) / 0.22) ** 2) ** 3))
+        return 0.500 + 0.011 * waves + up + 0.020 * (abs(px) / 0.44) ** 3
+
+    wide_in, deep_in = wide / 2 - 0.012, deep / 2 - 0.012
+    across, along = 46, 34
+    verts = [(wide_in * (2 * i / across - 1), deep_in * (2 * j / along - 1)) for j in range(along + 1) for i in range(across + 1)]  # fmt: skip
+    verts = [(px, py, bed(px, py) - 0.006) for px, py in verts]
+    row = across + 1
+    faces = [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i) for j in range(along) for i in range(across)]  # fmt: skip
+    made._set(add("straw bed", smooth(_mesh("straw bed", verts, faces, mats["straw"]), 60)))
+    for n in range(1500):
+        a, long = rng.uniform(0, 2 * math.pi), rng.uniform(0.05, 0.16)
+        spilt = n % 14 == 0
+        if spilt:
+            px, py = rng.uniform(-0.80, 0.75), -rng.uniform(0.37, 0.72)
+        else:
+            px, py = rng.uniform(-0.93, 0.93) * wide_in, rng.uniform(-0.93, 0.93) * deep_in
+        bend, over, spots = rng.normal(0, 0.55), rng.uniform(0.0005, 0.0085), []
+        for t in np.linspace(-0.5, 0.5, 5):
+            turn = a + bend * t
+            qx, qy = px + long * t * math.cos(turn), py + long * t * math.sin(turn)
+            if spilt:
+                spots.append((qx, min(qy, -deep / 2 - 0.035), 0.0016 + 0.004 * abs(t)))
+                continue
+            qx, qy = (min(max(q, -most), most) for q, most in ((qx, wide_in - 0.004), (qy, deep_in - 0.004)))  # fmt: skip
+            spots.append((qx, qy, bed(qx, qy) + over * (1.2 - 2.0 * abs(t))))
+        made.tube(spots, rng.uniform(0.0007, 0.0013), "straw", 1)
+    # What is in it: a television of its time, lying askew, with its back up.
+    lies = Matrix.Rotation(0.30, 3, "Z") @ Matrix.Rotation(0.16, 3, "Y") @ Matrix.Rotation(0.10, 3, "X")  # fmt: skip
+    euler, middle = lies.to_euler(), Vector((-0.080, 0.020, 0.465))
+
+    def on_it(size, px, py, pz, mat, bevel):
+        # A box turns about the middle of its foot.
+        spot = middle + lies @ Vector((px, py, pz - size[2] / 2))
+        made.box(size, *spot, mat, bevel, tuple(euler))
+
+    on_it((0.420, 0.340, 0.330), 0, 0, 0, "red", 0.018)
+    # A groove where its two halves meet, its vents, the plate of whoever made it, its feet, that
+    # are up, and the well its handle folds into.
+    on_it((0.4216, 0.0030, 0.3316), 0, -0.080, 0, "black", 0.0)
+    for k in range(9):
+        on_it((0.150, 0.0050, 0.0050), 0.085, 0.040 + k * 0.0115, 0.1645, "black", 0.0)
+    on_it((0.092, 0.042, 0.0050), -0.120, 0.085, 0.1645, "paper", 0.0004)
+    for k in range(4):
+        on_it((0.070 - 0.012 * (k % 3), 0.0022, 0.0006), -0.122, 0.098 - k * 0.0085, 0.1660, "stencil", 0.0)  # fmt: skip
+    for px in (-0.165, 0.165):
+        for py in (-0.045, 0.145):
+            on_it((0.026, 0.026, 0.012), px, py, 0.1690, "black", 0.004)
+    on_it((0.180, 0.030, 0.0016), 0.0, -0.125, 0.1652, "black", 0.003)
+    on_it((0.150, 0.014, 0.012), 0.0, -0.125, 0.1680, "steel", 0.004)
+    on_it((0.300, 0.012, 0.235), -0.040, -0.165, 0.010, "black", 0.020)
 
 
 def eighties(y, mats, building):
