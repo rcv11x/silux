@@ -1,0 +1,1 @@
+root=… zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs clk_ignore_unused pd_ignore_unused arm64.nopauth systemd.mask=tpm2.target

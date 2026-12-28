@@ -52,7 +52,7 @@ cambiarlo: baja el de tu equipo.
 | AMD Ryzen con Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
 | AMD anteriores a Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
 | Threadripper, EPYC y Xeon de servidor, con uno o varios zócalos | — | ❔ | |
-| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+) | ⚠️ | Experimental, con el AppImage de ARM. No tienen contador de consumo. Los de 32 bits no sirven. |
+| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, con el AppImage de ARM. No tienen contador de consumo. Los de 32 bits no sirven. |
 
 ## Gráficas
 
@@ -69,7 +69,7 @@ cambiarlo: baja el de tu equipo.
 | NVIDIA RTX 20, GTX 10 y anteriores con el driver propietario | — | ❔ | |
 | NVIDIA con `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Menos datos; el ventilador sale en «Uso» de Sensores. |
 | Dedicadas que solo se han visto dormidas | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux las reconoce sin despertarlas. Sus datos, despiertas, no se han probado. |
-| Gráficas de ARM | VideoCore IV (Raspberry Pi 3 B+) | ⚠️ | Su driver no publica el uso ni la temperatura. Las demás, sin probar. |
+| Gráficas de ARM | VideoCore IV (Raspberry Pi 3 B+), Adreno X1-85 (Snapdragon X Plus) | ⚠️ | Ninguna de las dos publica su uso. De la VideoCore IV tampoco hay temperatura. Las demás, sin probar. |
 
 ## Memoria
 

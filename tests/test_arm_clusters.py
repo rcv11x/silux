@@ -1,0 +1,183 @@
+"""An ARM's cores, clusters and caches, by what its kernel publishes.
+
+With a device tree the kernel counts the cores of each cluster from 0
+(`parse_cluster`, drivers/base/arch_topology.c, Linux 7.4), and a Snapdragon
+of 4 + 3 + 3 cores had «4 cores · 10 threads · SMT».
+
+ONE machine here is real: the Snapdragon X Plus of
+`tests/fixtures/equipos/snapdragon-x1p-64-100`. The others are MADE UP
+(`tests/made_up_arm.py`) from their device tree in Linux 7.4
+(arch/arm64/boot/dts): how many clusters `cpu-map` has, of what cores and with
+what `capacity-dmips-mhz`. They prove that Silux reads what that kernel would
+write, not that it has been seen on them.
+"""
+
+import dataclasses
+import unittest
+
+from silux import render
+from silux.i18n import _
+from tests import made_up_arm as made_up
+from tests.test_equipos import EQUIPOS, shared_snapshot
+
+SNAPDRAGON = EQUIPOS / "snapdragon-x1p-64-100"
+ARM, APPLE, AMPERE = 0x41, 0x61, 0xC0
+A53, A55, A72, A76 = 0xD03, 0xD05, 0xD08, 0xD0B
+# Each machine's clusters, in its kernel's order of CPUs: how many cores, of
+# which maker and part, and their capacity. Of `cpu-map` and `cpu@N` in:
+MACHINES = {
+    # broadcom/bcm2711.dtsi and bcm2712.dtsi: four alike.
+    "a Raspberry Pi 4": ((4, ARM, A72, 1024),),
+    "a Raspberry Pi 5": ((4, ARM, A76, 1024),),
+    # rockchip/rk3588-base.dtsi, rk3576.dtsi and rk3399.dtsi.
+    "an RK3588": ((4, ARM, A55, 530), (2, ARM, A76, 1024), (2, ARM, A76, 1024)),
+    "an RK3576": ((4, ARM, A53, 485), (4, ARM, A72, 1024)),
+    "an RK3399": ((4, ARM, A53, 485), (2, ARM, A72, 1024)),
+    # amlogic/meson-gxl.dtsi and meson-g12b.dtsi (S922X), allwinner/
+    # sun50i-h6.dtsi: an S905X's and an H6's four have no `cpu-map`.
+    "an Amlogic S922X": ((2, ARM, A53, 592), (4, ARM, 0xD09, 1024)),
+    "an Allwinner H6": ((4, ARM, A53, 1024),),
+    # apple/t8103.dtsi: an M1, Icestorm and Firestorm.
+    "an Apple M1": ((4, APPLE, 0x022, 714), (4, APPLE, 0x023, 1024)),
+}
+
+
+def machine(clusters, siblings: bool = True) -> dict:
+    """The files of one of `MACHINES`, its cores numbered from 0 in each
+    cluster; without `siblings`, as a dump from before they were read."""
+    cores = [(maker, part) for count, maker, part, _capacity in clusters for _n in range(count)]
+    capacities = [capacity for count, _maker, _part, capacity in clusters for _n in range(count)]
+    files = made_up.raspberry_pi() | {
+        "proc/cpuinfo": "\n".join(
+            f"processor\t: {cpu}\nBogoMIPS\t: 48.00\nFeatures\t: fp asimd\n"
+            f"CPU implementer\t: 0x{maker:02x}\nCPU architecture: 8\nCPU variant\t: 0x0\n"
+            f"CPU part\t: 0x{part:03x}\nCPU revision\t: 4\n"
+            for cpu, (maker, part) in enumerate(cores))}
+    files = {name: text for name, text in files.items() if not name.startswith("sys/devices/system/cpu/")}
+    files |= made_up.cpus(cores, capacities)
+    cpu = 0
+    for count, *_rest in clusters:
+        for core in range(count):
+            files[f"sys/devices/system/cpu/cpu{cpu}/topology/core_id"] = f"{core}\n"
+            cpu += 1
+    if not siblings:
+        files = {name: text for name, text in files.items() if not name.endswith(
+            ("/core_cpus_list", "/thread_siblings_list"))}
+    return files
+
+
+class TestEachMachinesCores(unittest.TestCase):
+    """Made up, from their device trees."""
+
+    def assert_a_thread_each(self, cpu, total: int) -> None:
+        self.assertEqual([sum(kind.cores for kind in cpu.types), sum(kind.threads for kind in cpu.types)],
+                         [total, total])
+        self.assertFalse(any(kind.smt for kind in cpu.types))
+        # Each its own number, where there are clusters too.
+        self.assertEqual(len({(one.package_id, one.core_id) for one in cpu.logical}), total)
+
+    def test_as_many_as_there_are(self):
+        for name, clusters in MACHINES.items():
+            total = sum(count for count, *_rest in clusters)
+            for siblings in (True, False):
+                with self.subTest(name, siblings=siblings):
+                    cpu = made_up.snapshot(machine(clusters, siblings)).cpu
+                    self.assert_a_thread_each(cpu, total)
+
+    def test_the_big_ones_apart_from_the_little_ones(self):
+        for name, big, little in (("an RK3588", 4, 4), ("an RK3576", 4, 4), ("an RK3399", 2, 4),
+                                  ("an Amlogic S922X", 4, 2), ("an Apple M1", 4, 4)):
+            with self.subTest(name):
+                types = made_up.snapshot(machine(MACHINES[name])).cpu.types
+                self.assertEqual([(kind.key, kind.cores) for kind in types],
+                                 [("performance", big), ("efficiency", little)])
+
+    def test_two_threads_of_one_core_are_one(self):
+        """The ARM with SMT there is (a ThunderX2): the kernel lists them."""
+        files = machine(((8, 0x43, 0x0AF, 1024),))
+        for cpu in range(8):
+            here = f"sys/devices/system/cpu/cpu{cpu}/topology"
+            files[f"{here}/core_id"] = f"{cpu % 4}\n"
+            files[f"{here}/core_cpus_list"] = files[f"{here}/thread_siblings_list"] = \
+                f"{cpu % 4},{cpu % 4 + 4}\n"
+        kind = made_up.snapshot(files).cpu.types[0]
+        self.assertEqual((kind.cores, kind.threads, kind.smt), (4, 8, True))
+        # A kernel before 5.3 has only the older name.
+        files = {name: text for name, text in files.items() if not name.endswith("/core_cpus_list")}
+        kind = made_up.snapshot(files).cpu.types[0]
+        self.assertEqual((kind.cores, kind.threads), (4, 8))
+
+    def test_a_servers_two_sockets(self):
+        """An Ampere's, by ACPI's PPTT: `core_id` is the firmware's number."""
+        files = machine(((8, AMPERE, 0xAC3, 1024),))
+        for cpu in range(8):
+            here = f"sys/devices/system/cpu/cpu{cpu}/topology"
+            files[f"{here}/physical_package_id"] = f"{36 if cpu < 4 else 3180}\n"
+            files[f"{here}/core_id"] = f"{5376 + cpu % 4}\n"
+        cpu = made_up.snapshot(files).cpu
+        self.assert_a_thread_each(cpu, 8)
+        self.assertEqual(cpu.sockets, 2)
+
+
+class TestARealSnapdragon(unittest.TestCase):
+    """A Surface Pro 11's Snapdragon X Plus: 4 + 3 + 3 cores."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.snapshot = shared_snapshot(SNAPDRAGON)
+        cls.cpu = cls.snapshot.cpu
+
+    def test_ten_cores_and_ten_threads(self):
+        kind = self.cpu.types[0]
+        self.assertEqual((kind.cores, kind.threads, kind.smt), (10, 10, False))
+        self.assertEqual([one.core_id for one in self.cpu.logical], list(range(10)))
+
+    def test_no_revision_is_said_of_all_its_cores(self):
+        """Four are r2p1 and six r1p1: it was «Qualcomm Oryon r2p1»."""
+        kind = self.cpu.types[0]
+        self.assertEqual(kind.brand, "Qualcomm Oryon")
+        self.assertEqual(render.midr(kind), "0x512F0011 (0-3) · 0x511F0011 (4-9)")
+        # With one revision, as ever.
+        one = dataclasses.replace(kind, midrs=())
+        self.assertEqual(render.midr(one), "0x512F0011")
+
+    def test_its_chip_is_its_own_and_not_its_familys(self):
+        board = self.snapshot.board
+        self.assertEqual(board.device_tree[-2:], ("qcom,x1p64100", "qcom,x1e80100"))
+        self.assertEqual(render.soc(board), "Qualcomm Technologies X1P64100")
+
+    def test_its_name_is_the_one_people_know_it_by(self):
+        """It was a row of codes the firmware has for its version."""
+        board = self.snapshot.board
+        self.assertEqual(board.display_name, "Microsoft Surface Pro, 11th Edition")
+        self.assertNotIn(board.system_version, render.board_name(board))
+
+    def test_nobody_says_the_heat_didnt_slow_it_down(self):
+        """Its firmware does, on its own: the kernel's three brakes hang from
+        no thermal zone, and were at 0 in a test that ended at 0.85 GHz."""
+        self.assertIsNone(self.cpu.heat_brake)
+
+    def test_its_graphics(self):
+        gpu, = self.snapshot.gpus
+        self.assertEqual((gpu.name, gpu.vendor), ("Adreno X1-85", "Qualcomm"))
+        self.assertEqual([(api.name, api.version) for api in gpu.apis],
+                         [("Vulkan", "1.4.363"), ("OpenGL", "4.6")])
+        # It works in the system's memory: none is its own.
+        self.assertIsNone(gpu.memory.total_bytes)
+        self.assertEqual(gpu.memory.gtt_total_bytes, 12129927168)
+
+    def test_a_usb_c_port_with_nothing_plugged_in_has_no_current(self):
+        self.assertEqual([sensor.key for sensor in self.snapshot.sensors
+                          if "ucsi" in sensor.key], [])
+
+    def test_a_probe_it_hasnt_reads_nothing_in_the_terminal(self):
+        from silux import cli
+
+        said = cli.sensors_text(self.snapshot, cli.Style(enabled=False))
+        self.assertIn("I_RTS1", said)
+        self.assertNotIn("273", said)
+        self.assertIn(_("cat.temperature"), said)
+
+
+if __name__ == "__main__":
+    unittest.main()

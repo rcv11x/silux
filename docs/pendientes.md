@@ -1253,9 +1253,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
 * **ARM de 64 bits (aarch64)** (a medias, experimental). Hay una Raspberry
   Pi 3 B+ para probarlo, y su volcado está en la suite
-  (`cortex-a53-raspberry-pi-3b-plus`): el único de ARM. Para lo que ella no
-  puede enseñar, los tests usan equipos inventados, y dicen qué confirmó la
-  real (`tests/made_up_arm.py`).
+  (`cortex-a53-raspberry-pi-3b-plus`), junto al de una Surface Pro 11 con un
+  Snapdragon X Plus (`snapdragon-x1p-64-100`), de un informe. Para lo que no
+  pueden enseñar, los tests usan equipos inventados, y dicen qué confirmaron
+  los reales (`tests/made_up_arm.py`).
   - **Hecho**:
     - el equipo, su fabricante y el SoC por el device tree donde no hay DMI
       (`providers/devicetree.py`), y el SoC también donde lo hay;

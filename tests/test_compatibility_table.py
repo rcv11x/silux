@@ -15,7 +15,8 @@ PAGES = {"es": "docs/compatibilidad.md", "en": "docs/compatibility.md"}
 MARKS = ("✅", "⚠️", "❌", "❔")
 # What a console's processor calls itself, and what its owner knows it by.
 KNOWN_AS = {"custom apu 0405": "steam deck lcd",
-            "arm cortex-a53 r0p4": "cortex-a53 (raspberry pi 3 b+)"}
+            "arm cortex-a53 r0p4": "cortex-a53 (raspberry pi 3 b+)",
+            "qualcomm oryon": "snapdragon x plus x1p-64-100 (surface pro 11)"}
 UNTESTED = "❔"
 
 
@@ -45,7 +46,7 @@ def processors() -> dict[tuple[str, str], set[str]]:
         family = re.search(r"- Familia: (\d+)", text)
         model = re.search(r"- Modelo: (\d+) \(0x", text)
         kind = (family[1], model[1]) if family and model else ("ARM", name)
-        self_named = kind[0] != "ARM" or name.startswith("arm ")
+        self_named = kind[0] != "ARM" or "- MIDR: 0x" in text
         assert self_named, f"{path.stem}: no family nor model, and it isn't an ARM"
         found.setdefault(kind, set()).add(KNOWN_AS.get(name, name))
     return found
