@@ -18,10 +18,13 @@ tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tool)
 
 HEAD = "1a2b3c4d" + "0" * 32
-NOTES = ("| File | |\n\n- Something better\n\n"
+NOTES = ("| `silux-aarch64.AppImage` | For ARM |\n\n- Something better\n\n"
          "[CHANGELOG.en.md](https://github.com/rcv11x/silux/blob/{0}/CHANGELOG.en.md)\n\n"
+         "<details>\n\n| `silux-aarch64.AppImage` | Para ARM |\n\n"
          "[CHANGELOG.md](https://github.com/rcv11x/silux/blob/{0}/CHANGELOG.md)\n")
-APPIMAGES = tool.comprobar_appimages.APPIMAGES
+ARM = tool.comprobar_appimages.ARM
+APPIMAGES = tool.comprobar_appimages.files_of()
+ONLY_X86 = tool.comprobar_appimages.files_of(without_arm=True)
 
 
 class TestTheOnlyWay(unittest.TestCase):
@@ -31,8 +34,9 @@ class TestTheOnlyWay(unittest.TestCase):
     def publish(self, *words, version="2026.12.23", built=None, published="2026.12.19 2026.12.17",
                 head=HEAD, master=HEAD, changes="", notes=None, changelog=None,
                 answer="publicar 2026.12.23", terminal=True, mark="", drafts="",
-                runs="success", tagged="", today=datetime.date(2026, 12, 23), left_out=None):
-        where = folder(self, {name: built or version for name in APPIMAGES}, mark=mark)
+                runs="success", tagged="", today=datetime.date(2026, 12, 23), left_out=None,
+                files=APPIMAGES):
+        where = folder(self, {name: built or version for name in files}, mark=mark)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         written = pathlib.Path(tmp.name) / "notes.md"
@@ -97,7 +101,33 @@ class TestTheOnlyWay(unittest.TestCase):
         self.assertEqual(command[:4], ["gh", "release", "create", "2026.12.23"])
         self.assertIn(HEAD, command)
         self.assertIn("rcv11x/silux", command)
-        self.assertEqual(sum(word.endswith(".AppImage") for word in command), 2)
+        self.assertEqual({pathlib.Path(word).name for word in command if word.startswith("/")
+                          and "notes" not in word}, {*APPIMAGES, "SHA256SUMS"})
+
+    def test_without_the_one_for_arm_only_on_purpose(self):
+        """If it can't be built, the version waits: `--sin-arm` is the way
+        out, and nothing else is."""
+        only_x86 = NOTES.format("2026.12.23").replace(ARM, "x")
+        for how in ({}, {"notes": only_x86}):
+            with self.subTest(how=how):
+                self.assertIn(f"falta {ARM}", self.refused(files=ONLY_X86, **how))
+        code, said, [command] = self.publish("--publicar", "--sin-arm", files=ONLY_X86, notes=only_x86)
+        self.assertEqual(code, 0)
+        self.assertIn("sin la de ARM, a propósito", said)
+        self.assertEqual([pathlib.Path(word).name for word in command if word.endswith(".AppImage")],
+                         list(ONLY_X86))
+        # Of a run that did build it, its sums name it: not that one.
+        self.assertIn("nombra", self.refused("--sin-arm", notes=only_x86))
+
+    def test_the_notes_offer_what_is_there(self):
+        """Someone with an ARM machine opens the one the notes tell them to."""
+        self.assertIn("sale sin ella", self.refused("--sin-arm", files=ONLY_X86))
+        for language in ("For ARM", "Para ARM"):
+            with self.subTest(language=language):
+                notes = NOTES.format("2026.12.23").replace(f"| `{ARM}` | {language} |", "")
+                self.assertIn("los dos idiomas", self.refused(notes=notes))
+        template = (ROOT / ".github" / "release-notes.md").read_text(encoding="utf-8").split("-->", 1)[1]
+        self.assertEqual(tool.problems_with_arm_in_the_notes(template, without_arm=False), [])
 
     def test_an_appimage_with_the_old_version_is_refused(self):
         self.assertIn("2026.12.19", self.refused(built="2026.12.19"))

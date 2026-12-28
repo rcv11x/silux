@@ -11,14 +11,15 @@ AppImage that calls itself the previous version, to which the updater would
 offer the release forever.
 
 It refuses unless the version is newer than the last one published, heads
-both CHANGELOGs, and is what both AppImages say; unless they were built from
+both CHANGELOGs, and is what every AppImage says; unless they were built from
 this very commit, it is `master`'s and its CI passed; and unless the notes
 are finished and have every point of the version's CHANGELOG, in English and
-in Spanish. Without `--publicar` it publishes nothing: it shows what it
-would. With it, the author writes the OK at that moment, «publicar
-2026.12.23», at a terminal. That stops a slip or a script that didn't mean
-to, not somebody set on it: with their GitHub session anyone could publish
-without this tool.
+in Spanish. The AppImage for ARM is one of them: if it can't go, the version
+waits, or comes out without it on purpose (`--sin-arm`). Without `--publicar`
+it publishes nothing: it shows what it would. With it, the author writes the
+OK at that moment, «publicar 2026.12.23», at a terminal. That stops a slip or
+a script that didn't mean to, not somebody set on it: with their GitHub
+session anyone could publish without this tool.
 """
 
 from __future__ import annotations
@@ -148,6 +149,18 @@ def problems_with_the_notes(version: str, notes: str) -> list[str]:
     return found
 
 
+def problems_with_arm_in_the_notes(notes: str, without_arm: bool) -> list[str]:
+    """Each language's table says which file is for ARM, unless there is
+    none: then neither names it."""
+    english, _mark, spanish = notes.partition("<details>")
+    named = [comprobar_appimages.ARM in text for text in (english, spanish)]
+    if without_arm and any(named):
+        return [f"las notas ofrecen {comprobar_appimages.ARM}, y esta versión sale sin ella"]
+    if not without_arm and not all(named):
+        return [f"las notas no dicen para qué es {comprobar_appimages.ARM} en los dos idiomas"]
+    return []
+
+
 def points(text: str) -> list[str]:
     """The lines of its lists, whole: one that goes on in the next is one."""
     found: list[str] = []
@@ -215,6 +228,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--titulo", help="si no es la versión: con su nombre en clave")
     parser.add_argument("--publicar", action="store_true",
                         help="publicarla, si todo está bien y lo confirmas al momento")
+    parser.add_argument("--sin-arm", action="store_true",
+                        help="solo las de x86, a propósito, de un CI lanzado con without_arm: a los "
+                             "equipos ARM se les dice que no hay versión nueva para ellos")
     args = parser.parse_args(argv)
 
     version = __version__
@@ -235,16 +251,17 @@ def main(argv: list[str] | None = None) -> int:
     else:
         found += problems_with_the_notes(version, notes)
         found += problems_with_what_is_left_out(version, notes)
+        found += problems_with_arm_in_the_notes(notes, args.sin_arm)
     title = args.titulo or version
     if title.split()[:1] != [version]:
         found.append(f"el título «{title}» no empieza por {version}")
-    found += comprobar_appimages.problems(version, args.carpeta, head or "")
+    found += comprobar_appimages.problems(version, args.carpeta, head or "", args.sin_arm)
     if found:
         print("No se publica:\n  " + "\n  ".join(found))
         return 1
 
     files = [(args.carpeta / name).resolve()
-             for name in (*comprobar_appimages.APPIMAGES, comprobar_appimages.SUMS)]
+             for name in (*comprobar_appimages.files_of(args.sin_arm), comprobar_appimages.SUMS)]
     command = ["gh", "release", "create", version, *map(str, files), "--repo", updates.REPO,
                "--target", head, "--title", title, "--notes-file", str(args.notas.resolve()),
                "--latest"]
@@ -255,6 +272,7 @@ def main(argv: list[str] | None = None) -> int:
           f"  notas: {args.notas}, {len(notes.splitlines())} líneas\n"
           + "".join(f"  archivo: {file.name}, {file.stat().st_size / 1e6:.1f} MB\n"
                     for file in files)
+          + ("  sin la de ARM, a propósito\n" if args.sin_arm else "")
           + f"  orden: {shlex.join(command)}")
     if day_of(version) != today():
         print(f"Ojo: la versión es {version} y hoy es {today():%d-%m-%Y}.")
