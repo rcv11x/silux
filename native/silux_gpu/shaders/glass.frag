@@ -309,10 +309,12 @@ const vec3 ALONG_IT = vec3(0.30, 0.74, 0.56);
 
 // What is behind the glass, seen through it: bent aside by so much, in metres where it is.
 // It is what there was before any glass was drawn: only for what is in focus, that goes over
-// the finished picture. Before that there is no picture yet.
+// the finished picture. Before that there is no picture yet, nor how deep it is.
 vec3 behind_it(vec3 v, vec3 aside, out float there) {
     there = 0.0;
-    if ((shape.flags & 256u) == 0u) return vec3(0.0);
+#ifndef IN_FOCUS
+    return vec3(0.0);
+#else
     vec4 plain = frame.now * vec4(at - v * 0.5, 1.0), bent = frame.now * vec4(at - v * 0.5 + aside, 1.0);
     vec2 size = vec2(textureSize(picture, 0)), uv = gl_FragCoord.xy / size + (bent.xy / bent.w - plain.xy / plain.w) * 0.5;
     there = all(greaterThan(uv, vec2(0.002))) && all(lessThan(uv, vec2(0.998))) ? 1.0 : 0.0;
@@ -336,6 +338,7 @@ vec3 behind_it(vec3 v, vec3 aside, out float there) {
     vec3 room = 0.25 * (most - least) + 0.002;
     vec3 before = clamp(textureLod(sampler2D(past, smooth_sampler), old, 0.0).rgb, least - room, most + room);
     return mix(now, before, 0.88);
+#endif
 }
 
 // A crack: a face of air inside the glass, from one side of it to the other, that leans a

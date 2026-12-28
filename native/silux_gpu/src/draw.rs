@@ -1781,17 +1781,6 @@ impl Drawing {
         change(
             gpu,
             commands,
-            t.picture.handle,
-            flat,
-            // There is nothing in it until `finished`, but the program of the glass can read
-            // it, as it does once all the rest is drawn: see `behind_it`.
-            (NEW, SEEN),
-            used,
-            READ,
-        );
-        change(
-            gpu,
-            commands,
             t.rough_depth.handle,
             part,
             (NEW, ON_DEPTH),
@@ -2110,57 +2099,81 @@ impl Drawing {
             (READ.0, vk::AccessFlags2::NONE),
             DRAWN,
         );
-        let colours = [vk::RenderingAttachmentInfo::default()
-            .image_view(t.rough.view)
-            .image_layout(ON_COLOUR)
-            .load_op(vk::AttachmentLoadOp::CLEAR)
-            .store_op(vk::AttachmentStoreOp::STORE)];
+        let colours = |load| {
+            [vk::RenderingAttachmentInfo::default()
+                .image_view(t.rough.view)
+                .image_layout(ON_COLOUR)
+                .load_op(load)
+                .store_op(vk::AttachmentStoreOp::STORE)]
+        };
+        let deep_on = || {
+            change(
+                gpu,
+                commands,
+                t.rough_depth.handle,
+                deep,
+                (ON_DEPTH, ON_DEPTH),
+                DEEP,
+                DEEP,
+            );
+        };
+        let read = (READ.0, vk::AccessFlags2::NONE);
+        let depths = |layouts, before, after| {
+            change(gpu, commands, t.depth.handle, deep, layouts, before, after);
+        };
+        let turn = |image: &Image, layouts, before, after| {
+            change(gpu, commands, image.handle, flat, layouts, before, after);
+        };
+        let draw = |pass: &vk::RenderingInfo, shapes: &dyn Fn()| {
+            // SAFETY: see `picture`.
+            unsafe {
+                device.cmd_begin_rendering(commands, pass);
+                view_all(device, commands, t.size);
+                device.cmd_set_scissor(commands, 0, &[part]);
+                shapes();
+                device.cmd_end_rendering(commands);
+            }
+        };
+        let [mirror, glass] = self.pipelines.sharp;
         // Nothing has touched it since the scene was drawn. With the silver that
         // is in focus on top, it is what tells where each point was before.
         let depth = vk::RenderingAttachmentInfo::default()
             .image_view(t.rough_depth.view)
             .image_layout(ON_DEPTH)
             .load_op(vk::AttachmentLoadOp::LOAD)
-            .store_op(vk::AttachmentStoreOp::DONT_CARE)
+            .store_op(vk::AttachmentStoreOp::STORE);
+        let joined = depth
             .resolve_mode(gpu.nearest)
             .resolve_image_view(t.depth.view)
             .resolve_image_layout(ON_DEPTH);
         let pass = vk::RenderingInfo::default()
             .render_area(part)
-            .layer_count(1)
-            .color_attachments(&colours)
-            .depth_attachment(&depth);
-        change(
-            gpu,
-            commands,
-            t.rough_depth.handle,
-            deep,
-            (ON_DEPTH, ON_DEPTH),
-            DEEP,
-            DEEP,
-        );
-        let read = (READ.0, vk::AccessFlags2::NONE);
-        let depths = |layouts, before, after| {
-            change(gpu, commands, t.depth.handle, deep, layouts, before, after);
-        };
+            .layer_count(1);
+        deep_on();
         // Out of that part it stays as it was.
         depths((SEEN, ON_DEPTH), read, RESOLVED);
-        // SAFETY: see `picture`.
-        unsafe {
-            device.cmd_begin_rendering(commands, &pass);
-            view_all(device, commands, t.size);
-            device.cmd_set_scissor(commands, 0, &[part]);
-            let silver = sharp.iter().copied().filter(|shape| shape.silvered());
-            let [mirror, glass] = self.pipelines.sharp;
-            self.shapes(gpu, commands, mirror, silver, AFTER);
-            let blown = sharp.iter().copied().rev().filter(|shape| shape.blown());
-            self.shapes(gpu, commands, glass, blown, AFTER);
-            device.cmd_end_rendering(commands);
-        }
+        draw(
+            &pass
+                .color_attachments(&colours(vk::AttachmentLoadOp::CLEAR))
+                .depth_attachment(&joined),
+            &|| {
+                let silver = sharp.iter().copied().filter(|shape| shape.silvered());
+                self.shapes(gpu, commands, mirror, silver, AFTER);
+            },
+        );
+        // Apart, that the glass looks up how deep what is behind it is.
         depths((ON_DEPTH, SEEN), RESOLVED, READ);
-        let turn = |image: &Image, layouts, before, after| {
-            change(gpu, commands, image.handle, flat, layouts, before, after);
-        };
+        deep_on();
+        turn(&t.rough, (ON_COLOUR, ON_COLOUR), DRAWN, DRAWN);
+        draw(
+            &pass
+                .color_attachments(&colours(vk::AttachmentLoadOp::LOAD))
+                .depth_attachment(&depth),
+            &|| {
+                let blown = sharp.iter().copied().rev().filter(|shape| shape.blown());
+                self.shapes(gpu, commands, glass, blown, AFTER);
+            },
+        );
         turn(&t.rough, (ON_COLOUR, SEEN), DRAWN, READ);
         turn(&t.focused, (ON_COLOUR, ON_COLOUR), DRAWN, DRAWN);
         let (onto, over) = ((t.focused.view, t.size), vk::AttachmentLoadOp::LOAD);
@@ -2315,7 +2328,7 @@ impl Pipelines {
                 shader!("amber.frag"),
                 shader!("blown.frag"),
                 shader!("flat.frag"),
-                shader!("blown.frag"),
+                shader!("sharp.frag"),
                 shader!("pane.frag"),
                 shader!("mica.frag"),
                 shader!("join.frag"),

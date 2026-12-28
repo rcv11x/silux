@@ -46,7 +46,7 @@ const SHADERS: [&str; 37] = [
 
 /// The same program with something defined: what it is called, which one it is
 /// and what is defined.
-const VARIANTS: [(&str, &str, &str); 22] = [
+const VARIANTS: [(&str, &str, &str); 23] = [
     ("round_him.comp", "round_him.comp", "-DRAYS"),
     ("blurred.comp", "blurred.comp", "-DRAYS"),
     ("calm.comp", "calm.comp", "-DRAYS"),
@@ -63,7 +63,9 @@ const VARIANTS: [(&str, &str, &str); 22] = [
     ("traced_amber.frag", "case.frag", "-DRAYS -DONLY_THE_S"),
     ("traced_blown.frag", "glass.frag", "-DRAYS -DOVER_RAYS -DBLOWN"),
     ("traced_flat.frag", "glass.frag", "-DRAYS -DOVER_RAYS -DFLAT"),
-    ("traced_sharp.frag", "glass.frag", "-DRAYS -DBLOWN"),
+    // What is in focus goes over the finished picture, and looks at it through the glass.
+    ("sharp.frag", "glass.frag", "-DBLOWN -DIN_FOCUS"),
+    ("traced_sharp.frag", "glass.frag", "-DRAYS -DBLOWN -DIN_FOCUS"),
     ("traced_pane.frag", "glass.frag", "-DRAYS -DONLY_FLAT -DGLINTS"),
     ("film.frag", "glass.frag", "-DONLY_FLAT -DFILM"),
     ("traced_mica.frag", "mica.frag", "-DOVER_RAYS"),
