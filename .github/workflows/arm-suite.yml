@@ -152,11 +152,13 @@ jobs:
           before=$(git rev-parse "$(git log --first-parent --merges -1 --format=%H)^2")
           git log -1 --format='before: %h %s' "$before"
           git checkout --quiet "$before"
+          # Saved with the same tool it is compared with.
+          git show "$now:tools/dump_fingerprint.py" > tools/dump_fingerprint.py
           /tmp/pair/bin/python tools/dump_fingerprint.py --save --dir /tmp/fingerprint | tail -3
           ls /tmp/fingerprint | wc -l
-          git checkout --quiet "$now"
+          git checkout --quiet --force "$now"
           /tmp/pair/bin/python tools/dump_fingerprint.py --compare --dir /tmp/fingerprint > differ.txt && code=0 || code=$?
-          echo "same: $(grep -c '^same ' differ.txt), changed: $(grep -c '^changed ' differ.txt)"
+          for what in same changed new gone; do echo "$what: $(grep -c "^$what " differ.txt)"; done
           grep '^[-+] ' differ.txt | sort | uniq -c | sort -rn | head -60 || true
           grep -v '^same ' differ.txt | head -400 || true
           exit "$code"

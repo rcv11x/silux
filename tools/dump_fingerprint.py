@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Save, and later compare, what each dump gives: its JSON and its report.
+"""Save, and later compare, what each dump gives: its JSON, its report and
+what the terminal says of it.
 
     python3 tools/dump_fingerprint.py --save       # before a change
     python3 tools/dump_fingerprint.py --compare    # after: exit 1 if anything moved
 
-A change that only moves or renames code must leave every dump's `--json`
-and `--report` exactly as they were. The screen references
+A change that only moves or renames code must leave every dump's `--json`,
+`--report` and terminal view exactly as they were. The screen references
 (`tests/fixtures/screens/`) cover what the window shows; this covers the
 model and the report, which hold what no page paints (notes' details,
-failures, raw values).
+failures, raw values), and the terminal, which has rows of its own.
+
+A dump added since the fingerprint was saved is «new», and not a change; one
+that is no longer there is «gone», and it is.
 
 The fingerprint lives outside the repository (`$XDG_CACHE_HOME/silux/fingerprint/`,
 or `--dir`): it depends on the machine that runs it (which programs and
@@ -27,6 +31,7 @@ import os
 import pathlib
 import re
 import sys
+from typing import Optional
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Fields that depend on when it runs, not on the dump.
@@ -54,8 +59,9 @@ def normalized_report(text: str) -> str:
 
 
 def fingerprint(dump: pathlib.Path) -> dict[str, str]:
-    """The dump's JSON and report, as text that only changes with the code."""
-    from silux import report
+    """The dump's JSON, its report and what the terminal says, as text that
+    only changes with the code."""
+    from silux import cli, report
     from silux.model import to_jsonable
     from tests.test_equipos import foto
 
@@ -63,10 +69,11 @@ def fingerprint(dump: pathlib.Path) -> dict[str, str]:
     data = json.dumps(without_clock(to_jsonable(snapshot)), indent=1,
                       ensure_ascii=False, sort_keys=True) + "\n"
     return {f"{dump.name}.json": data,
-            f"{dump.name}.md": normalized_report(report.build(snapshot))}
+            f"{dump.name}.md": normalized_report(report.build(snapshot)),
+            f"{dump.name}.txt": cli.dump(snapshot, cli.Style(enabled=False)) + "\n"}
 
 
-def main() -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     # Before importing the tests, which point the cache to a temporary folder.
     folder = default_dir()
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -80,7 +87,7 @@ def main() -> int:
     mode.add_argument("--save", action="store_true", help="save the fingerprint")
     mode.add_argument("--compare", action="store_true", help="compare with the saved one")
     parser.add_argument("--dir", type=pathlib.Path, default=folder)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.save:
         args.dir.mkdir(parents=True, exist_ok=True)
@@ -90,13 +97,19 @@ def main() -> int:
         print(f"No fingerprint in {args.dir}: run --save before the change.")
         return 2
     changed = 0
+    unmatched = {path.name for path in args.dir.iterdir()}
     for dump in volcados():
         for name, text in fingerprint(dump).items():
             saved = args.dir / name
             if args.save:
                 saved.write_text(text, encoding="utf-8")
                 continue
-            before = saved.read_text(encoding="utf-8") if saved.is_file() else ""
+            if name not in unmatched:
+                # Of a dump added since: there is nothing it can differ from.
+                print(f"new      {name}")
+                continue
+            unmatched.remove(name)
+            before = saved.read_text(encoding="utf-8")
             if before == text:
                 print(f"same     {name}")
                 continue
@@ -107,7 +120,9 @@ def main() -> int:
     if args.save:
         print(f"Fingerprint saved in {args.dir}")
         return 0
-    return 1 if changed else 0
+    for name in sorted(unmatched):
+        print(f"gone     {name}")
+    return 1 if changed or unmatched else 0
 
 
 if __name__ == "__main__":
