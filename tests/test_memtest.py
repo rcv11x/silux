@@ -8,9 +8,11 @@ has to come back whole, with whatever figures that machine gives.
 """
 
 import dataclasses
+import io
 import json
 import os
 import pathlib
+import sys
 import threading
 import unittest
 from unittest import mock
@@ -149,40 +151,85 @@ class TestOnABoard(unittest.TestCase):
 
 
 class TestWhileSwapping(unittest.TestCase):
-    """What comes back from swap while it measures is counted by the kernel
-    since it started; what it sends out when the block is reserved isn't the
-    test's concern."""
+    """What comes back from swap for the test while it measures: the kernel
+    counts what comes back for everybody, and the times each process waits
+    for a page of its own. What it sends out when the block is reserved isn't
+    the test's concern."""
 
-    def _run(self, *vmstat: str | None, ram_block: int = GIB):
+    PAGE = os.sysconf("SC_PAGE_SIZE")
+
+    def _counters(self, back: int, out: int = 0) -> str:
+        return (f"nr_free_pages 7\npswpin {1000 + back // self.PAGE}\n"
+                f"pswpout {5 + out // self.PAGE}\n")
+
+    def _child(self, *vmstat: str | None, waits: int = 0, ram_block: int | None = GIB) -> dict:
+        """What the child answers after a test in which the kernel's counters
+        went from the first to the second."""
         plan = dataclasses.replace(TestOnABoard()._plan(296 * MIB), ram_block=ram_block)
-        measured = recorded()
-        with mock.patch.object(memtest, "_run", return_value=measured), \
-                mock.patch.object(memtest, "_read", side_effect=vmstat):
-            return measured, memtest.run(plan)
+        said = io.StringIO()
+        usage = [mock.Mock(ru_majflt=40), mock.Mock(ru_majflt=40 + waits)]
+        with mock.patch.object(memtest, "_measure", return_value={"rates": ["good"]}), \
+                mock.patch.object(memtest, "_read", side_effect=vmstat), \
+                mock.patch.object(memtest.resource, "getrusage", side_effect=usage), \
+                mock.patch.object(memtest.childrun, "die_with_parent"), \
+                mock.patch.object(sys, "argv", ["", json.dumps(dataclasses.asdict(plan))]), \
+                mock.patch.object(sys, "stdout", said):
+            self.assertEqual(memtest.main(), 0)
+        return json.loads(said.getvalue())["result"]
 
     def test_its_figures_arent_the_rams(self):
-        page = os.sysconf("SC_PAGE_SIZE")
-
-        def counters(back: int, out: int = 0) -> str:
-            return f"nr_free_pages 7\npswpin {1000 + back // page}\npswpout {5 + out // page}\n"
-
         for ram_block, back, out, good in (
                 (GIB, 0, 0, True), (GIB, 10 * MIB, 0, True), (GIB, 11 * MIB, 0, False),
                 (GIB, 0, 800 * MIB, True), (182 * MIB, 2 * MIB, 0, False),
                 (None, MIB // 2, 0, True), (None, MIB, 0, False)):
-            with self.subTest(ram_block=ram_block, back=back, out=out):
-                measured, result = self._run(counters(0), counters(back, out),
-                                             ram_block=ram_block)
-                if good:
-                    self.assertIs(result, measured)
-                else:
-                    self.assertEqual((result.measured, result.reason), (False, "swapped"))
+            # A page each time, as from zram, and eight, as from a disk.
+            for together in (1, 8):
+                with self.subTest(ram_block=ram_block, back=back, out=out, together=together):
+                    answer = self._child(self._counters(0), self._counters(back, out),
+                                         waits=back // self.PAGE // together, ram_block=ram_block)
+                    self.assertEqual(answer.get("reason"), None if good else "swapped")
+                    self.assertEqual("rates" in answer, good)
+
+    def test_what_comes_back_for_others_spoils_nothing(self):
+        """With 15 GB in zram and memory to spare, other programs read back
+        15 MiB in 20 s, and the test threw good figures away."""
+        for waits in (0, 3, 300):
+            with self.subTest(waits=waits):
+                answer = self._child(self._counters(0), self._counters(900 * MIB), waits=waits)
+                self.assertEqual(answer, {"rates": ["good"]})
+
+    def test_nor_what_it_waits_for_that_isnt_swap(self):
+        """A library of its own, read from the disk."""
+        self.assertEqual(self._child(self._counters(0), self._counters(0), waits=5000),
+                         {"rates": ["good"]})
 
     def test_where_the_kernel_doesnt_say(self):
         for counters in ((None, None), ("pswpin 5\n", None), ("nr_free_pages 7\n",) * 2):
             with self.subTest(counters):
-                measured, result = self._run(*counters)
-                self.assertIs(result, measured)
+                self.assertEqual(self._child(*counters, waits=5000), {"rates": ["good"]})
+
+    def test_the_answer_as_a_result(self):
+        answer = self._child(self._counters(0), self._counters(400 * MIB), waits=50000)
+        result = memtest._result(answer, TestOnABoard()._plan(296 * MIB), 5.0, memtest.Memory())
+        self.assertEqual((result.measured, result.reason), (False, "swapped"))
+        self.assertIn("400 MiB", result.detail)
+
+    def test_the_simple_measure_too(self):
+        plan = TestOnABoard()._plan(296 * MIB)
+        for waits, reason in ((0, None), (50000, "swapped")):
+            with self.subTest(waits=waits), \
+                    mock.patch.object(memtest, "native_module", return_value=None), \
+                    mock.patch.object(memtest, "_simple", return_value=recorded()), \
+                    mock.patch.object(memtest, "_swap", side_effect=[(0, 0), (1 << 20, waits)]):
+                result = memtest.run(plan)
+                self.assertEqual((result.measured, result.reason), (reason is None, reason))
+
+    def test_this_process_own_count(self):
+        """The real one: a number of each, and neither goes back."""
+        first = memtest._swap()
+        if first is None:
+            self.skipTest("this kernel doesn't count what comes back from swap")
+        self.assertTrue(all(now >= then for now, then in zip(memtest._swap(), first)))
 
 
 class TestPlan(unittest.TestCase):

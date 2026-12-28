@@ -21,6 +21,7 @@ import dataclasses
 import json
 import os
 import pathlib
+import resource
 import statistics
 import sys
 import threading
@@ -53,12 +54,16 @@ SINGLE_BYTES = GIB
 MULTI_TOTAL = GIB
 TIMES_PAST_CACHE_MOVED = 8
 MULTI_SMALLEST = 16 * MIB
-# Read back from swap while it measures, this part of the RAM's block or
-# more, and at least so much, is a machine short of memory: what was timed
-# isn't the RAM. Not what the kernel sends out, which it may do when the
-# block is reserved, before anything is timed and with memory to spare.
+# Read back from swap for the test while it measures, this part of the RAM's
+# block or more, and at least so much, is a machine short of memory: what was
+# timed isn't the RAM. Not what the kernel sends out, which it may do when the
+# block is reserved, before anything is timed and with memory to spare; nor
+# what comes back for others, as it does all day where swap is in use.
 SWAPPED_PART = 100
 LEAST_SWAPPED = MIB
+# The most pages that come back each time a process waits for one, as the
+# kernel comes (`page_cluster`, mm/swap_state.c, Linux 7.4).
+PAGES_A_WAIT = 8
 
 # A level's plateau is the blocks that fit in its cache with room: up to
 # this fraction of it. A block the size of the cache already shares it with
@@ -439,34 +444,15 @@ def run(plan: Plan, on_progress: Optional[Callable[[str, float], None]] = None,
 
     `on_progress` gets the step's key (see `steps`) and the fraction done of
     the whole test; setting `stop` kills the child and the result says it was
-    cancelled. One that measured while the machine was swapping keeps none
-    of its figures.
+    cancelled. One whose own memory was coming back from swap keeps none of
+    its figures.
     """
-    before = _swapped_in()
-    result = _run(plan, on_progress, stop, memory)
-    after = _swapped_in()
-    if (result.measured and before is not None and after is not None
-            and after - before >= max(LEAST_SWAPPED, (plan.ram_block or 0) // SWAPPED_PART)):
-        return Result(result.engine, result.timestamp, reason="swapped",
-                      detail=f"{(after - before) >> 20} MiB back from swap")
-    return result
-
-
-def _swapped_in() -> Optional[int]:
-    """Bytes the kernel has read back from swap since it started (`pswpin`,
-    in pages; mm/vmstat.c, Linux 7.4). None where it doesn't count them."""
-    for line in (_read("/proc/vmstat") or "").splitlines():
-        name, _space, pages = line.partition(" ")
-        if name == "pswpin" and pages.isdigit():
-            return int(pages) * os.sysconf("SC_PAGE_SIZE")
-    return None
-
-
-def _run(plan: Plan, on_progress: Optional[Callable[[str, float], None]],
-         stop: Optional[threading.Event], memory: Memory) -> Result:
     started = time.time()
     if native_module() is None:
-        return _simple(plan, started, memory)
+        before = _swap()
+        result = _simple(plan, started, memory)
+        back = _back_from_swap(before, _swap(), plan.ram_block) if result.measured else None
+        return Result(result.engine, started, **_swapped(back)) if back else result
     def progress(message: dict) -> None:
         if on_progress is not None and "phase" in message:
             on_progress(message["phase"], float(message.get("done", 0.0)))
@@ -519,6 +505,35 @@ def _read(path: str) -> Optional[str]:
         return pathlib.Path(path).read_text(encoding="utf-8").strip() or None
     except OSError:
         return None
+
+
+def _swap() -> Optional[tuple[int, int]]:
+    """The pages that have come back from swap for anybody since the machine
+    started (`pswpin`, mm/vmstat.c, Linux 7.4), and the times this process,
+    every thread, has waited for one of its own to be read (`ru_majflt`).
+    None where the kernel doesn't count them."""
+    for line in (_read("/proc/vmstat") or "").splitlines():
+        name, _space, pages = line.partition(" ")
+        if name == "pswpin" and pages.isdigit():
+            return int(pages), resource.getrusage(resource.RUSAGE_SELF).ru_majflt
+    return None
+
+
+def _back_from_swap(before: Optional[tuple[int, int]], after: Optional[tuple[int, int]],
+                    ram_block: Optional[int]) -> Optional[int]:
+    """How many bytes, at most, came back from swap for this process between
+    two `_swap`, if they are enough to spoil the figures; None if not. No
+    more than came back for everybody, nor than its own waits could bring."""
+    if before is None or after is None:
+        return None
+    everybody, waits = after[0] - before[0], after[1] - before[1]
+    back = min(everybody, waits * PAGES_A_WAIT) * os.sysconf("SC_PAGE_SIZE")
+    return back if back >= max(LEAST_SWAPPED, (ram_block or 0) // SWAPPED_PART) else None
+
+
+def _swapped(back: int) -> dict:
+    """What a test spoiled so says instead of its figures."""
+    return {"reason": "swapped", "detail": f"up to {back >> 20} MiB back from swap"}
 
 
 def _hz(mhz: Optional[float]) -> Optional[int]:
@@ -601,8 +616,13 @@ def main() -> int:
         sys.stdout.write(json.dumps(message) + "\n")
         sys.stdout.flush()
 
+    # Loaded first: reading it from the disk is waiting for pages too.
+    native_module()
+    before = _swap()
     try:
         answer = _measure(plan, emit)
+        if back := _back_from_swap(before, _swap(), plan["ram_block"]):
+            answer = _swapped(back)
     except Exception as error:  # whatever it was, the parent says it
         key = error.args[0] if len(error.args) == 2 else "failed"
         answer = {"reason": str(key), "detail": str(error.args[-1] if error.args else error)}
