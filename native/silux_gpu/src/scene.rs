@@ -910,7 +910,7 @@ impl Scene {
                 let first = first
                     .first_chunk()
                     .map_or(0, |four| u32::from_le_bytes(*four));
-                shape.told.turn[0][0] = first as f32;
+                (shape.told.turn[0][0], shape.told.turn[0][2]) = in_two(first);
             }
             shape.bounds = bounds(shape, &points, &data).ok_or("a shape has corners it lacks")?;
             if let Some(moves) = &shape.moves {
@@ -978,9 +978,28 @@ impl Scene {
     }
 }
 
+/// A corner's number, for a program that is told of it as it is of a length: what is over so
+/// many whole blocks, and how many blocks. Past sixteen million, one of these numbers by itself
+/// skips every other corner, and each piece of what flies would take one from the next.
+fn in_two(corner: u32) -> (f32, f32) {
+    // As `piece` has it in `standing.glsl`.
+    const BLOCK: u32 = 65536;
+    ((corner % BLOCK) as f32, (corner / BLOCK) as f32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With twenty million corners, that the museum has, and with as many as there can be.
+    #[test]
+    fn each_corner_is_told_apart_from_the_next() {
+        for corner in [0, 1, 65535, 65536, (1 << 24) + 1, 19_371_691, u32::MAX] {
+            let (over, blocks) = in_two(corner);
+            assert_eq!(blocks as u32 * 65536 + over as u32, corner);
+        }
+        assert_ne!(in_two((1 << 24) + 1), in_two(1 << 24));
+    }
 
     /// Four points become their middle, each channel by itself: in ten bits, one
     /// that spilled into the next would turn a normal round.

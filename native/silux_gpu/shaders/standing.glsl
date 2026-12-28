@@ -10,8 +10,11 @@ vec3 by_rows(uint first, vec4 point) {
 }
 
 // Which piece of a flock a corner is of. They have as many corners each, one
-// after another: `turn` says which is the first and how many.
-uint piece() { return shape.sheet + uint((gl_VertexIndex - int(shape.turn[0].x)) / int(shape.turn[0].y)); }
+// after another: `turn` says which is the first, in two parts (`scene.in_two`), and how many.
+uint piece() {
+    int first = int(shape.turn[0].z) * 65536 + int(shape.turn[0].x);
+    return shape.sheet + uint((gl_VertexIndex - first) / int(shape.turn[0].y));
+}
 
 // How far what hangs from up there, as the cloth from the balcony, is pushed when the case
 // of the end breaks: away from it, more the lower it is, and with a wave that runs down it.
