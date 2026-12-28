@@ -266,6 +266,10 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     // Its far side is seen from inside, and what it sees is the valve's own.
     vec3 way = reflect(-v, n), out_way = way_of(facing, v);
     vec4 within = valve && dot(out_way, v) < 0.0 ? inside(way, out_way) : vec4(0.0);
+    // Of something flat, both faces are counted in the near one: the far one would show again what
+    // that one does, out of the mirrors, and a lamp in them is a stain of squares.
+    bool sheet = !valve && max(bent.x, max(bent.y, bent.z)) < 1e-5;
+    if (sheet && dot(out_way, v) < 0.0) within.a = 1.0;
     vec3 clear = vec3(0.0), mirror = vec3(0.0);
     // Its far side is seen through the near one: what the mirrors have will do, and
     // it takes no ray of its own.
@@ -277,6 +281,10 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     carries = mix(back, 0.8, thin) * (1.0 - within.a);
 #endif
     if (within.a < 1.0) seen_in_it += around(at, way, n, mix(even, max(dull, even), thin)) * (1.0 - within.a);
+#ifndef RAYS
+    // As in a pane, and it is looked at from nearer: see there.
+    if (sheet && (shape.flags & 1024u) != 0u) seen_in_it = capped(seen_in_it, 0.25);
+#endif
     // Of the torch, no more than what is plainly a lamp: the lens would spread any more all over
     // what is behind.
     if (thin < 1.0) clear = seen_in_it * back + capped(got * shown * torch_shine(n, v, l, far, even) * back, (shape.flags & 1024u) != 0u ? 0.70 : 1e4);

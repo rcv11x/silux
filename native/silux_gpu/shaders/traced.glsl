@@ -256,5 +256,7 @@ vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
 float met_far = 0.0;
 vec3 traced(vec3 at, vec3 way, vec3 n) {
     gone_before = distance(at, frame.eye.xyz);
-    return capped(seen_along(at + n * 0.0015, way, SOLID | HIM, met_far), 40.0);
+    // But in the glass of the S: there one looks at it, and he would be a stain over it.
+    bool of_the_s = distance(at.xy, frame.pool.xy) < 1.2 && at.z > 1.2;
+    return capped(seen_along(at + n * 0.0015, way, of_the_s ? SOLID : SOLID | HIM, met_far), 40.0);
 }
