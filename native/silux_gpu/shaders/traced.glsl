@@ -41,6 +41,9 @@ const uint THE_GUARD = 99u;
 vec4 off_mirror = vec4(0.0);
 float gone_before = 0.0;
 bool met_him = false;
+// The most of the torch that brass or steel sends back, seen in something else. What gleams there
+// is as thin as the edge of a case, and brighter it would come out in steps and dots.
+const float GLEAM = 4.0;
 // How much of what the ray finds gets to the eye: in what hardly reflects, neither a second
 // reflection nor how sharp a shade is can be told.
 float carries = 1.0;
@@ -217,7 +220,8 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
         got = torch_light(there + n * 0.002, -1.0, l, away, shown);
         lit = max(dot(n, l), 0.0);
     }
-    return still * fed(from + way * far) + (diffuse / PI * lit + torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown) * got;
+    vec3 gleams = capped(torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown * got, GLEAM);
+    return still * fed(from + way * far) + diffuse / PI * lit * got + gleams;
 }
 
 // What is seen that way, and how far the first thing it meets is. In a mirror there is what it

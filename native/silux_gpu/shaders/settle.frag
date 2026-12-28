@@ -8,6 +8,23 @@
 
 layout(location = 0) out vec4 light;
 
+#ifdef RAYS
+// What the panes reflect, and `glints.frag` puts over the picture.
+layout(set = 0, binding = 56) uniform texture2D glints;
+
+// How much of what there is at a point, or right beside it, is a reflection in a pane. It goes
+// along the glass at another pace than the glass itself, that is what is followed.
+float in_a_pane(vec2 uv, vec3 all) {
+    vec2 size = vec2(textureSize(glints, 0));
+    float most = 0.0;
+    for (int k = 0; k < 5; k++) {
+        vec2 aside = k == 4 ? vec2(0.0) : vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1) * 1.5 / size;
+        most = max(most, dot(textureLod(sampler2D(glints, smooth_sampler), uv + aside, 0.0).rgb, vec3(0.3, 0.6, 0.1)));
+    }
+    return smoothstep(0.25, 0.75, most / (dot(as_seen(all), vec3(0.3, 0.6, 0.1)) + 0.02));
+}
+#endif
+
 vec3 squeezed(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
 vec3 spread(vec3 c) {
     // Held a little under the most there is: beyond it a point would explode.
@@ -118,5 +135,10 @@ void main() {
     // Moving, the past is read between its points, and loses a little each time: the fewer
     // times, the sharper.
     float part = max(1.0 / (frame.look.y + 1.0), mix(0.115, 0.030, still));
+#ifdef RAYS
+    // And what was there before is hardly of any use: joined with it, the edges of what is
+    // reflected went in steps. This picture's comes smooth already.
+    part = mix(part, max(part, 0.65), (1.0 - still) * in_a_pane(uv, spread(together(fresh))));
+#endif
     light = vec4(max(spread(together(mix(before, fresh, part))), vec3(0.0)), 1.0);
 }

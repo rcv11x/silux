@@ -83,6 +83,18 @@ layout(set = 0, binding = 11) uniform texture2D blurry;   // half way there
 layout(set = 0, binding = 12) uniform textureCubeArray mirrored;
 layout(set = 0, binding = 13) uniform textureCubeArray mirrored_depth;
 layout(set = 0, binding = 14) uniform sampler exact_sampler;
+// Light by how it will be seen, from nought to one, and back. Evened out as light, the edge of
+// something twenty times brighter than white is as white as all of it, and goes in steps.
+vec3 as_seen(vec3 light) {
+    light *= frame.look.x;
+    return light / (1.0 + max(light.r, max(light.g, light.b)));
+}
+vec3 as_light(vec3 seen) {
+    float most = max(seen.r, max(seen.g, seen.b));
+    seen *= min(1.0, 0.97 / max(most, 1e-6));
+    return seen / (1.0 - min(most, 0.97)) / frame.look.x;
+}
+
 // Which of the four points of the picture that each one of `glints.frag` stands for has its turn
 // in this one: from one corner to the other, and then the other two.
 ivec2 turn_of_the_glints() {

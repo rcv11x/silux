@@ -560,6 +560,9 @@ void main() {
 #endif
     // So that one over the other covers as much as the whole of it would.
     light *= after ? sharp : (1.0 - sharp) / max(1.0 - sharp * light.a, 1.0 - sharp);
+#ifdef GLINTS
+    light.rgb = as_seen(light.rgb);
+#endif
 #ifdef OVER_RAYS
     by_torch = of_shine = of_bounce = vec4(vec3(0.0), light.a);
 #endif

@@ -2004,10 +2004,11 @@ impl Drawing {
         }
         let flat = || sharp.iter().copied().filter(|shape| shape.flat());
         let glints = self.pipelines.glints.zip(t.glints.as_ref());
-        let glints = glints.filter(|_| flat().next().is_some());
+        // With no panes there is nothing in it, and `settle.frag` has to know.
         if let Some(([with, _], image)) = &glints {
             self.glints(gpu, commands, *with, image, flat());
         }
+        let glints = glints.filter(|_| flat().next().is_some());
         // The panes, right over the picture: their edges are behind the posts.
         change(
             gpu,
@@ -2601,7 +2602,11 @@ impl Pipelines {
                 ..step
             })?,
             settle: make(&Plan {
-                fragment: Some(shader!("settle.frag")),
+                fragment: Some(if quality.rays {
+                    shader!("traced_settle.frag")
+                } else {
+                    shader!("settle.frag")
+                }),
                 ..step
             })?,
             smear: make(&Plan {

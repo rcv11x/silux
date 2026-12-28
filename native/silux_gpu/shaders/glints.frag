@@ -4,24 +4,27 @@
 
 // What the panes that are in focus reflect of the room, put over the picture. Rays are dear, a
 // pane fills the whole of it and it sends back a twelfth of what it gets: they are cast from one
-// point of every four (`glass.frag`, with `GLINTS`), and in the next pictures from the others.
-// The rest have what is between those that are round them, until their turn comes: `settle.frag`
-// joins them all.
+// point of every four (`glass.frag`, with `GLINTS`), and in the next pictures from the others:
+// `settle.frag` joins them all.
 
 layout(location = 0) out vec4 light;
 
 layout(set = 0, binding = 56) uniform texture2D glints;
 
+vec3 glint(vec2 at) {
+    return textureLod(sampler2D(glints, smooth_sampler), at / vec2(textureSize(glints, 0)), 0.0).rgb;
+}
+
 void main() {
-    ivec2 from = ivec2(gl_FragCoord.xy) - turn_of_the_glints(), cell = from >> 1, last = textureSize(glints, 0) - 1;
-    vec2 part = 0.5 * vec2(from & 1);
-    vec3 found = vec3(0.0);
-    for (int k = 0; k < 4; k++) {
-        ivec2 aside = ivec2(k & 1, k >> 1);
-        vec2 near = mix(1.0 - part, part, vec2(aside));
-        float share = near.x * near.y;
-        if (share > 0.0) found += texelFetch(glints, clamp(cell + aside, ivec2(0), last), 0).rgb * share;
-    }
+    // Every point has as much of those that are round it, also the ones a ray was cast from: with
+    // what was found in one and what there is between two in the next, an edge would go in steps.
+    // A smooth curve over sixteen of them (a cubic B-spline), in four readings.
+    vec2 on = 0.5 * (gl_FragCoord.xy - 0.5 - vec2(turn_of_the_glints())), base = floor(on), f = on - base, g = 1.0 - f;
+    vec2 w0 = g * g * g / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w3 = f * f * f / 6.0;
+    vec2 low = w0 + w1, high = 1.0 - low;
+    vec2 first = base - 0.5 + w1 / low, last = base + 1.5 + w3 / high;
+    vec3 found = low.y * (low.x * glint(first) + high.x * glint(vec2(last.x, first.y)))
+        + high.y * (low.x * glint(vec2(first.x, last.y)) + high.x * glint(last));
     // It takes nothing away of what is behind: the pane itself has done it.
-    light = vec4(found, 0.0);
+    light = vec4(as_light(found), 0.0);
 }
