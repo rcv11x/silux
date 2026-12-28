@@ -1300,9 +1300,20 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       firmware, la zona térmica, los nombres del Ethernet y de la Wi-Fi, la
       velocidad de su enlace y la prueba de memoria ya se han visto en una
       Raspberry Pi 3 B+;
-    - **la prueba de procesador en una placa de verdad**: la imagen es idéntica
-      en la máquina ARM de GitHub, y en una Raspberry Pi 3 B+ aún no ha llegado
-      a empezar desde la ventana (`silux/inhibit.py`, ya arreglado);
+    - **por qué baja el reloj durante la prueba de procesador**: la prueba ya se
+      ha hecho en una Raspberry Pi 3 B+ y en un Snapdragon X Plus. En el
+      segundo el reloj cayó de 3,4 GHz a 850 MHz, y ningún dato de los que se
+      leen dice por qué. Candidato: `scaling_max_freq`, donde el driver
+      `scmi-cpufreq` apunta el límite que pone el firmware;
+    - **la página de Cachés donde el kernel no publica la carpeta `cache`**:
+      dice «—» y no explica por qué. También en una máquina virtual de x86;
+    - **el Vulkan de una Mali Midgard** (RK3399): Mesa no lo hace para ellas y
+      el aviso sale como un fallo, no como lo normal. El driver del kernel,
+      `panfrost`, es el mismo que el de otras que sí lo tienen, así que hay que
+      distinguirlas por su familia;
+    - **una placa de dos procesadores cuyo device tree no los separa**
+      (`cpu-map` sin `socketN`): sale con uno, como dice el kernel desde
+      Linux 6.0;
     - **el chip de una Wi-Fi de Broadcom con el firmware comprimido en zstd**
       (Ubuntu, Arch): la AppImage de ARM lleva Python 3.13, que no lo abre, y
       sale «Wi-Fi de Broadcom»;
