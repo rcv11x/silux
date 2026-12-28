@@ -72,8 +72,9 @@ def build():
     above.rotation_euler = (0, -UPRIGHT, 0)
     # Which floor each is, as a stencil says it.
     for words, size, spot, turn in (
-        ("0", 0.42, (41.99, stairs.NORTH - 0.003, 1.78), (UPRIGHT, 0, 0)),
-        ("1", 0.42, (stairs.WEST + 0.003, 18.60, stairs.UP + 1.86), (UPRIGHT, 0, UPRIGHT)),
+        # With more than its number: a one by itself, in these letters, is a stick.
+        ("PLANTA 0 · FLOOR 0", 0.120, (41.99, stairs.NORTH - 0.003, 1.78), (UPRIGHT, 0, 0)),
+        ("PLANTA 1 · FLOOR 1", 0.120, (stairs.WEST + 0.003, 18.60, stairs.UP + 1.72), (UPRIGHT, 0, UPRIGHT)),
         ("SOLO PERSONAL · STAFF ONLY", 0.060, (39.4, stairs.NORTH - 0.003, stairs.over(39.4) + 1.72), (UPRIGHT, math.atan2(stairs.RISE, stairs.TREAD), 0)),
     ):  # fmt: skip
         text("stairs words", words, size, mats["stairs ink"], here(*spot), turn, size * 0.01)
