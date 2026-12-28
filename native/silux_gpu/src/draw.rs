@@ -587,7 +587,7 @@ impl Drawing {
             None => None,
         };
         let targets = Targets::new(gpu, memory, size, (quality, guard.is_some()))?;
-        let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
+        let ends = scene.museum.as_ref().is_some_and(|museum| museum.ends);
         let how = (quality, ends, guard.is_some());
         let pipelines = Pipelines::new(gpu, layout, shown_as, how)?;
         let rays = if quality.rays {
@@ -1175,17 +1175,24 @@ impl Drawing {
             slip.take(gpu, commands);
         }
         if let Some(museum) = &scene.museum {
-            self.levels = std::array::from_fn(|n| museum.level(n as u32, view.time));
+            self.levels = std::array::from_fn(|n| museum.level(n as u32, view.time, view.ends));
             let started = self.moon.started;
             for ((n, lamp), told) in (0..).zip(&museum.lamps).zip(&mut self.lamps) {
                 *told = lamp.told(&museum.tracks, &museum.sparks, view.time, started);
                 self.strong[n] = lamp.strong(&museum.sparks, view.time, started);
             }
-            if museum.ending {
+            if view.ends {
                 ending::lamps(view.time, view.dawn, &mut self.lamps);
                 self.heart = ending::heart(view.time);
                 self.strong = Vec4::ZERO;
             } else {
+                // Until its end, the S is as always.
+                let always = if museum.ends {
+                    ending::ALWAYS
+                } else {
+                    Vec3::ZERO
+                };
+                self.heart = [Vec4::ZERO, always.extend(0.0), Vec4::ZERO];
                 mishaps::lamps(view.time, &mut self.lamps, &mut self.strong);
                 self.smoke = mishaps::smoke(view.time);
                 self.dark = mishaps::dark(view.time);
@@ -1200,7 +1207,7 @@ impl Drawing {
         };
         self.moon.now = view.time;
         let moments = [self.moon.taken, self.moon.now, self.moon.was];
-        self.moved.tell(now, scene, moments, (view.at, view.free))?;
+        self.moved.tell(now, scene, moments, view)?;
         let mut frame = self.told(view);
         frame.amber = self.moved.amber(&scene.shapes, view.torch_at);
         let panes = &self.targets.panes;
@@ -1314,8 +1321,8 @@ impl Drawing {
         // Only what can be seen, from the torch, from behind each pane and from
         // the eye, and what is nearest first: it hides the rest. Nor what is behind a wall:
         // `from` is where one looks from, and over which floor or water, if it is from under.
-        let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
-        let broken = ends && ending::is_broken(view.time);
+        let ends = view.ends;
+        let broken = ends.then(|| ending::is_broken(view.time));
         // Of a mirror, only the walls that are before it.
         let before_it: Vec<_> = (glass.iter())
             .flat_map(|(_, glass)| {
@@ -1668,7 +1675,8 @@ impl Drawing {
                     told.silver = match shape.switch {
                         // How bright it is and, over nought, that it says itself what colour:
                         // see `frame.heart`.
-                        ending::HOT => [1.0, 1.0],
+                        ending::HOT if self.heart[2].w > 0.0 => [1.0, 1.0],
+                        ending::HOT => [1.0, 0.0],
                         _ => [level.unwrap_or(1.0), 0.0],
                     };
                 }

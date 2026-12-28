@@ -424,7 +424,7 @@ fn seen_at(
     match tour {
         Some(tour) => {
             let (view, told) = tour.seen(museum, moment, like);
-            (view, museum.room(view.at), Some(told))
+            (view, tour.part(moment), Some(told))
         }
         None => {
             let (view, room) = museum.at(moment, like);
@@ -513,7 +513,7 @@ fn watch(
         };
         println!(
             "{moment:6.1} s  {:<18} {gone:3.1} m/s {turned:4.0} deg/s | trembles {:6.0}: {:<28}| grain {:6.0}: {:<28}| off {:.2}",
-            ROOMS.get(room).copied().unwrap_or_default(),
+            ROOMS.get(room).map_or("", |room| room.said),
             found.trembling,
             told(&found.worst),
             found.grainy,
@@ -606,7 +606,8 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
         eprintln!("{moment:7.2} s  jumps {much:+.2} at {x},{y}, and with it {share:.3} of all");
     }
     let all: Vec<f32> = took.concat();
-    let named = ROOMS.iter().copied().zip(took).chain([("all", all)]);
+    let named = ROOMS.iter().map(|room| room.said).zip(took);
+    let named = named.chain([("all", all)]);
     for (name, mut each) in named.filter(|(_, each)| !each.is_empty()) {
         each.sort_by(f32::total_cmp);
         let usual = each.iter().sum::<f32>() / each.len() as f32;

@@ -254,8 +254,9 @@ pub struct Trial {
     /// Which of them each round begins with.
     starts: Vec<usize>,
     pub moments: Vec<Moment>,
-    /// When each room was gone into, the first time.
+    /// When each room was gone into, the first time; and which ones have been, in that order.
     pub entered: [Option<Hour>; ROOMS.len()],
+    pub order: Vec<usize>,
     pub began: Option<Hour>,
     /// Whether it was cut because one went to another window.
     pub lost_focus: bool,
@@ -276,6 +277,7 @@ impl Trial {
             starts: Vec::with_capacity(laps.max(1)),
             moments: Vec::with_capacity((lasts / EACH) as usize * laps.max(1) + laps),
             entered: [None; ROOMS.len()],
+            order: Vec::with_capacity(ROOMS.len()),
             began: None,
             lost_focus: false,
             since: (0, 0.0, 0.0),
@@ -320,8 +322,11 @@ impl Trial {
                     self.starts.push(self.pictures.len());
                 }
                 self.pictures.push(picture);
-                if let Some(entered) = self.entered.get_mut(picture.room) {
-                    *entered = entered.or_else(&hour);
+                if !self.order.contains(&picture.room) {
+                    self.order.push(picture.room);
+                    if let Some(entered) = self.entered.get_mut(picture.room) {
+                        *entered = hour();
+                    }
                 }
                 self.since.0 += 1;
                 self.since.1 += took;
@@ -645,10 +650,11 @@ pub fn report(trial: &Trial, about: &About, chart: Option<&str>) -> String {
     let card = trial.moments.iter().find_map(|m| m.seen.memory);
     made.put("vram_card_bytes", Json::whole(card));
     made.put("total", told(trial.part(None)));
-    let rooms: Vec<_> = (0..ROOMS.len())
+    // Those there were, in the order they were gone into: the curve tells them by their place.
+    let rooms: Vec<_> = (trial.order.iter().copied())
         .map(|room| {
             let mut made = Json("{".into());
-            made.put("part", Json::text(KEYS[room]));
+            made.put("part", Json::text(ROOMS[room].key));
             let entered = trial.entered[room].map(|hour| hour.told());
             made.put("entered", Json::some(entered.as_deref()));
             made.put("figures", told(trial.part(Some(room))));
@@ -671,6 +677,10 @@ pub fn report(trial: &Trial, about: &About, chart: Option<&str>) -> String {
         "mhz",
         "vram_used_bytes",
     ];
+    let place_of = |room: usize| {
+        let place = trial.order.iter().position(|one| *one == room);
+        place.map(|place| place as u64)
+    };
     let columns: Vec<_> = columns.iter().map(|name| Json::text(name)).collect();
     made.put("curve_columns", format!("[{}]", columns.join(", ")));
     let curve: Vec<_> = trial
@@ -681,7 +691,7 @@ pub fn report(trial: &Trial, about: &About, chart: Option<&str>) -> String {
             let each = [
                 m.lap.to_string(),
                 Json::number(Some(m.at), 2),
-                m.room.to_string(),
+                Json::whole(place_of(m.room)),
                 Json::number(Some(m.fps), 2),
                 Json::number(Some(m.worst), 2),
                 Json::number(seen.degrees, 0),
@@ -708,9 +718,6 @@ pub fn report(trial: &Trial, about: &About, chart: Option<&str>) -> String {
     made.put("chart", Json::some(chart));
     made.0 + "}\n"
 }
-
-/// What each room is called in the file, in the order of `ROOMS`.
-const KEYS: [&str; ROOMS.len()] = ["desk", "valves", "tapes", "courtyard"];
 
 #[cfg(test)]
 mod tests {
@@ -809,7 +816,10 @@ mod tests {
             assert!((whole.figures.seconds - 20.0).abs() <= took + 1e-2);
             assert!((whole.figures.mean - 1.0 / took).abs() / whole.figures.mean < 0.01);
             assert!(trial.is_over());
-            assert!(trial.entered.iter().all(|hour| *hour == Some(HOUR)));
+            assert_eq!(trial.order, [0, 1, 2, 3]);
+            for (room, hour) in trial.entered.iter().enumerate() {
+                assert_eq!(hour.is_some(), trial.order.contains(&room));
+            }
         }
     }
 

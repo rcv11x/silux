@@ -50,13 +50,58 @@ impl Which {
     }
 }
 
-/// As they are said on the screen, in the order the file has them.
-pub const ROOMS: [&str; 4] = [
-    "MESA DEL VIGILANTE",
-    "LAS VÁLVULAS",
-    "LAS CINTAS",
-    "EL PATIO",
+/// What a part of the round is called.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Room {
+    /// In the file of a test and, of a room that goes apart, in the name of its own.
+    pub key: &'static str,
+    /// On the screen, as one goes in; in the table; where there is little room for it; and in
+    /// the middle of a sentence.
+    pub said: &'static str,
+    pub name: &'static str,
+    pub short: &'static str,
+    pub there: &'static str,
+}
+
+const fn room(key: &'static str, names: [&'static str; 4]) -> Room {
+    let [said, name, short, there] = names;
+    Room {
+        key,
+        said,
+        name,
+        short,
+        there,
+    }
+}
+
+/// All the parts a round may have: first the museum's own, in the order its file has them,
+/// and then those that go apart (`apart.rs`). A room that is added only needs its line here.
+#[rustfmt::skip]
+pub const ROOMS: [Room; 10] = [
+    room("desk", ["MESA DEL VIGILANTE", "Mesa del vigilante", "MESA", "la mesa"]),
+    room("valves", ["LAS VÁLVULAS", "Las válvulas", "VÁLVULAS", "las válvulas"]),
+    room("tapes", ["LAS CINTAS", "Las cintas", "CINTAS", "las cintas"]),
+    room("courtyard", ["EL PATIO", "El patio", "PATIO", "el patio"]),
+    room("baths", ["LOS BAÑOS", "Los baños", "BAÑOS", "los baños"]),
+    room("hall", ["LA ENTRADA", "La entrada", "ENTRADA", "la entrada"]),
+    room("servers", ["LOS SERVIDORES", "Los servidores", "SERVIDORES", "los servidores"]),
+    room("stairs", ["LA ESCALERA", "La escalera", "ESCALERA", "la escalera"]),
+    room("gallery", ["EL BALCÓN", "El balcón", "BALCÓN", "el balcón"]),
+    room("end", ["EL FINAL", "El final", "FINAL", "el final"]),
 ];
+/// How many of them are the museum's own, and which one is what.
+pub const OWN: usize = 4;
+const COURTYARD: usize = 3;
+const GALLERY: usize = 8;
+pub const END: usize = 9;
+
+/// How a round is shared among its parts: which one, and from when to when.
+pub type Stretches = Vec<(usize, f32, f32)>;
+
+/// Which part it is that has that name in its file.
+pub fn part_called(key: &str) -> Option<usize> {
+    ROOMS.iter().position(|room| room.key == key)
+}
 /// Which of the switched lights the courtyard's lanterns are.
 const LANTERNS: u32 = 3;
 /// The clouds that go over the moon in each round: how much of it each hides, when it
@@ -243,8 +288,10 @@ pub struct Museum {
     pub sparks: Sparks,
     /// Where a drop falls on the water, when for the first time and how often.
     pub drip: Vec4,
-    /// Whether it isn't the round what is seen, but the prototype of its end.
+    /// Whether it isn't the round what is seen, but only how it ends; and whether what the end
+    /// needs is there, for a way that has it after it (`tour.rs`).
     pub ending: bool,
+    pub ends: bool,
     /// The cards of its cases, for whoever wants to read one: see `visit.rs`.
     pub cards: Vec<Card>,
     /// What there is over the ground to stand on, and the rooms that aren't in the round with
@@ -261,6 +308,8 @@ struct Apart {
     within: Box2,
     bright: f32,
     which: u32,
+    /// Which part of the round, if it has a name in `ROOMS`.
+    part: Option<usize>,
 }
 
 /// How many numbers each picture of the round has: `museum_to_engine.py` says
@@ -303,6 +352,7 @@ impl Museum {
             sparks: Sparks::read(&next(sparks * 2)?)?,
             drip: Vec4::from_slice(&drip),
             ending: false,
+            ends: false,
             // They are looked for once all of it is there: see `scene.rs`.
             cards: Vec::new(),
             paces: None,
@@ -363,11 +413,11 @@ impl Museum {
     }
 
     /// The rooms of the round, one after another: which one, and from when to when.
-    pub fn stretches(&self) -> Vec<(usize, f32, f32)> {
+    pub fn stretches(&self) -> Stretches {
         if self.ending {
-            return vec![(3, 0.0, ending::LONG)];
+            return vec![(END, 0.0, ending::LONG)];
         }
-        let mut found: Vec<(usize, f32, f32)> = Vec::new();
+        let mut found = Stretches::new();
         for (n, picture) in self.round.iter().enumerate() {
             let (room, now) = (picture[15] as usize, n as f32 / self.fps);
             match found.last_mut() {
@@ -379,12 +429,12 @@ impl Museum {
     }
 
     /// How much each switched light is on, by its number; the first is what is
-    /// always as it is.
-    pub fn level(&self, switch: u32, moment: f32) -> f32 {
+    /// always as it is. `ends`, whether it is the end.
+    pub fn level(&self, switch: u32, moment: f32, ends: bool) -> f32 {
         let Some([from, to]) = self.switches.get((switch as usize).wrapping_sub(1)) else {
             return 1.0;
         };
-        if self.ending && switch == LANTERNS {
+        if ends && switch == LANTERNS {
             return ending::lanterns(moment);
         }
         let share = ((moment - from) / (to - from)).clamp(0.0, 1.0);
@@ -414,7 +464,7 @@ impl Museum {
     /// What is seen at a moment of the round, and in which room.
     pub fn at(&self, moment: f32, like: &Shot) -> (Shot, usize) {
         if self.ending {
-            return (ending::view(self, moment, like), 3);
+            return (ending::view(self, moment, like, false), END);
         }
         self.round_at(moment, like)
     }
@@ -430,7 +480,7 @@ impl Museum {
         (shot.at, shot.target, shot.lens) = (vec3(0), vec3(3), v[6]);
         (shot.torch_to, shot.watts) = (vec3(10), v[13]);
         (shot.exposure, shot.roll) = (v[14], v[16]);
-        shot.free = false;
+        (shot.free, shot.ends) = (false, false);
         // Where the file has the torch is from before there was a hand to hold it.
         let stands = self.paces.as_ref().and_then(|paces| paces.at(moment));
         shot.held(stands.unwrap_or_else(|| Stands::at_rest(shot.at, shot.target - shot.at)));
@@ -481,7 +531,8 @@ impl Museum {
     }
 
     /// With a room that was apart: what it has is in the way, and the door to it isn't.
-    pub fn joined(&mut self, ground: Ground) {
+    /// `part`, which of `ROOMS` it is.
+    pub fn joined(&mut self, ground: Ground, part: Option<usize>) {
         for wall in &mut self.walls {
             let ways = ground.ways.iter();
             ways.for_each(|way| wall.opened(way.low, way.high));
@@ -500,6 +551,7 @@ impl Museum {
             within: Box2::of(ground.within),
             bright: ground.bright,
             which: ground.which,
+            part,
         });
     }
 
@@ -524,6 +576,20 @@ impl Museum {
     /// Which of the rooms that go apart that is, or nought.
     pub fn which(&self, at: Vec3) -> u32 {
         self.apart(at).map_or(0, |room| room.which)
+    }
+
+    /// Which part of the round whoever has their eyes there is in, of `ROOMS`.
+    pub fn part(&self, eyes: Vec3) -> usize {
+        if let Some(part) = self.apart(eyes).and_then(|room| room.part) {
+            return part;
+        }
+        let own = self.room(eyes).min(OWN - 1);
+        // The balcony is over the courtyard, and has nothing of its own round it.
+        if own == COURTYARD && eyes.z - EYES > UPSTAIRS {
+            GALLERY
+        } else {
+            own
+        }
     }
 
     /// Whether one can lean as far as there: over a case, but not into a wall nor into
@@ -688,6 +754,7 @@ mod tests {
             apart: Vec::new(),
             paces: None,
             ending: false,
+            ends: false,
         }
     }
 
@@ -763,7 +830,9 @@ mod tests {
         let (at, _) = museum.walked(Vec2::new(2.0, 5.0), 0.0, east);
         assert!(at.x < 4.0);
         assert_eq!(museum.bright(Vec3::new(8.0, 5.0, EYES)), BRIGHT[0]);
-        museum.joined(another_room());
+        museum.joined(another_room(), part_called("hall"));
+        let part = |x| ROOMS[museum.part(Vec3::new(x, 5.0, EYES))].key;
+        assert_eq!((part(2.0), part(8.0)), ("desk", "hall"));
         let (at, _) = museum.walked(Vec2::new(2.0, 5.0), 0.0, east);
         assert!(at.x > 5.9, "{at}");
         assert_eq!(museum.bright(Vec3::new(8.0, 5.0, EYES)), 2.9);
@@ -778,7 +847,7 @@ mod tests {
     #[test]
     fn upstairs_the_things_of_the_ground_are_not_in_the_way() {
         let mut museum = small();
-        museum.joined(another_room());
+        museum.joined(another_room(), None);
         let (at, foot) = museum.walked(Vec2::new(5.5, 3.0), 0.0, Vec2::new(7.4, 0.0));
         assert!((foot - 3.0).abs() < 1e-3 && at.x > 12.8, "{at} {foot}");
         let (at, foot) = museum.walked(at, foot, Vec2::new(0.6, 3.0));
@@ -818,8 +887,21 @@ mod tests {
         let still = spin.turned(80.0, 10.0);
         let later = spin.turned(80.0, 49.0);
         assert!(still.abs_diff_eq(later, 1e-4));
-        assert!((small().level(1, 24.0), small().level(1, 30.0)) == (0.0, 1.0));
-        assert!(small().level(0, 0.0) == 1.0);
+        let level = |switch, moment| small().level(switch, moment, false);
+        assert!((level(1, 24.0), level(1, 30.0)) == (0.0, 1.0));
+        assert!(level(0, 0.0) == 1.0);
+    }
+
+    /// Every room that goes apart has its names, for a result to tell them all.
+    #[test]
+    fn every_room_has_its_names() {
+        for key in apart::ON_THE_WAY {
+            assert!(part_called(key).is_some_and(|part| part >= OWN), "{key}");
+        }
+        for (n, room) in ROOMS.iter().enumerate() {
+            assert_eq!(part_called(room.key), Some(n));
+            assert_eq!(room.said.to_lowercase(), room.name.to_lowercase());
+        }
     }
 
     #[test]

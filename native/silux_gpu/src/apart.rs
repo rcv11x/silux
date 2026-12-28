@@ -116,7 +116,7 @@ pub enum Apart {
 }
 
 /// Those the other way through the museum goes by (`tour.rs`).
-const ON_THE_WAY: [&str; 5] = ["baths", "gallery", "hall", "servers", "stairs"];
+pub const ON_THE_WAY: [&str; 5] = ["baths", "gallery", "hall", "servers", "stairs"];
 
 /// The rooms there are beside a museum, if they are wanted, always in the same order.
 pub fn beside(museum: &Path, which: Apart) -> Vec<PathBuf> {

@@ -4,7 +4,7 @@
 //!
 //! What it says never changes how much there is to draw: every line is as long.
 
-use crate::museum::ROOMS;
+use crate::museum::OWN;
 
 /// How many letters to a line, and how many lines are kept: the others are past the bar.
 const WIDE: usize = 22;
@@ -17,8 +17,9 @@ const FEEDS: f32 = 0.22;
 /// When each line is begun, in seconds of the round. The last ones, as the guard goes by.
 const BEGINS: [f32; 6] = [2.0, 10.0, 38.0, 62.6, 64.9, 67.2];
 
-/// How fast each room went, if it has been gone through and there is anything to time.
-pub type Went = [Option<f32>; ROOMS.len()];
+/// How fast each of the museum's own rooms went, if it has been gone through and there is
+/// anything to time.
+pub type Went = [Option<f32>; OWN];
 
 /// For what is compared picture by picture, that has to come out the same every time.
 pub const ALWAYS: Went = [Some(120.0), Some(80.0), Some(110.0), None];
@@ -106,7 +107,7 @@ mod tests {
         assert_eq!(read(&typed, 3), "LAS CINTAS ... 110 FPS");
         assert_eq!(typed.up, 6.0);
         // With nothing timed there is no figure to give.
-        let quiet = super::typed(&[None; ROOMS.len()], 100.0);
+        let quiet = super::typed(&[None; OWN], 100.0);
         assert_eq!(read(&quiet, 1), "MESA ........ EN ORDEN");
         assert_eq!(read(&quiet, 2), "LAS VÁLVULAS  EN ORDEN");
     }
@@ -122,7 +123,7 @@ mod tests {
             Some(1234.0),
             Some(1e9),
         ] {
-            for went in [[fps; ROOMS.len()], ALWAYS] {
+            for went in [[fps; OWN], ALWAYS] {
                 for line in lines(&went) {
                     let many = line.chars().count();
                     assert!((20..=WIDE).contains(&many), "{line}: {many}");

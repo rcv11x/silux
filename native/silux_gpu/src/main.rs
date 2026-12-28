@@ -121,9 +121,9 @@ use hour::Hour;
 use kept::Kept;
 use levels::{Level, Quality};
 use memory::{Like, Memory};
-use museum::{Which, ROOMS};
+use museum::{Museum, Stretches, Which, ROOMS};
 use pad::Pad;
-use panel::{Heading, Stretches};
+use panel::Heading;
 use scene::{How, Scene};
 use screen::{Next, Screen, AHEAD};
 use sensors::Sensors;
@@ -741,6 +741,9 @@ impl Running {
         let tour = tour.map(|(path, museum)| Tour::read(path, museum, &first));
         let tour = tour.transpose()?;
         let lasts = tour.as_ref().map(Tour::lasts);
+        let stretches = tour.as_ref().map(|tour| tour.stretches().clone());
+        let stretches = stretches.or_else(|| museum.map(Museum::stretches));
+        let stretches = stretches.unwrap_or_default();
         let tested = museum.filter(|_| wanted.test).map(|museum| Tested {
             trial: Trial::new(wanted.laps, lasts.unwrap_or(museum.lasts())),
             tour,
@@ -784,7 +787,7 @@ impl Running {
             rooms: Default::default(),
             level,
             heading,
-            stretches: museum.map(|museum| museum.stretches()).unwrap_or_default(),
+            stretches,
             memories: (taken, memory::size(&gpu)),
             window,
             gpu,
@@ -983,7 +986,7 @@ impl Running {
         let seen = |moment: f32| match tour {
             Some(tour) => {
                 let (view, told) = tour.seen(museum, moment, any);
-                (view, museum.room(view.at).min(ROOMS.len() - 1), Some(told))
+                (view, tour.part(moment), Some(told))
             }
             None => {
                 let (view, room) = museum.at(moment, any);
@@ -1012,8 +1015,9 @@ impl Running {
         {
             // For the teletype: each room as it goes, until its line is typed.
             (room.0, room.1) = (room.0 + 1, room.1 + picture.took);
-            if !teletype::is_typed(picture.room, gone) {
-                self.drawing.went[picture.room] = Some(room.0 as f32 / room.1);
+            let types = !teletype::is_typed(picture.room, gone);
+            if let Some(went) = (self.drawing.went.get_mut(picture.room)).filter(|_| types) {
+                *went = Some(room.0 as f32 / room.1);
             }
         }
         let (view, told) = match trial.stage {
@@ -1362,8 +1366,8 @@ impl Running {
         }
         self.made += 1;
         let museum = self.scene.museum.as_ref();
-        let room = museum.map(|museum| museum.room(self.camera.view().at));
-        let name = room.and_then(|room| ROOMS.get(room));
+        let room = museum.map(|museum| museum.part(self.camera.view().at));
+        let name = room.and_then(|room| ROOMS.get(room)).map(|room| &room.said);
         // Without the keyboard only a few pictures a second are made, and on purpose: that
         // isn't how fast it goes, and what was said last stays.
         if !self.focused && over.is_none() {

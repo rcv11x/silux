@@ -116,6 +116,20 @@ pub fn since(now: f32) -> f32 {
         + other.2 * long * (three - two)
 }
 
+/// The same after a round, whose time doesn't stop for it: until the glass cracks, it goes on
+/// as it was.
+fn since_then(now: f32) -> f32 {
+    let ((_, from, _), (when, to, _)) = (PACE[0], PACE[2]);
+    let share = now / when;
+    if share >= 1.0 {
+        return since(now);
+    }
+    let (two, three) = (share * share, share * share * share);
+    // At its own pace at both ends, and hardly any slower between them.
+    let bend = (three - 2.0 * two + share) + (three - two);
+    from * (2.0 * three - 3.0 * two + 1.0) + to * (3.0 * two - 2.0 * three) + bend * when
+}
+
 /// Whether the glass is in pieces at that moment of the round.
 pub fn is_broken(moment: f32) -> bool {
     moment > BREAKS
@@ -221,10 +235,13 @@ pub fn floods(moment: f32) -> Vec3 {
     Vec3::new(1.0, 0.42, 0.12).lerp(Vec3::new(1.0, 0.79, 0.54), white(moment)) * much
 }
 
+/// What the wire of the S shows when nothing happens to it, as `logo.py` has it.
+pub const ALWAYS: Vec3 = Vec3::new(7.0, 2.52, 0.56);
+
 /// What the programs of the card are told of it: where the S is and how far the cracks have
 /// gone, how it shows, and what it gives.
 pub fn heart(moment: f32) -> [Vec4; 3] {
-    let shows = Vec3::new(7.0, 2.52, 0.56).lerp(Vec3::new(7.0, 6.2, 5.3), white(moment));
+    let shows = ALWAYS.lerp(Vec3::new(7.0, 6.2, 5.3), white(moment));
     [
         HEART.extend(cracked(moment)),
         (shows * heat(moment)).extend(white(moment)),
@@ -640,11 +657,16 @@ pub fn s_follows(eye: Vec3, turned: Option<f32>, seconds: f32) -> f32 {
     turned + left * (1.0 - (-seconds.max(0.0) * 1.4).exp())
 }
 
-/// What one sees from there.
-pub fn view(museum: &Museum, now: f32, like: &Shot) -> Shot {
+/// The lens it is seen through.
+pub const LENS: f32 = 31.0;
+
+/// What one sees from there. `goes_on`, after the round and out of it: it doesn't come out of
+/// the dark, and the museum's time has no stop to begin from.
+pub fn view(museum: &Museum, now: f32, like: &Shot, goes_on: bool) -> Shot {
     let now = now.rem_euclid(LONG);
-    let gone = since(now);
+    let gone = if goes_on { since_then(now) } else { since(now) };
     let mut shot = museum.round_at(STILL, like).0;
+    shot.ends = true;
     shot.time = BREAKS + gone;
     shot.dawn = dawn(now);
     let turns = goes_round(now);
@@ -653,7 +675,7 @@ pub fn view(museum: &Museum, now: f32, like: &Shot) -> Shot {
     // A little aside from the S, for it not to be always right in the middle.
     let aside = round.perp() * 0.12 * (turns * PI).sin();
     shot.target = HEART + aside.extend(-0.10);
-    (shot.focus, shot.lens, shot.roll) = (shot.target, 31.0, 0.0);
+    (shot.focus, shot.lens, shot.roll) = (shot.target, LENS, 0.0);
     // At its foot, and not at its glass, that would only show the torch.
     shot.torch_to = HEART - Vec3::Z * 0.75;
     shot.held(Stands::at_rest(shot.at, shot.target - shot.at));
@@ -661,12 +683,17 @@ pub fn view(museum: &Museum, now: f32, like: &Shot) -> Shot {
     shot.watts = 150.0 * (1.0 - 0.7 * flooded) * (1.0 - shot.dawn);
     // The eye gets used to what the S gives, and to the day.
     shot.exposure -= 0.70 * flooded + 0.75 * shot.dawn;
-    shot.exposure += shutter(now).max(1e-3).log2();
+    let shutter = if goes_on {
+        shutter(now.max(LONG / 2.0))
+    } else {
+        shutter(now)
+    };
+    shot.exposure += shutter.max(1e-3).log2();
     shot
 }
 
 /// Half as many bits, for what the light of a corner is kept in.
-fn half(value: f32) -> u16 {
+pub fn half(value: f32) -> u16 {
     let bits = value.max(0.0).to_bits();
     let power = (bits >> 23) as i32 - 127 + 15;
     match power {
@@ -978,6 +1005,17 @@ mod tests {
 
     fn flights() -> Vec<Flight> {
         made(&mut Pile::on((0, 0)), 0).1
+    }
+
+    /// After a round its time doesn't stop, and by when the glass cracks it is the same.
+    #[test]
+    fn it_goes_on_from_the_round() {
+        assert_eq!(since_then(0.0), since(0.0));
+        assert!((since_then(6.999) - since(7.0)).abs() < 1e-2);
+        for now in each().take_while(|now| *now < 7.0) {
+            let pace = (since_then(now + 0.01) - since_then(now)) / 0.01;
+            assert!((0.80..1.05).contains(&pace), "{now}: {pace}");
+        }
     }
 
     /// Time never jumps: from one picture to the next it goes as far as a picture does,

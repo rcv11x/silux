@@ -6,9 +6,10 @@
 //! corner, out of what Blender worked out for the desk.
 
 use bytemuck::Zeroable;
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec4};
 
 use crate::bounds::Bounds;
+use crate::ending::half;
 use crate::museum::Museum;
 use crate::scene::{Shape, Shot, Told, CORNER};
 
@@ -36,16 +37,35 @@ const WORN: u32 = 512;
 
 /// Where the middle of the desk's top is.
 pub fn desk(museum: &Museum, like: &Shot) -> Vec3 {
-    let eye = museum.at(0.0, like).0.at;
+    desk_of(museum.round_at(0.0, like).0.at)
+}
+
+/// The same, by from where the round begins to look.
+fn desk_of(eye: Vec3) -> Vec3 {
     (eye.truncate() + DESK).extend(TOP)
 }
+
+/// Who reads it: how far from the middle of the desk, and through which lens.
+const READS: Vec3 = Vec3::new(0.030, -0.520, 0.455);
+const LENS: f32 = 40.0;
+
+/// From where it is read, by from where the round begins to look: what is on the desk is seen
+/// from as near as anything (`afar.rs`).
+pub fn looked_from(eye: Vec3) -> (Vec3, f32) {
+    (desk_of(eye) + READS, LENS)
+}
+
+/// How high the page of the crossword is, that is under its right side from where it leaves the
+/// clock on.
+const CROSSWORD: f32 = 0.0086;
 
 /// How high it lies, from the clock to its end: over the crossword, a little wavy, and
 /// its end looks up.
 fn height(t: f32) -> f32 {
-    let up = ((t - 0.06) / 0.30).clamp(0.0, 1.0);
+    let up = (t / 0.06).clamp(0.0, 1.0);
     let curl = ((t - 0.80) / 0.20).max(0.0).powf(1.7);
-    0.0016 + 0.0090 * up * up * (3.0 - 2.0 * up) + 0.0007 * (t * 19.0).sin() + 0.019 * curl
+    let over = CROSSWORD + 0.0008;
+    over * up * up * (3.0 - 2.0 * up) + 0.0014 + 0.0004 * (t * 19.0).sin() + 0.019 * curl
 }
 
 fn place(across: f32, t: f32, out: f32) -> Vec3 {
@@ -78,12 +98,49 @@ impl Lit {
         Self(found)
     }
 
-    /// What falls on the nearest of them.
+    /// What falls round there on what is well lit. The nearest of them may be under a key or a
+    /// letter, that throw no shade on a paper that lies over them: it would be a black stain.
     fn at(&self, at: Vec2) -> [u8; 8] {
+        /// How far round, in metres, and which share of what there is there, the darkest, is
+        /// left out.
+        const ROUND: f32 = 0.030;
+        const SHADED: f32 = 0.60;
         let away = |one: &&(Vec2, [u8; 8])| one.0.distance_squared(at);
-        let nearest = self.0.iter().min_by(|a, b| away(a).total_cmp(&away(b)));
-        nearest.map_or([0; 8], |(_, still)| *still)
+        let near = self.0.iter().filter(|one| away(one) < ROUND * ROUND);
+        let mut all: Vec<_> = near.map(|(_, still)| told(still)).collect();
+        if all.is_empty() {
+            let nearest = self.0.iter().min_by(|a, b| away(a).total_cmp(&away(b)));
+            return nearest.map_or([0; 8], |(_, still)| *still);
+        }
+        all.sort_by(|a, b| {
+            let bright = |light: &Vec4| light.truncate().element_sum();
+            bright(a).total_cmp(&bright(b))
+        });
+        let lit = &all[(all.len() as f32 * SHADED) as usize..];
+        let sum: Vec4 = lit.iter().sum();
+        let mean = sum / lit.len().max(1) as f32;
+        let mut still = [0; 8];
+        for (two, value) in still.as_chunks_mut::<2>().0.iter_mut().zip(mean.to_array()) {
+            *two = half(value).to_le_bytes();
+        }
+        still
     }
+}
+
+/// The four halves of what falls on a corner, as numbers.
+fn told(still: &[u8; 8]) -> Vec4 {
+    let whole = |two: [u8; 2]| {
+        let bits = u16::from_le_bytes(two);
+        let (power, rest) = (i32::from(bits >> 10 & 31), f32::from(bits & 1023) / 1024.0);
+        match power {
+            0 => rest * 2f32.powi(-14),
+            _ => (1.0 + rest) * 2f32.powi(power - 15),
+        }
+    };
+    let [red, green, blue, moon] = still.as_chunks::<2>().0 else {
+        return Vec4::ZERO;
+    };
+    Vec4::new(whole(*red), whole(*green), whole(*blue), whole(*moon))
 }
 
 /// Its corners, the order they go in and its two shapes: the paper, and the shadow
@@ -178,20 +235,20 @@ pub fn made(
 /// Whoever sits down again to read it: the strip on the left, and room on the right
 /// for all the rest. `gone`, seconds since the end.
 pub fn view(museum: &Museum, like: &Shot, gone: f32) -> Shot {
-    let mut shot = museum.at(0.0, like).0;
+    let mut shot = museum.round_at(0.0, like).0;
     let desk = desk(museum, like);
     // The head goes down a little, and stays breathing.
     let near = 1.0 - (-gone * 1.1).exp();
     let breath = (gone * 1.65).sin();
-    let up = 0.455 - 0.035 * near + 0.0012 * breath;
     shot.at = desk
+        + READS
         + Vec3::new(
-            0.030 + 0.0008 * (gone * 0.83).sin(),
-            -0.520 + 0.020 * near,
-            up,
+            0.0008 * (gone * 0.83).sin(),
+            0.020 * near,
+            0.0012 * breath - 0.035 * near,
         );
-    shot.target = desk + Vec3::new(0.030, -0.150, 0.0);
-    (shot.focus, shot.lens, shot.roll) = (shot.target, 40.0, 0.0);
+    shot.target = desk + Vec3::new(READS.x, -0.150, 0.0);
+    (shot.focus, shot.lens, shot.roll) = (shot.target, LENS, 0.0);
     // The torch is on the desk, off: there is the lamp.
     (shot.torch_at, shot.torch_to) = (shot.at + Vec3::new(0.3, 0.0, 0.2), shot.target);
     shot.watts = 0.0;
@@ -225,6 +282,31 @@ mod tests {
         }
         assert_eq!(corners[32..40], [1; 8]);
         assert_eq!(corners[corners.len() - 8..], [2; 8]);
+    }
+
+    /// What is dark under a key or a letter doesn't stain it, and it never goes into the page
+    /// that is under it.
+    #[test]
+    fn it_has_no_stains_and_lies_over_the_crossword() {
+        let one = |light: f32| {
+            let two = half(light).to_le_bytes();
+            [two[0], two[1], two[0], two[1], two[0], two[1], 0, 0]
+        };
+        let all = (0..900).map(|n| {
+            let at = Vec2::new((n % 30) as f32, (n / 30) as f32) * 0.004 - 0.06;
+            (at, one(if n % 3 == 0 { 0.001 } else { 0.5 }))
+        });
+        let lit = Lit(all.collect());
+        for n in 0..40 {
+            let there = Vec2::new(n as f32 * 0.002 - 0.04, 0.01);
+            let light = told(&lit.at(there));
+            assert!((light.x - 0.5).abs() < 0.01, "{light} at {there}");
+        }
+        // The clock is over its first twentieth.
+        for n in 1..=20 {
+            let t = 0.05 * n as f32;
+            assert!(height(t) > CROSSWORD + 0.0005, "{t}: {}", height(t));
+        }
     }
 
     /// Whatever the triangles, they all look up: seen from under it isn't there.

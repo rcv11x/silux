@@ -61,6 +61,8 @@ pub struct Shot {
     pub dawn: f32,
     /// Whether it is somebody who walks free who looks: the S turns to them.
     pub free: bool,
+    /// Whether it is how the round ends what is seen: the last case bursts, or is about to.
+    pub ends: bool,
     /// How whoever looks stands: the mirrors show him.
     pub stands: Stands,
 }
@@ -87,6 +89,7 @@ impl Shot {
             roll: 0.0,
             dawn: 0.0,
             free: false,
+            ends: false,
         }
     }
 
@@ -121,6 +124,7 @@ impl Shot {
             roll: mix(self.roll, other.roll),
             dawn: mix(self.dawn, other.dawn),
             free: other.free,
+            ends: other.ends,
             stands: self.stands.between(&other.stands, share),
         }
     }
@@ -225,11 +229,13 @@ impl Shape {
         self.is(1024)
     }
 
-    /// Whether it is there at all, with the last case whole or `broken`: see `ending.rs`.
-    pub fn is_there(&self, broken: bool) -> bool {
+    /// Whether it is there at all, with the last case whole or broken: see `ending.rs`.
+    /// Before the end, nobody knows yet: nothing, and what it brings isn't there.
+    pub fn is_there(&self, broken: Option<bool>) -> bool {
         match self.switch {
-            ending::WHOLE | ending::CRACKS => !broken,
-            ending::PIECES => broken,
+            ending::WHOLE => broken != Some(true),
+            ending::CRACKS => broken == Some(false),
+            ending::PIECES => broken == Some(true),
             _ => true,
         }
     }
@@ -542,7 +548,9 @@ impl Rooms {
             shape.first += used;
             shape
         }));
-        self.museum.joined(ground);
+        let called = path.file_stem().and_then(|name| name.to_str());
+        let part = called.and_then(museum::part_called);
+        self.museum.joined(ground, part);
         Ok(())
     }
 }
@@ -777,6 +785,8 @@ impl Scene {
             coarser,
             way,
         } = how;
+        // Another way through it may have the end after it.
+        let ends = ending || way.map(Tour::has_an_end).transpose()?.unwrap_or_default();
         let mut from = Reader::open(path, drop)?;
         let beside = rooms.map(|rooms| apart::beside(rooms, apart));
         let guard = rooms.map(|rooms| rooms.with_file_name(guard::FILE));
@@ -788,7 +798,12 @@ impl Scene {
         }
         if let (Some(rooms), Some(wide)) = (&mut rooms, coarser) {
             let looks = match way {
-                Some(way) => Looks::of(Tour::looks(way)?.into_iter(), wide),
+                Some(way) => {
+                    // What comes out of a test is read at the guard's desk, wherever it began.
+                    let first = rooms.museum.looks().next().filter(|_| tested);
+                    let desk = first.map(|(eye, _)| slip::looked_from(eye));
+                    Looks::of(Tour::looks(way)?.into_iter().chain(desk), wide)
+                }
                 None => Looks::of(rooms.museum.looks(), wide),
             };
             afar::coarser(
@@ -866,26 +881,30 @@ impl Scene {
         }
         if let Some(museum) = &mut museum {
             // The water of the fountain always falls. What goes wrong along the round has
-            // nothing to do at the end, that has its own.
-            if ending {
+            // nothing to do where only the end is seen, that has its own.
+            if ends {
                 ending::mark(&mut table, &points, &mut data);
             }
             let first = (points.len() as u32 / CORNER, data.len() as u32 / 4);
             let (mut pile, slots) = (Pile::on(first), museum.tracks.len());
-            let (shapes, flights) = debris::fountain(&mut pile, slots, &museum.fountain);
+            let (shapes, mut flights) = debris::fountain(&mut pile, slots, &museum.fountain);
             table.extend(shapes);
-            let slots = slots + flights.len();
-            let (shapes, more) = if ending {
-                ending::made(&mut pile, slots)
-            } else {
+            if !ending {
                 let swings = museum.lamps.first().map(crate::lamps::Lamp::hangs);
                 // In a museum of before the teletype typed, that cabinet was still shut.
                 let open = table.iter().any(Shape::page);
-                mishaps::made(&mut pile, slots, swings, open)
-            };
-            table.extend(shapes);
-            museum.tracks.flights = [flights, more].concat();
-            museum.ending = ending;
+                let slots = slots + flights.len();
+                let (shapes, more) = mishaps::made(&mut pile, slots, swings, open);
+                table.extend(shapes);
+                flights.extend(more);
+            }
+            if ends {
+                let (shapes, more) = ending::made(&mut pile, slots + flights.len());
+                table.extend(shapes);
+                flights.extend(more);
+            }
+            museum.tracks.flights = flights;
+            (museum.ending, museum.ends) = (ending, ends);
             // Now that all the floors there are, are there.
             museum.walk();
             if !tested {

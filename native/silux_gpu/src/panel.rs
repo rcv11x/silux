@@ -6,7 +6,7 @@
 //! then they are here, all together.
 
 use crate::ink::{width, At, Face, Ink, Page};
-use crate::museum::ROOMS;
+use crate::museum::{Stretches, ROOMS};
 use crate::slip::{PAGE, PAPER};
 use crate::trial::{Moment, Part, Trial};
 
@@ -18,15 +18,10 @@ const BRASS: Ink = [0.86, 0.71, 0.42, 1.0];
 const LIT: Ink = [1.0, 0.62, 0.27, 1.0];
 const RED: Ink = [0.93, 0.42, 0.33, 1.0];
 
-pub const NAMES: [&str; ROOMS.len()] = [
-    "Mesa del vigilante",
-    "Las válvulas",
-    "Las cintas",
-    "El patio",
-];
-const SHORT: [&str; ROOMS.len()] = ["MESA", "VÁLVULAS", "CINTAS", "PATIO"];
-const SAID: [&str; ROOMS.len()] = ["La mesa", "Las válvulas", "Las cintas", "El patio"];
 pub const NO_SCORE: &str = "Sin puntuación oficial todavía: el museo está en pruebas.";
+/// With more rooms than these, each takes up less on the paper and has its number in the table,
+/// for the curve to say it where a name has no room.
+const FEW: usize = 5;
 
 /// That the processor held the card back, in which rooms and for how much of the time: what
 /// comes out then isn't what the card can do. Nothing, if it didn't.
@@ -34,17 +29,18 @@ fn held_back(trial: &Trial) -> Option<String> {
     let with_its_share = |name: &str, part: Option<Part>| {
         let part = part.filter(Part::is_held_back)?;
         let share = said(part.waits.map(|waits| 100.0 * waits), 0);
-        Some(format!("{} ({share} %)", name.to_lowercase()))
+        Some(format!("{name} ({share} %)"))
     };
-    let rooms: Vec<_> = SAID
-        .iter()
-        .enumerate()
-        .filter_map(|(n, name)| with_its_share(name, trial.part(Some(n))))
+    let all = trial.order.iter();
+    let rooms: Vec<_> = all
+        .filter_map(|room| with_its_share(ROOMS[*room].there, trial.part(Some(*room))))
         .collect();
     let (last, others) = rooms.split_last()?;
     let there = match others {
         [] => last.clone(),
-        _ if rooms.len() == SAID.len() => with_its_share("toda la ronda", trial.part(None))?,
+        _ if rooms.len() == trial.order.len() => with_its_share("toda la ronda", trial.part(None))?,
+        // All of them would have no room in a line.
+        [_, _, _, ..] => format!("{} de las {} salas", rooms.len(), trial.order.len()),
         _ => format!("{} y {last}", others.join(", ")),
     };
     Some(format!(
@@ -125,9 +121,6 @@ impl Heading {
         format!("{} × {}", self.size.0, self.size.1)
     }
 }
-
-/// How the round is shared among the rooms: which one, and from when to when.
-pub type Stretches = Vec<(usize, f32, f32)>;
 
 fn rule(page: &mut Page, at: At, wide: f32, s: f32) {
     page.plate(at, [wide, s.max(1.0)], 0.0, FAINT);
@@ -227,24 +220,42 @@ pub fn results(
     }
     y += 10.0;
     rule(&mut page, [left, y * s], right - left, s);
-    for n in 0..=ROOMS.len() {
-        let all = n == ROOMS.len();
+    let many = trial.order.len();
+    let (tall_row, letter) = if many > FEW {
+        (24.0, 15.0)
+    } else {
+        (29.0, 16.0)
+    };
+    for (n, room) in (trial.order.iter().copied().map(Some))
+        .chain([None])
+        .enumerate()
+    {
+        let all = room.is_none();
         if all {
             rule(&mut page, [left, (y + 9.0) * s], right - left, s);
             y += 9.0;
         }
-        y += 29.0;
-        let part = if all { whole } else { trial.part(Some(n)) };
-        let how = if all { bold(16.0) } else { plain(16.0) };
-        let name = if all { "Toda la ronda" } else { NAMES[n] };
-        page.write(how, [left, y * s], name, PAPER_WHITE);
-        let hour = if all { None } else { trial.entered[n] };
+        y += tall_row;
+        let part = trial.part(room);
+        let how = if all { bold(letter) } else { plain(letter) };
+        let name = room.map_or("Toda la ronda", |room| ROOMS[room].name);
+        let mut from = left;
+        if many > FEW && !all {
+            page.write_to(
+                plain(letter),
+                [left + 16.0 * s, y * s],
+                &(n + 1).to_string(),
+                BRASS,
+            );
+            from += 26.0 * s;
+        }
+        page.write(how, [from, y * s], name, PAPER_WHITE);
         let of = |what: fn(&Part) -> Option<f32>| part.as_ref().and_then(what);
         let row = [
-            match (all, hour) {
-                (true, _) => String::new(),
-                (_, Some(hour)) => hour.clock(),
-                _ => "—".into(),
+            match room.map(|room| trial.entered[room]) {
+                None => String::new(),
+                Some(Some(hour)) => hour.clock(),
+                Some(None) => "—".into(),
             },
             said(of(|p| Some(p.figures.mean)), 0),
             said(of(|p| Some(p.figures.low)), 0),
@@ -255,8 +266,8 @@ pub fn results(
         ];
         for (k, ((x, _), value)) in columns.iter().zip(row).enumerate() {
             let (how, ink) = match k {
-                1 => (bold(16.0), LIT),
-                0 => (plain(16.0), DIM),
+                1 => (bold(letter), LIT),
+                0 => (plain(letter), DIM),
                 _ => (how, PAPER_WHITE),
             };
             page.write_to(how, [left + x * s, y * s], &value, ink);
@@ -322,10 +333,15 @@ fn chart(
         let (a, b) = (at(*from, 0.0)[0], at(*to, 0.0)[0]);
         let much = if n % 2 == 0 { 0.055 } else { 0.020 };
         page.plate([a, top], [b - a, end - top], 0.0, [0.96, 0.93, 0.86, much]);
-        let name = SHORT[(*room).min(3)];
         let how = (Face::Bold, 11.0 * s);
-        if width(how.0, how.1, name) < b - a - 6.0 * s {
-            page.write_round(how, [(a + b) / 2.0, top + 17.0 * s], name, DIM);
+        let fits = |name: &str| width(how.0, how.1, name) < b - a - 4.0 * s;
+        // Its name or, if there is no room for it, its number in the table.
+        let place = trial.order.iter().position(|one| one == room);
+        let number = place.filter(|_| trial.order.len() > FEW);
+        let number = number.map(|place| (place + 1).to_string());
+        let name = Some(ROOMS[*room].short.to_owned()).filter(|name| fits(name));
+        if let Some(name) = name.or(number.filter(|name| fits(name))) {
+            page.write_round(how, [(a + b) / 2.0, top + 17.0 * s], &name, DIM);
         }
     }
     let mut value = 0.0;
@@ -417,11 +433,9 @@ pub fn plainly(trial: &Trial, heading: &Heading) -> String {
         heading.size(),
         heading.card
     );
-    for n in 0..=ROOMS.len() {
-        let (name, part) = match NAMES.get(n) {
-            Some(name) => (*name, trial.part(Some(n))),
-            None => ("Toda la ronda", trial.part(None)),
-        };
+    for room in (trial.order.iter().copied().map(Some)).chain([None]) {
+        let name = room.map_or("Toda la ronda", |room| ROOMS[room].name);
+        let part = trial.part(room);
         let of = |what: fn(&Part) -> Option<f32>| part.as_ref().and_then(what);
         made += &format!(
             "{name:<20}{:>6} FPS{:>6} el 1 % más bajo{:>6} el peor medio segundo{:>8}{:>8}\n",
@@ -481,25 +495,31 @@ pub fn paper(trial: &Trial) -> Page {
     y += 44.0;
     line(&mut page, y);
     y += 74.0;
-    let how = (Face::Typed, 39.0);
+    // A few rooms have two lines each; many, one, with its hour first.
+    let few = trial.order.len() <= FEW;
+    let size = if few { 39.0 } else { 33.0 };
+    let (how, bold) = ((Face::Typed, size), (Face::TypedBold, size));
     let dot = width(how.0, how.1, ".");
-    for (n, name) in SHORT.iter().enumerate() {
-        let hour = trial.entered[n].map_or("—".into(), |hour| hour.clock());
-        let ends = page.write(how, [left, y], name, INK) + dot * 0.5;
-        let begins = right - width(how.0, how.1, &hour) - dot * 0.5;
+    for room in &trial.order {
+        let name = ROOMS[*room].short;
+        let hour = trial.entered[*room].map_or("—".into(), |hour| hour.clock());
+        let fps = trial.part(Some(*room)).map(|part| part.figures.mean);
+        let (first, last, end) = if few {
+            (name.to_owned(), hour, how)
+        } else {
+            (format!("{hour} {name}"), said(fps, 0), bold)
+        };
+        let ends = page.write(how, [left, y], &first, INK) + dot * 0.5;
+        let begins = right - width(end.0, end.1, &last) - dot * 0.5;
         let dots = ((begins - ends) / dot).floor().max(0.0) as usize;
         page.write_to(how, [begins, y], &".".repeat(dots), INK);
-        page.write_to(how, [right, y], &hour, INK);
-        let fps = trial.part(Some(n)).map(|part| part.figures.mean);
-        page.write_to(
-            (Face::TypedBold, 39.0),
-            [right, y + 50.0],
-            &with(fps, 0, "FPS"),
-            INK,
-        );
-        y += 124.0;
+        page.write_to(end, [right, y], &last, INK);
+        if few {
+            page.write_to(bold, [right, y + 50.0], &with(fps, 0, "FPS"), INK);
+        }
+        y += if few { 124.0 } else { 58.0 };
     }
-    y -= 18.0;
+    y -= if few { 18.0 } else { 8.0 };
     line(&mut page, y);
     y += 218.0;
     let whole = trial.part(None);
@@ -607,6 +627,41 @@ mod tests {
         for said in [one, three, all] {
             assert!(width(Face::Plain, 14.5, &said) <= 1060.0 - 94.0, "{said}");
         }
+    }
+
+    /// With all the rooms there may be, gone by in another order than theirs, each is told in
+    /// the one it was gone by, and all of it has room.
+    #[test]
+    fn every_room_is_told_in_its_order() {
+        let order: Vec<usize> = (0..ROOMS.len()).map(|n| (n + 4) % ROOMS.len()).collect();
+        let mut trial = Trial::new(1, 5.0 * ROOMS.len() as f32);
+        while !trial.is_over() {
+            let picture = Picture {
+                took: 0.02,
+                room: order[(trial.moment() / 5.0) as usize % ROOMS.len()],
+                ..Picture::default()
+            };
+            trial.go_on(picture, Seen::default(), || None);
+        }
+        assert_eq!(trial.order, order);
+        let lines = plainly(&trial, &Heading::default());
+        let told: Vec<_> = lines.lines().skip(1).take(ROOMS.len()).collect();
+        for (line, room) in told.iter().zip(&order) {
+            assert!(line.starts_with(ROOMS[*room].name), "{line}");
+        }
+        let stretches: Stretches = (order.iter().enumerate())
+            .map(|(n, room)| (*room, n as f32 * 5.0, n as f32 * 5.0 + 5.0))
+            .collect();
+        for size in [(1366, 768), (2560, 1440)] {
+            let page = results(&trial, &Heading::default(), &stretches, None, size);
+            assert_eq!((page.wide, page.high), sheet(size).0);
+        }
+        // An hour, the longest name and a figure in a line of the paper.
+        let how = (Face::Typed, 33.0);
+        let longest = ROOMS.iter().map(|room| width(how.0, how.1, room.short));
+        let longest = longest.fold(0.0, f32::max);
+        assert!(width(how.0, how.1, "00:00:00 . 999 ") + longest < PAPER as f32 - 112.0);
+        assert_eq!(paper(&trial).point(10, 10)[3], 255);
     }
 
     /// Of any size and with nothing known of the card, all of it is written in its page.

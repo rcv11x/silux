@@ -9,7 +9,7 @@ use gpu_allocator::MemoryLocation;
 use crate::ending::{s_follows, s_turns, Flight, HEART, STILL};
 use crate::gpu::{Error, Gpu};
 use crate::memory::{Buffer, Memory};
-use crate::scene::{Moving, Scene, Shape};
+use crate::scene::{Moving, Scene, Shape, Shot};
 use crate::screen::AHEAD;
 
 /// How many numbers each track has in the file, and each of its poses: how it is
@@ -216,21 +216,21 @@ impl Moved {
     }
 
     /// Works out where everything is for the picture of that turn.
-    /// `eye`: from where it is looked at, and whether by whoever walks free.
+    /// `view`: from where it is looked at, and by whom.
     pub fn tell(
         &mut self,
         turn: usize,
         scene: &Scene,
         moments: [f32; 3],
-        (eye, free): (Vec3, bool),
+        view: &Shot,
     ) -> Result<(), Error> {
         self.told.clear();
         self.is.clear();
-        let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
-        let turns = if ends {
-            Some(s_turns(eye))
+        let turns = if view.ends {
+            Some(s_turns(view.at))
         } else {
-            free.then(|| s_follows(eye, self.turned, moments[1] - moments[2]))
+            let follows = || s_follows(view.at, self.turned, moments[1] - moments[2]);
+            view.free.then(follows)
         };
         let before = std::mem::replace(&mut self.turned, turns);
         let turns = turns.map(|now| [now, before.unwrap_or(now)]);
