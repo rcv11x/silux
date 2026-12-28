@@ -24,6 +24,8 @@ COTTON, WOOL = 30, 31
 ENAMELLED = 32
 # The walnut of the plinths, that has its sheet too: only what a sheet can't have.
 VENEER = 33
+# And a plaster that is looked after, where the air is as clean and as dry as machines want it.
+KEPT = 34
 
 # By its whole name, that comes first.
 EXACTLY = {
@@ -115,7 +117,7 @@ EXACTLY = {
     "server fin": METAL,
     "server copper": METAL,
     "server floor": VINYL,
-    "server wall": PLASTER,
+    "server wall": KEPT,
     "server blue cord": RUBBER,
     "server grey cord": RUBBER,
     "server yellow cord": RUBBER,
@@ -210,7 +212,7 @@ EXACTLY = {
     "rubber": RUBBER,
     "loose tile": VINYL,
     "ceiling": PLASTER,
-    "server ceiling": PLASTER,
+    "server ceiling": KEPT,
     "bench wood": VARNISH,
     "kitchen wood": VARNISH,
     "crate wood": PINE,
@@ -345,7 +347,7 @@ def check(folder=None):
     # Its own paint has its chips already, and what has no name here is left as it was.
     assert made_of("tin navy") == made_of("the S") == made_of("office ink") == 0
     assert made_of("chip wood") == VENEER and made_of("office wood") == VARNISH
-    assert all(what == 0 or 10 <= what <= VENEER for what in EXACTLY.values())
+    assert all(what == 0 or 10 <= what <= KEPT for what in EXACTLY.values())
     if folder:
         told = json.loads((pathlib.Path(folder) / "museum.json").read_text())
         names = sorted({shape["name"] for shape in told["shapes"]})

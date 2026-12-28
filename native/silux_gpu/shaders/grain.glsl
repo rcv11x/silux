@@ -17,6 +17,8 @@ const uint OF_COTTON = 30u, OF_WOOL = 31u;
 const uint OF_ENAMEL = 32u;
 // The plinths of the cases: walnut in leaves, over the grain its sheet has.
 const uint OF_VENEER = 33u;
+// And a wall somebody still paints: no damp, no cracks and all of its paint.
+const uint OF_KEPT = 34u;
 
 // The way a surface looks once it goes up and down by `high`, in metres (Mikkelsen, 2010).
 vec3 raised(vec3 n, float high) {
@@ -244,8 +246,10 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         // Knocked off to its plaster: at the corners, along the skirting and, in a whole wall, in
         // a place or two where something was moved.
         float knocked = 0.16 * smoothstep(0.66, 0.78, lumps(p / 0.95 + 61.0));
-        float ragged = cloud(p / 0.013 + 51.0, 4), where = cloud(p / 0.23 + 91.0, 2) + 0.36 * worn + 0.10 * (1.0 - smoothstep(0.12, 0.40, p.z)) + knocked;
-        float gone = where + 0.40 * (ragged - 0.5) - 0.185, off = 0.0040 + 0.9 * point / 0.23;
+        // It comes off in flakes, each in one piece: with an edge as ragged as a plaster's it was
+        // a cloud of specks.
+        float ragged = cloud(p / 0.030 + 51.0, 3), where = cloud(p / 0.23 + 91.0, 2) + 0.36 * worn + 0.10 * (1.0 - smoothstep(0.12, 0.40, p.z)) + knocked;
+        float gone = where + 0.15 * (ragged - 0.5) - 0.135, off = 0.0040 + 0.9 * point / 0.23;
         float coat = smoothstep(0.715 - off, 0.715 + off, gone), under = smoothstep(0.752 - off, 0.752 + off, gone);
         vec3 older = vec3(dot(diffuse, vec3(0.33))) * vec3(1.9, 1.7, 1.3) + 0.012;
         diffuse = mix(diffuse, older, max(coat, 0.75 * scored));
@@ -374,6 +378,14 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         diffuse = mix(diffuse, vec3(0.290, 0.268, 0.230) * (1.0 + 0.55 * sand * told_from(point, 0.0021)), under);
         shine.a = mix(shine.a, 0.95, under);
         high += (0.00040 * (1.0 - bare) + 0.00055 * (1.0 - under)) * told_from(point, 0.0050) + 0.00016 * sand * under * told_from(point, 0.0021);
+    } else if (what == OF_KEPT) {
+        // Rolled on not long ago: the skin of a fine orange, and here and there a hand's breadth
+        // that took a little more of it.
+        float hand = cloud(p / 0.11, 2), roller = lumps(p / 0.0034);
+        high += 0.00010 * hand + 0.000030 * roller * told_from(point, 0.0034);
+        diffuse *= 0.94 + 0.12 * cloud(p / 0.50 + 9.0, 2) + 0.05 * (roller - 0.5) * told_from(point, 0.0034);
+        shine.a = clamp(shine.a + 0.08 * (hand - 0.5), 0.2, 1.0);
+        diffuse *= 1.0 - 0.45 * grime;
     } else if (what == OF_VINYL) {
         // Tiles of a floor one can lift, all specks, with the black marks of so many wheels.
         vec3 cell = floor(p / 0.0024), chance = hash(cell + 7.0);
