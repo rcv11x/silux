@@ -298,9 +298,9 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     // The dust on it, more the more it looks up, or how cloudy it was made.
     // What the other lights do to it comes in `still`.
     float film = valve ? 0.020 * mix(0.45, 1.0, smoothstep(0.05, 0.90, out_way.z)) : shape.silver.x;
-    vec3 dust = got * abs(dot(n, l)) * vec3(0.60, 0.57, 0.53) * 0.5 / PI * film;
+    vec3 dust = got * abs(dot(n, l)) * vec3(0.60, 0.57, 0.53) * 0.28 / PI * film;
     // An arm away from a torch, the film on a door would be a white veil over what is behind.
-    if ((shape.flags & 1024u) != 0u) dust = capped(dust, 0.22);
+    if ((shape.flags & 1024u) != 0u) dust = capped(dust, 0.10);
     float covered = mix(1.0 - passed * (1.0 - film), mix(0.86, 1.0, thick), thin);
     return vec4(mix(clear + dust, mirror, thin) + still, covered);
 }

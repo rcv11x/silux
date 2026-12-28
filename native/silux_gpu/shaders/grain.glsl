@@ -421,11 +421,23 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         diffuse *= 1.0 - 0.45 * grime;
     } else if (what == OF_VINYL) {
         // Tiles of a floor one can lift, all specks, with the black marks of so many wheels.
-        vec3 cell = floor(p / 0.0024), chance = hash(cell + 7.0);
-        float specks = told_from(point, 0.0024), clouds = cloud(p / 0.13, 3);
-        diffuse *= 1.0 + specks * ((chance.x > 0.86 ? 0.55 : 0.0) - (chance.y > 0.88 ? 0.45 : 0.0)) + 0.16 * (clouds - 0.5);
-        float marks = smoothstep(0.62, 0.68, lumps(vec3(p.x / 0.013 + 3.0 * lumps(p / 0.4), p.y / 0.38, 1.0))) * smoothstep(0.58, 0.70, lumps(p / 0.30 + 12.0));
-        diffuse *= 1.0 - 0.45 * marks;
+        // Chips of paler and darker vinyl, rolled flat: each long and thin its own way.
+        float specks = told_from(point, 0.0030), clouds = cloud(p / 0.13, 3);
+        for (int k = 0; k < 2; k++) {
+            vec2 on = p.xy / (k == 0 ? 0.0052 : 0.0031) + 17.0 * float(k);
+            vec3 chance = hash(vec3(floor(on), 7.0 + float(k)));
+            vec2 off = fract(on) - 0.5 - 0.40 * (chance.xy - 0.5);
+            float turn = 6.2832 * chance.z, wide = 0.10 + 0.22 * fract(chance.x * 57.3);
+            off = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * off * vec2(1.0, 1.4 + 1.2 * fract(chance.y * 31.7));
+            float chip = specks * (1.0 - smoothstep(0.75 * wide, wide, length(off) + 0.12 * (lumps(p / 0.0009) - 0.5)));
+            diffuse *= 1.0 + chip * (chance.y > 0.55 ? 0.42 : -0.34);
+        }
+        diffuse *= 1.0 + 0.16 * (clouds - 0.5);
+        // A wheel or a heel that slid, here and there: a few strokes, that bend.
+        float bend = 2.6 * lumps(vec3(p.xy / 0.8, 2.0));
+        vec2 slid = mat2(cos(bend), sin(bend), -sin(bend), cos(bend)) * p.xy;
+        float marks = smoothstep(0.68, 0.76, lumps(vec3(slid.x / 0.010, slid.y / 0.26, 1.0))) * smoothstep(0.66, 0.78, lumps(p / 0.34 + 12.0));
+        diffuse *= 1.0 - 0.38 * marks;
         // It is waxed, and shoes and wheels take that off in patches, as long as they go.
         float kept = 0.45 + 0.40 * smoothstep(0.42, 0.66, cloud(p / vec3(0.90, 0.24, 1.0) + 4.0, 2));
         shine.a = clamp(shine.a * kept + 0.10 * (clouds - 0.5) + 0.20 * marks, 0.10, 0.9);
@@ -437,7 +449,7 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         if (what == OF_ZINC) {
             // Each crystal is a plate that looks its own way: with the torch, some light up and
             // the one beside them doesn't.
-            const float WIDE = 0.0058;
+            const float WIDE = 0.0046;
             vec2 at_it = on / WIDE + 0.9 * vec2(lumps(p / 0.004), lumps(p / 0.004 + 31.0)), base = floor(at_it), found = vec2(0.0);
             float nearest = 9.0;
             for (int k = 0; k < 9; k++) {
@@ -447,9 +459,10 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
                 if (far < nearest) (nearest = far, found = fract(chance * 91.7));
             }
             float seen = told_from(point, WIDE), feathers = lumps(vec3(on / 0.0011, found.x * 40.0)) - 0.5;
-            shine.rgb *= 1.0 + seen * (0.24 * (found.x - 0.5) + 0.10 * feathers) + 0.10 * (clouds - 0.5);
-            shine.a = clamp(shine.a + seen * 0.13 * (found.y - 0.5) + 0.12 * (clouds - 0.5), 0.10, 0.9);
-            n = normalize(n + 0.030 * seen * (side * (found.x - 0.5) + up * (found.y - 0.5)));
+            // On a thin sheet they are hardly told by their colour: only by how they shine.
+            shine.rgb *= 1.0 + seen * (0.060 * (found.x - 0.5) + 0.050 * feathers) + 0.10 * (clouds - 0.5);
+            shine.a = clamp(shine.a + seen * 0.060 * (found.y - 0.5) + 0.12 * (clouds - 0.5), 0.10, 0.9);
+            n = normalize(n + 0.016 * seen * (side * (found.x - 0.5) + up * (found.y - 0.5)));
         } else {
             float peel = lumps(p / 0.0013);
             high += peel * 0.000012 * told_from(point, 0.0013);
