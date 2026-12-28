@@ -46,10 +46,6 @@ WALL = 10.0 + plan.THICK / 2
 ORANGE = (1.0, 0.36, 0.09)
 # From, to and how high, on the wall in front of the door.
 CHIPS = (17.10, 22.90, 2.66, 1.50)
-BANNERS = (
-    (13.32, 16.0, 90), (13.32, 20.6, 90), (26.68, 15.4, -90), (26.68, 20.2, -90),
-    (13.78, 11.32, 180), (26.22, 11.32, 180),
-)  # fmt: skip
 EMBLEMS = ("valve", "tape", "chip", "disc", "card", "S")
 
 
@@ -324,10 +320,10 @@ class Courtyard:
 
     def banners(self):
         """What is on, on cloth that hangs from the balcony."""
-        for n, (x, y, turn) in enumerate(BANNERS):
+        for n, (x, y, turn) in enumerate(plan.BANNERS):
             a = math.radians(turn)
             c, s = math.cos(a), math.sin(a)
-            wide, long, top, cols, rows = 1.05, 3.25, 4.62, 18, 40
+            wide, long, top, cols, rows = *plan.BANNER, 18, 40
             tone = "cloth" if n % 2 else "night cloth"
 
             def on(u, v, off=0.0, x=x, y=y, c=c, s=s, n=n, wide=wide, long=long, top=top):

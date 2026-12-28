@@ -242,6 +242,17 @@ LANTERNS = (
     *((x, 25.7) for x in (18.2, 23.0)),
 )
 LANTERN_LOW, LANTERN_SIZE = 2.45, (0.16, 0.16, 0.30)
+# The banners that hang from the balcony: where and which way each looks; and how wide, how long
+# and from how high they are. They end lower than one's eyes: none, before a door.
+BANNERS = (
+    (13.32, 16.0, 90),
+    (13.32, 20.6, 90),
+    (26.68, 16.4, -90),
+    (26.68, 20.2, -90),
+    (13.78, 11.32, 180),
+    (26.22, 11.32, 180),
+)
+BANNER = (1.05, 3.25, 4.62)
 
 
 def thing(number):

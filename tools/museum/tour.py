@@ -34,7 +34,8 @@ S = (*plan.LAST_CASE, 2.30)
 NEW = (
     (75.2, (22.4, 24.3, EYES), (25.6, 18.0, 1.60), 28, 1),
     (77.4, (25.0, 21.6, EYES), (27.6, 15.4, 1.50), 28, 1),
-    (79.0, (25.7, 17.6, EYES), (28.6, 14.6, 1.45), 28, 1),
+    # Wide of the banner that hangs before one gets to the door.
+    (79.1, (25.05, 17.3, EYES), (28.6, 14.6, 1.45), 28, 1),
     (SERVERS + 0.4, (26.9, 14.5, EYES), (33.0, 14.4, 1.40), 26, 1),
     # Its lamps go out, and for a couple of seconds so does the torch: there is only a city of
     # pilots. Then, on again, to see what it is.
@@ -177,9 +178,25 @@ def free(found):
             assert min(off) > 0.22, f"through something at {when:.1f} s: {x:.2f}, {y:.2f}"
 
 
+def by_the_banners(found):
+    """How near one's head gets to a banner: they hang lower than that."""
+    half, low = plan.BANNER[0] / 2, plan.BANNER[2] - plan.BANNER[1]
+    nearest = (math.inf, 0.0)
+    for (_, one, *_), (when, other, *_) in zip(found, found[1:]):
+        for x, y, z in np.linspace(one, other, 40):
+            for bx, by, turn in plan.BANNERS if low - 0.2 < z < plan.BANNER[2] else ():
+                a = math.radians(turn)
+                along = (x - bx) * math.cos(a) + (y - by) * math.sin(a)
+                off = (y - by) * math.cos(a) - (x - bx) * math.sin(a)
+                nearest = min(nearest, (math.hypot(max(abs(along) - half, 0), off), when))
+    return nearest
+
+
 def check(found):
     """It never goes back but in the museum's own time, no faster than somebody walks, and what
     is looked at is never where the eye is."""
+    near, when = by_the_banners(found)
+    assert near > 0.50, f"{near:.2f} m from a banner at {when:.1f} s"
     for (a, eye, *_), (b, other, *_) in zip(found, found[1:]):
         assert b > a, (a, b)
         fast = math.dist(eye, other) / (b - a)
