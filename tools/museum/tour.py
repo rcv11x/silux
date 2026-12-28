@@ -99,9 +99,11 @@ _X, _Y = plan.BATHS[0]
 _GLASS = _Y + 0.012
 MIRRORED = (
     # Himself, and then what there is round him.
-    (0.0, (_X + 2.55, _Y + 0.92, EYES), (_X + 2.55, _GLASS, 1.600), 44, 0.55),
-    (2.4, (_X + 2.55, _Y + 0.92, EYES), (_X + 2.52, _GLASS, 1.585), 42, 0.55),
-    (4.2, (_X + 2.50, _Y + 1.02, EYES), (_X + 2.30, _GLASS, 1.50), 34, 0.8),
+    # From far enough for the mirror to have an edge, and a basin under it: any nearer, he was
+    # another man on the other side of a window.
+    (0.0, (_X + 2.30, _Y + 1.40, EYES), (_X + 2.42, _GLASS, 1.405), 27, 0.55),
+    (2.6, (_X + 2.32, _Y + 1.28, EYES), (_X + 2.42, _GLASS, 1.440), 30, 0.55),
+    (4.2, (_X + 2.30, _Y + 1.26, EYES), (_X + 2.10, _GLASS, 1.45), 30, 0.8),
     (5.4, (_X + 2.10, _Y + 1.35, EYES), (_X + 0.70, _Y + 0.80, 1.45), 29, 1),
     (6.6, (_X + 1.10, _Y + 1.85, EYES), (_X - 1.60, _Y + 2.10, 1.45), 26, 1),
     (7.7, (_X - 0.12, _Y + 2.00, EYES), (_X - 4.40, _Y + 2.70, 1.45), 26, 1),
