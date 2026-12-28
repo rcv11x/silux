@@ -31,12 +31,15 @@
 
 ## Descargar
 
-Silux es rolling release: cada versión se llama por el día en que sale (2026.12.26), y la [última](https://github.com/rcv11x/silux/releases/latest) es la que hay que usar ([descarga directa](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). Trae dos AppImage:
+Silux es rolling release: cada versión se llama por el día en que sale (2026.12.26), y la [última](https://github.com/rcv11x/silux/releases/latest) es la que hay que usar ([descarga directa](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). Trae tres AppImage:
 
 | Archivo | Cuál |
 |---|---|
 | `silux-x86_64.AppImage` | Este: casi cualquier PC. Un procesador desde 2008 en Intel o desde 2011 en AMD, y Ubuntu 22.04, Debian 12, RHEL 9 o más nuevo. |
 | `silux-x86_64-compat.AppImage` | Para procesadores más viejos (Core 2, Atom anteriores a 2013, Athlon II, Phenom II, Llano, Bobcat) o sistemas más viejos (Ubuntu 20.04, Debian 11). Con un procesador viejo, el normal te lo dice; con un sistema viejo no, así que baja este directamente. |
+| `silux-aarch64.AppImage` | Experimental. Raspberry Pi y otros equipos ARM de 64 bits, con un sistema de 64 bits: Debian 11, Ubuntu 20.04 o más nuevo. Probado por ahora en una Raspberry Pi 3 B+. Para saber cómo es tu sistema, `getconf LONG_BIT` tiene que decir 64: en Raspberry Pi OS de 32 bits no funciona. |
+
+Los dos primeros son para PC con procesador Intel o AMD, y el tercero, solo para ARM. El que no es no se abre, y en la terminal Linux solo dice «Formato de ejecutable incorrecto» («Exec format error»): baja el de tu equipo.
 
 ```
 chmod +x silux-x86_64.AppImage
@@ -49,7 +52,7 @@ Avisa cuando hay una versión nueva: al abrirse pregunta a GitHub por la última
 
 Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anónimo que ves en esa ventana me llega a mí, y queda en mi servidor y en un canal privado de Discord. No se guarda tu IP.
 
-<sub>El normal pide glibc 2.34 o posterior y el compat glibc 2.30 o posterior, los dos con [Linux 5.15](docs/kernel.md) o posterior. En qué procesadores funciona cada uno: [compatibilidad](docs/compatibilidad.md). La terminal, el informe y cómo ejecutarlo desde el código: [uso](docs/uso.md).</sub>
+<sub>El normal pide glibc 2.34 o posterior, y el compat y el de ARM, glibc 2.30 o posterior, todos con [Linux 5.15](docs/kernel.md) o posterior. En qué procesadores funciona cada uno: [compatibilidad](docs/compatibilidad.md). La terminal, el informe y cómo ejecutarlo desde el código: [uso](docs/uso.md).</sub>
 
 ## Hoja de ruta
 
@@ -57,7 +60,7 @@ Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anón
 - [ ] La última hora en Sensores, y un modo bandeja
 - [ ] Una prueba de la gráfica
 - [ ] Los límites de potencia de AMD (PPT, TDC, EDC)
-- [ ] Procesadores ARM, probados en uno de verdad (está escrito, nunca se ha ejecutado en uno)
+- [ ] Que ARM deje de ser experimental, probado en más equipos (por ahora, una Raspberry Pi 3 B+)
 
 ## Cómo se hace Silux
 

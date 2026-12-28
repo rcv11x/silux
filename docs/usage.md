@@ -13,7 +13,9 @@ chmod +x silux-x86_64.AppImage
 ./silux-x86_64.AppImage
 ```
 
-It works with [Linux 5.15](kernel.md) or later.
+It works with [Linux 5.15](kernel.md) or later. On a Raspberry Pi or another
+64-bit ARM machine the file is `silux-aarch64.AppImage`, still experimental, and
+everything below is the same with its name.
 
 On KDE, the file shows Silux's logo when libappimage is installed (on Arch and
 derivatives, `sudo pacman -S libappimage`).

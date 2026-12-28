@@ -31,12 +31,15 @@
 
 ## Download
 
-Silux is a rolling release: each version is named after the day it comes out (2026.12.26), and the [latest](https://github.com/rcv11x/silux/releases/latest) is the one to use ([direct download](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). It ships two AppImages:
+Silux is a rolling release: each version is named after the day it comes out (2026.12.26), and the [latest](https://github.com/rcv11x/silux/releases/latest) is the one to use ([direct download](https://github.com/rcv11x/silux/releases/latest/download/silux-x86_64.AppImage)). It ships three AppImages:
 
 | File | Which one |
 |---|---|
 | `silux-x86_64.AppImage` | This one: almost any PC. A processor from 2008 on (Intel) or 2011 on (AMD), and Ubuntu 22.04, Debian 12, RHEL 9 or newer. |
 | `silux-x86_64-compat.AppImage` | For older processors (Core 2, Atom before 2013, Athlon II, Phenom II, Llano, Bobcat) or older systems (Ubuntu 20.04, Debian 11). On an older processor the normal one tells you; on an older system it doesn't, so download this one straight away. |
+| `silux-aarch64.AppImage` | Experimental. Raspberry Pi and other 64-bit ARM machines, with a 64-bit system: Debian 11, Ubuntu 20.04 or newer. Tested so far on a Raspberry Pi 3 B+. To check your system, `getconf LONG_BIT` has to say 64: it doesn't work on the 32-bit Raspberry Pi OS. |
+
+The first two are for PCs with an Intel or AMD processor, and the third one only for ARM. The wrong one doesn't open, and in the terminal Linux only says "Exec format error": download the one for your machine.
 
 ```
 chmod +x silux-x86_64.AppImage
@@ -49,7 +52,7 @@ It tells you when there is a new version: on opening it asks GitHub for the late
 
 The other thing it sends, only when you press "Send" on the report: the anonymous report you see in that window comes to me, and is kept on my server and in a private Discord channel. Your IP isn't stored.
 
-<sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later, both with [Linux 5.15](docs/kernel.md) (in Spanish) or later. Which processors each one runs on: [compatibility](docs/compatibility.md). The terminal, reports and running from source: [usage](docs/usage.md).</sub>
+<sub>The normal one needs glibc 2.34 or later, and the compat one and the ARM one glibc 2.30 or later, all with [Linux 5.15](docs/kernel.md) (in Spanish) or later. Which processors each one runs on: [compatibility](docs/compatibility.md). The terminal, reports and running from source: [usage](docs/usage.md).</sub>
 
 ## Roadmap
 
@@ -57,7 +60,7 @@ The other thing it sends, only when you press "Send" on the report: the anonymou
 - [ ] The last hour in Sensors, and a tray mode
 - [ ] A graphics benchmark
 - [ ] AMD power limits (PPT, TDC, EDC)
-- [ ] ARM processors, tested on real hardware (written, never run on one)
+- [ ] ARM out of experimental, tested on more machines (so far, a Raspberry Pi 3 B+)
 
 ## How Silux is made
 

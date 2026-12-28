@@ -19,10 +19,21 @@ machine is in [tested machines](equipos-probados.md) (in Spanish).
 |---|---|
 | `silux-x86_64.AppImage` | The regular one: almost any PC, with a processor from 2008 on (Intel) or 2011 on (AMD). Intel Core i, Pentium and Celeron from Nehalem; Atom from 2013; AMD FX, Ryzen, and the A-series and E-series from Trinity and Kabini (A4/A6/A8/A10-5xxx onwards, E1/E2 from 2013). |
 | `silux-x86_64-compat.AppImage` | For older processors: Core 2, Atom before 2013, Athlon II, Phenom II, Llano A-series (A4/A6/A8-3xxx) and Bobcat E/C-series (E-350, E-450, E1-1200, E2-1800, C-60). If you don't know which, try the regular one first: if it can't run on your processor, it tells you when you open it. And for older systems (Ubuntu 20.04, Debian 11): there the regular one doesn't warn you, so download this one straight away. |
+| `silux-aarch64.AppImage` | Experimental. Raspberry Pi and other 64-bit ARM machines, with a 64-bit system. Tested so far on a Raspberry Pi 3 B+. |
 
 The regular one needs glibc 2.34 or later (RHEL 9, Ubuntu 22.04, Debian 12 and
 newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 (Ubuntu 20.04, Debian 11 and newer) and any 64-bit processor.
+
+The ARM one also needs glibc 2.30 or later, and any 64-bit ARM processor
+(ARMv8.0 onwards: a Cortex-A53 will do). The system has to be 64-bit too: on a
+Raspberry Pi 3, 4 or 5 with the 32-bit Raspberry Pi OS it doesn't work. To check
+yours, `getconf LONG_BIT` has to say 64. `uname -m` won't do: it can say
+`aarch64` on a 32-bit system.
+
+An AppImage for the other kind of processor doesn't open. In the terminal,
+Linux says "Exec format error" and Silux can't change that: download the one for
+your machine.
 
 ## Processors
 
@@ -41,7 +52,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | AMD Ryzen with Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
 | AMD before Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | They don't publish their base clock. On an A8-6410, the TDP counts as the critical power limit. |
 | Threadripper, EPYC and server Xeons, with one or more sockets | — | ❔ | |
-| 64-bit ARM | Cortex-A53 (Raspberry Pi 3 B+) | ⚠️ | With a trial build. They have no power counter. 32-bit ones aren't supported. |
+| 64-bit ARM | Cortex-A53 (Raspberry Pi 3 B+) | ⚠️ | Experimental, with the ARM AppImage. They have no power counter. 32-bit ones aren't supported. |
 
 ## Graphics
 
@@ -78,7 +89,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | NVMe, SATA SSDs and hard disks | ✅ | With their SMART, which needs the administrator. |
 | Over USB: enclosures and pen drives | ✅ | |
 | Card readers | ✅ | An empty slot isn't listed as a disk. |
-| eMMC and microSD cards | ⚠️ | They show as "SSD". They keep no SMART data. |
+| eMMC and microSD cards | ⚠️ | An SD card shows as such, and an eMMC as "SSD". They keep no SMART data. |
 | RAID and SAS disks | ❔ | |
 | The disk test | ⚠️ | Experimental. Checked against fio on NVMe, and tested on SATA, a hard disk and USB, with ext4, btrfs, exFAT and FAT32. Random 4K writes with 32 requests come out 12-15 % low on btrfs. |
 | The disk test on NTFS | ❔ | |

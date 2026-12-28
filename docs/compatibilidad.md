@@ -19,10 +19,21 @@ se ha visto funcionar en un equipo de verdad; el detalle de cada equipo está en
 |---|---|
 | `silux-x86_64.AppImage` | El normal: casi cualquier PC, con un procesador de 2008 en adelante (Intel) o de 2011 (AMD). Intel Core i, Pentium y Celeron desde Nehalem; Atom desde 2013; AMD FX, Ryzen, y las A-series y E-series desde Trinity y Kabini (A4/A6/A8/A10-5xxx en adelante, E1/E2 desde 2013). |
 | `silux-x86_64-compat.AppImage` | Para procesadores más viejos: Core 2, Atom anteriores a 2013, Athlon II, Phenom II, A-series Llano (A4/A6/A8-3xxx) y E/C-series Bobcat (E-350, E-450, E1-1200, E2-1800, C-60). Si no sabes cuál, prueba primero el normal: si no vale para tu procesador, te lo dice al abrirlo. Y para sistemas más viejos (Ubuntu 20.04, Debian 11): ahí el normal no avisa, así que baja este directamente. |
+| `silux-aarch64.AppImage` | Experimental. Raspberry Pi y otros equipos ARM de 64 bits, con un sistema de 64 bits. Probado por ahora en una Raspberry Pi 3 B+. |
 
 El normal pide glibc 2.34 o posterior (RHEL 9, Ubuntu 22.04, Debian 12 y
 posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 (Ubuntu 20.04, Debian 11 y posteriores) y cualquier procesador de 64 bits.
+
+El de ARM pide también glibc 2.30 o posterior, y cualquier procesador ARM de 64
+bits (desde ARMv8.0: vale un Cortex-A53). El sistema también tiene que ser de 64
+bits: en una Raspberry Pi 3, 4 o 5 con Raspberry Pi OS de 32 bits no funciona.
+Para saber cómo es el tuyo, `getconf LONG_BIT` tiene que decir 64. `uname -m` no
+sirve: puede decir `aarch64` en un sistema de 32 bits.
+
+Un AppImage para el otro tipo de procesador no se abre. En la terminal, Linux
+dice «Formato de ejecutable incorrecto» («Exec format error») y Silux no puede
+cambiarlo: baja el de tu equipo.
 
 ## Procesadores
 
@@ -41,7 +52,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | AMD Ryzen con Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
 | AMD anteriores a Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
 | Threadripper, EPYC y Xeon de servidor, con uno o varios zócalos | — | ❔ | |
-| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+) | ⚠️ | Con una versión de prueba. No tienen contador de consumo. Los de 32 bits no sirven. |
+| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+) | ⚠️ | Experimental, con el AppImage de ARM. No tienen contador de consumo. Los de 32 bits no sirven. |
 
 ## Gráficas
 
@@ -78,7 +89,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | NVMe, SSD SATA y discos de platos | ✅ | Con su SMART, que pide al administrador. |
 | Por USB: cajas y pendrives | ✅ | |
 | Lectores de tarjetas | ✅ | Una ranura vacía no sale como un disco. |
-| eMMC y tarjetas microSD | ⚠️ | Salen como «SSD». No guardan un diagnóstico SMART. |
+| eMMC y tarjetas microSD | ⚠️ | Una tarjeta SD sale como tal, y una eMMC como «SSD». No guardan un diagnóstico SMART. |
 | RAID y discos SAS | ❔ | |
 | La prueba de disco | ⚠️ | Experimental. Comparada con fio en NVMe, y probada en SATA, en un disco de platos y por USB, con ext4, btrfs, exFAT y FAT32. La escritura aleatoria 4K con 32 peticiones, en btrfs, sale un 12-15 % baja. |
 | La prueba de disco en NTFS | ❔ | |
