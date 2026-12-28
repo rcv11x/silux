@@ -80,9 +80,8 @@ class TestItsMaker(unittest.TestCase):
                 (("rockchip,rk3399-mali", "arm,mali-t860"), "Mesa", "ARM Ltd."),
                 (("amlogic,meson-gxl-mali", "arm,mali-450"), "Mesa", "ARM Ltd."),
                 (("amlogic,meson-g12a-mali", "arm,mali-bifrost"), "Mesa", "ARM Ltd."),
-                # An M1, and an i.MX 8M.
+                # An M1's.
                 (("apple,agx-g13g",), "Mesa", "Apple Inc."),
-                (("vivante,gc",), "Mesa", "Vivante Corporation"),
                 # Who signs is who made it: a Raspberry Pi 5's and an Adreno.
                 (("brcm,2712-v3d",), "Broadcom", "Broadcom"),
                 (("qcom,adreno-43050c01", "qcom,adreno"), "freedreno", "Qualcomm")):

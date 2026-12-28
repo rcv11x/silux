@@ -22,6 +22,13 @@ BOARDS = (
     ("ArmSoM Sige5", ("armsom,sige5", "rockchip,rk3576"), "ArmSoM Sige5", "Rockchip RK3576"),
     ("Hardkernel ODROID-N2", ("hardkernel,odroid-n2", "amlogic,s922x", "amlogic,g12b"),
      "Hardkernel ODROID-N2", "Amlogic S922X"),
+    # Whose company has another name than the brand.
+    ("Xunlong Orange Pi 5", ("xunlong,orangepi-5", "rockchip,rk3588s"),
+     "Xunlong Orange Pi 5", "Rockchip RK3588S"),
+    ("FriendlyElec NanoPi M4", ("friendlyarm,nanopi-m4", "rockchip,rk3399"),
+     "FriendlyElec NanoPi M4", "Rockchip RK3399"),
+    ("Libre Computer AML-S905X-CC", ("libretech,aml-s905x-cc", "amlogic,s905x", "amlogic,meson-gxl"),
+     "Libre Computer AML-S905X-CC", "Amlogic S905X"),
     ("Apple MacBook Air (M1, 2020)", ("apple,j313", "apple,t8103", "apple,arm-platform"),
      "Apple MacBook Air (M1, 2020)", "Apple t8103"),
 )
@@ -51,6 +58,11 @@ class TestWhatItIsCalled(unittest.TestCase):
                     self.assertEqual((render.board_name(found), render.soc(found)), (called, soc))
                     # A table there is, and nobody says there isn't.
                     self.assertEqual(found.named_by_device_tree, dmi is None)
+
+    def test_a_tree_without_its_model_names_nothing(self):
+        found = board(None, ("radxa,rock-5b", "rockchip,rk3588"),
+                      {"board_vendor": "radxa", "board_name": "ROCK 5B"})
+        self.assertEqual((found.vendor, found.name), ("radxa", "ROCK 5B"))
 
     def test_a_makers_own_table_stays(self):
         """A laptop's says more than the tree: which one exactly."""

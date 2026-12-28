@@ -1436,9 +1436,7 @@ def clean_dmi(value: Optional[str]) -> Optional[str]:
     return value
 
 
-# «Hardkernel Co., Ltd», «ArmSoM Technology Co., Ltd.».
-_KIND_OF_COMPANY = re.compile(
-    r"(?:,?\s+(?:technology|corporation|corp\.?|inc\.?|co\.?|ltd\.?))+$", re.IGNORECASE)
+_KIND_OF_COMPANY = re.compile(r",?\s+(?:corporation|corp\.?|inc\.?|ltd\.?)$", re.IGNORECASE)
 
 
 def _branded(brand: Optional[str], name: Optional[str]) -> Optional[str]:
@@ -1512,6 +1510,9 @@ class Board:
     soc_vendor: Optional[str] = field(default=None, metadata=WHERE_THERE_IS)
     # `vendor` and `name` are the device tree's, as the DMI gives none.
     named_by_device_tree: bool = field(default=False, metadata=WHERE_THERE_IS)
+    # `name` is a device tree's `model`, which has the brand in it («Xunlong
+    # Orange Pi 5»): the company's name isn't put in front.
+    whole_name: bool = field(default=False, metadata=WINDOW_ONLY)
 
     @property
     def legacy_bios(self) -> bool:
@@ -1607,6 +1608,8 @@ class Board:
         if sold_as := self._sold_as():
             # As it is sold, with no maker in front.
             return sold_as, self.system_vendor
+        if self.whole_name and self.name:
+            return self.name, self.vendor
         if self.system_display_name:
             machine = _branded(short_vendor(self.system_vendor), self.system_display_name)
             # Only if it adds something: some makers repeat the board code there.
