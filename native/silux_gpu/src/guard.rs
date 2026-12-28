@@ -75,6 +75,10 @@ struct Bones {
 /// what its elbow opens, in radians.
 const AT_EASE: [f32; 3] = [0.10, 0.30, -0.70];
 
+/// How far his shoulders are turned from what he looks at while he stands, to his right, in
+/// radians.
+const AWRY: f32 = -0.24;
+
 /// Something that looks along `ahead`, with what `aside` it has as near as can be.
 fn frame_of(ahead: Vec3, aside: Vec3) -> Mat3 {
     let ahead = ahead.normalize_or(Vec3::Y);
@@ -208,9 +212,19 @@ impl Made {
                 * Mat3::from_rotation_x(back)
                 * Mat3::from_rotation_y(falls * over)
         };
-        bones.turns[HIPS] = turn(hips, 0.0, -0.062);
-        bones.turns[WAIST] = turn(0.2 * hips + 0.05 * aside, -0.5 * leans, -0.020);
-        bones.turns[CHEST] = turn(-0.55 * hips + 0.12 * aside, 0.010 * breath - leans, 0.030);
+        // Nobody stands square before anything: the side with the torch goes before the other.
+        let stands_so = AWRY * (1.0 - (strides.abs() / 0.25).min(1.0));
+        bones.turns[HIPS] = turn(hips + 0.6 * stands_so, 0.0, -0.062);
+        bones.turns[WAIST] = turn(
+            0.2 * hips + 0.05 * aside + 0.8 * stands_so,
+            -0.5 * leans,
+            -0.020,
+        );
+        bones.turns[CHEST] = turn(
+            -0.55 * hips + 0.12 * aside + stands_so,
+            0.010 * breath - leans,
+            0.030,
+        );
         bones.turns[HEAD] = head;
         bones.turns[NECK] = part_way(bones.turns[CHEST], head, 0.5);
         for pair in [[HIPS, WAIST], [WAIST, CHEST], [CHEST, NECK], [NECK, HEAD]] {
