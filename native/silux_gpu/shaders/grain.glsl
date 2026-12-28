@@ -426,7 +426,9 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         diffuse *= 1.0 + specks * ((chance.x > 0.86 ? 0.55 : 0.0) - (chance.y > 0.88 ? 0.45 : 0.0)) + 0.16 * (clouds - 0.5);
         float marks = smoothstep(0.62, 0.68, lumps(vec3(p.x / 0.013 + 3.0 * lumps(p / 0.4), p.y / 0.38, 1.0))) * smoothstep(0.58, 0.70, lumps(p / 0.30 + 12.0));
         diffuse *= 1.0 - 0.45 * marks;
-        shine.a = clamp(shine.a + 0.18 * (clouds - 0.5) + 0.20 * marks, 0.10, 0.9);
+        // It is waxed, and shoes and wheels take that off in patches, as long as they go.
+        float kept = 0.45 + 0.40 * smoothstep(0.42, 0.66, cloud(p / vec3(0.90, 0.24, 1.0) + 4.0, 2));
+        shine.a = clamp(shine.a * kept + 0.10 * (clouds - 0.5) + 0.20 * marks, 0.10, 0.9);
         diffuse *= 1.0 - 0.6 * grime;
     } else if (what == OF_COATED || what == OF_ZINC) {
         vec3 up = cross(face, side);
