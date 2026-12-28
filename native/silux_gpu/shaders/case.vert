@@ -76,16 +76,14 @@ float of_a_pilot(vec3 told, vec3 there) {
 }
 
 // Water that falls runs down its thread, and the lower the more it gathers into drops.
-// `along`: how far down it is, and which thread.
+// `along`: how far down it is, and which thread. How thick it is there, as a share of the
+// thickest, is how long `way` is: see `debris.rs`.
 vec3 running(vec3 way, vec2 along) {
     float now = frame.moon_light.w, low = smoothstep(0.30, 1.0, along.x);
     float wave = sin(along.x * 38.0 - now * 62.0 + along.y * 540.0) + 0.35 * sin(along.x * 91.0 - now * 105.0 + along.y * 971.0);
-    // Between one drop and the next there is nothing left of it. Of the two strands of each
-    // mouth, one is half as thick: see `debris.rs`.
-    float thick = mod(floor(along.y * shape.turn[0].x), 2.0) < 0.5 ? 0.90 : 0.45;
-    thick *= shape.turn[0].y / 0.0055;
-    float gathered = -0.0050 + 0.0098 * smoothstep(-0.15, 0.95, wave);
-    return way * thick * mix(0.0006 * wave, gathered, low);
+    // Each drop is round at both ends, and between one and the next there is nothing.
+    float gathered = 1.55 * sqrt(clamp((wave + 0.15) / 1.10, 0.0, 1.0));
+    return way * shape.turn[0].y * (mix(1.0 + 0.10 * wave, gathered, low) - 1.0);
 }
 
 void main() {

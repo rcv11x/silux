@@ -3,7 +3,7 @@
 //! the fountain. Here is only what each is like and how it is thrown; when, and how time
 //! goes meanwhile, is in `ending.rs`.
 
-use std::f32::consts::{FRAC_PI_2, TAU};
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{Vec2, Vec3};
 
@@ -505,8 +505,6 @@ const OF_WATER: Look = Look {
     // Hardly any light of its own: with more, it would seem to be of plastic.
     still: Vec3::new(0.0007, 0.0010, 0.0013),
 };
-/// How many corners each drop has: see `drop`.
-const A_DROP: u32 = 90;
 
 /// The water of the fountain, that falls from its drum into its bowl and from its bowl
 /// into its pool: its threads, the drops that go with them and what they splash. `slots`,
@@ -546,7 +544,7 @@ pub fn fountain(pile: &mut Pile, slots: usize, of: &Fountain) -> (Vec<Shape>, Ve
                     lasts,
                 };
                 let wide = 0.0014 + 0.0038 * chance.next().powi(2);
-                drop(&mut heap, at, wide, how);
+                drop(&mut heap, FINE, at, wide, how);
             } else {
                 let at = of.middle + out * (far + chance.from(-0.05, 0.05));
                 let aside = Vec2::from_angle(chance.from(0.0, TAU)) * chance.from(0.10, 0.50);
@@ -556,11 +554,13 @@ pub fn fountain(pile: &mut Pile, slots: usize, of: &Fountain) -> (Vec<Shape>, Ve
                     every: 0.5,
                 };
                 let wide = 0.0011 + 0.0030 * chance.next().powi(2);
-                drop(&mut heap, at.extend(some.falls_on), wide, how);
+                drop(&mut heap, FINE, at.extend(some.falls_on), wide, how);
             }
         }
     }
-    let shape = heap.pile.shape(from, (2, 0, 0), Some((slot, A_DROP)));
+    let shape = heap
+        .pile
+        .shape(from, (2, 0, 0), Some((slot, FINE.corners())));
     heap.shapes.push(shape);
     (shapes, flights)
 }
@@ -579,7 +579,7 @@ pub fn thrown(heap: &mut Heap) {
             spin: 0.0,
         };
         let wide = 0.0022 + 0.0090 * chance.next().powi(3);
-        drop(heap, at.extend(WATER - 0.03), wide, how);
+        drop(heap, PLAIN, at.extend(WATER - 0.03), wide, how);
     }
     // And what each piece of glass that falls on it splashes, from when it does: a crown, and
     // a few drops that go straight up in its middle.
@@ -599,18 +599,23 @@ pub fn thrown(heap: &mut Heap) {
             };
             let wide = 0.0024 + 0.0085 * chance.next().powi(3);
             let from = at + (round * chance.from(0.0, 0.05)).extend(0.004);
-            drop(heap, from, wide, how);
+            drop(heap, PLAIN, from, wide, how);
         }
     }
-    let shape = heap.pile.shape(from, (2, 0, 0), Some((slot, A_DROP)));
+    let shape = heap
+        .pile
+        .shape(from, (2, 0, 0), Some((slot, PLAIN.corners())));
     heap.shapes.push(shape);
 }
 
 /// Each of those threads, as two strands that open as they go, one thinner.
 fn threads(heap: &mut Heap, middle: Vec2, some: &Threads) {
-    const ALONG: usize = 44;
-    const ROUND: usize = 6;
+    // Twenty rings to each of the drops it gathers into: with fewer, they have corners.
+    const ALONG: usize = 128;
+    const ROUND: usize = 8;
     const STRANDS: usize = 2;
+    // Nothing is thicker, as a share of `some.thick`.
+    const MOST: f32 = 1.10;
     let from = heap.pile.here();
     let all = some.many * STRANDS;
     for n in 0..all {
@@ -641,13 +646,14 @@ fn threads(heap: &mut Heap, middle: Vec2, some: &Threads) {
             let way = out.extend(0.0) * leaves.out + Vec3::Z * (some.up - G * t);
             let up = side.cross(way.normalize_or(Vec3::Z));
             // Faster, it is thinner: as much water goes by everywhere.
-            let thin = (leaves.out.hypot(some.up) / way.length()).sqrt();
+            let thin = (leaves.out.hypot(some.up) / way.length()).sqrt().min(1.0);
             for j in 0..ROUND {
                 let turned = Vec2::from_angle(j as f32 * TAU / ROUND as f32);
                 let normal = side * turned.x + up * turned.y;
                 // Which strand it is, for `case.vert`: right in the middle of its share.
                 let along = [k as f32 / ALONG as f32, (n as f32 + 0.5) / all as f32];
                 let place = at(t) + normal * (some.thick * thin * strong);
+                let normal = normal * (thin * strong / MOST);
                 heap.pile.corner(place, normal, along, OF_WATER);
             }
         }
@@ -662,26 +668,126 @@ fn threads(heap: &mut Heap, middle: Vec2, some: &Threads) {
         }
     }
     let mut shape = heap.pile.shape(from, (2, THREAD | SHEETED, 0), None);
-    // How many strands there are, and how thick the threads.
-    shape.told.turn[0] = [all as f32, some.thick, 0.0];
+    // How many strands there are, and how thick the thickest is.
+    shape.told.turn[0] = [all as f32, some.thick * MOST, 0.0];
     heap.shapes.push(shape);
 }
 
-/// A ball of water: two rings and two ends, smooth.
-fn drop(heap: &mut Heap, pivot: Vec3, wide: f32, how: How) {
+/// A ball of water, smooth: so many bands from one end to the other, and sides to each.
+#[derive(Clone, Copy)]
+struct Ball {
+    bands: usize,
+    sides: usize,
+}
+
+/// Of the fountain, that one can go up to; and of what flies at the end, that is thousands.
+const FINE: Ball = Ball { bands: 5, sides: 8 };
+const PLAIN: Ball = Ball { bands: 3, sides: 5 };
+
+impl Ball {
+    /// How many corners it has.
+    const fn corners(self) -> u32 {
+        (self.bands * self.sides * 6) as u32
+    }
+}
+
+fn drop(heap: &mut Heap, ball: Ball, pivot: Vec3, wide: f32, how: How) {
+    let Ball { bands, sides } = ball;
     heap.flights.push(Flight::new(pivot, how));
     let on = |ring: usize, j: usize| {
-        let (up, out) = [(1.0, 0.0), (0.45, 0.89), (-0.45, 0.89), (-1.0, 0.0)][ring];
-        let round = Vec2::from_angle((j as f32 + ring as f32 * 0.5) * TAU / 5.0) * out;
+        let (out, up) = (PI * ring as f32 / bands as f32).sin_cos();
+        let round = Vec2::from_angle((j as f32 + ring as f32 * 0.5) * TAU / sides as f32) * out;
         round.extend(up)
     };
-    for ring in 0..3 {
-        for j in 0..5 {
+    for ring in 0..bands {
+        for j in 0..sides {
             let four = [(ring, j), (ring + 1, j), (ring + 1, j + 1), (ring, j + 1)];
             let [a, b, c, d] = four.map(|(ring, j)| on(ring, j));
             for n in [a, b, c, a, c, d] {
                 heap.pile.push(pivot + n * wide, n, OF_WATER);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scene::CORNER;
+
+    /// The water of a fountain as the museum's is, with its corners: where each is and which
+    /// way it faces.
+    fn poured() -> (Vec<Shape>, Vec<(Vec3, Vec3)>) {
+        let threads = |falls_on: f32| Threads {
+            many: 3,
+            first: 0.5,
+            far: 0.4,
+            high: 1.2,
+            out: 0.8,
+            up: 0.1,
+            falls_on,
+            thick: 0.0055,
+        };
+        let fountain = Fountain {
+            middle: Vec2::ZERO,
+            from: 0.5,
+            to: 1.5,
+            level: 0.24,
+            threads: [threads(0.8), threads(0.24)],
+        };
+        let mut pile = Pile::on((0, 0));
+        let (shapes, _) = super::fountain(&mut pile, 0, &fountain);
+        let (corners, _) = pile.done();
+        let corners = corners.chunks_exact(CORNER as usize).map(|bytes| {
+            let float = |n: usize| f32::from_le_bytes(bytes[n * 4..][..4].try_into().unwrap());
+            let short = |n: usize| {
+                let two = bytes[12 + n * 2..][..2].try_into().unwrap();
+                f32::from(i16::from_le_bytes(two)) / 32767.0
+            };
+            (
+                Vec3::from_array([0, 1, 2].map(float)),
+                Vec3::from_array([0, 1, 2].map(short)),
+            )
+        });
+        let corners = corners.collect();
+        (shapes, corners)
+    }
+
+    /// As thick as its normal says, for `case.vert` to leave nothing of it between two drops.
+    #[test]
+    fn a_thread_of_water_says_how_thick_it_is() {
+        let (shapes, corners) = poured();
+        for (shape, from) in shapes.iter().zip([0, 6 * 129 * 8]) {
+            let most = shape.told.turn[0][1];
+            for ring in corners[from..].chunks_exact(8).take(6 * 129) {
+                let middle = ring.iter().map(|(at, _)| *at).sum::<Vec3>() / 8.0;
+                for (at, way) in ring {
+                    assert!(way.length() <= 1.0);
+                    assert!(
+                        at.distance(middle + *way * most) < 1e-6,
+                        "{at} {middle} {way}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// One can go up to it: no drop that a thread gathers into has corners.
+    #[test]
+    fn water_that_falls_has_no_corners() {
+        let (_, corners) = poured();
+        let rings: Vec<_> = (corners[..6 * 129 * 8].chunks_exact(8))
+            .map(|ring| ring.iter().map(|(at, _)| *at).sum::<Vec3>() / 8.0)
+            .collect();
+        for strand in rings.chunks_exact(129) {
+            for two in strand.windows(2) {
+                assert!(two[0].distance(two[1]) < 0.02, "{two:?}");
+            }
+        }
+        let ball = &corners[2 * 6 * 129 * 8..][..FINE.corners() as usize];
+        let middle = ball.iter().map(|(at, _)| *at).sum::<Vec3>() / ball.len() as f32;
+        let far = ball.iter().map(|(at, _)| at.distance(middle));
+        let (least, most) = far.fold((f32::MAX, 0.0_f32), |(a, b), v| (a.min(v), b.max(v)));
+        assert!(least > 0.98 * most && most < 0.0054, "{least} {most}");
     }
 }
