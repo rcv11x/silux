@@ -269,9 +269,23 @@ class TestTheLink(unittest.TestCase):
         self.assertIsNone(self._link(stations=()))
         self.assertIsNone(self._link(stations=(_station(), _station(rx=60))))
 
+    def test_a_card_that_gives_wifi_has_no_link_of_its_own(self):
+        """A laptop sharing its connection with one phone showed the phone's
+        speed and signal as its router's. MADE UP: the same link, on each
+        kind of interface the kernel has."""
+        self.assertIn(_u32(5, 2), INTERFACE)
+        for iftype in range(15):
+            with self.subTest(iftype=iftype):
+                link = self._link(interface=INTERFACE.replace(_u32(5, 2), _u32(5, iftype)))
+                # A station, and a client of another device's Wi-Fi Direct.
+                self.assertEqual(link is not None, iftype in (2, 8))
+        self.assertIsNone(self._link(interface=INTERFACE.replace(_u32(5, 2), b"")))
+
     def test_what_a_driver_doesnt_say(self):
         bare = _u32(3, 3) + _attribute(6, ROUTER) + _attribute(21, b"")
-        self.assertEqual(self._link(stations=(bare,), interface=_u32(3, 3)), nl80211.Reading())
+        # What kind of interface it is, it always does (`nl80211_send_iface`).
+        self.assertEqual(self._link(stations=(bare,), interface=_u32(3, 3) + _u32(5, 2)),
+                         nl80211.Reading())
         link = WifiLink()
         self.assertEqual((render.wifi_channel(link), render.wifi_signal(link)), (None, None))
         self.assertIsNone(render.link_summary(mock.Mock(wifi=link)))
@@ -281,7 +295,8 @@ class TestTheLink(unittest.TestCase):
         network it is the link's, and a driver that says no MCS is known by
         figures no old network has."""
         def interface(width: int | None) -> bytes:
-            return _u32(3, 3) + _u32(38, 5300) + (b"" if width is None else _u32(159, width))
+            return (_u32(3, 3) + _u32(5, 2) + _u32(38, 5300)
+                    + (b"" if width is None else _u32(159, width)))
 
         for why, width, rx, tx, mcs, seen in (
                 ("a Steam Deck's upload", 3, 3510, 60, (True, False), (351_000, None)),
@@ -343,7 +358,7 @@ class TestTheSpeedOfAMinute(unittest.TestCase):
                 kernel.answers[17] = [_station(
                     round(rx * 10), round(tx * 10),
                     mcs=mcs or (True, tx != 6.0))]
-                kernel.answers[5] = [_u32(3, 3) + _u32(38, freq(second)) + _u32(159, 3)]
+                kernel.answers[5] = [_u32(3, 3) + _u32(5, 2) + _u32(38, freq(second)) + _u32(159, 3)]
                 clock.monotonic.return_value = 1000.0 + second
                 down, up = traffic(second)
                 said.append(links.of("wlan0", pathlib.Path(tmp), 3, connected(second),

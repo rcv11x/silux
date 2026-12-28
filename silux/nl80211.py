@@ -36,7 +36,7 @@ from typing import Iterator, Optional
 GET_WIPHY, GET_INTERFACE, GET_STATION = 1, 5, 17
 QUESTIONS = frozenset({GET_WIPHY, GET_INTERFACE, GET_STATION})
 
-ATTR_IFINDEX, ATTR_STA_INFO, ATTR_WIPHY_BANDS = 3, 21, 22
+ATTR_IFINDEX, ATTR_IFTYPE, ATTR_STA_INFO, ATTR_WIPHY_BANDS = 3, 5, 21, 22
 ATTR_WIPHY_FREQ, ATTR_CHANNEL_WIDTH, ATTR_SPLIT_WIPHY_DUMP = 38, 159, 174
 STA_SIGNAL, STA_TX_BITRATE, STA_RX_BITRATE = 7, 8, 14
 RATE_BITRATE, RATE_BITRATE32 = 1, 5              # in units of 100 kb/s
@@ -47,7 +47,10 @@ OLD_RATES = frozenset({1000, 2000, 5500, 11000, 6000, 9000, 12000, 18000, 24000,
                        48000, 54000})
 BAND_HT_MCS, BAND_HT_CAPS, BAND_VHT_MCS, BAND_VHT_CAPS, BAND_IFTYPE_DATA = 3, 4, 7, 8, 9
 IFTYPE_IFTYPES, IFTYPE_HE_PHY, IFTYPE_HE_MCS, IFTYPE_EHT_PHY, IFTYPE_EHT_MCS = 1, 3, 4, 9, 10
-IFTYPE_STATION = 2
+IFTYPE_STATION, IFTYPE_P2P_CLIENT = 2, 8
+# enum nl80211_iftype: the interfaces that connect to a router, or to what
+# does as one.
+CONNECTS = frozenset({IFTYPE_STATION, IFTYPE_P2P_CLIENT})
 # enum nl80211_band, in GHz: those a card and a router at home share.
 BANDS = {0: "2.4", 1: "5", 3: "6"}
 # enum nl80211_chan_width, in MHz.
@@ -191,14 +194,15 @@ def _of_the_link(rate: bytes, has_mcs: bool) -> Optional[int]:
 
 def read_link(interface: list[bytes], stations: list[bytes]) -> Optional[Reading]:
     """The link in the answers about an interface and about who it is
-    connected to; None without a connection. With several it isn't one card
-    to its router (an access point, a mesh), and nothing is said."""
+    connected to; None without a connection, and of one that isn't its
+    router's: a card that gives Wi-Fi to others (an access point, a mesh)
+    has them there, one or several."""
     about = [value for answer in stations for kind, value in attributes(answer)
              if kind == ATTR_STA_INFO]
-    if len(about) != 1:
-        return None
     channel = {kind: _number(value) for answer in interface for kind, value in attributes(answer)
-               if kind in (ATTR_WIPHY_FREQ, ATTR_CHANNEL_WIDTH)}
+               if kind in (ATTR_IFTYPE, ATTR_WIPHY_FREQ, ATTR_CHANNEL_WIDTH)}
+    if len(about) != 1 or channel.get(ATTR_IFTYPE) not in CONNECTS:
+        return None
     station = dict(attributes(about[0]))
     signal = station.get(STA_SIGNAL)
     rx, tx = station.get(STA_RX_BITRATE, b""), station.get(STA_TX_BITRATE, b"")
