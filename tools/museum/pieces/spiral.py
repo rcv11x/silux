@@ -10,10 +10,12 @@ walks on.
 
 import math
 
+import bmesh
 import bpy
 import numpy as np
 import plan
 from mathutils import Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
 from shapes import add, lathe, material, rod, tube
 
 from pieces.great_sketches import shot
@@ -24,9 +26,9 @@ STEPS = 22
 THICK, UNDER, RAIL = 0.014, 0.030, 0.94
 
 
-def _cast(name, outlines, thick, mat):
+def _cast(name, outlines, thick, mat, even=False):
     """A plate cast with holes: the first outline is its edge, and the rest are cut out.
-    Its edges are a little round, as they come out of the sand."""
+    Its edges are a little round, as they come out of the sand. `even`, see `_evened`."""
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions, curve.fill_mode = "2D", "BOTH"
     curve.extrude, curve.bevel_depth = thick / 2 - 0.0016, 0.0016
@@ -41,6 +43,8 @@ def _cast(name, outlines, thick, mat):
     flat = bpy.data.objects.new(name, curve)
     mesh = bpy.data.meshes.new_from_object(flat)
     bpy.data.objects.remove(flat)
+    if even:
+        _evened(mesh)
     mesh.materials.clear()
     mesh.materials.append(mat)
     # Two holes that touch, and it fills them instead of what is between them.
@@ -48,6 +52,47 @@ def _cast(name, outlines, thick, mat):
     top = sum(face.area for face in mesh.polygons if face.normal.z > 0.99)
     assert 0.9 < top / whole < 1.1, f"{name}: {top / whole:.0%} of its plate"
     return mesh
+
+
+def _evened(mesh, each=0.030):
+    """Its two faces in triangles as even as they can be, with a corner every `each` inside:
+    filled in, they are splinters from side to side, that a ray has to try one by one and the
+    light goes along in streaks."""
+    made = bmesh.new()
+    made.from_mesh(mesh)
+    for side in (-1, 1):
+        flat = [face for face in made.faces if face.normal.z * side > 0.99]
+        edges = [edge for edge in {edge for face in flat for edge in face.edges} if sum(face.normal.z * side > 0.99 for face in edge.link_faces) == 1]  # fmt: skip
+        verts = list({vert for edge in edges for vert in edge.verts})
+        verts.sort(key=lambda vert: vert.index)
+        number, high = {vert: k for k, vert in enumerate(verts)}, verts[0].co.z
+        rim = np.array([vert.co.xy for vert in verts])
+        ends = np.array([[number[vert] for vert in edge.verts] for edge in edges])
+        a, b = rim[ends[:, 0]], rim[ends[:, 1]]
+
+        def within(p, a=a, b=b):
+            # On how many of its edges what goes from there along x falls.
+            over = (a[:, 1] > p[:, None, 1]) != (b[:, 1] > p[:, None, 1])
+            with np.errstate(divide="ignore", invalid="ignore"):
+                x = a[:, 0] + (p[:, None, 1] - a[:, 1]) * (b - a)[:, 0] / (b - a)[:, 1]
+            return (over & (p[:, None, 0] < x)).sum(axis=1) % 2 == 1
+
+        low, up = rim.min(axis=0), rim.max(axis=0)
+        x, y = (np.arange(p + each / 2, q, each) for p, q in zip(low, up))
+        inner = np.stack(np.meshgrid(x, y), axis=-1).reshape(-1, 2)
+        apart = np.linalg.norm(inner[:, None] - rim[None], axis=2).min(axis=1)
+        inner = inner[within(inner) & (apart > each * 0.3)]
+        points = [Vector(p) for p in (*rim, *inner)]
+        there, _edges, faces, was, _e, _f = delaunay_2d_cdt(points, ends.tolist(), [], 0, 1e-7)
+        there = np.array(there)
+        faces = np.array(faces)[within(there[faces].mean(axis=1))]
+        bmesh.ops.delete(made, geom=flat, context="FACES_ONLY")
+        corners = [verts[old[0]] if old and old[0] < len(verts) else made.verts.new((*p, high)) for p, old in zip(there, was)]  # fmt: skip
+        for face in faces:
+            made.faces.new([corners[k] for k in (face if side > 0 else face[::-1])]).smooth = False
+    made.normal_update()
+    made.to_mesh(mesh)
+    made.free()
 
 
 def _area(outline):
@@ -170,7 +215,7 @@ class Spiral:
         lathe("stair finial", top, self.brass, self.at + Vector((0, 0, tall)), steps=40)
 
     def steps(self):
-        plate = _cast("stair tread", tread(self.near, self.far, self.each), THICK, self.iron)
+        plate = _cast("stair tread", tread(self.near, self.far, self.each), THICK, self.iron, True)
         # From the post to the rail: straight, and not round, with the next step over it.
         long, tall = self.far - self.near - 0.06, self.up - THICK
         front = _cast("stair riser", riser(long, tall), 0.008, self.iron)
