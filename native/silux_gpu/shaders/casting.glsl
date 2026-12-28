@@ -131,5 +131,7 @@ vec4 reflected(Spot spot, vec3 from, vec3 shine, vec4 chance) {
     // A real mirror sends his own torch back to whoever is before it.
     if (spot.rough < 0.02 && shine.g > 0.6) off_mirror = vec4(spot.n, dot(spot.n, spot.at));
     vec3 found = seen_along(from, way, SOLID | CARD | HIM, far);
+    // In a mirror he goes with whoever looks, and the rest stays: `settle.frag` has to know.
+    if (spot.rough <= 0.0 && met_him) far += OF_HIS_OWN;
     return vec4(capped(found, mix(40.0, 8.0, smoothstep(0.02, 0.12, a))), far);
 }

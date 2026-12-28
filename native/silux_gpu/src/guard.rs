@@ -595,11 +595,16 @@ impl Guard {
             change(gpu, commands, image.handle, part, layouts, before, after);
         };
         let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
-        let sunk = (DEEP.0, vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE);
+        // The picture before this one still looks at how far it was.
+        let sunk = (
+            READ.0 | DEEP.0,
+            vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE,
+        );
         let glass = glass.and_then(|(n, part)| Some((self.walls.get(n)?, part)));
         let Some((wall, part)) = glass else {
             // Nobody will look at it, but it has to be there to be looked at.
             turn(&reflected.light, flat, (NEW, SEEN), used, READ);
+            turn(&reflected.depth, deep, (NEW, SEEN), sunk, READ);
             return;
         };
         turn(&reflected.light, flat, (NEW, ON_COLOUR), used, DRAWN);
@@ -613,11 +618,7 @@ impl Guard {
         };
         let keep = vk::AttachmentStoreOp::STORE;
         let colours = [on(reflected.light.view, ON_COLOUR, keep)];
-        let depth = on(
-            reflected.depth.view,
-            ON_DEPTH,
-            vk::AttachmentStoreOp::DONT_CARE,
-        );
+        let depth = on(reflected.depth.view, ON_DEPTH, keep);
         let pass = vk::RenderingInfo::default()
             .render_area(reflected.size.into())
             .layer_count(1)
@@ -638,6 +639,7 @@ impl Guard {
             device.cmd_end_rendering(commands);
         }
         turn(&reflected.light, flat, (ON_COLOUR, SEEN), DRAWN, READ);
+        turn(&reflected.depth, deep, (ON_DEPTH, SEEN), DEEP, READ);
     }
 
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
@@ -655,14 +657,14 @@ impl Guard {
 /// What the mirrors show of him, as big as the picture.
 pub struct Reflected {
     pub light: Image,
-    depth: Image,
+    pub depth: Image,
     size: vk::Extent2D,
 }
 
 impl Reflected {
     pub fn new(gpu: &Gpu, memory: &mut Memory, size: vk::Extent2D) -> Result<Self, Error> {
         let read = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
-        let sunk = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
+        let sunk = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
         let light = Like::flat(LIGHT, size.width, size.height, read);
         let mut depth = Like::flat(DEPTH, size.width, size.height, sunk);
         depth.aspect = vk::ImageAspectFlags::DEPTH;

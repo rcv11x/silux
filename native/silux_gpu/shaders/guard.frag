@@ -38,5 +38,6 @@ void main() {
     vec3 found = of_him(seen, v, plane, sends, faces);
     // What shines shows about what there is round it.
     found += sends * light_round(at, reflect(-v, faces));
-    light = vec4(found, 1.0);
+    // A hair under one says that it is him: see `settle.frag`.
+    light = vec4(found, 0.99);
 }

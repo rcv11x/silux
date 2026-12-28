@@ -41,6 +41,8 @@ const uint THE_GUARD = 99u;
 vec4 off_mirror = vec4(0.0);
 float gone_before = 0.0;
 bool met_him = false;
+// Whether the last thing that was met is a mirror.
+bool met_a_mirror = false;
 // The most of the torch that brass or steel sends back, seen in something else. What gleams there
 // is as thin as the edge of a case, and brighter it would come out in steps and dots.
 const float GLEAM = 4.0;
@@ -103,6 +105,7 @@ vec3 sent_on(vec3 from, vec3 way) {
 // where and which way; if not, nought. What of the guard shines sends some too.
 vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, out vec3 next, out vec3 turned) {
     sends = next = turned = vec3(0.0);
+    met_a_mirror = false;
     rayQueryEXT ray;
     rayQueryInitializeEXT(ray, all_of_it, gl_RayFlagsOpaqueEXT, what | LETS_BY, from, 0.0, way, 60.0);
     while (rayQueryProceedEXT(ray)) {}
@@ -148,6 +151,7 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
     if (dot(n, way) > 0.0) n = -n;
     vec3 there = from + way * far;
     if (met.kind == 1u && uint(max(met.turn[2].x, 0.0)) == A_MIRROR) {
+        met_a_mirror = true;
         off_mirror = vec4(n, dot(n, there));
         gone_before += far;
         sends = shine.rgb;
@@ -224,18 +228,20 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
     return still * fed(from + way * far) + diffuse / PI * lit * got + gleams;
 }
 
-// What is seen that way, and how far the first thing it meets is. In a mirror there is what it
-// has before it; and with another before that one, each inside the other as many times as the
-// level follows a ray.
+// What is seen that way, and how far the first thing it meets that isn't a mirror is. In a
+// mirror there is what it has before it; and with another before that one, each inside the
+// other as many times as the level follows a ray.
 vec3 seen_along(vec3 from, vec3 way, uint what, out float far) {
     vec3 sends, next, turned, left = vec3(1.0), found = vec3(0.0);
     int most = int(frame.panes.x) >> 8 & 7;
-    far = 60.0;
+    bool goes_on = true;
+    far = 0.0;
     // All that is done with what a ray meets is long: it is asked for from one place only.
     [[dont_unroll]] for (int k = 0; k < most; k++) {
         float gone;
         found += left * met_along(from, way, what, gone, sends, next, turned);
-        if (k == 0) far = gone;
+        if (goes_on) far = min(far + gone, 60.0);
+        goes_on = goes_on && met_a_mirror;
         left *= sends;
         if (max(left.r, left.g) * carries <= 0.030) break;
         // Off him, he isn't looked for again: he is in his own way.

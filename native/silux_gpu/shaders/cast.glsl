@@ -20,6 +20,9 @@ layout(set = 0, binding = 39) uniform texture2D cast_before[3];
 layout(set = 0, binding = 40) uniform texture2D cast_steady[3];
 layout(set = 0, binding = 41) uniform texture2D cast_clean[3];
 
+// What is added to how far the guard is when a mirror shows him: no ray goes as far.
+const float OF_HIS_OWN = 64.0;
+
 // A way in two numbers, and back (Meyer and others, 2010).
 vec2 folded(vec3 n) {
     n /= abs(n.x) + abs(n.y) + abs(n.z);

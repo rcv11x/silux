@@ -62,6 +62,9 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
                       // with the third, how much the pilots of the servers beat together: see `pilots.rs`
     vec4 amber[2];    // the S of amber glass that is nearest to the torch: its middle and how many of its units there
                       // are to a metre, nought if there is none; and which way its right goes
+    vec4 went;        // how far the eye has gone since the picture before
+    vec4 mirror;      // the one that is drawn without rays (`panes.rs`): which way it faces and how far along it is
+    mat4 mirror_back; // and from what is drawn of it to where that is, before it
 } frame;
 
 #include "logo.glsl"

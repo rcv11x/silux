@@ -111,6 +111,12 @@ pub struct Frame {
     apart: Vec4,
     /// The S the torch may go through: see `Moved::amber`.
     amber: [Vec4; 2],
+    /// How far the eye has gone since the picture before.
+    went: Vec4,
+    /// The mirror that is drawn without rays: which way it faces and how far along it is, and
+    /// from what is drawn of it to where that is.
+    mirror: Vec4,
+    mirror_back: Mat4,
 }
 
 impl Frame {
@@ -354,6 +360,12 @@ fn through(degrees_across: f32, aspect: f32, near: f32) -> Mat4 {
     )
 }
 
+/// Where the eye that sees it so is: all that isn't there goes to somewhere in the picture.
+fn eye_of(seen: &Mat4) -> Vec3 {
+    let at = seen.inverse() * Vec4::Z;
+    at.truncate() / at.w
+}
+
 fn from_to(at: Vec3, target: Vec3) -> Mat4 {
     let way = (target - at).normalize_or(Vec3::Y);
     let up = if way.z.abs() > 0.999 {
@@ -457,7 +469,7 @@ impl Drawing {
             kinds.extend([(sampled, 1); 4]);
             kinds.extend([4, 3, 3, 3].map(|many| (sampled, many)));
         }
-        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..61).collect();
+        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..62).collect();
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, lamps::MANY as u32));
@@ -466,15 +478,15 @@ impl Drawing {
         // The guard: see `guard.glsl`. Where there is none, nothing is in these places.
         // And, with rays, what is left of the light that bounces for them to finish, what the
         // panes reflect, what `blurred.comp` and `calm.comp` write to, and how far what the panes
-        // reflect is.
-        let of_him = kinds.len()..kinds.len() + 14;
+        // reflect is; and, without rays, how far what a mirror shows is.
+        let of_him = kinds.len()..kinds.len() + 15;
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
         kinds.push((sampled, guard::MAPS as u32));
         kinds.push((sampled, 1));
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 2]);
         kinds.extend([(sampled, 1); 2]);
         kinds.extend([(vk::DescriptorType::STORAGE_IMAGE, 1); 3]);
-        kinds.push((sampled, 1));
+        kinds.extend([(sampled, 1); 2]);
         let bindings: Vec<_> = places
             .into_iter()
             .zip(&kinds)
@@ -830,7 +842,10 @@ impl Drawing {
                     let maps = (0..).zip(&guard.maps);
                     maps.map(|(n, map)| (51, n, image(map.view)))
                 }))
-                .chain((t.reflected.iter()).map(|seen| (52, 0, image(seen.light.view))))
+                .chain(t.reflected.iter().flat_map(|seen| {
+                    let both = [(52, &seen.light), (61, &seen.depth)];
+                    both.map(|(n, seen)| (n, 0, image(seen.view)))
+                }))
                 .chain(t.glints.iter().flat_map(|seen| {
                     let places = [56, 60].into_iter().zip(seen);
                     places.map(|(n, seen)| (n, 0, image(seen.view)))
@@ -1082,15 +1097,16 @@ impl Drawing {
         let disc = lens * lens / (view.stop * (focus - lens).max(0.01)) / 0.036 * wide / 2.0;
         let veil = Museum::veil(view.time);
         let typed = teletype::typed(&self.went, view.time);
+        let before = match self.truth {
+            Some((before, _)) => before,
+            None if self.count == 0 => now,
+            None => self.before,
+        };
         let frame = Frame {
             seen,
             back: seen.inverse(),
             now,
-            before: match self.truth {
-                Some((before, _)) => before,
-                None if self.count == 0 => now,
-                None => self.before,
-            },
+            before,
             lit: through(view.spill.0 + 3.0, 1.0, 0.15) * from_to(view.torch_at, view.torch_to),
             eye: view.at.extend(1.0),
             torch_at: view.torch_at.extend(strength),
@@ -1129,6 +1145,9 @@ impl Drawing {
             typing: Vec4::X * typed.up + Vec4::Y * ending::broke(view.time, self.heart[2].w),
             apart: self.apart,
             amber: [Vec4::ZERO; 2],
+            went: (view.at - eye_of(&before)).extend(0.0),
+            mirror: Vec4::ZERO,
+            mirror_back: Mat4::IDENTITY,
         };
         self.before = now;
         self.count += 1;
@@ -1227,6 +1246,11 @@ impl Drawing {
             })
             .filter_map(|(n, on)| Some((n, panes::in_a_mirror(&frame, self.targets.size, on)?)))
             .max_by_key(|(_, glass)| glass.part.extent.width * glass.part.extent.height);
+        if let Some((_, glass)) = &glass {
+            let mut way = Vec4::W * glass.level * glass.faces;
+            way[glass.axis] = glass.faces;
+            (frame.mirror, frame.mirror_back) = (way, glass.told.seen.inverse());
+        }
         let mut told = vec![0u8; FRAME * FRAMES];
         let all = seen.iter().map(|(n, (frame, _))| (n + 1, frame));
         let of_mirror = glass.iter().map(|(_, glass)| (OF_THE_MIRROR, &glass.told));
@@ -2868,5 +2892,19 @@ pub unsafe fn view_all(device: &ash::Device, commands: vk::CommandBuffer, size: 
     unsafe {
         device.cmd_set_viewport(commands, 0, &port);
         device.cmd_set_scissor(commands, 0, &[size.into()]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How far the eye has gone comes out of how it saw: to less than a hair.
+    #[test]
+    fn a_view_knows_from_where_it_is() {
+        for at in [Vec3::new(17.6, -8.8, 1.62), Vec3::new(-3.0, 22.0, 6.1)] {
+            let seen = from_a_lamp(70.0, at, at + Vec3::new(0.7, -1.3, -0.2));
+            assert!(eye_of(&seen).distance(at) < 2e-4, "{}", eye_of(&seen));
+        }
     }
 }

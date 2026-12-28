@@ -29,7 +29,56 @@ float in_a_pane(vec2 uv, vec3 all, out float far) {
     }
     return far > 0.0 ? smoothstep(0.25, 0.75, most / (dot(as_seen(all), vec3(0.3, 0.6, 0.1)) + 0.02)) : 0.0;
 }
+#include "cast.glsl"
+#else
+// What the mirror that is drawn shows (`guard.rs`), and how far that is.
+layout(set = 0, binding = 52) uniform texture2D guard_seen;
+layout(set = 0, binding = 61) uniform texture2D guard_far;
 #endif
+
+// What is seen in a mirror is an image behind it, as still as what it is of, and not something
+// painted on it: where that was in the picture before. Followed as the mirror is, all its edges
+// went in steps as soon as one walked. Nothing, where there is no mirror.
+bool in_a_mirror(ivec2 here, ivec2 last, vec2 uv, out vec2 there) {
+    vec3 image = vec3(0.0), faces = vec3(0.0);
+    float nearest = 1e9;
+    bool his = false;
+    // Of those beside it too the nearest: an edge takes its smoothness with it.
+    for (int k = 0; k < 5; k++) {
+        ivec2 on = clamp(here + ivec2[](ivec2(0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1))[k], ivec2(0), last);
+        vec2 at = (vec2(on) + 0.5) / vec2(last + 1);
+#ifdef RAYS
+        vec4 told = texelFetch(cast_now[2], on, 0);
+        float far = told.x > 0.0 && told.w <= 0.0 ? texelFetch(cast_now[0], on, 0).a : -1.0;
+        if (far < 0.0) { if (k == 0) return false; continue; }
+        bool him = far > OF_HIS_OWN - 2.0;
+        if (him) far -= OF_HIS_OWN;
+        if (far >= nearest) continue;
+        vec3 glass = scene_at(at, frame.lens.w / told.x);
+        image = glass + normalize(glass - frame.eye.xyz) * far;
+        faces = unfolded(told.yz);
+#else
+        vec3 glass = scene_at(at, texelFetch(depths, on, 0).r);
+        bool mirror = dot(frame.mirror.xyz, frame.mirror.xyz) > 0.5 && abs(dot(glass, frame.mirror.xyz) - frame.mirror.w) < 0.006;
+        float found = mirror ? texelFetch(guard_seen, on, 0).a : 0.0;
+        if (found <= 0.0) { if (k == 0) return false; continue; }
+        vec4 is = frame.mirror_back * vec4(at * 2.0 - 1.0, texelFetch(guard_far, on, 0).r, 1.0);
+        is.xyz /= is.w;
+        float far = distance(is.xyz, glass);
+        if (far >= nearest) continue;
+        bool him = found < 0.995;
+        faces = frame.mirror.xyz;
+        image = is.xyz - 2.0 * (dot(is.xyz, faces) - frame.mirror.w) * faces;
+#endif
+        nearest = far;
+        his = him;
+    }
+    // He goes with whoever looks, and so his image the other way.
+    vec3 then = his ? image - frame.went.xyz + 2.0 * dot(frame.went.xyz, faces) * faces : image;
+    vec4 now = frame.now * vec4(image, 1.0), was = frame.before * vec4(then, 1.0);
+    there = uv + (was.xy / was.w - now.xy / now.w) * 0.5;
+    return was.w > 0.0 && all(greaterThan(there, vec2(0.0))) && all(lessThan(there, vec2(1.0)));
+}
 
 vec3 squeezed(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
 vec3 spread(vec3 c) {
@@ -128,6 +177,8 @@ void main() {
             before = mix(before, other, far_one / (far_one + far_two));
         }
     }
+    vec2 behind_glass;
+    if (in_a_mirror(here, last, uv, behind_glass)) before = apart(squeezed(of_past(behind_glass, size)));
 #ifdef RAYS
     float behind, in_pane = in_a_pane(uv, spread(together(fresh)), behind);
     if (in_pane > 0.0) {
