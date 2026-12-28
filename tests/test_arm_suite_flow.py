@@ -6,7 +6,9 @@ runs them all, an hour on each machine.
 """
 
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -42,6 +44,65 @@ class TestWhatRunsAgain(unittest.TestCase):
     def test_the_flow_asks_whether_the_list_is_empty(self):
         flow = (FLOWS / "arm-suite.yml").read_text(encoding="utf-8")
         self.assertIn("elif [ -s tests.txt ]; then", flow)
+
+
+class TestItEndsRed(unittest.TestCase):
+    """It was always green, and fourteen failures of a new dump went unseen."""
+
+    def _step(self) -> str:
+        """The flow's own commands of its last step."""
+        flow = (FLOWS / "arm-suite.yml").read_text(encoding="utf-8")
+        said = flow.partition("- name: Nothing fails on ARM\n        run: |\n")[2]
+        return "\n".join(line[10:] for line in said.splitlines())
+
+    def _ends(self, message: str, runs: dict[str, list[dict]]) -> int:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / ".github" / "arm").mkdir(parents=True)
+            shutil.copy(WHAT_FAILED, root / ".github" / "arm")
+            for run, rows in runs.items():
+                (root / "failures" / run).mkdir(parents=True)
+                (root / "failures" / run / "x.jsonl").write_text(
+                    "".join(json.dumps(row) + "\n" for row in rows))
+            return subprocess.run(["bash", "-e", "-c", self._step()], cwd=root, capture_output=True,
+                                  env={**os.environ, "MESSAGE": message}).returncode
+
+    def test_if_any_failed_and_only_then(self):
+        failure = {"test": "tests/test_a.py::A::test_a", "when": "call", "why": "E"}
+        skipped = {"test": "tests/test_b.py::B::test_b", "when": "call", "skipped": "x86's"}
+        for what, message, runs, code in (
+                ("none", "x [suite]", {"failed-suite-1": [], "failed-suite-2": [skipped]}, 0),
+                ("one, in a part", "x [suite]", {"failed-suite-1": [], "failed-suite-2": [failure]}, 1),
+                ("one that passed the second time", "x [suite]",
+                 {"failed-suite-1": [failure], "failed-again-arm-carried": []}, 1),
+                ("one of another run, mended", "x [again 12]",
+                 {"failed-suite-1": [failure], "failed-again-arm-carried": [],
+                  "failed-again-x86-carried": [failure]}, 0),
+                ("one of another run, not yet", "x [again 12]",
+                 {"failed-suite-1": [failure], "failed-again-arm-carried": [failure]}, 1)):
+            with self.subTest(what):
+                self.assertEqual(self._ends(message, runs), code)
+
+    def test_what_is_skipped_says_why(self):
+        """From pytest itself, with the plugin."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "test_two.py").write_text(
+                "import unittest\n\nclass T(unittest.TestCase):\n"
+                "    @unittest.skip('the loops are x86-64\\'s')\n    def test_a(self): pass\n"
+                "    def test_b(self): self.skipTest('CPUID is x86-64 only')\n"
+                "    def test_c(self): self.fail('broken')\n")
+            (root / "failures").mkdir()
+            subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "what_failed",
+                            "-p", "no:cacheprovider", "test_two.py"], cwd=root, capture_output=True,
+                           env={**os.environ, "PYTHONPATH": str(WHAT_FAILED.parent),
+                                "WHAT_FAILED": str(root / "failures" / "failed-suite-1" / "x.jsonl")})
+            table = subprocess.run([sys.executable, str(WHAT_FAILED), "--table", str(root / "failures")],
+                                   capture_output=True, text=True, check=True).stdout
+        self.assertIn("1 tests fail on ARM", table)
+        self.assertIn("2 tests are skipped there", table)
+        self.assertIn("- 1: the loops are x86-64's\n", table)
+        self.assertIn("- 1: CPUID is x86-64 only\n", table)
 
 
 class TestWhatTheDumpsAreComparedWith(unittest.TestCase):

@@ -1,7 +1,8 @@
-# The whole suite on an ARM machine, to know. Only on the branch `arm`, only
-# when the last commit pushed asks for it with «[suite]» in its message, and
-# nothing waits for it: a test that fails doesn't leave it red. It does end
-# red if the suite couldn't run.
+# The whole suite on an ARM machine. Only on the branch `arm`, and only when the
+# last commit pushed asks for it with «[suite]» in its message. It ends red if
+# any test failed there, once its table is written, or if the suite couldn't
+# run. What an ARM can't do is skipped by the test itself, with its reason, and
+# the table says which.
 #
 # With the Python and the PySide6 the AppImage carries. What fails there runs
 # again, without the rest, on an ARM and on an x86, with that pair and with the
@@ -79,7 +80,8 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/.github/arm
         run: |
           # As the CI: shared out among the processors, and then the ones that
-          # measure, alone. 1 is «some failed», which is what this is for.
+          # measure, alone. 1 is «some failed»: they run again first, and
+          # `table` ends red.
           run() {
             WHAT_FAILED="failed/$1.jsonl" /tmp/pair/bin/python -m pytest -q -p what_failed "${@:2}" || {
               code=$?
@@ -180,3 +182,14 @@ jobs:
           python3 .github/arm/what_failed.py --table failures | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Nothing fails on ARM
+        run: |
+          # What was asked to run again counts by how it went this time.
+          runs='failed-suite-*'
+          if grep -q '\[again [0-9]*\]' <<< "$MESSAGE"; then runs=failed-again-arm-carried; fi
+          python3 .github/arm/what_failed.py --tests failures "$runs" > tests.txt
+          if [ -s tests.txt ]; then
+            echo "::error::$(wc -l < tests.txt) tests fail on ARM: the table above says where else"
+            cat tests.txt
+            exit 1
+          fi

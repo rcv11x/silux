@@ -1,15 +1,18 @@
 """What fails of the suite on an ARM machine, and where else it does.
 
-As a pytest plugin (`-p what_failed`) it writes each failure, one JSON object
-a line, to the file `WHAT_FAILED` names. As a program it does two things:
+As a pytest plugin (`-p what_failed`) it writes each failure, and each test
+skipped with its reason, one JSON object a line, to the file `WHAT_FAILED`
+names. As a program it does two things:
 
-    what_failed.py --tests FOLDER     the tests that failed, for pytest's @file
-    what_failed.py --table FOLDER     each one, and where else it failed
+    what_failed.py --tests FOLDER [RUNS]    the tests that failed, for pytest's @file
+    what_failed.py --table FOLDER           each one, and where else it failed
 
 A folder has one folder for each run, `failed-…`: the suite's parts
-(`failed-suite-N`) and those same tests again (`failed-again-WHERE`).
+(`failed-suite-N`, `RUNS` unless it says another) and those same tests again
+(`failed-again-WHERE`).
 """
 
+import collections
 import json
 import os
 import pathlib
@@ -34,19 +37,29 @@ class _Failures:
 
     def pytest_runtest_logreport(self, report):
         if report.failed:
-            with self.path.open("a", encoding="utf-8") as file:
-                file.write(json.dumps({"test": report.nodeid, "when": report.when,
-                                       "why": str(report.longrepr)[-WHY_CHARS:]}) + "\n")
+            self._write({"test": report.nodeid, "when": report.when,
+                         "why": str(report.longrepr)[-WHY_CHARS:]})
+        elif report.skipped and not hasattr(report, "wasxfail"):
+            # (file, line, «Skipped: reason»).
+            reason = report.longrepr[2] if isinstance(report.longrepr, tuple) else str(report.longrepr)
+            self._write({"test": report.nodeid, "when": report.when,
+                         "skipped": reason.removeprefix("Skipped: ")[-WHY_CHARS:]})
+
+    def _write(self, row: dict) -> None:
+        with self.path.open("a", encoding="utf-8") as file:
+            file.write(json.dumps(row) + "\n")
 
 
-def _read(folder: pathlib.Path, runs: str) -> dict[str, list[str]]:
-    """Each test that failed in those runs, and why, once for each failure."""
-    failed: dict[str, list[str]] = {}
+def _read(folder: pathlib.Path, runs: str, what: str = "why") -> dict[str, list[str]]:
+    """Each test that failed in those runs, and why, once for each failure; or
+    each one skipped, with `what` «skipped»."""
+    told: dict[str, list[str]] = {}
     for path in sorted(folder.glob(f"{runs}/*.jsonl")):
         for line in path.read_text(encoding="utf-8").splitlines():
-            failure = json.loads(line)
-            failed.setdefault(failure["test"], []).append(failure["why"])
-    return dict(sorted(failed.items()))
+            row = json.loads(line)
+            if what in row:
+                told.setdefault(row["test"], []).append(row[what])
+    return dict(sorted(told.items()))
 
 
 def table(folder: pathlib.Path) -> str:
@@ -64,6 +77,10 @@ def table(folder: pathlib.Path) -> str:
                         for failed in again.values())
         name, why = (text.replace("|", "\\|") for text in (test, why[1:].strip()[:160]))
         lines.append(f"| `{name}` | {marks}{why} |")
+    skipped = _read(folder, "failed-suite-*", "skipped")
+    lines += ["", f"{len(skipped)} tests are skipped there, by what each says:", ""]
+    lines += [f"- {count}: {reason}" for reason, count
+              in collections.Counter(whys[0] for whys in skipped.values()).most_common()]
     return "\n".join(lines)
 
 
@@ -74,5 +91,5 @@ if __name__ == "__main__":
     else:
         # With none, not even an empty line: the flow repeats what a list
         # that isn't empty names, and one that names nothing is every test.
-        for name in _read(where, "failed-suite-*"):
+        for name in _read(where, *(sys.argv[3:] or ["failed-suite-*"])):
             print(name)
