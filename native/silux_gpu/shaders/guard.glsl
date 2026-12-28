@@ -225,7 +225,7 @@ Cloth made_of(inout Seen seen) {
         cloth.shine = vec3(0.045);
         // His shoes have walked a lot since they were polished; the peak of his cap, less.
         float worn = p.z < 0.3 ? 0.16 : 0.0;
-        cloth.rough = (belt ? 0.40 : 0.10 + worn) + 0.16 * small * (belt ? 1.0 : 0.6) + 0.14 * scuffs;
+        cloth.rough = (belt ? 0.40 : 0.16 + worn) + 0.16 * small * (belt ? 1.0 : 0.6) + 0.14 * scuffs;
     } else if (seen.made == HIS_BRASS || seen.made == HIS_STEEL) {
         float dull = smoothstep(0.35, 0.80, small * 0.55 + big * 0.45) * (1.0 - 0.5 * seen.open);
         bool brass = seen.made == HIS_BRASS;
@@ -272,6 +272,11 @@ vec3 of_a_light(Seen seen, Cloth cloth, vec3 v, vec3 l, vec3 light, float big) {
 vec3 of_him(Seen seen, vec3 v, vec4 mirror, out vec3 sends, out vec3 faces) {
     Cloth cloth = made_of(seen);
     faces = seen.n;
+    if (seen.made == HIS_PATENT) {
+        // It has been wiped every night: as flat as a mirror, a lamp in it was a line drawn on it.
+        vec3 on = seen.rest * 130.0;
+        faces = normalize(faces + 0.11 * (vec3(tuft(on), tuft(on + 7.3), tuft(on + 13.9)) - 0.5));
+    }
     bool skin = seen.made <= HIS_HAND;
     float open = seen.open * (skin ? mix(0.55, 1.0, -cloth.nap) : 1.0);
     if (skin) cloth.nap = 0.0;
