@@ -60,6 +60,23 @@ Spanish, the project's original language.
    is empty. A file in doubt stays, and Silux says it stayed. A test fails if
    any part of Silux could remove a whole folder, and another if a new file
    is written and isn't on the list (`tests/test_what_silux_writes.py`).
+11. **Going lower is allowed, when the kernel doesn't publish it.** A datum
+   worth having is never ruled out for needing Rust, ctypes, a few lines of
+   assembly, a binary file or a firmware table to be interpreted, or a format
+   or a sensor without documentation to be worked out: it is proposed first
+   (rule 7). With these conditions:
+   - It only reads. No address or register is tried blindly on a user's
+     machine, and nothing that could hang or disturb it.
+   - What is worked out by reverse engineering is checked on real machines
+     before it is taken as good. What isn't certain isn't shown.
+   - Understanding how something works, yes; copying others' code or files,
+     no. How each thing was found out is written down.
+   - By what the machine says it supports, never by its model. Where it
+     doesn't, it fails cleanly and Silux goes on: that is tested too.
+   - If it needs administrator permissions, the proposal says what it reads,
+     why, and what the risk is.
+   - Little code, commented, with its source and its tests, and explained to
+     the author in plain words.
 
 The design rules behind these, and what bugs on other people's machines
 taught, are in [docs/engineering.md](docs/engineering.md). Read the part
