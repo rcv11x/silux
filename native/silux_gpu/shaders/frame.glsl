@@ -247,8 +247,21 @@ float in_the_moon(vec3 at, float chance) {
     // Five millimetres nearer than it is, of the fifty metres there are.
     float here = on.z + 1e-4;
     if (chance < 0.0) return textureLod(sampler2DShadow(moon_map, shadow_sampler), vec3(uv, here), 0.0);
-    const int TRIES = 8;
-    float total = 0.0, wide = 2.4 / float(textureSize(moon_map, 0).x);
+    // How far off is what stands before it: by something near, its shade has an edge one could
+    // cut with, and by the bars of the skylight, one as wide as a hand (Fernando, 2005).
+    const int TRIES = 8, LOOKS = 6;
+    const float FURTHEST = 0.045, HALF_OF_IT = 0.0046;
+    float side = float(textureSize(moon_map, 0).x), metre = 0.5 * length(vec3(frame.moon[0][0], frame.moon[1][0], frame.moon[2][0]));
+    float deep = length(vec3(frame.moon[0][2], frame.moon[1][2], frame.moon[2][2])), off = 0.0, many = 0.0;
+    for (int k = 0; k < LOOKS; k++) {
+        vec2 there = uv + in_disc(k, LOOKS, chance + 0.37) * FURTHEST * metre;
+        float met = texelFetch(moon_map, ivec2(clamp(there, vec2(0.0), vec2(0.9999)) * side), 0).r;
+        if (met > here) {
+            off += met - here;
+            many += 1.0;
+        }
+    }
+    float total = 0.0, wide = max(clamp(HALF_OF_IT * off / max(many, 1.0) / deep, 0.0, FURTHEST) * metre, 1.6 / side);
     for (int k = 0; k < TRIES; k++)
         total += textureLod(sampler2DShadow(moon_map, shadow_sampler), vec3(uv + in_disc(k, TRIES, chance) * wide, here), 0.0);
     return total / float(TRIES);

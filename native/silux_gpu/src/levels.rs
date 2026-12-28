@@ -84,7 +84,8 @@ impl Quality {
     const FULL: Self = Self {
         samples: vk::SampleCountFlags::TYPE_4,
         shadow: 4096,
-        moon: 4096,
+        // It is drawn once, so all it costs is what it takes up.
+        moon: 8192,
         drop: 0,
         rays: false,
         traced: Traced::ALL,
@@ -171,13 +172,13 @@ pub const LEVELS: [Level; 6] = [
         name: "normal",
         size: (2560, 1440),
         quality: Quality::FULL,
-        most: GIB * 7 / 2,
+        most: GIB * 4,
     },
     Level {
         name: "normal-rays",
         size: (2560, 1440),
         quality: Quality::FULL.by_rays(),
-        most: GIB * 13 / 2,
+        most: GIB * 7,
     },
     Level {
         name: "extreme",

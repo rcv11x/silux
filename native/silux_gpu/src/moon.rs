@@ -34,7 +34,7 @@ pub struct Moon {
 
 impl Moon {
     /// With no museum there is no moon, and a map of nothing. `side`, its points:
-    /// with 4096, each is a centimetre of the museum.
+    /// with 8192, each is six millimetres of the museum.
     pub fn new(gpu: &Gpu, memory: &mut Memory, scene: &Scene, side: u32) -> Result<Self, Error> {
         let side = if scene.museum.is_some() { side } else { 1 };
         let usage = vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED;
