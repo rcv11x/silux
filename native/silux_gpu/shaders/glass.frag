@@ -48,18 +48,24 @@ layout(location = 3) out vec4 of_bounce;
 
 // Dust that has settled: specks of every size, most of them tiny.
 float specks(vec2 on, float cell, float biggest, float blur) {
+    // From so far the biggest of them is a sixtieth of a point.
+    if (biggest < 0.13 * blur) return 0.0;
     vec2 p = on / cell, base = floor(p);
     float found = 0.0;
+    uvec3 here = uvec3(ivec3(ivec2(base), int(cell * 9000.0))) * APART;
     // From near, none gets further than half a cell: the four nearest will do.
     bool near = max(blur, biggest) < 0.38;
     ivec2 first = near ? ivec2(floor(p - base - 0.5)) : ivec2(-1), last = near ? first + 1 : ivec2(1);
     for (int x = first.x; x <= last.x; x++)
         for (int y = first.y; y <= last.y; y++) {
-            vec2 c = base + vec2(x, y);
-            vec3 chance = hash(vec3(c, cell * 9000.0));
+            // One draw for how big it is, how deep and how bright: hardly any is seen, and it
+            // is asked for every point of every pane.
+            uint one = drawn(here + uvec3(ivec3(x, y, 0)) * APART);
+            vec3 chance = vec3(one & 4095u, one >> 24u, one >> 12u & 4095u) / vec3(4095.0, 255.0, 4095.0);
             // They are little balls, and the glass cuts through a few.
-            float radius = pow(chance.x, 5.0) * biggest, deep = chance.z - 0.5;
+            float twice = chance.x * chance.x, radius = twice * twice * chance.x * biggest, deep = chance.z - 0.5;
             if (abs(deep) >= radius) continue;
+            vec2 c = base + vec2(x, y);
             radius = sqrt(radius * radius - deep * deep);
             float away = length(p - c - hash(vec3(c, 7.0 + cell * 5000.0)).xy);
             // Smaller than a point of the screen it still sends its share.
@@ -146,6 +152,14 @@ vec3 the_torch_itself(vec3 way, vec3 l, float far, vec3 got) {
 #ifndef BLOWN
 // A pane of a case or, of one face and dark, the door of a cabinet (`surfaces.smoked_glass`).
 vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
+#ifdef GLINTS
+    // Only what it sends back of the room: what there is on it, and the torch in it, are of the
+    // other program.
+    float part = is_door ? 0.11 + 0.8 * back / (2.0 - back) : back;
+    carries = part;
+    vec3 sent = around(at, reflect(-v, n), n, is_door ? 0.06 : 0.0228);
+    return is_door ? vec4(sent * part, 1.0 - 0.62 * (1.0 - part)) : vec4(sent * part * 0.986, 1.0 - (1.0 - part) * 0.96135);
+#else
     vec3 l;
     float far, shown;
     // On so thin a film the edge of a shadow doesn't show how soft it is.
@@ -182,11 +196,7 @@ vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
     // out drawn aslant, in flames: fainter, they are only something over there.
     if ((shape.flags & 1024u) != 0u) reflected = capped(reflected, 1.1);
 #endif
-#ifdef GLINTS
-    film = vec3(0.0);
-#else
     reflected += the_torch_itself(reflect(-v, n), l, far, got);
-#endif
 #if !defined(TURNED) && !defined(RAYS) && !defined(FILM)
     // Not while drawing just that: there are no panes in it.
     int which = pane_of_the_case(n);
@@ -200,6 +210,7 @@ vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
     }
 #endif
     return vec4(reflected * back * (1.0 - amount) + film * amount, 1.0 - (1.0 - back) * (1.0 - amount) * 0.975);
+#endif
 }
 
 #endif
