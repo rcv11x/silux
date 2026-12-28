@@ -217,7 +217,7 @@ come only from `silux/db/thanks.json`.
 ```bash
 python3 tools/comprobar_privacidad.py  # before publishing anything
 python3 tools/update_screen_references.py  # what each dump shows
-python3 tools/dump_fingerprint.py --save     # each dump's JSON and report, before a change (--compare after)
+python3 tools/dump_fingerprint.py --save     # each dump's JSON, report and terminal view, before a change (--compare after)
 python3 tools/medir_consumo.py         # what Silux costs, against its budget
 python3 tools/build_appimage.py --container   # the AppImage that ships
 python3 tools/gen_lang.py --write      # bring the language files up to date
