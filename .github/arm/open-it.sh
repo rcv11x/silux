@@ -1,5 +1,5 @@
 #!/bin/sh
-# Inside a distribution's container, as root: the trial AppImage opened by a
+# Inside a distribution's container, as root: the AppImage for ARM opened by a
 # user of that system. First with the few libraries any desktop has, and no
 # display: the terminal and every page of the window. Then on an X server and
 # on a Wayland compositor, which are what loads Qt's own plugins for each.
@@ -52,7 +52,10 @@ fail() {
 as_user APPIMAGE_EXTRACT_AND_RUN=1 "./$AI" --version > version.txt 2>&1 \
     || fail "it does not start" version.txt
 cat version.txt
-grep -q -- '-prueba' version.txt || fail "it does not say it is a trial"
+case "$AI" in
+    *-prueba.AppImage) grep -q -- '-prueba)' version.txt || fail "it does not say it is a trial" ;;
+    *) ! grep -q -- '-prueba' version.txt || fail "it says it is a trial" ;;
+esac
 
 # The rest from its tree, not to take it out for every page.
 as_user "./$AI" --appimage-extract > /dev/null
@@ -81,6 +84,15 @@ for page in Inicio CPU Cachés "Placa base" Memoria Gráficos Almacenamiento Red
     shot "no display" "$page" "page-$number.png" QT_QPA_PLATFORM=offscreen
 done
 echo "   $number pages with no display"
+
+# As root with a user's environment (su without a dash): none of it may run
+# code, as is checked of the x86 ones (appimage.yml).
+mkdir -p /tmp/foreign && echo 'open("/tmp/MARK", "w")' > /tmp/foreign/sitecustomize.py
+printf '#!/bin/sh\ntouch /tmp/MARK\n' > /tmp/foreign/systemctl && chmod +x /tmp/foreign/systemctl
+PATH="/tmp/foreign:$PATH" PYTHONPATH=/tmp/foreign APPIMAGE_EXTRACT_AND_RUN=1 "./$AI" -j > root.txt 2>&1 \
+    || fail "as root with a foreign environment, it does not start" root.txt
+[ ! -e /tmp/MARK ] || fail "as root it ran code of the inherited environment"
+echo "   as root, nothing inherited runs"
 
 # shellcheck disable=SC2086
 install $DISPLAYS

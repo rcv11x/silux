@@ -79,7 +79,7 @@ class TestTheWorkflow(unittest.TestCase):
         # variable, never the command itself.
         self.assertNotRegex(text, r"run:.*\$\{\{ *github\.ref_name")
         handed_out = text[re.search(r"(?m)^  appimages:$", text).start():]
-        self.assertIn("if: needs.build.outputs.publishable == 'yes'", handed_out)
+        self.assertIn("&& needs.build.outputs.publishable == 'yes'\n", handed_out)
 
 
 if __name__ == "__main__":

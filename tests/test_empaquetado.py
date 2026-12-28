@@ -424,10 +424,11 @@ class TestElCiConstruyeComoSeReparte(unittest.TestCase):
         # empaquetador, el test de abajo no puede quedarse en verde sin
         # haber encontrado ninguna orden.
         construcciones = self._construcciones()
-        self.assertEqual(len(construcciones), 2, construcciones)
+        # The third is the one for ARM (tests/test_arm_in_a_release.py).
+        self.assertEqual(len(construcciones), 3, construcciones)
         self.assertEqual(sum("--compat" in o for o in construcciones), 1)
 
-    def test_las_dos_construcciones_van_dentro_del_contenedor(self):
+    def test_every_build_goes_in_the_container(self):
         for orden in self._construcciones():
             with self.subTest(orden=orden):
                 self.assertIn("--container", orden)
