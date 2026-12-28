@@ -1492,10 +1492,81 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+class CpuTestProgress:
+    """How a processor test goes, on the standard error: the standard output
+    has its result and nothing else.
+
+    On a terminal, one line written over itself every second; anywhere else,
+    a file or a pipe, a line every `LINE_EVERY_S`. From a thread of its own:
+    a terminal somebody paused (Ctrl+S) holds whoever writes on it, and that
+    can't be the one that hears the test."""
+
+    EVERY_S = 1.0
+    LINE_EVERY_S = 30.0
+
+    def __init__(self) -> None:
+        # None if it was closed (`2>&-`): then nothing is followed.
+        self._out = sys.stderr
+        self._over_itself = (self._out is not None and self._out.isatty()
+                             and os.environ.get("TERM", "dumb") != "dumb")
+        self._plan = self._live = None
+        self._told_s: Optional[float] = None
+        self._done = threading.Event()
+        self._thread = threading.Thread(target=self._follow, daemon=True)
+
+    def start(self, plan):
+        """What hears the child of a test with this `plan`."""
+        from . import cputest
+
+        if self._out is None:
+            return None
+        # No picture is followed here: without tiles, the units are counted.
+        self._plan, self._live = plan, cputest.Live(plan.cpus, 0)
+        self._thread.start()
+        return self._live.take
+
+    def finish(self) -> None:
+        """Say no more; on a terminal, how it was at the end, and off its line."""
+        self._done.set()
+        if self._live is None:
+            return
+        self._thread.join(timeout=self.EVERY_S)
+        if self._over_itself and self._told_s is not None and not self._thread.is_alive():
+            self._tell()
+            self._write("\n")
+
+    def _follow(self) -> None:
+        while not self._done.wait(self.EVERY_S):
+            at = self._live.elapsed_s
+            if at and (self._over_itself or self._told_s is None
+                       or at - self._told_s >= self.LINE_EVERY_S):
+                self._tell()
+
+    def _tell(self) -> None:
+        self._told_s = self._live.elapsed_s
+        line = render.cpu_test_progress(self._live, self._plan)
+        if self._live.rays_per_s is not None:
+            line = f"{line} · {render.rays_per_second(self._live.rays_per_s)}"
+        if self._over_itself:
+            # One that wraps isn't written over: the row above it stays.
+            self._write(f"\r{cut_to(line, _terminal_size(self._out).columns - 1)}\033[K")
+        else:
+            self._write(f"{line}\n")
+
+    def _write(self, text: str) -> None:
+        try:
+            self._out.write(text)
+            self._out.flush()
+        except (OSError, ValueError):
+            # Nobody reads it any more: the test goes on.
+            self._done.set()
+
+
 def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     """Run the processor test and print its result as JSON: what a tester
-    sends back. A test that measured is saved with this machine's others.
-    What it ran in comes from the snapshots taken before, during and after it."""
+    sends back, with its score and whether the comparison takes it, or why
+    not. A test that measured is saved with this machine's others. What it ran
+    in comes from the snapshots taken before, during and after it."""
     import dataclasses
 
     from . import cputest, features
@@ -1507,12 +1578,23 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     if module is None:
         print(_("cli.cputest.nomodule"), file=sys.stderr)
         return 1
-    result = cputest.run_watched(collector, module.allowed_cpus(), threads, seconds)
+    progress = CpuTestProgress()
+    try:
+        result = cputest.run_watched(collector, module.allowed_cpus(), threads, seconds,
+                                     progress.start)
+    finally:
+        progress.finish()
     # Not saved as root: what runs as root reads and never writes. The
     # result is printed all the same.
     if result.measured and os.geteuid() != 0:
         cputest.append_history(result)
-    json.dump(dataclasses.asdict(result), sys.stdout, indent=2, ensure_ascii=False)
+    score, left_out = cputest.score(result), cputest.left_out(result)
+    # Last, where a terminal ends. With a decimal, unlike the window's: on a
+    # slow board a whole point is some 4 %.
+    printed = {**dataclasses.asdict(result),
+               "score": None if score is None else round(score, 1),
+               "comparable": not left_out, "not_comparable_why": left_out}
+    json.dump(printed, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
     return 0 if result.measured else 1
 

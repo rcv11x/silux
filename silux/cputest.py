@@ -684,11 +684,20 @@ def score(result: Result) -> Optional[float]:
     return result.rate / rate * REFERENCE_SCORE
 
 
+def left_out(result: Result) -> tuple[str, ...]:
+    """Why a test isn't one to set beside other machines', as codes; none if
+    it is: "length" (only the standard one is), those of `unranked` and
+    "no_score" (measured, with no reference to score it against)."""
+    found = [] if result.seconds_asked == STANDARD_S else ["length"]
+    found += unranked(result)
+    if result.measured and score(result) is None:
+        found.append("no_score")
+    return tuple(found)
+
+
 def comparable(result: Result) -> bool:
-    """Whether a test is one to set beside other machines': a standard one,
-    with nothing in `unranked` and a score."""
-    return (result.seconds_asked == STANDARD_S and not unranked(result)
-            and score(result) is not None)
+    """Whether a test is one to set beside other machines' (`left_out`)."""
+    return not left_out(result)
 
 
 def latest_comparable(results: Sequence[Result], threads: str) -> Optional[Result]:
@@ -1019,10 +1028,12 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
     return _result(outcome.answer, asked, stopped=outcome.cancelled, curve=curve.points())
 
 
-def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float) -> Result:
+def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float,
+                follow: Optional[Callable[[Plan], Optional[Callable]]] = None) -> Result:
     """The test on the CPUs `allowed`, with what it ran in from snapshots of
     `collector`: one before it, one every `WATCH_EVERY_S` while it runs and
-    one after. Nothing is saved."""
+    one after. Nothing is saved. `follow` gets the plan as it starts, and
+    gives what hears the child as it goes (`run`'s `on_message`)."""
     snapshot = collector.snapshot()
     plan = make_plan(allowed, threads, seconds,
                      types=snapshot.cpu.types if snapshot.cpu else None)
@@ -1036,7 +1047,7 @@ def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float)
     watcher = threading.Thread(target=watching, daemon=True)
     watcher.start()
     try:
-        result = run(plan)
+        result = run(plan, None if follow is None else follow(plan))
     finally:
         done.set()
         watcher.join()

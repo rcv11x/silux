@@ -51,6 +51,11 @@ uv run --extra gui python -m silux.ui.app
 
 Desde el código, lo mismo con `uv run python -m silux.cli`.
 
+El resultado de `--cpu-test` sale en JSON. Al final van los puntos (`score`) y
+si entra en la comparación (`comparable`) o por qué no (`not_comparable_why`).
+Mientras mide, dice cómo va por la salida de errores, así que
+`--cpu-test > prueba.json` guarda solo el resultado.
+
 ### Que el tabulador complete las opciones
 
 `--completion` escribe el autocompletado para bash, zsh o fish. Guárdalo una

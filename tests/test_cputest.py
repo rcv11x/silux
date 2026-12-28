@@ -491,7 +491,7 @@ class TestTheConditions(unittest.TestCase):
                 taken.release()
                 return later(before, next(rises, 10.0))
 
-        def run(plan):
+        def run(plan, _hears):
             for _times in range(5):
                 self.assertTrue(taken.acquire(timeout=5))
             return cputest.Result(timestamp=1.0, rate=2.0)
@@ -1342,10 +1342,13 @@ class TestFromTheTerminal(unittest.TestCase):
         self.assertEqual((printed["rate"], printed["table"]), (1.5e9, "5f0c21ab"))
         self.assertEqual(printed["threads"], [{"cpu": 0, "units": 10, "rate": 1.5e9, "mhz": 4000.0}])
         # What is saved is what was printed, with the conditions of this
-        # machine, whatever they are.
+        # machine, whatever they are, but for its score and whether the
+        # comparison takes it, which are worked out each time.
         saved = cputest.load_history()
         self.assertEqual(len(saved), 1)
-        self.assertEqual(json.loads(json.dumps(dataclasses.asdict(saved[0]))), printed)
+        kept = json.loads(json.dumps(dataclasses.asdict(saved[0])))
+        self.assertEqual({**printed, **kept}, printed)
+        self.assertEqual(set(printed) - set(kept), {"score", "comparable", "not_comparable_why"})
         self.assertEqual(dataclasses.replace(saved[0], **cputest.Watch(None).conditions()), result)
 
     def test_the_conditions_come_from_a_snapshot_before_and_one_after(self):
