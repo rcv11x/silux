@@ -207,7 +207,8 @@ class Machine:
             self.meters(n, middle)
         self.cables()
         self.desk(-2.06, -0.63)
-        self.chair(-1.86, -0.99)
+        # Where `plan.py` says, that is clear of the desk's drawers.
+        self.chair(-1.97, -1.08)
         self.ladder(2.16)
         self.spares(3.12, -0.56)
         for stamp in self.stamps.values():
