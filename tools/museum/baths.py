@@ -15,6 +15,8 @@ from heap import Heap, back_to_back, walked
 
 LONG, WIDE, HIGH = 5.40, 4.20, 3.05
 DOOR = (1.55, 2.45, 2.12)
+# From where to where the wall between them and the hall goes, along x.
+WALL = (-0.245, -0.004)
 # How far up the tiles go, how big each is, and the ones that aren't as they were: by wall,
 # row and place, the broken ones and the one that was changed for another.
 TILED, TILE, GAP = 1.575, (0.150, 0.075), 0.0022
@@ -454,6 +456,7 @@ class Baths:
         for y in ((a - 0.09, a), (b, b + 0.09)):
             heap.block("bath stall", (-0.02, y[0], 0.0), (0.030, y[1], top + 0.09), 0.006)
         heap.block("bath stall", (-0.02, a, top), (0.030, b, top + 0.09), 0.006)
+        heap.lining("bath stall", WALL, (a, b), top)
         heap.block("bath marble", (-0.24, a, -0.02), (0.02, b, 0.004), 0.004)
         low, high, y0, y1, x = 2.02, 2.66, 1.05, 2.05, LONG
         for y in ((y0 - 0.05, y0), ((y0 + y1) / 2 - 0.018, (y0 + y1) / 2 + 0.018), (y1, y1 + 0.05)):
@@ -542,6 +545,7 @@ def check():
         assert points[:, 1].min() > -0.02 and points[:, 1].max() < WIDE + 0.02, mat
         assert points[:, 2].min() > -0.03 and points[:, 2].max() < HIGH + 0.01, mat
     assert not back_to_back(heap), back_to_back(heap)
+    assert heap.lines(WALL, DOOR[:2], DOOR[2]), "one sees that the wall is hollow"
     # No tile is in the way of whoever comes in.
     tiles = [np.concatenate(v) for (mat, _s), (v, _f) in heap.parts.items() if mat.endswith(" tile") and "floor" not in mat and "dark" not in mat]  # fmt: skip
     points = np.concatenate(tiles)

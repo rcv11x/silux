@@ -21,6 +21,8 @@ TURN = 2 * math.pi
 # The street door, the one of the guard's room and the one of the lavatories: from, to and
 # how high, along their walls.
 STREET, GUARD, BATHS = (3.00, 5.40, 2.95), (3.30, 4.50, 2.30), (1.85, 2.75, 2.12)
+# From where to where the wall between it and the guard's room goes, along x.
+GUARD_WALL = (-plan.HALL[0][0] + 10.0 - plan.THICK / 2, 0.0)
 # The S of the floor: its middle and how big its ring is.
 MEDAL, RING = (4.20, 3.60), 1.15
 # The shop: from where to where, how deep, and how far down its shutter is.
@@ -144,6 +146,13 @@ class Hall:
         self.wall((LONG, 0), (0, 1), WIDE, (-1, 0), (BATHS,))
         self.wall((LONG, WIDE), (-1, 0), LONG, (0, -1))
         self.wall((0, WIDE), (0, -1), WIDE, (1, 0), ((WIDE - b, WIDE - a, top),))
+        # The wall it is cut out of is the museum's, as thick as two, and on its other side there
+        # is no frame either.
+        near = GUARD_WALL[0]
+        self.heap.lining("hall walnut", GUARD_WALL, (a, b), top + 0.022)
+        for y in ((a - 0.090, a + 0.004), (b - 0.004, b + 0.090)):
+            self.heap.block("hall walnut", (near - 0.032, y[0], 0.0), (near + 0.002, y[1], top + 0.010), 0.005)  # fmt: skip
+        self.heap.block("hall black marble", (near, a + 0.022, -0.015), (0.0, b - 0.022, 0.004), 0.002)  # fmt: skip
         grid = [[(x, y, HIGH) for x in np.linspace(0, LONG, 31)] for y in np.linspace(0, WIDE, 21)]
         self.heap.sheet("hall plaster", grid, turned=True)
         # A rose on the ceiling, and from it the lamp: six arms, that nobody has turned on.
@@ -728,10 +737,14 @@ def check():
     for (mat, _stretch), (verts, _faces) in heap.parts.items():
         points = np.concatenate(verts)
         assert np.isfinite(points).all(), mat
-        assert points[:, 0].min() > -0.03 and points[:, 0].max() < LONG + 0.03, mat
+        # But for the boards round the guard's door, that go through the wall.
+        by_it = abs(points[:, 1] - (GUARD[0] + GUARD[1]) / 2) < 0.71
+        assert points[~by_it, 0].min(initial=0.0) > -0.03 and points[:, 0].max() < LONG + 0.03, mat
+        assert points[:, 0].min() > GUARD_WALL[0] - 0.04, mat
         assert points[:, 1].min() > -0.20 and points[:, 1].max() < WIDE + 0.03, mat
         assert points[:, 2].min() > -0.02 and points[:, 2].max() < HIGH + 0.01, mat
     assert not back_to_back(heap), back_to_back(heap)
+    assert heap.lines(GUARD_WALL, GUARD[:2], GUARD[2]), "one sees that the wall is hollow"
     gets_to = walked(solid(), (0.30, 3.90))
     for name, x, y in (("lavatories", 11.9, 2.30), ("shop", 9.0, 2.0), ("tickets", 1.5, 5.8), ("coats", 10.0, 6.0), ("street door", 4.2, 0.4), ("counter", 5.6, 5.2)):  # fmt: skip
         assert gets_to(x, y), f"nobody gets to the {name}"

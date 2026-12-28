@@ -24,6 +24,9 @@ UNIT, UNITS, FOOT = 0.04445, 42, 0.105
 OPEN, WATER, PATCH = (0, 9), (1, 5), (1, 12)
 # The door at the end, to the service stairs (`stairs.py`): from, to and how high.
 SERVICE = (13.05, 13.95, 2.10)
+# The way in, that is cut out of the wall of the courtyard (`apart.DOORS`): from where to where
+# along x and across, and how high.
+WAY_IN = (-0.38, 0.0), (-1.20, 1.20), 2.42
 # How many pilots of each colour there are for each hundred.
 COLOURS = (("green", 58), ("blue", 22), ("amber", 13), ("white", 7))
 
@@ -428,6 +431,7 @@ def water(heap):
 def made(seed=2006):
     heap, rng = Heap(long=1.8, along=0), np.random.default_rng(seed)
     shell(heap, rng)
+    heap.lining("server frame", *WAY_IN)
     names = []
     for side in range(2):
         for number in range(MANY):
@@ -455,6 +459,7 @@ def check():
     heap, names = made()
     assert len(names) == 2 * MANY and len({name for name, *_ in names}) == 2 * MANY
     assert FIRST + MANY * RACK < LONG - 1.4, "there is no room for the cart"
+    assert heap.lines(*WAY_IN), "one sees that the wall is hollow"
     gets_to = walked(solid(), (0.40, 0.0))
     assert gets_to(13.40, -0.60) and gets_to(6.20, 0.30), "nobody gets to the end"
     for (mat, _stretch), (verts, _faces) in heap.parts.items():

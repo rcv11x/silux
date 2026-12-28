@@ -102,6 +102,29 @@ class Heap:
             verts = spun(verts, turn, about or (middle[0], middle[1]))
         self.add(mat, verts, faces)
 
+    def lining(self, mat, depth, across, top, thick=0.022):
+        """The boards that cover a wall's thickness where a door is cut out of it: without
+        them one sees that it is hollow. `depth`, from where to where along x, and `across`,
+        from one side of the door to the other."""
+        (near, far), (a, b) = depth, across
+        for side in ((a, a + thick), (b - thick, b)):
+            self.block(mat, (near, side[0], 0.0), (far, side[1], top), 0.003)
+        self.block(mat, (near, a + thick, top - thick), (far, b - thick, top), 0.003)
+
+    def lines(self, depth, across, top):
+        """Whether there is something all along both sides of a door, as deep as its wall."""
+        sides = dict.fromkeys(across, False)
+        for verts, faces in self.parts.values():
+            points = np.concatenate(verts)
+            for face in faces:
+                low, high = points[list(face)].min(axis=0), points[list(face)].max(axis=0)
+                if low[0] > depth[0] + 0.01 or high[0] < depth[1] - 0.01:
+                    continue
+                if low[2] < 0.05 and high[2] > top - 0.05:
+                    for y in across:
+                        sides[y] |= bool(max(abs(low[1] - y), abs(high[1] - y)) < 0.03)
+        return all(sides.values())
+
     def stone(self, mat, x, y, wide, long, top, deep=0.05, soft=0.012, tilt=(0.0, 0.0), turn=0.0):
         """A sett or a flag, worn at its edges: sides, a slope all round and its top."""
         ring = []
