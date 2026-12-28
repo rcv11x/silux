@@ -97,7 +97,9 @@ AT_ONCE = 3_000_000
 # The pieces in the cases carry their colours at their corners too.
 OF_A_PIECE = 0.007
 # Those with a grain worth seeing, finer.
-GRAINED = {"mouse wood": 0.0016, "other mouse wood": 0.0016, "calculator wood": 0.0035}
+GRAINED = {"mouse wood": 0.0008, "other mouse wood": 0.0009, "calculator wood": 0.0035}
+# The blank they are carved out of; and the paper and the tin beside it, that bend the light.
+GRAINED |= {"mouse blank": 0.0011, "mouse drawing paper": 0.0045, "mouse tin": 0.0035}
 GRAINED |= {"relay wood": 0.0040, "transistor wood": 0.0040, "polished brass": 0.0035}
 GRAINED |= {"chip wood": 0.0040, "modem wood": 0.0040, "suitcase leather": 0.0035}
 # And those of the guard's desk that don't need it: it is big, the grain of its

@@ -225,6 +225,11 @@ EXACTLY = {
     # Out of an oven, and new: a chip on it would take a letter with it.
     "card enamel": COATED,
     "kitchen stripe": CLOTH,
+    # What there is round the wooden mouse, that isn't as polished as it is.
+    "mouse drawing paper": PAPER,
+    "mouse dial": PAPER,
+    "mouse tag": CARTON,
+    "mouse tin": METAL,
     "card iron": PAINT,
     "banner pole": PAINT,
     "clock black": PAINT,
