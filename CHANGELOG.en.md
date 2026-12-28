@@ -10,7 +10,7 @@ versions in Spanish.
 
 ### 🚀 Highlights
 
-- **Silux on ARM, experimental**: an AppImage for 64-bit ARM machines, such as the Raspberry Pi. Tested so far on a Raspberry Pi 3 B+
+- **Silux on ARM, experimental**: an AppImage for 64-bit ARM machines, such as the Raspberry Pi. Tested so far on a Raspberry Pi 3 B+ and a Snapdragon X Plus
 - **Raspberry Pi**: model, chip, temperature, voltages and firmware version, and whether it has been slowed down or short of power
 - **The processor, memory and disk tests work on ARM**, and the processor's score can be compared with a PC's
 
@@ -23,12 +23,14 @@ versions in Spanish.
 - Memory test: when something is missing, it says whether permissions would bring it or why there is nothing to read
 - Report: if it doesn't fit, it is sent without the raw data and says so first. On machines with many threads it couldn't be sent
 - System: Debian's logo
+- Terminal: `--cpu-test` says how it's going while it runs, and its JSON has the score and whether it goes in the comparison, or why not
 - JSON: in `disks`, `kind` can be `SD`. In `network`, a connected Wi-Fi card has `wifi`, and its maximum is in `card_max_mbps` and `card_max_bands`
 
 ### 🐛 Fixed
 
 - Memory test: it now measures on machines with less than 4 GB, where sometimes it couldn't
 - Memory test: with little free memory, it no longer gives a wrong figure from using swap
+- Processor test: on slow machines or with a single thread, the rays per second chart no longer repeats the same figure on its axis
 - Disk test: an external SSD or hard disk is no longer called "a USB stick or a card"
 - Storage: in some USB enclosures, an external SSD no longer shows as "Flash drive"
 - Report: it can now be sent when Silux runs as root. Before, it might not fit

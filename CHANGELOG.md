@@ -18,7 +18,7 @@ que hace falta.
 
 ### 🚀 Destacado
 
-- **Silux en ARM, experimental**: AppImage para equipos ARM de 64 bits, como la Raspberry Pi. Probada por ahora en una Raspberry Pi 3 B+
+- **Silux en ARM, experimental**: AppImage para equipos ARM de 64 bits, como la Raspberry Pi. Probada por ahora en una Raspberry Pi 3 B+ y un Snapdragon X Plus
 - **Raspberry Pi**: modelo, chip, temperatura, voltajes y versión del firmware, y si se ha frenado o le ha faltado corriente
 - **Las pruebas de procesador, memoria y disco funcionan en ARM**, y la nota del procesador se puede comparar con la de un PC
 
@@ -31,12 +31,14 @@ que hace falta.
 - Prueba de memoria: si faltan datos, dice si con permisos se podrían leer o por qué no hay nada que leer
 - Informe: si no cabe, se envía sin los datos en crudo y lo dice antes. En equipos con muchos hilos no se podía enviar
 - Sistema: el logo de Debian
+- Terminal: `--cpu-test` dice cómo va mientras mide, y su JSON trae los puntos y si entra en la comparación o por qué no
 - JSON: en `disks`, `kind` puede valer `SD`. En `network`, una Wi-Fi conectada trae `wifi`, y su máximo va en `card_max_mbps` y `card_max_bands`
 
 ### 🐛 Arreglos
 
 - Prueba de memoria: ya mide en equipos con menos de 4 GB, donde a veces no podía
 - Prueba de memoria: con poca memoria libre ya no da una cifra falsa por usar el intercambio
+- Prueba de procesador: en equipos lentos o con un solo hilo, la gráfica de rayos por segundo ya no repite la misma cifra en su eje
 - Prueba de disco: un SSD o un disco duro externo ya no sale como «una memoria USB o una tarjeta»
 - Almacenamiento: con algunas cajas USB, un SSD externo ya no sale como «Memoria flash»
 - Informe: ya se puede enviar cuando Silux se ejecuta como root. Antes podía no caber

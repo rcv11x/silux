@@ -37,7 +37,7 @@ Silux is a rolling release: each version is named after the day it comes out (20
 |---|---|
 | `silux-x86_64.AppImage` | This one: almost any PC. A processor from 2008 on (Intel) or 2011 on (AMD), and Ubuntu 22.04, Debian 12, RHEL 9 or newer. |
 | `silux-x86_64-compat.AppImage` | For older processors (Core 2, Atom before 2013, Athlon II, Phenom II, Llano, Bobcat) or older systems (Ubuntu 20.04, Debian 11). On an older processor the normal one tells you; on an older system it doesn't, so download this one straight away. |
-| `silux-aarch64.AppImage` | Experimental. Raspberry Pi and other 64-bit ARM machines, with a 64-bit system: Debian 11, Ubuntu 20.04 or newer. Tested so far on a Raspberry Pi 3 B+. To check your system, `getconf LONG_BIT` has to say 64: it doesn't work on the 32-bit Raspberry Pi OS. |
+| `silux-aarch64.AppImage` | Experimental. Raspberry Pi and other 64-bit ARM machines, with a 64-bit system: Debian 11, Ubuntu 20.04 or newer. Tested so far on a Raspberry Pi 3 B+ and a Snapdragon X Plus. To check your system, `getconf LONG_BIT` has to say 64: it doesn't work on the 32-bit Raspberry Pi OS. |
 
 The first two are for PCs with an Intel or AMD processor, and the third one only for ARM. The wrong one doesn't open, and in the terminal Linux only says "Exec format error": download the one for your machine.
 
@@ -60,7 +60,7 @@ The other thing it sends, only when you press "Send" on the report: the anonymou
 - [ ] The last hour in Sensors, and a tray mode
 - [ ] A graphics benchmark
 - [ ] AMD power limits (PPT, TDC, EDC)
-- [ ] ARM out of experimental, tested on more machines (so far, a Raspberry Pi 3 B+)
+- [ ] ARM out of experimental, tested on more machines (so far, a Raspberry Pi 3 B+ and a Snapdragon X Plus)
 
 ## How Silux is made
 
