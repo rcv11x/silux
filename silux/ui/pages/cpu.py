@@ -199,6 +199,7 @@ class TypeSection(QWidget):
         cache_card = Card(_("cpu.card.cache"), kind="nav.caches", color=palette.muted)
         self.caches = InfoGrid()
         cache_card.body.addWidget(self.caches)
+        self._cache_card = cache_card
         layout.addWidget(cache_card)
 
         features_card = Card(_("cpu.card.features"), kind="topic.instructions",
@@ -493,6 +494,8 @@ class TypeSection(QWidget):
             for label in labels:
                 self.caches.add(label)
             self._cache_rows = labels
+        # An ARM kernel may not say how big they are: the page's notice does.
+        self._cache_card.setVisible(bool(labels))
 
         for label, caches in grupos.items():
             cache = caches[0]

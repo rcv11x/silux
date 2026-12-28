@@ -193,11 +193,12 @@ class CachesPage(ScrollPage):
         # There are caches, and nobody says how big (`SysfsTopology`): not «0 B»
         # nor a table with nothing in it, but why. What was measured stays.
         unsized = next((note for note in snapshot.notes if note.path == "cpu.caches"), None)
-        if unsized is not None and not grouped:
+        if not grouped:
+            # Or the kernel has no `cache` folder at all: nothing is known.
             self.total.setText(_("caches.total").format(tam=render.DASH))
-            self.subtitle.setText(f"{unsized.message} {unsized.hint}")
-        self._map_card.setVisible(unsized is None or bool(grouped))
-        self._detail.setVisible(unsized is None or bool(grouped or self._latencias))
+            self.subtitle.setText(f"{unsized.message} {unsized.hint}" if unsized else "")
+        self._map_card.setVisible(bool(grouped))
+        self._detail.setVisible(bool(grouped or self._latencias))
         etiquetas = [
             f"{self._label(level, kind, key, cpu.hybrid)} {render.size(cache.total_bytes)}"
             for (level, kind, key, _tam), cache in grouped.items()

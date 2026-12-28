@@ -14,9 +14,12 @@ write, not that it has been seen on them.
 
 import dataclasses
 import unittest
+from unittest import mock
 
 from silux import cputest, render
 from silux.i18n import _
+from silux.ui.pages.caches import CachesPage
+from silux.ui.pages.cpu import TypeSection
 from tests import made_up_arm as made_up
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -179,6 +182,45 @@ class TestARealSnapdragon(unittest.TestCase):
         # It works in the system's memory: none is its own.
         self.assertIsNone(gpu.memory.total_bytes)
         self.assertEqual(gpu.memory.gtt_total_bytes, 12129927168)
+
+    def test_its_graphics_without_their_driver(self):
+        """MADE UP from it: an install that brings Mesa's Vulkan by the
+        processor and not the Adreno's. Nothing was said of Vulkan."""
+        from silux import sysroot, volcado
+        from silux.collector import Collector
+
+        with volcado.mounted(SNAPDRAGON):
+            answers = sysroot._recorded()["gpuapi"]["consultar"]
+            by_the_processor = [{**answers["vulkan"][0], "kind": "CPU", "name": "llvmpipe"}]
+            with mock.patch.dict(answers, vulkan=by_the_processor):
+                collector = Collector()
+                try:
+                    snapshot = collector.snapshot()
+                finally:
+                    collector.close()
+        self.assertNotIn("Vulkan", [api.name for api in snapshot.gpus[0].apis])
+        note, = (note for note in snapshot.notes if note.path == "gpus.apis.failed")
+        self.assertIn("Vulkan", note.message)
+        self.assertIn(_("prov.apis.novulkan"), f"{note.hint} {note.detail}")
+
+    def test_its_caches_whose_size_nobody_says(self):
+        """Neither a card with nothing in it nor «0 B»; nor where the kernel
+        has no `cache` folder, which is the same without a note."""
+        from tests import pantalla
+
+        unknown = dataclasses.replace(self.snapshot, notes=tuple(
+            note for note in self.snapshot.notes if note.path != "cpu.caches"))
+        for snapshot, why in ((self.snapshot, _("prov.caches.nosize")), (unknown, "")):
+            with self.subTest(why), pantalla.Ventana(snapshot) as window:
+                window.select_section("CPU")
+                kind = window.cpu_page.findChildren(TypeSection)[0]
+                self.assertTrue(kind._cache_card.isHidden())
+                window.select_section("Cachés")
+                page = window.findChildren(CachesPage)[0]
+                self.assertEqual(page.total.text(), _("caches.total").format(tam=render.DASH))
+                self.assertTrue(page.subtitle.text().startswith(why))
+                self.assertEqual(bool(page.subtitle.text()), bool(why))
+                self.assertTrue(page._map_card.isHidden())
 
     def test_a_usb_c_port_with_nothing_plugged_in_has_no_current(self):
         self.assertEqual([sensor.key for sensor in self.snapshot.sensors

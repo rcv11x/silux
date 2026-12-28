@@ -93,8 +93,6 @@ Qualcomm Oryon
 - Driver: scmi
 - Gobernador: schedutil
 
-### Jerarquía de caché
-
 ### Juego de instrucciones
 
 NEON · AES · PMULL · SHA1 · SHA2 · SHA3 · SHA512 · CRC32 · LSE · FP16 · NEON-FP16 · DotProd · RDM · I8MM · BF16 · JSCVT · FCMA · LRCPC · DCPOP · FlagM · RNG · SM3 · SM4
