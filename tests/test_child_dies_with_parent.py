@@ -24,7 +24,8 @@ def ask(plan, emit):
     return {{"on_parent_death": signal_number.value}}
 
 test._measure = ask
-sys.argv = ["child", "{{}}"]
+# All that `main` itself reads of a plan: the memory's block.
+sys.argv = ["child", '{{"ram_block": null}}']
 test.main()
 """
 
