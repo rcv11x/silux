@@ -85,9 +85,11 @@ void main() {
 
     // How soft the edge of the shadow is, out of how far what throws it was.
     float hides = 0.0, many = 0.0, least = how.r, most = how.r;
+    // And a hand round it: by what is next to the torch itself, an edge is that wide.
     for (int x = -1; x <= 1; x++)
-        for (int y = -1; y <= 1; y++) {
-            ivec2 there = clamp(here + ivec2(x, y) * 3, ivec2(0), last);
+        for (int y = -2; y <= 1; y++) {
+            ivec2 aside = y < -1 ? ivec2(x, x == 0 ? 1 : 0) * 14 : ivec2(x, y) * 3;
+            ivec2 there = clamp(here + aside, ivec2(0), last);
             float gap = texelFetch(cast_now[1], there, 0).g, seen_there = texelFetch(cast_steady[1], there, 0).r;
             least = min(least, seen_there);
             most = max(most, seen_there);
@@ -98,11 +100,12 @@ void main() {
         }
     if (many <= 0.0 || most - least < 0.02) return;
     float gap = hides / many, torch = distance(frame.torch_at.xyz, spot.at);
-    float soft = min(BULB * gap / max(torch - gap, 0.05) * metre, 18.0);
+    float soft = min(BULB * gap / max(torch - gap, 0.05) * metre, 46.0);
     if (soft < 0.8) return;
     float sum = how.r, total = 1.0;
-    for (int k = 0; k < LOOKS; k++) {
-        float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(LOOKS));
+    int looks = soft > 18.0 ? 2 * LOOKS : LOOKS;
+    for (int k = 0; k < looks; k++) {
+        float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(looks));
         ivec2 there = here + ivec2(round(vec2(cos(angle), sin(angle)) * out_to * soft * 0.8));
         if (any(lessThan(there, ivec2(0))) || any(greaterThan(there, last))) continue;
         float share = alike(spot, spot_at(there)) * exp(-1.2 * out_to * out_to);

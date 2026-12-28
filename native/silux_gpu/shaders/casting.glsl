@@ -65,11 +65,15 @@ bool is_calm(Spot spot) {
     vec4 was = frame.before * vec4(spot.at, 1.0);
     if (was.w <= 0.0) return false;
     vec2 size = vec2(textureSize(cast_before[1], 0)), on = (was.xy / was.w * 0.5 + 0.5) * size;
-    if (any(lessThan(on, vec2(6.0))) || any(greaterThan(on, size - 6.0))) return false;
+    const float FAR = 14.0;
+    if (any(lessThan(on, vec2(FAR + 3.0))) || any(greaterThan(on, size - FAR - 3.0))) return false;
     if (abs(texelFetch(cast_before[0], ivec2(on), 0).a - was.w) > 0.06 * was.w + 0.004) return false;
     float least = 1.0, most = 0.0;
-    for (int k = 0; k < 5; k++) {
-        vec2 aside = k == 4 ? vec2(0.0) : vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1) * 3.0;
+    // And a good deal further too: the shade of what is by the torch itself, as a handrail, takes
+    // a hand to go from one to the other, and by its two ends hardly any ray is stopped.
+    for (int k = 0; k < 9; k++) {
+        vec2 aside = k == 8 ? vec2(0.0) : k < 4 ? vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1) * 3.0
+            : (k & 1) == 0 ? vec2(k - 5, 0.0) * FAR : vec2(0.0, k - 6) * FAR;
         vec4 four = textureGather(sampler2D(cast_before[1], exact_sampler), (floor(on) + aside) / size, 0);
         least = min(least, min(min(four.x, four.y), min(four.z, four.w)));
         most = max(most, max(max(four.x, four.y), max(four.z, four.w)));
