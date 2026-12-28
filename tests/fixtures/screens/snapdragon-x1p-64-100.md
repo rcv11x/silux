@@ -563,9 +563,9 @@ Sensores: 104 en 11 dispositivos
     - aoss1 · 42.6 °C
     - aoss2 · 41.9 °C
     - aoss3 · 42.2 °C
-    - Cámara 0 · 41.4 °C
-    - Cámara 1 · 41.4 °C
-    - Memoria · 41.9 °C
+    - camera0 · 41.4 °C
+    - camera1 · 41.4 °C
+    - mem · 41.9 °C
     - NPU 0 · 41.4 °C
     - NPU 1 · 41.8 °C
     - NPU 2 · 41.4 °C
@@ -578,7 +578,7 @@ Sensores: 104 en 11 dispositivos
     - pmc8380-4 · 38.0 °C
     - pmc8380-5 · 37.0 °C
     - pmc8380-6 · 41.6 °C
-    - Vídeo · 41.5 °C
+    - video · 41.5 °C
 - Temperaturas (EC de la Surface)
   - Temperaturas
     - I_RTS1 1 · —

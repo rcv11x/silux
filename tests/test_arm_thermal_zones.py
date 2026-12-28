@@ -105,7 +105,7 @@ class TestTheProcessorsTemperature(unittest.TestCase):
             "bigcore0": DeviceKind.CPU, "bigcore2": DeviceKind.CPU, "littlecore": DeviceKind.CPU,
             _("sensor.zone.chip"): DeviceKind.BOARD, "center": DeviceKind.BOARD,
             # Under its graphics' name (`soc_gpu`).
-            _("gpu.tile.temp"): DeviceKind.GPU, _("sensor.zone.npu"): DeviceKind.BOARD})
+            _("gpu.tile.temp"): DeviceKind.GPU, "NPU": DeviceKind.BOARD})
 
     def test_the_whole_chips_where_the_cores_have_none(self):
         cpu = made_up.snapshot(board(
@@ -140,14 +140,12 @@ class TestTheProcessorsTemperature(unittest.TestCase):
         self.assertIsNone(unmeasured.critical)
         self.assertFalse(temperatures["pm8550vs_c_thermal/temp1"].placeholder)
 
-    def test_the_parts_in_words_and_the_rest_as_the_board_says(self):
-        """Names of Linux 7.4's boards. Their numbers stay, and so do the names
-        that aren't sure to be one thing."""
-        words = {"npu": _("sensor.zone.npu"), "nsp0": _("sensor.zone.npu") + " 0",
-                 "camera-1": _("sensor.zone.camera") + " 1", "camera": _("sensor.zone.camera"),
-                 "video": _("sensor.zone.video"), "mem": _("sensor.zone.memory"),
-                 "ddr": _("sensor.zone.memory")}
-        same = ("aoss0", "pm8550ve-2", "nsp-0-1-2", "nsphvx-0", "ddrss-0", "camss-1", "videocc", "center")
+    def test_an_npu_and_the_rest_as_the_board_says(self):
+        """Names of Linux 7.4's boards. A Fairphone 5 has a «ddr» of its chip
+        and a «mem» beside it, and its «camera» is the flash's."""
+        words = {"npu": "NPU", "nsp0": "NPU 0", "nsp-3": "NPU 3"}
+        same = ("aoss0", "pm8550ve-2", "nsp-0-1-2", "nsphvx-0", "camera", "camera0", "video", "mem",
+                "ddr", "center")
         snapshot = made_up.snapshot(board(*(zone(number, f"{name}-thermal", 40.0)
                                             for number, name in enumerate((*words, *same)))))
         self.assertEqual({sensor.chip_label.removesuffix("-thermal"): sensor.label
@@ -155,12 +153,11 @@ class TestTheProcessorsTemperature(unittest.TestCase):
                          words | {name: name for name in same})
 
     def test_a_real_snapdragons(self):
-        """`tests/fixtures/equipos/snapdragon-x1p-64-100`: its parts, and its two
+        """`tests/fixtures/equipos/snapdragon-x1p-64-100`: its NPU, and its two
         speakers' amplifiers, whose driver's name headed them."""
         sensors = shared_snapshot(EQUIPOS / "snapdragon-x1p-64-100").sensors
         labels = {sensor.label for sensor in sensors}
-        self.assertLessEqual({f"{_('sensor.zone.npu')} {n}" for n in range(4)}
-                             | {_("sensor.zone.memory"), _("sensor.zone.video"), "aoss0"}, labels)
+        self.assertLessEqual({"NPU 0", "NPU 1", "NPU 2", "NPU 3", "aoss0", "camera0", "mem"}, labels)
         amplifiers = {sensor.device for sensor in sensors if sensor.chip == "wsa884x"}
         self.assertEqual(amplifiers, {f"{_('sensor.dev.speaker_amp')} {n}" for n in (1, 2)})
 

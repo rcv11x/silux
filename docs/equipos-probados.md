@@ -215,8 +215,8 @@ Plus**, con AppImage de prueba: de ahí salen sus informes y sus volcados. Los
 de la Raspberry Pi confirmaron el modelo, el SoC, el MIDR, las cachés, la tarjeta SD y las dos
 tarjetas de red, y enseñaron datos falsos que un equipo inventado no enseña:
 dos cámaras que eran el descodificador y el procesador de imagen, y un turbo
-«desactivado» en un procesador que no lo tiene. El del Snapdragon, un portátil
-con SMBIOS y device tree a la vez, enseñó núcleos contados de menos, el chip
+«desactivado» en un procesador que no lo tiene. El del Snapdragon, una Surface
+Pro con SMBIOS y device tree a la vez, enseñó núcleos contados de menos, el chip
 de su familia en vez del suyo y una gráfica sin Vulkan. Lo demás (un
 big.LITTLE o un servidor ARM con SMBIOS y PCI) está probado
 contra `/proc/cpuinfo` de máquinas reales (`tests/fixtures/arm/`) y contra
