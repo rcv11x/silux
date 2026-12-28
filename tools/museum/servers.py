@@ -11,7 +11,7 @@ in the middle of y. `servers_room.py` makes it in Blender and `plan.SERVERS` say
 import math
 
 import numpy as np
-from heap import Heap, turned_away, walked
+from heap import Heap, bent, turned_away, walked
 
 LONG, WIDE, HIGH = 14.0, 3.20, 3.00
 # A cabinet: how wide, deep and tall, where the first is, how many to a side, and the aisle.
@@ -234,7 +234,7 @@ class Cabinet:
                     end = 0.044 if side < 0 else RACK - 0.044
                     drop = float(self.rng.uniform(0.02, 0.06))
                     way = [(u + 0.006, low + 0.005, 0.0745), (u + 0.006, low + 0.004, 0.056), (u + 0.006 + side * 0.03, low - drop * 0.4, 0.043), ((u + end) / 2, low - drop, 0.040), (end, low - drop * 1.3, 0.046), (end, low - 0.16, 0.050)]  # fmt: skip
-                    self.pipe(mat, way, 0.0023, 5)
+                    self.pipe(mat, bent(way, 4), 0.0023, 5)
 
     def blank(self, v, tall):
         self.ears(v, tall)
@@ -256,7 +256,7 @@ class Cabinet:
             for k in range(many):
                 du, dw = (k % 3 - 1) * 0.0052, (k // 3) * 0.0052
                 way = [(u + du, 0.30, 0.056 + dw), (u + du, 1.0, 0.056 + dw), (u + du, 1.75, 0.056 + dw), (u + du, TALL - 0.08, 0.10 + dw), (u + du * 1.4, TALL + 0.10, 0.24 + dw), (u + du * 1.4, TALL + 0.36, 0.30 + dw)]  # fmt: skip
-                self.pipe(mat, way, 0.0024, 5)
+                self.pipe(mat, [way[0], *bent(way[1:], 4)], 0.0024, 5)
             for v in np.arange(0.42, TALL - 0.15, 0.24):
                 self.box("server strap", (u - 0.0095, u + 0.0095), (v, v + 0.014), (0.051, 0.072))
 
