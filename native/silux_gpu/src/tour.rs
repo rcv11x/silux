@@ -69,6 +69,19 @@ impl Tour {
         Ok(tour)
     }
 
+    /// From where that way looks, all along it, and through which lens: before there is a
+    /// museum to walk it in, for what it never gets near to have less detail (`afar.rs`).
+    pub fn looks(path: &Path) -> Result<Vec<(Vec3, f32)>, Error> {
+        Ok(Self::told(&std::fs::read_to_string(path)?)?.looked_from())
+    }
+
+    fn looked_from(&self) -> Vec<(Vec3, f32)> {
+        let all = 0..=(self.lasts() * WORKED).ceil() as usize;
+        let is = all.map(|n| self.at(n as f32 / WORKED));
+        is.map(|is| (Vec3::new(is[0], is[1], is[2]), is[6]))
+            .collect()
+    }
+
     /// For how many seconds.
     pub fn lasts(&self) -> f32 {
         self.places.last().map_or(0.0, |place| place.second)
@@ -197,6 +210,26 @@ mod tests {
         // Before it begins and once it is over, one is still there.
         assert_eq!(tour.at(-1.0), tour.at(0.0));
         assert_eq!(tour.at(9.0), tour.at(6.0));
+    }
+
+    /// What is near any place of it keeps its detail: no step of it is left out, nor its
+    /// longest lens.
+    #[test]
+    fn it_looks_from_all_along_it() {
+        let tour = Tour::told(WAY).unwrap();
+        let looks = tour.looked_from();
+        for place in &tour.places {
+            let eye = Vec3::new(place.is[0], place.is[1], place.is[2]);
+            let near = looks.iter().map(|(at, _)| at.distance(eye));
+            assert!(near.fold(f32::MAX, f32::min) < 0.02, "{eye}");
+        }
+        assert!(looks
+            .windows(2)
+            .all(|two| two[0].0.distance(two[1].0) < 0.05));
+        assert_eq!(
+            looks.iter().map(|(_, lens)| *lens).fold(0.0, f32::max),
+            35.0
+        );
     }
 
     #[test]

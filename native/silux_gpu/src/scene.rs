@@ -22,6 +22,7 @@ use crate::mishaps;
 use crate::museum::{self, Museum, Spin, FINISHES};
 use crate::parts::Parts;
 use crate::slip;
+use crate::tour::Tour;
 use crate::visit::Card;
 
 const MAGIC: &[u8; 16] = b"SILUX CASE 2\0\0\0\0";
@@ -730,7 +731,7 @@ impl Reader {
 
 /// What a scene is loaded for.
 #[derive(Clone, Copy, Default)]
-pub struct How {
+pub struct How<'a> {
     /// How many of the biggest sizes of each sheet to do without.
     pub drop: u32,
     /// For a test, that ends with its strip of paper.
@@ -742,6 +743,8 @@ pub struct How {
     /// Without what can't be told apart from the round in a picture of so many points
     /// across: see `afar.rs`.
     pub coarser: Option<u32>,
+    /// And from another way through it, if it isn't the round that is gone: see `tour.rs`.
+    pub way: Option<&'a Path>,
 }
 
 impl Scene {
@@ -759,6 +762,7 @@ impl Scene {
             ending,
             apart,
             coarser,
+            way,
         } = how;
         let mut from = Reader::open(path, drop)?;
         let beside = rooms.map(|rooms| apart::beside(rooms, apart));
@@ -766,17 +770,20 @@ impl Scene {
         let mut rooms = rooms
             .map(|path| Rooms::read(gpu, memory, path, drop))
             .transpose()?;
+        for (rooms, path) in rooms.iter_mut().zip(beside) {
+            path.iter().try_for_each(|path| rooms.joined(path))?;
+        }
         if let (Some(rooms), Some(wide)) = (&mut rooms, coarser) {
-            let looks = Looks::of(rooms.museum.looks(), wide);
+            let looks = match way {
+                Some(way) => Looks::of(Tour::looks(way)?.into_iter(), wide),
+                None => Looks::of(rooms.museum.looks(), wide),
+            };
             afar::coarser(
                 &mut rooms.shapes,
                 &mut rooms.points,
                 &mut rooms.order,
                 &looks,
             )?;
-        }
-        for (rooms, path) in rooms.iter_mut().zip(beside) {
-            path.iter().try_for_each(|path| rooms.joined(path))?;
         }
         let mut finishes = Vec::new();
         if from.bytes(16)? != MAGIC {

@@ -667,11 +667,12 @@ impl Running {
                 (None, true) => Apart::None,
                 (_, false) => Apart::All,
             },
-            // Whoever walks free gets as near as they like to anything, and so does another way.
+            // Whoever walks free gets as near as they like to anything.
             coarser: level
                 .quality
                 .coarser(level.size.0)
-                .filter(|_| wanted.views.is_none() && (wanted.test || wanted.ending)),
+                .filter(|_| wanted.test || wanted.ending),
+            way: wanted.views.as_deref(),
         };
         let scene = Scene::load(&gpu, &mut memory, path, rooms, how)?;
         println!(
