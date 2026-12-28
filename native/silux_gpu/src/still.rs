@@ -18,7 +18,7 @@ use crate::flicker::{self, COMING, RATE, ROW};
 use crate::gpu::{Error, Gpu, Vulkan};
 use crate::levels::Quality;
 use crate::memory::{Buffer, Image, Like, Memory};
-use crate::museum::ROOMS;
+use crate::museum::{Museum, ROOMS};
 use crate::pilots::Inside;
 use crate::scene::{How, Scene, Shot};
 use crate::screen::AHEAD;
@@ -412,8 +412,28 @@ fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
     Ok(())
 }
 
-/// What flickers in the round, at each of the moments asked for: see
-/// `flicker.rs`. A line to each, and in `out`, its map.
+/// What is seen at a moment of the round, or of the other way there is through the museum, and
+/// in which room; and of that way, how what changes by itself in the rooms that go apart is.
+fn seen_at(
+    museum: &Museum,
+    tour: Option<&Tour>,
+    moment: f32,
+    like: &Shot,
+) -> (Shot, usize, Option<Vec4>) {
+    match tour {
+        Some(tour) => {
+            let (view, told) = tour.seen(museum, moment, like);
+            (view, museum.room(view.at), Some(told))
+        }
+        None => {
+            let (view, room) = museum.at(moment, like);
+            (view, room, None)
+        }
+    }
+}
+
+/// What flickers in the round, or in the other way there is, at each of the moments asked for:
+/// see `flicker.rs`. A line to each, and in `out`, its map.
 fn watch(
     easel: &mut Easel,
     wanted: &Wanted,
@@ -428,25 +448,30 @@ fn watch(
     easel.drawing.showing = Showing::Bare;
     let many = ((round.to - round.from) * round.rate).round().max(1.0) as usize;
     let mut all = [0f32; 3];
+    let museum = easel.scene.museum.as_ref();
+    let tour = wanted.views.zip(museum);
+    let tour = tour.map(|(path, museum)| Tour::read(path, museum, like));
+    let tour = tour.transpose()?;
     for n in 0..many {
         let moment = round.from + n as f32 / round.rate;
         let museum = easel.scene.museum.take().ok_or("--round needs a museum")?;
-        let stopped = museum.at(moment, like).0;
+        let (stopped, room, held) = seen_at(&museum, tour.as_ref(), moment, like);
         let way = |k: usize| {
             let time = moment + (k as f32 - COMING as f32 - 1.0) / RATE;
             if wanted.held {
-                Shot { time, ..stopped }
+                (Shot { time, ..stopped }, held)
             } else {
-                museum.at(time, like).0
+                let (view, _, told) = seen_at(&museum, tour.as_ref(), time, like);
+                (view, told)
             }
         };
-        let views: Vec<Shot> = (0..COMING + ROW).map(way).collect();
-        let room = museum.at(moment, like).1;
+        let (views, tolds): (Vec<Shot>, Vec<_>) = (0..COMING + ROW).map(way).unzip();
         easel.scene.museum = Some(museum);
         easel.drawing.start_again();
         let mut live: [Vec<u8>; ROW] = Default::default();
-        for (k, view) in views.iter().enumerate() {
+        for (k, (view, told)) in views.iter().zip(&tolds).enumerate() {
             let kept = k.checked_sub(COMING);
+            easel.told = *told;
             easel.draw(k, view, kept.is_some())?;
             if let Some(kept) = kept {
                 live[kept] = easel.points()?.to_vec();
@@ -455,6 +480,7 @@ fn watch(
         let mut truths: [Vec<u8>; ROW] = Default::default();
         for (kept, made) in truths.iter_mut().enumerate() {
             let (before, view) = (&views[COMING + kept - 1], &views[COMING + kept]);
+            easel.told = tolds[COMING + kept];
             easel.drawing.look_for_truth(before);
             for k in 0..truth {
                 easel.draw(k, view, k + 1 == truth)?;
@@ -545,16 +571,7 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
             .museum
             .as_ref()
             .ok_or("--round needs a museum")?;
-        let (view, room, told) = match &tour {
-            Some(tour) => {
-                let (view, told) = tour.seen(museum, moment, like);
-                (view, museum.room(view.at), Some(told))
-            }
-            None => {
-                let (view, room) = museum.at(moment, like);
-                (view, room, None)
-            }
-        };
+        let (view, room, told) = seen_at(museum, tour.as_ref(), moment, like);
         easel.told = told;
         let kept = n >= SETTLING;
         easel.draw(n, &view, kept && (to.is_some() || jumps.is_some()))?;
