@@ -14,7 +14,7 @@ import pathlib
 import re
 from typing import Optional
 
-from .. import features, kernel, sysroot
+from .. import features, kernel, rawcpuid, sysroot
 from ..i18n import _
 from ..model import Cache, Clocks, Need
 from . import armcpu
@@ -131,6 +131,25 @@ def newer_microcode(revision: Optional[str]) -> bool:
         return False
 
 
+def core_of(cpu: int) -> int:
+    """Which physical core a CPU is a thread of: its `core_id`; where CPUID
+    doesn't number them, the first of its threads.
+
+    With a device tree the kernel counts the cores of each cluster from 0
+    (`parse_cluster`, drivers/base/arch_topology.c, Linux 7.4): a Snapdragon
+    of 4 + 3 + 3 has three cores 0, and big and little ones repeat theirs. Which
+    CPUs are threads of one core it says apart (`core_cpus_list`, before 5.3
+    `thread_siblings_list`), and few ARM cores have more than one: where
+    neither is there, as in a dump from before they were read, it is taken
+    for a core."""
+    here = f"{SYS_CPU}/cpu{cpu}/topology"
+    if features.is_x86(rawcpuid.machine()):
+        core = read_int(f"{here}/core_id")
+        return core if core is not None else cpu
+    return min((*(parse_cpu_list(read_text(f"{here}/core_cpus_list"))
+                  or parse_cpu_list(read_text(f"{here}/thread_siblings_list"))), cpu))
+
+
 class SysfsTopology(Provider):
     """CPUs by core type and socket, and the cache hierarchy."""
 
@@ -175,8 +194,7 @@ class SysfsTopology(Provider):
             for index in members:
                 package_id = read_int(f"{SYS_CPU}/cpu{index}/topology/physical_package_id") or 0
                 die_id = read_int(f"{SYS_CPU}/cpu{index}/topology/die_id") or 0
-                core_id = read_int(f"{SYS_CPU}/cpu{index}/topology/core_id")
-                core_id = core_id if core_id is not None else index
+                core_id = core_of(index)
                 packages.add(package_id)
                 cores.add((package_id, die_id, core_id))
 

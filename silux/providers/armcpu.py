@@ -182,9 +182,8 @@ class ArmIdentity(Provider):
         for key, entry in draft.types.items():
             cpus = entry.get("cpus") or [0]
             implementer, part = by_cpu.get(cpus[0], (None, None))
-            block = next((b for b in blocks
-                           if _integer(b, "processor") == cpus[0]), blocks[0])
-            self._fill(entry, block, implementer, part)
+            own = [b for b in blocks if _integer(b, "processor") in cpus] or blocks[:1]
+            self._fill(entry, own, implementer, part)
             if (under := hypervisor()) is not None:
                 entry.update(in_virtual_machine=True, hypervisor=under)
         draft.note("cpu.cpuid", Need.PLATFORM, _("prov.arm.nocpuid"),
@@ -193,8 +192,10 @@ class ArmIdentity(Provider):
     # -- internals ----------------------------------------------------------
 
     @staticmethod
-    def _fill(entry: dict, block: dict[str, str],
-                  implementer: Optional[int], part: Optional[int]) -> None:
+    def _fill(entry: dict, blocks: list[dict[str, str]],
+              implementer: Optional[int], part: Optional[int]) -> None:
+        """`blocks`: /proc/cpuinfo's of its CPUs, the first one's first."""
+        block = blocks[0]
         # The generated database carries libcpuid's MIDR table, with each
         # core's codename and process node.
         identity = (db.identify_arm(implementer, part)
@@ -208,6 +209,16 @@ class ArmIdentity(Provider):
         # to them.
         stepping = (f"r{variant}p{revision}"
                 if variant is not None and revision is not None else None)
+        # Cores of one design may be of several: a Snapdragon X Plus has four
+        # Oryon r2p1 and six r1p1. The name can't say one of them for all.
+        midrs: dict[int, list[int]] = {}
+        for one in blocks:
+            cpu = _integer(one, "processor")
+            if cpu is not None and (midr := _midr(cpu, one)) is not None:
+                midrs.setdefault(midr, []).append(cpu)
+        if len(midrs) > 1:
+            stepping = None
+            entry["midrs"] = tuple((midr, tuple(cpus)) for midr, cpus in midrs.items())
 
         entry.update(
             vendor=vendor,

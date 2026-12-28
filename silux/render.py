@@ -850,7 +850,12 @@ def signature_tooltip(cpu_type: CpuType) -> str:
 
 
 def midr(cpu_type: CpuType) -> Optional[str]:
-    """«0x410FD034», a processor's MIDR_EL1; None where it has CPUID."""
+    """«0x410FD034», a processor's MIDR_EL1; where its cores are of several
+    revisions, each with its CPUs: «0x512F0011 (0-3) · 0x511F0011 (4-9)».
+    None where it has CPUID."""
+    if cpu_type.midrs:
+        return " · ".join(f"{signature(value)} ({_cpu_range(cpus)})"
+                          for value, cpus in cpu_type.midrs)
     return signature(cpu_type.midr) if cpu_type.midr is not None else None
 
 
@@ -5503,8 +5508,10 @@ def supply_line(supply) -> str:
 # A device tree writes every name in lower case. Broadcom's, Rockchip's and
 # Amlogic's are written in capitals, as the kernel does in the same bindings
 # («BCM2837», «RK3588S», «S905X»: Documentation/devicetree/bindings/
-# arm/bcm/bcm2835.yaml, arm/rockchip.yaml and arm/amlogic.yaml, Linux 7.4).
-_SOC_IN_CAPITALS = re.compile(r"brcm,bcm\d+|rockchip,rk\d+s?|amlogic,[as]\d{3}[a-z]?\d?")
+# arm/bcm/bcm2835.yaml, arm/rockchip.yaml and arm/amlogic.yaml, Linux 7.4),
+# and so are Qualcomm's for laptops («X1E80100»: drivers/soc/qcom/socinfo.c).
+_SOC_IN_CAPITALS = re.compile(
+    r"brcm,bcm\d+|rockchip,rk\d+s?|amlogic,[as]\d{3}[a-z]?\d?|qcom,x\d[ep]\d+")
 
 
 def soc(board) -> Optional[str]:
