@@ -95,7 +95,19 @@ class TestTheDumps(unittest.TestCase):
 
     def test_a_machine_that_says_nothing_stays_not_detected(self):
         board = shared_snapshot(EQUIPOS / "fx-8150").board
-        self.assertEqual((render.tpm(board), render.tpm_tip(board)), (_("board.notdetected"), ""))
+        self.assertEqual(render.tpm(board), _("board.notdetected"))
+
+    def test_not_detected_isnt_that_there_is_none(self):
+        """On its row, on a PC and on an ARM laptop whose TPM Linux can't use
+        yet: it read as if the machine had none."""
+        from tests import pantalla
+
+        for name in ("fx-8150", "snapdragon-x1p-64-100"):
+            with self.subTest(name), pantalla.Ventana(shared_snapshot(EQUIPOS / name)) as window:
+                window.select_section(_("nav.board"))
+                value = window.board_page.firmware._values["TPM"]
+                self.assertEqual(value.full_text(), _("board.notdetected"))
+                self.assertIn(_("board.tpm.none.tip"), value.toolTip())
 
 
 class TestTheWords(unittest.TestCase):

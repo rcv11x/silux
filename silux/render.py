@@ -5495,9 +5495,11 @@ def tpm(board, translate=None) -> str:
 
 
 def tpm_tip(board) -> str:
-    """What is known of a TPM that isn't in use; nothing of the others."""
-    key = None if board.tpm_version else _TPM_TIPS.get(board.tpm_unused or "")
-    return _(key) if key else ""
+    """What is known of a TPM that isn't in use, and that «not detected» isn't
+    that there is none; nothing of one that is used."""
+    if board.tpm_version:
+        return ""
+    return _(_TPM_TIPS.get(board.tpm_unused or "", "board.tpm.none.tip"))
 
 
 def supply_line(supply) -> str:
