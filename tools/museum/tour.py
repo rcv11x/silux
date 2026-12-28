@@ -19,6 +19,7 @@ import gallery
 import hall
 import numpy as np
 import plan
+import servers
 import stairs
 from walk import EYES, round_of
 
@@ -47,8 +48,8 @@ NEW = (
     # Wide of the banner that hangs before one gets to the door.
     (79.1, (25.05, 17.3, EYES), (28.6, 14.6, 1.45), 28, 1),
     (SERVERS + 0.4, (26.9, 14.5, EYES), (33.0, 14.4, 1.40), 26, 1),
-    # Its lamps go out, and for a couple of seconds so does the torch: there is only a city of
-    # pilots. Then, on again, to see what it is.
+    # It wakes up, and for a couple of seconds the torch is out: there is only a city of
+    # pilots, that comes on before one. Then, on again, to see what it is.
     (82.4, (29.3, 14.4, EYES), (36.0, 14.4, 1.35), 26, 0.9),
     (83.6, (30.2, 14.4, EYES), (37.2, 14.3, 1.28), 26, 0),
     (85.0, (31.3, 14.45, EYES), (36.6, 13.9, 1.20), 27, 0),
@@ -114,12 +115,51 @@ MIRRORED = (
 )
 
 
+# How far under what he looks at the torch points, in metres, and until when: before the mirror,
+# as whoever stands at a basin holds it. Any higher, what comes back goes over his head and his
+# face has no light of its own.
+UNDER = ((0.0, 0.33), (2.6, 0.33), (5.6, 0.0))
+
+
 def heading_of(picture):
     """What is looked at in one of the pictures of the round, some metres ahead."""
     flat, away = math.cos(picture["tilt"]), 4.0
     x, y, z = picture["eye"]
     a = picture["heading"]
     return x + math.cos(a) * flat * away, y + math.sin(a) * flat * away, z + math.sin(picture["tilt"]) * away  # fmt: skip
+
+
+# The server that is open, seen without a hurry: from when to when of the round it is instead of
+# what there was, and how many seconds longer it takes.
+COMES, GOES_ON, LINGERS = 86.0, 91.0, 11.5
+_X, _Y = plan.SERVERS[0]
+_OPEN = _X + servers.FIRST + (servers.OPEN[1] + 0.5) * servers.RACK
+_FRONT = _Y - servers.AISLE / 2 + servers.OUT - 0.075
+_HIGH = servers.FOOT + servers.AT * servers.UNIT + 0.05
+CLOSE = (
+    # All of it, with its lid beside it; and then bent over it, from its fans to its back.
+    (87.6, (_OPEN - 1.55, _FRONT + 0.42, EYES), (_OPEN + 0.05, _FRONT - 0.30, _HIGH), 29, 1),
+    (89.4, (_OPEN - 0.92, _FRONT + 0.34, EYES - 0.06), (_OPEN, _FRONT - 0.28, _HIGH), 32, 1),
+    (91.2, (_OPEN - 0.44, _FRONT + 0.20, 1.44), (_OPEN - 0.10, _FRONT - 0.24, _HIGH), 38, 1),
+    (93.2, (_OPEN - 0.30, _FRONT + 0.08, 1.34), (_OPEN - 0.11, _FRONT - 0.34, _HIGH), 48, 1),
+    (95.4, (_OPEN - 0.24, _FRONT + 0.02, 1.31), (_OPEN - 0.12, _FRONT - 0.39, _HIGH), 56, 1),
+    (97.3, (_OPEN + 0.02, _FRONT + 0.06, 1.35), (_OPEN + 0.04, _FRONT - 0.46, _HIGH), 46, 1),
+    (99.2, (_OPEN + 0.34, _FRONT + 0.34, 1.50), (_OPEN + 0.52, _FRONT - 0.42, 0.42), 33, 1),
+    (100.6, (_OPEN + 0.72, _FRONT + 0.38, 1.58), (_OPEN + 1.80, _FRONT + 0.20, 0.95), 28, 1),
+)
+
+
+def by_the_open_one(found):
+    """The same round, with what it takes to look at it."""
+    before = [one for one in found if one[0] <= COMES]
+    close = [(when, eye, look, lens, when, torch) for when, eye, look, lens, torch in CLOSE]
+    after = [
+        # The museum's own time goes on with it, until it goes back on the stairs.
+        (when + LINGERS, *how, moment + (LINGERS if when < GOES_BACK else 0.0), torch)
+        for when, *how, moment, torch in found
+        if when >= GOES_ON
+    ]
+    return [*before, *close, *after]
 
 
 def places():
@@ -336,7 +376,7 @@ def steady(found):
 
 def main():
     names = [name for name in sys.argv[1:] if not name.startswith("--")]
-    found = places()
+    found = by_the_open_one(places())
     check(found)
     if "--desk" not in sys.argv:
         found = from_the_mirror(found)
@@ -346,8 +386,9 @@ def main():
     if "--desk" not in sys.argv:
         free(found)
     dx, dy = plan.FIRST_CASE
+    under = lambda when: 0.0 if "--desk" in sys.argv else float(np.interp(when, *zip(*UNDER)))  # noqa: E731, E501
     lines = [
-        " ".join(f"{v:.3f}" for v in (when, x - dx, y - dy, z, p - dx, q - dy, r, lens, moment, torch))
+        " ".join(f"{v:.3f}" for v in (when, x - dx, y - dy, z, p - dx, q - dy, r, lens, moment, torch, under(when)))
         for when, (x, y, z), (p, q, r), lens, moment, torch in found
     ]  # fmt: skip
     if names:
