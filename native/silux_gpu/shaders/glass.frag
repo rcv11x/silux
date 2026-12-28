@@ -271,11 +271,18 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     // Of something flat, both faces are counted in the near one: the far one would show again what
     // that one does, out of the mirrors, and a lamp in them is a stain of squares.
     bool sheet = !valve && max(bent.x, max(bent.y, bent.z)) < 1e-5;
-    if (sheet && dot(out_way, v) < 0.0) within.a = 1.0;
+    // And the far side of the bell round the S would show the S itself: as it was when the mirror
+    // was drawn, and pulled into strips with their edges torn.
+    if ((sheet || (shape.flags & 1024u) != 0u) && dot(out_way, v) < 0.0) within.a = 1.0;
     vec3 clear = vec3(0.0), mirror = vec3(0.0);
     // Its far side is seen through the near one: what the mirrors have will do, and
     // it takes no ray of its own.
     float even = max(rough_here(0.02, bent), dot(out_way, v) < 0.0 ? 0.09 : 0.0), dull = 0.0;
+#ifdef RAYS
+    // From afar what is round looks rougher than it is, and some of what it shows would come out
+    // of the mirrors: on the bell of the S, the S again. The ray it has already says it all.
+    if (!valve && (shape.flags & 1024u) != 0u && dot(out_way, v) >= 0.0) even = min(even, 0.045);
+#endif
     if (thin > 0.0) dull = rough_here(0.10 + 0.16 * (0.5 + 0.7 * (cloud(at / 0.004, 3) - 0.5)), bent);
     // One look for both: where one becomes the other, it is as blurred as both.
     vec3 seen_in_it = within.rgb;
@@ -283,10 +290,14 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     carries = mix(back, 0.8, thin) * (1.0 - within.a);
 #endif
     if (within.a < 1.0) seen_in_it += around(at, way, n, mix(even, max(dull, even), thin)) * (1.0 - within.a);
-#ifndef RAYS
-    // As in a pane, and it is looked at from nearer: see there.
-    if (sheet && (shape.flags & 1024u) != 0u) seen_in_it = capped(seen_in_it, 0.25);
+    // As in a pane, and it is looked at from nearer: see there. In what is round, the S comes out
+    // of the mirrors pulled into a strip; and by a ray, a lamp is a point that comes and goes.
+#ifdef RAYS
+    const float MOST_IN_IT = 1.0;
+#else
+    const float MOST_IN_IT = 0.25;
 #endif
+    if (!valve && (shape.flags & 1024u) != 0u) seen_in_it = capped(seen_in_it, MOST_IN_IT);
     // Of the torch, no more than what is plainly a lamp: the lens would spread any more all over
     // what is behind.
     if (thin < 1.0) clear = seen_in_it * back + capped(got * shown * torch_shine(n, v, l, far, even) * back, (shape.flags & 1024u) != 0u ? 0.70 : 1e4);
