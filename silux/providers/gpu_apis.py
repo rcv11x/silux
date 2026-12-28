@@ -187,9 +187,11 @@ class GpuApis(Provider):
 
         draft.capabilities.add("gpu-apis")
         # Only where the answer has the list: one recorded before is unknown.
-        # What Mesa draws with the processor (llvmpipe) isn't the card's, where
-        # nobody makes one for it.
-        only_the_processors = _nobody_makes_vulkan(draft.gpus) and all(
+        # What Mesa draws with the processor (llvmpipe) isn't the card's: where
+        # nobody makes one for it, or a SoC's graphics lack their driver.
+        rendering = [gpu for gpu in draft.gpus if _renders(gpu)]
+        only_the_processors = bool(rendering) and all(
+            gpu.get("on_soc") for gpu in rendering) and all(
             device.get("kind") == "CPU" for device in vulkan)
         self._note_the_silent(draft, data.get("failed") or {}, data.get("failed_said"),
                               no_vulkan="vulkan" in data and (not vulkan or only_the_processors))
