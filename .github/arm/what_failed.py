@@ -35,6 +35,12 @@ class _Failures:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text("")
 
+    def pytest_collectreport(self, report):
+        # A file that can't be imported has no test to fail.
+        if report.failed:
+            self._write({"test": report.nodeid, "when": "collect",
+                         "why": str(report.longrepr)[-WHY_CHARS:]})
+
     def pytest_runtest_logreport(self, report):
         if report.failed:
             self._write({"test": report.nodeid, "when": report.when,

@@ -82,6 +82,36 @@ class TestItEndsRed(unittest.TestCase):
                  {"failed-suite-1": [failure], "failed-again-arm-carried": [failure]}, 1)):
             with self.subTest(what):
                 self.assertEqual(self._ends(message, runs), code)
+        self.assertEqual(self._ends("x [suite] [again 12]", {"failed-suite-1": []}), 1)
+
+    def _run(self, files: dict[str, str], *options: str) -> tuple[int, list[dict]]:
+        """The flow's own `run` on these tests: how it ends, and what it wrote."""
+        flow = (FLOWS / "arm-suite.yml").read_text(encoding="utf-8")
+        function = flow[flow.index("          run() {"):flow.index("          mkdir -p failed")]
+        function = function.replace("/tmp/pair/bin/python", sys.executable)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for name, text in files.items():
+                (root / name).write_text(text)
+            (root / "failed").mkdir()
+            code = subprocess.run(
+                ["bash", "-e", "-c", f"{function}\nrun x -p no:cacheprovider \"$@\"", "bash", *options],
+                cwd=root, capture_output=True,
+                env={**os.environ, "PYTHONPATH": str(WHAT_FAILED.parent)}).returncode
+            rows = [json.loads(line) for line in (root / "failed" / "x.jsonl").read_text().splitlines()]
+        return code, rows
+
+    def test_what_breaks_without_a_test_that_fails(self):
+        good = "def test_a(): pass\n"
+        # It goes on, as with any failure, and `table` ends red.
+        code, rows = self._run({"test_a.py": good, "test_b.py": "import nothing_like_it\n"}, "-n", "2")
+        self.assertEqual((code, {row["test"] for row in rows if "why" in row}), (0, {"test_b.py"}))
+        # One that hangs with no worker to lose.
+        hangs = "import time\n\ndef test_b(): time.sleep(30)\n"
+        code, rows = self._run({"test_a.py": good, "test_b.py": hangs},
+                               "--timeout", "1", "--timeout-method", "thread")
+        self.assertEqual((code, rows), (1, []))
+        self.assertEqual(self._run({"test_a.py": good}), (0, []))
 
     def test_what_is_skipped_says_why(self):
         """From pytest itself, with the plugin."""

@@ -87,6 +87,10 @@ jobs:
               code=$?
               # Nothing to run is 5: no test failed on ARM.
               case $code in 1) ;; *) echo "::error::the suite didn't run ($code)"; return "$code" ;; esac
+              # A test that hangs alone takes the process with it, in a 1 too.
+              if ! grep -q '"why"' "failed/$1.jsonl"; then
+                echo "::error::the suite broke, and no test says why"; return 1
+              fi
             }
           }
           mkdir -p failed
@@ -186,7 +190,12 @@ jobs:
         run: |
           # What was asked to run again counts by how it went this time.
           runs='failed-suite-*'
-          if grep -q '\[again [0-9]*\]' <<< "$MESSAGE"; then runs=failed-again-arm-carried; fi
+          if grep -q '\[again [0-9]*\]' <<< "$MESSAGE"; then
+            if grep -qF '[suite]' <<< "$MESSAGE"; then
+              echo "::error::«[suite]» and «[again N]» don't go together: which failed isn't known"; exit 1
+            fi
+            runs=failed-again-arm-carried
+          fi
           python3 .github/arm/what_failed.py --tests failures "$runs" > tests.txt
           if [ -s tests.txt ]; then
             echo "::error::$(wc -l < tests.txt) tests fail on ARM: the table above says where else"
