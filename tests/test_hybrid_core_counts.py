@@ -52,8 +52,9 @@ class TestCores(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             build(root, **layout)
-            # An x86's folder, wherever the suite runs.
-            with mock.patch.object(sysfs_cpu.rawcpuid, "machine", lambda: "x86_64"), \
+            # An x86's folder, wherever the suite runs; `machine` stays the
+            # runner's, or an ARM would run CPUID's machine code.
+            with mock.patch.object(sysfs_cpu.features, "is_x86", lambda _machine: True), \
                     mock.patch.object(sysfs_cpu, "SYS_CPU", str(root)), \
                     mock.patch.object(sysfs_cpu, "HYBRID_PMUS", (
                         (str(root / "cpu_core"), "performance"),

@@ -288,7 +288,7 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
             return [f"un nombre de equipo que no es «{privacidad.HOST_NAME}»"]
     if nombre in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relativa:
         # As the dumper leaves it: a run of digits, or a row of codes, covered.
-        if privacidad.version_without_serial(texto := _read(ruta)) != texto:
+        if privacidad.version_without_serial(version := _read(ruta)) != version:
             return [f"un {nombre} con lo que parece un número de serie"]
     if nombre == "+dmi:id" and "/run/udev/data/" in relativa:
         # What systemd publishes of the firmware also carries the machine's

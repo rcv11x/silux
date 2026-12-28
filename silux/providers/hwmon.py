@@ -583,7 +583,8 @@ STEAMDECK_EC_CHIP = "steamdeck_hwmon"
 DELL_DDV_CHIP = "dell_ddv"
 # Two drivers for a Surface's «Surface Aggregator Module (embedded
 # controller)» (SENSORS_SURFACE_TEMP in drivers/hwmon/Kconfig, Linux 7.4).
-SURFACE_FAN_CHIP, SURFACE_THERMAL_CHIP = "surface_fan", "surface_thermal"
+SURFACE_FAN_CHIP = "surface_fan"
+SURFACE_THERMAL_CHIP = "surface_thermal"
 DRIVER_DEVICES = {CORSAIR_PSU_CHIP: "sensor.dev.corsairpsu", CROS_EC_CHIP: "sensor.dev.cros_ec",
                   STEAMDECK_EC_CHIP: "sensor.dev.steamdeck_ec",
                   DELL_DDV_CHIP: "sensor.dev.dell_ddv",
