@@ -344,8 +344,9 @@ def _follows(values, fps, parts=8):
     return found
 
 
-def round_of(fps=24):
-    """Every picture of the round: what `render_walk.py` needs of each."""
+def round_of(fps=24, steps=True):
+    """Every picture of the round: what `render_walk.py` needs of each. Without `steps`, as if
+    whoever walks went on wheels: `tour.py` smooths it, and the engine gives them back."""
     way, count = Way(), round(LENGTH * fps)
     eyes, paces, fars = [], [], []
     for number in range(count):
@@ -365,7 +366,7 @@ def round_of(fps=24):
     for n in range(count):
         t, walking = n / fps, walks[n]
         x, y, up = eyes[n]
-        side, rises, down, roll = stepped(fars[n], walking, t)
+        side, rises, down, roll = stepped(fars[n], walking, t) if steps else (0.0,) * 4
         a = heading[n]
         made.append(
             {

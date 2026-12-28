@@ -20,14 +20,24 @@ import hall
 import numpy as np
 import plan
 import stairs
-from walk import EYES, LENGTH, round_of
+from walk import EYES, round_of
 
 # Until when it is the round there is, and from which moment of it on it is again.
 LEAVES, BACK = 73.0, 84.0
 # When one gets to the door of the servers, to the stairs, to the balcony, to the spiral and to
 # its foot.
 SERVERS, STAIRS, BALCONY, SPIRAL, FOOT = 80.0, 96.4, 104.6, 125.8, 132.6
-OVER = FOOT + LENGTH - BACK
+# Until which moment of the museum it is the round there is again, and at which one the end
+# begins, with one still before the S: which way from it, how far and at what height one looks,
+# as `ending.rs` has them (`WAITS`, `stands` and `view`).
+STOPS, ENDS = 92.5, 97.0
+WAITS, ENDS_LOOKING = (-70.0, 4.85), 2.323
+# How the way is smoothed: seconds for the body, and for where one looks; and how many places
+# a second there are in the file.
+BODY, TURNS, EACH = 0.30, 0.38, 10
+# How fast he walks at most, in metres a second, and looks from one thing to another, in
+# degrees.
+WALKS, LOOKS_ROUND = 1.45, 48.0
 # Each step of it: when, the eye, what is looked at, the lens and how much of the torch is on.
 UP = gallery.UP + EYES
 S = (*plan.LAST_CASE, 2.30)
@@ -116,7 +126,7 @@ def places():
     """All of it, in the metres of the plan: when, the eye, what it looks at, the lens, the
     moment of the museum and the torch."""
     each, found = 4, []
-    pictures = list(round_of(each))
+    pictures = list(round_of(each, steps=False))
     for picture in pictures:
         if picture["t"] <= LEAVES:
             found.append((picture["t"], picture["eye"], heading_of(picture), picture["lens"], picture["t"], 1.0))  # fmt: skip
@@ -147,10 +157,109 @@ def places():
         found.append((when, spot, tuple(looks), 26, BACK + when - FOOT, 1.0))
     for picture in pictures:
         # From the last step, by the pool, to where the round is by then.
-        if picture["t"] >= BACK + 4.0:
+        if BACK + 4.0 <= picture["t"] <= STOPS:
             when = FOOT + picture["t"] - BACK
             found.append((when, picture["eye"], heading_of(picture), picture["lens"], picture["t"], 1.0))  # fmt: skip
+    # And there one stays before the S, for the end to begin: from where `ending.rs` looks.
+    cx, cy = plan.LAST_CASE
+    a, heart = math.radians(WAITS[0]), (cx, cy, ENDS_LOOKING)
+    waits = cx + WAITS[1] * math.cos(a), cy + WAITS[1] * math.sin(a), EYES
+    for moment, share, lens in ((STOPS + 2.2, 0.90, 28.0), (STOPS + 3.4, 1.0, 30.5), (ENDS, 1.0, 31.0)):  # fmt: skip
+        last = found[-1][1]
+        spot = tuple(p + (q - p) * share for p, q in zip(last, waits))
+        found.append((FOOT + moment - BACK, spot, heart, lens, moment, 1.0))
     return found
+
+
+def unhurried(found):
+    """The same places, each as much later as it takes for nobody to have to run nor to turn
+    their head at once. The museum's own time waits for them."""
+    made, late = [found[0]], 0.0
+    for one, other in zip(found, found[1:]):
+        long = other[0] - one[0]
+        if long < 0.05:
+            made.append((other[0] + late, *other[1:]))
+            continue
+        ways = [np.subtract(p[2], p[1]) for p in (one, other)]
+        cos = np.dot(*ways) / (np.linalg.norm(ways[0]) * np.linalg.norm(ways[1]))
+        turn = math.degrees(math.acos(min(max(cos, -1.0), 1.0)))
+        late += max(math.dist(one[1], other[1]) / WALKS, turn / LOOKS_ROUND, long) - long
+        made.append((other[0] + late, *other[1:]))
+    return made
+
+
+def smoothed(found):
+    """The same way as somebody who carries a camera with care: neither the body nor the eyes
+    begin, stop nor turn at once. As many places as `EACH` a second; what jumps, as the
+    museum's own time, still does."""
+    whens = np.array([one[0] for one in found])
+    eyes, looks = (np.array([one[k] for one in found]) for k in (1, 2))
+    ways = looks - eyes
+    fars = np.linalg.norm(ways, axis=1)
+    heading = np.unwrap(np.arctan2(ways[:, 1], ways[:, 0]))
+    tilt = np.arcsin(ways[:, 2] / fars)
+    rate = 60
+    times = np.arange(0, whens[-1] + 0.5 / rate, 1 / rate)
+    over = [
+        _even(_through(times, whens, values), rate * spread)
+        for values, spread in (
+            *((eyes[:, k], BODY) for k in range(3)),
+            (heading, TURNS),
+            (tilt, TURNS),
+            (fars, TURNS),
+            (np.array([one[3] for one in found]), TURNS),
+        )
+    ]
+    made = []
+    for n in range(0, len(times), rate // EACH):
+        x, y, z, a, b, far, lens = (float(values[n]) for values in over)
+        flat = math.cos(b) * far
+        look = x + math.cos(a) * flat, y + math.sin(a) * flat, z + math.sin(b) * far
+        made.append((float(times[n]), (x, y, z), look, lens, *_told(found, whens, times[n])))
+    # The museum's own time goes back between two of them, and not little by little.
+    back = [n for n in range(1, len(made)) if abs(made[n][4] - made[n - 1][4]) > 2.0]
+    for n in reversed(back):
+        one, other = made[n - 1], made[n]
+        # Where one is by then, a hundredth of a second before, or they would stumble.
+        share = 1.0 - 0.01 * EACH
+        eye, look = (tuple(p + (q - p) * share for p, q in zip(one[k], other[k])) for k in (1, 2))
+        moment = one[4] + share / EACH
+        made.insert(n, (other[0] - 0.01, eye, look, other[3], moment, other[5]))
+    return made
+
+
+def _told(found, whens, now):
+    """The moment of the museum and how much of the torch there is then."""
+    after = int(np.clip(np.searchsorted(whens, now, side="right"), 1, len(found) - 1))
+    one, other = found[after - 1], found[after]
+    share = min(max((now - one[0]) / (other[0] - one[0]), 0.0), 1.0)
+    moment = one[4] + (other[4] - one[4]) * share
+    if abs(other[4] - one[4]) > 2.0 * (other[0] - one[0]) + 1.0:
+        moment = one[4] + now - one[0]
+    return float(moment), float(one[5] + (other[5] - one[5]) * share)
+
+
+def _through(times, whens, values):
+    """A curve that goes by all of them, as fast as from the one before to the one after."""
+    pace = np.gradient(values, whens)
+    n = np.clip(np.searchsorted(whens, times, side="right") - 1, 0, len(whens) - 2)
+    long = whens[n + 1] - whens[n]
+    s = np.clip((times - whens[n]) / long, 0, 1)
+    two, three = s * s, s * s * s
+    return (
+        values[n] * (2 * three - 3 * two + 1)
+        + pace[n] * long * (three - 2 * two + s)
+        + values[n + 1] * (3 * two - 2 * three)
+        + pace[n + 1] * long * (three - two)
+    )
+
+
+def _even(values, spread):
+    """Without what goes quicker than so many of them; at both ends one stands still."""
+    wide = int(spread * 3)
+    by = np.exp(-0.5 * (np.arange(-wide, wide + 1) / spread) ** 2)
+    padded = np.concatenate([np.full(wide, values[0]), values, np.full(wide, values[-1])])
+    return np.convolve(padded, by / by.sum(), mode="valid")
 
 
 def from_the_mirror(found):
@@ -192,17 +301,37 @@ def by_the_banners(found):
     return nearest
 
 
-def check(found):
-    """It never goes back but in the museum's own time, no faster than somebody walks, and what
-    is looked at is never where the eye is."""
+def check(found, most=3.0):
+    """It never goes back but in the museum's own time, no faster than `most` metres a second,
+    and what is looked at is never where the eye is."""
     near, when = by_the_banners(found)
     assert near > 0.50, f"{near:.2f} m from a banner at {when:.1f} s"
     for (a, eye, *_), (b, other, *_) in zip(found, found[1:]):
         assert b > a, (a, b)
         fast = math.dist(eye, other) / (b - a)
-        assert fast < 2.6 or b - a < 0.05, f"{fast:.1f} m/s at {a:.1f} s"
+        assert fast < most or b - a < 0.05, f"{fast:.1f} m/s at {a:.1f} s"
     for when, eye, look, *_ in found:
         assert math.dist(eye, look) > 0.5, when
+
+
+def steady(found):
+    """Nobody is made dizzy: the head neither jerks nor turns as if it were called."""
+    whens = np.array([one[0] for one in found])
+    whole = np.concatenate([[True], np.diff(whens) > 0.05])
+    whens = whens[whole]
+    eyes = np.array([one[1] for one in found])[whole]
+    ways = np.array([one[2] for one in found])[whole] - eyes
+    heading = np.degrees(np.unwrap(np.arctan2(ways[:, 1], ways[:, 0])))
+    turns = np.gradient(heading, whens)
+    jerks = np.linalg.norm(np.gradient(np.gradient(eyes, whens, axis=0), whens, axis=0), axis=1)
+    fast, hard = int(np.abs(turns).argmax()), int(jerks.argmax())
+    begins = np.abs(np.gradient(turns, whens))
+    print(
+        f"the fastest turn, {abs(turns[fast]):.0f} degrees a second at {whens[fast]:.1f} s; "
+        f"begun at most at {begins.max():.0f} a second at {whens[int(begins.argmax())]:.1f} s; "
+        f"and pushed at most by {jerks[hard]:.1f} m/s² at {whens[hard]:.1f} s"
+    )
+    assert abs(turns[fast]) < 85 and jerks[hard] < 2.5
 
 
 def main():
@@ -211,7 +340,10 @@ def main():
     check(found)
     if "--desk" not in sys.argv:
         found = from_the_mirror(found)
-        check(found)
+    found = smoothed(unhurried(found))
+    check(found, 1.25 * WALKS)
+    steady(found)
+    if "--desk" not in sys.argv:
         free(found)
     dx, dy = plan.FIRST_CASE
     lines = [
@@ -220,7 +352,7 @@ def main():
     ]  # fmt: skip
     if names:
         with open(names[0], "w", encoding="utf-8") as file:
-            file.write("\n".join(lines) + "\n")
+            file.write("\n".join([*lines, "the end"]) + "\n")
     print(f"{len(found)} places, {found[-1][0]:.0f} seconds")
 
 
