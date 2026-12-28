@@ -40,6 +40,12 @@ void main() {
     int many = textureSamples(samples);
 #ifdef RAYS
     float first = texelFetch(depth_samples, here, 0).r;
+    // Within a shape all of them are the same one, that was worked out once, and so is all else
+    // there is of it: nearly everywhere the first will do.
+    vec4 one = texelFetch(samples, here, 0);
+    bool alike = true;
+    for (int k = 1; k < many && alike; k++) alike = texelFetch(samples, here, k) == one;
+    if (alike && texelFetch(torch_samples, here, many - 1).rgb == texelFetch(torch_samples, here, 0).rgb) many = 1;
 #endif
     for (int k = 0; k < many; k++) {
         vec4 c = texelFetch(samples, here, k);

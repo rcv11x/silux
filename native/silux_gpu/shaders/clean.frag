@@ -11,7 +11,11 @@ layout(location = 0) out vec4 seen;
 layout(location = 1) out float shade;
 layout(location = 2) out float gets_there;
 
-const int LOOKS = 12;
+// How many of those beside it are looked at; and where there are already this many pictures
+// together, that have done most of it.
+const int LOOKS = 12, FEWER = 8;
+const float SETTLED = 20.0;
+int looks_for(float pictures) { return pictures > SETTLED ? FEWER : LOOKS; }
 
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(cast_steady[0], 0) - 1;
@@ -33,8 +37,9 @@ void main() {
     if (round_all.y > 0.0) {
         float far_out = clamp(0.11 * metre, 3.0, 30.0) * mix(1.0, 0.55, smoothstep(4.0, 28.0, round_all.y));
         float sum = round_all.x, total = 1.0;
-        for (int k = 0; k < LOOKS; k++) {
-            float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(LOOKS));
+        int looks = looks_for(round_all.y);
+        for (int k = 0; k < looks; k++) {
+            float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(looks));
             ivec2 there = here + ivec2(round(vec2(cos(angle), sin(angle)) * out_to * far_out));
             if (any(lessThan(there, ivec2(0))) || any(greaterThan(there, last))) continue;
             vec2 one = texelFetch(cast_steady[2], there, 0).rg;
@@ -63,8 +68,9 @@ void main() {
     if (wide > 0.7) {
         vec3 sum = mine.rgb;
         float total = 1.0;
-        for (int k = 0; k < LOOKS; k++) {
-            float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(LOOKS));
+        int looks = looks_for(how.g);
+        for (int k = 0; k < looks; k++) {
+            float angle = float(k) * 2.39996323 + turn, out_to = sqrt((float(k) + 0.5) / float(looks));
             ivec2 there = here + ivec2(round(vec2(cos(angle), sin(angle)) * out_to * wide));
             if (any(lessThan(there, ivec2(0))) || any(greaterThan(there, last))) continue;
             vec4 how_there = texelFetch(cast_steady[1], there, 0);
