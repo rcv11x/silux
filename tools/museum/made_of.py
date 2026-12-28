@@ -194,6 +194,8 @@ EXACTLY = {
     "frame": PAINT,
     "drum frame": PAINT,
     "modem paint": PAINT,
+    "suitcase panel": PAINT,
+    "suitcase key panel": PAINT,
     "computer paint": PAINT,
     "lamp paint": PAINT,
     "lamp white": PAINT,

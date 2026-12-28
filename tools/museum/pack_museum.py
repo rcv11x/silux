@@ -66,8 +66,11 @@ GRAINED = ("suitcase hide", " brass")
 # some of its neighbours'. Not what has a mark that tells something, as the disk.
 PAINTED = (" panel", " paint", " shell")
 # Under a paint, what shines more than this is its bare steel, and what has so much more or
-# less of red in its colour, its primer: that is brown, and a paint may be blue or red.
-BARE, PRIMER = 0.1, 0.06
+# less of red in its colour, its primer: that is brown, and a paint may be blue or red. And
+# how far a corner of anything else may be from the next one, in metres, to keep its own.
+BARE, PRIMER, CHIP = 0.1, 0.06, 0.006
+# These were worn on purpose, by hands that played with them, and have corners enough.
+TOYS = ("tin ",)
 # More light than this on a corner is a stray sample, but inside a lampshade.
 MOST_LIGHT, BESIDE_A_BULB = 40.0, {"lamp inside": 400.0}
 # How bright each colour is to an eye.
@@ -157,24 +160,45 @@ def behind_glass(points):
     return np.where(away.min(axis=1) < 2 * half, bright, 1.0)
 
 
-def without_stray_chips(points, normals, group, order, *sheets):
-    """`sheets`, the colour, the shine and the rest of what is painted, without the chips on
+def without_doubles(points, order, light):
+    """The triangles, but for those that are where another one is, whichever way they look:
+    the card would draw now one and now the other, and a card or a letter that has two faces
+    would blink, for only one of them has light. That is the one that stays."""
+    three = order.reshape(-1, 3)
+    at = np.round(points.astype(np.float64) * 1e4).astype(np.int64)
+    whole = np.unique(at, axis=0, return_inverse=True)[1].ravel()
+    key = np.sort(whole[three], axis=1)
+    bright = light.sum(axis=1)[three].sum(axis=1)
+    first = np.argsort(-bright, kind="stable")
+    _, kept = np.unique(key[first], axis=0, return_index=True)
+    return three[np.sort(first[kept])].ravel()
+
+
+def without_stray_chips(points, normals, group, order, sheets, painted=True):
+    """`sheets`, the colour, the shine and the rest of what isn't a metal, without the chips on
     its flat faces: the bare steel of one corner, or its primer, goes all over its triangles,
     and comes out as a pale star, or as scratches where they are long and thin. The engine
-    draws the chips of a paint itself. What is round, as an edge is, keeps its own."""
+    draws the chips of a paint itself; of what isn't `painted`, a corner that shines as steel
+    is the varnish of an edge, and only goes where it would be stretched. What is round, as an
+    edge is, keeps its own."""
+    steel = sheets[1].max(axis=1) > BARE
+    if steel.mean() > 0.5:
+        return sheets
     three, many = order.reshape(-1, 3), group.max() + 1
     a, b, c = (points[three[:, k]] for k in range(3))
     faces = np.cross(b - a, c - a)
     faces /= np.maximum(np.linalg.norm(faces, axis=1, keepdims=True), 1e-12)
     level = np.stack([(normals[three[:, k]] * faces).sum(axis=1) for k in range(3)])
     # Or nearly so, as a lampshade: on an edge, each face looks well away from the next one.
-    flat = three[(np.abs(level) > 0.99).all(axis=0)]
-    steel = sheets[1].max(axis=1) > BARE
-    red = sheets[0][:, 0] / np.maximum(sheets[0].sum(axis=1), 1e-6)
+    flat = (np.abs(level) > 0.99).all(axis=0)
     chipped, stray = np.zeros(many, dtype=bool), np.zeros(many, dtype=bool)
-    paint = np.median(red if steel.all() else red[~steel])
-    chipped[group[steel | (np.abs(red - paint) > PRIMER)]] = True
-    stray[group[flat.ravel()]] = True
+    chipped[group[steel]] = True
+    if painted:
+        red = sheets[0][:, 0] / np.maximum(sheets[0].sum(axis=1), 1e-6)
+        chipped[group[np.abs(red - np.median(red[~steel])) > PRIMER]] = True
+    else:
+        flat &= np.linalg.norm([b - a, c - b, a - c], axis=2).max(axis=0) > CHIP
+    stray[group[three[flat].ravel()]] = True
     stray &= chipped
     # As the painted ones round it; with none, as most of the paint is.
     one, other = three[:, [0, 1, 2]].ravel(), three[:, [1, 2, 0]].ravel()
@@ -182,10 +206,10 @@ def without_stray_chips(points, normals, group, order, *sheets):
     beside = stray[group[one]] & ~chipped[group[other]]
     one, other = group[one[beside]], other[beside]
     times = np.bincount(one, minlength=many)[:, None]
-    painted, out = ~chipped[group], []
+    whole, out = ~chipped[group], []
     for sheet in sheets:
         kept = sheet.reshape(len(sheet), -1)
-        most = np.median(kept[painted], axis=0) if painted.any() else kept.mean(axis=0)
+        most = np.median(kept[whole], axis=0) if whole.any() else kept.mean(axis=0)
         near = np.stack([np.bincount(one, column[other], many) for column in kept.T], axis=1)
         near = np.where(times > 0, near / np.maximum(times, 1), most)
         now = np.where(stray[group][:, None], near[group], kept)
@@ -227,6 +251,8 @@ def corners(shapes, about, base=0, first=0):
         made["point"] = points
         made["normal"][:, :3] = np.round(normals * 32767)
         steady, later = (shapes[f"{n}-{what}"].astype(np.float32) for what in ("steady", "later"))
+        if "typed" not in shape and (shape["moves"] or [0])[0] != FLOCK:
+            order = without_doubles(points, order, steady + later)
         # What is one corner was lit once for each of its faces.
         same = np.concatenate([points.round(4), made["normal"][:, :3] // 256], axis=1)
         _, group = np.unique(same, axis=0, return_inverse=True)
@@ -322,9 +348,10 @@ def corners(shapes, about, base=0, first=0):
                 evened(shapes[f"{n}-{what}"].astype(np.float32), like)
                 for what in ("diffuse", "shine", "rough")
             )
-            if made_of.made_of(shape["name"]) == made_of.PAINT:
+            if not shape["name"].startswith(TOYS):
+                painted, sheets = made_of.made_of(shape["name"]), (diffuse, shine, rough)
                 diffuse, shine, rough = without_stray_chips(
-                    points, normals, group, order, diffuse, shine, rough
+                    points, normals, group, order, sheets, painted == made_of.PAINT
                 )
             rough = rough[:, 0]
             if walnut:
@@ -604,9 +631,25 @@ def check():
         colour, shine = np.tile(paint, (side * side, 1)), np.full((side * side, 3), 0.04)
         shine[y.ravel() < 3] = shine[5 * side + 4] = 0.26
         colour[9 * side + 18] = (0.09, 0.04, 0.03)
-        colour, shine, _ = without_stray_chips(panel, ways, group, order, colour, shine, shine)
+        sheets = (colour, shine, shine)
+        colour, shine, _ = without_stray_chips(panel, ways, group, order, sheets)
         assert np.allclose(shine[edge], 0.26) and np.allclose(shine[~edge], 0.04), shine.max()
         assert np.allclose(colour, paint), (paint, colour.max())
+        # Of what isn't painted, its colours are its own, and so is what is small.
+        for size, most in ((1.0, 0.04), (0.1, 0.26)):
+            found = without_stray_chips(panel * size, ways, group, order, sheets, False)
+            assert np.isclose(found[1][~edge].max(), most), (size, found[1].max())
+            assert np.allclose(found[0][9 * side + 18], (0.09, 0.04, 0.03)), found[0].max()
+    # A metal is one all over.
+    assert without_stray_chips(panel, ways, group, order, (colour, shine + 0.5))[1].min() > 0.5
+    # A card with its two faces in the same place, each with corners of its own, and only the
+    # one that is looked at with light; and another one a hair behind it.
+    face = np.array([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], dtype="f4") * 0.1
+    card = np.concatenate([face, face[::-1], face - (0, 0, 0.0008)])
+    order = np.array([0, 1, 2, 0, 2, 3, 5, 6, 7, 5, 7, 4, 8, 9, 10, 8, 10, 11])
+    light = np.repeat([0.0, 0.5, 0.2], 4)[:, None].repeat(3, axis=1)
+    kept = without_doubles(card, order, light)
+    assert kept.tolist() == order[6:].tolist(), kept
     # The S, turned any way: a place of it is where it was before.
     for degrees in (0, 45, 130, 260):
         verts, _faces = logo.mesh()
