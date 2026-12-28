@@ -99,6 +99,7 @@ class CachesPage(ScrollPage):
         map_card.body.addWidget(self.map)
         map_card.body.addWidget(legend)
         layout.addWidget(map_card)
+        self._map_card = map_card
 
         # -- detalle --------------------------------------------------------
         detail = Card(_("caches.card.detail"), kind="nav.caches", color=palette.muted)
@@ -189,6 +190,14 @@ class CachesPage(ScrollPage):
                                         nucleos=render.cores(cpu.total_cores),
                                         hilos=render.threads(cpu.total_threads))
         )
+        # There are caches, and nobody says how big (`SysfsTopology`): not «0 B»
+        # nor a table with nothing in it, but why. What was measured stays.
+        unsized = next((note for note in snapshot.notes if note.path == "cpu.caches"), None)
+        if unsized is not None and not grouped:
+            self.total.setText(_("caches.total").format(tam=render.DASH))
+            self.subtitle.setText(f"{unsized.message} {unsized.hint}")
+        self._map_card.setVisible(unsized is None or bool(grouped))
+        self._detail.setVisible(unsized is None or bool(grouped or self._latencias))
         etiquetas = [
             f"{self._label(level, kind, key, cpu.hybrid)} {render.size(cache.total_bytes)}"
             for (level, kind, key, _tam), cache in grouped.items()
