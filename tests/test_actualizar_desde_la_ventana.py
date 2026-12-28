@@ -12,6 +12,7 @@ from unittest import mock
 from silux import __version__, i18n, updates
 from silux.i18n import _
 from tests import geometry, qt
+from tests.architecture import as_x86
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 # Ahead of any version by date as well as of the pruebas.
@@ -352,6 +353,7 @@ class TestWhileItDownloads(unittest.TestCase):
                 self.warned.assert_not_called()
 
 
+@as_x86
 class TestTheCompatibleOneOnAModernProcessor(unittest.TestCase):
     """A tester downloaded the compatible AppImage for a processor that runs
     the normal one: About says so, in one line, and only there."""
