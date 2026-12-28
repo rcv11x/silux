@@ -156,7 +156,7 @@
   "bench.tab.cpu": "Processor",
   "bench.tab.disk": "Disk",
   "bench.tab.memory": "Memory",
-  "bench.notx86": "This test isn't ready for this kind of processor yet: it has only been written for and checked on x86 and 64-bit ARM.",
+  "bench.notx86": "This test isn't ready for this kind of processor yet: so far it has only been written for x86 and 64-bit ARM.",
   "bench.tabs.busy": "Another test is running ({test})",
   "board.card.pci": "PCIe devices",
   "board.card.platform": "Platform",

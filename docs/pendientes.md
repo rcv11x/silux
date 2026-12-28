@@ -1251,10 +1251,11 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
 ## Propuestas sin aplicar
 
-* **ARM de 64 bits (aarch64)** (a medias). Hay una Raspberry Pi 3 B+ para
-  probarlo y un informe suyo con el anexo entero: ningún volcado de ARM en
-  la suite todavía. Los tests usan equipos inventados, y dicen qué confirmó la real
-  (`tests/made_up_arm.py`).
+* **ARM de 64 bits (aarch64)** (a medias, experimental). Hay una Raspberry
+  Pi 3 B+ para probarlo, y su volcado está en la suite
+  (`cortex-a53-raspberry-pi-3b-plus`): el único de ARM. Para lo que ella no
+  puede enseñar, los tests usan equipos inventados, y dicen qué confirmó la
+  real (`tests/made_up_arm.py`).
   - **Hecho**:
     - el equipo, su fabricante y el SoC por el device tree donde no hay DMI
       (`providers/devicetree.py`), y el SoC también donde lo hay;
@@ -1304,9 +1305,9 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     - **el chip de una Wi-Fi de Broadcom con el firmware comprimido en zstd**
       (Ubuntu, Arch): la AppImage de ARM lleva Python 3.13, que no lo abre, y
       sale «Wi-Fi de Broadcom»;
-    - **el modelo de una Wi-Fi de Texas Instruments por SDIO** puede ser falso:
-      los WL12xx y los WL18xx dan el mismo número, y Silux dice «WL1271»
-      (`wl1271_devices`, drivers/net/wireless/ti/wlcore/sdio.c);
+    - **el modelo de una Wi-Fi de Texas Instruments por SDIO**: los WL12xx y
+      los WL18xx dan el mismo número (`wl1271_devices`,
+      drivers/net/wireless/ti/wlcore/sdio.c), así que solo sale su fabricante;
     - **la escala de la prueba de disco** salió una vez sin colocar en una
       Raspberry Pi, encima de «Lectura». Sin colocar ya no tapa nada; no se
       sabe cómo llegó a eso;
@@ -1344,34 +1345,11 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     `/sys/class/drm`, un equipo con device tree no prueba que no tenga
     gráfica: puede ser que su driver no esté cargado. Ahí Inicio no esconde la
     tarjeta de la gráfica: «—» con su porqué. En la Pi 3 B+, vc4 sale en
-    `card0` y responde a OpenGL; con volcado, falta probarlo.
-  - **El volcado de la Pi 3 B+, paso a paso** (solo la terminal, sin PySide6
-    ni el módulo nativo):
-    1. Raspberry Pi OS (64-bit) con Raspberry Pi Imager: la de escritorio o
-       la Lite, las dos sirven en una Pi 3 B+. Hoy es Debian 13 con el
-       kernel 6.18 y Python 3.13; Silux pide Python 3.10 o más.
-    2. Comprobar en la Pi: `uname -m` dice `aarch64`, `python3 --version`
-       dice 3.10 o más, y `ls /sys/class/drm` lista una `card0` cuyo
-       `readlink /sys/class/drm/card0/device/driver` acaba en `vc4-drm`.
-    3. `sudo apt install -y git`, y `git clone
-       https://github.com/rcv11x/silux.git && cd silux`.
-    4. Sin `sudo`: `python3 tools/volcar_equipo.py bcm2837b0`. El volcado
-       sale siempre anonimizado (no tiene opción `--anonymous`) y queda en
-       `tests/fixtures/equipos/bcm2837b0/`. La vista de la terminal, para
-       ver que funciona: `python3 -m silux.cli --anonymous`.
-    5. Antes de sacarlo de la Pi: `grep -i serial
-       tests/fixtures/equipos/bcm2837b0/proc/cpuinfo` solo da ceros, y
-       `python3 tools/comprobar_privacidad.py` pasa.
-    6. `tar czf bcm2837b0.tar.gz -C tests/fixtures/equipos bcm2837b0`, y al
-       PC por `scp` o en una memoria USB. Si el volcador falla, el error
-       entero: es la primera vez que corre en ARM.
+    `card0` y responde a OpenGL.
   - **Un volcado arrancando con `nomodeset`**: con él, `simpledrm` o `efifb`
     son lo único que hay en `/sys/class/drm`. Esos nodos no son una gráfica y
     se apartan antes de decidir si hay alguna; la gráfica de verdad sale del
     bus PCI. Sin volcado real, esa regla también está sin test.
-  - **El orden**: volcar la Pi 3 B+ desde el código
-    (`tools/volcar_equipo.py`), ver qué falla con su volcado en la suite, y el
-    AppImage al final.
 * **RISC-V** · baja · sin CPUID ni una línea «model name» en `/proc/cpuinfo`,
   el procesador sale «?» en el informe, y «no está en la tabla de esta
   versión» va dos veces en su nombre en clave. RISC-V publica `isa`, `mmu`,

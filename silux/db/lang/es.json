@@ -156,7 +156,7 @@
   "bench.tab.cpu": "Procesador",
   "bench.tab.disk": "Disco",
   "bench.tab.memory": "Memoria",
-  "bench.notx86": "Esta prueba todavía no está preparada para este tipo de procesador: solo está hecha y comprobada en los x86 y en los ARM de 64 bits.",
+  "bench.notx86": "Esta prueba todavía no está preparada para este tipo de procesador: solo está hecha para los x86 y los ARM de 64 bits.",
   "bench.tabs.busy": "Hay otra prueba en marcha ({test})",
   "board.card.pci": "Dispositivos PCIe",
   "board.card.platform": "Plataforma",

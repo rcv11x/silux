@@ -210,7 +210,7 @@ seguía diciendo 16 y una RTX 4080 Laptop, 58. Están abajo, en las lecciones. L
 es el tipo de memoria y los ROPs: NVML no los publica.
 
 ⚠ **ARM solo se ha ejecutado en una Raspberry Pi 3 B+**, en la terminal y con
-la ventana de una AppImage de prueba: de ahí hay informes y ningún volcado.
+la ventana de una AppImage de prueba: de ahí salen sus informes y su volcado.
 Confirmaron el modelo, el SoC, el MIDR, las cachés, la tarjeta SD y las dos
 tarjetas de red, y enseñaron datos falsos que un equipo inventado no enseña:
 dos cámaras que eran el descodificador y el procesador de imagen, y un turbo
