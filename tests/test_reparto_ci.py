@@ -153,7 +153,7 @@ class TestTheWorkflow(unittest.TestCase):
         self.assertIn("name: built", self._job("build"))
         self.assertNotIn("name: appimages", self._job("build"))
         handed_out = self._job("appimages")
-        self.assertIn("needs: [rust, tests, build, arm, arm-opens, arm-runs]", handed_out)
+        self.assertIn("needs: [rust, tests, build, updates, arm, arm-opens, arm-runs]", handed_out)
         self.assertIn("name: appimages", handed_out)
         self.assertIn("sha256sum -c SHA256SUMS", handed_out)
 
