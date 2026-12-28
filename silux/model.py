@@ -360,6 +360,10 @@ class CpuType:
     # The same for a processor without CPUID: the whole MIDR_EL1 register.
     # With it, the family, the model and the rest of CPUID's don't exist here.
     midr: Optional[int] = field(default=None, metadata=WHERE_THERE_IS)
+    # Each one there is with its CPUs, where cores of one design are of
+    # several revisions: then `midr` is the first CPU's, and the brand names
+    # none.
+    midrs: tuple[tuple[int, tuple[int, ...]], ...] = field(default=(), metadata=WHERE_THERE_IS)
     # How many bits the system has left for physical addresses: memory
     # encryption, turned on in the BIOS, takes some. What they reach isn't
     # the memory its machine takes. None in a virtual machine.
@@ -1402,15 +1406,23 @@ _PART_CODE = re.compile(r"(?=\S*\d)(?=\S*[A-Z])[A-Z0-9]{6,}")
 # A family that starts with a platform code, as HP writes it: its PCI vendor
 # and the board's id, «103C_5335KV HP Notebook». The name is in the system's.
 _PLATFORM_CODE = re.compile(r"[0-9A-F]{4}_[0-9A-Z]+(?:\s.*)?", re.I)
+# A row of codes with a colon between them, as Microsoft writes the system's
+# version of a Surface. What they say isn't published.
+_ROW_OF_CODES = re.compile(r"[0-9A-Z]+(?::[0-9A-Z]+){3,}")
 # A product name in words, «Aspire E5-473», not a part code («20W0S14X00»,
 # «81HL») or a board's («MS-7D23»).
 _IN_WORDS = re.compile(r"(?=.*[A-Za-z]{3}).*\S\s+\S.*")
 
 
+def is_row_of_codes(value: Optional[str]) -> bool:
+    return bool(value and _ROW_OF_CODES.fullmatch(value.strip()))
+
+
 def _names_a_machine(value: str) -> bool:
     return not (_ONLY_A_VERSION.fullmatch(value) or _ONLY_A_SUFFIX.fullmatch(value)
                 or _ONLY_THE_BOARD.fullmatch(value) or _ONLY_A_CODE.fullmatch(value)
-                or _PLATFORM_CODE.fullmatch(value) or _PART_CODE.fullmatch(value))
+                or _PLATFORM_CODE.fullmatch(value) or _PART_CODE.fullmatch(value)
+                or _ROW_OF_CODES.fullmatch(value))
 
 
 def clean_dmi(value: Optional[str]) -> Optional[str]:
@@ -1424,11 +1436,17 @@ def clean_dmi(value: Optional[str]) -> Optional[str]:
     return value
 
 
+_KIND_OF_COMPANY = re.compile(r",?\s+(?:corporation|corp\.?|inc\.?|ltd\.?)$", re.IGNORECASE)
+
+
 def _branded(brand: Optional[str], name: Optional[str]) -> Optional[str]:
     """The maker in front of the name, unless the name already starts with
     it: Lenovo writes «Lenovo B50-45» as the product, brand included, and
-    putting it in front again gave «Lenovo Lenovo B50-45»."""
-    if name and brand and re.match(re.escape(brand) + r"\b", name, re.IGNORECASE):
+    putting it in front again gave «Lenovo Lenovo B50-45». With what kind of
+    company it is or without: «Microsoft Corporation» makes the «Microsoft
+    Surface Pro»."""
+    if name and brand and re.match(
+            re.escape(_KIND_OF_COMPANY.sub("", brand)) + r"\b", name, re.IGNORECASE):
         return name
     return " ".join(p for p in (brand, name) if p) or None
 
@@ -1528,6 +1546,9 @@ class Board:
             return sold_as
         versions = {clean_dmi(self.bios_version), clean_dmi(self.version)} - {None}
         system = clean_dmi(self.system_name)
+        if system and is_row_of_codes(self.system_version):
+            # A Surface: its family is only «Surface», and its name is here.
+            return system
         for attribute in (self.system_version, self.system_family):
             name = clean_dmi(attribute)
             if not name or name in versions:

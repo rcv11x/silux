@@ -24,7 +24,7 @@ from typing import Callable, Optional
 
 from . import kernel_log, sysroot
 from .free_text import MOUNT, FreeText, is_system_mount
-from .model import Snapshot, short_vendor
+from .model import Snapshot, is_row_of_codes, short_vendor
 from .pci_address import PCI_NAME
 
 # What goes in place of each person's own. The name and IPv4 look like any
@@ -389,10 +389,33 @@ DMI_VERSION_FILES = frozenset({"board_version", "product_version", "chassis_vers
 
 
 def version_without_serial(text: Optional[str]) -> Optional[str]:
-    """A DMI version with its serial-like run of digits zeroed."""
+    """A DMI version with its serial-like run of digits zeroed; all of it where
+    it is a row of codes, as a Surface's: whether they are one unit's or its
+    model's isn't published, and when in doubt they are covered."""
     if not text:
         return text
+    if is_row_of_codes(text):
+        return re.sub(r"[0-9A-Z]", "0", text)
     return SERIAL_IN_VERSION.sub(lambda match: "0" * len(match.group()), text)
+
+
+# How much of a version has to be there to be taken for it, and not for a word
+# that begins the same.
+LEAST_OF_A_VERSION = 8
+
+
+def without_version(text: str, version: Optional[str]) -> tuple[str, Optional[str]]:
+    """`text`, a sound card's long name, without the DMI version that
+    `version_without_serial` covers, and what was covered. The kernel puts it
+    there without its spaces and signs, and cuts it where the name ends
+    (`snd_soc_set_dmi_name`, sound/soc/soc-core.c, Linux 7.4)."""
+    if not version or version_without_serial(version) == version:
+        return text, None
+    alone = re.sub(r"[^0-9A-Za-z._]", "", version.replace("-", "_"))
+    for length in range(len(alone), LEAST_OF_A_VERSION - 1, -1):
+        if (found := alone[:length]) in text:
+            return text.replace(found, "0" * length), found
+    return text, None
 
 
 def mask(value: Optional[str], fill: str = "0") -> Optional[str]:

@@ -45,6 +45,7 @@ from typing import Optional
 
 from . import annex, chip_turn, container, kernel_log, privacidad, spd, sysroot
 from .free_text import DISK, HIDDEN, VOLUME, FreeText
+from .model import is_row_of_codes
 from .pci_address import is_pci_name
 from .providers.devices import UDEV_CAPABILITIES
 from .providers.hwmon import is_board_chip
@@ -1105,6 +1106,16 @@ def _nvml_reasons_as_keys(folder: pathlib.Path) -> None:
                              encoding="utf-8")
 
 
+SOUND_CARDS = "/proc/asound/cards"
+
+
+def _dmi_versions(folder: pathlib.Path) -> tuple[str, ...]:
+    """The versions the DMI of the dump in `folder` gives, as they are now."""
+    return tuple(path.read_text(errors="replace").strip() for name in
+                 sorted(privacidad.DMI_VERSION_FILES)
+                 for path in (folder / "sys/devices/virtual/dmi/id" / name,) if path.is_file())
+
+
 def bring_up_to_date(folder: pathlib.Path) -> None:
     """Do to a dump already written what the dumper does today, for an annex
     made by an older version: zero the serial numbers it erases by position,
@@ -1126,6 +1137,12 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
     recording = folder / sysroot.RECORDING_FILE
     if recording.is_file():
         _Anonymizer(folder, json.loads(recording.read_text(encoding="utf-8"))).cover_names_again()
+    cards = folder / SOUND_CARDS.lstrip("/")
+    if cards.is_file():
+        text = cards.read_text(errors="replace")
+        for version in _dmi_versions(folder):
+            text, _covered = privacidad.without_version(text, version)
+        cards.write_text(text)
     for top, _dirs, files in os.walk(folder):
         for name in files:
             path = pathlib.Path(top) / name
@@ -1536,6 +1553,8 @@ class _Anonymizer:
 
     def clean_contents(self) -> None:
         self.macs = self._macs()
+        # Before they are covered: a sound card's long name has one of them.
+        versions = _dmi_versions(self.target)
         # An adapter named after its MAC carries its own address's
         # substitute, as the report gives it: the name and the address agree.
         net_dir = self.target / "sys" / "class" / "net"
@@ -1568,9 +1587,17 @@ class _Anonymizer:
                 continue
             if name in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relative:
                 text = data.decode(errors="replace")
-                for number in privacidad.SERIAL_IN_VERSION.findall(text):
+                for number in ([text] if is_row_of_codes(text) else
+                               privacidad.SERIAL_IN_VERSION.findall(text)):
                     self._secret(number, "serial")
                 path.write_text(privacidad.version_without_serial(text))
+                continue
+            if relative == SOUND_CARDS:
+                text = self._replace_text(data.decode(errors="replace"))
+                for version in versions:
+                    text, covered = privacidad.without_version(text, version)
+                    self._secret(covered, "serial")
+                path.write_text(text)
                 continue
             if relative.startswith(UDEV_DATA + "/"):
                 clean, identifiers = _udev_record_kept(data.decode(errors="replace"),

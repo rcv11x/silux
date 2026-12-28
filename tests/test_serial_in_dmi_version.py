@@ -13,6 +13,9 @@ from tests.test_equipos import EQUIPOS, shared_snapshot
 # As such a machine writes it, with a made-up number.
 LENOVO = "SDK0J40697 WIN 1234567890123"
 COVERED = "SDK0J40697 WIN 0000000000000"
+# As a Surface writes it, and every code of it made up.
+CODES = "987X:00654Y:321W:0ABCDEF9:87:06X:54Q"
+CODES_COVERED = "0000:000000:0000:00000000:00:000:000"
 
 
 class TestTheRule(unittest.TestCase):
@@ -25,6 +28,61 @@ class TestTheRule(unittest.TestCase):
                         "Default string", "01 2023-06-20", "V1.0 20230620", None, ""):
             with self.subTest(version=version):
                 self.assertEqual(privacidad.version_without_serial(version), version)
+
+
+class TestARowOfCodes(unittest.TestCase):
+    """Microsoft writes one as the version of a Surface. Nothing published says
+    whether it is one unit's or its model's: covered, whole."""
+
+    def test_covered_whole(self):
+        self.assertEqual(privacidad.version_without_serial(CODES), CODES_COVERED)
+        # Covered already, it is as it was.
+        self.assertEqual(privacidad.version_without_serial(CODES_COVERED), CODES_COVERED)
+        for version in ("10:20", "Rev 1:2:3:4", "ThinkPad X1: Gen 6"):
+            with self.subTest(version):
+                self.assertEqual(privacidad.version_without_serial(version), version)
+
+    def test_in_a_sound_cards_name_too(self):
+        """The kernel makes it with the DMI's, and cuts it at 80 letters."""
+        alone = CODES.replace(":", "")
+        for there in (alone, alone[:23], alone[:8]):
+            with self.subTest(there):
+                said, covered = privacidad.without_version(f"Maker-Model11th-{there}", CODES)
+                self.assertEqual((said, covered), (f"Maker-Model11th-{'0' * len(there)}", there))
+        # Less than that is any word's beginning, and a plain version stays.
+        self.assertEqual(privacidad.without_version("Maker-987X", CODES), ("Maker-987X", None))
+        self.assertEqual(privacidad.without_version("LENOVO-X-ThinkPadX1", "ThinkPad X1"),
+                         ("LENOVO-X-ThinkPadX1", None))
+
+    def test_the_dump_covers_both_and_looks_for_them_elsewhere(self):
+        card = " 0 [Card           ]: driver - Card\n                      Maker-Model-{}\n"
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name in ("sys/devices/virtual/dmi/id", "proc/asound"):
+                (root / name).mkdir(parents=True)
+            version = root / "sys/devices/virtual/dmi/id/product_version"
+            version.write_text(CODES + "\n")
+            cards = root / "proc/asound/cards"
+            cut = CODES.replace(":", "")[:23]
+            for cover in (volcado._Anonymizer(root, {}).clean_contents,
+                          lambda: volcado.bring_up_to_date(root)):
+                version.write_text(CODES + "\n")
+                cards.write_text(card.format(cut))
+                cover()
+                self.assertEqual(version.read_text(), CODES_COVERED + "\n")
+                self.assertEqual(cards.read_text(), card.format("0" * 23))
+
+    def test_it_names_no_machine(self):
+        from silux.model import Board
+
+        for version in (CODES, CODES_COVERED):
+            board = Board(vendor="Microsoft Corporation", name="Surface Example 9",
+                          system_vendor="Microsoft Corporation", system_name="Surface Example 9",
+                          system_version=version, system_family="Surface")
+            self.assertEqual(board.display_name, "Microsoft Corporation Surface Example 9")
+        # Its own maker in front, only once.
+        board = Board(vendor="Microsoft Corporation", name="Microsoft Surface Example, 9th Edition")
+        self.assertEqual(board.display_name, "Microsoft Surface Example, 9th Edition")
 
 
 class TestTheReport(unittest.TestCase):
