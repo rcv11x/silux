@@ -272,6 +272,8 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
             return ["un número de serie de monitor (EDID, bytes 12-15)"]
         if _edid_serials(edid):
             return ["un número de serie de monitor (EDID, descriptor 0xFF)"]
+        if privacidad.edid_extension_serials(edid):
+            return ["un número de serie de monitor (EDID, en una extensión)"]
         return []
     if nombre in _SERIES_EN_VOLCADOS:
         valor = _read(ruta)

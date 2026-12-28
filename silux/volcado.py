@@ -962,7 +962,9 @@ def _in_an_edid(content: bytes, serial: bytes) -> bool:
     found anywhere else are chance."""
     start = content.find(EDID_HEADER)
     while start != -1:
-        if content[start + 12:start + 16] == serial:
+        edid = content[start:start + 128 * 256]
+        if edid[12:16] == serial or any(edid[first:last] == serial for first, last
+                                        in privacidad.edid_extension_serials(edid)):
             return True
         start = content.find(EDID_HEADER, start + 1)
     return False
@@ -975,10 +977,24 @@ def _edid_serial_forms(serial: bytes) -> list[str]:
     return [str(number), f"{number:08x}", f"{number:08X}", f"0x{number:08x}", f"0x{number:08X}"]
 
 
+def _edid_extensions_without_serial(data: bytes) -> bytes:
+    covered = bytearray(data)
+    for start, end in privacidad.edid_extension_serials(data):
+        covered[start:end] = bytes(end - start)
+        base = start - start % 128
+        if covered[base] == 0x70 and (last := base + 5 + covered[base + 2]) < base + 127:
+            # A DisplayID's section has a checksum of its own.
+            covered[last] = -sum(covered[base + 1:last]) % 256
+        covered[base + 127] = -sum(covered[base:base + 127]) % 256
+    return bytes(covered)
+
+
 def _edid_without_serial(data: bytes) -> bytes:
-    """The EDID with its serial number zeroed and its checksum updated."""
+    """The EDID with its serial numbers zeroed and their checksums updated:
+    the base block's two, and its extensions'."""
     if len(data) < 128 or data[:8] != EDID_HEADER:
         return data
+    data = _edid_extensions_without_serial(data)
     block = bytearray(data[:128])
     block[12:16] = b"\x00\x00\x00\x00"
     for start in range(54, 126, 18):
@@ -1521,6 +1537,16 @@ class _Anonymizer:
                         self._secret(form, "monitor_serial_number")
                 if text := _edid_serial_text(data):
                     self._secret(text, "monitor_serial")
+                for start, end in privacidad.edid_extension_serials(data):
+                    number = data[start:end]
+                    text = number.split(b"\n", 1)[0].decode("ascii", "replace").strip()
+                    if len(text) >= 4 and text.isprintable() and "\ufffd" not in text:
+                        self._secret(text, "monitor_serial")
+                    # Four bytes are a number, even where they read as letters.
+                    if len(number) == 4 and number not in EDID_NO_SERIAL:
+                        self.raw_secrets[number] = "monitor_serial"
+                        for form in _edid_serial_forms(number):
+                            self._secret(form, "monitor_serial_number")
                 path.write_bytes(_edid_without_serial(data))
                 continue
             if name == "eeprom":

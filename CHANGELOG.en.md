@@ -23,6 +23,7 @@ versions in Spanish.
 - Sensors: the graphics card's fan no longer shows 0 % while it's spinning
 - Sensors: no more "Package (PPT)" of 0.1 W on processors like the Ryzen 9 9950X3D
 - Storage: on some SSDs it said the drive doesn't publish how much life it has left; now it says it's Silux that can't read it
+- Privacy: some displays keep their serial number in a second place, where it wasn't covered. It could go in the report's raw data
 - Report: when several values on a Graphics or CPU card are missing for the same reason, the reason appears only once
 - Report: on a machine set up with cloud-init, the boot line no longer includes the installation's ID or the computer's name
 - Settings: creating the second shortcut no longer asks again where to put Silux

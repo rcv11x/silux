@@ -31,6 +31,7 @@ que hace falta.
 - Sensores: el ventilador de la gráfica ya no sale al 0 % mientras gira
 - Sensores: ya no sale un «Paquete (PPT)» de 0.1 W en procesadores como el Ryzen 9 9950X3D
 - Almacenamiento: en algunos SSD decía que el disco no publica cuánta vida le queda; ahora dice que es Silux quien no sabe leerla
+- Privacidad: algunas pantallas guardan su número de serie en un segundo sitio, y ahí no se tapaba. Podía ir en los datos en crudo del informe
 - Informe: si a varios datos de una tarjeta de Gráficos o de CPU les falta el valor por lo mismo, el motivo sale una sola vez
 - Informe: en un equipo preparado con cloud-init, la línea de arranque ya no lleva el identificador de la instalación ni el nombre del equipo
 - Ajustes: al crear el segundo acceso directo ya no vuelve a preguntar dónde poner Silux
