@@ -102,7 +102,7 @@ class Ordinary:
             for j in range(across):
                 k = i * (across + 1) + j
                 faces[striped].append((k, k + across + 1, k + across + 2, k + 1))
-        for name, some in zip(("enamel", "blue"), faces, strict=True):
+        for name, some in zip(("cotton", "stripe"), faces, strict=True):
             made = add("cloth", smooth(_mesh("cloth", verts, some, self.mats[name]), 60))
             _two_faces(made, 0.0009)
             self._set(made)
@@ -288,6 +288,8 @@ def homely():
         "dry blade": material("dry blade", (0.270, 0.170, 0.070), 0.80),
         "enamel": material("kitchen enamel", (0.480, 0.470, 0.430), 0.28),
         "blue": material("kitchen blue", (0.030, 0.060, 0.150), 0.28),
+        "cotton": material("kitchen cloth", (0.430, 0.415, 0.370), 0.92),
+        "stripe": material("kitchen stripe", (0.040, 0.070, 0.155), 0.92),
         "worktop": material("kitchen wood", (0.165, 0.085, 0.040), 0.42),
         "steel": material("kitchen steel", (0.52, 0.52, 0.52), 0.20, 1.0),
         "black": material("kitchen black", (0.014, 0.014, 0.015), 0.40),

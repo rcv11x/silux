@@ -222,7 +222,9 @@ EXACTLY = {
     "sign board": PAINT,
     "machine inside": PAINT,
     "machine plate": PAINT,
-    "card enamel": PAINT,
+    # Out of an oven, and new: a chip on it would take a letter with it.
+    "card enamel": COATED,
+    "kitchen stripe": CLOTH,
     "card iron": PAINT,
     "banner pole": PAINT,
     "clock black": PAINT,
