@@ -128,7 +128,10 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         diffuse *= 0.78 + 0.44 * swirl;
         shine.a = clamp(shine.a + 0.10 * (swirl - 0.5) + 0.08 * (grain - 0.5) * fine - 0.10 * worn, 0.07, 0.9);
         float rubbed = smoothstep(0.62, 0.80, cloud(p / 0.0070 + 13.0, 2) + 0.12 * worn);
-        diffuse = mix(diffuse, diffuse * 1.6 + 0.006, 0.45 * rubbed);
+        // Where hands rub it, a dark one goes paler; one that is pale already, only duller, or
+        // it would have the spots of a cow.
+        float dark = 1.0 - smoothstep(0.04, 0.16, max(diffuse.r, max(diffuse.g, diffuse.b)));
+        diffuse = mix(diffuse, diffuse * 1.6 + 0.006, 0.45 * rubbed * mix(0.06, 1.0, dark));
         shine.a += 0.10 * rubbed;
         diffuse = mix(diffuse, vec3(0.105, 0.095, 0.080), 0.40 * grime * (0.4 + 0.6 * swirl));
         shine.a = mix(shine.a, 0.85, 0.7 * grime);
