@@ -425,7 +425,7 @@ pub struct About<'a> {
     pub engine: Option<Print>,
     /// Which scene it is, and each of its files.
     pub scene: Option<&'a Which>,
-    pub files: [Option<Print>; 2],
+    pub files: &'a [Option<Print>],
     pub setup: &'a Setup,
 }
 
@@ -637,7 +637,8 @@ pub fn report(trial: &Trial, about: &About, chart: Option<&str>) -> String {
     made.put("card_busy_before_percent", Json::whole(busy));
     made.put("other_programs_share", Json::number(setup.others, 4));
     made.put("engine_file", print(about.engine) + "}");
-    let files = about.files.map(|file| print(file) + "}");
+    let files = about.files.iter().map(|file| print(*file) + "}");
+    let files: Vec<_> = files.collect();
     made.put("scene_files", format!("[{}]", files.join(", ")));
     made.put("triangles", about.triangles.to_string());
     made.put("vram_engine_bytes", about.taken.to_string());
@@ -963,7 +964,7 @@ mod tests {
                 name: "museum".into(),
                 version: "0.1".into(),
             }),
-            files: [None, None],
+            files: &[None, None],
             setup: &Setup {
                 tuning: Tuning {
                     limit: Some(340.0),

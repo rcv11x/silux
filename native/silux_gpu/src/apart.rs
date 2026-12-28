@@ -111,36 +111,35 @@ pub enum Apart {
     /// None: the guard's round doesn't go into any.
     #[default]
     None,
-    /// Those a way of its own goes by (`tour.rs`): the others would only take up memory.
-    OnTheWay,
-    /// All there are, for whoever walks free.
+    /// All there are, for whoever walks free and for the other way through the museum.
     All,
 }
 
-impl Apart {
-    fn wants(self, room: &str) -> bool {
-        match self {
-            Self::None => false,
-            Self::OnTheWay => ["gallery", "servers", "stairs"].contains(&room),
-            Self::All => true,
-        }
-    }
-}
+/// Those the other way through the museum goes by (`tour.rs`).
+const ON_THE_WAY: [&str; 5] = ["baths", "gallery", "hall", "servers", "stairs"];
 
-/// The rooms there are beside a museum that are wanted, always in the same order.
+/// The rooms there are beside a museum, if they are wanted, always in the same order.
 pub fn beside(museum: &Path, which: Apart) -> Vec<PathBuf> {
     let folder = museum.parent().and_then(|folder| folder.read_dir().ok());
+    let folder = folder.filter(|_| which == Apart::All);
     let all = folder.into_iter().flatten().flatten().map(|one| one.path());
-    let named = |path: &PathBuf| {
-        let name = path.file_stem().and_then(|name| name.to_str());
-        name.is_some_and(|name| which.wants(name))
-    };
     let mut found: Vec<_> = all
         .filter(|path| path.extension().is_some_and(|ends| ends == ENDS))
-        .filter(named)
         .collect();
     found.sort();
     found
+}
+
+/// Those that aren't beside it, of the ones the other way goes by. Timed without them it would
+/// go through nothing, very fast, and be given a mark for it.
+pub fn missing(museum: &Path) -> Vec<String> {
+    let there = beside(museum, Apart::All);
+    let named = ON_THE_WAY.map(|name| format!("{name}.{ENDS}"));
+    let gone = named.into_iter().filter(|name| {
+        let mut names = there.iter().filter_map(|path| path.file_name()?.to_str());
+        names.all(|one| one != name)
+    });
+    gone.collect()
 }
 
 /// What is left of something once a door is made in it: up to four pieces round it.
@@ -223,9 +222,10 @@ mod tests {
             names.map(str::to_owned).collect::<Vec<_>>()
         };
         assert_eq!(named(Apart::All), ["baths.room", "stairs.room"]);
-        // A way that is timed only takes up what it goes by, and the round there is, nothing.
-        assert_eq!(named(Apart::OnTheWay), ["stairs.room"]);
         assert!(named(Apart::None).is_empty());
+        // The other way begins in the lavatories and goes by the hall: it isn't timed without.
+        let gone = missing(&folder.join("museum.bin"));
+        assert_eq!(gone, ["gallery.room", "hall.room", "servers.room"]);
         for name in names {
             std::fs::remove_file(folder.join(name)).unwrap();
         }

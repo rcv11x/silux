@@ -389,8 +389,10 @@ struct Tested {
     tour: Option<Tour>,
     told: Option<Vec4>,
     results: Option<PathBuf>,
-    /// The files it is made with, each known by its bytes, and which scene it is.
-    prints: [Option<Print>; 3],
+    /// The files it is made with, each known by its bytes, and which scene it is. The engine's
+    /// own, and then the museum's, the display case's and those of the rooms that go apart.
+    engine: Option<Print>,
+    files: Vec<Option<Print>>,
     scene: Option<Which>,
     setup: Setup,
     /// What the card had done for other programs before it began, and when that was.
@@ -652,21 +654,33 @@ impl Running {
         if wanted.test && wanted.ending {
             return Err("the prototype of the end isn't part of a test".into());
         }
+        // What is measured is the same whatever rooms there are to walk in: those are for
+        // whoever walks free, and for the other way through the museum, that goes by all.
+        let apart = match (&wanted.views, wanted.test) {
+            _ if wanted.ending || wanted.measure => Apart::None,
+            (None, true) => Apart::None,
+            _ => Apart::All,
+        };
+        if let Some(museum) = rooms.filter(|_| wanted.test && apart == Apart::All) {
+            let gone = apart::missing(museum);
+            if !gone.is_empty() {
+                let gone = gone.join(", ");
+                return Err(format!("this round needs {gone} beside {}", museum.display()).into());
+            }
+        }
         // Read whole before anything is timed.
-        let print = |path: Option<&Path>| Print::of(path.filter(|_| wanted.test)?).ok();
-        let itself = Path::new("/proc/self/exe");
-        let prints = [rooms, Some(path), Some(itself)].map(print);
+        let print = |path: &Path| Print::of(path).ok();
+        let (mut engine, mut files) = (None, Vec::new());
+        if let Some(museum) = rooms.filter(|_| wanted.test) {
+            engine = print(Path::new("/proc/self/exe"));
+            files.extend([museum, path].map(print));
+            files.extend(apart::beside(museum, apart).iter().map(|room| print(room)));
+        }
         let how = How {
             drop: level.quality.drop,
             tested: wanted.test && !wanted.ending,
             ending: wanted.ending,
-            // What is measured is the same whatever rooms there are to walk in.
-            apart: match (&wanted.views, wanted.test) {
-                _ if wanted.ending || wanted.measure => Apart::None,
-                (Some(_), true) => Apart::OnTheWay,
-                (None, true) => Apart::None,
-                (_, false) => Apart::All,
-            },
+            apart,
             // Whoever walks free gets as near as they like to anything.
             coarser: level
                 .quality
@@ -732,7 +746,8 @@ impl Running {
             tour,
             told: None,
             results: wanted.results.clone(),
-            prints,
+            engine,
+            files,
             scene: rooms.and_then(Which::of),
             setup: Setup {
                 tuning: Tuning::of(gpu.card.bus.as_deref()),
@@ -866,7 +881,6 @@ impl Running {
         let called = scene.map_or("unknown", |scene| &scene.name);
         let folder = tested.results.as_deref();
         let kept = Kept::new(folder, called, level.name, tested.trial.began);
-        let [museum, case, engine] = tested.prints;
         let about = About {
             level: level.name,
             size: self.heading.size,
@@ -884,9 +898,9 @@ impl Running {
             ),
             triangles: self.scene.triangles,
             taken: self.memories.0,
-            engine,
+            engine: tested.engine,
             scene,
-            files: [museum, case],
+            files: &tested.files,
             setup: &tested.setup,
         };
         println!("{}", panel::plainly(&tested.trial, &self.heading));
