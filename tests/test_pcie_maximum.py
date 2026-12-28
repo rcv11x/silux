@@ -36,6 +36,7 @@ MORE_THAN_IT_REACHES = {
     ("5800x3d-noviembre", "0000:0c:00.0"): "PCIe 5.0 × 16",
     ("core2-p8400", "0000:01:00.0"): "PCIe 2.0 × 16",
     ("custom-apu-0405-steamos", "0000:01:00.0"): "PCIe 4.0 × 4",
+    ("custom-apu-0405-steamos-wifi", "0000:01:00.0"): "PCIe 4.0 × 4",
     # An RX 6600's chip has sixteen lanes, and its card eight.
     ("i5-8600k", "0000:03:00.0"): "PCIe 4.0 × 8",
     ("i7-10700f", "0000:01:00.0"): "PCIe 4.0 × 8",

@@ -90,6 +90,9 @@ FILLER = {"5800x3d": True, "5800x3d-noviembre": True, "i5-10400": True, "i5-1040
           # 61 °C with Tctl at 61.2, and from 59 to 63 °C with it (59.8 to
           # 63.1) in its report.
           "custom-apu-0405-steamos": False,
+          # 63 °C with Tctl at 61.4, and from 51 to 64 °C with it (51.4 to
+          # 65.9) in its report.
+          "custom-apu-0405-steamos-wifi": False,
           # 56 °C with the package at 56, and from 47 to 61 °C with it (47 to
           # 59) in its report.
           "i5-2450m": False,

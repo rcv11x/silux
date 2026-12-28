@@ -14,7 +14,8 @@ SCREENS = ROOT / "tests" / "fixtures" / "screens"
 PAGES = {"es": "docs/compatibilidad.md", "en": "docs/compatibility.md"}
 MARKS = ("✅", "⚠️", "❌", "❔")
 # What a console's processor calls itself, and what its owner knows it by.
-KNOWN_AS = {"custom apu 0405": "steam deck lcd"}
+KNOWN_AS = {"custom apu 0405": "steam deck lcd",
+            "arm cortex-a53 r0p4": "cortex-a53 (raspberry pi 3 b+)"}
 UNTESTED = "❔"
 
 
@@ -40,9 +41,13 @@ def processors() -> dict[tuple[str, str], set[str]]:
         name = re.search(r"\n## CPU\n\n(.+)\n", text).group(1).casefold()
         name = re.sub(r"^(amd|intel) ", "", name).replace("core2", "core 2")
         name = re.sub(r"^core (?=[im]\d)", "", name)
-        family = re.search(r"- Familia: (\d+)", text).group(1)
-        model = re.search(r"- Modelo: (\d+) \(0x", text).group(1)
-        found.setdefault((family, model), set()).add(KNOWN_AS.get(name, name))
+        # An ARM has neither: its core's name is what tells it.
+        family = re.search(r"- Familia: (\d+)", text)
+        model = re.search(r"- Modelo: (\d+) \(0x", text)
+        kind = (family[1], model[1]) if family and model else ("ARM", name)
+        self_named = kind[0] != "ARM" or name.startswith("arm ")
+        assert self_named, f"{path.stem}: no family nor model, and it isn't an ARM"
+        found.setdefault(kind, set()).add(KNOWN_AS.get(name, name))
     return found
 
 

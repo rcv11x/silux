@@ -13,6 +13,7 @@ import unittest
 from silux import render
 from silux.i18n import _
 from tests import pantalla, qt
+from tests.architecture import is_x86
 from tests.test_equipos import (DUMPED_BEFORE_ITS_TYPE, EQUIPOS, _rapl_read_once, foto,
                                 shared_snapshot, volcados)
 
@@ -67,7 +68,8 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                         continue
                     self.assertEqual(_unexplained(section.clocks, CLOCK_ROWS, snapshot), [])
                     clocks = snapshot.cpu.types[0].clocks
-                    if render.without_energy_preference(clocks):
+                    # On an ARM there is no such thing, and nothing to explain.
+                    if render.without_energy_preference(clocks) and is_x86(snapshot):
                         self.assertIn(_("cpu.clocks.noepp").format(driver=clocks.driver),
                                       section.clocks_foot.text())
 

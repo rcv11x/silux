@@ -1,7 +1,7 @@
 """The device tree, where there is no DMI.
 
-The machines are MADE UP (`tests/made_up_arm.py`): there is no dump of one
-with a device tree yet.
+The machines are MADE UP (`tests/made_up_arm.py`), for what the one dump with
+a device tree, a Raspberry Pi 3 B+'s, can't show.
 """
 
 import pathlib
@@ -10,7 +10,8 @@ import unittest
 from silux import volcado
 from silux.providers import devicetree
 from tests import made_up_arm
-from tests.test_equipos import EQUIPOS
+from tests.architecture import is_x86
+from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
 
 
 class TestReading(unittest.TestCase):
@@ -40,9 +41,10 @@ class TestReading(unittest.TestCase):
             self.assertEqual(devicetree.compatible(), ())
 
     def test_no_x86_dump_has_one(self):
-        for folder in sorted(p for p in EQUIPOS.iterdir() if p.is_dir()):
+        for folder in volcados():
             with self.subTest(folder.name):
-                self.assertFalse((folder / "proc/device-tree").exists())
+                self.assertEqual((folder / "proc/device-tree").exists(),
+                                 not is_x86(shared_snapshot(folder)))
 
     def test_an_x86_reads_none(self):
         with volcado.mounted(EQUIPOS / "i5-10400") as root:

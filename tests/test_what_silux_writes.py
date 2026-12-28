@@ -88,8 +88,8 @@ WRITES = {
     "uninstall.py": {"_move": "the trash's folder"},
     "updates.py": {"install": ["AppImages/.silux-ab12cd_9.part"]},
     "volcado.py": dict.fromkeys((
-        "_from_outside", "_link", "_nvml_reasons_as_keys", "_rename_all", "_second_reading_of_what_is_left",
-        "_without_found", "_without_free_texts", "bring_up_to_date", "clean_contents", "copy_file",
+        "_link", "_nvml_reasons_as_keys", "_rename_all", "_second_reading_of_what_is_left",
+        "_without_found", "_without_free_texts", "_write", "bring_up_to_date", "clean_contents", "copy_file",
         "cover_names_again", "cover_port_links", "describe", "directory", "drop_absent_traffic",
         "drop_serial_interfaces", "dump", "mounted", "rename_interfaces", "utc_time_zone"), TEMPORARY),
     "xe.py": {"query": DEVICE},
