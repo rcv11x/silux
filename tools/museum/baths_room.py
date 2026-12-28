@@ -35,12 +35,12 @@ VIEWS = {
 }
 
 
-PORCELAIN, RUST = (0.700, 0.700, 0.670), (0.360, 0.205, 0.090)
+PORCELAIN, RUST = (0.700, 0.700, 0.670), (0.500, 0.370, 0.225)
 
 
 def rusty(much):
     """The colour of porcelain with that much rust on it, and how rough it is."""
-    much **= 1.25
+    much **= 1.4
     return tuple(p * (r / p) ** much for p, r in zip(PORCELAIN, RUST)), 0.07 + 0.15 * much
 
 

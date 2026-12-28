@@ -32,7 +32,7 @@ OTHER_MIRROR = (4.18, 5.18, 1.16, 2.06)
 # Which basin drips.
 DRIPS = 1
 # And in how many steps the rust it leaves goes from none to brown.
-RUSTY = 7
+RUSTY = 10
 
 
 def hexagon(x, y, r, turn=math.pi / 6):
@@ -299,8 +299,8 @@ class Baths:
             self.tap(x + side * 0.165, 0.058, up + 0.004, -side, n == DRIPS and side > 0, side)
         if n == DRIPS:
             # Down the inside of the bowl, from where the drops hit it to the drain: hardly any
-            # at its edges, and browner the nearer to the middle. Each step is as thin as it can
-            # be: what is seen is its colour, and not a ribbon.
+            # at its edges, and browner the nearer to the middle. In bands, one beside another:
+            # one over another, each would take its light from the one under it.
             inside = curve[27:]
             last = len(inside) - 1
 
@@ -310,17 +310,19 @@ class Baths:
                 px, py = oval(a, wide, long)
                 return x + px, middle + 0.018 + py, up + z + lift, math.hypot(px, py)
 
+            def stained(t, w):
+                """Where it is that far down and that far aside, from its middle to its edge."""
+                wide = 0.0135 - 0.0050 * t + w * w * (0.0016 * math.sin(23 * t) + 0.0011 * math.sin(61 * t))  # fmt: skip
+                # Round where the drops fall, that is where it starts.
+                wide *= math.sqrt(min(max(t - 0.035, 0.0) / 0.10, 1.0))
+                a = -0.98 + 0.05 * math.sin(5 * t) * (1 - t)
+                return bowl(t, a + w * wide / bowl(t, a, 0.0)[3], 0.00030)[:3]
+
             for step in range(RUSTY):
-                much, stain = 1.0 - 0.86 * (step / (RUSTY - 1)) ** 0.8, []
-                for t in np.linspace(0.04 + 0.03 * (1 - much), 0.985, 72):
-                    edge = 0.0062 + 0.0030 * math.sin(math.pi * t) + much * (0.0012 * math.sin(41 * t) + 0.0008 * math.sin(97 * t))  # fmt: skip
-                    # Round where the drops fall, that is where it starts.
-                    edge *= math.sqrt(min(max(t - 0.035, 0.0) / 0.10, 1.0))
-                    a = -0.98 + 0.05 * math.sin(5 * t) * (1 - t)
-                    half_way = much * edge / bowl(t, a, 0.0)[3]
-                    lift = 0.00030 + 0.00022 * step
-                    stain.append([bowl(t, a + w * half_way, lift)[:3] for w in np.linspace(-1, 1, 5)])  # fmt: skip
-                heap.sheet(f"bath rust {step}", stain)
+                out, into = 1 - step / RUSTY, 1 - (step + 1) / RUSTY
+                for one, other in ((-out, -into), (into, out)):
+                    down = np.linspace(0.036, 0.985, 72)
+                    heap.sheet(f"bath rust {step}", [[stained(t, w) for w in (one, other)] for t in down])  # fmt: skip
         # Its waste, that goes round before it gets to the wall.
         way = [(x + 0.10, 0.20, up - 0.19), (x + 0.10, 0.20, 0.52), (x + 0.10, 0.17, 0.485), (x + 0.10, 0.13, 0.485), (x + 0.10, 0.10, 0.52), (x + 0.10, 0.075, 0.555), (x + 0.10, 0.0, 0.56)]  # fmt: skip
         heap.pipe("bath chrome", way, 0.0165, 12)
