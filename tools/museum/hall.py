@@ -190,6 +190,23 @@ class Hall:
                 heap.pipe("hall brass", [(x, y + 0.024, 1.03), (x, y + 0.085, 1.03)], 0.010, 10)
             heap.pipe("hall brass", [(x0 + 0.13, y + 0.085, 1.03), (x1 - 0.13, y + 0.085, 1.03)], 0.0165, 16, shut=True)  # fmt: skip
         heap.box("hall pane", (a, y - 0.004, sill + 0.09), (b, y + 0.004, top))
+        # What the wall is lined with where the door goes through it, and its sill: with none,
+        # one saw the sky all round it.
+        for x0, x1 in ((a - 0.030, a + 0.006), (b - 0.006, b + 0.030)):
+            heap.block("hall walnut", (x0, -0.198, -0.004), (x1, 0.004, top), 0.001)
+        heap.block("hall walnut", (a, -0.198, top - 0.006), (b, 0.004, top + 0.030), 0.001)
+        heap.block("hall steel", (a, -0.198, -0.015), (b, 0.030, 0.0030), 0.001)
+        # Shut for the night: behind the glass, the shutter of the street, down to the ground.
+        # Through it one saw that there is no street there, but the sky as far as the floor.
+        out, each, grid = -0.176, 0.076, []
+        for k in range(math.ceil(sill / each)):
+            for t in (0.0, 0.25, 0.60, 0.92):
+                z = max(sill - each * (k + t), 0.045)
+                grid.append([(x, out + 0.011 * math.sin(math.pi * t), z) for x in np.linspace(a + 0.02, b - 0.02, 13)])  # fmt: skip
+        heap.cloth("hall shutter", grid, thick=0.0012)
+        heap.block("hall steel", (a + 0.02, out - 0.012, 0.002), (b - 0.02, out + 0.016, 0.062), 0.004)  # fmt: skip
+        for x in (a, b - 0.034):
+            heap.block("hall steel", (x, out - 0.022, 0.002), (x + 0.034, out + 0.024, sill - 0.002), 0.002)  # fmt: skip
         # The mat, sunk in the floor, with its frame.
         heap.block("hall brass", (a + 0.10, 0.10, -0.004), (b - 0.10, 1.30, 0.0024), 0.001)
         for k in range(56):
