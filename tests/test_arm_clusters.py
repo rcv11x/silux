@@ -15,7 +15,7 @@ write, not that it has been seen on them.
 import dataclasses
 import unittest
 
-from silux import render
+from silux import cputest, render
 from silux.i18n import _
 from tests import made_up_arm as made_up
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -132,6 +132,20 @@ class TestARealSnapdragon(unittest.TestCase):
         self.assertEqual((kind.cores, kind.threads, kind.smt), (10, 10, False))
         self.assertEqual([one.core_id for one in self.cpu.logical], list(range(10)))
 
+    def test_wherever_they_are_counted(self):
+        """The processor test, its image to share, the machine's card and Home:
+        they said «4 cores / 10 threads»."""
+        ten = (render.cores(10), render.threads(10))
+        said = render.cpu_test_machine(self.cpu)
+        self.assertEqual(said, f"Qualcomm Oryon · {' / '.join(ten)}")
+        result = cputest.Result(timestamp=1.0, rate=1.0, rays_per_s=2.8e7)
+        self.assertEqual(render.cpu_test_share_lines(result, said)[0], said)
+        self.assertEqual((self.cpu.total_cores, self.cpu.total_threads), (10, 10))
+        self.assertEqual(render.cores_by_type(self.cpu), ten[0])
+        # And what is kept with a test, which a report carries.
+        self.assertEqual({key: value for key, value in cputest.Watch(self.snapshot).conditions().items()
+                          if key in ("cores", "logical")}, {"cores": 10, "logical": 10})
+
     def test_no_revision_is_said_of_all_its_cores(self):
         """Four are r2p1 and six r1p1: it was «Qualcomm Oryon r2p1»."""
         kind = self.cpu.types[0]
@@ -153,8 +167,8 @@ class TestARealSnapdragon(unittest.TestCase):
         self.assertNotIn(board.system_version, render.board_name(board))
 
     def test_nobody_says_the_heat_didnt_slow_it_down(self):
-        """Its firmware does, on its own: the kernel's three brakes hang from
-        no thermal zone, and were at 0 in a test that ended at 0.85 GHz."""
+        """The kernel's three brakes hang from no thermal zone: at 0 they say
+        nothing, and in a test its clock went down to 0.85 GHz."""
         self.assertIsNone(self.cpu.heat_brake)
 
     def test_its_graphics(self):
