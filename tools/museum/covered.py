@@ -309,6 +309,21 @@ def plotter(heap):
         for z in (0.645, 0.825):
             heap.turned("cover steel", (x + side * 0.041, -0.240, z), [(0.0046, 0.0), (0.0040, 0.0016), (0.0, 0.0020)], 16, "-y")  # fmt: skip
     heap.box("cover dark", (x - 0.0554, -0.2404, 1.0745), (x + 0.0554, 0.2604, 1.0758))
+    # Its side, that is what one comes upon: the lid of its works, with its joint and its
+    # screws, what it breathes by, its plate, and where its cord goes in.
+    side, (y0, y1), (z0, z1) = half + 0.110, (-0.205, 0.222), (0.665, 1.045)
+    for low, high in (((y0, z0), (y1, z0 + 0.0014)), ((y0, z1 - 0.0014), (y1, z1)), ((y0, z0), (y0 + 0.0014, z1)), ((y1 - 0.0014, z0), (y1, z1))):  # fmt: skip
+        heap.box("cover dark", (side - 0.0008, *low), (side + 0.0005, *high))
+    for y in (y0 + 0.016, y1 - 0.016):
+        for z in (z0 + 0.016, z1 - 0.016):
+            heap.turned("cover steel", (side, y, z), [(0.0052, 0.0), (0.0046, 0.0018), (0.0, 0.0023)], 16, "x")  # fmt: skip
+    for k in range(10):
+        z = 0.705 + k * 0.0145
+        heap.box("cover dark", (side - 0.0008, -0.155, z), (side + 0.0006, 0.055, z + 0.0062))
+    heap.block("cover steel", (side - 0.001, -0.155, 0.945), (side + 0.0014, -0.045, 0.995), 0.0008)
+    heap.block("cover dark", (side - 0.001, 0.110, 0.700), (side + 0.014, 0.172, 0.742), 0.004)
+    cord = [(side + 0.012, 0.141, 0.721), (side + 0.034, 0.142, 0.712), (side + 0.046, 0.150, 0.62), (side + 0.040, 0.165, 0.30), (side + 0.045, 0.190, 0.04), (side + 0.030, 0.270, 0.012), (side - 0.05, 0.40, 0.008)]  # fmt: skip
+    heap.pipe("cover dark", bent(cord, 6), 0.0042, 10)
     # The sheet, thrown back over its left end.
     under = [
         falls.box((-half - 0.112, -0.245, 0.0), (-half - 0.002, 0.265, 1.105), 0.016),
