@@ -55,6 +55,38 @@ sin los pasos para reproducirlo: este archivo es público.
   mismo código, y tres suites enteras pasaron. Si vuelve: la salida entera a
   un archivo (`> archivo 2>&1`, nunca solo `tail`), y su nombre aquí.
 
+## Para la versión siguiente, ya decidido
+
+Decidido el 28 de diciembre de 2026. Casi todo cambia también x86, así que cada
+punto lleva su test, su revisor y los volcados antes y después.
+
+* **Los núcleos apagados**: con uno apagado a mano, Silux dice un núcleo menos
+  y no avisa. Dirá «10 núcleos» y «1 apagado». `/proc/softirqs` tiene una
+  cuenta de cada CPU posible: con cifras, ha funcionado y alguien la ha
+  apagado; a cero, no ha arrancado nunca, y ni se cuenta ni se afirma nada.
+  Trampa: con el Hyper-Threading apagado, muchos x86 encienden esos hilos un
+  instante al arrancar y pueden tener cifras. `smt/control` va antes, y ahí
+  faltan hilos, no núcleos.
+* **La prueba de procesador, cuando el reloj baja**: leer durante la prueba si
+  baja `scaling_max_freq` y la diferencia entre lo que pide el kernel
+  (`scaling_cur_freq`) y a lo que va (`cpuinfo_avg_freq`); guardar las curvas
+  de temperatura y de ese tope; que el aviso diga que el reloj bajó y volvió a
+  subir varias veces; y un «Sostuvo» que no dependa del último instante.
+* **Una pantalla para `--cpu-test` en la terminal**, en marcha y al acabar. En
+  una terminal sale la pantalla, y con `--json`, el JSON.
+* **El tamaño de las cachés de un ARM por SMBIOS** (tipo 7), que el ayudante ya
+  trae. Espera a saber si un equipo real lo rellena.
+* **Quién comparte cada L2**, aunque no se sepa cuánto mide (`shared_cpu_list`).
+* **El NPU y el códec de vídeo de un ARM**: antes, enseñar dónde irían y qué
+  dirían.
+* **El fabricante de un SSD NVMe, por `pci.ids`**: antes, contar a cuántos
+  volcados les cambia y si alguno sale peor.
+* **El texto de la memoria soldada**, que habla del SPD «de los módulos». Con lo
+  de la LPDDR5 soldada, más abajo.
+* **LPDDR5X**: por ahora no. SMBIOS solo tiene un código, el de LPDDR5. Regla
+  posible: por encima de 6400 MT/s es LPDDR5X, porque es el tope de LPDDR5
+  hasta que JESD209-5B añadió la X, con 8533. Por debajo no se sabe cuál es.
+
 ## De los informes de las pruebas
 
 Lo que salió de los informes de las pruebas y no se pudo arreglar sin más
