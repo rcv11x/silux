@@ -951,9 +951,10 @@ def _edid_serial_text(data: bytes) -> str | None:
 
 EDID_HEADER = b"\x00\xff\xff\xff\xff\xff\xff\x00"
 # What displays write in the serial's four bytes for «no number»: zero, 1,
-# and 01 01 01 01, which is also every unused standard timing. They identify
-# nobody, and as raw bytes they are in SPD and zoneinfo files by chance.
-EDID_NO_SERIAL = (bytes(4), b"\x01\x00\x00\x00", b"\x01" * 4)
+# 01 01 01 01, which is also every unused standard timing, and all ones. They
+# identify nobody, and as raw bytes they are in SPD and zoneinfo files by
+# chance; as text, all ones is a mask in `/proc/net/route`.
+EDID_NO_SERIAL = (bytes(4), b"\x01\x00\x00\x00", b"\x01" * 4, b"\xff" * 4)
 
 
 def _in_an_edid(content: bytes, serial: bytes) -> bool:
@@ -1320,6 +1321,13 @@ class _Anonymizer:
                 and value.lower() not in HEX_SUBSTITUTES:
             self.secrets.setdefault(value, kind)
 
+    def _displays_secret(self, value: str, kind: str) -> None:
+        """A display's number, unless it is one of four digits: «0001» and
+        «1000» tell no display from another, and are in `/proc/net/route` and a
+        network card's `speed`, which went from the dump with them."""
+        if not (value.isdigit() and int(value) < 10_000):
+            self._secret(value, kind)
+
     def _interfaces(self) -> dict[str, str]:
         names = {}
         net_dir = self.target / "sys" / "class" / "net"
@@ -1534,19 +1542,23 @@ class _Anonymizer:
                 if len(data) >= 16 and data[12:16] not in EDID_NO_SERIAL:
                     self.raw_secrets[data[12:16]] = "monitor_serial"
                     for form in _edid_serial_forms(data[12:16]):
-                        self._secret(form, "monitor_serial_number")
+                        self._displays_secret(form, "monitor_serial_number")
                 if text := _edid_serial_text(data):
-                    self._secret(text, "monitor_serial")
+                    self._displays_secret(text, "monitor_serial")
                 for start, end in privacidad.edid_extension_serials(data):
                     number = data[start:end]
-                    text = number.split(b"\n", 1)[0].decode("ascii", "replace").strip()
-                    if len(text) >= 4 and text.isprintable() and "\ufffd" not in text:
-                        self._secret(text, "monitor_serial")
-                    # Four bytes are a number, even where they read as letters.
-                    if len(number) == 4 and number not in EDID_NO_SERIAL:
+                    if number in EDID_NO_SERIAL:
+                        continue
+                    text = number.split(b"\n", 1)[0].decode("ascii", "replace").strip("\0 ")
+                    if text.isprintable() and "\ufffd" not in text:
+                        self._displays_secret(text, "monitor_serial")
+                    # Four bytes are a number, even where they read as
+                    # letters, and a ContainerID is sixteen.
+                    if len(number) in (4, 16):
                         self.raw_secrets[number] = "monitor_serial"
+                    if len(number) == 4:
                         for form in _edid_serial_forms(number):
-                            self._secret(form, "monitor_serial_number")
+                            self._displays_secret(form, "monitor_serial_number")
                 path.write_bytes(_edid_without_serial(data))
                 continue
             if name == "eeprom":

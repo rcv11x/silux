@@ -44,12 +44,21 @@ EXTENSIONS = {
     "a product's identification, version 1": (display_id((0x00, PRODUCT), version=0x13), NUMBER),
     "the number as text": (display_id((0x0A, TEXT.strip()), version=0x13), TEXT.strip()),
     "half of a tiled display": (display_id((0x28, bytes(13) + PRODUCT[:9])), NUMBER),
+    "the same, version 1": (display_id((0x12, bytes(13) + PRODUCT[:9]), version=0x13), NUMBER),
+    "a CTA-861's last descriptor there is room for": (
+        _closed(bytes([2, 3, 109, 0]) + bytes(105) + b"\0\0\0\xff\0" + TEXT), TEXT.strip()),
     "its container": (display_id((0x29, bytes(range(1, 17)))), bytes(range(1, 17))),
     "a headset's container, in the CTA-861": (
         _closed(bytes([2, 3, 4 + 3 + 22, 0]) + b"\x42\x10\x04" + HEADSET), HEADSET[6:]),
     "the same, in a DisplayID": (display_id((0x81, b"\x42\x10\x04" + HEADSET)), HEADSET[6:]),
     "a descriptor of the CTA-861": (cta(b"\1\x1d" + bytes(16), b"\0\0\0\xff\0" + TEXT), TEXT.strip()),
 }
+
+
+def padding(what: str, at: int, number: bytes) -> set[int]:
+    """What follows a descriptor's text, up to its 13 bytes: a line feed and
+    spaces, covered with it."""
+    return set(range(at + len(number), at + 13)) if "descriptor" in what else set()
 
 
 class TestTheExtensions(unittest.TestCase):
@@ -61,14 +70,16 @@ class TestTheExtensions(unittest.TestCase):
                 self.assertEqual(sum(extension) % 256, 0)
                 self.assertTrue(privacidad.edid_extension_serials(data))
                 covered = volcado._edid_without_serial(data)
-                self.assertNotIn(number, covered)
+                # Every byte of the number, and no other but the checksums.
+                at = data.index(number, 128)
+                self.assertEqual(covered[at:at + len(number)], bytes(len(number)))
+                sums = {255, 129 + 4 + extension[2]} if extension[0] == 0x70 else {255}
+                self.assertLessEqual({where for where in range(128, 256) if data[where] != covered[where]}
+                                     - set(range(at, at + len(number))) - sums, padding(what, at, number))
                 self.assertEqual(privacidad.edid_extension_serials(covered), [])
                 self.assertEqual([sum(covered[at:at + 128]) % 256 for at in (0, 128)], [0, 0])
                 if extension[0] == 0x70:
                     self.assertEqual(sum(covered[129:129 + 5 + extension[2]]) % 256, 0)
-                # The maker, the product and the rest stay.
-                changed = sum(a != b for a, b in zip(data[128:], covered[128:]))
-                self.assertLessEqual(changed, len(number) + 3)
 
     def test_what_has_none_stays_as_it_was(self):
         for what, extension in (
@@ -125,6 +136,42 @@ class TestTheExtensions(unittest.TestCase):
                 self.assertIn(str(int.from_bytes(number, "little")), cleaner.secrets)
                 found = volcado.found_in(root, cleaner.secrets, cleaner.raw_secrets, own={})
                 self.assertEqual({where for where, _kind, _what in found}, {"copy"})
+
+    def _searched_for(self, *blocks: tuple[int, bytes]) -> volcado._Anonymizer:
+        """A dumper that has cleaned a display with these blocks, and a copy of
+        its EDID as it was in another file, `copy`."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = pathlib.Path(folder.name)
+        path = root / "sys/devices/platform/gpu/drm/card0/card0-eDP-1/edid"
+        path.parent.mkdir(parents=True)
+        base = volcado._edid_without_serial(BASE)
+        path.write_bytes(base + display_id(*blocks))
+        (root / "copy").write_bytes(b"before" + base + display_id(*blocks))
+        cleaner = volcado._Anonymizer(root, {})
+        cleaner.clean_contents()
+        self.copies = {where for where, _kind, _what in volcado.found_in(
+            root, cleaner.secrets, cleaner.raw_secrets, own={})}
+        return cleaner
+
+    def test_a_container_too(self):
+        self._searched_for((0x29, bytes(range(1, 17))))
+        self.assertEqual(self.copies, {"copy"})
+
+    def test_a_text_padded_with_zeros(self):
+        self.assertIn("MADEUP12345", self._searched_for((0x0A, b"MADEUP12345\0\0\0")).secrets)
+
+    def test_what_tells_no_display_from_another_isnt_looked_for(self):
+        """«0001» took `/proc/net/route` out of the dump, and 1000 a network
+        card's speed. Covered where they are, all the same."""
+        thousand = PRODUCT[:5] + (1000).to_bytes(4, "little") + PRODUCT[9:]
+        ones = PRODUCT[:5] + b"\xff" * 4 + PRODUCT[9:]
+        for block in ((0x0A, b"0001"), (0x20, thousand), (0x20, ones)):
+            with self.subTest(block[1].hex()):
+                secrets = self._searched_for(block).secrets
+                self.assertEqual([text for text in secrets if len(text) < 8 or text.lower() == "ffffffff"], [])
+                covered = volcado._edid_without_serial(BASE + display_id(block))
+                self.assertEqual(privacidad.edid_extension_serials(covered), [])
 
     def test_the_dump_looks_for_it_elsewhere(self):
         with tempfile.TemporaryDirectory() as folder:
