@@ -50,8 +50,9 @@ impl Hasher for Mixed {
 }
 
 /// What two corners have to share to be made one: how big their cell is, as a power of two,
-/// and which one it is; more or less which way they look; and their colour, roughly.
-type Cell = (i32, [i32; 3], u32, u32);
+/// and which one it is; more or less which way they look; their colour, roughly; and how much
+/// light falls on them.
+type Cell = (i32, [i32; 3], u32, u32, [u32; 2]);
 
 /// From where the round looks, and how much of a radian a point of its screen is.
 pub struct Looks {
@@ -89,6 +90,22 @@ fn number(corner: &[u8], from: usize) -> Option<u32> {
     Some(u32::from_le_bytes(four.try_into().ok()?))
 }
 
+/// How bright the light that is always there and the one that comes on are at a corner, in steps
+/// of half an octave: under a thousandth, all is as dark. In the shade of an edge and out of it,
+/// a hair apart, one of them can't be the other: it would darken the whole of a triangle.
+fn light_of(corner: &[u8]) -> Option<[u32; 2]> {
+    // The bits of a half go up as it does, with 1024 of them to each octave.
+    let still = corner.get(32..38)?.as_chunks::<2>().0.iter();
+    let still = still.map(|two| u32::from(u16::from_le_bytes(*two) & 0x7fff));
+    // Three numbers of nine bits, and what to raise two to for all of them: `shared_light`.
+    let shared = number(corner, 20)?;
+    let most = [0, 9, 18].map(|by| shared >> by & 511).into_iter().max()?;
+    let top = most.checked_ilog2().unwrap_or(0);
+    let half = (most << 1 >> top) & 1;
+    let later = (top + (shared >> 27)) * 2 + half;
+    Some([still.max()?.max(5 << 10) >> 9, later.max(14 * 2)])
+}
+
 fn cell_of(corner: &[u8], looks: &Looks) -> Option<Cell> {
     let along = |k: usize| number(corner, k * 4).map(f32::from_bits);
     let at = Vec3::new(along(0)?, along(1)?, along(2)?);
@@ -102,7 +119,8 @@ fn cell_of(corner: &[u8], looks: &Looks) -> Option<Cell> {
     });
     // Two bits of each of its colours, and two of how rough it is.
     let colour = number(corner, 24)? & 0x00c0_c0c0 | (number(corner, 28)? >> 6 & 0x0300_0000);
-    Some((size, place.as_ivec3().to_array(), way, colour))
+    let light = light_of(corner)?;
+    Some((size, place.as_ivec3().to_array(), way, colour, light))
 }
 
 /// Leaves only the detail that is seen: `points`, forty bytes to a corner, and `order`,
@@ -247,6 +265,27 @@ mod tests {
         used.sort_unstable();
         used.dedup();
         assert_eq!(used.len(), points.len() / CORNER as usize);
+    }
+
+    /// A corner in the shade and another out of it, a hair apart, stay two, of either light; and
+    /// with hardly any more, they are one.
+    #[test]
+    fn the_shade_of_an_edge_does_not_get_out_of_it() {
+        let looks = Looks::of([(Vec3::X * 90.0, 26.0)].into_iter(), 1920);
+        let lit = |still: u16, later: u32| {
+            let mut made = corner(Vec3::splat(0.0001), true);
+            made[32..34].copy_from_slice(&still.to_le_bytes());
+            made[20..24].copy_from_slice(&later.to_le_bytes());
+            cell_of(&made, &looks).unwrap()
+        };
+        // Halves: 0.02, 0.021 and 0.2. And 300 / 1024, 310 / 1024 and 40 / 1024.
+        assert_ne!(lit(0x251f, 0), lit(0x3266, 0));
+        assert_eq!(lit(0x251f, 0), lit(0x2560, 0));
+        let later = |much: u32| lit(0x3266, much << 9 | 14 << 27);
+        assert_ne!(later(300), later(40));
+        assert_eq!(later(300), later(310));
+        // So little that nobody sees it is as dark as none.
+        assert_eq!(lit(0, 0), lit(0x1000, 1 | 14 << 27));
     }
 
     /// The two sides of an edge look different ways, and stay two; and what two shapes
