@@ -69,4 +69,10 @@ def table(folder: pathlib.Path) -> str:
 
 if __name__ == "__main__":
     what, where = sys.argv[1], pathlib.Path(sys.argv[2])
-    print(table(where) if what == "--table" else "\n".join(_read(where, "failed-suite-*")))
+    if what == "--table":
+        print(table(where))
+    else:
+        # With none, not even an empty line: the flow repeats what a list
+        # that isn't empty names, and one that names nothing is every test.
+        for name in _read(where, "failed-suite-*"):
+            print(name)

@@ -89,7 +89,8 @@ jobs:
           fetch-depth: 0
       - run: |
           now=$(git rev-parse HEAD)
-          before=$(git merge-base HEAD origin/version-siguiente)
+          # The last thing joined to the branch: what there is without it.
+          before=$(git rev-parse "$(git log --first-parent --merges -1 --format=%H)^2")
           for commit in "$before" "$now"; do
             git checkout -q "$commit"
             (cd native/silux_bench && cargo build --release --features python --lib)

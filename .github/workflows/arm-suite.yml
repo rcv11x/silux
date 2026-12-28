@@ -148,8 +148,9 @@ jobs:
       - name: Each dump before the branch and now
         run: |
           now=$(git rev-parse HEAD)
-          before=$(git merge-base "$now" origin/version-siguiente)
-          echo "before: $before"
+          # The last thing joined to the branch: what there is without it.
+          before=$(git rev-parse "$(git log --first-parent --merges -1 --format=%H)^2")
+          git log -1 --format='before: %h %s' "$before"
           git checkout --quiet "$before"
           /tmp/pair/bin/python tools/dump_fingerprint.py --save --dir /tmp/fingerprint | tail -3
           ls /tmp/fingerprint | wc -l
