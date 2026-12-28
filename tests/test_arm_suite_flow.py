@@ -53,6 +53,14 @@ class TestWhatTheDumpsAreComparedWith(unittest.TestCase):
                 self.assertIn('before=$(git rev-parse "$(git log --first-parent --merges -1 --format=%H)^2")', flow)
                 self.assertNotIn("merge-base", flow)
 
+    def test_saving_them_stops_the_flow_if_it_breaks(self):
+        """`bash -e` doesn't see what fails before a pipe: the dumps it didn't
+        get to were «new», and the comparison came out in green."""
+        flow = (FLOWS / "arm-suite.yml").read_text(encoding="utf-8")
+        saving = [line for line in flow.splitlines() if "dump_fingerprint.py --save" in line]
+        self.assertEqual(len(saving), 1)
+        self.assertNotRegex(saving[0], r"[|&;]")
+
 
 if __name__ == "__main__":
     unittest.main()
