@@ -12,7 +12,7 @@ import math
 import falls
 import logo
 import numpy as np
-from heap import Heap, back_to_back
+from heap import Heap, back_to_back, bent
 from pieces.hand import Hand, written
 
 TURN = 2 * math.pi
@@ -21,20 +21,6 @@ TURN = 2 * math.pi
 WROTE = ("Sé escribir,", "pero no leer.", "Cuarenta levas", "me mueven la mano.", "Por favor, dame cue")  # fmt: skip
 HIS = Hand(0.0106, 0.32, 1.0, joined=True, shakes=0.012, pen=0.00062)
 DRAWN = Hand(0.0070, 0.0, 0.95, 0.10, False, 0.0)
-
-
-def _curved(points, steps=5):
-    """What goes round through some points, as a pen does (Catmull and Rom, 1974)."""
-    ends = [points[0], *points, points[-1]]
-    found = []
-    for a, b, c, d in zip(ends, ends[1:], ends[2:], ends[3:]):
-        for k in range(steps):
-            t = k / steps
-            found.append(tuple(
-                0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t**3)
-                for p, q, r, s in zip(a, b, c, d)
-            ))  # fmt: skip
-    return [*found, tuple(points[-1])]
 
 
 def _close(points, each=1.0):
@@ -46,6 +32,17 @@ def _close(points, each=1.0):
         many = max(math.ceil(math.dist(one, other) / each), 1)
         found += [tuple(p + (q - p) * k / many for p, q in zip(one, other)) for k in range(1, many + 1)]  # fmt: skip
     return found
+
+
+def _inked(heap, mat, line, pen, steps):
+    """A stroke on the paper; and where the pen only touches it, the drop that it leaves."""
+    one, other = np.array(line[0]), np.array(line[-1])
+    far = math.dist(one, other)
+    if far > 2 * pen:
+        heap.pipe(mat, line, pen, steps)
+        return
+    middle, way = (one + other) / 2, (other - one) / far * pen
+    heap.pipe(mat, [middle - way, middle + way], 1.25 * pen, steps + 3, shut=True)
 
 
 def gear(heap, mat, at, r, teeth, thick, axis="y", turn=0.0):
@@ -86,9 +83,10 @@ def writer(heap):
         for y in (-0.52, -0.16):
             leg = [(0.018, 0.0), (0.026, 0.02), (0.018, 0.05), (0.024, 0.20), (0.016, 0.24), (0.022, 0.42), (0.030, 0.46), (0.030, 0.52)]  # fmt: skip
             heap.turned("cover walnut", (x, y, 0.0), leg, 18)
-    heap.block("cover walnut", (-0.38, -0.56, 0.52), (0.38, -0.12, 0.60), 0.006)
+    # Boards, with their grain along them.
+    heap.block("cover plank", (-0.38, -0.56, 0.52), (0.38, -0.12, 0.60), 0.006)
     slope = lambda y: 0.622 + (y + 0.56) * 0.16  # noqa: E731
-    heap.add("cover walnut", [(-0.40, -0.58, 0.600), (0.40, -0.58, 0.600), (0.40, -0.10, 0.600), (-0.40, -0.10, 0.600), (-0.40, -0.58, slope(-0.58)), (0.40, -0.58, slope(-0.58)), (0.40, -0.10, slope(-0.10)), (-0.40, -0.10, slope(-0.10))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)])  # fmt: skip
+    heap.add("cover plank", [(-0.40, -0.58, 0.600), (0.40, -0.58, 0.600), (0.40, -0.10, 0.600), (-0.40, -0.10, 0.600), (-0.40, -0.58, slope(-0.58)), (0.40, -0.58, slope(-0.58)), (0.40, -0.10, slope(-0.10)), (-0.40, -0.10, slope(-0.10))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)])  # fmt: skip
     on = lambda x, y, up=0.0: (x, y, slope(y) + up)  # noqa: E731
     heap.add("cover leather", [on(-0.33, -0.53, 0.0008), on(0.33, -0.53, 0.0008), on(0.33, -0.16, 0.0008), on(-0.33, -0.16, 0.0008)], [(0, 1, 2, 3)])  # fmt: skip
     heap.add("cover paper", [on(-0.10, -0.50, 0.0016), on(0.15, -0.49, 0.0016), on(0.14, -0.20, 0.0016), on(-0.11, -0.21, 0.0016)], [(0, 1, 2, 3)])  # fmt: skip
@@ -97,8 +95,8 @@ def writer(heap):
     for row, words in enumerate(WROTE):
         x, y = -0.088, -0.240 - row * 0.036
         for stroke in written(words, HIS):
-            line = [on(x + p, y + q, 0.0021) for p, q in _curved(stroke)]
-            heap.pipe("cover ink", line, HIS.pen, 5)
+            line = [on(x + p, y + q, 0.0021) for p, q in bent(stroke)]
+            _inked(heap, "cover ink", line, HIS.pen, 5)
             tip = line[-1]
     # An inkwell and the stool he sits on.
     heap.turned("cover brass", (0.27, -0.24, slope(-0.24)), [(0.030, 0.0), (0.034, 0.004), (0.034, 0.020), (0.022, 0.036), (0.014, 0.040), (0.014, 0.046), (0.010, 0.046), (0.010, 0.020), (0.0, 0.020)], 24)  # fmt: skip
@@ -286,8 +284,8 @@ def plotter(heap):
     # What it is, in the corner, as drawn by the machine.
     for row, words in enumerate(("silux", "esc. 1:1")):
         for stroke in written(words, DRAWN):
-            line = [lift(0.200 + p, low + 0.030 - row * 0.018 + q) for p, q in _curved(stroke)]
-            heap.pipe("cover ink", line, 0.0006, 4)
+            line = [lift(0.200 + p, low + 0.030 - row * 0.018 + q) for p, q in bent(stroke)]
+            _inked(heap, "cover ink", line, 0.0006, 4)
     # The rail over the drum and the carriage with its pen, that stopped there.
     top = np.array(paper(0.0, pen))
     y, z = float(top[1]) - 0.050, float(top[2]) + 0.030
@@ -302,6 +300,15 @@ def plotter(heap):
         z = 0.885 + k * 0.036
         heap.block("cover cream", (half + 0.026, -0.256, z), (half + 0.052, -0.246, z + 0.020), 0.003)  # fmt: skip
         heap.turned("cover red glass", (half + 0.076, -0.248, z + 0.010), [(0.0065, 0.0), (0.0050, 0.0045), (0.0, 0.0060)], 14, "-y")  # fmt: skip
+    # Under it, where it breathes; its four screws, and the joint of its lid.
+    x = half + 0.055
+    for k in range(6):
+        z = 0.690 + k * 0.017
+        heap.box("cover dark", (x - 0.034, -0.2408, z), (x + 0.034, -0.2390, z + 0.0070))
+    for side in (-1, 1):
+        for z in (0.645, 0.825):
+            heap.turned("cover steel", (x + side * 0.041, -0.240, z), [(0.0046, 0.0), (0.0040, 0.0016), (0.0, 0.0020)], 16, "-y")  # fmt: skip
+    heap.box("cover dark", (x - 0.0554, -0.2404, 1.0745), (x + 0.0554, 0.2604, 1.0758))
     # The sheet, thrown back over its left end.
     under = [
         falls.box((-half - 0.112, -0.245, 0.0), (-half - 0.002, 0.265, 1.105), 0.016),
@@ -370,6 +377,11 @@ EVERY = {"writer": writer, "plotter": plotter, "arcade": arcade}
 def check():
     """Each stands on the floor, isn't bigger than what there is for it, and how much it has."""
     falls.COARSER = 2.2
+    # A full stop is a drop as wide as the pen, however short its stroke.
+    heap = Heap()
+    _inked(heap, "ink", [(0, 0, 0), (0.0002, 0, 0)], 0.0006, 5)
+    dot = np.concatenate(heap.parts["ink", 0][0])
+    assert (np.ptp(dot, axis=0) > 0.0011).all(), np.ptp(dot, axis=0)
     for name, make in EVERY.items():
         heap = Heap()
         make(heap)

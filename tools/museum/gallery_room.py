@@ -21,7 +21,13 @@ MOONLIT = True
 LANTERN, WARM = 3.0, (1.0, 0.80, 0.56)
 HEART, ORANGE = 38.0, (1.0, 0.40, 0.12)
 # The moon draws the skylight on what is covered.
-FINE = {"cover sheet": 0.028, "cover walnut": 0.050, "cover leather": 0.040, "cover paper": 0.030}
+FINE = {
+    "cover sheet": 0.028,
+    "cover walnut": 0.050,
+    "cover plank": 0.050,
+    "cover leather": 0.040,
+    "cover paper": 0.030,
+}
 VIEWS = {
     "stairs": ((17.9, 20.9, 1.62), (14.5, 23.6, 2.30), 24),
     "gate": ((15.6, 25.45, 6.10), (14.75, 24.1, 4.60), 24),
@@ -44,6 +50,7 @@ def materials():
         cover("steel", (0.46, 0.47, 0.48), 0.28, 1.0),
         cover("dark", (0.012, 0.012, 0.014), 0.45),
         cover("walnut", (0.110, 0.048, 0.019), 0.28),
+        cover("plank", (0.110, 0.048, 0.019), 0.28),
         cover("drum", (0.520, 0.510, 0.470), 0.30),
         cover("paper", (0.640, 0.610, 0.520), 0.90),
         cover("ink", (0.012, 0.014, 0.050), 0.55),

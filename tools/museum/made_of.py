@@ -144,6 +144,7 @@ EXACTLY = {
     "cover linen": CLOTH,
     "cover lining": CLOTH,
     "cover walnut": VARNISH,
+    "cover plank": VENEER,
     "cover leather": HIDE,
     "cover porcelain": GLAZE,
     "cover grey": PAINT,
