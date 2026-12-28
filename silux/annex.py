@@ -502,9 +502,32 @@ def summary_of(block: str) -> str:
     return _("report.annex.summary").format(files=files, size=render.size(size))
 
 
-def section(block: Optional[str], reason: Optional[str], preview: bool = False) -> str:
+def too_large_to_send(report: str, block: Optional[str]) -> Optional[int]:
+    """What `report` would weigh with its annex, if the server takes less;
+    None if it fits. Each of the processor's threads adds some 5 kB: from
+    about a hundred and forty on, a server's doesn't."""
+    from .report_send import MAX_BYTES
+
+    if block is None:
+        return None
+    weight = len(report.encode("utf-8")) + len(section(block, None).encode("utf-8")) + 1
+    return weight if weight > MAX_BYTES else None
+
+
+def why_too_large(weight: int) -> str:
+    """Why the raw data don't go, for the report itself (`section`)."""
+    from . import render
+    from .i18n import _
+    from .report_send import MAX_BYTES
+
+    return _("report.annex.toolarge").format(size=render.size(weight), most=render.size(MAX_BYTES))
+
+
+def section(block: Optional[str], reason: Optional[str], preview: bool = False,
+            too_large: Optional[int] = None) -> str:
     """The report's last section. The preview says what the file will carry
-    without the block itself: two hundred kilobytes nobody reads there."""
+    without the block itself: two hundred kilobytes nobody reads there; and,
+    with `too_large` (`too_large_to_send`), that only the file will."""
     from .i18n import _
 
     head = "\n## " + _("report.annex.title") + "\n\n"
@@ -517,6 +540,9 @@ def section(block: Optional[str], reason: Optional[str], preview: bool = False) 
     summary = summary_of(block)
     intro = "\n\n".join(filter(None, (_("report.annex.intro"), render.annex_removed(removed(block)),
                                       render.annex_cut(cut(block)))))
+    if preview and too_large is not None:
+        return (head + intro + "\n\n" + summary + ". "
+                + _("report.annex.onlysaved").format(reason=why_too_large(too_large)) + "\n")
     if preview:
         return head + intro + "\n\n" + summary + ". " + _("report.annex.onsave") + ".\n"
     return (head + intro + "\n\n<details>\n<summary>" + summary

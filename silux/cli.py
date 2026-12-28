@@ -1597,7 +1597,9 @@ def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
                 anonymous: bool, annexed: bool = False) -> tuple[str, bool]:
     """The report and whether it is the full one: with Qt, unless `short`
     is asked; without it, the short one, saying why. The full one, whole,
-    carries its annex; the short one only if `annexed` (the one sent)."""
+    carries its annex; the short one only if `annexed` (the one sent), which
+    goes without it if both are more than the server takes."""
+    too_large = None
     full = not short and qt_can_start()
     missing = qt_missing_library() if full else None
     if missing:
@@ -1620,7 +1622,12 @@ def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
         if (full or annexed) and not sections:
             from . import annex
             block, reason = annex.of_this_machine()
+            if annexed and (too_large := annex.too_large_to_send(text, block)) is not None:
+                block, reason = None, annex.why_too_large(too_large)
             text = text.rstrip("\n") + "\n" + annex.section(block, reason)
+    if too_large is not None:
+        # Before the question, and in the terminal's own language.
+        print(_("cli.send.noraw").format(reason=annex.why_too_large(too_large)), file=sys.stderr)
     return text, full
 
 

@@ -13,7 +13,8 @@ arrive, the window refreshes the text (rule 9).
 
 The saved file ends with the annex (`annex.py`): this machine's dump, made in
 another process while the dialog is open. The preview says how big it is and
-that it goes in, not its two hundred kilobytes.
+that it goes in, not its two hundred kilobytes; or that it doesn't fit in what
+the server takes, and only the saved file will have it.
 """
 
 from __future__ import annotations
@@ -270,17 +271,20 @@ class ReportPreviewDialog(QDialog):
         # It is rebuilt when permissions arrive: the reader stays where they were.
         bar = self.text.verticalScrollBar()
         position = bar.value()
+        block, reason = self._annex
+        too_large = annex.too_large_to_send(self._report, block)
         self.text.setMarkdown(github_breaks(
-            self._report.rstrip("\n") + "\n" + annex.section(*self._annex, preview=True)))
+            self._report.rstrip("\n") + "\n"
+            + annex.section(block, reason, preview=True, too_large=too_large)))
         bar.setValue(position)
         self.save_button.setEnabled(not self.annex_pending())
         self.send_button.setEnabled(not self.annex_pending())
         self._show_upload()
-        block, reason = self._annex
         self.annex_status.setText(
             _("report.annex.preparing") if self.annex_pending()
-            else _("report.annex.status").format(summary=annex.summary_of(block)) if block
-            else _("report.annex.status.none"))
+            else _("report.annex.status.none") if not block
+            else _("report.annex.status.onlysaved") if too_large is not None
+            else _("report.annex.status").format(summary=annex.summary_of(block)))
         self.annex_button.setVisible(bool(block))
 
     def _show_annex(self) -> None:
@@ -333,8 +337,13 @@ class ReportPreviewDialog(QDialog):
             job.done.disconnect(self._annex_done)
             job.cancel()
 
-    def report(self) -> str:
-        """What is saved: the report, and the annex once it is made."""
+    def report(self, to_send: bool = False) -> str:
+        """What is saved: the report, and the annex once it is made. What is
+        sent, the same, unless both weigh more than the server takes: then it
+        goes without the annex, and says why, as the preview did before."""
         if self.annex_pending():
             return self._report
-        return self._report.rstrip("\n") + "\n" + annex.section(*self._annex)
+        block, reason = self._annex
+        if to_send and (weight := annex.too_large_to_send(self._report, block)) is not None:
+            block, reason = None, annex.why_too_large(weight)
+        return self._report.rstrip("\n") + "\n" + annex.section(block, reason)

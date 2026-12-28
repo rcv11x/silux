@@ -1697,7 +1697,7 @@ class MainWindow(QMainWindow):
         # After the report, so «Añadir y enviar» sends it with what arrived.
         dialog.set_privileged(snapshot.privileged.connected or snapshot.privileged.already_root)
 
-    def _report_as_it_is_now(self) -> str:
+    def _report_as_it_is_now(self, to_send: bool = False) -> str:
         """The report rebuilt with the latest snapshot, shown, and its text:
         what is saved or sent is what the window knows now. The preview is
         rebuilt only when what needs permissions changes, and the power the
@@ -1717,7 +1717,7 @@ class MainWindow(QMainWindow):
             dialog.set_report(full_report.build(self.for_the_report(snapshot), anonymous=True,
                                                 inside_app=True, tracker=self._tracker),
                               self._report_missing)
-        return dialog.report()
+        return dialog.report(to_send=to_send)
 
     def _save_report(self) -> None:
         from PySide6.QtWidgets import QFileDialog, QMessageBox
@@ -1752,7 +1752,7 @@ class MainWindow(QMainWindow):
         dialog = self._report_preview
         if dialog is None:
             return
-        text = self._report_as_it_is_now()
+        text = self._report_as_it_is_now(to_send=True)
         task = _TareaDeRed(lambda: self._upload_report_text(text), self)
         task.done.connect(self._report_uploaded)
         self._upload = (task, dialog)
