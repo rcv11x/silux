@@ -967,7 +967,9 @@ def _reading(sensor) -> str:
     rest to one decimal. `--sensors` had its own, and its fans came out
     «882.0 RPM»."""
     if sensor.kind is SensorKind.TEMPERATURE:
-        return render.temperature(sensor.value)
+        # What can't be one (−273.1 °C, a Surface's for a probe it hasn't)
+        # says nothing, as in the window.
+        return render.temperature(sensor.value) if sensor.plausible else render.DASH
     if sensor.kind in render.TRAFFIC:
         # As the window writes them: whole where a tenth says nothing.
         return f"{render.sensor_value(sensor.value, sensor.kind)} {sensor.unit}"

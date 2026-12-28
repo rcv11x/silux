@@ -415,14 +415,18 @@ def _also_in_power_supply(chip: str) -> bool:
     `power_supply` gave none of those three values, skipping the hwmon chip
     would lose the value instead of deduplicating it.
     """
-    # hwmon writes underscores where power_supply has dashes:
-    # «ucsi_source_psy_USBC000:001» is «ucsi-source-psy-USBC000:001».
+    # hwmon writes underscores where power_supply has dashes, and leaves the
+    # ones it had: «ucsi_source_psy_USBC000:001» is «ucsi-source-psy-USBC000:001»,
+    # and a Snapdragon's has both, «ucsi-source-psy-pmic_glink.ucsi.01».
     for entry_name in dict.fromkeys((chip, chip.replace("_", "-"))):
         folder = sysroot.path(POWER_SUPPLY) / entry_name
         if folder.is_dir() and any((folder / field).exists()
                                     for field in ("voltage_now", "current_now", "power_now")):
             return True
-    return False
+    if not _IS_USBC.match(chip) or "_" not in chip.partition("psy_")[2]:
+        return False
+    return any(entry.name.replace("-", "_") == chip
+               for entry in sysroot.path(POWER_SUPPLY).iterdir())
 
 
 def _power_supply_kind(chip: str) -> Optional[tuple[str, int]]:
