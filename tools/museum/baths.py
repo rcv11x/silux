@@ -11,7 +11,7 @@ from them, and one comes in by x nought. `baths_room.py` makes it in Blender.
 import math
 
 import numpy as np
-from heap import Heap, back_to_back, walked
+from heap import Heap, back_to_back, bent, walked
 
 LONG, WIDE, HIGH = 5.40, 4.20, 3.05
 DOOR = (1.55, 2.45, 2.12)
@@ -31,6 +31,8 @@ AJAR = (0.0, 38.0, 4.0)
 OTHER_MIRROR = (4.18, 5.18, 1.16, 2.06)
 # Which basin drips.
 DRIPS = 1
+# And in how many steps the rust it leaves goes from none to brown.
+RUSTY = 7
 
 
 def hexagon(x, y, r, turn=math.pi / 6):
@@ -272,10 +274,13 @@ class Baths:
             # Out and in, and how high: from under it, over its rim and down to the drain.
             (0.090, 0.085, -0.200), (0.170, 0.130, -0.150), (0.265, 0.196, -0.075), (0.292, 0.212, -0.030), (half, 0.220, -0.012), (half - 0.003, 0.217, 0.000), (half - 0.012, 0.209, 0.006), (0.262, 0.176, 0.003), (0.252, 0.166, -0.006), (0.236, 0.152, -0.050), (0.196, 0.122, -0.100), (0.120, 0.076, -0.128), (0.030, 0.026, -0.136),
         )  # fmt: skip
+        # Its curve, with three points to each of those, and as many round as it takes for its
+        # rim not to have corners.
+        curve = bent(rings, 3)
         grid = []
-        for wide, long, z in rings:
+        for wide, long, z in curve:
             row = []
-            for a in np.linspace(0, 2 * math.pi, 49):
+            for a in np.linspace(0, 2 * math.pi, 113):
                 px, py = oval(a, wide, long)
                 # Its back is straight against the wall, and the bowl is nearer to who washes.
                 py = max(middle + py + (0.018 if wide < 0.27 and z > -0.14 else 0.0), 0.012)
@@ -293,24 +298,29 @@ class Baths:
         for side in (-1, 1):
             self.tap(x + side * 0.165, 0.058, up + 0.004, -side, n == DRIPS and side > 0, side)
         if n == DRIPS:
-            # Down the inside of the bowl, from under the tap to the drain: pale, and browner
-            # in the middle, with the edge that each drop leaves where it dries.
-            inside = rings[9:]
+            # Down the inside of the bowl, from where the drops hit it to the drain: hardly any
+            # at its edges, and browner the nearer to the middle. Each step is as thin as it can
+            # be: what is seen is its colour, and not a ribbon.
+            inside = curve[27:]
+            last = len(inside) - 1
 
             def bowl(t, a, lift):
-                k = min(int(t * 3), 2)
-                wide, long, z = (p + (q - p) * (t * 3 - k) for p, q in zip(inside[k], inside[k + 1]))  # fmt: skip
+                k = min(int(t * last), last - 1)
+                wide, long, z = (p + (q - p) * (t * last - k) for p, q in zip(inside[k], inside[k + 1]))  # fmt: skip
                 px, py = oval(a, wide, long)
                 return x + px, middle + 0.018 + py, up + z + lift, math.hypot(px, py)
 
-            for mat, much, lift in (("bath pale rust", 1.0, 0.0010), ("bath rust", 0.36, 0.0016)):
-                stain = []
-                for t in np.linspace(0.05, 0.95, 28):
-                    edge = 0.0046 + 0.0040 * math.sin(math.pi * t) + 0.0011 * math.sin(41 * t) + 0.0007 * math.sin(97 * t)  # fmt: skip
+            for step in range(RUSTY):
+                much, stain = 1.0 - 0.86 * (step / (RUSTY - 1)) ** 0.8, []
+                for t in np.linspace(0.04 + 0.03 * (1 - much), 0.985, 72):
+                    edge = 0.0062 + 0.0030 * math.sin(math.pi * t) + much * (0.0012 * math.sin(41 * t) + 0.0008 * math.sin(97 * t))  # fmt: skip
+                    # Round where the drops fall, that is where it starts.
+                    edge *= math.sqrt(min(max(t - 0.035, 0.0) / 0.10, 1.0))
                     a = -0.98 + 0.05 * math.sin(5 * t) * (1 - t)
-                    half_way = much * edge * min(1.0, 6 * (1 - t) + 0.25) / bowl(t, a, 0.0)[3]
+                    half_way = much * edge / bowl(t, a, 0.0)[3]
+                    lift = 0.00030 + 0.00022 * step
                     stain.append([bowl(t, a + w * half_way, lift)[:3] for w in np.linspace(-1, 1, 5)])  # fmt: skip
-                heap.sheet(mat, stain)
+                heap.sheet(f"bath rust {step}", stain)
         # Its waste, that goes round before it gets to the wall.
         way = [(x + 0.10, 0.20, up - 0.19), (x + 0.10, 0.20, 0.52), (x + 0.10, 0.17, 0.485), (x + 0.10, 0.13, 0.485), (x + 0.10, 0.10, 0.52), (x + 0.10, 0.075, 0.555), (x + 0.10, 0.0, 0.56)]  # fmt: skip
         heap.pipe("bath chrome", way, 0.0165, 12)
@@ -324,7 +334,12 @@ class Baths:
         heap.turned("bath chrome", (x, y, z), body, 24)
         lean = turn * 0.047
         way = [(x, y, z + 0.052), (x + lean * 0.4, y + 0.030, z + 0.062), (x + lean * 0.8, y + 0.062, z + 0.056), (x + lean, y + 0.076, z + 0.040), (x + lean, y + 0.078, z + 0.028)]  # fmt: skip
-        heap.pipe("bath chrome", way, [0.0105, 0.0100, 0.0095, 0.0092, 0.0100], 12)
+        way = bent([(*p, r) for p, r in zip(way, (0.0105, 0.0100, 0.0095, 0.0092, 0.0098))])
+        heap.pipe("bath chrome", [p[:3] for p in way], [p[3] for p in way], 16)
+        # Where the water comes out: its ring, and the dark inside.
+        end = (x + lean, y + 0.078, z + 0.0285)
+        heap.turned("bath chrome", end, [(0.0096, 0.0), (0.0106, 0.0010), (0.0106, 0.0048), (0.0076, 0.0050), (0.0074, 0.0010)], 20, "-z")  # fmt: skip
+        heap.turned("bath dark", end, [(0.0076, 0.0016), (0.0, 0.0017)], 16, "-z")
         for k in range(4):
             a = k * math.pi / 2 + 0.35 * side
             tip = (x + 0.026 * math.cos(a), y + 0.026 * math.sin(a), z + 0.088)

@@ -9,6 +9,7 @@ import json
 import pathlib
 import sys
 
+from baths import RUSTY
 from finishes import OF_WALNUT
 
 PAINT, PAPER, CARTON, PLASTIC, METAL, RUBBER = 10, 11, 12, 13, 14, 15
@@ -88,6 +89,7 @@ EXACTLY = {
     "bath floor tile": GLAZE,
     "bath dark tile": GLAZE,
     "bath porcelain": GLAZE,
+    **{f"bath rust {n}": GLAZE for n in range(RUSTY)},
     "bath cistern": GLAZE,
     "bath tray": GLAZE,
     "bath enamel": GLAZE,

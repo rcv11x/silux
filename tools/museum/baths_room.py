@@ -35,6 +35,15 @@ VIEWS = {
 }
 
 
+PORCELAIN, RUST = (0.700, 0.700, 0.670), (0.360, 0.205, 0.090)
+
+
+def rusty(much):
+    """The colour of porcelain with that much rust on it, and how rough it is."""
+    much **= 1.25
+    return tuple(p * (r / p) ** much for p, r in zip(PORCELAIN, RUST)), 0.07 + 0.15 * much
+
+
 def materials():
     plain = lambda name, colour, rough, metal=0.0: material(f"bath {name}", colour, rough, metal)  # noqa: E731
     made = [
@@ -54,9 +63,8 @@ def materials():
         plain("chrome", (0.640, 0.640, 0.650), 0.10, 1.0),
         plain("brass", (0.560, 0.370, 0.140), 0.26, 1.0),
         plain("stall", (0.028, 0.092, 0.062), 0.30),
-        plain("porcelain", (0.700, 0.700, 0.670), 0.07),
-        plain("pale rust", (0.560, 0.470, 0.350), 0.16),
-        plain("rust", (0.400, 0.250, 0.125), 0.26),
+        plain("porcelain", PORCELAIN, 0.07),
+        *(plain(f"rust {n}", *rusty((n + 0.6) / baths.RUSTY)) for n in range(baths.RUSTY)),
         plain("soap", (0.600, 0.520, 0.250), 0.30),
         plain("red", (0.420, 0.014, 0.012), 0.25),
         plain("blue", (0.014, 0.050, 0.380), 0.25),
