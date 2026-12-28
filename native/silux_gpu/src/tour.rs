@@ -4,9 +4,10 @@
 //! knows nothing of it.
 //!
 //! A line to each place: the second, the eye, what it looks at, the lens, the moment of the
-//! museum it is and how much of the torch is on. That moment may go back where nothing of
-//! the museum is seen, on some stairs: two lines a hair apart say so. And if its last line is
-//! `the end`, from its last place one sees how the last case bursts: see `ending.rs`.
+//! museum it is and how much of the torch is on. And, if the hand doesn't point at what one
+//! looks at, how many metres under it. That moment may go back where nothing of the museum is
+//! seen, on some stairs: two lines a hair apart say so. And if its last line is `the end`,
+//! from its last place one sees how the last case bursts: see `ending.rs`.
 
 use std::f32::consts::{PI, TAU};
 use std::path::Path;
@@ -47,9 +48,12 @@ const THE_END: &str = "the end";
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Place {
     second: f32,
-    /// The eye, what it looks at, the lens, the moment and the torch, one after another.
-    is: [f32; 9],
+    /// The eye, what it looks at, the lens, the moment, the torch and how far under what one
+    /// looks at it points, one after another.
+    is: [f32; TOLD],
 }
+
+const TOLD: usize = 10;
 
 /// What a moment owes to the ones before it. Worked out before it begins, for a picture to be
 /// the same however fast the card goes.
@@ -101,7 +105,8 @@ impl Tour {
             let second = n as f32 / WORKED;
             let ([lit, unlit], torch) = tour.stands(museum, second, like);
             let to = unlit.exposure + (lit.exposure - unlit.exposure) * torch;
-            let points = angles_of(lit.target - lit.at);
+            let under = Vec3::Z * tour.at(second)[9];
+            let points = angles_of(lit.target - under - lit.at);
             if n == 0 {
                 (now.exposure, now.hand) = (to, points);
             }
@@ -195,6 +200,11 @@ impl Tour {
             let Some((second, is)) = numbers.split_first() else {
                 continue;
             };
+            let mut is = is.to_vec();
+            if is.len() + 1 == TOLD {
+                // Nothing said: at what one looks at.
+                is.push(0.0);
+            }
             let is = is.try_into().map_err(|_| {
                 format!("{line}: a second, the eye, what it looks at, the lens, the moment and the torch")
             })?;
@@ -218,7 +228,7 @@ impl Tour {
 
     /// Where one is at that second. It goes by each place as fast as from the one before it
     /// to the one after, so that nobody is seen to stop and start.
-    fn at(&self, second: f32) -> [f32; 9] {
+    fn at(&self, second: f32) -> [f32; TOLD] {
         let next = self.places.partition_point(|place| place.second <= second);
         let next = next.clamp(1, self.places.len() - 1);
         let (one, other) = (&self.places[next - 1], &self.places[next]);
@@ -450,6 +460,18 @@ mod tests {
             assert!((two[0].2 - two[1].1).abs() < 0.06, "{two:?}");
         }
         assert!((found[1].2 - 14.6).abs() < 0.06, "{found:?}");
+    }
+
+    /// The torch may point under what one looks at, as whoever is before a mirror does.
+    #[test]
+    fn the_hand_may_point_lower() {
+        let under = |text: &str| Tour::told(text).unwrap().at(0.5)[9];
+        assert_eq!(
+            under("0 0 0 1.6 0 1 1.6 35 0 1\n1 0 0 1.6 0 1 1.6 35 1 1"),
+            0.0
+        );
+        let lower = under("0 0 0 1.6 0 1 1.6 35 0 1 0.4\n1 0 0 1.6 0 1 1.6 35 1 1 0.2");
+        assert!((lower - 0.3).abs() < 1e-5, "{lower}");
     }
 
     #[test]
