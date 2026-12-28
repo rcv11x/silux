@@ -14,7 +14,7 @@ import covered
 import numpy as np
 import plan
 import sheeted
-from heap import Heap
+from heap import Heap, bent
 
 LEFT, BOTTOM, RIGHT, TOP, UNDER = plan.BALCONY
 # How high its floor is, and how high its rail, over that.
@@ -85,7 +85,7 @@ def railing():
             x, y = (a + (b - a) * k / 5 for a, b in zip(one, other))
             heap.block(iron, (x - 0.026, y - 0.026, UP), (x + 0.026, y + 0.026, UP + RAIL + 0.045), 0.004)  # fmt: skip
             heap.block(iron, (x - 0.045, y - 0.045, UP), (x + 0.045, y + 0.045, UP + 0.014), 0.003)
-            heap.turned(brass, (x, y, UP + RAIL + 0.045), ball, 18)
+            heap.turned(brass, (x, y, UP + RAIL + 0.045), bent(ball, 4), 18)
     return heap
 
 
