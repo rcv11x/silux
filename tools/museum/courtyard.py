@@ -329,6 +329,9 @@ class Courtyard:
             def on(u, v, off=0.0, x=x, y=y, c=c, s=s, n=n, wide=wide, long=long, top=top):
                 """Across, from the middle, and down, from nought to one."""
                 wave = 0.050 * math.sin(u * 6.0 + v * 3.0 + n) * v + 0.030 * math.sin(v * 7.0 + n * 2)  # fmt: skip
+                # The bar it is sewn to holds it straight.
+                near = min(max((v - 0.80) / 0.18, 0.0), 1.0)
+                wave *= 1 - near * near * (3 - 2 * near)
                 px, py = u * wide, -wave - off
                 return Vector(at(x + px * c - py * s, y + px * s + py * c, top - v * long))
 
@@ -339,8 +342,14 @@ class Courtyard:
             bar = rod("banner bar", 0.018, wide + 0.12, on(0, 1.0), self.mats["pole"], "X", 0.002, 20)  # fmt: skip
             bar.rotation_euler = (0, math.pi / 2, a)
 
-            def line(points, mat="gold", r=0.0070, on=on):
-                tube("banner line", [on(u, v, 0.012) for u, v in points], r, self.mats[mat], 3)
+            def line(points, mat="gold", r=0.0070, on=on, wide=wide, long=long):
+                # Sewn on all along: straight from end to end, the cloth's waves hid it.
+                sewn = [points[0]]
+                for a, b in zip(points, points[1:]):
+                    far = math.hypot((b[0] - a[0]) * wide, (b[1] - a[1]) * long)
+                    steps = max(math.ceil(far / 0.08), 1)
+                    sewn += [tuple(np.add(a, np.subtract(b, a) * k / steps)) for k in range(1, steps + 1)]  # fmt: skip
+                tube("banner line", [on(u, v, 0.012) for u, v in sewn], r, self.mats[mat], 3)
 
             line([(-0.45, 0.03), (0.45, 0.03)])
             line([(-0.45, 0.97), (0.45, 0.97)])
