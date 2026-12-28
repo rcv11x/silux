@@ -14,7 +14,7 @@ import os
 import pathlib
 import re
 import time
-from typing import NamedTuple, Optional
+from typing import NamedTuple, Optional, Sequence
 
 from . import features, harmless_errors
 from .charts import GUIDE_STEPS
@@ -2159,9 +2159,19 @@ def fill_rate(per_second: float, key: str) -> str:
     return _(key).format(n=f"{per_second:.1f}")
 
 
-def rays_tick(value: float) -> str:
+def rays_tick(value: float, decimals: int = 0) -> str:
     """«48 M»: a mark on the axis of a curve of rays per second."""
-    return f"{figure(value / 1e6, 0)} M"
+    return f"{figure(value / 1e6, decimals)} M"
+
+
+def rays_ticks(values: Sequence[float]) -> list[str]:
+    """The marks of one axis, whole where that tells them apart: a slow
+    processor's take decimals, or they say «1 M» three times."""
+    for decimals in range(4):
+        marks = [rays_tick(value, decimals) for value in values]
+        if len(set(marks)) == len(marks):
+            return marks
+    return [rays_tick(value) for value in values]
 
 
 def rays_per_second(value: Optional[float]) -> str:
@@ -2683,6 +2693,11 @@ def cpu_test_versus(result) -> str:
 def cpu_test_clock_tick(mhz: float) -> str:
     """«4.40 GHz», a clock in MHz as the test's curve writes it."""
     return hz(mhz * 1e6, 2)
+
+
+def cpu_test_clock_ticks(values: Sequence[float]) -> list[str]:
+    """The marks of the axis of that curve."""
+    return [cpu_test_clock_tick(mhz) for mhz in values]
 
 
 def cpu_test_curve_reading(counted_s: float, value: str) -> str:

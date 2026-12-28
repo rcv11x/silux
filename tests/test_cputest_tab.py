@@ -271,6 +271,31 @@ class TestTheCurvesReading(Case):
         x, y = at(3)
         self.assertEqual(image.pixelColor(x, y).name(), accent.name())
 
+    def test_the_marks_of_a_slow_processor_tell_themselves_apart(self):
+        """A Raspberry Pi 3 B+'s 1.3 million rays a second had «1 M» three
+        times beside its curve, in the result and in the latest one."""
+        for rays, marks in ((1.3e6, ["1.0 M", "1.2 M", "1.4 M"]),
+                            (0.33e6, ["0.26 M", "0.31 M", "0.35 M"]),
+                            (3.4e6, ["2.7 M", "3.1 M", "3.6 M"])):
+            with self.subTest(rays=rays):
+                self.assertEqual(self.curve([rays] * 6)._ticks(), marks)
+        # Nothing done in a whole curve, which no figure tells apart.
+        self.assertEqual(self.curve([0.0] * 6)._ticks(), ["0 M"] * 3)
+
+    def test_and_those_of_a_faster_one_are_whole(self):
+        """As they were, from the slowest that never repeated one: 8 million."""
+        for rays in (8e6, 12e6, 50e6, 888e6):
+            curve = self.curve([rays] * 6)
+            low, high = curve.scale()
+            with self.subTest(rays=rays):
+                self.assertEqual(curve._ticks(), [
+                    f"{value / 1e6:.0f} M" for value in (low, (low + high) / 2, high)])
+        self.assertEqual(self.curve()._ticks(), ["32 M", "42 M", "52 M"])
+        # The clock's, which had two decimals already.
+        card = self.section().last_card
+        card.clock.set_values([4400.0, 4390.0], 20.0, step_s=10.0)
+        self.assertEqual(card.clock._ticks(), ["3.51 GHz", "4.07 GHz", "4.62 GHz"])
+
     def test_a_flat_curve_has_no_dots(self):
         self.assertEqual(self.curve([5e7] * 6).extremes(), ())
 

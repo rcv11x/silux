@@ -568,15 +568,15 @@ class RateCurve(QWidget):
     # None once it leaves: another curve of the same test marks it too.
     hovered = Signal(object)
 
-    def __init__(self, palette: Palette, parent=None, tick=render.rays_tick,
+    def __init__(self, palette: Palette, parent=None, ticks=render.rays_ticks,
                  widest: float = 888e6, reading=render.rays_per_second):
-        """`tick`: how a value of the scale is written beside it; `widest`,
-        a value whose tick is as wide as any, so the curve doesn't move
-        sideways as its scale changes; `reading`, how a value is written
-        under the pointer."""
+        """`ticks`: how the values of the scale are written beside it, all of
+        them at once; `widest`, a value whose tick is as wide as any, so the
+        curve doesn't move sideways as its scale changes; `reading`, how a
+        value is written under the pointer."""
         super().__init__(parent)
         self._p = palette
-        self._tick = tick
+        self._write_ticks = ticks
         self._widest = widest
         self._reading = reading
         self._values: list[float] = []
@@ -627,7 +627,7 @@ class RateCurve(QWidget):
 
     def _ticks(self) -> list[str]:
         scale = self.scale()
-        return ([self._tick(value) for value in (scale[0], sum(scale) / 2, scale[1])]
+        return (self._write_ticks((scale[0], sum(scale) / 2, scale[1]))
                 if scale is not None else [])
 
     def _plot(self) -> QRectF:
@@ -636,8 +636,8 @@ class RateCurve(QWidget):
         drawn under it."""
         metrics = QFontMetrics(self._font)
         line = metrics.height()
-        widest = max([metrics.horizontalAdvance(tick) for tick in self._ticks()]
-                     + [metrics.horizontalAdvance(self._tick(self._widest))])
+        widest = max(metrics.horizontalAdvance(tick)
+                     for tick in (*self._ticks(), *self._write_ticks((self._widest,))))
         beside = widest + metrics.averageCharWidth()
         return QRectF(beside, line / 2, self.width() - beside, self.height() - 1.5 * line - 6)
 
@@ -1072,7 +1072,7 @@ class LastResultCard(Card):
         curves = QHBoxLayout()
         curves.setSpacing(2 * m.grid_hspace)
         self.rays = RateCurve(palette)
-        self.clock = RateCurve(palette, tick=render.cpu_test_clock_tick, widest=8888.0,
+        self.clock = RateCurve(palette, ticks=render.cpu_test_clock_ticks, widest=8888.0,
                                reading=render.cpu_test_clock_tick)
         # Each marks the instant read on the other.
         self.rays.hovered.connect(self.clock.mark)
