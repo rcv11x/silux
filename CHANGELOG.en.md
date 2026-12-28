@@ -12,6 +12,7 @@ versions in Spanish.
 
 - **Silux on ARM, experimental**: an AppImage for 64-bit ARM machines, such as the Raspberry Pi. Tested so far on a Raspberry Pi 3 B+
 - **Raspberry Pi**: model, chip, temperature, voltages and firmware version, and whether it has been slowed down or short of power
+- **The processor, memory and disk tests work on ARM**, and the processor's score can be compared with a PC's
 
 ### ✨ Improved
 

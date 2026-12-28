@@ -20,6 +20,7 @@ que hace falta.
 
 - **Silux en ARM, experimental**: AppImage para equipos ARM de 64 bits, como la Raspberry Pi. Probada por ahora en una Raspberry Pi 3 B+
 - **Raspberry Pi**: modelo, chip, temperatura, voltajes y versión del firmware, y si se ha frenado o le ha faltado corriente
+- **Las pruebas de procesador, memoria y disco funcionan en ARM**, y la nota del procesador se puede comparar con la de un PC
 
 ### ✨ Mejoras
 
