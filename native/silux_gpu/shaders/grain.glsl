@@ -49,7 +49,9 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
     uint what = uint(shape.turn[2].x);
     // After a bit for each of the panes, the one to find out what all of this costs.
     if (what == OF_MIRROR || (int(frame.panes.x) >> 7 & 1) == 1) return;
-    vec3 dx = dFdx(at), dy = dFdy(at);
+    // The same for the four points that are worked out together: with one of them gone below and
+    // the rest not, `raised` would read of it whatever was left there.
+    vec3 dx = dFdxCoarse(at), dy = dFdyCoarse(at);
     // What is as big as a room has bigger things on it, and they are told from further.
     float point = max(length(dx), length(dy)), reach = (what >= OF_STONE && what < OF_MIRROR) || what == OF_COTTON || (shape.flags & 16384u) != 0u ? 4.0 : what == OF_WOOL ? 2.0 : 1.0;
     float near = 1.0 - smoothstep(0.0022 * reach, 0.0045 * reach, point);
