@@ -57,7 +57,8 @@ float coming_on(float since, vec3 told) {
     float way = told.y;
     if (way > 0.5 && way < 1.5) on *= 0.70 + 0.18 * sin(gone * 5.3) + 0.12 * sin(gone * 8.1 + 1.3);
     else if (way > 1.5 && way < 2.5) on *= mix(1.0, 0.012, smoothstep(2.5, 8.5, gone));
-    else if (way > 2.5) on *= step(0.40, chance_of(floor(gone * 1.4 + told.z * 7.0), told.z));
+    // Out, its glass is still there, lit by those beside it: black, it was a hole.
+    else if (way > 2.5) on *= mix(0.004, 1.0, step(0.40, chance_of(floor(gone * 1.4 + told.z * 7.0), told.z)));
     return on;
 }
 
