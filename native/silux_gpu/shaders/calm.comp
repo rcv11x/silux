@@ -1,0 +1,22 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "cast.glsl"
+#include "casting.glsl"
+
+// The ray to the torch's bulb where no edge of a shadow is near: from one point of every four,
+// and in the next pictures from the others. One beside another, as in `blurred.comp`.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 59, rg16f) uniform writeonly image2D shade_here;
+
+void main() {
+    if (frame.look.y < 0.0) return;
+    ivec2 here = 2 * ivec2(gl_GlobalInvocationID.xy) + turn_of_the_glints();
+    if (any(greaterThanEqual(here, textureSize(depth_samples)))) return;
+    if (!gets_torch(texelFetch(torch_samples, here, 0).rgb)) return;
+    Spot spot = spot_of(here);
+    if (spot.far <= 0.0 || !is_calm(spot)) return;
+    imageStore(shade_here, here, vec4(bulb_from(over(spot), chances(here)), 0.0, 0.0));
+}

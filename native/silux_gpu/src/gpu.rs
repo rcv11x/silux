@@ -219,16 +219,22 @@ impl Vulkan {
 
     /// Whether a card can trace rays the way they are traced here.
     fn traces(&self, card: &Card) -> Result<bool, Error> {
-        // SAFETY: only a question, to an instance that is alive.
-        let there = unsafe {
-            self.instance
-                .enumerate_device_extension_properties(card.handle)?
+        // SAFETY: only questions, to an instance that is alive.
+        let (there, able) = unsafe {
+            (
+                self.instance
+                    .enumerate_device_extension_properties(card.handle)?,
+                self.instance.get_physical_device_features(card.handle),
+            )
         };
-        Ok(NEEDED.iter().all(|name| {
-            there
-                .iter()
-                .any(|each| each.extension_name_as_c_str() == Ok(name))
-        }))
+        // Some of what they find is written to images of one number and of two: see `cast.rs`.
+        let writes = able.shader_storage_image_extended_formats == vk::TRUE;
+        Ok(writes
+            && NEEDED.iter().all(|name| {
+                there
+                    .iter()
+                    .any(|each| each.extension_name_as_c_str() == Ok(name))
+            }))
     }
 
     /// The device, on the card at `bus` or, without one, on the first. With
@@ -291,7 +297,8 @@ impl Vulkan {
             .sampler_anisotropy(true)
             .independent_blend(true)
             .image_cube_array(true)
-            .texture_compression_bc(true);
+            .texture_compression_bc(true)
+            .shader_storage_image_extended_formats(rays);
         let mut one = vk::PhysicalDeviceVulkan11Features::default().shader_draw_parameters(true);
         let mut two = vk::PhysicalDeviceVulkan12Features::default()
             .descriptor_indexing(true)

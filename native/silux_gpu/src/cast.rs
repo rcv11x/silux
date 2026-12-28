@@ -18,10 +18,6 @@ pub const SHADE: vk::Format = vk::Format::R16G16_SFLOAT;
 /// And that much by itself.
 pub const SHADED: vk::Format = vk::Format::R16_SFLOAT;
 
-/// How much of what bounces gets to each point, as `blurred.comp` writes it: any card can write
-/// to one like this.
-pub const WRITTEN: vk::Format = vk::Format::R32_SFLOAT;
-
 /// Which way a surface faces, and how rough it is.
 const FACES: vk::Format = LIGHT;
 
@@ -61,14 +57,17 @@ pub struct Cast {
     pub clean: Three,
 }
 
-/// Which of what is found `blurred.comp` writes to.
-pub const BLURRED: [usize; 2] = [0, 3];
-/// How many points a group of it takes each way: one of every two across.
-const GROUP: [u32; 2] = [16, 8];
+/// Which of what is found `blurred.comp` writes to, two of them, and `calm.comp`.
+pub const WRITTEN: [usize; 3] = [0, 3, 1];
+/// How many points a group of each takes each way: one of every two across, and one of
+/// every four.
+const OF_TWO: [u32; 2] = [16, 8];
+const OF_FOUR: [u32; 2] = [16, 16];
 
 pub struct With {
     pub cast: vk::Pipeline,
     pub blurred: vk::Pipeline,
+    pub calm: vk::Pipeline,
     pub steady: vk::Pipeline,
     pub clean: vk::Pipeline,
 }
@@ -90,9 +89,9 @@ impl Cast {
         let one = vk::SampleCountFlags::TYPE_1;
         let found = [
             used("rays, found", LIGHT, one, written)?,
-            used("rays, shade", SHADE, one, usage)?,
+            used("rays, shade", SHADE, one, written)?,
             used("rays, from where", LIGHT, one, usage)?,
-            used("rays, all round", WRITTEN, one, written)?,
+            used("rays, all round", SHADED, one, written)?,
         ];
         let mut image = |name: &str, format, samples| used(name, format, samples, usage);
         let [torch, shine, bounced, faces] = left(gpu);
@@ -144,7 +143,7 @@ impl Cast {
         done: &dyn Fn(),
     ) {
         self.step(gpu, commands, with.cast, &self.found);
-        self.blurred(gpu, commands, with.blurred);
+        self.waiting(gpu, commands, with);
         done();
         if let Some(steady) = self.steady.get(now) {
             self.step(gpu, commands, with.steady, steady);
@@ -154,25 +153,27 @@ impl Cast {
         done();
     }
 
-    /// What ends up blurred, over what the first step left for it.
-    fn blurred(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: vk::Pipeline) {
+    /// What isn't looked for from every point, over what the first step left for it: what ends
+    /// up blurred, and the torch where no edge of a shadow is near.
+    fn waiting(&self, gpu: &Gpu, commands: vk::CommandBuffer, with: &With) {
         let turn = |layouts, before, after| {
-            for which in BLURRED {
+            for which in WRITTEN {
                 let flat = whole(vk::ImageAspectFlags::COLOR);
                 let image = self.found[which].handle;
                 change(gpu, commands, image, flat, layouts, before, after);
             }
         };
         turn((SEEN, vk::ImageLayout::GENERAL), READ, WORKED);
-        let groups = [
-            self.size.width.div_ceil(GROUP[0]),
-            self.size.height.div_ceil(GROUP[1]),
-        ];
-        // SAFETY: as in `step`.
-        unsafe {
-            let device = &gpu.device;
-            device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::COMPUTE, with);
-            device.cmd_dispatch(commands, groups[0], groups[1], 1);
+        // Neither reads what the other writes.
+        for (with, group) in [(with.calm, OF_FOUR), (with.blurred, OF_TWO)] {
+            let across = self.size.width.div_ceil(group[0]);
+            let down = self.size.height.div_ceil(group[1]);
+            // SAFETY: as in `step`.
+            unsafe {
+                let device = &gpu.device;
+                device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::COMPUTE, with);
+                device.cmd_dispatch(commands, across, down, 1);
+            }
         }
         turn((vk::ImageLayout::GENERAL, SEEN), WORKED, READ);
     }

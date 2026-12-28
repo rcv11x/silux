@@ -46,9 +46,10 @@ const SHADERS: [&str; 37] = [
 
 /// The same program with something defined: what it is called, which one it is
 /// and what is defined.
-const VARIANTS: [(&str, &str, &str); 21] = [
+const VARIANTS: [(&str, &str, &str); 22] = [
     ("round_him.comp", "round_him.comp", "-DRAYS"),
     ("blurred.comp", "blurred.comp", "-DRAYS"),
+    ("calm.comp", "calm.comp", "-DRAYS"),
     ("seek.frag", "seek.frag", "-DRAYS"),
     ("amber.frag", "case.frag", "-DONLY_THE_S"),
     ("blown.frag", "glass.frag", "-DBLOWN"),

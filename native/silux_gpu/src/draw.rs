@@ -454,7 +454,7 @@ impl Drawing {
             kinds.extend([(sampled, 1); 4]);
             kinds.extend([4, 3, 3, 3].map(|many| (sampled, many)));
         }
-        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..59).collect();
+        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..60).collect();
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, lamps::MANY as u32));
@@ -462,14 +462,14 @@ impl Drawing {
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         // The guard: see `guard.glsl`. Where there is none, nothing is in these places.
         // And, with rays, what is left of the light that bounces for them to finish, what the
-        // panes reflect and what `blurred.comp` writes to.
-        let of_him = kinds.len()..kinds.len() + 12;
+        // panes reflect and what `blurred.comp` and `calm.comp` write to.
+        let of_him = kinds.len()..kinds.len() + 13;
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
         kinds.push((sampled, guard::MAPS as u32));
         kinds.push((sampled, 1));
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 2]);
         kinds.extend([(sampled, 1); 2]);
-        kinds.extend([(vk::DescriptorType::STORAGE_IMAGE, 1); 2]);
+        kinds.extend([(vk::DescriptorType::STORAGE_IMAGE, 1); 3]);
         let bindings: Vec<_> = places
             .into_iter()
             .zip(&kinds)
@@ -761,8 +761,8 @@ impl Drawing {
             let to_relight = [vk::DescriptorImageInfo::default()
                 .image_view(self.mirrors.to_relight)
                 .image_layout(vk::ImageLayout::GENERAL)];
-            let blurred = t.cast.as_ref().map(|cast| {
-                cast::BLURRED.map(|which| {
+            let written = t.cast.as_ref().map(|cast| {
+                cast::WRITTEN.map(|which| {
                     [vk::DescriptorImageInfo::default()
                         .image_view(cast.found[which].view)
                         .image_layout(vk::ImageLayout::GENERAL)]
@@ -847,7 +847,7 @@ impl Drawing {
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .image_info(&to_relight),
             ];
-            all.extend((57..).zip(blurred.iter().flatten()).map(|(n, image)| {
+            all.extend((57..).zip(written.iter().flatten()).map(|(n, image)| {
                 write(n)
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .image_info(image)
@@ -2238,7 +2238,7 @@ impl Drawing {
                 .chain(p.sharp)
                 .chain(
                     p.cast
-                        .map(|c| [c.cast, c.blurred, c.steady, c.clean])
+                        .map(|c| [c.cast, c.blurred, c.calm, c.steady, c.clean])
                         .into_iter()
                         .flatten(),
                 )
@@ -2569,8 +2569,9 @@ impl Pipelines {
                     })
                 };
                 Some(cast::With {
-                    cast: onto(shader!("cast.frag"), &[cast::SHADE, LIGHT, cast::WRITTEN])?,
+                    cast: onto(shader!("cast.frag"), &[cast::SHADE, LIGHT, cast::SHADED])?,
                     blurred: working(gpu, layout, shader!("blurred.comp"))?,
+                    calm: working(gpu, layout, shader!("calm.comp"))?,
                     steady: onto(shader!("steady.frag"), &[LIGHT, cast::SHADE])?,
                     clean: onto(shader!("clean.frag"), &[cast::SHADED; 2])?,
                 })

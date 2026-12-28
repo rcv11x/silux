@@ -57,7 +57,8 @@ void main() {
     look_out();
     Spot spot = spot_at(here);
     seen = vec4(held(fresh.rgb), spot.far);
-    shade = vec4(bulb.r, 1.0, 1.0, max(fresh.a, 0.0));
+    // Under nought, it was one of those that wait for their turn: see `calm.comp`.
+    shade = vec4(abs(bulb.r), 1.0, 1.0, max(fresh.a, 0.0));
     float gets_there = texelFetch(cast_now[3], here, 0).r;
     // Of what ends up blurred only one point of every two is looked for: the rest, that wait,
     // have what those beside them found.
@@ -78,10 +79,12 @@ void main() {
         float same = k == 0 ? 1.0 : alike(spot, spot_at(there)) * exp(-0.35 * float(dot(BESIDE[k], BESIDE[k])));
         if (same < 0.01) continue;
         float bulb_there = texelFetch(cast_now[1], there, 0).r;
-        lit += bulb_there * same;
-        round_it += same;
-        least = min(least, bulb_there);
-        most = max(most, bulb_there);
+        if (bulb_there >= 0.0) {
+            lit += bulb_there * same;
+            round_it += same;
+            least = min(least, bulb_there);
+            most = max(most, bulb_there);
+        }
         if (looked) {
             float gets_that = texelFetch(cast_now[3], there, 0).r;
             if (gets_that <= 1.0) {
@@ -127,9 +130,13 @@ void main() {
             }
         }
     }
-    float even = round_it > 0.0 ? lit / round_it : bulb.r;
-    shade.r = most > least ? even : bulb.r;
-    if (there_was > 0.0) {
+    float even = round_it > 0.0 ? lit / round_it : abs(bulb.r);
+    shade.r = most > least || bulb.r < 0.0 ? even : bulb.r;
+    if (there_was > 0.0 && round_it <= 0.0) {
+        // Nobody of the same thing was looked at from: as it was.
+        shade.r = how.r;
+        shade.b = how.b;
+    } else if (there_was > 0.0) {
         float count = min(how.b + 1.0, 8.0);
         // Where all round it agree there is nothing to even out.
         float past = most > least ? how.r : clamp(how.r, least, most);

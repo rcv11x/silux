@@ -12,7 +12,7 @@ layout(local_size_x = 8, local_size_y = 8) in;
 
 // Two of what `cast.frag` leaves: see `cast.rs`.
 layout(set = 0, binding = 57, rgba16f) uniform writeonly image2D reflected_here;
-layout(set = 0, binding = 58, r32f) uniform writeonly image2D all_round_here;
+layout(set = 0, binding = 58, r16f) uniform writeonly image2D all_round_here;
 
 void main() {
     // For its truth every point is looked at from, there.

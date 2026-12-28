@@ -40,6 +40,43 @@ bool gets_some(vec3 bounces) {
     return max(bounces.r, max(bounces.g, bounces.b)) * frame.look.x > 0.0008;
 }
 
+// Whether enough of the torch's light would get there to look for what is in its way.
+bool gets_torch(vec3 torch) {
+    return max(torch.r, max(torch.g, torch.b)) * frame.look.x > 0.0003;
+}
+
+// How much of its bulb is seen from there, and how far what hides it is.
+vec2 bulb_from(vec3 from, vec4 chance) {
+    vec3 way = normalize(frame.torch_at.xyz - from);
+    vec3 side = normalize(cross(way, abs(way.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
+    vec2 on = sqrt(chance.x) * BULB * vec2(cos(2.0 * PI * chance.y), sin(2.0 * PI * chance.y));
+    vec3 to = frame.torch_at.xyz + side * on.x + cross(way, side) * on.y - from;
+    float away = length(to);
+    // The torch itself is about as deep as that.
+    float hidden = hidden_at(from, to / away, away - 0.03);
+    return hidden > 0.0 ? vec2(0.0, hidden) : vec2(1.0, 0.0);
+}
+
+// Whether a place was all in the light or all in the dark in the picture before, and so was all
+// there was round it: no edge of a shadow is near, and one point of every four will tell of the
+// rest. `steady.frag` leaves a whole one or a nought only where those beside it agree.
+bool is_calm(Spot spot) {
+    if (frame.look.y < 4.0) return false;
+    vec4 was = frame.before * vec4(spot.at, 1.0);
+    if (was.w <= 0.0) return false;
+    vec2 size = vec2(textureSize(cast_before[1], 0)), on = (was.xy / was.w * 0.5 + 0.5) * size;
+    if (any(lessThan(on, vec2(6.0))) || any(greaterThan(on, size - 6.0))) return false;
+    if (abs(texelFetch(cast_before[0], ivec2(on), 0).a - was.w) > 0.06 * was.w + 0.004) return false;
+    float least = 1.0, most = 0.0;
+    for (int k = 0; k < 5; k++) {
+        vec2 aside = k == 4 ? vec2(0.0) : vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1) * 3.0;
+        vec4 four = textureGather(sampler2D(cast_before[1], exact_sampler), (floor(on) + aside) / size, 0);
+        least = min(least, min(min(four.x, four.y), min(four.z, four.w)));
+        most = max(most, max(max(four.x, four.y), max(four.z, four.w)));
+    }
+    return least > 0.999 || most < 0.001;
+}
+
 // How much of a place is seen from another of the little lamps `gather.frag` makes: one of
 // them, chosen by how much it gives there. What they give is already known, so all that is left
 // to chance is what hides them, and what is joined later is only that.
