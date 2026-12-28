@@ -747,14 +747,16 @@ fn wait(gpu: &Gpu, commands: vk::CommandBuffer, before: Moment, after: Moment) {
 fn building<'a>(
     kind: vk::AccelerationStructureTypeKHR,
 ) -> vk::AccelerationStructureBuildGeometryInfoKHR<'a> {
-    // Not the order that is quickest to trace: some drivers work that one out with many threads
-    // at once, and it isn't the same each time the engine starts. Where a ray meets two things
-    // at once it is one or the other, and two rounds weren't alike: see `same.py`.
-    let plain = vk::BuildAccelerationStructureFlagsKHR::PREFER_FAST_BUILD;
+    // What doesn't change is put in the order that is quickest to trace. It comes out the same
+    // each time the engine starts only because each thing is built in a go of its own (see
+    // `put_in_order`): several at once, and where a ray meets two things at the same place it
+    // was one or the other, and two rounds weren't alike: see `same.py`. The list is made again
+    // in every picture, with others being drawn, and so it is the plain one.
     let flags = if kind == vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL {
-        plain | vk::BuildAccelerationStructureFlagsKHR::ALLOW_COMPACTION
+        vk::BuildAccelerationStructureFlagsKHR::PREFER_FAST_TRACE
+            | vk::BuildAccelerationStructureFlagsKHR::ALLOW_COMPACTION
     } else {
-        plain
+        vk::BuildAccelerationStructureFlagsKHR::PREFER_FAST_BUILD
     };
     vk::AccelerationStructureBuildGeometryInfoKHR::default()
         .ty(kind)
