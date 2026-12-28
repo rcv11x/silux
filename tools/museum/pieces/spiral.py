@@ -43,7 +43,16 @@ def _cast(name, outlines, thick, mat):
     bpy.data.objects.remove(flat)
     mesh.materials.clear()
     mesh.materials.append(mat)
+    # Two holes that touch, and it fills them instead of what is between them.
+    whole = _area(outlines[0]) - sum(_area(hole) for hole in outlines[1:])
+    top = sum(face.area for face in mesh.polygons if face.normal.z > 0.99)
+    assert 0.9 < top / whole < 1.1, f"{name}: {top / whole:.0%} of its plate"
     return mesh
+
+
+def _area(outline):
+    x, y = np.array(outline).T
+    return abs((x * np.roll(y, -1) - np.roll(x, -1) * y).sum()) / 2
 
 
 def _ring(x, y, r, steps=14, stretch=1.0, turn=0.0):
@@ -91,9 +100,9 @@ def tread(near, far, wide):
             x, y = r * math.cos(a), r * math.sin(a)
             for quarter in range(4):
                 turn = a + math.pi / 4 + quarter * math.pi / 2
-                px, py = x + size * 0.56 * math.cos(turn), y + size * 0.56 * math.sin(turn)
-                holes.append(_leaf(px, py, size * 0.92, size * 0.46, turn))
-            holes.append(_ring(x, y, size * 0.115, 8))
+                px, py = x + size * 0.66 * math.cos(turn), y + size * 0.66 * math.sin(turn)
+                holes.append(_leaf(px, py, size * 0.88, size * 0.46, turn))
+            holes.append(_ring(x, y, size * 0.10, 8))
         r += size * 2.35
     # A row of beads by its outer edge.
     many = int(far * (high - low) / 0.030)
