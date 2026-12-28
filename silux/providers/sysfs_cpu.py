@@ -17,7 +17,7 @@ from typing import Optional
 from .. import features, kernel, rawcpuid, sysroot
 from ..i18n import _
 from ..model import Cache, Clocks, Need
-from . import armcpu
+from . import armcpu, devicetree
 from .base import Draft, Provider, mean, parse_cpu_list, parse_size, read_int, read_text
 from .turbo import policies_boost
 
@@ -216,7 +216,7 @@ class SysfsTopology(Provider):
             entry["microcode_old"] = newer_microcode(entry["microcode"])
             entry["clocks"] = self._static_clocks(members[0])
 
-        draft.sockets = len(packages) or 1
+        draft.sockets = devicetree.sockets() or len(packages) or 1
         if without_size:
             draft.note("cpu.caches", Need.HARDWARE, _("prov.caches.nosize"),
                        _("prov.caches.nosize.hint"))

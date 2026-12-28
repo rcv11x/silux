@@ -24,6 +24,7 @@ from tests import made_up_arm as made_up
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 SNAPDRAGON = EQUIPOS / "snapdragon-x1p-64-100"
+CPU_MAP = "sys/firmware/devicetree/base/cpus/cpu-map"
 ARM, APPLE, AMPERE = 0x41, 0x61, 0xC0
 A53, A55, A72, A76 = 0xD03, 0xD05, 0xD08, 0xD0B
 # Each machine's clusters, in its kernel's order of CPUs: how many cores, of
@@ -120,6 +121,29 @@ class TestEachMachinesCores(unittest.TestCase):
         cpu = made_up.snapshot(files).cpu
         self.assert_a_thread_each(cpu, 8)
         self.assertEqual(cpu.sockets, 2)
+
+
+    def test_an_older_kernels_clusters_are_not_sockets(self):
+        """Before Linux 6.0 `physical_package_id` counted the clusters: an
+        RK3588 on its maker's 5.10 had «3 sockets»."""
+        for name, clusters in MACHINES.items():
+            files, cpu = machine(clusters), 0
+            for cluster, (count, *_rest) in enumerate(clusters):
+                for core in range(count):
+                    files[f"sys/devices/system/cpu/cpu{cpu}/topology/physical_package_id"] = f"{cluster}\n"
+                    files[f"{CPU_MAP}/cluster{cluster}/core{core}/cpu"] = b"\0\0\0\1"
+                    cpu += 1
+            with self.subTest(name):
+                found = made_up.snapshot(files).cpu
+                self.assertEqual(found.sockets, 1)
+                self.assert_a_thread_each(found, cpu)
+
+    def test_a_device_trees_two_sockets(self):
+        files = machine(((8, ARM, A72, 1024),))
+        for cpu in range(8):
+            files[f"sys/devices/system/cpu/cpu{cpu}/topology/physical_package_id"] = f"{cpu // 4}\n"
+            files[f"{CPU_MAP}/socket{cpu // 4}/cluster0/core{cpu % 4}/cpu"] = b"\0\0\0\1"
+        self.assertEqual(made_up.snapshot(files).cpu.sockets, 2)
 
 
 class TestARealSnapdragon(unittest.TestCase):

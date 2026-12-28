@@ -70,6 +70,18 @@ def compatible() -> tuple[str, ...]:
     return _texts("compatible")
 
 
+def sockets() -> Optional[int]:
+    """How many processors `cpu-map` has: its `socketN` nodes, or one where it
+    has none, as `parse_socket` counts them (drivers/base/arch_topology.c,
+    Linux 7.4). Before 6.0 the kernel gave each cluster as a package, and an
+    RK3588 had three. None where nothing maps them."""
+    try:
+        nodes = os.listdir(sysroot.path(f"{DEVICE_TREE}/cpus/cpu-map"))
+    except OSError:
+        return None
+    return sum(node.startswith("socket") for node in nodes) or 1
+
+
 def _made_from_the_tree(board: Board, entries: tuple[str, ...]) -> bool:
     """Whether the SMBIOS table names the machine with the device tree's words.
     U-Boot, which starts most boards, makes one from it for UEFI: the maker is
