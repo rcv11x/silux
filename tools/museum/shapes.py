@@ -254,11 +254,11 @@ def text(name, body, size, mat, loc, rot, bold=0.0):
     return obj
 
 
-def printed_round(name, body, size, mat, radius, centre, rot):
-    """Lettering printed round a drum that lies along X: `centre` is on its
-    axis, and what `rot` makes of +Z is where the letters look."""
+def _bent(name, body, size, mat, place, bold=0.0, finest=0.06):
+    """Lettering as a mesh, each point of it where `place` says: from how far across and up it
+    is from its middle. `finest`, of its size, how long what is left straight can be."""
     curve = bpy.data.curves.new(name, "FONT")
-    curve.body, curve.size = body, size
+    curve.body, curve.size, curve.offset = body, size, bold
     curve.align_x, curve.align_y = "CENTER", "CENTER"
     flat = bpy.data.objects.new(name, curve)
     mesh = bpy.data.meshes.new_from_object(flat)
@@ -268,17 +268,32 @@ def printed_round(name, body, size, mat, radius, centre, rot):
     shape = bmesh.new()
     shape.from_mesh(mesh)
     for _cut in range(3):
-        long = [edge for edge in shape.edges if edge.calc_length() > size * 0.06]
+        long = [edge for edge in shape.edges if edge.calc_length() > size * finest]
         bmesh.ops.subdivide_edges(shape, edges=long, cuts=1)
         bmesh.ops.triangulate(shape, faces=shape.faces[:])
     for vert in shape.verts:
-        angle = vert.co.y / radius
-        vert.co.y, vert.co.z = radius * math.sin(angle), radius * math.cos(angle)
+        vert.co = place(vert.co.x, vert.co.y)
     shape.to_mesh(mesh)
     shape.free()
     mesh.materials.clear()
     mesh.materials.append(mat)
-    return add(name, mesh, None, centre, rot)
+    return mesh
+
+
+def printed_round(name, body, size, mat, radius, centre, rot):
+    """Lettering printed round a drum that lies along X: `centre` is on its
+    axis, and what `rot` makes of +Z is where the letters look."""
+
+    def place(x, y):
+        return x, radius * math.sin(y / radius), radius * math.cos(y / radius)
+
+    return add(name, _bent(name, body, size, mat, place), None, centre, rot)
+
+
+def printed_on(name, body, size, mat, place, bold=0.0):
+    """Lettering printed on something that waves, as a cloth: `place` says where in the scene
+    each point of it is, from how far across and up it is from the middle of the words."""
+    return add(name, _bent(name, body, size, mat, place, bold, 0.25), None)
 
 
 def ribbon(name, path, width, mat, loc, thickness=0.0002):

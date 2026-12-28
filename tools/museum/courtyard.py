@@ -23,7 +23,21 @@ from heap import Heap
 from mathutils import Matrix, Vector
 from placed import Placed
 from plan import at
-from shapes import _mesh, add, aim, box, emission, lamp, lathe, material, rod, smooth, text, tube
+from shapes import (
+    _mesh,
+    add,
+    aim,
+    box,
+    emission,
+    lamp,
+    lathe,
+    material,
+    printed_on,
+    rod,
+    smooth,
+    text,
+    tube,
+)
 
 PICTURES = False
 MIDDLE = plan.LAST_CASE
@@ -336,8 +350,11 @@ class Courtyard:
             line([(-0.45, 0.97), (0.45, 0.97)])
             self.emblem(EMBLEMS[n], line)
             for k, words in enumerate(("DE LA VÁLVULA", "AL CHIP", "FROM TUBE TO CHIP")):
-                spot = on(0, 0.745 + k * 0.060, 0.075)
-                text("banner words", words, (0.100, 0.150, 0.066)[k], self.mats["pale"], spot, (math.pi / 2, 0, a), 0.002)  # fmt: skip
+                # On the cloth, that waves: flat before it, their shade fell a hand away.
+                def place(x, y, down=0.745 + k * 0.060, on=on, wide=wide, long=long):
+                    return on(x / wide, down - y / long, 0.003)
+
+                printed_on("banner words", words, (0.100, 0.150, 0.066)[k], self.mats["pale"], place, 0.002)  # fmt: skip
 
     @staticmethod
     def emblem(what, line):
