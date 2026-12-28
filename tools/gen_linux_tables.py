@@ -44,9 +44,10 @@ GENERIC = {"apple,arm-platform"}
 # not SoCs.
 NOT_SOCS = ("arm,", "marvell,rd")
 # A chip's name between a board's and its family's: letters and a number, in
-# one word. The same makers' modules, boards and codenames in that place
-# («p3701-0000», «qcs8550-aim300», «cardhu») aren't written so.
-CHIP = re.compile(r"[a-z]{1,6}\d{2,}[a-z0-9]*")
+# one word, with a series before the number or not («x1p64100», «sama5d27»).
+# The same makers' modules, boards and codenames in that place («p3701-0000»,
+# «qcs8550-aim300», «cardhu») aren't written so.
+CHIP = re.compile(r"[a-z]{1,6}(?:\d[a-z])?\d{2,}[a-z0-9]*")
 # Not a maker's prefix but Linux's own («linux,dummy-virt», QEMU's machine).
 NOT_VENDORS = {"linux"}
 # Models that simulate a processor, not cores somebody has.

@@ -30,6 +30,9 @@ class TestTheTables(unittest.TestCase):
                 # The chip before its family, which the last entry is.
                 (("libretech,aml-s905x-cc", "amlogic,s905x", "amlogic,meson-gxl"),
                  "amlogic,s905x"),
+                (("microsoft,denali-lcd", "microsoft,denali", "qcom,x1p64100", "qcom,x1e80100"),
+                 "qcom,x1p64100"),
+                (("lenovo,thinkpad-t14s", "qcom,x1e78100", "qcom,x1e80100"), "qcom,x1e78100"),
                 # But no module or board of the chip's own maker.
                 (("nvidia,p3737-0000+p3701-0000", "nvidia,p3701-0000", "nvidia,tegra234"),
                  "nvidia,tegra234"),
@@ -65,11 +68,13 @@ properties:
     oneOf:
       - items: [{enum: [libretech,aml-s905x-cc]}, {const: 'amlogic,s905x'},
                 {const: 'amlogic,meson-gxl'}]
+      - items: [{const: 'x,board'}, {const: 'qcom,x1p64100'}, {const: 'qcom,x1e80100'}]
       - items: [{const: 'x,board'}, {const: 'nvidia,p3701-0000'}, {const: 'nvidia,tegra234'}]
       - items: [{const: 'x,board'}, {const: 'module,m1234'}, {const: 'fsl,imx8mm'}]
 """
         self.assertEqual(generator.socs([schema]), [
-            "amlogic,meson-gxl", "amlogic,s905x", "fsl,imx8mm", "nvidia,tegra234"])
+            "amlogic,meson-gxl", "amlogic,s905x", "fsl,imx8mm", "nvidia,tegra234",
+            "qcom,x1e80100", "qcom,x1p64100"])
 
     def test_only_what_libcpuid_lacks_with_a_name_to_read(self):
         source = ("#define ARM_CPU_IMP_ARM\t0x41\n#define ARM_CPU_IMP_APPLE\t0x61\n"

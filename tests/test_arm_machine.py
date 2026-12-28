@@ -179,7 +179,8 @@ class TestBothTellOfTheMachine(unittest.TestCase):
         self.assertEqual((board.system_vendor, board.name), ("LENOVO", "21N1CTO1WW"))
         self.assertEqual(board.chassis, "chassis.notebook")
         self.assertFalse(board.named_by_device_tree)
-        self.assertEqual(board.soc, "qcom,x1e80100")
+        # The chip's own, and not the family's it comes from, which is next.
+        self.assertEqual(board.soc, "qcom,x1e78100")
 
     def test_its_modules_are_the_tables_to_say(self):
         files = {**made_up.raspberry_pi(), **DMI}
