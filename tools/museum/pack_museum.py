@@ -47,7 +47,7 @@ LEATHER, CARD, WOOL, MARBLE = 1048576, 8388608, 268435456, 536870912
 PAGE, PILOT = 1073741824, 2147483648
 # The pilots of the servers: which come and go as they have work, 1, and which don't, 2.
 PILOTS = {"server green pilot": 1, "server amber pilot": 1, "server white pilot": 1}
-PILOTS["server blue pilot"] = 2
+PILOTS |= {"server blue pilot": 2, "server status pilot": 2}
 # Whose grain is finer than its corners are apart: `case.frag` draws it.
 OF_LEATHER, OF_WOOL = ("desk leather",), ("jacket navy", "jacket elbow")
 # The middle of every sheet, as `sheets_to_engine.py` leaves them.

@@ -11,6 +11,7 @@ in the middle of y. `servers_room.py` makes it in Blender and `plan.SERVERS` say
 import math
 
 import numpy as np
+import open_server
 from heap import Heap, bent, turned_away, walked
 
 LONG, WIDE, HIGH = 14.0, 3.20, 3.00
@@ -22,6 +23,13 @@ UNIT, UNITS, FOOT = 0.04445, 42, 0.105
 # Which are special, by side and number: the one that is open with a server pulled out, the
 # one cooled with water, and the one with nothing but what connects the rest.
 OPEN, WATER, PATCH = (0, 9), (1, 5), (1, 12)
+# In which unit the open one is, that is where the hands of whoever changes something get; how
+# many are free, from it up; and how far out it comes.
+AT, GAP, OUT = 19, 6, 0.70
+# Those that are at work with no door before them, for what they have to be seen.
+BARE = ((0, 2), (0, 3), (0, 6), (0, 12), (0, 13), (1, 1), (1, 2), (1, 7), (1, 8), (1, 12), (1, 15))
+# What the front of a server is painted: most are black, and some makers liked them pale.
+FRONTS = (("plate", 0.52), ("silver", 0.30), ("slate", 0.18))
 # The door at the end, to the service stairs (`stairs.py`): from, to and how high.
 SERVICE = (13.05, 13.95, 2.10)
 # The way in, that is cut out of the wall of the courtyard (`apart.DOORS`): from where to where
@@ -40,10 +48,14 @@ class Cabinet:
         # Which way it looks: those of the right, to the left.
         self.front = AISLE / 2 if side else -AISLE / 2
         self.out = -1 if side else 1
-        self.open = (side, number) == OPEN
+        self.open, self.star = (side, number) == OPEN, None
+        self.front_of = "plate"
         self.frame()
         self.fill()
-        self.door()
+        # What tells from afar that it is on: a line of light over its door.
+        self.box("server status pilot", (0.20, RACK - 0.20), (TALL - 0.0165, TALL - 0.0125), (-0.0012, 0.0))  # fmt: skip
+        if (side, number) not in BARE:
+            self.door()
 
     def at(self, u, v, w):
         """From its front, in the room: each side is the other one turned round."""
@@ -89,9 +101,10 @@ class Cabinet:
         self.words = f"{'AB'[self.side]}{self.number + 1:02d}"
 
     def door(self):
-        """Of smoked glass in a thin frame. The open one, right back."""
-        swing = math.radians(112) if self.open else 0.0
-        hinge = self.at(0.006, 0, -0.004)
+        """Of smoked glass in a thin frame. The open one, right back over the one beside it, for
+        nobody to have it before them."""
+        swing = math.radians(178) if self.open else 0.0
+        hinge = self.at(0.002, 0, -0.042 if self.open else -0.004)
 
         def turned(u, v, w):
             x, y, z = self.at(u, v, w - 0.004)
@@ -141,16 +154,20 @@ class Cabinet:
                 wanted += ["switch"] if rng.random() < 0.20 else []
                 wanted += ["blank"] * int(rng.integers(0, 3))
                 theme = rng.choice(["discs", "server", "wide"], p=[0.30, 0.48, 0.22])
-        pulled = 15 if self.open else None
+        before = None
         for kind in wanted:
             make, tall = kinds[kind]
             if at + tall > UNITS:
                 break
-            if pulled is not None and at <= pulled < at + tall:
-                self.pulled(at)
-                at += 2
-                pulled = None
+            if self.open and at <= AT < at + tall:
+                self.pulled(AT)
+                at = AT + GAP
                 continue
+            if kind != before:
+                # One maker's, one after another.
+                names, share = zip(*FRONTS)
+                self.front_of = str(rng.choice(names, p=share))
+            before = kind
             make(FOOT + at * UNIT, tall)
             at += tall
         self.loom()
@@ -163,9 +180,43 @@ class Cabinet:
         w = 0.0755
         self.box(f"server {colour} pilot", (u, u + size[0]), (v, v + size[1]), (w - 0.0008, w))
 
+    def label(self, u, v, wide=0.034, ink=True):
+        """A sticker with its bars, that whoever counts them reads one by one."""
+        self.face("server label", (u, u + wide), (v, v + 0.0100), 0.0750)
+        if not ink:
+            return
+        at = u + 0.003
+        while at < u + wide * 0.62:
+            thick = float(self.rng.choice((0.0004, 0.0007, 0.0011)))
+            self.face("server ink", (at, at + thick), (v + 0.0020, v + 0.0082), 0.0746)
+            at += thick + float(self.rng.choice((0.0005, 0.0009)))
+        # And under them what they say, too small to be read from anywhere.
+        for k in range(3):
+            self.face("server ink", (u + wide * 0.70, u + wide * (0.95 - 0.08 * (k % 2))), (v + 0.0070 - 0.0023 * k, v + 0.0077 - 0.0023 * k), 0.0746)  # fmt: skip
+
+    def fan(self, u, v, r):
+        """One of those that take the air in: its blades, its middle and the rings that keep
+        fingers out."""
+        round_it = lambda r, many: [(u + r * math.cos(a), v + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, many)]  # noqa: E731, E501  # fmt: skip
+        disc = [self.at(*p, 0.0753) for p in round_it(r, 21)[:-1]]
+        self.heap.add("server dark", disc, [tuple(range(20))])
+        turn = float(self.rng.uniform(0, 1))
+        for blade in range(7):
+            a = 2 * math.pi * (blade + turn) / 7
+            four = [(0.012, a, 0.0748), (r * 0.93, a + 0.16, 0.0742), (r * 0.93, a + 0.78, 0.0750), (0.012, a + 0.62, 0.0751)]  # fmt: skip
+            self.heap.add("server blade", [self.at(u + q * math.cos(b), v + q * math.sin(b), w) for q, b, w in four], [(0, 1, 2, 3)])  # fmt: skip
+        hub = [self.at(*p, 0.0740) for p in round_it(0.0125, 13)[:-1]]
+        self.heap.add("server caddy", hub, [tuple(range(12))])
+        for ring in (0.45, 0.72, 1.0):
+            self.pipe("server chrome", [(*p, 0.0726) for p in round_it(r * ring, 21)], 0.0007, 4)
+        for k in range(4):
+            a = math.pi * (k / 2 + 0.25)
+            ends = [(u + q * math.cos(a), v + q * math.sin(a), 0.0722) for q in (0.010, r)]
+            self.pipe("server chrome", ends, 0.0008, 4)
+
     def ears(self, v, tall):
         """Its front, screwed to both rails."""
-        self.box("server plate", (0.050, RACK - 0.050), (v + 0.0006, v + tall * UNIT - 0.0006), (0.0755, 0.0800))  # fmt: skip
+        self.box(f"server {self.front_of}", (0.050, RACK - 0.050), (v + 0.0006, v + tall * UNIT - 0.0006), (0.0755, 0.0800))  # fmt: skip
         for u in (0.060, RACK - 0.060):
             for k in range(tall):
                 self.box("server chrome", (u - 0.003, u + 0.003), (v + (k + 0.5) * UNIT - 0.003, v + (k + 0.5) * UNIT + 0.003), (0.0738, 0.0755))  # fmt: skip
@@ -189,20 +240,37 @@ class Cabinet:
             u = 0.082 + k * 0.055
             self.box("server caddy", (u, u + 0.050), (low, high), (0.0725, 0.0755))
             self.box("server lever", (u + 0.004, u + 0.046), (low + 0.003, low + 0.008), (0.0710, 0.0725))  # fmt: skip
+            self.box(self.tab(), (u + 0.036, u + 0.044), (low + 0.0095, low + 0.0140), (0.0712, 0.0725))  # fmt: skip
+            for n in range(5):
+                self.face("server dark", (u + 0.006 + n * 0.0056, u + 0.0095 + n * 0.0056), (low + 0.012, high - 0.010), 0.0722)  # fmt: skip
             self.pilot(u + 0.008, high - 0.006)
             if self.rng.random() < 0.6:
                 self.pilot(u + 0.015, high - 0.006)
         self.pilot(0.508, (low + high) / 2, "blue" if self.rng.random() < 0.3 else "green", (0.0040, 0.0040))  # fmt: skip
         self.pilot(0.518, (low + high) / 2 + 0.004)
+        if self.rng.random() < 0.7:
+            self.label(0.404 + float(self.rng.uniform(-0.05, 0.05)), low + 0.004)
+
+    def tab(self):
+        """What one presses to take a disc out: of another colour on those that can be taken
+        out with all of it going."""
+        return "server blue tab" if self.number % 3 else "server orange tab"
 
     def wide(self, v, tall):
         self.ears(v, tall)
         low, high = v + 0.007, v + tall * UNIT - 0.007
-        for u in ((0.080, 0.215), (0.226, 0.361), (0.372, 0.507)):
-            self.grille(u, (low, high), 0.0075)
+        if self.rng.random() < 0.5:
+            # Its fans are right behind its front.
+            for k in range(4):
+                self.fan(0.126 + k * 0.1020, (low + high) / 2, 0.0365)
+            self.label(0.4815, low + 0.004, 0.024, ink=False)
+        else:
+            for u in ((0.080, 0.215), (0.226, 0.361), (0.372, 0.507)):
+                self.grille(u, (low, high), 0.0075)
+            self.box("server badge", (0.250, 0.336), (high - 0.016, high - 0.004), (0.0725, 0.0745))
+            self.label(0.090, low + 0.003)
         for k in range(4):
             self.pilot(0.514, low + 0.010 + k * 0.012)
-        self.box("server badge", (0.250, 0.336), (high - 0.016, high - 0.004), (0.0725, 0.0745))
 
     def discs(self, v, tall):
         """Twelve discs standing, each with its lever and its two pilots."""
@@ -212,6 +280,11 @@ class Cabinet:
             u = 0.084 + k * each
             self.box("server caddy", (u, u + each - 0.0025), (low, high), (0.0715, 0.0755))
             self.box("server lever", (u + 0.006, u + each - 0.0085), (low + 0.010, high - 0.022), (0.0695, 0.0715))  # fmt: skip
+            self.box(self.tab(), (u + 0.009, u + each - 0.0115), (low + 0.0035, low + 0.0085), (0.0700, 0.0715))  # fmt: skip
+            # The air goes in through its lever, and what it is is written under it.
+            for n in range(6):
+                self.face("server dark", (u + 0.0095, u + each - 0.0120), (low + 0.018 + n * 0.0048, low + 0.0205 + n * 0.0048), 0.0692)  # fmt: skip
+            self.face("server label", (u + 0.0085, u + each - 0.0110), (low + 0.0115, low + 0.0155), 0.0692)  # fmt: skip
             self.pilot(u + 0.008, high - 0.012, "blue", (0.0026, 0.0040))
             if self.rng.random() < 0.72:
                 self.pilot(u + 0.020, high - 0.012, None, (0.0026, 0.0040))
@@ -238,6 +311,12 @@ class Cabinet:
 
     def blank(self, v, tall):
         self.ears(v, tall)
+        if self.rng.random() < 0.35:
+            # Where the cords are kept in order: a duct with its teeth.
+            self.box("server caddy", (0.080, 0.520), (v + 0.006, v + UNIT - 0.006), (0.060, 0.0755))
+            for k in range(30):
+                u = 0.086 + k * 0.0146
+                self.face("server dark", (u, u + 0.0062), (v + 0.010, v + UNIT - 0.010), 0.0596)
 
     def power(self, v, tall):
         """What keeps it all alive when the light goes: the only one with a screen."""
@@ -259,54 +338,24 @@ class Cabinet:
                 self.pipe(mat, [way[0], *bent(way[1:], 4)], 0.0024, 5)
             for v in np.arange(0.42, TALL - 0.15, 0.24):
                 self.box("server strap", (u - 0.0095, u + 0.0095), (v, v + 0.014), (0.051, 0.072))
+                # And here and there a little flag that says where that one goes.
+                if self.rng.random() < 0.45:
+                    aside = 0.004 if u < 0.3 else -0.028
+                    mat = "server label" if self.rng.random() < 0.6 else "server yellow tab"
+                    self.box(mat, (u + aside, u + aside + 0.024), (v + 0.030, v + 0.042), (0.0480, 0.0490))  # fmt: skip
 
     def pulled(self, at):
-        """A server on its rails with its lid off, as far out as it goes: six fans, its
-        memory in rows, two radiators and what joins it all."""
-        v, out = FOOT + at * UNIT, 0.54
-        low, high = v + 0.002, v + 2 * UNIT - 0.004
-        u, back = (0.074, RACK - 0.074), 0.075 + 0.68 - out
-        front = 0.075 - out
-        self.box("server steel", u, (low, low + 0.0015), (front, back))
-        for one in (u[0], u[1] - 0.0015):
-            self.box("server steel", (one, one + 0.0015), (low, high), (front, back))
-            self.box("server rail", (one - 0.008, one - 0.001) if one < 0.3 else (one + 0.0025, one + 0.0095), (low + 0.030, low + 0.062), (front + 0.04, 0.42))  # fmt: skip
-        self.box("server plate", (0.050, RACK - 0.050), (low, high), (front - 0.004, front))
-        for k in range(12):
-            left = 0.084 + k * 0.0360
-            self.box("server caddy", (left, left + 0.0335), (low + 0.004, high - 0.004), (front - 0.008, front - 0.004))  # fmt: skip
-            self.box("server blue pilot", (left + 0.008, left + 0.0106), (high - 0.014, high - 0.010), (front - 0.0088, front - 0.008))  # fmt: skip
-        self.box("server board", (u[0] + 0.004, u[1] - 0.004), (low + 0.0020, low + 0.0040), (front + 0.15, back - 0.005))  # fmt: skip
-        # The row of fans, each in its frame.
-        for k in range(6):
-            left, wide = u[0] + 0.006 + k * 0.0735, 0.0700
-            middle, up = left + wide / 2, (low + high) / 2
-            self.box("server frame", (left, left + wide), (low + 0.003, low + 0.007), (front + 0.10, front + 0.138))  # fmt: skip
-            self.box("server frame", (left, left + wide), (high - 0.007, high - 0.003), (front + 0.10, front + 0.138))  # fmt: skip
-            for edge in (left, left + wide - 0.003):
-                self.box("server frame", (edge, edge + 0.003), (low + 0.003, high - 0.003), (front + 0.10, front + 0.138))  # fmt: skip
-            ring = [(middle + 0.0315 * math.cos(a), up + 0.0315 * math.sin(a), front + 0.118) for a in np.linspace(0, 2 * math.pi, 21)]  # fmt: skip
-            self.pipe("server frame", ring, 0.0022, 5)
-            for blade in range(7):
-                a = 2 * math.pi * blade / 7 + k
-                tip = [(0.010, a, 0.004), (0.029, a + 0.10, 0.007), (0.029, a + 0.72, -0.007), (0.010, a + 0.62, -0.004)]  # fmt: skip
-                verts = [self.at(middle + r * math.cos(b), up + r * math.sin(b), front + 0.119 + w) for r, b, w in tip]  # fmt: skip
-                self.heap.add("server blade", verts, [(0, 1, 2, 3), (3, 2, 1, 0)])
-        # Two processors under their radiators, with their memory at both sides.
-        for middle in (0.205, 0.395):
-            w = front + 0.29
-            self.box("server copper", (middle - 0.040, middle + 0.040), (low + 0.006, low + 0.012), (w - 0.045, w + 0.045))  # fmt: skip
-            for k in range(27):
-                fin = middle - 0.039 + k * 0.0030
-                self.box("server fin", (fin, fin + 0.0006), (low + 0.012, high - 0.014), (w - 0.043, w + 0.043))  # fmt: skip
-            for side in (-1, 1):
-                for k in range(6):
-                    left = middle + side * (0.050 + k * 0.0078)
-                    self.box("server memory", (left - 0.0010, left + 0.0010), (low + 0.007, low + 0.038), (w - 0.066, w + 0.066))  # fmt: skip
-                    self.box("server socket", (left - 0.0030, left + 0.0030), (low + 0.004, low + 0.011), (w - 0.071, w + 0.071))  # fmt: skip
-        for k, mat in enumerate(("yellow cord", "red cord", "grey cord", "grey cord")):
-            left = 0.12 + k * 0.105
-            self.pipe(f"server {mat}", [(left, low + 0.010, front + 0.40), (left + 0.03, low + 0.045, front + 0.46), (left + 0.02, low + 0.040, front + 0.53), (left + 0.05, low + 0.012, back - 0.03)], 0.0034, 6)  # fmt: skip
+        """The one that is open, out on its rails: `open_server.py`. What is over it and under
+        it in the cabinet, and nothing before the arm that takes its cables."""
+        low, high = FOOT + at * UNIT, FOOT + (at + GAP) * UNIT
+        x, y, z = self.at((RACK - open_server.WIDE) / 2, low + 0.002, 0.075 - OUT)
+        self.star = open_server.Server(self.heap, (x, y, z))
+        for v in ((low - 0.0030, low - 0.0010), (high + 0.0010, high + 0.0030)):
+            self.box("server zinc", (0.052, RACK - 0.052), v, (0.0850, DEEP - 0.104))
+        # Its lid leans on the cabinet beside it.
+        middle = self.left + RACK * 1.5
+        foot, top = (middle, self.front + 0.140, 0.001), (middle, self.front + 0.048, 0.553)
+        self.star.words += open_server.lid(self.heap, foot, top)
 
 
 # -- the room ----------------------------------------------------------------------------
@@ -432,14 +481,15 @@ def made(seed=2006):
     heap, rng = Heap(long=1.8, along=0), np.random.default_rng(seed)
     shell(heap, rng)
     heap.lining("server frame", *WAY_IN)
-    names = []
+    names, star = [], None
     for side in range(2):
         for number in range(MANY):
             one = Cabinet(heap, np.random.default_rng(seed + 100 * side + number), side, number)
             names.append((one.words, *one.at(RACK / 2, TALL - 0.026, -0.0005), one.out))
+            star = one.star or star
     cart(heap)
     water(heap)
-    return heap, names
+    return heap, names, star
 
 
 def solid():
@@ -450,13 +500,15 @@ def solid():
     # On both sides of the door, that is narrower than the room.
     rows = [(FIRST, AISLE / 2, end, half), (FIRST, -half, end, -AISLE / 2)]
     left = FIRST + OPEN[1] * RACK
-    pulled = (left, -AISLE / 2, left + RACK, -AISLE / 2 + 0.56)
-    return [*walls, *rows, pulled, (12.50, 0.20, 13.00, 0.64)]
+    pulled = (left, -AISLE / 2, left + RACK, -AISLE / 2 + OUT + 0.02)
+    lid = (left + RACK, -AISLE / 2, left + 2 * RACK, -AISLE / 2 + 0.16)
+    return [*walls, *rows, pulled, lid, (12.50, 0.20, 13.00, 0.64)]
 
 
 def check():
     """Every cabinet has its place and leaves the aisle free, and how much there is."""
-    heap, names = made()
+    heap, names, star = made()
+    assert star and len(star.rotors) == 6 and len(star.words) > 60
     assert len(names) == 2 * MANY and len({name for name, *_ in names}) == 2 * MANY
     assert FIRST + MANY * RACK < LONG - 1.4, "there is no room for the cart"
     assert heap.lines(*WAY_IN), "one sees that the wall is hollow"

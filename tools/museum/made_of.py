@@ -29,6 +29,9 @@ VENEER = 33
 KEPT = 34
 # And a bar of varnished wood that goes along x or along y, with its grain along it.
 RAIL = 35
+# What a machine that is at work is made of: painted in an oven, that neither chips nor rusts;
+# and steel dipped in zinc, that sets in crystals.
+COATED, ZINC = 36, 37
 
 # By its whole name, that comes first.
 EXACTLY = {
@@ -106,10 +109,26 @@ EXACTLY = {
     "bath towel": CLOTH,
     "bath mop": CLOTH,
     # The servers'.
-    "server frame": PAINT,
-    "server panel": PAINT,
-    "server door": PAINT,
-    "server plate": PAINT,
+    "server frame": COATED,
+    "server panel": COATED,
+    "server door": COATED,
+    "server plate": COATED,
+    "server silver": COATED,
+    "server slate": COATED,
+    # The one that is open (`open_server.py`).
+    "server zinc": ZINC,
+    "server aluminium": METAL,
+    "server shroud": COATED,
+    "server black resin": PLASTIC,
+    "server white resin": PLASTIC,
+    "server blue touch": PLASTIC,
+    "server ribbon": PLASTIC,
+    "server grip": RUBBER,
+    "server sleeve": CLOTH,
+    "server label": PAPER,
+    "server blue tab": PLASTIC,
+    "server orange tab": PLASTIC,
+    "server yellow tab": PLASTIC,
     "server foot": RUBBER,
     "server caddy": PLASTIC,
     "server lever": PLASTIC,
@@ -119,8 +138,8 @@ EXACTLY = {
     "server handle": METAL,
     "server badge": METAL,
     "server tray": METAL,
-    "server fin": METAL,
-    "server copper": METAL,
+    # Drawn through a die, and not brushed: with lines along it, it would be wood.
+    "server copper": 0,
     "server floor": VINYL,
     "server wall": KEPT,
     "server blue cord": RUBBER,
@@ -355,7 +374,7 @@ def check(folder=None):
     # Its own paint has its chips already, and what has no name here is left as it was.
     assert made_of("tin navy") == made_of("the S") == made_of("office ink") == 0
     assert made_of("chip wood") == VENEER and made_of("office wood") == VARNISH
-    assert all(what == 0 or 10 <= what <= RAIL for what in EXACTLY.values())
+    assert all(what == 0 or 10 <= what <= ZINC for what in EXACTLY.values())
     if folder:
         told = json.loads((pathlib.Path(folder) / "museum.json").read_text())
         names = sorted({shape["name"] for shape in told["shapes"]})

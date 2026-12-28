@@ -20,9 +20,12 @@ class Placed:
         return self.foot + self.turn @ Vector((x, y, z))
 
     def put(self, heap, mats, sharp=38):
-        """All of it. Two faces that meet at more than `sharp` degrees have an edge."""
-        turn, foot = np.array(self.turn), np.array(self.foot)
+        """All of it, and what it is now. Two faces that meet at more than `sharp` degrees have
+        an edge."""
+        turn, foot, found = np.array(self.turn), np.array(self.foot), []
         for (name, stretch), (verts, faces) in heap.parts.items():
             points = np.concatenate(verts) @ turn.T + foot
             made = add(name, smooth(_mesh(name, points.tolist(), faces), sharp), mats[name])
             made["stretch"] = stretch + 1
+            found.append(made)
+        return found
