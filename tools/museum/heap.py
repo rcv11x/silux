@@ -27,6 +27,21 @@ def sides(radius, near=ROUND):
     return min(max(math.ceil(math.pi / math.acos(1 - near / radius)), 6), MOST_SIDES)
 
 
+def bent(points, steps=5):
+    """What goes round through some points, with so many of them for each (Catmull and Rom,
+    1974): of as many numbers as they have, a radius too."""
+    ends = [points[0], *points, points[-1]]
+    found = []
+    for a, b, c, d in zip(ends, ends[1:], ends[2:], ends[3:]):
+        for k in range(steps):
+            t = k / steps
+            found.append(tuple(
+                0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t**3)
+                for p, q, r, s in zip(a, b, c, d)
+            ))  # fmt: skip
+    return [*found, tuple(points[-1])]
+
+
 class Heap:
     """An object to each material and stretch, instead of one to every stone: what isn't seen
     from somewhere is left out by stretches as long as `long`, along x or along y."""
@@ -176,11 +191,16 @@ class Heap:
         points = [np.array(p, dtype=np.float64) for p in points]
         wide = max(r) if isinstance(r, (list, tuple)) else r
         many = -steps if steps < 0 else max(steps, sides(wide, self.near))
-        verts, faces = [], []
+        verts, faces, side = [], [], None
         for n, here in enumerate(points):
             way = points[min(n + 1, len(points) - 1)] - points[max(n - 1, 0)]
             way /= np.linalg.norm(way) or 1.0
-            side = np.cross(way, (0, 0, 1) if abs(way[2]) < 0.9 else (1, 0, 0))
+            # Each ring as the one before it, turned no more than the pipe is: taken anew where
+            # a pipe goes from lying to standing, it would be wrung there.
+            if side is not None:
+                side = side - way * (side @ way)
+            if side is None or np.linalg.norm(side) < 1e-3:
+                side = np.cross(way, (0, 0, 1) if abs(way[2]) < 0.9 else (1, 0, 0))
             side /= np.linalg.norm(side)
             up = np.cross(side, way)
             thick = r[n] if isinstance(r, (list, tuple)) else r
@@ -341,6 +361,14 @@ def check():
         assert abs(found / exact - 1) < 0.02, f"{axis}: {found}"
     bar = of(lambda h: h.pipe("a", [(0, 0, 0), (0, 1, 0), (0, 2, 1)], 0.1, 24, shut=True))
     assert bar > 0.06, bar
+    # One that lies and then hangs isn't wrung where it bends: a tap ended in a cone.
+    heap = Heap()
+    bend = bent([(0, 0, 0), (0, 0.6, 0), (0, 0.9, -0.3), (0.1, 0.9, -0.9)])
+    heap.pipe("a", bend, 0.05, -12)
+    rings = np.concatenate(heap.parts["a", 0][0]).reshape(-1, 12, 3)
+    spokes = (rings - rings.mean(axis=1, keepdims=True)) / 0.05
+    assert (np.einsum("nkd,nkd->nk", spokes[1:], spokes[:-1]) > 0.9).all()
+    assert len(bend) == 16 and bend[5] == (0, 0.6, 0) and bend[-1] == (0.1, 0.9, -0.9)
     heap = Heap(long=2.0, along=0)
     for x in range(8):
         heap.box("a wall", (x, 0, 0), (x + 0.5, 1, 1))
