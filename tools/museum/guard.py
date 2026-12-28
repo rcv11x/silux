@@ -328,8 +328,15 @@ class Guard:
             at, faces = sleeve.fine(1)
             names = [f"{name}.{side}" for name in ("arm", "forearm", "twist", "shoulder")]
             sleeves[side] = (at, evened(under(at, (*names, "chest")), faces, 8))
+        self.cloth = (
+            np.concatenate([self.body_at, *(at for at, _ in sleeves.values())]),
+            np.concatenate([self.of_body, *(weights for _, weights in sleeves.values())]),
+        )
         for at, faces, made, bone in self.dress.pieces:
             made = MADE[made]
+            # What is as high as a collar goes round his neck, or is a strap on one shoulder.
+            high = at[:, 2].min() > 1.385
+            aside = np.abs(at[:, 0].mean()) > 0.05
             if bone is not None:
                 weights = np.zeros((len(at), len(BONES)))
                 weights[:, self.of(bone)] = 1
@@ -338,7 +345,11 @@ class Guard:
                 # Over his shoe it still goes with his shin.
                 names = (f"shin.{side}", f"thigh.{side}", "hips")
                 weights = evened(under(at, names), faces, 10)
-            elif made in ("shirt",) or at[:, 2].min() > 1.385:
+            elif high and aside:
+                # Each end with the cloth under it, that at the other goes with his arm.
+                which, much = nearest(at, self.cloth[0], 4)
+                weights = (self.cloth[1][which] * much[..., None]).sum(1)
+            elif made in ("shirt",) or high:
                 # A collar goes a little with his neck, and no more.
                 weights = under(at, ("chest", "neck", "shoulder.L", "shoulder.R"))
                 weights = evened(weights, faces, 4)
@@ -386,7 +397,7 @@ class Guard:
         k = int(np.argmin(far.mean(1)))
         lies = np.bincount(np.argmin(far, 0), minlength=len(places)) / far.shape[1]
         if np.sort(lies)[-2] > 0.25:
-            # Across the seam, as the straps on his shoulders: each end with what is under it.
+            # Across the seam: each end with what is under it.
             on = lies > 0.25
             places = [np.concatenate([one for one, mine in zip(places, on) if mine])]
             weights = [np.concatenate([one for one, mine in zip(weights, on) if mine])]
@@ -533,6 +544,19 @@ def check():
         assert ((guard.points[legs][:, 0] > 0) == right).mean() > 0.97
     skin = guard.made == MADE.index("skin")
     assert guard.weights[skin & (guard.points[:, 2] > 1.60)][:, NUMBER["head"]].mean() > 0.80
+    # The straps on his shoulders go with the cloth they are on, or they float over it as soon as
+    # he raises an arm.
+    straps = [
+        (points, weights)
+        for points, _, _, _, made, weights in guard.parts
+        if made[0] == MADE.index("wool") and points[:, 2].min() > 1.385
+        if np.abs(points[:, 0]).min() > 0.05
+    ]
+    assert len(straps) == 2, len(straps)
+    for points, weights in straps:
+        far = ((points[:, None] - guard.cloth[0][None]) ** 2).sum(2)
+        apart = np.abs(weights - guard.cloth[1][far.argmin(1)]).sum(1).max()
+        assert apart < 0.15, f"a strap goes its own way: {apart:.2f}"
     # Under his cap it is dark, and out on his shoulders it isn't.
     crown = skin & (guard.points[:, 2] > 1.72)
     shoulder = (guard.made == MADE.index("wool")) & (guard.points[:, 2] > 1.44)

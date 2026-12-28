@@ -379,7 +379,7 @@ class Dress:
             first, high = np.interp(a, around, neck), np.interp(a, around, out[0])
             z = high - drop(np.abs(s), rear) * t + 0.0016 * np.sin(np.pi * np.minimum(t / 0.15, 1))
             r = first + out[1] + out[2] * t + out[3] * np.sin(np.pi * t)
-            under = lies(b, z, r)
+            under = lies(b, z, r, t)
             r = np.maximum(r, under)
             for _ in range(times):
                 r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
@@ -392,9 +392,11 @@ class Dress:
             away = np.stack([np.sin(b), np.cos(b), b * 0 + 0.3], -1)
             return net, way * np.sign((way * away).sum(-1, keepdims=True) + 1e-9)
 
-        def on_him(b, z, _r):
+        def on_him(b, z, _r, t):
+            """It is one cloth with its band, that turns at its edge, and goes over it lower."""
             flat = zip(b.ravel(), z.ravel())
-            return np.array([skin_at(one, h) for one, h in flat]).reshape(b.shape) + 0.0105
+            skin = np.array([skin_at(one, h) for one, h in flat]).reshape(b.shape)
+            return skin + 0.0030 + 0.0075 * ramp(0.0, 0.45, t)
 
         def points_(s, rear):
             """Two points in front, and hardly more than the band behind."""
@@ -402,7 +404,7 @@ class Dress:
 
         self.slab(*turned(121, (0.10, 0.44), points_, (top, 0.0030, 0.0030, 0.0030), on_him, 6), 0.0014, "shirt")  # fmt: skip
 
-        def on_the_coat(b, z, r):
+        def on_the_coat(b, z, r, _t):
             """From its shoulders up, and out of its front."""
             for _ in range(5):
                 c = 0.074 + 0.50 * (z - 1.45)
@@ -639,9 +641,11 @@ class Dress:
             at = c + np.array([np.sin(1.05 * side) * (half_x + 0.0040), np.cos(1.05) * (half_y + 0.0040), 0.0125])  # fmt: skip
             at[2] += lean * (at[1] - c[1])
             self.button(at, (np.sin(1.05 * side), np.cos(1.05), 0), 0.0062, bone)
-        at = c + np.array([0, half_y + 0.0030, 0.0300 + lean * half_y])
+        # Between the strap and the crown, that goes out over it: it leans as much, or its top
+        # would be in the cloth.
+        at = c + np.array([0, half_y + 0.0080, 0.0340 + lean * half_y])
         profile = [(0.01, 0.0042), (0.40, 0.0040), (0.62, 0.0030), (0.66, 0.0040), (0.80, 0.0042), (0.94, 0.0032), (1.0, 0.0018), (1.0, -0.001)]  # fmt: skip
-        self.lathe(at, (0, 1, 0.10), [(r * 0.0165, z) for r, z in profile], "brass", bone, 40, (0.86, 1.12))  # fmt: skip
+        self.lathe(at, (0, 1, -0.50), [(r * 0.0145, z) for r, z in profile], "brass", bone, 40, (0.86, 1.12))  # fmt: skip
 
     def cord(self, path, thick, made, bone=None):
         """A round cord along a shut path."""
