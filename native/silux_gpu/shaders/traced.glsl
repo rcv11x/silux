@@ -1,6 +1,8 @@
 // What a ray sees where it ends: the shape it met, with the light worked out in
 // Blender for its corners, the moon and the torch. `common.glsl` includes it.
 
+#include "pilots.glsl"
+
 // What is known of each shape, as `rays.rs` has it.
 struct Met {
     uint first;
@@ -162,6 +164,7 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
     float level = met.which == 0u ? 1.0 : met.which >= 40u ? frame.apart[met.which & 3u] : frame.levels[met.which & 3u];
     // What gives light looks the same whatever falls on it; the S, as it is at the end.
     if (met.which == 18u) return frame.heart[1].rgb;
+    if ((met.flags & 2147483648u) != 0u) return still * of_a_pilot(later, there);
     if ((met.flags & 4096u) != 0u) return still * level * fed(from + way * far) * shelved(there);
     bool sheet = met.kind == 0u;
     if (sheet && (met.maps & 2u) != 0u)

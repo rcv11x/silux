@@ -59,7 +59,7 @@ layout(set = 0, binding = 0, scalar) uniform Frame {
     uvec4 typed[11];  // what the teletype has on its paper, four letters to a number (`teletype.rs`)
     vec4 typing;      // and how many lines have gone up; and how long ago the case of the end broke, or nought
     vec4 apart;       // in the rooms that go apart, how much is on of what has a switch, by its number from 40; and
-                      // with the third, how much the pilots of the servers beat together: see `pilots.rs`
+                      // the last, for how many seconds somebody has been among the servers: see `pilots.rs`
     vec4 amber[2];    // the S of amber glass that is nearest to the torch: its middle and how many of its units there
                       // are to a metre, nought if there is none; and which way its right goes
     vec4 went;        // how far the eye has gone since the picture before

@@ -26,9 +26,7 @@ vec3 linear(vec3 curved) {
     return mix(curved / 12.92, pow((curved + 0.055) / 1.055, vec3(2.4)), greaterThan(curved, vec3(0.04045)));
 }
 
-float chance_of(float one, float other) {
-    return fract(sin(one * 12.9898 + other * 78.233) * 43758.5453);
-}
+#include "pilots.glsl"
 
 // How much each valve and each little lamp of the great machine is on. `told`:
 // how many seconds after the machine, in which way (0 for good, 1 it trembles, 2
@@ -60,20 +58,6 @@ float coming_on(float since, vec3 told) {
     // Out, its glass is still there, lit by those beside it: black, it was a hole.
     else if (way > 2.5) on *= mix(0.004, 1.0, step(0.40, chance_of(floor(gone * 1.4 + told.z * 7.0), told.z)));
     return on;
-}
-
-// How bright a pilot of the servers is now: some are always on, and the rest come and go as
-// they have work to do, each with its own number, not twice in a second. Once they beat
-// together, as a heart does, from the door on: two knocks and a rest.
-float of_a_pilot(vec3 told, vec3 there) {
-    float now = frame.moon_light.w, pace = 0.7 + 0.6 * fract(told.y * 7.31);
-    float works = step(0.42, chance_of(floor(now * pace + told.y * 19.0), told.y));
-    float alone = told.x < 1.5 ? mix(0.10, 1.0, works) : 1.0;
-    const float DOOR = 20.84, REST = 1.35;
-    float beat = mod(now - max(there.x - DOOR, 0.0) * 0.045, REST);
-    float first = (beat - 0.16) / 0.10, second = (beat - 0.48) / 0.13;
-    float knocks = exp(-first * first) + 0.62 * exp(-second * second);
-    return mix(alone, 0.22 + 1.25 * knocks, frame.apart.z);
 }
 
 // Water that falls runs down its thread, and the lower the more it gathers into drops.

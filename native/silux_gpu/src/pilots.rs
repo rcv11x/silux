@@ -1,7 +1,7 @@
-//! What changes by itself in the rooms that go apart. In the one of the servers, somebody
-//! comes in and the lamps go out: there is only the light of the pilots, each at its own
-//! pace, until little by little all of them beat as one, as the S does. In the lavatories, a
-//! tube that never quite comes on.
+//! What changes by itself in the rooms that go apart. In the one of the servers, that sleeps
+//! in the dark, somebody comes in and it wakes up: the pilots of each cabinet after those of
+//! the one before, from the door to the end, and its lamps little by little. From then on each
+//! pilot has its own pace (`pilots.glsl`). In the lavatories, a tube that never quite comes on.
 //!
 //! None of it is in the round, and nothing changes three times in a second.
 
@@ -15,20 +15,22 @@ pub const SERVERS: u32 = 1;
 /// the tube that fails, that comes next: they are the first two of what is told to the
 /// shaders. `traced.glsl` and `room_to_engine.py` have it too.
 const LAMPS: u32 = 40;
-/// Seconds in the dark room: when its lamps go, and between when and when the pilots find
-/// each other.
-const GOES_DARK: [f32; 2] = [0.9, 1.7];
-const TOGETHER: [f32; 2] = [8.0, 15.0];
-/// How much of its lamps stays on: a night light, for the aisle to be seen from end to end and
-/// the pilots to be still what there is to see.
-const LEFT: f32 = 0.085;
+/// Between when and when its lamps come on, in seconds from when somebody comes in; how much
+/// of them there is with nobody, for the aisle to be guessed from the door; and how much they
+/// give at most, or they would leave the pilots, and the torch, with nothing to say.
+const COME_ON: [f32; 2] = [0.8, 6.0];
+const SLEEPS: f32 = 0.06;
+const AWAKE: f32 = 0.22;
+/// By then all of it is awake, and how much sooner it goes to sleep again than it woke up.
+const WOKEN: f32 = 8.0;
+const SOONER: f32 = 2.0;
 
 fn eased([from, to]: [f32; 2], now: f32) -> f32 {
     let share = ((now - from) / (to - from)).clamp(0.0, 1.0);
     share * share * (3.0 - 2.0 * share)
 }
 
-/// For how long somebody has been among the servers. Outside, they come back on.
+/// For how long somebody has been among the servers. Outside, they go back to sleep.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Inside(f32);
 
@@ -37,8 +39,7 @@ impl Inside {
         self.0 = if room == SERVERS {
             self.0 + seconds
         } else {
-            // It doesn't take as long to undo as it did to do.
-            (self.0.min(GOES_DARK[1] + 0.5) - seconds).max(0.0)
+            (self.0.min(WOKEN) - SOONER * seconds).max(0.0)
         };
     }
 
@@ -47,14 +48,14 @@ impl Inside {
         Self(if room == SERVERS { 30.0 } else { 0.0 })
     }
 
-    /// How much each light with a switch of its own is on, and how much the pilots beat
-    /// together.
+    /// How much each light with a switch of its own is on and, last, for how long somebody has
+    /// been in there.
     pub fn told(&self, moment: f32) -> Vec4 {
         Vec4::new(
-            1.0 - (1.0 - LEFT) * eased(GOES_DARK, self.0),
+            SLEEPS + (AWAKE - SLEEPS) * eased(COME_ON, self.0),
             failing(moment),
-            eased(TOGETHER, self.0),
             0.0,
+            self.0,
         )
     }
 }
@@ -70,34 +71,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_lamps_go_out_for_whoever_comes_in_and_come_back_after() {
+    fn it_wakes_up_for_whoever_comes_in_and_goes_back_to_sleep() {
         let mut inside = Inside::default();
-        assert_eq!(inside.told(0.0).x, 1.0);
+        assert_eq!((inside.told(0.0).x, inside.told(0.0).w), (SLEEPS, 0.0));
         for _ in 0..200 {
             inside.go_on(0.1, SERVERS);
         }
-        let told = inside.told(0.0);
-        assert!((told.x - LEFT).abs() < 1e-6 && told.z == 1.0);
-        assert_eq!(told, Inside::settled(SERVERS).told(0.0));
+        let (told, settled) = (inside.told(0.0), Inside::settled(SERVERS).told(0.0));
+        assert!((told.x - AWAKE).abs() < 1e-6 && told.x == settled.x);
         // However long one was in, out of there it takes as long.
-        for _ in 0..25 {
+        for _ in 0..45 {
             inside.go_on(0.1, 0);
         }
-        assert_eq!((inside.told(0.0).x, inside.told(0.0).z), (1.0, 0.0));
+        assert_eq!((inside.told(0.0).x, inside.told(0.0).w), (SLEEPS, 0.0));
     }
 
-    /// They go all at once and once: it isn't a lamp that flickers.
+    /// Its lamps come on once and little by little: it isn't a flash.
     #[test]
-    fn it_goes_dark_once() {
+    fn its_lamps_come_on_once_and_slowly() {
         let mut inside = Inside::default();
-        let mut last = 1.0;
-        for _ in 0..400 {
+        let mut last = SLEEPS;
+        for _ in 0..1000 {
             inside.go_on(0.01, SERVERS);
             let now = inside.told(0.0).x;
-            assert!(now <= last && last - now < 0.05);
+            assert!(now >= last && now - last < 0.002);
             last = now;
         }
-        assert!((last - LEFT).abs() < 1e-6);
+        assert!((last - AWAKE).abs() < 1e-6);
     }
 
     #[test]
