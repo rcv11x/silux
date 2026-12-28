@@ -475,7 +475,8 @@ class Corners:
 
     def lines(self):
         """Two yellow lines the trolley goes between, that years of its wheels and of shoes
-        have taken off in bits."""
+        have taken off in bits. Where a tile is up there is no floor to have them."""
+        from building import HOLE
         from shapes import _mesh, add
 
         rng, verts, faces = np.random.default_rng(1961), [], []
@@ -485,8 +486,13 @@ class Corners:
             aside = np.array((-way[1], way[0]))
             for side in (-0.46, 0.46):
                 cell = 0.004
-                spots, found = worn.pieces(worn.line(rng, long, LINE, cell), cell)
-                first, corner = len(verts), np.array((ax, ay)) + aside * (side - LINE / 2)
+                corner = np.array((ax, ay)) + aside * (side - LINE / 2)
+                left = worn.line(rng, long, LINE, cell)
+                q, p = (np.arange(many)[:, None] * cell for many in left.shape)
+                x, y = (corner[k] + way[k] * p.T + aside[k] * q for k in (0, 1))
+                out = np.maximum.reduce([HOLE[0] - x, x - HOLE[2], HOLE[1] - y, y - HOLE[3]])
+                spots, found = worn.pieces(np.minimum(left, out / cell), cell)
+                first = len(verts)
                 verts += [at(*(corner + way * p + aside * q), 0.0007) for p, q in spots]
                 faces += [tuple(first + k for k in face) for face in found]
         add("detail", _mesh("detail", verts, faces), self.tools.mat("worn tape"))

@@ -18,6 +18,7 @@ from shapes import _mesh, add, box, lathe, lathe_mesh, material, rod, smooth, te
 from pieces.great_machine import BLINKS, STEADY, Stamp, enamel, lit, tell
 from pieces.great_sketches import shot
 from pieces.parts import MAKER, outline_plate, rounded
+from pieces.writing import written
 
 SHOT = shot((0.9, -2.6, 1.55), (0.0, 0.0, 0.80), 32)
 UPRIGHT = (math.pi / 2, 0, 0)
@@ -56,6 +57,12 @@ def materials():
         "go": lit("office go", (0.18, 1.0, 0.40), 2.4),
         "off": material("office lens", (0.120, 0.034, 0.012), 0.15),
         "tube": material("office tube", (0.008, 0.012, 0.012), 0.10),
+        # What there is under the floor of the tapes.
+        "under slab": material("under slab concrete", (0.150, 0.140, 0.125), 0.92),
+        "under skin": material("under skin", (0.200, 0.202, 0.188), 0.40),
+        "under board": material("under board", (0.200, 0.130, 0.070), 0.90),
+        "under grey": material("under grey cable", (0.120, 0.122, 0.118), 0.45),
+        "under cord": material("under cord", (0.420, 0.360, 0.230), 0.70),
     }
 
 
@@ -539,6 +546,29 @@ class Room:
         badge = [(0.0, 0.106), (0.034, 0.106), (0.038, 0.110), (0.037, 0.115), (0.031, 0.1175), (0, 0.1185)]  # fmt: skip
         self.turned("fan badge", badge, 0, 0, high, "red", UPRIGHT, 40)
         self.words(MAKER, 0.0190, 0, -0.1190, high + 0.0005, "pale", bold=0.0004)
+        # What it is raised by, a collar with its knob; what it is tilted by, and what sets it
+        # swinging. On its foot, a key for each speed, and one of them down.
+        collar = [(0.0132, 0), (0.0215, 0.001), (0.0225, 0.006), (0.0200, 0.040), (0.0160, 0.052), (0.0132, 0.053)]  # fmt: skip
+        self.turned("fan collar", collar, 0, 0, 0.640, "black", steps=36)
+        self.turned("fan pole", [(0.0175, 0), (0.0175, 0.570), (0, 0.570)], 0, 0, 0.075, "chrome", steps=32)  # fmt: skip
+        knob = [(0, 0), (0.0045, 0), (0.0045, 0.012), (0.0150, 0.014), (0.0160, 0.018), (0.0160, 0.027), (0.0140, 0.031), (0, 0.032)]  # fmt: skip
+        self.turned("fan knob", knob, 0.018, 0, 0.664, "black", (0, math.pi / 2, 0), 18)
+        self.turned("fan knob", knob, 0.013, 0.045, high - 0.080, "black", (0, math.pi / 2, 0), 18)
+        self.turned("fan knob", [(0.0060, 0), (0.0060, 0.020), (0.0085, 0.022), (0.0085, 0.030), (0, 0.032)], 0, 0.092, high + 0.056, "chrome", steps=24)  # fmt: skip
+        for k in range(4):
+            down = 0.006 if k == 1 else 0.0
+            x, y = -0.048 + k * 0.032, -0.112
+            self.put("fan key", (0.024, 0.020, 0.022), x, y, 0.036 - down, "ivory", 0.003, (0.30, 0, 0))  # fmt: skip
+            self.words(str(k), 0.0105, x, y - 0.0065, 0.0583 - down, "ink", (0.30, 0, 0))
+        # Its flex, that nobody has wound up.
+        flex = [(0.0, 0.150, 0.022), (0.02, 0.215, 0.006), (0.12, 0.300, 0.004), (0.24, 0.270, 0.004), (0.25, 0.160, 0.004), (0.16, 0.135, 0.009), (0.13, 0.240, 0.010), (0.22, 0.380, 0.004), (0.30, 0.520, 0.004)]  # fmt: skip
+        tube("fan flex", [self.on(*p) for p in flex], 0.0033, self.mats["key"], 8)
+        self.put(
+            "fan plug", (0.030, 0.042, 0.024), 0.307, 0.540, 0.0004, "key", 0.006, (0, 0, -0.45)
+        )
+        for side in (-1, 1):
+            pin = rod("fan pin", 0.0022, 0.019, self.on(0.318 + side * 0.0084, 0.568 + side * 0.004, 0.0125), self.mats["chrome"], "Y", 0.0008, 14)  # fmt: skip
+            pin.rotation_euler = (math.pi / 2, 0, -0.45)
 
     # -- the home computer ----------------------------------------------------
 
@@ -614,6 +644,12 @@ class Room:
                 spot = Vector((kx - 0.166 + k * 0.0236 + row * 0.006 + (row == 3) * 0.04, ky + 0.030 - row * 0.0236, top + 0.0430 - row * 0.0020))  # fmt: skip
                 mat = "key" if 0 < k < 12 else "ink"
                 box("computer key", (0.0190, 0.0190, 0.0105), self.at + spot, self.mats[mat], 0.0035, tilt.to_euler())  # fmt: skip
+                if 0 < k < 12:
+                    letter = ("1234567890-", "QWERTYUIOP@", "ASDFGHJKL:;", "ZXCVBNM,./ ")[row][
+                        k - 1
+                    ]
+                    if letter != " ":
+                        self.words(letter, 0.0082, *(spot + tilt @ Vector((0, 0, 0.01065))), "pale", tilt.to_euler())  # fmt: skip
         self.put("space bar", (0.150, 0.0190, 0.0105), kx, ky - 0.0660, top + 0.0355, "key", 0.0035, (0.085, 0, 0))  # fmt: skip
         self.words(f"{MAKER} 64", 0.0200, kx - 0.130, ky + 0.0770, top + 0.0668, "ink", (0.085, 0, 0))  # fmt: skip
         for k, mat in enumerate(("red", "disc", "go", "blue")):
@@ -642,23 +678,149 @@ class Room:
         tube("wire", [self.on(x, y, top + z) for x, y, z in wire], 0.0026, self.mats["key"], 8)
         wire = [(0.33, 0.02, 0.020), (0.24, -0.03, 0.005), (0.16, -0.06, 0.012), (0.12, -0.09, 0.024)]  # fmt: skip
         tube("wire", [self.on(x, y, top + z) for x, y, z in wire], 0.0026, self.mats["key"], 8)
+        self._played_with(top)
         return made
+
+    def _played_with(self, top):
+        """What whoever played with it left: the case of the tape that is in, the program he
+        copied out by hand over a magazine, a glass; and under the table, what feeds it all."""
+        rng = np.random.default_rng(64)
+        # The case, open, with its two pegs and the card where somebody wrote what is in it.
+        cx, cy, turn = 0.235, -0.283, 0.16
+        c, s = math.cos(turn), math.sin(turn)
+        there = lambda x, y, z=0.0: (cx + x * c - y * s, cy + x * s + y * c, top + z)  # noqa: E731
+        self.put("tape case", (0.110, 0.070, 0.0022), *there(0, 0), "tube", 0.0008, (0, 0, turn))
+        for side in (-1, 1):
+            self.put("tape case", (0.110, 0.0016, 0.0090), *there(0, side * 0.0342), "tube", 0.0004, (0, 0, turn))  # fmt: skip
+            self.turned("tape peg", [(0.0052, 0), (0.0048, 0.0070), (0, 0.0072)], *there(side * 0.0215, 0.004, 0.0022), "tube", steps=20)  # fmt: skip
+        self.put("tape card", (0.104, 0.064, 0.0005), *there(0.004, 0.078), "paper", 0.0, (0, 0, turn + 0.09))  # fmt: skip
+        on_card = lambda x, y: self.on(*there(0.004 + x, 0.078 + y, 0.0007))  # noqa: E731
+        for k, words in enumerate(("JUEGOS", "NO BORRAR")):
+            written(words, 0.0095, self.mats["blue"], on_card, (-0.042, 0.012 - k * 0.019), rng, 0.00034)  # fmt: skip
+        # The magazine, much read, and the listing over it.
+        mx, my, lean = -0.486, 0.155, 0.10
+        for k in range(5):
+            self.put("magazine", (0.206, 0.272, 0.0011), mx + 0.0008 * k, my - 0.0006 * k, top + k * 0.0012, "paper", 0.0, (0, 0, lean))  # fmt: skip
+        self.put("magazine", (0.208, 0.274, 0.0006), mx + 0.004, my - 0.002, top + 0.0060, "blue", 0.0, (0, 0, lean))  # fmt: skip
+        self.words("MI PRIMER", 0.0290, mx - 0.010, my + 0.108, top + 0.0067, "pale", (0, 0, lean))
+        self.words("ORDENADOR", 0.0290, mx - 0.007, my + 0.078, top + 0.0067, "pale", (0, 0, lean))
+        self.put("listing", (0.148, 0.205, 0.0005), mx + 0.012, my - 0.050, top + 0.0070, "card", 0.0, (0, 0, -0.17))  # fmt: skip
+        c, s = math.cos(-0.17), math.sin(-0.17)
+        on_page = lambda x, y: self.on(
+            mx + 0.012 + x * c - y * s, my - 0.050 + x * s + y * c, top + 0.0077
+        )  # noqa: E731
+        lines = ("10 PRINT HOLA", "20 GOTO 10", "30 REM NO SE", "PARA NUNCA", "40 END")
+        for k, words in enumerate(lines):
+            written(words, 0.0090, self.mats["ink"], on_page, (-0.062, 0.076 - k * 0.022), rng, 0.00030)  # fmt: skip
+        way = Vector((0.93, 0.36, 0)).to_track_quat("Z", "Y").to_euler()
+        self.turned("pen", [(0, 0), (0.0036, 0.001), (0.0036, 0.126), (0.0012, 0.138), (0, 0.139)], mx - 0.045, my - 0.142, top + 0.0112, "red", way, 14)  # fmt: skip
+        # A glass, and the ring of the one before.
+        self.turned("glass", [(0, 0), (0.026, 0.0), (0.029, 0.004), (0.034, 0.112), (0.0326, 0.112), (0.0278, 0.008), (0, 0.008)], 0.545, 0.265, top + 0.0002, "tube", steps=40)  # fmt: skip
+        # The strip on the floor with its three plugs, the transformer, and the wires down.
+        self.put(
+            "power strip", (0.270, 0.055, 0.036), 0.18, 0.245, 0.0, "ivory", 0.006, (0, 0, 0.07)
+        )
+        for k, (x, y, z) in enumerate(((-0.10, 0.27, 0.72), (-0.26, 0.20, 0.090), (0.40, 0.03, top + 0.010))):  # fmt: skip
+            px = 0.10 + k * 0.080
+            self.put("power plug", (0.034, 0.034, 0.030), px, 0.240 + k * 0.005, 0.034, "key", 0.006, (0, 0, 0.07))  # fmt: skip
+            path = [(px, 0.240, 0.064), (px, 0.262, 0.100), (px * 0.6 + x * 0.4, 0.330, 0.020), (x, 0.345, 0.050), (x, 0.350, z - 0.06), (x, y, z)]  # fmt: skip
+            if k == 1:
+                # To the transformer, that is on the floor too.
+                path = [*path[:2], (0.02, 0.330, 0.010), (-0.15, 0.300, 0.004), (x, 0.262, 0.006), (x, 0.230, 0.028)]  # fmt: skip
+            tube("power wire", [self.on(*p) for p in path], 0.0030, self.mats["key"], 8)
+        self.put(
+            "transformer", (0.105, 0.070, 0.056), -0.26, 0.200, 0.0, "key", 0.008, (0, 0, -0.25)
+        )
+        path = [(-0.26, 0.17, 0.030), (-0.24, 0.05, 0.004), (-0.10, 0.30, 0.005), (-0.02, 0.352, 0.200), (-0.02, 0.350, 0.640), (-0.05, -0.06, top + 0.012)]  # fmt: skip
+        tube("power wire", [self.on(*p) for p in path], 0.0026, self.mats["key"], 8)
+        path = [
+            (0.315, 0.250, 0.018),
+            (0.42, 0.30, 0.005),
+            (0.50, 0.40, 0.004),
+            (0.46, 0.52, 0.004),
+        ]
+        tube("power wire", [self.on(*p) for p in path], 0.0034, self.mats["key"], 8)
 
     # -- a tile that was lifted -----------------------------------------------
 
     def tile(self, at):
-        """Under the floor it is all cables: a tile is up, with what lifts it."""
+        """Under the floor it is all cables: a tile is up, and what one sees is a hole more than a
+        hand deep, on legs, that goes on under the tiles round it. The floor has its own opening
+        there: see `building.HOLE`."""
         self.at = Vector(at)
-        self.put("hollow", (0.600, 0.600, 0.0020), 0, 0, 0.0004, "tube", 0.0)
+        # As many as the cables of before drew: what comes after is to fall where it did.
+        self.rng.normal(0, 1, 68)
+        # A hair nearer than the opening of the floor, for its own edge not to be seen.
+        deep, half, dark = 0.285, 0.298, 0.62
+        # The slab the legs stand on, and the dark there is all round.
+        self.put("hollow", (2 * dark, 2 * dark, 0.012), 0, 0, -deep - 0.012, "under slab", 0.0)
         for side in (-1, 1):
-            self.put("hollow edge", (0.600, 0.022, 0.0060), 0, side * 0.300, 0, "steel", 0.001)
-            self.put("hollow edge", (0.022, 0.600, 0.0060), side * 0.300, 0, 0, "steel", 0.001)
-        tones = ("key", "key", "blue", "red", "carton", "key", "pale")
-        for k in range(17):
-            y = -0.26 + k * 0.033 + self.rng.normal(0, 0.006)
-            bend = self.rng.normal(0, 0.035, 3)
-            line = [(-0.292, y, 0.006), (-0.12, y + bend[0], 0.012 + 0.010 * (k % 3)), (0.10, y + bend[1], 0.010 + 0.012 * (k % 2)), (0.292, y + bend[2], 0.006)]  # fmt: skip
-            tube("floor cable", [self.on(*p) for p in line], 0.0075 + 0.003 * (k % 3 == 0), self.mats[tones[k % 7]], 8)  # fmt: skip
+            self.put("hollow", (2 * dark, 0.012, deep - 0.036), 0, side * dark, -deep, "tube", 0.0)
+            self.put("hollow", (0.012, 2 * dark, deep - 0.036), side * dark, 0, -deep, "tube", 0.0)
+            # The four tiles round it, seen by their edge: board between two skins.
+            more = dark - half
+            for low, thick, mat in ((-0.0045, 0.0040, "under skin"), (-0.0350, 0.0305, "under board"), (-0.0362, 0.0012, "steel")):  # fmt: skip
+                self.put("hollow edge", (2 * dark, more, thick), 0, side * (half + more / 2), low, mat, 0.0)  # fmt: skip
+                self.put("hollow edge", (more, 2 * half, thick), side * (half + more / 2), 0, low, mat, 0.0)  # fmt: skip
+            self.put("hollow rail", (2 * half - 0.05, 0.022, 0.026), 0, side * half, -0.0640, "steel", 0.002)  # fmt: skip
+            self.put("hollow rail", (0.022, 2 * half - 0.05, 0.026), side * half, 0, -0.0640, "steel", 0.002)  # fmt: skip
+            # A leg under each corner, with its nut and its head.
+            for y in (-half, half):
+                x = side * half
+                self.turned("hollow leg", [(0, 0), (0.052, 0), (0.052, 0.003), (0.013, 0.005), (0.011, 0.012), (0.011, deep - 0.075), (0, deep - 0.075)], x, y, -deep, "steel", steps=24)  # fmt: skip
+                self.turned("hollow nut", [(0, 0), (0.017, 0.001), (0.018, 0.006), (0.017, 0.013), (0, 0.014)], x, y, -0.098, "steel", steps=6)  # fmt: skip
+                self.turned("hollow head", [(0, 0), (0.007, 0), (0.007, 0.028), (0.044, 0.030), (0.044, 0.035), (0, 0.035)], x, y, -0.0735, "steel", steps=24)  # fmt: skip
+        self._looms(np.random.default_rng(15), deep, dark)
+
+    def _looms(self, rng, deep, dark):
+        """What goes through there: looms of cables tied by hand every span, one over another,
+        and two that somebody pulled through later and never tied."""
+        turns = np.arange(6) * math.pi / 3
+        seven = [(0.0, 0.0), *((math.cos(a), math.sin(a)) for a in turns)]
+        way = np.linspace(-dark, dark, 9)
+        # Along x or y; how far across at each end, how high over the slab, how thick each cable
+        # is, and what most of them are of.
+        looms = (
+            ("x", -0.205, -0.150, 0.0245, 0.0078, "key"),
+            ("x", -0.070, -0.095, 0.0215, 0.0068, "under grey"),
+            ("x", 0.150, 0.205, 0.0275, 0.0088, "key"),
+            ("y", -0.120, -0.030, 0.0760, 0.0070, "under grey"),
+            ("y", 0.155, 0.110, 0.0800, 0.0074, "key"),
+        )
+        odd = {(0, 2): "blue", (2, 4): "carton", (3, 1): "red"}
+        for n, (along, start, end, up, thick, most) in enumerate(looms):
+
+            def put(w, v, z, along=along):
+                return self.on(w, v, z) if along == "x" else self.on(v, w, z)
+
+            across = np.linspace(start, end, 9) + rng.normal(0, 0.010, 9)
+            high, twist = up - deep + rng.uniform(0, 0.005, 9), rng.uniform(0, math.pi)
+            for one, (a, b) in enumerate(seven):
+                line = []
+                for k, w in enumerate(way):
+                    c, s, far = math.cos(twist + 0.12 * k), math.sin(twist + 0.12 * k), 2.03 * thick
+                    shaken = rng.normal(0, 0.0007, 2)
+                    line.append(put(w, across[k] + far * (a * c - b * s) + shaken[0], high[k] + far * (a * s + b * c) + shaken[1]))  # fmt: skip
+                tube("floor cable", line, thick, self.mats[odd.get((n, one), most)], 5)
+            # Waxed cord round it, twice, and the ends of its knot.
+            r = 3.10 * thick
+            for w in np.arange(-2, 3) * 0.135 + rng.normal(0, 0.008, 5):
+                v, z = np.interp(w, way, across), np.interp(w, way, high)
+                for more in (0.0, 0.0030):
+                    ring = [put(w + more, v + r * math.cos(q), z + r * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 13)]  # fmt: skip
+                    tube("floor cord", ring, 0.0011, self.mats["under cord"], 3)
+                ends = [put(w, v - 0.004, z + r), put(w + 0.004, v + 0.002, z + r + 0.004), put(w + 0.010, v + 0.012, z + r - 0.001)]  # fmt: skip
+                tube("floor cord", ends, 0.0010, self.mats["under cord"], 3)
+        # Over them, what came later: a white one, slack, and a red one that crosses it.
+        white = ((-0.61, 0.05, -0.150), (-0.30, 0.02, -0.168), (-0.10, -0.06, -0.170), (0.12, 0.04, -0.166), (0.28, 0.02, -0.160), (0.61, -0.08, -0.150))  # fmt: skip
+        tube("floor cable", [self.on(*p) for p in white], 0.0046, self.mats["pale"], 8)
+        red = ((-0.61, -0.26, -0.200), (-0.24, -0.20, -0.190), (0.02, -0.16, -0.160), (0.17, 0.02, -0.152), (0.20, 0.30, -0.120), (0.24, 0.61, -0.120))  # fmt: skip
+        tube("floor cable", [self.on(*p) for p in red], 0.0040, self.mats["red"], 8)
+        # The label tied to it, a screw that nobody found, and the legs' dust.
+        lean = (0.10, 0.06, 0.35)
+        self.put("floor label", (0.062, 0.028, 0.0006), -0.06, -0.072, -0.1600, "carton", 0.0, lean)
+        self.words("SLX 7-B", 0.0105, -0.060, -0.072, -0.1590, "ink", lean)
+        self.turned("floor screw", [(0, 0), (0.0042, 0), (0.0046, 0.002), (0.0024, 0.003), (0.0022, 0.016), (0, 0.018)], 0.045, 0.080, -deep + 0.004, "steel", (0, 1.45, 0.7), 14)  # fmt: skip
 
 
 def around():

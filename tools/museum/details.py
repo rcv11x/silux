@@ -868,7 +868,8 @@ class Details:
             points.append(
                 (cx + r * math.cos(b), cy + r * math.sin(b), 0.012 + 0.0075 * (k // 16) * 1.4)
             )
-        points += [(cx - 0.05, cy - 0.30, 0.012), (15.85, 33.95, 0.012), (15.62, 33.78, 0.010)]
+        # Over the edge of the hole, and down among the rest.
+        points += [(cx - 0.05, cy - 0.30, 0.012), (15.86, 33.90, 0.010), (15.80, 33.84, 0.008), (15.755, 33.80, -0.030), (15.71, 33.74, -0.130), (15.60, 33.62, -0.150), (15.42, 33.58, -0.156)]  # fmt: skip
         self.line(points, 0.0085, "cable", 4)
 
     def _toolbox(self, x, y, turn):

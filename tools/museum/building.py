@@ -20,6 +20,9 @@ BEAMS = (10.45, 12.45, 15.05, 17.65, 20.50, 23.80, 26.80)
 # The stairwell behind the way out, a box on the tapes' side of the wall: its left, the wall,
 # its right and its back.
 WELL = (8.00, 28.0, 9.70, 29.32)
+# Where a tile of the tapes' floor is up: see `tapes_things.tile`.
+_X, _Y = plan.thing(14)[2]
+HOLE = (_X - 0.300, _Y - 0.300, _X + 0.300, _Y + 0.300)
 # How far open the leaf that somebody left is.
 AJAR = math.radians(-34)
 # Under which windows there is something to keep one's hands warm: middle and
@@ -208,18 +211,31 @@ class Building:
             return
         a, _b, c, d = WELL
         self.put((c - a, d - bottom, 0.1), (a + c) / 2, (bottom + d) / 2, z, inside, 0.0)
-        # Its five parts share their corners, for no line to be seen between them.
-        xs, ys, up = (left, a, c, right), (bottom, d, top), z > 1.0
-        face = z if up else z + 0.1
+        # Its parts share their corners, for no line to be seen between them. In the floor, the
+        # tile that is up leaves its hole too.
+        up = z > 1.0
+        gone = [(a, bottom, c, d)] + ([] if up else [HOLE])
+        xs = sorted({left, right, *(x for hole in gone for x in hole[::2])})
+        ys = sorted({bottom, top, *(y for hole in gone for y in hole[1::2])})
+        face, wide = z if up else z + 0.1, len(xs)
         verts = [at(x, y, face) for y in ys for x in xs]
-        cells = [(k + 4 * j) for j in range(2) for k in range(3) if (j, k) != (0, 1)]
-        faces = [(n, n + 1, n + 5, n + 4)[:: -1 if up else 1] for n in cells]
+        faces = []
+        for j in range(len(ys) - 1):
+            for k in range(wide - 1):
+                x, y = (xs[k] + xs[k + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+                if not any(p < x < r and q < y < s for p, q, r, s in gone):
+                    n = k + wide * j
+                    faces.append((n, n + 1, n + wide + 1, n + wide)[:: -1 if up else 1])
         add("grey", _mesh("slab", verts, faces), self.mats[mat])
         # And as thick as the rest, a hair behind it: the walls end inside of it, and without
         # it their tops would see the night.
         behind = z + 0.004 if up else z
-        size = (right - left, top - bottom, 0.096)
-        self.put(size, (left + right) / 2, (bottom + top) / 2, behind, "other plaster", 0.0)
+        parts = [(left, bottom, right, top)]
+        if not up:
+            p, q, r, s = HOLE
+            parts = [(left, bottom, right, q), (left, s, right, top), (left, q, p, s), (r, q, right, s)]  # fmt: skip
+        for p, q, r, s in parts:
+            self.put((r - p, s - q, 0.096), (p + r) / 2, (q + s) / 2, behind, "other plaster", 0.0)
 
     def floors(self):
         for name in ("guard", "valves", "tapes"):
