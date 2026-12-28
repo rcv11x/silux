@@ -49,6 +49,11 @@ float seen_by_ray(vec3 from, vec3 to, float wide, float short_of, float chance) 
 // Every point is looked at from several places, in this picture and in those before it
 // (`settle.frag`), so a sheet can be read finer than for one look: this much of a size.
 const float FINER = -0.6;
+// The same, for when it is told how far a point gets on the sheet.
+const float SHARPER = 0.66;
+// The sheets before this one, in the order of `finishes.py`, have no joints: plaster and
+// concrete, that can be laid from anywhere.
+const uint LOOSE = 2u;
 
 #ifndef TURNED
 #include "grain.glsl"
@@ -84,11 +89,33 @@ void finished(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
     }
     vec2 on = vec2(dot(at, one), dot(at, other)) * per_metre;
     uint which = shape.sheet * 2u;
+#ifdef TURNED
     diffuse *= texture(sampler2D(finishes[which], again_sampler), on, FINER).rgb * even;
-#ifndef TURNED
+#else
+    vec3 tint, touch;
+    if (shape.sheet < LOOSE) {
+        // Each place has the sheet from another corner of it, and slowly goes from one to the
+        // next: or its stains would come again every two metres, all along the wall.
+        float from = lumps(at / 1.7) * 9.0, part = smoothstep(0.36, 0.64, fract(from));
+        vec2 dx = dFdx(on) * SHARPER, dy = dFdy(on) * SHARPER;
+        vec2 here = on + hash(vec3(floor(from), 3.0, 7.0)).xy, next = on + hash(vec3(floor(from) + 1.0, 3.0, 7.0)).xy;
+        if (part < 1.0) {
+            tint = textureGrad(sampler2D(finishes[which], again_sampler), here, dx, dy).rgb;
+            touch = textureGrad(sampler2D(finishes[which + 1u], again_sampler), here, dx, dy).rgb;
+        }
+        if (part > 0.0) {
+            vec3 its = textureGrad(sampler2D(finishes[which], again_sampler), next, dx, dy).rgb;
+            vec3 feel = textureGrad(sampler2D(finishes[which + 1u], again_sampler), next, dx, dy).rgb;
+            tint = part < 1.0 ? mix(tint, its, part) : its;
+            touch = part < 1.0 ? mix(touch, feel, part) : feel;
+        }
+    } else {
+        tint = texture(sampler2D(finishes[which], again_sampler), on, FINER).rgb;
+        touch = texture(sampler2D(finishes[which + 1u], again_sampler), on, FINER).rgb;
+    }
+    diffuse *= tint * even;
     // The same sheet, seven times as big, for no two metres to be alike.
     float broad = texture(sampler2D(finishes[which], again_sampler), on * 0.137 + 0.37).g * even;
-    vec3 touch = texture(sampler2D(finishes[which + 1u], again_sampler), on, FINER).rgb;
     diffuse *= mix(1.0, broad, 0.6 * dirt);
     // What mops and shoes leave at the foot of a wall.
     float low = flat_one ? 0.0 : 1.0 - smoothstep(0.02, 0.45, at.z + (broad - 1.0) * 0.6);
