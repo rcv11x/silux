@@ -404,10 +404,10 @@ Silux los usa bajo la **GPL-3.0**, una de las licencias en que se ofrecen. Su
 texto es el de `LICENSE`. La versión exacta de tu copia la dice «Acerca de
 Silux».
 
-| | Normal | Compat | Código fuente |
-|---|---|---|---|
-| Qt | 6.12.1 | 6.9.3 | <https://download.qt.io/archive/qt/6.12/6.12.1/single/> y <https://download.qt.io/archive/qt/6.9/6.9.3/single/> |
-| PySide6 y shiboken6 | 6.12.1 | 6.9.3 | <https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/> y <https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.9.3-src/> |
+| | Normal | Compat | ARM | Código fuente |
+|---|---|---|---|---|
+| Qt | 6.12.1 | 6.9.3 | 6.8.0 | <https://download.qt.io/archive/qt/6.12/6.12.1/single/>, <https://download.qt.io/archive/qt/6.9/6.9.3/single/> y <https://download.qt.io/archive/qt/6.8/6.8.0/single/> |
+| PySide6 y shiboken6 | 6.12.1 | 6.9.3 | 6.8.0.2 | <https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/>, <https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.9.3-src/> y <https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.8.0.2-src/> |
 
 Qt lleva dentro código de otros proyectos, con sus propias licencias:
 <https://doc.qt.io/qt-6/licenses-used-in-qt.html>. Dos de ellas piden que se
@@ -422,24 +422,25 @@ diga así:
 Su texto está en `silux/db/licenses/LGPL-2.1.txt`; dentro de la AppImage, en
 `usr/lib/python/silux/db/licenses/`.
 
-| | Normal | Compat | Licencia | Código fuente |
-|---|---|---|---|---|
-| glib y gthread | 2.72.4 | 2.64.6 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/glib2.0> |
-| libsystemd | 249.11 | 245.4 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/systemd> |
-| libgcrypt | 1.9.4 | 1.8.5 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/libgcrypt20> |
-| libgpg-error | 1.43 | 1.37 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/libgpg-error> |
-| libfuse, en el arranque de la AppImage | 3.15.0 | 3.15.0 | LGPL-2.1 | <https://github.com/libfuse/libfuse/releases/tag/fuse-3.15.0>, con el parche de <https://github.com/AppImage/type2-runtime> |
+| | Normal | Compat | ARM | Licencia | Código fuente |
+|---|---|---|---|---|---|
+| glib (y gthread, menos en la de ARM) | 2.72.4 | 2.64.6 | 2.64.6 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/glib2.0> |
+| libsystemd | 249.11 | 245.4 | 245.4 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/systemd> |
+| libgcrypt | 1.9.4 | 1.8.5 | 1.8.5 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/libgcrypt20> |
+| libgpg-error | 1.43 | 1.37 | 1.37 | LGPL-2.1 o posterior | <https://launchpad.net/ubuntu/+source/libgpg-error> |
+| libfuse, en el arranque de la AppImage | 3.15.0 | 3.15.0 | 3.15.0 | LGPL-2.1 | <https://github.com/libfuse/libfuse/releases/tag/fuse-3.15.0>, con el parche de <https://github.com/AppImage/type2-runtime> |
 
 ### Las demás bibliotecas
 
-Las compila Ubuntu, 22.04 en la normal y 20.04 en la compat, salvo ICU, que
-viene con PySide6. Su código fuente está en
+Las compila Ubuntu, 22.04 en la normal y 20.04 en la compat y en la de ARM, que
+lleva las mismas versiones que la compat, salvo ICU, que viene con PySide6. Su
+código fuente está en
 `https://launchpad.net/ubuntu/+source/`, con el nombre de cada paquete (libuuid
 es `util-linux`; liblzma, `xz-utils`; PCRE, `pcre3`; libpng, `libpng1.6`; zstd,
 `libzstd`; libcap, `libcap2`; y las `libxcb-*` con fila propia, `xcb-util` y
 `xcb-util-*`).
 
-| | Normal | Compat | Licencia |
+| | Normal | Compat y ARM | Licencia |
 |---|---|---|---|
 | ICU | 73.2 | 73.2 | [Unicode](https://raw.githubusercontent.com/unicode-org/icu/release-73-2/icu4c/LICENSE) |
 | zlib | 1.2.11 | 1.2.11 | [zlib](https://zlib.net/zlib_license.html) |
@@ -461,31 +462,34 @@ es `util-linux`; liblzma, `xz-utils`; PCRE, `pcre3`; libpng, `libpng1.6`; zstd,
 | libxcb-icccm | 0.4.1 | 0.4.1 | [MIT/X11](https://gitlab.freedesktop.org/xorg/lib/libxcb-wm/-/raw/master/COPYING) |
 | libXau | 1.0.9 | 1.0.9 | [MIT/X11](https://gitlab.freedesktop.org/xorg/lib/libxau/-/raw/libXau-1.0.9/COPYING) |
 | libXdmcp | 1.1.3 | 1.1.3 | [MIT/X11](https://gitlab.freedesktop.org/xorg/lib/libxdmcp/-/raw/libXdmcp-1.1.3/COPYING) |
+| libICE | no la lleva | 1.0.10, solo la de ARM | [MIT/X11](https://gitlab.freedesktop.org/xorg/lib/libice/-/raw/libICE-1.0.10/COPYING) |
+| libSM | no la lleva | 1.2.3, solo la de ARM | [MIT/X11](https://gitlab.freedesktop.org/xorg/lib/libsm/-/raw/libSM-1.2.3/COPYING) |
 | brotli | 1.0.9 | no la lleva | [MIT](https://raw.githubusercontent.com/google/brotli/v1.0.9/LICENSE) |
 | libmd | 1.0.4 | no la lleva | [BSD y otras](https://gitlab.freedesktop.org/libbsd/libmd/-/raw/1.0.4/COPYING) |
 | libcap | 2.44 | no la lleva | [BSD de 3 cláusulas](https://git.kernel.org/pub/scm/libs/libcap/libcap.git/plain/License?h=libcap-2.44), una de las dos en que se ofrece |
 
 ### Python
 
-La normal lleva Python 3.14.11 y la compat, Python 3.10.22, los de
-<https://github.com/astral-sh/python-build-standalone>. Su licencia es la de la
-Python Software Foundation, y su texto va en la AppImage, entre los archivos de
-Python. Dentro de él van:
+La normal lleva Python 3.14.11; la compat, Python 3.10.22, y la de ARM, Python
+3.13.18, los de <https://github.com/astral-sh/python-build-standalone>. Su
+licencia es la de la Python Software Foundation, y su texto va en la AppImage,
+entre los archivos de Python. Dentro de él van:
 
-| | Normal | Compat | Licencia |
-|---|---|---|---|
-| OpenSSL | 3.5.10 | 3.5.9 | [Apache-2.0](https://raw.githubusercontent.com/openssl/openssl/openssl-3.5/LICENSE.txt), con su texto en `silux/db/licenses/Apache-2.0.txt` |
-| SQLite | 3.55.0 | 3.53.1 | [Dominio público](https://www.sqlite.org/copyright.html) |
-| expat | 2.11.0 | 2.9.0 | [MIT](https://raw.githubusercontent.com/libexpat/libexpat/R_2_11_0/COPYING) |
-| bzip2 | 1.0.8 | 1.0.8 | [La suya, parecida a la BSD](https://sourceware.org/git/?p=bzip2.git;a=blob_plain;f=LICENSE;hb=refs/tags/bzip2-1.0.8) |
-| xz | 5.8.5 | 5.8.4 | [0BSD](https://raw.githubusercontent.com/tukaani-project/xz/v5.8.5/COPYING) |
-| libmpdec | 4.0.0 | 4.0.0 | [BSD de 2 cláusulas](https://docs.python.org/3.14/license.html#libmpdec) |
-| zstd | 1.6.0 | no la lleva | [BSD de 3 cláusulas](https://raw.githubusercontent.com/facebook/zstd/dev/LICENSE) |
-| mimalloc | sí | no la lleva | [MIT](https://docs.python.org/3.14/license.html#mimalloc) |
-| ncurses y libedit | no las lleva | sí | [MIT/X11](https://invisible-island.net/ncurses/ncurses-license.html) y [BSD](https://www.thrysoee.dk/editline/) |
+| | Normal | Compat | ARM | Licencia |
+|---|---|---|---|---|
+| OpenSSL | 3.5.10 | 3.5.9 | 3.5.10 | [Apache-2.0](https://raw.githubusercontent.com/openssl/openssl/openssl-3.5/LICENSE.txt), con su texto en `silux/db/licenses/Apache-2.0.txt` |
+| SQLite | 3.55.0 | 3.53.1 | 3.55.0 | [Dominio público](https://www.sqlite.org/copyright.html) |
+| expat | 2.11.0 | 2.9.0 | 2.11.0 | [MIT](https://raw.githubusercontent.com/libexpat/libexpat/R_2_11_0/COPYING) |
+| bzip2 | 1.0.8 | 1.0.8 | 1.0.8 | [La suya, parecida a la BSD](https://sourceware.org/git/?p=bzip2.git;a=blob_plain;f=LICENSE;hb=refs/tags/bzip2-1.0.8) |
+| xz | 5.8.5 | 5.8.4 | 5.8.5 | [0BSD](https://raw.githubusercontent.com/tukaani-project/xz/v5.8.5/COPYING) |
+| libmpdec | 4.0.0 | 4.0.0 | 4.0.0 | [BSD de 2 cláusulas](https://docs.python.org/3.14/license.html#libmpdec) |
+| zstd | 1.6.0 | no la lleva | no la lleva | [BSD de 3 cláusulas](https://raw.githubusercontent.com/facebook/zstd/dev/LICENSE) |
+| mimalloc | sí | no la lleva | sí | [MIT](https://docs.python.org/3.14/license.html#mimalloc) |
+| ncurses y libedit | no las lleva | sí | no las lleva | [MIT/X11](https://invisible-island.net/ncurses/ncurses-license.html) y [BSD](https://www.thrysoee.dk/editline/) |
 
 También libffi, zlib, libuuid y el código de otros que lista su documentación:
-<https://docs.python.org/3.14/license.html> y
+<https://docs.python.org/3.14/license.html>,
+<https://docs.python.org/3.13/license.html> y
 <https://docs.python.org/3.10/license.html>.
 
 ### El arranque de la AppImage

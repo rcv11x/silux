@@ -165,6 +165,22 @@ class TestInsideEachAppImage(unittest.TestCase):
                 for said in (name, licence, source):
                     self.assertIn(said, self.section)
 
+    def test_each_appimage_has_its_versions_and_their_source(self):
+        """Qt's and PySide6's, as the packager chooses them, one source for
+        each: the GPL asks where the source of the copy handed out is."""
+        import tools.build_appimage as build
+        from tests.test_empaquetado import _admite
+
+        for name, folder in (("Qt", r"/archive/qt/[\d.]+/([\d.]+)/single/"),
+                             ("PySide6 y shiboken6", r"/PySide6-([\d.]+)-src/")):
+            row = next(line for line in self.section.splitlines() if line.startswith(f"| {name} |"))
+            versions = [cell.strip() for cell in row.split("|")[2:5]]
+            with self.subTest(name):
+                self.assertEqual(re.findall(folder, row), versions)
+                for asked, version in zip((build.RANGO_PYSIDE[False], build.RANGO_PYSIDE[True],
+                                           build.ARM_PYSIDE), versions):
+                    self.assertTrue(_admite(asked, version), (asked, version))
+
     def test_the_sentences_two_licences_ask_for(self):
         self.assertIn("This software is based in part on the work of the Independent JPEG Group",
                       self.section)
