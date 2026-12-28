@@ -690,8 +690,9 @@ class Hall:
                         for n in range(int(rng.integers(1, 5))):
                             base = foot + out * (0.004 + 0.0016 * n)
                             lean = out * 0.020
-                            four = [(*(base - along * 0.0525), z), (*(base + along * 0.0525), z), (*(base + along * 0.0525 - lean), z + 0.148), (*(base - along * 0.0525 - lean), z + 0.148)]  # fmt: skip
-                            heap.add(mat, four, [(0, 1, 2, 3), (3, 2, 1, 0)])
+                            sides = (base - along * 0.0525, base + along * 0.0525)
+                            low, high = ([(*spot - tips, up) for spot in sides] for tips, up in ((0.0 * lean, z), (lean, z + 0.148)))  # fmt: skip
+                            heap.cloth(mat, [low, high], thick=0.0008)
                     front = foot + out * 0.020
                     wire = [(*(foot - along * 0.060), z + 0.045), (*(front - along * 0.060), z + 0.030), (*(front + along * 0.060), z + 0.030), (*(foot + along * 0.060), z + 0.045)]  # fmt: skip
                     heap.pipe("hall steel", wire, 0.0014, 5)
