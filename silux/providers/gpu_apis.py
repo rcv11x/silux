@@ -576,14 +576,16 @@ def _vulkan_of(gpu: dict, devices: list[dict]) -> Optional[dict]:
 def _vulkan_on_soc(gpu: dict, devices: list[dict], gpus: list[dict]) -> Optional[dict]:
     """The device of a SoC's GPU, which isn't on PCI and has no id to look for:
     the one that is no card's of the bus nor the processor drawing. Only where
-    one GPU and one device are left: of two, nothing says which is whose."""
+    one GPU and one device are left, by one driver or by two: of several,
+    nothing says which is whose."""
     if not gpu.get("on_soc") or not _renders(gpu):
         return None
     if sum(bool(other.get("on_soc") and _renders(other)) for other in gpus) > 1:
         return None
     left = [device for device in devices if device.get("kind") != "CPU"
             and not any(_vulkan_of(other, [device]) for other in gpus)]
-    return left[0] if len(left) == 1 else None
+    one = len({(device.get("vendor_id"), device.get("device_id")) for device in left}) == 1
+    return left[0] if one else None
 
 
 def _refine_name(gpu: dict, name: Optional[str],
