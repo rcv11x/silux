@@ -106,11 +106,31 @@ fn light_of(corner: &[u8]) -> Option<[u32; 2]> {
     Some([still.max()?.max(5 << 10) >> 9, later.max(14 * 2)])
 }
 
-fn cell_of(corner: &[u8], looks: &Looks) -> Option<Cell> {
+fn place_of(corner: &[u8]) -> Option<Vec3> {
     let along = |k: usize| number(corner, k * 4).map(f32::from_bits);
-    let at = Vec3::new(along(0)?, along(1)?, along(2)?);
-    let size = looks.cell(at);
-    let place = (at / (size as f32).exp2()).floor();
+    Some(Vec3::new(along(0)?, along(1)?, along(2)?))
+}
+
+/// How big the cell of each corner is. Each has to be told how far it is from all of the round,
+/// and there are over twenty million: that is most of what this takes, and for every thread.
+fn sizes(all: &[[u8; CORNER as usize]], looks: &Looks) -> Vec<i32> {
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let each = all.len().div_ceil(threads).max(1);
+    let mut sizes = vec![0; all.len()];
+    std::thread::scope(|scope| {
+        for (some, sizes) in all.chunks(each).zip(sizes.chunks_mut(each)) {
+            scope.spawn(move || {
+                for (corner, size) in some.iter().zip(sizes) {
+                    *size = place_of(corner).map_or(0, |at| looks.cell(at));
+                }
+            });
+        }
+    });
+    sizes
+}
+
+fn cell_of(corner: &[u8], size: i32) -> Option<Cell> {
+    let place = (place_of(corner)? / (size as f32).exp2()).floor();
     // Three numbers of sixteen bits: five steps to each, from one side to the other.
     let way = corner.get(12..18)?.as_chunks::<2>().0.iter();
     let way = way.fold(0, |all, two| {
@@ -133,6 +153,7 @@ pub fn coarser(
 ) -> Result<(), Error> {
     const LACKS: &str = "a shape has corners it lacks";
     let all = points.as_chunks::<{ CORNER as usize }>().0;
+    let sizes = sizes(all, looks);
     let (mut kept, mut left) = (Vec::with_capacity(points.len()), Vec::new());
     left.reserve(order.len());
     // Which of the corners that are kept each one is, once it is known, and nought before.
@@ -152,10 +173,11 @@ pub fn coarser(
                 // Of another shape, it is another corner here.
                 if *known <= begins {
                     let corner = all.get(*which as usize).ok_or(LACKS)?;
+                    let size = *sizes.get(*which as usize).ok_or(LACKS)?;
                     let next = kept.len() as u32 / CORNER + 1;
                     let same = if joins {
                         *cells
-                            .entry(cell_of(corner, looks).ok_or(LACKS)?)
+                            .entry(cell_of(corner, size).ok_or(LACKS)?)
                             .or_insert(next)
                     } else {
                         next
@@ -276,7 +298,7 @@ mod tests {
             let mut made = corner(Vec3::splat(0.0001), true);
             made[32..34].copy_from_slice(&still.to_le_bytes());
             made[20..24].copy_from_slice(&later.to_le_bytes());
-            cell_of(&made, &looks).unwrap()
+            cell_of(&made, looks.cell(Vec3::ZERO)).unwrap()
         };
         // Halves: 0.02, 0.021 and 0.2. And 300 / 1024, 310 / 1024 and 40 / 1024.
         assert_ne!(lit(0x251f, 0), lit(0x3266, 0));
@@ -294,9 +316,10 @@ mod tests {
     fn what_is_not_the_same_is_not_joined() {
         let looks = Looks::of([(Vec3::X * 90.0, 26.0)].into_iter(), 1920);
         let (one, other) = (corner(Vec3::ZERO, true), corner(Vec3::ZERO, false));
-        assert_ne!(cell_of(&one, &looks), cell_of(&other, &looks));
+        let size = looks.cell(Vec3::ZERO);
+        assert_ne!(cell_of(&one, size), cell_of(&other, size));
         let beside = corner(Vec3::splat(0.0001), true);
-        assert_eq!(cell_of(&one, &looks), cell_of(&beside, &looks));
+        assert_eq!(cell_of(&one, size), cell_of(&beside, size));
         let (mut points, mut order) = (Vec::new(), Vec::new());
         let shape = floor(Vec3::ZERO, 1, &mut points, &mut order);
         let again = Shape {
