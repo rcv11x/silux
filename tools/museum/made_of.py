@@ -45,6 +45,7 @@ EXACTLY = {
     "chair hide": HIDE,
     # Turned and bent, and not laid in leaves.
     "chair wood": 0,
+    "radio wood": 0,
     "banner cloth": CLOTH,
     "banner night": CLOTH,
     "dust sheet": COTTON,
