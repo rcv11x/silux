@@ -29,6 +29,7 @@ from silux.tracking import Tracker
 from tests.arbol import arbol
 from tests.test_clock_at_rest import CPU, RYZEN_FLOOR, _ryzen_files
 from tests.test_equipos import EQUIPOS, shared_snapshot
+from tools.dump_fingerprint import without_clock
 
 PLAIN = cli.Style(enabled=False)
 REST = RYZEN_FLOOR
@@ -138,7 +139,9 @@ class TestWhereAProgramReads(unittest.TestCase):
         self.assertEqual((thread["freq_hz"], thread["clock_at_rest"]), (None, True))
         sensor = next(s for s in data["sensors"] if s["key"] == "clock/cpu3")
         self.assertEqual((sensor["value"], sensor["at_rest"]), (0.0, True))
-        self.assertNotIn("4312", str(data))
+        # Without the clocks of the moment: a run's `monotonic_ns` can hold
+        # any four figures.
+        self.assertNotIn("4312", str(without_clock(data)))
         for names in (thread, sensor, data["cpu"]["types"][0]["clocks"]):
             self.assertFalse([name for name in names if name.startswith("last")])
 

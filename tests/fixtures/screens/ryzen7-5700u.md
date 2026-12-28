@@ -327,7 +327,7 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
-- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: —
 - Visible por la CPU: 2 GiB
 - RAM del sistema (GTT): 97.0 MiB de 6.7 GiB
 
@@ -338,7 +338,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.90 GHz
 - Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
-- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): —
 - Perfil de rendimiento: auto
 
 ##### Para expertos

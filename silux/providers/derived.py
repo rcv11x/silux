@@ -264,7 +264,7 @@ class DerivedSensors(Provider):
         temperatures come from the driver and its ioctl, and are just as
         worth tracking.
         """
-        from ..render import gpu_name
+        from ..render import fan_duty, gpu_name
 
         sensors: list[Sensor] = []
         for gpu in draft.gpus:
@@ -296,7 +296,7 @@ class DerivedSensors(Provider):
                 ("v_mem_phy", _("sensor.gpu.memphy"), SensorKind.VOLTAGE,
                  gpu.get("voltage_memory_phy_v"), 22),
                 ("fan_pct", _("sensor.fan"), SensorKind.USAGE,
-                 gpu.get("fan_percent"), 3),
+                 fan_duty(gpu.get("fan_rpm"), gpu.get("fan_percent")), 3),
                 # An APU's graphics alone, beside the package's from hwmon.
                 ("power_graphics", _("sensor.gpu.graphics"), SensorKind.POWER,
                  gpu.get("graphics_power_w"), 7),

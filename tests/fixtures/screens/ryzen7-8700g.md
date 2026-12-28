@@ -271,8 +271,8 @@ Gigabyte · 8 GiB GDDR6 · PCIe 4.0 × 8 · principal
 - Unidades de sombreado: 1792
 - Unidades de texturas: 112
 - Cálculo FP32: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
-- Relleno de píxeles: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
-- Relleno de texturas: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
+- Relleno de píxeles: —
+- Relleno de texturas: —
 
 Calculado, no leído: unidades de sombreado y unidades de texturas.
 
@@ -335,8 +335,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - Regulador de memoria: — (En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni los voltajes del SoC y de la memoria.)
 - Ventilador: 3241 RPM (61.6 %)
 - Voltaje: 0.743 V
-- Voltaje del SoC: — (En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni los voltajes del SoC y de la memoria.)
-- Voltaje de memoria: — (En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni los voltajes del SoC y de la memoria.)
+- Voltaje del SoC: —
+- Voltaje de memoria: —
 
 #### Códecs de vídeo por hardware
 

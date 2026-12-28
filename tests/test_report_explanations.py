@@ -4,7 +4,7 @@ What only says a datum can't be read moved from the page to the tooltip of
 its «—», and what a card doesn't have to its title's tooltip. The report
 has no hover: a «—» with its why is written «— (why)», and a card title's
 tooltip goes under the title, so a tester's report still says why each
-datum is missing.
+datum is missing. Rows of a card that share a why have it once, on the first.
 
 The cases: a CPU row at «—» with its why (fx-8150's base); a graphics row at
 «—» with its driver's why (fx-8150's card); a card title's tooltip (an
@@ -13,6 +13,7 @@ that isn't a «—» (an AMD's unpublished power limits on its TDP's).
 """
 
 import unittest
+from unittest import mock
 
 from silux.i18n import _
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -95,11 +96,28 @@ class TestTheReportSaysWhy(unittest.TestCase):
                 self.assertNotIn(f"- {_(key)}: —", report)
 
     def test_no_bare_dash_where_the_window_gives_a_why(self):
-        # Every «—» line of Graphics says why, or is one of the rows that
-        # say nothing more on purpose (none in this card).
-        graphics = self.report.split("## Gráficos", 1)[1]
-        bare = [line for line in graphics.splitlines() if line.rstrip().endswith(": —")]
-        self.assertEqual(bare, [])
+        # Every «—» line of Graphics says why, or its why is already written
+        # above it in its own card. What each row gives on hover is read from
+        # the same report with no why taken off.
+        from silux.ui import full_report
+
+        with mock.patch.object(full_report, "_why_once", lambda lines: lines):
+            whole = full_report.build(self.snapshot, sections=["graficos"], anonymous=True)
+        whole = whole.split("## Gráficos", 1)[1].splitlines()
+        written = self.report.split("## Gráficos", 1)[1].splitlines()
+        self.assertEqual(len(written), len(whole))
+        self.assertEqual([line for line in whole if line.endswith(": —")], [])
+        card: list[str] = []
+        bare = []
+        for line, with_its_why in zip(written, whole):
+            if line.startswith("#"):
+                card = []
+            elif line.endswith(": —"):
+                bare.append(line)
+                why = with_its_why.removeprefix(line).strip()
+                self.assertTrue(any(above.endswith(why) for above in card), with_its_why)
+            card.append(line)
+        self.assertEqual(bare, [f"- {_('gpu.clock.memory')}: —"])
 
 
 class TestOnlyAValuesOwnWhy(unittest.TestCase):

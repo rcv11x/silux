@@ -268,8 +268,8 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Unidades de sombreado: 1408
 - Unidades de texturas: 88
 - Cálculo FP32: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
-- Relleno de píxeles: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
-- Relleno de texturas: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
+- Relleno de píxeles: —
+- Relleno de texturas: —
 
 Calculado, no leído: unidades de sombreado y unidades de texturas.
 
@@ -327,13 +327,13 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - Límite de potencia: 121 W
 - Punto caliente: 33.0 °C
 - Chips de memoria: — (En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
-- Regulador gráfico: — (En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
-- Regulador del SoC: — (En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
-- Regulador de memoria: — (En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
+- Regulador gráfico: —
+- Regulador del SoC: —
+- Regulador de memoria: —
 - Ventilador: parado (0 RPM)
 - Voltaje: 0.006 V
-- Voltaje del SoC: — (En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
-- Voltaje de memoria: — (En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
+- Voltaje del SoC: —
+- Voltaje de memoria: —
 
 #### Códecs de vídeo por hardware
 
@@ -414,7 +414,7 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
-- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: —
 - Visible por la CPU: 2 GiB
 - RAM del sistema (GTT): 16.2 MiB de 6.8 GiB
 
@@ -425,7 +425,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.90 GHz
 - Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
-- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): —
 - Perfil de rendimiento: auto
 
 ##### Para expertos

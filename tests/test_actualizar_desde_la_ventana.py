@@ -263,7 +263,10 @@ class TestWhileItDownloads(unittest.TestCase):
 
     def _download(self, release, target):
         self.asked.append(release)
-        self.ended.wait(10)
+        # Only the test ends it (`_end`, or its cleanup). With ten seconds it
+        # ended by itself on a busy machine, and its buttons went, as they
+        # should, while the window was still being changed.
+        self.ended.wait(240)
         if self.failure is not None:
             raise self.failure
         return target

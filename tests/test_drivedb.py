@@ -46,12 +46,18 @@ class TestTheFamilyDecides(unittest.TestCase):
     def test_a_wd_blue_has_no_life_in_its_233(self):
         wd = health(WD_BLUE, "WDC  WDS500G2B0A-00SM50", "401020WD")
         self.assertIsNone(wd.life_left_percent)
-        # Its family is known: it just doesn't publish one. Its 230,
+        # Its family is known, and none of what it publishes is known to be
+        # its life. Its 230,
         # «Media_Wearout_Indicator» in drivedb.h, is a bit field printed in
         # hex, whose normalized 20 isn't its life (drives almost new read 1,
         # smartmontools ticket #1620).
         self.assertFalse(wd.life_family_unknown)
         self.assertIsNone(wd.life_left_disputed)
+        # So it's Silux that can't tell, not the drive that says nothing.
+        said = render.disk_life_missing(wd)
+        self.assertIn("Silux", said)
+        self.assertNotIn("no publica", said)
+        self.assertNotRegex(said, r"\d")
 
     def test_two_silicon_motion_ssds_drivedb_doesnt_know(self):
         # Neither model is in a family of drivedb.h: the «Silicon Motion

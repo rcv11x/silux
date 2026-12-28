@@ -312,7 +312,7 @@ HP · 4 GiB · PCIe 3.0 × 8
 - Versión del driver: 620.73.04
 - Unidades de proceso: 896 núcleos CUDA
 - ROPs (unidades de salida de render): — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
-- Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
+- Motores de sombreado: —
 - Cálculo FP32: 3.2 TFLOPS
 
 Calculado con el turbo que declara NVIDIA, no leído: rendimiento FP32. Ese reloj es de 1.78 GHz.
@@ -332,10 +332,10 @@ El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve
 - Total: 4 GiB
 - Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 128 bits
-- Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Ancho de banda: —
+- Tasa de datos: —
+- Visible por la CPU: —
+- Chips: —
 
 #### Relojes y enlace
 
@@ -358,11 +358,11 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 - Estado: no está limitada
 - Límite de potencia: 50 W
 - Punto caliente: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Chips de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Regulador gráfico: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Regulador de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Chips de memoria: —
+- Regulador gráfico: —
+- Regulador de memoria: —
+- Voltaje: —
+- Voltaje de memoria: —
 
 #### Bibliotecas gráficas
 
@@ -431,7 +431,7 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
-- Tasa de datos: — (Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.)
+- Tasa de datos: —
 - Visible por la CPU: 512 MiB
 - RAM del sistema (GTT): 114.3 MiB de 7.5 GiB
 
@@ -442,7 +442,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.50 GHz
 - Memoria: — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
-- Memoria (máximo): — (En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».)
+- Memoria (máximo): —
 - Perfil de rendimiento: auto
 
 ##### Para expertos

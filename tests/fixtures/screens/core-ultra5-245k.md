@@ -361,8 +361,8 @@ PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 - Unidades de sombreado: 5120
 - Unidades de texturas: 320
 - Cálculo FP32: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
-- Relleno de píxeles: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
-- Relleno de texturas: — (AMD da esta cifra con el turbo de la tarjeta, que el driver no publica; con el reloj que sí da, saldría otra distinta.)
+- Relleno de píxeles: —
+- Relleno de texturas: —
 
 Calculado, no leído: unidades de sombreado y unidades de texturas.
 

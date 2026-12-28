@@ -349,7 +349,7 @@ nouveau no da más datos de su memoria.
 nouveau no da más relojes.
 
 - Núcleo: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
-- Memoria: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
+- Memoria: —
 - Enlace: PCIe 4.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
 - Errores del enlace: ninguno desde el arranque
