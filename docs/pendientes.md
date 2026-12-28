@@ -87,6 +87,10 @@ punto lleva su test, su revisor y los volcados antes y después.
   posible: por encima de 6400 MT/s es LPDDR5X, porque es el tope de LPDDR5
   hasta que JESD209-5B añadió la X, con 8533. Por debajo no se sabe cuál es.
 
+* **Sitios del EDID que no se miran**: la extensión 0x50 (textos traducidos,
+  que por la norma podrían llevar un número de serie) y los bloques propios de
+  cada fabricante, que no son públicos. Ningún volcado tiene la primera.
+
 ## De los informes de las pruebas
 
 Lo que salió de los informes de las pruebas y no se pudo arreglar sin más
