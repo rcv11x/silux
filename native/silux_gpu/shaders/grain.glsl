@@ -374,7 +374,7 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         // Under the last coat there is another, of when the walls were another colour; and under
         // it, mortar with its sand.
         float sand = lumps(p / 0.0021) - 0.5;
-        diffuse = mix(diffuse, dot(diffuse, vec3(0.33)) * vec3(0.86, 0.98, 0.90), bare);
+        diffuse = mix(diffuse, dot(diffuse, vec3(0.33)) * vec3(0.89, 0.93, 0.83), bare);
         diffuse = mix(diffuse, vec3(0.290, 0.268, 0.230) * (1.0 + 0.55 * sand * told_from(point, 0.0021)), under);
         shine.a = mix(shine.a, 0.95, under);
         high += (0.00040 * (1.0 - bare) + 0.00055 * (1.0 - under)) * told_from(point, 0.0050) + 0.00016 * sand * under * told_from(point, 0.0021);
