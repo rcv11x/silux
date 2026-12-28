@@ -86,7 +86,26 @@ def railing():
             heap.block(iron, (x - 0.026, y - 0.026, UP), (x + 0.026, y + 0.026, UP + RAIL + 0.045), 0.004)  # fmt: skip
             heap.block(iron, (x - 0.045, y - 0.045, UP), (x + 0.045, y + 0.045, UP + 0.014), 0.003)
             heap.turned(brass, (x, y, UP + RAIL + 0.045), bent(ball, 4), 18)
+    edging(heap, iron)
     return heap
+
+
+def edging(heap, iron):
+    """What the bars stand on, for none of them to end in the air: a flat of iron all along the
+    edge, and before it a nosing of the same stone as the floor, that sticks out."""
+    out, thick, half, high = 0.055, 0.060, 0.021, 0.008
+    # The stairs' plate gets to the edge there, at the height of the floor.
+    gone = (X - 0.03, GATE[1] + 0.06)
+    for side, y in ((1, BOTTOM), (-1, TOP)):
+        a, b = sorted((y, y + side * out))
+        parts = ((LEFT, RIGHT),) if side > 0 else ((LEFT, gone[0]), (gone[1], RIGHT))
+        for one, other in parts:
+            heap.block("stone", (one, a, UP - thick), (other, b, UP - 0.0006), 0.010)
+            heap.block(iron, (one, y - half, UP), (other, y + half, UP + high), 0.002)
+    for side, x in ((1, LEFT), (-1, RIGHT)):
+        a, b = sorted((x, x + side * out))
+        heap.block("stone", (a, BOTTOM + out, UP - thick), (b, TOP - out, UP - 0.0006), 0.010)
+        heap.block(iron, (x - half, BOTTOM + half, UP), (x + half, TOP - half, UP + high), 0.002)
 
 
 def handrail(heap, way, iron, wood):
