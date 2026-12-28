@@ -47,6 +47,24 @@ impl Wall {
         }
     }
 
+    /// What there is of it before a mirror that stands at `level` on that axis and faces its
+    /// end or, with `faces` under nought, its beginning: who looks from behind the mirror sees
+    /// through the rest.
+    pub fn before(&self, axis: usize, level: f32, faces: f32) -> Option<Self> {
+        let [mut start, mut end] = self.span;
+        if self.along != axis {
+            if (self.across - level) * faces <= SPARE {
+                return None;
+            }
+        } else if faces > 0.0 {
+            start = start.max(level);
+        } else {
+            end = end.min(level);
+        }
+        let holes = self.holes.clone();
+        (start < end).then(|| Self::new(self.along, self.across, [start, end], self.high, holes))
+    }
+
     /// Whether nothing of what is in that box is seen from there because of it. In what a
     /// floor or some water reflects one looks from under it, and `over` says how high it is:
     /// there everything is twice, as it is and upside down.
@@ -141,6 +159,30 @@ mod tests {
         assert!(!wall.hides(eye, None, &long));
         // And past its end or over its top there is no wall.
         assert!(!hides(60.0, 9.0, 1.0) && !hides(8.0, 5.6, 9.0));
+    }
+
+    /// From behind a mirror, the wall it is on hides nothing; the one across the room, as ever.
+    #[test]
+    fn a_mirror_is_seen_through_the_wall_it_is_on() {
+        let (behind, wall) = (Vec3::new(8.0, 6.5, 1.6), wall());
+        let before = thing(Vec3::new(8.0, 2.0, 1.0));
+        assert!(wall.hides(behind, None, &before));
+        assert!(wall.before(1, 5.0, -1.0).is_none() && wall.before(1, 5.0, 1.0).is_none());
+        let other = wall.before(1, 9.0, -1.0).unwrap();
+        assert!(other.hides(behind, None, &before));
+        // Of one that goes away from it, what is on this side.
+        let aside = wall.before(0, 12.0, 1.0).unwrap();
+        assert!(aside.hides(
+            Vec3::new(16.0, 0.0, 1.6),
+            None,
+            &thing(Vec3::new(16.0, 9.0, 1.0))
+        ));
+        assert!(!aside.hides(
+            Vec3::new(8.0, 0.0, 1.6),
+            None,
+            &thing(Vec3::new(8.0, 9.0, 1.0))
+        ));
+        assert!(wall.before(0, 25.0, 1.0).is_none());
     }
 
     /// By a door that wasn't there one sees what was hidden, and only by it.

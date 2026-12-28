@@ -35,7 +35,7 @@ use crate::screen::AHEAD;
 use crate::slip;
 use crate::teletype;
 use crate::trace::Told;
-use crate::walls::hidden;
+use crate::walls::{hidden, Wall};
 use crate::whole;
 
 pub const LIGHT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
@@ -144,6 +144,9 @@ pub fn from_a_lamp(degrees: f32, at: Vec3, to: Vec3) -> Mat4 {
 /// From one to the next, where there are several: what is seen, and what each
 /// of the panes reflects. No card asks for more than 256 bytes of room.
 const FRAME: usize = std::mem::size_of::<Frame>().next_multiple_of(256);
+/// Which of them is the mirror's, after all of the panes', and how many there are.
+const OF_THE_MIRROR: usize = 1 + panes::COUNT;
+const FRAMES: usize = OF_THE_MIRROR + 1;
 
 /// The same as `Text` in `show.frag`.
 #[repr(C)]
@@ -554,7 +557,7 @@ impl Drawing {
         let sets = unsafe { device.allocate_descriptor_sets(&asked)? };
         let frames = (0..AHEAD)
             .map(|_| {
-                let size = (FRAME * (1 + panes::COUNT)) as u64;
+                let size = (FRAME * FRAMES) as u64;
                 let usage = vk::BufferUsageFlags::UNIFORM_BUFFER;
                 memory.buffer(gpu, "frame", size, usage, MemoryLocation::CpuToGpu)
             })
@@ -1208,9 +1211,26 @@ impl Drawing {
         if let Some(guard) = &mut self.guard {
             guard.tell(now, view)?;
         }
-        let mut told = vec![0u8; FRAME * (1 + panes::COUNT)];
+        let walls = scene.museum.as_ref().map(|museum| museum.walls.as_slice());
+        let walls = walls.unwrap_or_default();
+        // Without rays, what a mirror shows is drawn as well: of those that are seen, the one
+        // that takes up the most.
+        let mirrors = (self.guard.iter()).filter(|_| self.targets.reflected.is_some());
+        let glass = mirrors
+            .flat_map(|guard| guard.mirrors().enumerate())
+            .filter(|(_, (low, high))| {
+                let bounds = Bounds {
+                    low: *low,
+                    high: *high,
+                };
+                !hidden(walls, frame.eye.truncate(), None, &bounds)
+            })
+            .filter_map(|(n, on)| Some((n, panes::in_a_mirror(&frame, self.targets.size, on)?)))
+            .max_by_key(|(_, glass)| glass.part.extent.width * glass.part.extent.height);
+        let mut told = vec![0u8; FRAME * FRAMES];
         let all = seen.iter().map(|(n, (frame, _))| (n + 1, frame));
-        for (n, frame) in all.chain([(0, &frame)]) {
+        let of_mirror = glass.iter().map(|(_, glass)| (OF_THE_MIRROR, &glass.told));
+        for (n, frame) in all.chain(of_mirror).chain([(0, &frame)]) {
             let room = told.get_mut(n * FRAME..).ok_or("no room")?;
             let bytes = bytemuck::bytes_of(frame);
             room.get_mut(..bytes.len())
@@ -1272,10 +1292,16 @@ impl Drawing {
         // `from` is where one looks from, and over which floor or water, if it is from under.
         let ends = scene.museum.as_ref().is_some_and(|museum| museum.ending);
         let broken = ends && ending::is_broken(view.time);
-        let walls = scene.museum.as_ref().map(|museum| museum.walls.as_slice());
-        let walls = walls.unwrap_or_default();
+        // Of a mirror, only the walls that are before it.
+        let before_it: Vec<_> = (glass.iter())
+            .flat_map(|(_, glass)| {
+                let kept = |wall: &Wall| wall.before(glass.axis, glass.level, glass.faces);
+                walls.iter().filter_map(kept)
+            })
+            .collect();
         let (shapes, parts) = (&scene.shapes, &scene.parts);
-        let there = move |through: &Mat4, from: (Vec4, Option<f32>), loose: f32| -> Vec<Shown> {
+        type From = (Vec4, Option<f32>);
+        let seen_by = move |walls: &[Wall], through: &Mat4, from: From, loose: f32| -> Vec<Shown> {
             let look = parts::Look {
                 through,
                 walls,
@@ -1293,22 +1319,31 @@ impl Drawing {
             there.sort_by(|one, other| one.0.total_cmp(&other.0));
             there.into_iter().map(|(_, shown)| shown).collect()
         };
-        // All of them at once, each in a thread: the card waits for the first of them.
+        let there = move |through: &Mat4, from: From, loose| seen_by(walls, through, from, loose);
+        // All of them at once, each in a thread: the card waits for the first of them. How big
+        // a point of each is, a metre away, is as much as it can be off.
+        let a_point =
+            |told: &Frame, wide: u32| 2.0 / (told.seen.row(0).truncate().length() * wide as f32);
         let turned = seen.iter().map(|(n, (turned, _))| {
             // The case's panes are looked at from behind them, and there is nothing under.
             let over = (*n >= panes::WATER).then_some(turned.panes.y);
-            // How big a point of it is, a metre away.
-            let wide = panes.size_of(*n).width as f32;
-            let loose = 2.0 / (turned.seen.row(0).truncate().length() * wide);
-            (&turned.seen, (turned.eye, over), loose)
+            let loose = a_point(turned, panes.size_of(*n).width);
+            (walls, &turned.seen, (turned.eye, over), loose)
         });
-        let eye = (&frame.now, (frame.eye, None), 0.0);
+        let in_glass = glass.iter().map(|(_, glass)| {
+            let loose = a_point(&glass.told, self.targets.size.width);
+            let from = (glass.told.eye, None);
+            (before_it.as_slice(), &glass.told.seen, from, loose)
+        });
+        let eye = (walls, &frame.now, (frame.eye, None), 0.0);
         // Where rays find the shades, the torch's map only says where its haze has light.
         let loose = if self.rays.is_some() { 0.01 } else { 0.0 };
         let (mut lit, others) = std::thread::scope(|scope| {
-            let others = std::iter::once(eye).chain(turned);
+            let others = std::iter::once(eye).chain(turned).chain(in_glass);
             let others: Vec<_> = others
-                .map(|(through, from, loose)| scope.spawn(move || there(through, from, loose)))
+                .map(|(walls, through, from, loose)| {
+                    scope.spawn(move || seen_by(walls, through, from, loose))
+                })
                 .collect();
             let lit = there(&frame.lit, (frame.torch_at, None), loose);
             let others: Result<Vec<_>, _> = others.into_iter().map(|one| one.join()).collect();
@@ -1347,15 +1382,35 @@ impl Drawing {
             .draw(gpu, commands, thrown, self.layout, (p.throw, p.gather));
         self.mirrors.relight(gpu, commands, p.relight);
         mark();
-        for ((n, (_, part)), there) in seen.iter().zip(others) {
+        for ((n, (_, part)), there) in seen.iter().zip(others.by_ref()) {
             self.mirrored(gpu, commands, &there, set[0], (*n, *part));
         }
         if let (Some(guard), Some(seen), Some(with)) = (&self.guard, &t.reflected, p.guard) {
-            let is_seen = |low, high| {
-                let bounds = Bounds { low, high };
-                bounds.is_seen(&frame.now) && !hidden(walls, frame.eye.truncate(), None, &bounds)
+            let mut before_it = others.next().unwrap_or_default();
+            if let Some((_, glass)) = &glass {
+                let far = |at: Vec3| (at[glass.axis] - glass.level) * glass.faces;
+                before_it.retain(|s| far(s.bounds.low).max(far(s.bounds.high)) > 0.0);
+            }
+            let which = glass.as_ref().map(|(n, glass)| (*n, glass.part));
+            let bind = |frame: usize| {
+                let frame = [(FRAME * frame) as u32];
+                // SAFETY: as above, and there is one there.
+                unsafe {
+                    device.cmd_bind_descriptor_sets(
+                        commands,
+                        graphics,
+                        self.layout,
+                        0,
+                        &set,
+                        &frame,
+                    );
+                }
             };
-            guard.draw(gpu, commands, (with, self.layout), seen, is_seen);
+            guard.draw(gpu, commands, (with, self.layout), (seen, which), || {
+                bind(OF_THE_MIRROR);
+                self.turned(gpu, commands, &before_it, |s| !s.flat() && !s.water());
+            });
+            bind(0);
             // SAFETY: as above. He has an order of his own.
             unsafe {
                 let order = scene.order.handle;
@@ -1616,6 +1671,25 @@ impl Drawing {
         }
     }
 
+    /// What is reflected in something flat, of what it `has`, on what is being drawn.
+    fn turned(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        there: &[Shown],
+        has: impl Fn(&Shape) -> bool,
+    ) {
+        let [solid, leaf, silver, glass] = self.pipelines.turned;
+        let whiches: [fn(&Shape) -> bool; 3] = [Shape::solid, Shape::leaf, Shape::silvered];
+        for (with, which) in [solid, leaf, silver].into_iter().zip(whiches) {
+            let inside = there.iter().filter(|s| has(s) && which(s));
+            self.shapes(gpu, commands, with, inside, AFTER);
+        }
+        // The glass, all of it sharp, from the furthest.
+        let inside = there.iter().rev().filter(|s| has(s) && s.clear());
+        self.shapes(gpu, commands, glass, inside, AFTER);
+    }
+
     /// What the `n`th pane of the case reflects, on the part of the picture it
     /// takes up: all there is in the case, seen from behind it.
     fn mirrored(
@@ -1664,7 +1738,6 @@ impl Drawing {
             .color_attachments(&colours)
             .depth_attachment(&depth);
         let graphics = vk::PipelineBindPoint::GRAPHICS;
-        let whiches: [fn(&Shape) -> bool; 3] = [Shape::solid, Shape::leaf, Shape::silvered];
         let frame = (FRAME * (n + 1)) as u32;
         // SAFETY: see `picture`.
         unsafe {
@@ -1672,20 +1745,12 @@ impl Drawing {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.panes.size_of(n));
             device.cmd_set_scissor(commands, 0, &[part]);
-            let [solid, leaf, silver, glass] = self.pipelines.turned;
             // In the water and the floor, all of the museum but its glass, that
             // is hardly seen there, and the water itself.
             let ground = n >= panes::WATER;
-            let has =
-                |shape: &Shape| (ground && !shape.flat() && !shape.water()) || shape.in_the_case();
-            for (with, which) in [solid, leaf, silver].into_iter().zip(whiches) {
-                let inside = there.iter().filter(|s| has(s) && which(s));
-                self.shapes(gpu, commands, with, inside, AFTER);
-            }
-            // The glass, all of it sharp, from the furthest.
-            let inside = there.iter().rev();
-            let inside = inside.filter(|s| has(s) && s.clear());
-            self.shapes(gpu, commands, glass, inside, AFTER);
+            self.turned(gpu, commands, there, |shape| {
+                (ground && !shape.flat() && !shape.water()) || shape.in_the_case()
+            });
             device.cmd_end_rendering(commands);
             device.cmd_bind_descriptor_sets(commands, graphics, self.layout, 0, &[set], &[0]);
         }

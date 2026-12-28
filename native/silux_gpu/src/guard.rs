@@ -571,15 +571,21 @@ impl Guard {
         }
     }
 
-    /// Draws him where the mirrors show him, for `case.frag` to put him in them. Where none is
-    /// seen, there is only nothing to put.
+    /// The mirrors he may be seen in, each by two of its corners.
+    pub fn mirrors(&self) -> impl Iterator<Item = (Vec3, Vec3)> + '_ {
+        self.walls.iter().map(|wall| (wall.low, wall.high))
+    }
+
+    /// Draws what a mirror shows, for `case.frag` to put it there: the `room` before it, that
+    /// the caller draws, and him in it. `glass` says which one it is and the part of the picture
+    /// it takes up; where none is seen, there is only nothing to put.
     pub fn draw(
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
         (with, layout): (vk::Pipeline, vk::PipelineLayout),
-        reflected: &Reflected,
-        seen: impl Fn(Vec3, Vec3) -> bool,
+        (reflected, glass): (&Reflected, Option<(usize, vk::Rect2D)>),
+        room: impl FnOnce(),
     ) {
         let (flat, deep) = (
             whole(vk::ImageAspectFlags::COLOR),
@@ -590,14 +596,12 @@ impl Guard {
         };
         let used = (READ.0 | DRAWN.0, vk::AccessFlags2::COLOR_ATTACHMENT_WRITE);
         let sunk = (DEEP.0, vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE);
-        let walls: Vec<_> = (self.walls.iter())
-            .filter(|wall| seen(wall.low, wall.high))
-            .collect();
-        if walls.is_empty() {
+        let glass = glass.and_then(|(n, part)| Some((self.walls.get(n)?, part)));
+        let Some((wall, part)) = glass else {
             // Nobody will look at it, but it has to be there to be looked at.
             turn(&reflected.light, flat, (NEW, SEEN), used, READ);
             return;
-        }
+        };
         turn(&reflected.light, flat, (NEW, ON_COLOUR), used, DRAWN);
         turn(&reflected.depth, deep, (NEW, ON_DEPTH), sunk, DEEP);
         let on = |view, layout, end| {
@@ -624,13 +628,13 @@ impl Guard {
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, reflected.size);
+            device.cmd_set_scissor(commands, 0, &[part]);
+            room();
             device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
             device.cmd_bind_index_buffer(commands, self.order.handle, 0, vk::IndexType::UINT32);
-            for wall in walls {
-                let told = bytemuck::bytes_of(&wall.told);
-                device.cmd_push_constants(commands, layout, BOTH, 0, told);
-                device.cmd_draw_indexed(commands, self.count, 1, 0, 0, 0);
-            }
+            let told = bytemuck::bytes_of(&wall.told);
+            device.cmd_push_constants(commands, layout, BOTH, 0, told);
+            device.cmd_draw_indexed(commands, self.count, 1, 0, 0, 0);
             device.cmd_end_rendering(commands);
         }
         turn(&reflected.light, flat, (ON_COLOUR, SEEN), DRAWN, READ);

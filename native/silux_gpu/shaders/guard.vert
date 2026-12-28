@@ -21,6 +21,6 @@ void main() {
     on = unpackUnorm2x16(one.on) * 2.0;
     open = float(one.made >> 8u & 255u) / 255.0;
     made = one.made & 255u;
-    vec4 plane = shape.through[0];
-    gl_Position = frame.seen * vec4(at - 2.0 * (dot(at, plane.xyz) - plane.w) * plane.xyz, 1.0);
+    // The frame is the mirror's: see `panes.rs`.
+    gl_Position = frame.seen * vec4(at, 1.0);
 }

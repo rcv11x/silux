@@ -17,12 +17,12 @@ layout(location = 0) out vec4 light;
 
 void main() {
     vec4 plane = shape.through[0];
-    // Seen from where the mirror has the eye.
+    // Seen from where the mirror has the eye, behind it.
     float off = dot(frame.eye.xyz, plane.xyz) - plane.w, his = dot(at, plane.xyz) - plane.w;
-    vec3 eye = frame.eye.xyz - 2.0 * off * plane.xyz, looks = at - eye;
+    vec3 eye = frame.eye.xyz, looks = at - eye;
     // Only through the mirror, and not beside it.
-    if (off * his <= 0.0) discard;
-    vec3 glass = eye + looks * (off / (off + his));
+    if (off * his >= 0.0) discard;
+    vec3 glass = eye + looks * (off / (off - his));
     vec3 past = max(shape.through[1].xyz - glass, glass - shape.through[2].xyz) * (1.0 - abs(plane.xyz));
     if (max(past.x, max(past.y, past.z)) > 0.004) discard;
     float far = length(looks);
