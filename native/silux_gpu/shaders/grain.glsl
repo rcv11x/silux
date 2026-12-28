@@ -21,6 +21,9 @@ const uint OF_VENEER = 33u;
 const uint OF_KEPT = 34u;
 // Varnish over a bar of wood that goes along x or along y: its grain goes with it.
 const uint OF_RAIL = 35u;
+// What a machine that is at work is made of: painted in an oven, that neither chips nor rusts;
+// and steel dipped in zinc, that sets in crystals.
+const uint OF_COATED = 36u, OF_ZINC = 37u;
 
 // The way a surface looks once it goes up and down by `high`, in metres (Mikkelsen, 2010).
 vec3 raised(vec3 n, float high) {
@@ -42,6 +45,23 @@ float told_from(float point, float size) {
 float brushed(vec3 p, vec3 way, float apart) {
     vec3 along = way * dot(p, way);
     return lumps((p - along) / apart + along * 9.0);
+}
+
+// Where a finger has been: an oval with its ridges, one here and there. `on`, along the surface,
+// in metres; and how big a point of the picture is there.
+float fingers(vec2 on, float point) {
+    vec2 cell = floor(on / 0.042);
+    float one = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), other = fract(one * 57.31), third = fract(one * 131.7);
+    if (one > 0.20) return 0.0;
+    vec2 off = on - (cell + 0.32 + 0.36 * vec2(other, third)) * 0.042;
+    float turn = 6.2832 * third;
+    off = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * off;
+    float inside = 1.0 - smoothstep(0.70, 1.0, length(off / vec2(0.0062, 0.0088)));
+    if (inside <= 0.0) return 0.0;
+    // They go round a point that isn't its middle, and none is a perfect ring.
+    float round_it = length((off + vec2(0.0, 0.0021)) * vec2(1.0, 0.74)) + 0.0007 * lumps(vec3(off / 0.0031, one));
+    float ridges = 0.5 + 0.5 * sin(6.2832 * round_it / 0.00052);
+    return inside * mix(0.5, ridges, told_from(point, 0.00052)) * smoothstep(0.30, 0.60, lumps(vec3(off / 0.0040, other * 9.0)));
 }
 
 void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
@@ -408,6 +428,41 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         diffuse *= 1.0 - 0.45 * marks;
         shine.a = clamp(shine.a + 0.18 * (clouds - 0.5) + 0.20 * marks, 0.10, 0.9);
         diffuse *= 1.0 - 0.6 * grime;
+    } else if (what == OF_COATED || what == OF_ZINC) {
+        vec3 up = cross(face, side);
+        vec2 on = vec2(dot(p, side), dot(p, up));
+        float clouds = cloud(p / 0.055, 3), touched = fingers(on, point);
+        if (what == OF_ZINC) {
+            // Each crystal is a plate that looks its own way: with the torch, some light up and
+            // the one beside them doesn't.
+            const float WIDE = 0.0058;
+            vec2 at_it = on / WIDE + 0.9 * vec2(lumps(p / 0.004), lumps(p / 0.004 + 31.0)), base = floor(at_it), found = vec2(0.0);
+            float nearest = 9.0;
+            for (int k = 0; k < 9; k++) {
+                vec2 cell = base + vec2(k % 3 - 1, k / 3 - 1);
+                vec2 chance = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+                float far = distance(at_it, cell + chance);
+                if (far < nearest) (nearest = far, found = fract(chance * 91.7));
+            }
+            float seen = told_from(point, WIDE), feathers = lumps(vec3(on / 0.0011, found.x * 40.0)) - 0.5;
+            shine.rgb *= 1.0 + seen * (0.24 * (found.x - 0.5) + 0.10 * feathers) + 0.10 * (clouds - 0.5);
+            shine.a = clamp(shine.a + seen * 0.13 * (found.y - 0.5) + 0.12 * (clouds - 0.5), 0.10, 0.9);
+            n = normalize(n + 0.030 * seen * (side * (found.x - 0.5) + up * (found.y - 0.5)));
+        } else {
+            float peel = lumps(p / 0.0013);
+            high += peel * 0.000012 * told_from(point, 0.0013);
+            diffuse *= 0.94 + 0.12 * clouds;
+            shine.a = clamp(shine.a + 0.06 * (clouds - 0.5) + 0.05 * (peel - 0.5) - 0.05 * worn, 0.08, 0.9);
+        }
+        // Whoever opens it leaves his fingers on it, and on what lies flat there is dust.
+        shine.a = mix(shine.a, shine.a + (what == OF_ZINC ? 0.20 : 0.16), touched);
+        shine.rgb *= 1.0 - 0.30 * touched;
+        diffuse += 0.010 * touched;
+        float dust = smoothstep(0.6, 0.95, face.z) * (0.10 + 0.32 * smoothstep(0.40, 0.75, clouds)) * (1.0 - 0.8 * touched);
+        dust = max(dust, 0.45 * grime) * (0.75 + 0.5 * lumps(p / 0.0008) * told_from(point, 0.0008));
+        diffuse = mix(diffuse, vec3(0.120, 0.112, 0.100), 0.5 * dust);
+        shine.rgb *= 1.0 - 0.6 * dust;
+        shine.a = mix(shine.a, 0.85, 0.5 * dust);
     }
     diffuse = mix(was, diffuse, near);
     shine = mix(shone, shine, near);
