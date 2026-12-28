@@ -14,6 +14,39 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### 🚀 Destacado
+
+- **Silux en ARM, experimental**: AppImage para equipos ARM de 64 bits, como la Raspberry Pi. Probada por ahora en una Raspberry Pi 3 B+
+- **Raspberry Pi**: modelo, chip, temperatura, voltajes y versión del firmware, y si se ha frenado o le ha faltado corriente
+
+### ✨ Mejoras
+
+- Red: con una Wi-Fi, su velocidad de enlace, el canal, la señal y el máximo de la tarjeta, con la banda en que lo alcanza
+- Almacenamiento: una tarjeta SD sale como «Tarjeta SD» y no como «SSD»
+- Prueba de disco: en una tarjeta SD, una eMMC o una memoria USB viene con 256 MiB y sin escribir, para no gastarla; se puede cambiar
+- Prueba de procesador: la comparación marca los resultados que frenó el calor
+- Prueba de memoria: si faltan datos, dice si con permisos se podrían leer o por qué no hay nada que leer
+- Informe: si no cabe, se envía sin los datos en crudo y lo dice antes. En equipos con muchos hilos no se podía enviar
+- Sistema: el logo de Debian
+- JSON: en `disks`, `kind` puede valer `SD`. En `network`, una Wi-Fi conectada trae `wifi`, y su máximo va en `card_max_mbps` y `card_max_bands`
+
+### 🐛 Arreglos
+
+- Prueba de memoria: ya mide en equipos con menos de 4 GB, donde a veces no podía
+- Prueba de memoria: con poca memoria libre ya no da una cifra falsa por usar el intercambio
+- Prueba de disco: un SSD o un disco duro externo ya no sale como «una memoria USB o una tarjeta»
+- Almacenamiento: con algunas cajas USB, un SSD externo ya no sale como «Memoria flash»
+- Informe: ya se puede enviar cuando Silux se ejecuta como root. Antes podía no caber
+- Informe: desenchufar una tarjeta de red mientras se hace ya no deja sin datos en crudo el resto
+- Actualizar: antes de sustituirse, comprueba que lo descargado sea para este procesador
+- Desde el código, con PySide6 6.6 a 6.8: la ventana podía no abrirse, y la prueba de procesador podía cerrar Silux
+
+### ⚠️ Problemas conocidos
+
+- ARM: no hay consumo, y el uso de la gráfica solo se ve en algunas placas
+
 ## 2026.12.28 (2026-12-28)
 
 ### ✨ Mejoras

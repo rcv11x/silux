@@ -6,6 +6,39 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### 🚀 Highlights
+
+- **Silux on ARM, experimental**: an AppImage for 64-bit ARM machines, such as the Raspberry Pi. Tested so far on a Raspberry Pi 3 B+
+- **Raspberry Pi**: model, chip, temperature, voltages and firmware version, and whether it has been slowed down or short of power
+
+### ✨ Improved
+
+- Network: for a Wi-Fi card, its link speed, channel and signal, and the card's maximum with the band it is reached in
+- Storage: an SD card is listed as "SD card" and not as "SSD"
+- Disk test: on an SD card, an eMMC or a USB stick it starts at 256 MiB and without writing, so as not to wear it out; you can change it
+- Processor test: the comparison marks the results that heat slowed down
+- Memory test: when something is missing, it says whether permissions would bring it or why there is nothing to read
+- Report: if it doesn't fit, it is sent without the raw data and says so first. On machines with many threads it couldn't be sent
+- System: Debian's logo
+- JSON: in `disks`, `kind` can be `SD`. In `network`, a connected Wi-Fi card has `wifi`, and its maximum is in `card_max_mbps` and `card_max_bands`
+
+### 🐛 Fixed
+
+- Memory test: it now measures on machines with less than 4 GB, where sometimes it couldn't
+- Memory test: with little free memory, it no longer gives a wrong figure from using swap
+- Disk test: an external SSD or hard disk is no longer called "a USB stick or a card"
+- Storage: in some USB enclosures, an external SSD no longer shows as "Flash drive"
+- Report: it can now be sent when Silux runs as root. Before, it might not fit
+- Report: unplugging a network card while it is being made no longer leaves out the rest of the raw data
+- Updates: before replacing itself, it checks that the download is for this processor
+- From the source, with PySide6 6.6 to 6.8: the window might not open, and the processor test could close Silux
+
+### ⚠️ Known issues
+
+- ARM: there are no power readings, and graphics usage only shows on some boards
+
 ## 2026.12.28 (2026-12-28)
 
 ### ✨ Improved
