@@ -138,6 +138,31 @@ class TestEachMachinesCores(unittest.TestCase):
                 self.assertEqual(found.sockets, 1)
                 self.assert_a_thread_each(found, cpu)
 
+    def test_the_cores_a_kernel_lists_and_never_starts(self):
+        """MADE UP: a Snapdragon X Plus of ten cores with the device tree of
+        the one of twelve (qcom/hamoa.dtsi, Linux 7.4). The two it hasn't are
+        possible and present, never start (`__cpu_up`, arch/arm64/kernel/smp.c)
+        and have no `topology`. Which two they are isn't known: one of each of
+        two clusters here. And the same with a device tree of its own."""
+        oryon = ((4, 0x51, 0x001, 1024),)
+        listed = machine(oryon * 3)
+        cpu_dir = "sys/devices/system/cpu"
+        for missing in (7, 11):
+            listed = {name: text for name, text in listed.items()
+                      if not name.startswith(f"{cpu_dir}/cpu{missing}/")}
+            listed[f"{cpu_dir}/cpu{missing}/online"] = "0\n"
+            listed["proc/cpuinfo"] = "\n\n".join(
+                block for block in listed["proc/cpuinfo"].split("\n\n")
+                if not block.startswith(f"processor\t: {missing}\n"))
+        listed |= {f"{cpu_dir}/possible": "0-11\n", f"{cpu_dir}/present": "0-11\n",
+                   f"{cpu_dir}/online": "0-6,8-10\n", f"{cpu_dir}/offline": "7,11\n"}
+        its_own = machine(((4, 0x51, 0x001, 1024), *((3, 0x51, 0x001, 1024),) * 2))
+        for name, files in (("a tree of twelve", listed), ("its own", its_own)):
+            with self.subTest(name):
+                cpu = made_up.snapshot(files).cpu
+                self.assert_a_thread_each(cpu, 10)
+                self.assertEqual(render.cores(cpu.total_cores), render.cores(10))
+
     def test_a_device_trees_two_sockets(self):
         files = machine(((8, ARM, A72, 1024),))
         for cpu in range(8):
