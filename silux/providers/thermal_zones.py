@@ -67,6 +67,13 @@ QUALCOMM_NO_PROBE_C = 37.0
 # The names worth a word; the rest are said as the board writes them.
 _LABELS = {"cpu": "sensor.cpu", "gpu": "sensor.zone.gpu", "soc": "sensor.zone.chip",
            "package": "sensor.zone.chip"}
+# And the parts that may have several, with the board's own number: «nsp0» is a
+# Qualcomm's «Neural Signal Processor» (Documentation/accel/qaic/aic100.rst).
+# Only what every arm64 board of Linux 7.4 names alike. An «aoss» (its
+# always-on subsystem) or a «pm8550» (a power chip) stays as it is.
+_PARTS = {"npu": "sensor.zone.npu", "nsp": "sensor.zone.npu", "camera": "sensor.zone.camera",
+          "video": "sensor.zone.video", "mem": "sensor.zone.memory", "ddr": "sensor.zone.memory"}
+_PART = re.compile(rf"({'|'.join(_PARTS)})[-_]?(\d*)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +94,11 @@ class Zone:
         return bool(_CORES.match(self.name))
 
     def label(self) -> str:
-        return _(_LABELS[self.name]) if self.name in _LABELS else self.name
+        if self.name in _LABELS:
+            return _(_LABELS[self.name])
+        if part := _PART.fullmatch(self.name):
+            return f"{_(_PARTS[part[1]])} {part[2]}".rstrip()
+        return self.name
 
     def is_no_probe(self, celsius: float) -> bool:
         return celsius == QUALCOMM_NO_PROBE_C and bool(_QUALCOMM_POWER_CHIP.match(self.name))

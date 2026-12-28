@@ -551,19 +551,25 @@ Sensores: 104 en 11 dispositivos
     - CPU 7 · 804 MHz
     - CPU 8 · 804 MHz
     - CPU 9 · 804 MHz
+- Amplificador de altavoz 1
+  - Temperaturas
+    - Temperatura 1 · 43.0 °C
+- Amplificador de altavoz 2
+  - Temperaturas
+    - Temperatura 1 · 44.0 °C
 - Microsoft Surface Pro, 11th Edition
   - Temperaturas · 20
     - aoss0 · 41.9 °C
     - aoss1 · 42.6 °C
     - aoss2 · 41.9 °C
     - aoss3 · 42.2 °C
-    - camera0 · 41.4 °C
-    - camera1 · 41.4 °C
-    - mem · 41.9 °C
-    - nsp0 · 41.4 °C
-    - nsp1 · 41.8 °C
-    - nsp2 · 41.4 °C
-    - nsp3 · 41.4 °C
+    - Cámara 0 · 41.4 °C
+    - Cámara 1 · 41.4 °C
+    - Memoria · 41.9 °C
+    - NPU 0 · 41.4 °C
+    - NPU 1 · 41.8 °C
+    - NPU 2 · 41.4 °C
+    - NPU 3 · 41.4 °C
     - pm8550 · 45.2 °C
     - pm8550ve-2 · 39.5 °C
     - pm8550ve-8 · 40.0 °C
@@ -572,7 +578,7 @@ Sensores: 104 en 11 dispositivos
     - pmc8380-4 · 38.0 °C
     - pmc8380-5 · 37.0 °C
     - pmc8380-6 · 41.6 °C
-    - video · 41.5 °C
+    - Vídeo · 41.5 °C
 - Temperaturas (EC de la Surface)
   - Temperaturas
     - I_RTS1 1 · —
@@ -587,12 +593,6 @@ Sensores: 104 en 11 dispositivos
 - Ventilador (EC de la Surface)
   - Ventiladores
     - Ventilador 1 · 2999 RPM
-- wsa884x 1
-  - Temperaturas
-    - Temperatura 1 · 43.0 °C
-- wsa884x 2
-  - Temperaturas
-    - Temperatura 1 · 44.0 °C
 - Memoria
   - Uso
     - RAM usada · 43.2 %

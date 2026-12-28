@@ -585,11 +585,17 @@ DELL_DDV_CHIP = "dell_ddv"
 # controller)» (SENSORS_SURFACE_TEMP in drivers/hwmon/Kconfig, Linux 7.4).
 SURFACE_FAN_CHIP = "surface_fan"
 SURFACE_THERMAL_CHIP = "surface_thermal"
+# A Qualcomm laptop's, one for each speaker: «WSA8840/WSA8845/WSA8845H smart
+# speaker amplifier», and the WSA8830 to WSA8835 before it (Documentation/
+# devicetree/bindings/sound/qcom,wsa8840.yaml and qcom,wsa883x.yaml, Linux 7.4).
+WSA883X_CHIP = "wsa883x"
+WSA884X_CHIP = "wsa884x"
 DRIVER_DEVICES = {CORSAIR_PSU_CHIP: "sensor.dev.corsairpsu", CROS_EC_CHIP: "sensor.dev.cros_ec",
                   STEAMDECK_EC_CHIP: "sensor.dev.steamdeck_ec",
                   DELL_DDV_CHIP: "sensor.dev.dell_ddv",
                   SURFACE_FAN_CHIP: "sensor.dev.surface_fan",
-                  SURFACE_THERMAL_CHIP: "sensor.dev.surface_thermal"}
+                  SURFACE_THERMAL_CHIP: "sensor.dev.surface_thermal",
+                  WSA883X_CHIP: "sensor.dev.speaker_amp", WSA884X_CHIP: "sensor.dev.speaker_amp"}
 # The embedded controllers among them: a chip apart from the processor that
 # publishes what the firmware reads (`render.ec_tip`).
 EC_CHIPS = frozenset((CROS_EC_CHIP, STEAMDECK_EC_CHIP, SURFACE_FAN_CHIP, SURFACE_THERMAL_CHIP))
