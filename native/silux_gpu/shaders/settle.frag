@@ -80,6 +80,25 @@ bool in_a_mirror(ivec2 here, ivec2 last, vec2 uv, out vec2 there) {
     return was.w > 0.0 && all(greaterThan(there, vec2(0.0))) && all(lessThan(there, vec2(1.0)));
 }
 
+// Along the edge of what moves by itself there are points that are of it, by how far they are,
+// and that `moves.vert` didn't reach, half a point aside: they'd be followed as if it stood
+// still, and the edge of whatever flies by came out as a comb. The one beside it that knows.
+ivec2 of_what_moves(ivec2 at, float depth, ivec2 last) {
+    if (texelFetch(moves, at, 0).r < 9.0) return at;
+    ivec2 found = at;
+    float least = 0.02 * depth;
+    for (int k = 0; k < 8; k++) {
+        ivec2 on = clamp(at + ivec2[](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1), ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1))[k], ivec2(0), last);
+        if (texelFetch(moves, on, 0).r >= 9.0) continue;
+        float off = abs(texelFetch(depths, on, 0).r - depth);
+        if (off < least) {
+            least = off;
+            found = on;
+        }
+    }
+    return found;
+}
+
 vec3 squeezed(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
 vec3 spread(vec3 c) {
     // Held a little under the most there is: beyond it a point would explode.
@@ -155,6 +174,7 @@ void main() {
     vec3 wide = sqrt(max(square / 9.0 - mean * mean, vec3(0.0)));
     vec3 fresh = sum / weight;
 
+    at = of_what_moves(at, depth, last);
     vec2 old = uv + way_gone(at, (vec2(at) + 0.5) / size);
     bool lost = any(lessThan(old, vec2(0.0))) || any(greaterThan(old, vec2(1.0))) || frame.look.y < 0.5;
     if (lost) {
