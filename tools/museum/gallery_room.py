@@ -13,6 +13,7 @@ import covered
 import gallery
 import plan
 from heap import Heap
+from mathutils import Vector
 from pieces.spiral import Spiral
 from placed import Placed
 from shapes import box, lamp, material, thin_glass
@@ -106,8 +107,11 @@ def around():
 
     def put(mat, low, up):
         size = [q - p for p, q in zip(low, up)]
-        middle = [(p + q) / 2 for p, q in zip(low, up)]
-        box("around", size, plan.at(*middle), mat)
+        # Where a box is, is the middle of its base: half as high up, the walls left four metres
+        # under them for the moon to come in by.
+        made = box("around", size, plan.at((low[0] + up[0]) / 2, (low[1] + up[1]) / 2, low[2]), mat)
+        foot = min((made.matrix_basis @ Vector(corner)).z for corner in made.bound_box)
+        assert abs(foot - low[2]) < 1e-3, f"it stands {foot:.2f} m high, and not {low[2]:.2f}"
 
     put(floor, (left, bottom, -0.3), (right, top, -0.002))
     half = plan.THICK / 2
