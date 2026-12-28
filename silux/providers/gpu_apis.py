@@ -203,7 +203,7 @@ class GpuApis(Provider):
             apis: list[GpuApi] = []
             not_the_cards_driver: set[int] = set()
 
-            if device := _vulkan_of(gpu, vulkan):
+            if device := _vulkan_of(gpu, vulkan) or _vulkan_on_soc(gpu, vulkan, draft.gpus):
                 implementation = _VULKAN_IMPLEMENTATION.search(device["name"] or "")
                 apis.append(GpuApi(
                     name="Vulkan",
@@ -252,7 +252,7 @@ class GpuApis(Provider):
                     # is who writes the driver.
                     gpu["name"] = gpu.get("name") or _name_on_soc(opengl.get("renderer"))
                     if (maker := opengl.get("vendor")) and maker != "Mesa":
-                        gpu["vendor"] = gpu.get("vendor") or maker
+                        gpu["vendor"] = gpu.get("vendor") or _MAKERS.get(maker, maker)
             for device in opencl:
                 if not _answers_for(f"{device.get('name') or ''} "
                                     f"{device.get('vendor') or ''}",
@@ -328,6 +328,13 @@ def _renders(gpu: dict) -> bool:
 # VC4 (VideoCore4) GPU» (Documentation/devicetree/bindings/display/
 # brcm,bcm2835-vc4.yaml, Linux 7.4). Mesa's renderer adds its 3D core's version.
 _VIDEOCORE_4 = re.compile(r"VC4 (V3D [\d.]+)")
+
+
+# A Mesa driver that signs with its own name, and the maker of the GPUs it is
+# for (`fd_screen_get_vendor` and `fd_screen_get_device_vendor`,
+# src/gallium/drivers/freedreno/freedreno_screen.c, Mesa 26.3). The other
+# drivers for SoCs sign as «Mesa», or as the maker.
+_MAKERS = {"freedreno": "Qualcomm"}
 
 
 def _name_on_soc(renderer: Optional[str]) -> Optional[str]:
@@ -450,8 +457,9 @@ def _vulkan_memory(gpu: dict, device: dict) -> None:
     # video memory's «Total» it read like a card with 11.5 GB of VRAM. The
     # model has its own field for it. When it could not be decided whether
     # it is integrated, `integrated` is None and the usual happens: guessing
-    # the other way would take a dedicated card's VRAM away.
-    if gpu.get("integrated"):
+    # the other way would take a dedicated card's VRAM away. A SoC's GPU has
+    # none ever: it works in the system's memory.
+    if gpu.get("integrated") or gpu.get("on_soc"):
         if memory.gtt_total_bytes:
             return
         gpu["memory"] = dataclasses.replace(memory, gtt_total_bytes=bytes_)
@@ -563,6 +571,19 @@ def _vulkan_of(gpu: dict, devices: list[dict]) -> Optional[dict]:
                 and device.get("device_id") == gpu.get("device_id")):
             return device
     return None
+
+
+def _vulkan_on_soc(gpu: dict, devices: list[dict], gpus: list[dict]) -> Optional[dict]:
+    """The device of a SoC's GPU, which isn't on PCI and has no id to look for:
+    the one that is no card's of the bus nor the processor drawing. Only where
+    one GPU and one device are left: of two, nothing says which is whose."""
+    if not gpu.get("on_soc") or not _renders(gpu):
+        return None
+    if sum(bool(other.get("on_soc") and _renders(other)) for other in gpus) > 1:
+        return None
+    left = [device for device in devices if device.get("kind") != "CPU"
+            and not any(_vulkan_of(other, [device]) for other in gpus)]
+    return left[0] if len(left) == 1 else None
 
 
 def _refine_name(gpu: dict, name: Optional[str],

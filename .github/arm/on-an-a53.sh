@@ -17,7 +17,8 @@ python3 -c 'import json; r = json.load(open("cpu-test.json")); assert r["rays_pe
 
 sudo apt-get update -qq
 sudo apt-get install -y -qq --no-install-recommends qemu-user gcc libc6-dev \
-    libgl1 libegl1 libdbus-1-3 libfontconfig1 libfreetype6 libxkbcommon0 fonts-dejavu-core > /dev/null
+    libgl1 libegl1 libdbus-1-3 libfontconfig1 libfreetype6 libxkbcommon0 fonts-dejavu-core \
+    libvulkan1 mesa-vulkan-drivers > /dev/null
 a53() { qemu-aarch64 -cpu cortex-a53 "$@"; }
 printf 'int main(void){long v=1,o;__asm__(".arch armv8.1-a\\nldadd %%1,%%0,[%%2]":"=r"(o):"r"(v),"r"(&v):"memory");return 0;}' > lse.c
 gcc -o lse lse.c && ./lse
@@ -30,6 +31,15 @@ export PYTHONHOME="$root/usr" PYTHONPATH="$root/usr/lib/python" PYTHONNOUSERSITE
 export LD_LIBRARY_PATH="$root/usr/lib:$root/usr/lib/python/PySide6/Qt/lib"
 export QT_PLUGIN_PATH="$root/usr/lib/qt/plugins" QT_QPA_PLATFORM=offscreen
 export HOME="$WORK/home" && mkdir -p "$HOME"
+export APPDIR="$root" SILUX_APPDIR="$root"
+# Vulkan's drivers are the system's, and the AppImage's Python has to find
+# them: with no graphics card here, the one that draws with the processor.
+"$root/usr/bin/python3" -c '
+from silux import gpuapi
+said = gpuapi.query()
+names = [device["name"] for device in said["vulkan"]]
+assert any("llvmpipe" in name for name in names), said
+print("Vulkan, by a driver of the system:", *names, *said["vulkan_icds"])'
 a53 "$root/usr/bin/python3" -c '
 import bz2, ctypes, hashlib, json, lzma, sqlite3, ssl, zlib
 ssl.create_default_context()
