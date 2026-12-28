@@ -73,6 +73,10 @@ pub const RUN: f32 = 3.2;
 /// Which way one stands from the S while one waits for it to break, on the plan, and when
 /// in the round one is there and still: the S looks at whoever stands there.
 const WAITS: f32 = -70.0 / 180.0 * PI;
+/// And how far round it one goes while time crawls: to where neither a post of the case nor any
+/// of the cables is before the S, for the last picture to be of it. Any further, one ends up
+/// among them (`cables.py`).
+const GOES_ROUND: f32 = 42.0 / 180.0 * PI;
 /// How far from the S its walls are, more or less, and where one comes into the room by.
 const COURTYARD: f32 = 9.0;
 const FROM_THE_DOOR: Vec3 = Vec3::new(12.8, 16.3, 1.62);
@@ -616,7 +620,7 @@ fn goes_round(now: f32) -> f32 {
 
 /// Which way one stands from the S, as an angle on the plan.
 fn stands_at(now: f32) -> f32 {
-    WAITS + 74.0 / 180.0 * PI * goes_round(now)
+    WAITS + GOES_ROUND * goes_round(now)
 }
 
 /// How much one is in among the pieces, over the water: only while time crawls, and out of
