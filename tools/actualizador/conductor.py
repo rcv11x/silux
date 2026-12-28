@@ -6,10 +6,12 @@ va a sustituir, y la red por el GitHub falso (mitmproxy).
 import os
 import time
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 
 from silux import desktop, updates
 from silux.ui import app as appmod
+from silux.ui import dialogs as own_dialogs
 
 dialogos = []
 
@@ -25,6 +27,16 @@ def responder(tipo, valor):
 QMessageBox.question = responder("pregunta", QMessageBox.StandardButton.Yes)
 QMessageBox.warning = responder("aviso", QMessageBox.StandardButton.Ok)
 QMessageBox.information = responder("información", QMessageBox.StandardButton.Ok)
+
+# Once updated, newer copies open a dialog of their own instead of a question:
+# its «Reiniciar» is pressed as soon as it is open.
+if updated := getattr(own_dialogs, "UpdatedDialog", None):
+    def restart_now(dialog):
+        print("DIÁLOGO actualizado:", dialog.text(), flush=True)
+        QTimer.singleShot(0, dialog.restart.click)
+        return QMessageBox.exec(dialog)
+
+    updated.exec = restart_now
 
 app, ventana, _args = appmod.build_app([])
 ventana.show()
@@ -50,6 +62,8 @@ def esperar(segundos=60):
 ventana.settings_page.update_now.click()
 esperar()
 print("Ajustes dice:", ventana.settings_page.update_status.text(), flush=True)
+# In the report's words, which no language changes: «newer», «elsewhere»…
+print("encuentra:", ventana.update_check().found, flush=True)
 print("botón:", "visible" if not ventana.update_button.isHidden() else "escondido",
       ventana.update_button.text(), flush=True)
 print("sustituible:", updates.replaceable_path(), flush=True)

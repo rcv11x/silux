@@ -21,7 +21,12 @@ contestando que sí. Los casos:
   reiniciar; la entrada de menú sigue apuntando ahí;
 - sha-mal: el SHA256SUMS no casa: se avisa y VIEJO no se toca;
 - http: la descarga se redirige a http://: se corta y VIEJO no se toca;
-- solo-lectura: la carpeta no se puede escribir: solo se da el enlace.
+- solo-lectura: la carpeta no se puede escribir: solo se da el enlace;
+- sin-arm: solo con uno de ARM, en un ARM: la versión ha salido sin él. Se
+  dice que no hay para este equipo, y no se baja nada, tampoco el de x86.
+
+En un ARM hace falta que VIEJO sea el que se publica, y no uno de prueba, que
+nunca se actualiza. El CI lo hace en cada construcción (`arm-runs`).
 
 Sale con código 1 si algún caso no da lo que debe.
 """
@@ -32,11 +37,16 @@ import argparse
 import hashlib
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+from silux import updates  # noqa: E402
 
 AQUI = pathlib.Path(__file__).resolve().parent / "actualizador"
 PUERTO = 8089
@@ -47,13 +57,22 @@ def version(appimage: pathlib.Path) -> str:
     return salida.stdout.strip().splitlines()[-1] if salida.stdout.strip() else ""
 
 
+def nothing_for_arm(log: list[str], asked: list[str], untouched: bool) -> tuple[bool, str]:
+    """Whether a copy for ARM said there is nothing for it, and downloaded
+    nothing, not even another's."""
+    downloads = [url for url in asked if url.endswith(".AppImage")]
+    said = next((line for line in log if line.startswith("Ajustes dice:")), "sin respuesta")
+    return (untouched and bool(asked) and not downloads and "encuentra: elsewhere" in log,
+            f"{said}; baja: {', '.join(downloads) or 'nada'}")
+
+
 def caso(nombre: str, viejo: pathlib.Path, nuevo: pathlib.Path, raiz: pathlib.Path,
          confdir: pathlib.Path) -> tuple[bool, str]:
     modo = "bien" if nombre == "solo-lectura" else nombre
     base = pathlib.Path(tempfile.mkdtemp(prefix=f"silux-actualizar-{nombre}-"))
     app = base / "app"
     app.mkdir()
-    destino = app / "silux-x86_64.AppImage"
+    destino = app / updates.FILES[updates.architecture_of(viejo)][0]
     shutil.copy2(viejo, destino)
     antes = hashlib.sha256(destino.read_bytes()).hexdigest()
     if nombre == "solo-lectura":
@@ -81,6 +100,7 @@ def caso(nombre: str, viejo: pathlib.Path, nuevo: pathlib.Path, raiz: pathlib.Pa
     time.sleep(40)
     corre = subprocess.run(["pgrep", "-f", str(destino)], capture_output=True, text=True).stdout.split()
     registro = (base / "conductor.log").read_text(errors="replace")
+    asked = re.findall(r"pide: \S+ (\S+)", (base / "proxy.log").read_text(errors="replace"))
     conductor.kill()
     for pid in corre:
         subprocess.run(["kill", pid])
@@ -100,6 +120,10 @@ def caso(nombre: str, viejo: pathlib.Path, nuevo: pathlib.Path, raiz: pathlib.Pa
                 and bool(corre) and str(destino) in exec_)
         detalle = (f"{version(destino)}; reinicia: {'sí' if corre else 'no'}; "
                    f"entrada: {'apunta ahí' if str(destino) in exec_ else exec_}")
+    elif nombre == "sin-arm":
+        shutil.rmtree(base, ignore_errors=True)
+        return nothing_for_arm(registro.splitlines(), asked,
+                               untouched=despues == antes and not restos and not dialogos)
     else:
         # Con su motivo de verdad: un corte a http:// salía como «no hay
         # conexión», y eso no es lo que pasa.
@@ -116,8 +140,13 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("viejo", type=pathlib.Path)
     parser.add_argument("nuevo", type=pathlib.Path)
-    parser.add_argument("--casos", default="bien,sha-mal,http,solo-lectura")
+    parser.add_argument("--casos", help="los que se quieran, separados por comas")
     args = parser.parse_args(argv)
+    cases = ["bien", "sha-mal", "http", "solo-lectura"]
+    if updates.architecture_of(args.viejo) == "aarch64":
+        cases.append("sin-arm")
+    if args.casos:
+        cases = args.casos.split(",")
     if shutil.which("mitmdump") is None:
         print("falta mitmproxy: uv tool install mitmproxy", file=sys.stderr)
         return 2
@@ -132,7 +161,7 @@ def main(argv=None) -> int:
     raiz = trabajo / "squashfs-root"
     print(f"viejo: {version(args.viejo)}   nuevo (como 2099.1.1): {version(args.nuevo)}")
     fallos = 0
-    for nombre in args.casos.split(","):
+    for nombre in cases:
         bien, detalle = caso(nombre, args.viejo.resolve(), args.nuevo.resolve(), raiz, confdir)
         fallos += not bien
         print(f"{'bien ' if bien else 'MAL  '} {nombre:13} {detalle}")
