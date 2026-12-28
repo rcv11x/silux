@@ -19,6 +19,8 @@ const uint OF_ENAMEL = 32u;
 const uint OF_VENEER = 33u;
 // And a wall somebody still paints: no damp, no cracks and all of its paint.
 const uint OF_KEPT = 34u;
+// Varnish over a bar of wood that goes along x or along y: its grain goes with it.
+const uint OF_RAIL = 35u;
 
 // The way a surface looks once it goes up and down by `high`, in metres (Mikkelsen, 2010).
 vec3 raised(vec3 n, float high) {
@@ -299,10 +301,16 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         shine.a = clamp(shine.a + 0.10 * drops + 0.10 * web, 0.045, 0.9);
         diffuse = mix(diffuse, vec3(0.110, 0.088, 0.058), 0.45 * grime * (0.5 + 0.5 * uneven));
         shine.a += 0.3 * grime;
-    } else if (what == OF_VARNISH) {
+    } else if (what == OF_VARNISH || what == OF_RAIL) {
         // Walnut under many coats: its grain, long and dark, with a figure as wide as a hand;
         // and rings and hairlines on the varnish, that only its shine shows.
         vec3 on = abs(face.z) > 0.7 ? vec3(p.y, p.z, p.x) : vec3(dot(p, side), dot(p, face), p.z);
+        if (what == OF_RAIL) {
+            // It never faces the way it goes.
+            bool by_y = abs(face.x) > abs(face.y);
+            on = by_y ? p.xzy : p.yzx;
+            side = by_y ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        }
         float bow = lumps(vec3(on.xy / 0.070, on.z / 0.50)), rings = lumps(vec3((on.x + 0.05 * bow) / 0.0060, on.y / 0.006, on.z / 0.22));
         float pores = smoothstep(0.62, 0.74, lumps(vec3(on.xy / 0.00042, on.z / 0.0085))) * told_from(point, 0.0010);
         // No two hands of it are as dark.
