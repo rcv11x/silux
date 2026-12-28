@@ -71,7 +71,7 @@ class TestTheUpdater(unittest.TestCase):
     def test_check_reads_the_tag_it_lands_on(self):
         found = updates.check(landing_on("2026.11.28"))
         self.assertEqual(found.version_text, "2026.11.28")
-        self.assertEqual(set(found.assets), {updates.NORMAL, updates.COMPAT, updates.SUMS})
+        self.assertEqual(set(found.assets), {updates.NORMAL, updates.COMPAT, updates.ARM, updates.SUMS})
 
 
 class TestASecondReleaseTheSameDay(unittest.TestCase):
