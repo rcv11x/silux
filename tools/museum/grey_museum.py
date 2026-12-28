@@ -1057,7 +1057,8 @@ class Museum:
         traces, wall = Traces(), plan.THICK / 2
         self._placed(traces.tickets, (9.55, 26.50, 0.0), -90, 41)
         self._placed(traces.map, (10.0 - wall, 26.50, 1.86), -90, 41)
-        self._placed(traces.umbrella, (9.27, 25.98, 0.940), -90, 41)
+        # Clear of the desk's top, that sticks out over its doors.
+        self._placed(traces.umbrella, (9.238, 25.98, 0.942), -90, 41)
         self._placed(traces.book, (2.90, 27.30, 0.0), 35, 42)
         self._placed(traces.audio_guide, (2.20, 18.25, 0.905), 90, 43)
         self._placed(lambda foot: traces.glove(foot, 0.6), (17.55, 10.62, 0.450), 0, 44)

@@ -158,7 +158,7 @@ THINGS = (
     (0, "guard's heater", (1.62, 2.60), (0.44, 0.44, 0.36), 0.0),
     # Behind the rope, before the great machine: see `pieces/great_machine.py`.
     (0, "operator's desk", (1.43, 14.34), (0.58, 1.52, 1.02), 0.0),
-    (0, "operator's chair", (1.79, 14.54), (0.50, 0.50, 0.82), 0.0),
+    (0, "operator's chair", (1.88, 14.43), (0.50, 0.50, 0.82), 0.0),
     (0, "ladder", (1.56, 18.56), (0.16, 0.46, 0.20), 0.0),
     (0, "spare valves", (1.36, 19.52), (0.44, 0.66, 0.27), 0.0),
     # What people use and what they leave: see `pieces/traces.py`.
