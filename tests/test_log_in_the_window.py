@@ -44,7 +44,9 @@ sys.exit(launch.main({argv!r}))
 class Running(unittest.TestCase):
 
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        # After a crash it was once not empty as it went: what that window had
+        # started can still be writing here.
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.home = pathlib.Path(folder.name)
         self.data = self.home / "data" / "silux"
