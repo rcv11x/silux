@@ -518,7 +518,7 @@ class TestNames(_WithAPi):
         board = self.snapshot.board
         for soc, written in (("rockchip,rk3588", "RK3588"), ("rockchip,rk3588s", "RK3588S"),
                              ("amlogic,a311d2", "A311D2"), ("amlogic,meson-gxl", "meson-gxl"),
-                             ("qcom,x1e80100", "x1e80100"),
+                             ("qcom,x1p64100", "X1P64100"), ("qcom,sm8550", "sm8550"),
                              ("brcm,bcm2712-d0", "bcm2712-d0")):
             import dataclasses
             self.assertTrue(render.soc(dataclasses.replace(board, soc=soc)).endswith(written), soc)

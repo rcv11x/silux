@@ -112,17 +112,19 @@ class TestTheTable(unittest.TestCase):
                 self.assertEqual(_by(vendor, name), logo)
 
     def test_the_model_wherever_the_firmware_says_it(self):
-        # Their version is a code that takes the title's place: the model is
-        # in the product's name, its family or the board's name.
+        # A NUC's version is a code that takes the title's place: the model is
+        # in the product's name, its family or the board's name. A Surface's
+        # did too, until a row of codes was told from a name.
         surface = Board(vendor="Microsoft Corporation", name="Surface Pro 4",
                         system_vendor="Microsoft Corporation", system_name="Surface Pro 4",
                         system_version="D:0B:08F:1C:03P:38", system_family="Surface")
         nuc = Board(vendor="Intel Corporation", name="NUC7i5BNB", version="J31144-304",
                     system_vendor="Intel Corporation", system_name="NUC7i5BNH",
                     system_version="J31169-311", system_family="Intel NUC")
+        self.assertNotIn("NUC", nuc.display_name)
+        self.assertEqual(surface.display_name, "Microsoft Corporation Surface Pro 4")
         for board, logo in ((surface, "microsoft"), (nuc, "intel")):
             with self.subTest(logo):
-                self.assertNotRegex(board.display_name, "Surface|NUC")
                 self.assertEqual(brand.board_maker(board), logo)
 
     def test_a_guest_its_processor_doesn_t_tell(self):
