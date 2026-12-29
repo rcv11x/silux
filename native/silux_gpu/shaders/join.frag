@@ -12,18 +12,30 @@
 layout(location = 0) out vec4 light;
 
 #ifdef RAYS
+// How far a sample is, and which way it faces.
+vec4 face_of(ivec2 here, int k) {
+    return vec4(unfolded(texelFetch(facing_samples, here, k).xy), texelFetch(depth_samples, here, k).r);
+}
+
+// How little two of them are of the same surface: under one, they may well be.
+float unlike(vec4 one, vec4 other) {
+    return abs(one.w - other.w) / (0.03 * max(one.w, other.w) + 1e-9) + 8.0 * (1.0 - dot(one.xyz, other.xyz));
+}
+
 // The point beside this one whose rays were cast from the surface a sample is
-// of: at an edge, the point's own are only from one of the two.
-ivec2 cast_for(ivec2 here, int k, float first) {
-    float far = texelFetch(depth_samples, here, k).r;
-    if (k == 0 || abs(far - first) <= 0.03 * max(far, first)) return here;
+// of: at an edge, the point's own are only from one of the two. The two sides of an edge
+// are as far, and only face another way: by how far they are alone, the edge of a thin plate had
+// the shade of its side here and there, as beads that ran along it.
+ivec2 cast_for(ivec2 here, int k, vec4 first) {
+    vec4 mine = face_of(here, k);
+    float least = unlike(mine, first);
+    if (k == 0 || least <= 1.0) return here;
     ivec2 best = here, last = textureSize(depth_samples) - 1;
-    float least = abs(far - first);
     const ivec2 BESIDE[8] = ivec2[](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1),
                                     ivec2(1, 1), ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1));
     for (int n = 0; n < 8; n++) {
         ivec2 there = clamp(here + BESIDE[n], ivec2(0), last);
-        float off = abs(far - texelFetch(depth_samples, there, 0).r);
+        float off = unlike(mine, face_of(there, 0));
         if (off < least) {
             least = off;
             best = there;
@@ -39,7 +51,7 @@ void main() {
     float weight = 0.0;
     int many = textureSamples(samples);
 #ifdef RAYS
-    float first = texelFetch(depth_samples, here, 0).r;
+    vec4 first = face_of(here, 0);
     // Within a shape all of them are the same one, that was worked out once, and so is all else
     // there is of it: nearly everywhere the first will do.
     vec4 one = texelFetch(samples, here, 0);
