@@ -467,17 +467,6 @@ lo necesita.
   valor fijo en varias entradas sin etiqueta, o lo que diga el driver) y no
   enseñarlas, con la regla general de los sensores de relleno
   (`test_sensores_de_relleno`), nunca por modelo de placa.
-* `providers/drm.py` y `hwmon.py` · media · en las APU Phoenix y Hawk Point
-  (SMU 13.0.4 y 13.0.11) el voltaje que amdgpu da como de la gráfica
-  (`vddgfx`, `in0`) es `Voltage[0]`, el raíl VDD que comparte con los
-  núcleos (`smu13_driver_if_v13_0_4.h`: «indices: VDDCR_VDD, VDDCR_SOC»).
-  Gráficos lo enseña como suyo y Sensores lo llama «Núcleo» (`ryzen7-8745hs`).
-  Va como problema conocido de la 2026.12.9. Para llamarlo «Raíl VDD
-  (núcleos y gráfica)» hace falta una tabla por versión del SMU, y la versión
-  no se sabe sin leer `ip_discovery` (las APU nuevas no tienen una tabla de
-  identificador a SMU en el kernel). Propuesto: leerla, que el volcado la
-  guarde, y la tabla de cada `smu_v*_ppt.c`. Necesita un volcado nuevo de
-  una APU.
 * `providers/hwmon.py` · baja · `gigabyte_wmi` sin `it87`: sus temperaturas
   no toman los nombres de Gigabyte. Con un `it87` cargado se descartan por
   repetidas, y ningún volcado lo trae solo. En la X570 AORUS ELITE sus seis

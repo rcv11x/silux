@@ -86,6 +86,7 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # Which of AMD's APUs it is: `amd_family` and `amd_revision`, both
         # already in the JSON.
         ("Gpu", "is_renoir"),
+        ("Gpu", "gives_vddcr_vdd"),
         # Whether a voltage is a GPU core's rail («vddgfx»), which reads a few
         # millivolts at rest: `device_kind`, `kind` and `chip_label`, all
         # already in the JSON.

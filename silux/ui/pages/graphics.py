@@ -327,12 +327,16 @@ NA_APU_AMD = {
 NA_APU_AMD_OWN_POWER = dict(
     NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
 
+# Most APUs (`Gpu.gives_vddcr_vdd`): what amdgpu gives as the graphics' voltage
+# is a rail with another name.
+NA_VDDCR_VDD = {
+    "sensors": (("gpu.sensor.voltage",), "gpu.na.renoir.voltage"),
+}
 # A Ryzen 4000 or 5000's graphics (`Gpu.is_renoir`): what amdgpu gives as its
-# memory's clock is the Infinity Fabric's, and as its voltage, a rail with
-# another name. Its memory's rate needs the firmware's table.
+# memory's clock is the Infinity Fabric's. Its memory's rate needs the
+# firmware's table.
 NA_RENOIR = {
     "clocks": (("gpu.clock.memory", "gpu.clock.memmax"), "gpu.na.renoir.clocks"),
-    "sensors": (("gpu.sensor.voltage",), "gpu.na.renoir.voltage"),
 }
 NA_RENOIR_RATE = {
     "memory": (("gpu.vram.bandwidth", "gpu.vram.datarate"), "gpu.na.renoir.memory"),
@@ -582,10 +586,13 @@ def _rules(gpu: Gpu) -> list:
         rules.append(NA_APU_AMD if gpu.graphics_power_w is None else NA_APU_AMD_OWN_POWER)
     elif gpu.integrated and gpu.driver == "radeon":
         rules.append(NA_APU_RADEON if gpu.built_in == "cpu" else NA_RADEON_INTEGRATED)
-    if gpu.is_renoir and gpu.driver == "amdgpu" and not gpu.resting:
+    renoir = gpu.is_renoir and not gpu.resting
+    if renoir:
         rules.append(NA_RENOIR)
-        if gpu.memory.data_rate_hz is None:
-            rules.append(NA_RENOIR_RATE)
+    if gpu.gives_vddcr_vdd and not gpu.resting:
+        rules.append(NA_VDDCR_VDD)
+    if renoir and gpu.memory.data_rate_hz is None:
+        rules.append(NA_RENOIR_RATE)
     if gpu.fan_of_the_machine:
         rules.append(NA_VENTILADOR_DEL_EQUIPO)
     if (gpu.driver == "amdgpu" and gpu.integrated is False and not gpu.suspended

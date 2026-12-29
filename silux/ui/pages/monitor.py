@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 from ... import registro, render, thermal
 from ...i18n import _
 from ...model import Note, Sensor, SensorKind, Snapshot, SupplyAlarm
+from ...providers.derived import VDD_RAIL
 from ...providers.hwmon import ACPI_ZONES_CHIP, THINKPAD_EC_CHIP
 from ...settings import Preferences
 from ...tracking import Tracker
@@ -612,7 +613,7 @@ class MonitorPage(ScrollPage):
         elif (snapshot := getattr(self, "_last", None)) is not None and \
                 sensor.reads_the_whole_chip(snapshot.gpus):
             lines.append(_("sensors.chip.apu"))
-        if sensor.chip == "amdgpu" and sensor.gpu_core_rail:
+        if sensor.chip == "amdgpu" and sensor.gpu_core_rail and sensor.label != VDD_RAIL:
             # Its minimum reads like the least the core works with. It is a
             # reading all the same, and goes down to it little by little: there
             # is no figure under which it would be off.

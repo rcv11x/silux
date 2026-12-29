@@ -65,8 +65,9 @@ class TestPagesAgree(unittest.TestCase):
             for gpu, section in zip(snapshot.gpus, sections):
                 ours = [s for s in snapshot.sensors
                         if s.device_key == f"gpu:{gpu.pci_slot}"]
-                # A Renoir's goes by its rail's name, and isn't its voltage.
-                rail = next((s for s in ours if s.gpu_core_rail and not gpu.is_renoir), None)
+                # Most APUs' goes by its rail's name, and isn't its voltage.
+                rail = next((s for s in ours if s.gpu_core_rail and not gpu.gives_vddcr_vdd),
+                            None)
                 sclk = next((s for s in ours if s.kind is SensorKind.CLOCK
                              and (s.chip_label or "").lower() == "sclk"), None)
                 edge = next((s for s in ours if s.kind is SensorKind.TEMPERATURE

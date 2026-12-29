@@ -161,6 +161,24 @@ def is_renoir(family: Optional[int], external_rev: Optional[int],
     return family == FAMILY_RV and (external_rev or 0) >= RENOIR_REVISION
 
 
+# The other APUs whose «vddgfx» is `Voltage[0]` too, «VDDCR_VDD» in the
+# firmware's headers of Linux 7.0: Rembrandt and Mendocino (families YC and
+# GC 10.3.7: yellow_carp_ppt.c, smu13_driver_if_yellow_carp.h), Phoenix and
+# Hawk Point (GC 11.0.1: smu_v13_0_4_ppt.c, smu13_driver_if_v13_0_4.h) and
+# the graphics of the desktop Ryzen 7000 and 9000 (GC 10.3.6:
+# smu_v13_0_5_ppt.c, smu13_driver_if_v13_0_5.h). Van Gogh has a VDDCR_GFX of
+# its own, and gives that one (vangogh_ppt.c).
+VDDCR_VDD_FAMILIES = frozenset({146, 148, 149, 151})
+
+
+def gives_vddcr_vdd(family: Optional[int], external_rev: Optional[int],
+                    device_id: Optional[int] = None) -> bool:
+    """Whether what amdgpu gives as this APU's graphics voltage is the
+    firmware's VDDCR_VDD: with the graphics still at their lowest clock, it
+    goes up and down with the processor's cores."""
+    return family in VDDCR_VDD_FAMILIES or is_renoir(family, external_rev, device_id)
+
+
 def _rops_per_backend(family: Optional[int], external_rev: Optional[int]) -> Optional[int]:
     if not family:
         return None
