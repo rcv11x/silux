@@ -189,7 +189,7 @@ FIRMWARE_CRITICAL_BELOW_C = 45.0
 # Linux 6.18).
 K10TEMP_HTC_FIELD_FULL_C = 0x7F * 0.5 + 52
 THERMAL_ZONES = "/sys/class/thermal"
-PLATFORM_DEVICES = pathlib.Path("/sys/devices/platform")
+FIRST_BMC = "/sys/devices/platform/ipmi_bmc.0"
 # The zones, and the trip points of each, asked for: a machine has a handful.
 MAX_THERMAL_ZONES = 64
 MAX_TRIP_POINTS = 16
@@ -1658,11 +1658,13 @@ class HwmonSensors(Provider):
 
     def _has_bmc(self) -> bool:
         """Whether a management controller answers in this machine: the kernel
-        makes its device when one does (`__ipmi_bmc_register`,
-        drivers/char/ipmi/ipmi_msghandler.c, Linux 6.18). /sys/class/ipmi is
-        there with none, once the driver is loaded."""
+        makes its device when one does, numbered from 0
+        (`__ipmi_bmc_register`, drivers/char/ipmi/ipmi_msghandler.c, Linux
+        6.12). /sys/class/ipmi is there with none, once the driver is loaded.
+        Asked for by its name: listing the folder, a dump that didn't list it
+        would say there is none."""
         if self._bmc is None:
-            self._bmc = any(sysroot.path(PLATFORM_DEVICES).glob("ipmi_bmc.*"))
+            self._bmc = os.path.isdir(sysroot.path(FIRST_BMC))
         return self._bmc
 
     def _module_found(self, module: str) -> bool:
