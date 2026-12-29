@@ -2457,7 +2457,7 @@ def cpu_test_choices(kind: str, count: Optional[int], seconds: float) -> str:
 def cpu_test_focus(cpu, plan) -> str:
     """The bar of a test under way: «AMD Ryzen 7 5800X3D · Render · Todos
     (16 hilos) · Estándar (5 min)»."""
-    name = cpu_short_name(cpu.types[0].brand) if cpu is not None and cpu.types else ""
+    name = processors_name(cpu) if cpu is not None and cpu.types else ""
     parts = [name, _("cputest.test.render"), cpu_test_threads(plan.threads, len(plan.cpus)),
              cpu_test_length(plan.seconds)]
     return " · ".join(part for part in parts if part)
@@ -2467,7 +2467,7 @@ def cpu_test_machine(cpu) -> str:
     """«AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos», as Home names it."""
     if not cpu.types:
         return DASH
-    return (f"{cpu_short_name(cpu.types[0].brand)} · "
+    return (f"{processors_name(cpu)} · "
             f"{cores(sum(t.cores for t in cpu.types))} / "
             f"{threads(sum(t.threads for t in cpu.types))}")
 
@@ -5670,6 +5670,21 @@ def cpu_short_name(brand: Optional[str]) -> str:
         return DASH
     clean = short_brand(brand)
     return brand if clean == short_brand(None) else clean
+
+
+def many_processors(name: str, count: int) -> str:
+    """«2 × Intel Xeon E5-2640»; the name alone, of one."""
+    return f"{count} × {name}" if count > 1 else name
+
+
+def processors_name(cpu) -> str:
+    """What the machine has, by its short name: «2 × Intel Xeon E5-2640», and
+    each one's where they aren't alike."""
+    if not cpu.types:
+        return DASH
+    if cpu.processors > 1 and cpu.brands:
+        return " + ".join(map(cpu_short_name, cpu.brands))
+    return many_processors(cpu_short_name(cpu.types[0].brand), cpu.processors)
 
 
 # A connector's reference on the board's plans, «J10», «J98» or «J6B2»: it is

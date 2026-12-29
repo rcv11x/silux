@@ -70,7 +70,7 @@ def _fila(snapshot: Snapshot) -> list[tuple[str, str, str]]:
             render.hz(top_hz) if top_hz else "",
             tipo.codename or "",
         ) if x)
-        filas.append((_("nav.cpu"), render.cpu_short_name(tipo.brand), detalle))
+        filas.append((_("nav.cpu"), render.processors_name(snapshot.cpu), detalle))
 
     for gpu in render.cards_that_draw(snapshot.gpus):
         memoria = gpu.memory.total_bytes if gpu.memory else None
@@ -143,7 +143,7 @@ def _machine_summary(snapshot: Snapshot) -> str:
     isn't published."""
     parts = []
     if snapshot.cpu.types:
-        parts.append(render.cpu_short_name(snapshot.cpu.types[0].brand))
+        parts.append(render.processors_name(snapshot.cpu))
     if snapshot.gpus:
         parts.append(render.gpu_name(snapshot.gpus[snapshot.working_gpu]))
     return " · ".join(parts)

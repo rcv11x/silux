@@ -582,7 +582,7 @@ class HomePage(ScrollPage):
         self.brand.set_distribution(system.logo_files)
 
         # On a SoC the chip too, which its cores' name doesn't say.
-        processor = [render.soc(snapshot.board), render.cpu_short_name(cpu.types[0].brand),
+        processor = [render.soc(snapshot.board), render.processors_name(cpu),
                      render.cores_by_type(cpu),
                      render.threads(cpu.total_threads)] if cpu.types else []
         # A hybrid laptop's other card, asleep, is still the machine's; alone,

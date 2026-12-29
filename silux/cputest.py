@@ -236,6 +236,9 @@ class Result:
     brand: Optional[str] = None
     cores: Optional[int] = None
     logical: Optional[int] = None
+    # How many processors gave the figure together; None in a test saved
+    # before it was kept.
+    processors: Optional[int] = None
     version: str = ""
 
     @property
@@ -522,9 +525,11 @@ class Watch:
         if before is not None and before.cpu.in_virtual_machine:
             virtual = next((kind.hypervisor for kind in types if kind.hypervisor), "unknown")
         return {
-            "brand": types[0].brand if types else None,
+            # Two that differ are neither one's result nor the other's.
+            "brand": (" + ".join(before.cpu.brands) or types[0].brand) if types else None,
             "cores": sum(kind.cores for kind in types) if types else None,
             "logical": sum(kind.threads for kind in types) if types else None,
+            "processors": before.cpu.processors if types else None,
             "governor": first("governor"),
             "driver": first("driver"),
             "energy_preference": first("energy_preference"),

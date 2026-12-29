@@ -114,7 +114,7 @@ def _the_four_rows(self, folder):
     chip = render.soc(snapshot.board)
     self.assertEqual(chip is not None, bool(snapshot.board.device_tree))
     self.assertEqual(_row(home, "home.card.cpu"), " · ".join((
-        *([chip] if chip else []), render.cpu_short_name(cpu.types[0].brand),
+        *([chip] if chip else []), render.processors_name(cpu),
         render.cores_by_type(cpu), render.threads(cpu.total_threads))))
     graphics = _row(home, "home.card.gpu").split(" · ")
     self.assertEqual(len(graphics), len(snapshot.gpus))

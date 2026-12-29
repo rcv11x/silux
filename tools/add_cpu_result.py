@@ -39,6 +39,8 @@ LANG = ROOT / "silux" / "db" / "lang"
 RAYS_TOLERANCE = 0.03
 _ROW = re.compile(r"^\|\s*(.*?)\s*\|(.+)\|\s*$")
 _MODEL = re.compile(r"^\|?\s*model name\s*:\s*(.+?)\s*$", re.MULTILINE)
+# Which package each thread is of, in the annex's /proc/cpuinfo.
+_PACKAGE = re.compile(r"^\|?\s*physical id\s*:\s*(\d+)\s*$", re.MULTILINE)
 _DAY = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
 # The DMI chassis the annex writes, «file chassis_type = 10».
 _CHASSIS = re.compile(r"^file chassis_type = (\d+)\s*$", re.MULTILINE)
@@ -110,6 +112,8 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
     except annex.AnnexError:
         return [], ["not a full report: it has no annex"]
     models = set(_MODEL.findall(block))
+    # By the annex: the report's section says the processor, not how many.
+    processors = len(set(_PACKAGE.findall(block))) or 1
     chassis = _CHASSIS.search(block)
     laptop = (dmi.CHASSIS_TYPES.get(chassis[1]) in dmi.PORTABLE_CHASSIS) if chassis else None
     none = _words("report.cputest.none")
@@ -147,6 +151,8 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
             why.append(f"table {values.get('table')} with engine {engine} isn't the reference's")
         if models and values.get("machine") not in models:
             why.append(f"{values.get('machine')} isn't the processor in the annex")
+        if len(models) > 1:
+            why.append(f"{len(models)} processors that aren't alike: {', '.join(sorted(models))}")
         try:
             score = float(values["score"])
             rays = float(values["rays"].split()[0]) * 1e6
@@ -170,7 +176,8 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
             rays_per_s=round(rays), table=values["table"], version=values.get("silux", ""),
             day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat(),
             background_pct=background, laptop=laptop, warnings=warnings,
-            engine_version=int(engine), silux_pct=float(own[1]) if own else None))
+            engine_version=int(engine), silux_pct=float(own[1]) if own else None,
+            processors=processors))
     if not found and not refused:
         refused.append("no processor test in the report")
     return found, refused

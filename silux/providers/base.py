@@ -71,6 +71,8 @@ class Draft:
     logical: dict[int, dict[str, Any]] = field(default_factory=dict)
     # Each CPU's package and die, which with its core id say which core it is.
     dies: dict[int, tuple[int, int]] = field(default_factory=dict)
+    # Each processor's name, where there are several and they aren't alike.
+    brands: tuple[str, ...] = ()
     cpu_extra: dict[str, Any] = field(default_factory=dict)
     board: Board = field(default_factory=Board)
     system: System = field(default_factory=System)
@@ -161,6 +163,7 @@ class Draft:
 
         cpu = CpuInfo(
             sockets=self.sockets,
+            brands=self.brands,
             hybrid=self.hybrid,
             types=tuple(types),
             logical=logical,

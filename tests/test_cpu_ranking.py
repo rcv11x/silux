@@ -62,6 +62,24 @@ class TestTheRows(unittest.TestCase):
         self.assertEqual([(row.mine, row.score, row.table_score) for row in i5],
                          [(True, 290.0, 281.0)])
 
+    def test_two_of_a_processor_are_not_one(self):
+        """A server's two Xeons gave their figure as one's: the table's median
+        for that processor, and each beside the other as the same."""
+        two = dataclasses.replace(entry("CPU 0", 990.0), processors=2)
+        rows = cpu_ranking.rows(FIVE + [two], "all", TABLE)
+        self.assertEqual([(row.processors, row.score) for row in rows if row.brand == "CPU 0"],
+                         [(2, 990.0), (1, 500.0)])
+        mine = [row for row in cpu_ranking.rows(FIVE + [two], "all", TABLE, ("CPU 0", 995.0),
+                                                mine_processors=2) if row.brand == "CPU 0"]
+        self.assertEqual([(row.processors, row.score, row.table_score) for row in mine],
+                         [(2, 995.0, 990.0), (1, 500.0, None)])
+
+    def test_with_one_thread_they_are(self):
+        one = [dataclasses.replace(e, threads="one") for e in FIVE]
+        two = dataclasses.replace(one[0], score=520.0, processors=2)
+        rows = cpu_ranking.rows(one + [two], "one", TABLE)
+        self.assertEqual([row.score for row in rows if row.brand == "CPU 0"], [510.0])
+
     def test_a_laptops_processor_says_so(self):
         laptop = dataclasses.replace(FIVE[1], laptop=True)
         rows = cpu_ranking.rows([FIVE[0], laptop, *FIVE[2:]], "all", TABLE)
@@ -179,6 +197,26 @@ class TestAddingAReport(unittest.TestCase):
         if with_annex:
             text += f"\n```\n{annex.to_text(EQUIPOS / dump)}```\n"
         return text
+
+    def test_it_goes_in_with_how_many_processors_the_annex_has(self):
+        self.assertEqual(tool.entries(self.report())[0][0].processors, 1)
+        xeons = dataclasses.replace(self.result, brand="Intel(R) Xeon(R) CPU E5-2640 0 @ 2.50GHz")
+        text = self.report(xeons, dump="xeon-e5-2640-x2")
+        found, refused = tool.entries(text)
+        self.assertEqual((refused, found[0].processors), ([], 2))
+        # Two that aren't alike are no processor's result.
+        other = text.replace("E5-2640 0 @ 2.50GHz\n", "E5-2650 0 @ 2.00GHz\n", 5)
+        found, refused = tool.entries(other)
+        self.assertEqual(found, [])
+        self.assertIn("aren't alike", refused[0])
+
+    def test_the_table_keeps_the_number_only_where_there_are_several(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "table.json"
+            entries = [entry("CPU 0", 500.0), dataclasses.replace(entry("CPU 0", 990.0), processors=2)]
+            cpu_ranking.save(entries, path)
+            self.assertEqual(path.read_text().count('"processors"'), 1)
+            self.assertEqual(cpu_ranking.load(path), entries)
 
     def test_it_says_whether_it_is_a_laptop_by_its_chassis(self):
         """The author asked for laptops marked in the comparison (December

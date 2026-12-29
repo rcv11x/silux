@@ -1666,6 +1666,8 @@ class CpuTestSection(QWidget):
         self._run = run if run is not None else CpuTestRun(self)
         self._allowed: tuple[int, ...] = ()
         self._types: tuple = ()
+        # How many processors this machine has.
+        self._processors = 1
         self._busy = cputest.Busy()
         self._blocked: Optional[str] = None
         self._after: Optional[Notice] = None
@@ -2189,9 +2191,13 @@ class CpuTestSection(QWidget):
             # came from this very test.
             mine_day = time.strftime("%Y-%m-%d", time.localtime(latest.timestamp))
         braked = latest is not None and cputest.braked_by_heat(cputest.warnings_after(latest))
-        rows = [(render.cpu_short_name(row.brand), row.score, row.mine, row.laptop,
+        # A test saved before it kept how many there were ran on this machine's.
+        count = (latest.processors if latest is not None else None) or self._processors
+        rows = [(render.many_processors(render.cpu_short_name(row.brand), row.processors),
+                 row.score, row.mine, row.laptop,
                  render.cpu_ranking_in_table(row.table_score, row.table_tests), row.braked)
-                for row in cpu_ranking.rows(entries, cputest.ALL, scale, mine, mine_day, braked)]
+                for row in cpu_ranking.rows(entries, cputest.ALL, scale, mine, mine_day, braked,
+                                            count)]
         self._has_ranking = bool(rows)
         self.ranking.set_rows(rows)
         self.ranking.setVisible(self._has_ranking)
@@ -2283,6 +2289,9 @@ class CpuTestSection(QWidget):
         else:
             self._busy.take(snapshot)
         self.machine.setText(render.cpu_test_machine(snapshot.cpu))
+        if snapshot.cpu.processors != self._processors:
+            self._processors = snapshot.cpu.processors
+            self._fill_history()
         self._types = tuple(snapshot.cpu.types)
         allowed = tuple(sorted(cpu for core_type in self._types for cpu in core_type.cpus))
         if allowed != self._allowed:

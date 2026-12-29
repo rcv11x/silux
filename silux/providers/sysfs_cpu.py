@@ -51,6 +51,19 @@ def online_cpus() -> tuple[int, ...]:
     return tuple(sorted(found)) or (0,)
 
 
+def brands_by_package() -> dict[int, str]:
+    """Each package's name, as /proc/cpuinfo writes its first thread's."""
+    brands: dict[int, str] = {}
+    name = None
+    for line in (read_text("/proc/cpuinfo") or "").splitlines():
+        field, _sep, value = (part.strip() for part in line.partition(":"))
+        if field == "model name":
+            name = value
+        elif field == "physical id" and value.isdecimal() and name:
+            brands.setdefault(int(value), name)
+    return brands
+
+
 # AMD's heterogeneous cores (Zen 5 and Zen 5c on Strix Point) as the kernel
 # tells them apart in Linux 7.0: leaf 0x80000026 sets EAX bit 30 when the
 # cores differ (X86_FEATURE_AMD_HTR_CORES, scattered.c) and gives each core's
@@ -218,6 +231,10 @@ class SysfsTopology(Provider):
             entry["clocks"] = self._static_clocks(members[0])
 
         draft.sockets = devicetree.sockets() or len(packages) or 1
+        if draft.sockets > 1:
+            brands = brands_by_package()
+            if len(set(brands.values())) > 1:
+                draft.brands = tuple(brands[package] for package in sorted(brands))
         if without_size:
             draft.note("cpu.caches", Need.HARDWARE, _("prov.caches.nosize"),
                        _("prov.caches.nosize.hint"))

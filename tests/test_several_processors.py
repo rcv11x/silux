@@ -15,7 +15,7 @@ import pathlib
 import unittest
 from unittest import mock
 
-from silux import render, volcado
+from silux import cputest, render, volcado
 from silux.collector import Collector
 from silux.i18n import _
 from silux.model import CpuInfo, CpuType, MemoryModule, MemoryTraffic, to_jsonable
@@ -25,6 +25,7 @@ from silux.providers import imc, msr_voltage
 from silux.providers.base import Draft
 from tests import qt
 from tests.interval import second_snapshot
+from tests.screens import section
 from tests.test_equipos import EQUIPOS, shared_snapshot
 from tests.test_imc import ClienteFalso, _lectura
 
@@ -351,6 +352,38 @@ class TestVoltage(unittest.TestCase):
     def test_one_processor_is_asked_once_and_says_it_as_it_did(self):
         entry, asked = self.read({0: 0.866}, dies={0: (0, 0), 1: (0, 0)})
         self.assertEqual((asked, entry["voltages_v"], self.shown(entry)), ([0], (), "0.866 V"))
+
+
+class TestTheName(unittest.TestCase):
+
+    def test_it_says_how_many_there_are(self):
+        """12 cores of one processor, it read as."""
+        cpu = two_xeons().cpu
+        self.assertEqual(render.processors_name(cpu), "2 × Intel Xeon E5-2640")
+        self.assertTrue(render.cpu_test_machine(cpu).startswith("2 × Intel Xeon E5-2640 · 12 "))
+        self.assertIn("2 × Intel Xeon E5-2640 · 12 ", section(DUMP, "Inicio"))
+        self.assertEqual(render.processors_name(shared_snapshot(EQUIPOS / "i5-10400").cpu),
+                         "Intel Core i5-10400")
+
+    def test_a_virtual_machines_are_one(self):
+        cpu = two_xeons().cpu
+        guest = dataclasses.replace(cpu, types=tuple(
+            dataclasses.replace(t, in_virtual_machine=True) for t in cpu.types))
+        self.assertEqual(render.processors_name(guest), "Intel Xeon E5-2640")
+
+    def test_two_that_arent_alike_are_both_named(self):
+        with changed() as (root, taken):
+            blocks = (root / "proc/cpuinfo").read_text().split("\n\n")
+            (root / "proc/cpuinfo").write_text("\n\n".join(
+                block.replace("E5-2640 0 @ 2.50GHz", "E5-2650 0 @ 2.00GHz")
+                if "physical id\t: 1" in block else block for block in blocks))
+            cpu = taken().cpu
+        self.assertEqual(render.processors_name(cpu), "Intel Xeon E5-2640 + Intel Xeon E5-2650")
+        self.assertNotIn("brands", to_jsonable(two_xeons().cpu))
+
+    def test_the_processor_test_keeps_how_many(self):
+        self.assertEqual(cputest.Watch(two_xeons()).conditions()["processors"], 2)
+        self.assertIsNone(cputest.Watch(None).conditions()["processors"])
 
 
 class TestDiesInOrder(unittest.TestCase):

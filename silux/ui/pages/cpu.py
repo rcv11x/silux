@@ -703,7 +703,7 @@ class CpuPage(ScrollPage):
         # líneas para hablar de la gráfica en la página del procesador. La
         # cadena entera sigue estando en «Especificación», que es el dato tal
         # y como lo dice el silicio.
-        self.title.setText(render.cpu_short_name(primary.brand)
+        self.title.setText(render.processors_name(cpu)
                            if primary.brand else _("cpu.unknown"))
         # A virtual CPU's vendor is what the hypervisor declares, and the
         # host may be of another make: the section's own icon, as on

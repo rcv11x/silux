@@ -479,6 +479,8 @@ class HeatBrake:
 @dataclass(frozen=True, slots=True)
 class CpuInfo:
     sockets: int = 1
+    # Each processor's name, only where there are several and they differ.
+    brands: tuple[str, ...] = field(default=(), metadata=WHERE_THERE_IS)
     hybrid: bool = False
     types: tuple[CpuType, ...] = ()
     logical: tuple[LogicalCpu, ...] = ()

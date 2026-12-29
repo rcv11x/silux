@@ -982,7 +982,7 @@ class MemoryTestTab(ScrollPage):
             self.intro.setText(render.memory_test_intro(names))
             self.help.setToolTip(render.memory_test_help(names))
             self.help.setAccessibleName(self.help.toolTip())
-        name = render.cpu_short_name(self._types[0].brand) if self._types else ""
+        name = render.processors_name(snapshot.cpu) if self._types else ""
         self.cpu_name.setText(name)
         self.cpu_name.setVisible(bool(name))
         processors = snapshot.cpu.processors
