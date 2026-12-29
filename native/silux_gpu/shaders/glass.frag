@@ -177,6 +177,16 @@ vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
                                      specks(on, 0.0050, 0.13, point / 0.0050));
         // Blender has the prints on both faces: here, on one and twice as thick.
         if (abs(at.y + 0.318) < 0.002) amount += sharp * 0.60 * prints(at, point);
+        else if (point < 0.0045) {
+            // Who has pointed at what is in the others, or leaned on them to look: some fingers
+            // together, here and there. And the arcs of the cloth it is wiped with, that only
+            // show when a lamp falls on them aslant.
+            float touched = fingers(on, point);
+            if (touched > 0.0) touched *= smoothstep(0.50, 0.66, lumps(vec3(on / 0.19, 3.0)));
+            vec2 arc = vec2(length(on - vec2(0.21, 0.37)) / 0.0085, atan(on.y - 0.37, on.x - 0.21) * 2.4);
+            float wiped = lumps(vec3(arc, 5.0)) * smoothstep(0.42, 0.62, lumps(vec3(on / 0.14, 9.0)));
+            amount += sharp * (0.10 * touched + 0.016 * wiped * told_from(point, 0.0085));
+        }
     }
     vec3 fell = got * abs(dot(n, l)) + NIGHT * 0.030;
     vec3 film = fell * vec3(0.62, 0.60, 0.57) * 0.5 / PI;

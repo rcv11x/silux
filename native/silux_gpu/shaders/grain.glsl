@@ -36,32 +36,10 @@ vec3 raised(vec3 n, float high) {
     return normalize(way);
 }
 
-// From nought to one, how much of what is that big is seen from here.
-float told_from(float point, float size) {
-    return 1.0 - smoothstep(0.35, 0.95, point / size);
-}
-
 // Lines a hair apart along `way`, each of its own: what a brush leaves on a metal.
 float brushed(vec3 p, vec3 way, float apart) {
     vec3 along = way * dot(p, way);
     return lumps((p - along) / apart + along * 9.0);
-}
-
-// Where a finger has been: an oval with its ridges, one here and there. `on`, along the surface,
-// in metres; and how big a point of the picture is there.
-float fingers(vec2 on, float point) {
-    vec2 cell = floor(on / 0.042);
-    float one = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), other = fract(one * 57.31), third = fract(one * 131.7);
-    if (one > 0.20) return 0.0;
-    vec2 off = on - (cell + 0.32 + 0.36 * vec2(other, third)) * 0.042;
-    float turn = 6.2832 * third;
-    off = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * off;
-    float inside = 1.0 - smoothstep(0.70, 1.0, length(off / vec2(0.0062, 0.0088)));
-    if (inside <= 0.0) return 0.0;
-    // They go round a point that isn't its middle, and none is a perfect ring.
-    float round_it = length((off + vec2(0.0, 0.0021)) * vec2(1.0, 0.74)) + 0.0007 * lumps(vec3(off / 0.0031, one));
-    float ridges = 0.5 + 0.5 * sin(6.2832 * round_it / 0.00052);
-    return inside * mix(0.5, ridges, told_from(point, 0.00052)) * smoothstep(0.30, 0.60, lumps(vec3(off / 0.0040, other * 9.0)));
 }
 
 void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
@@ -170,6 +148,11 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
         shine.a = clamp(shine.a + 0.18 * fine * (lines - 0.5) + 0.20 * (clouds - 0.5) - 0.06 * worn, 0.06, 0.9);
         high += lines * 0.000004 * fine;
         shine = mix(shine, vec4(shine.rgb * vec3(0.58, 0.50, 0.40), 0.52), 0.65 * spots);
+        // And who has had it in his hands, only where many do.
+        float touched = fingers(vec2(dot(p, side), dot(p, cross(face, side))), point);
+        if (touched > 0.0) touched *= smoothstep(0.48, 0.62, lumps(p / 0.13 + 8.0));
+        shine.a += 0.16 * touched;
+        shine.rgb *= 1.0 - 0.22 * touched;
         shine.rgb *= 1.0 + 0.25 * worn - 0.55 * grime;
         shine.a += 0.25 * grime;
     } else if (what == OF_RUBBER) {
@@ -435,6 +418,13 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
             diffuse *= 1.0 + chip * (chance.y > 0.55 ? 0.42 : -0.34);
         }
         diffuse *= 1.0 + 0.16 * (clouds - 0.5);
+        // No two tiles are of the same day, and some have been changed: each has its own tone and
+        // takes the wax its own way. They go from the first case, sixty centimetres each.
+        if (face.z > 0.7) {
+            vec3 own = hash(vec3(floor(p.xy / 0.60), 11.0));
+            diffuse *= mix(vec3(0.93, 0.925, 0.915), vec3(1.06, 1.06, 1.07), own.x) * (own.y > 0.94 ? 1.10 : 1.0);
+            shine.a = clamp(shine.a + 0.07 * (own.z - 0.5), 0.10, 0.9);
+        }
         // A wheel or a heel that slid, here and there: a few strokes, that bend.
         float bend = 2.6 * lumps(vec3(p.xy / 0.8, 2.0));
         vec2 slid = mat2(cos(bend), sin(bend), -sin(bend), cos(bend)) * p.xy;

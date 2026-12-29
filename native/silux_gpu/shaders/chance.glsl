@@ -49,6 +49,31 @@ float cloud(vec3 p, int detail) {
     return found / total;
 }
 
+// From nought to one, how much of what is that big is seen from here.
+float told_from(float point, float size) {
+    return 1.0 - smoothstep(0.35, 0.95, point / size);
+}
+
+// Where a finger has been: an oval with its ridges, one here and there. `on`, along the surface,
+// in metres; and how big a point of the picture is there.
+float fingers(vec2 on, float point) {
+    vec2 cell = floor(on / 0.042);
+    float one = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), other = fract(one * 57.31), third = fract(one * 131.7);
+    if (one > 0.20) return 0.0;
+    vec2 off = on - (cell + 0.32 + 0.36 * vec2(other, third)) * 0.042;
+    float turn = 6.2832 * third;
+    off = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * off;
+    // Pressed more in its middle than at its edge; and some slid as they were taken away.
+    float slid = one > 0.13 ? 1.0 + 1.1 * smoothstep(-0.002, 0.010, off.y) : 1.0;
+    float inside = 1.0 - smoothstep(0.45, 1.0, length(off / vec2(0.0064, 0.0090 * slid)));
+    if (inside <= 0.0) return 0.0;
+    // They go round a point that isn't its middle, and none is a perfect ring.
+    float round_it = length((off + vec2(0.0, 0.0021)) * vec2(1.0, 0.74)) + 0.0007 * lumps(vec3(off / 0.0031, one));
+    float ridges = 0.5 + 0.5 * sin(6.2832 * round_it / 0.00052);
+    float uneven = mix(0.45, 1.0, smoothstep(0.25, 0.70, lumps(vec3(off / 0.0052, other * 9.0))));
+    return inside * mix(0.5, ridges, told_from(point, 0.00052)) * uneven;
+}
+
 // How far one is, in metres, from the nearest of some lines about that far `apart` that go more
 // or less across `way`, as the veins of a stone and the cracks of a wall do: they bend and are
 // ragged, and none comes back on itself. And a number of its own to each of them.
