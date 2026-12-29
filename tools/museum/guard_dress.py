@@ -14,6 +14,9 @@ from guard_stance import HELD, LONG, THICK, unit
 
 MADE = ("skin", "hand", "eye", "wool", "lining", "shirt", "tie", "leather", "patent", "brass", "steel", "glass", "sole", "horn", "bulb")  # fmt: skip
 TURN = 2 * np.pi
+# Where his coat shuts: how far past the middle the edge of his left side gets, and how high its
+# lapel starts to turn. And where that meets the collar, at each side.
+EDGE, BREAK, COLLAR = 0.080, 1.118, (0.068, 1.436)
 
 
 def quads(rows, columns, shut=False):
@@ -109,13 +112,58 @@ class Seen:
         return found + way * np.asarray(out)[..., None], way
 
 
+class Front:
+    """How far ahead something is that is seen from before: at some heights, and across."""
+
+    def __init__(self, z, x, y):
+        self.z, self.x, self.y = z, x, y
+
+    def at(self, x, z):
+        i = np.interp(z, self.z, np.arange(len(self.z)))
+        j = np.interp(x, self.x, np.arange(len(self.x)))
+        a, b = (
+            np.minimum(i.astype(int), len(self.z) - 2),
+            np.minimum(j.astype(int), len(self.x) - 2),
+        )
+        s, t, y = i - a, j - b, self.y
+        return (y[a, b] * (1 - s) + y[a + 1, b] * s) * (1 - t) + (y[a, b + 1] * (1 - s) + y[a + 1, b + 1] * s) * t  # fmt: skip
+
+    def finer(self, times):
+        """The same with so many times its places, and as smooth between them."""
+        z = np.linspace(self.z[0], self.z[-1], (len(self.z) - 1) * times + 1)
+        x = np.linspace(self.x[0], self.x[-1], (len(self.x) - 1) * times + 1)
+        y = self.at(*np.meshgrid(x, z))
+        for _ in range(times * times):
+            y[1:-1] = (y[:-2] + 2 * y[1:-1] + y[2:]) / 4
+            y[:, 1:-1] = (y[:, :-2] + 2 * y[:, 1:-1] + y[:, 2:]) / 4
+        return Front(z, x, y)
+
+
+class Strip:
+    """Something that hangs before him: at each height, where its middle is, half as wide as it
+    is and how far ahead."""
+
+    def __init__(self, h, aside, half, y):
+        # From the lowest up.
+        self.h, self.aside, self.half, self.y = h[::-1], aside[::-1], half[::-1], y[::-1]
+
+    def front(self, x, z):
+        """How far ahead it is there, and nowhere where it isn't."""
+        aside, half = np.interp(z, self.h, self.aside), np.interp(z, self.h, self.half)
+        u = (x - aside) / half
+        across = np.linspace(-1, 1, self.y.shape[1])
+        found = Front(self.h, across, self.y).at(np.clip(u, -1, 1), z)
+        there = (np.abs(u) < 1.06) & (z > self.h[0] - 0.002) & (z < self.h[-1] + 0.002)
+        return np.where(there, found, -1.0)
+
+
 class Dress:
     """Every piece: its corners, its faces, what it is made of and which bone it goes with, if
     it is hard; what is soft goes as the body under it does."""
 
     def __init__(self, coat):
         self.coat, self.stance, self.pieces = coat, coat.stance, []
-        self.body = coat.body.fine(1)
+        self.body = self.girded(*coat.body.fine(1))
         self.front = Seen(*self.body)
         self.even = self.front.smooth(3)
         self.behind = Seen(*self.body, sign=-1.0)
@@ -123,6 +171,8 @@ class Dress:
         self.wool()
         self.neck()
         self.shut()
+        self.welts()
+        self.shoulder_seams()
         self.belt()
         self.pockets()
         self.straps()
@@ -131,6 +181,43 @@ class Dress:
         self.trousers()
         self.shoes()
         self.torch()
+
+    def girded(self, points, faces):
+        """His coat with the belt on: it goes in to it all round, with a fold wherever there is
+        cloth to spare, over it and under it."""
+        c = np.array([0.0, 0.045])
+        turn = np.arctan2(points[:, 0], points[:, 1] - c[1])
+        far = np.hypot(points[:, 0], points[:, 1] - c[1])
+        near = np.abs(points[:, 2] - BELT) < 0.012
+        # An oval, as a belt is: a few waves round and no more, and a hole tighter than the coat.
+        waves = lambda t: np.stack(
+            [
+                t * 0 + 1,
+                np.cos(t),
+                np.sin(t),
+                np.cos(2 * t),
+                np.sin(2 * t),
+                np.cos(3 * t),
+                np.cos(4 * t),
+            ],
+            1,
+        )  # noqa: E731
+        self.waist = np.linalg.lstsq(waves(turn[near]), far[near], rcond=None)[0]
+        belt = waves(turn) @ self.waist - 0.0045
+        off = points[:, 2] - BELT
+        inside = ramp(0.044, 0.020, np.abs(off))
+        beyond = lambda at, wide: np.exp(-(((np.abs(off) - at) / wide) ** 2))  # noqa: E731
+        folds = np.sin(turn * 15 + 1.6 * np.sin(turn * 3 + 0.4) + np.where(off > 0, 1.1, 0.0)) * (0.65 + 0.35 * np.sin(turn * 2 + 2.0))  # fmt: skip
+        spare = np.where(off > 0, 0.0085 * beyond(0.066, 0.034), 0.0030 * beyond(0.060, 0.030))
+        spare = spare + folds * (0.0042 * beyond(0.046, 0.020) + 0.0022 * beyond(0.080, 0.026))
+        # Before him two cloths lie one over the other, and they hardly fold.
+        spare = spare * (1 - 0.6 * ramp(0.75, 0.35, np.abs(turn)))
+        new = far * (1 - inside) + belt * inside + spare
+        body = np.hypot(points[:, 0], points[:, 1] - c[1]) > 0.05
+        share = np.where(body, new / np.maximum(far, 1e-6), 1.0)[:, None]
+        points = points.copy()
+        points[:, :2] = c + (points[:, :2] - c) * share
+        return points, faces
 
     def add(self, points, faces, made, bone=None):
         points, faces = np.asarray(points, float).reshape(-1, 3), np.asarray(faces)
@@ -210,58 +297,167 @@ class Dress:
     @staticmethod
     def rolls(z):
         """How far from the middle the lapels turn over, by height: where one sees his shirt."""
-        return np.interp(z, (1.150, 1.166, 1.420, 1.460), (0.0, 0.006, 0.060, 0.068))
+        crosses = BREAK + (COLLAR[1] - BREAK) * EDGE / (EDGE + COLLAR[0])
+        return np.interp(z, (crosses, COLLAR[1], COLLAR[1] + 0.04), (0.0, COLLAR[0], COLLAR[0] + 0.012))  # fmt: skip
 
     def wool(self):
         """The body of it without what the lapels leave open, and its sleeves."""
-        points, faces = self.body
-        middle = points[faces].mean(1)
-        # A finger under each lapel, for the edge of what is cut not to be seen.
-        open_ = (np.abs(middle[:, 0]) < self.rolls(middle[:, 2]) + 0.011) & (middle[:, 2] > 1.172)
-        self.add(points, faces[~(open_ & (middle[:, 1] > 0.08))], "wool")
+        points, faces = self.body[0].copy(), self.body[1]
+        x, y, z = points.T
+        # A finger under each lapel, for the edge of what is cut not to be seen; and along its line
+        # and not from face to face, that would leave it in teeth by the collar.
+        edge = self.rolls(z) + 0.011
+        open_ = (np.abs(x) < edge) & (z > 1.295) & (y > 0.08)
+        faces = faces[~open_[faces].all(1)]
+        near = open_ & (edge - np.abs(x) < 0.014)
+        points[near, 0] = np.where(x < 0, -edge, edge)[near]
+        self.add(points, faces, "wool")
         for sleeve in self.coat.sleeves.values():
             # Down to its cuff.
             here = sleeve.share[sleeve.faces].max(1) < 0.90
-            whole, sleeve.faces = sleeve.faces, sleeve.faces[here]
-            self.add(*sleeve.fine(1), "wool")
-            sleeve.faces = whole
+            # Once finer, and not before: with fewer faces its corners would be others, and how it
+            # fell is told by which of them each is. Each face is made four, and all of the first
+            # come before all of the second.
+            points, faces = sleeve.fine(1)
+            self.add(points, faces[np.tile(here, 4)], "wool")
+            # The cord the seam of his shoulder is made round: it goes all round the hole, and
+            # what there is between both cloths is under it.
+            many = int((sleeve.rows == 0).sum())
+            ring = sleeve.points.reshape(-1, many, 3)[1:4].mean(0)
+            for _ in range(6):
+                ring = (np.roll(ring, 1, 0) + 2 * ring + np.roll(ring, -1, 0)) / 4
+            goes = np.roll(ring, -1, 0) - np.roll(ring, 1, 0)
+            goes /= np.linalg.norm(goes, axis=1, keepdims=True)
+            out = ring - ring.mean(0)
+            out -= goes * (out * goes).sum(1, keepdims=True)
+            out /= np.linalg.norm(out, axis=1, keepdims=True)
+            aside, turn = np.cross(goes, out), np.arange(10) / 10 * TURN
+            tube = ring[None] + 0.0062 * (np.cos(turn)[:, None, None] * out + np.sin(turn)[:, None, None] * aside)  # fmt: skip
+            tube = np.concatenate([tube, tube[:1]])
+            faces, flat = quads(len(tube), many, True), tube.reshape(-1, 3)
+            look = np.cross(flat[faces[:, 1]] - flat[faces[:, 0]], flat[faces[:, 3]] - flat[faces[:, 0]])  # fmt: skip
+            if (look * (flat - np.tile(ring, (len(tube), 1)))[faces[:, 0]]).sum() < 0:
+                faces = faces[:, ::-1]
+            self.add(flat, faces, "wool")
 
     def shut(self):
-        """Its front laps over to his right, with two rows of buttons; and the lapels."""
-        z = np.concatenate([np.linspace(HEM + 0.012, BELT - 0.03, 60), np.linspace(BELT - 0.028, 1.165, 24)])  # fmt: skip
-        x = np.linspace(0.012, 0.092, 15)
+        """His left side goes over his right, down to the hem: its edge is a hand past the
+        middle, thick, and it throws its shade on what is under it. Where it starts to turn,
+        that same edge is the lapel's. Two rows of buttons, and only one of them shuts it."""
+        z = np.concatenate([np.linspace(HEM + 0.012, BELT - 0.03, 60), np.linspace(BELT - 0.028, BREAK, 26)])  # fmt: skip
+        x = np.linspace(-0.045, EDGE, 26)
         net_x, net_z = np.meshgrid(x, z)
-        out = 0.0050 * ramp(0.012, 0.060, net_x) - 0.0025 * ramp(0.040, 0.012, net_x)
-        self.slab(*self.front.on(net_x, net_z, out), 0.0042, "wool")
-        # Its stitches: a ridge a finger from the edge.
-        line = np.stack([np.full(len(z), 0.0835), z], 1)
-        self.seam(line, 0.0056)
-        for side in (-1, 1):
-            v = np.linspace(0, 1, 46)
-            # Up the roll, and how far out it gets: to its point, in at the notch, and the collar.
-            up = 1.160 + 0.262 * v + 0.026 * ramp(0.84, 1.0, v)
-            inner = self.rolls(up)
-            outer = np.interp(v, (0, 0.10, 0.78, 0.815, 0.835, 1.0), (0.012, 0.030, 0.134, 0.136, 0.098, 0.092))  # fmt: skip
-            u = np.linspace(0, 1, 13)[None]
-            across = inner[:, None] + (outer - inner)[:, None] * u
-            # Its point turns up a little more than the rest.
-            lift = np.interp(v, (0, 0.78, 0.82, 1), (0.0, 0.010, 0.012, 0.004))[:, None] * u
-            # It turns over with some air in it, and lies flatter towards its edge.
-            rise = 0.0085 + 0.0095 * np.sin(np.pi * np.clip(u * 0.8 + 0.2, 0, 1)) * (1 - u) ** 1.3
-            # Where the collar goes over it, as flat as it can be.
-            rise = rise * (1 - 0.25 * ramp(0.80, 0.88, v))[:, None]
-            net, way = self.even.on(side * across, up[:, None] + lift, np.broadcast_to(rise, across.shape))  # fmt: skip
-            self.slab(net, way, 0.0040, "wool")
-            line = np.stack([side * (outer - 0.007), up + lift[:, -1]], 1)[2:34]
-            self.seam(line, 0.0086, self.even)
-        for z in (1.128, 1.083, 0.968, 0.893):
-            for side in (-1, 1):
-                at, way = self.front.on(np.array(0.058 * side + 0.004), np.array(z), 0.0052)
+        under_belt = 1 - 0.72 * np.exp(-(((net_z - BELT) / 0.022) ** 2))
+        waves = 0.0016 * np.sin(net_z * 31 + 1.2) * ramp(0.03, EDGE, net_x) * ramp(BELT, BELT - 0.10, net_z)  # fmt: skip
+        out = (0.0112 * ramp(-0.040, 0.050, net_x) + waves) * under_belt
+        self.slab(*self.front.on(net_x, net_z, out), 0.0060, "wool", round_=0.5)
+        line = np.stack([np.full(len(z), EDGE - 0.0075), z], 1)
+        for part in (z > BELT + 0.026, z < BELT - 0.026):
+            self.seam(line[part], 0.0116)
+        for side in (1, -1):
+            self.gorge(side)
+            self.lapel(side)
+        for z in (1.106, 0.966, 0.888, 0.810):
+            for x in (0.052, -0.060):
+                at, way = self.front.on(np.array(x), np.array(z), 0.0114 if x > 0 else 0.0012)
                 self.button(at, way)
-        # One for the lapel, that nobody uses.
+            # Its hole, that goes on a little past it, with its edges sewn over.
+            at, way = self.front.on(np.array(0.0605), np.array(z), 0.0116)
+            self.slot(at, way, 1, 0.0)
+
+    def gorge(self, side):
+        """What there is under the notch, where the lapel ends and the collar begins: the coat goes
+        on to the line it turns by. The hole for his neck is round, and gets past it there: his
+        shirt came out by the notch in two white points."""
+        z = np.linspace(1.360, 1.462, 26)[:, None]
+        t = np.linspace(0, 1, 15)[None]
+        net_x = side * (self.rolls(z) + 0.0015 + t * (0.142 - self.rolls(z)))
+        net_z = np.broadcast_to(z, net_x.shape)
+        # Under both of them, and over his shirt.
+        rise = 0.0082 - 0.0042 * np.minimum(t * 3, 1) + 0 * z
+        self.slab(*self.even.on(net_x, net_z, rise), 0.0040, "wool", round_=0.5)
+
+    def lapel(self, side):
+        """One of them: from where the coat shuts to the collar, turned over a line that goes
+        across his chest. `side`, on which one it lies: his left one is over the other."""
+        over = side < 0
+        low, high = np.array([-EDGE * side, BREAK]), np.array([COLLAR[0] * side, COLLAR[1]])
+        way = (high - low) / np.linalg.norm(high - low)
+        away = np.array([way[1] * side, -way[0] * side])
+        v = np.concatenate([np.linspace(0.0 if over else 0.16, 0.80, 48), np.linspace(0.815, 0.965, 26)])  # fmt: skip
+        # How far out it gets: to its point, in along its upper edge to the notch, and from there
+        # on, sewn to the collar.
+        wide = np.interp(v, (0, 0.05, 0.16, 0.50, 0.795, 0.835, 0.862, 0.965), (0.002, 0.016, 0.036, 0.081, 0.114, 0.119, 0.066, 0.060))  # fmt: skip
+        up = np.interp(v, (0, 0.55, 0.82, 0.862, 0.965), (0.0, 0.004, 0.024, 0.010, 0.004))
+        # Its first columns are the turn itself, that goes on inside, down to his shirt.
+        u = np.concatenate([[-0.200, -0.165, -0.115, -0.055], np.linspace(0, 1, 19)])[None]
+        line = low + (high - low) * v[:, None]
+        inwards = np.where(u < 0, u * 0.055, u * wide[:, None])
+        net_x = line[:, :1] + away[0] * inwards
+        net_z = line[:, 1:] + away[1] * inwards + up[:, None] * np.maximum(u, 0) ** 2
+        # Round where it turns, as thick as a finger; then it comes down, and its edge stays off
+        # his chest.
+        rise = (
+            0.0105
+            + 0.0140
+            * np.sin(np.pi * np.clip(u * 0.78 + 0.22, 0, 1))
+            * (1 - np.maximum(u, 0)) ** 1.2
+        )
+        rise = rise + 0.0014 * np.sin(v[:, None] * 9 + side + u * 2.2) * u
+        rise = rise * (1 - 0.45 * ramp(0.855, 0.90, v))[:, None]
+        rise = np.where(u < 0, rise * np.sqrt(np.clip(1 - (u / 0.205) ** 2, 0, 1)) - 0.012 * (u / 0.2) ** 2, rise)  # fmt: skip
+        # The one over the other goes over it, and at its foot it is the coat's own edge.
+        rise = rise + (0.0062 if over else -0.0012) * ramp(0.72, 0.46, v)[:, None]
+        rise = np.maximum(np.where(v[:, None] < 0.05, np.minimum(rise, 0.0125), rise), 0.0030)
+        if not over:
+            # Past where the other one turns, it is under it.
+            turns = EDGE - (EDGE + COLLAR[0]) * (net_z - BREAK) / (COLLAR[1] - BREAK)
+            hidden = ramp(0.010, -0.004, net_x - turns)
+            rise = rise * (1 - hidden) - 0.0090 * hidden
+        net, looks = self.even.on(net_x, net_z, rise)
+        self.slab(net, looks, 0.0050, "wool", round_=0.5)
+        rows = (v > (0.03 if over else 0.56)) & (v < 0.80)
+        inner = 1 - 0.0075 / np.maximum(wide, 0.012)
+        x = line[:, 0] + away[0] * wide * inner
+        z = line[:, 1] + away[1] * wide * inner + up * inner**2
+        flat = np.interp(inner, u[0], np.arange(len(u[0])))
+        high_there = np.array([np.interp(f, np.arange(len(u[0])), row) for f, row in zip(flat, rise)])  # fmt: skip
+        self.seam(np.stack([x, z], 1)[rows][::2], float(np.median(high_there[rows])) + 0.0014, self.even)  # fmt: skip
+        if over:
+            at, looks = self.even.on(np.array(-0.112), np.array(1.352), 0.0135)
+            self.slot(at, looks, side)
+
+    def welts(self):
+        """Where its pieces are sewn to one another: one edge laid over the other, with its row
+        of stitches. In front, from under his arms to the hem; behind, down the middle."""
         for side in (-1, 1):
-            at, way = self.even.on(np.array(0.104 * side), np.array(1.352), 0.0086)
-            self.slot(at, way, side)
+            z = np.concatenate([np.linspace(1.275, BELT + 0.028, 34), np.linspace(BELT - 0.028, HEM + 0.010, 60)])  # fmt: skip
+            x = side * np.interp(z, (HEM, BELT, 1.16, 1.275), (0.150, 0.118, 0.124, 0.146))
+            for part in (z > BELT, z < BELT):
+                self.welt(np.stack([x[part], z[part]], 1), side, self.front)
+        z = np.linspace(1.405, BELT + 0.028, 46)
+        self.welt(np.stack([z * 0, z], 1), 1, self.behind)
+        z = np.linspace(BELT - 0.028, HEM + 0.010, 60)
+        self.welt(np.stack([z * 0, z], 1), 1, self.behind)
+
+    def shoulder_seams(self):
+        """From his collar to the head of each sleeve."""
+        for side in (-1, 1):
+            x = np.linspace(0.112, 0.186, 22)
+            across = np.linspace(-0.0045, 0.0050, 7)
+            net_x = np.repeat(x[:, None], 7, 1) * side
+            net_y = 0.012 + 0.10 * (x[:, None] - 0.112) + across
+            out = np.array([0.0002, 0.0012, 0.0019, 0.0021, 0.0021, 0.0020, 0.0016]) + 0 * net_x
+            net, way = self.top.on(net_x, net_y, out)
+            self.slab(net, way, 0.0022, "wool")
+            self.stitched(net[:, 4], way[:, 4])
+
+    def welt(self, line, side, seen):
+        across = np.linspace(-0.0045, 0.0050, 7) * side
+        net_x, net_z = line[:, :1] + across, np.repeat(line[:, 1:], 7, 1)
+        out = np.array([0.0002, 0.0012, 0.0019, 0.0021, 0.0021, 0.0020, 0.0016]) + 0 * net_x
+        self.slab(*seen.on(net_x, net_z, out), 0.0022, "wool")
+        self.seam(line + (0.0014 * side, 0.0), 0.0023, seen)
 
     def seam(self, line, out, seen=None):
         """A row of stitches, a hair higher than the cloth."""
@@ -284,8 +480,24 @@ class Dress:
             faces = faces[:, ::-1]
         self.add(points, faces, "lining")
 
-    def slot(self, at, way, side):
-        along = unit(np.cross(way, (0, 0, 1.0)) * side + np.array([0, 0, 0.35]))
+    def stitched(self, places, ways):
+        """A row of stitches along those places of something that is no plain cloth."""
+        gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(places, axis=0), axis=1))])
+        at = lambda d, what: np.array([np.interp(d, gone, what[:, k]) for k in range(3)])  # noqa: E731
+        points, faces = [], []
+        for start in np.arange(0.002, gone[-1] - 0.004, 0.0046):
+            up = unit(at(start, ways))
+            a, b = at(start, places) + up * 0.0004, at(start + 0.0029, places) + up * 0.0004
+            side = np.cross(up, unit(b - a)) * 0.00042
+            first = len(points)
+            points += [a - side, a + side, (a + b) / 2 - side + up * 0.0005, (a + b) / 2 + side + up * 0.0005, b - side, b + side]  # fmt: skip
+            one, other = (first, first + 1, first + 3, first + 2), (first + 2, first + 3, first + 5, first + 4)  # fmt: skip
+            look = np.cross(points[first + 1] - points[first], points[first + 2] - points[first])
+            faces += [one, other] if look @ up > 0 else [one[::-1], other[::-1]]
+        self.add(np.array(points), np.array(faces), "lining")
+
+    def slot(self, at, way, side, aslant=0.35):
+        along = unit(np.cross(way, (0, 0, 1.0)) * side + np.array([0, 0, aslant]))
         across = np.cross(way, along)
         u, v = np.meshgrid(np.linspace(-0.011, 0.011, 9), np.linspace(-0.0014, 0.0014, 3))
         net = at + u[..., None] * along + v[..., None] * across
@@ -295,6 +507,121 @@ class Dress:
         """Domed, with a rim, on its shank."""
         profile = [(0.02, 1.0), (0.35, 0.97), (0.62, 0.86), (0.80, 0.68), (0.86, 0.58), (0.90, 0.60), (0.98, 0.60), (1.0, 0.50), (0.98, 0.36), (0.80, 0.26), (0.30, 0.20), (0.28, -0.1)]  # fmt: skip
         self.lathe(at, way, [(r * size, z * size * 0.56) for r, z in profile], "brass", bone, 28)
+
+    def shirt_front(self, under):
+        """The front of his shirt, down to where the coat shuts: how far ahead it is, with the
+        folds that pull from its collar and the ones it makes over his belly."""
+        z, x = np.linspace(1.135, 1.440, 44), np.linspace(-0.082, 0.082, 33)
+        net_x, net_z = np.meshgrid(x, z)
+        y = np.linspace(0.05, 0.32, 109)
+        flat = np.stack(np.broadcast_arrays(net_x[..., None], y, net_z[..., None]), -1)
+        far = under.at(flat.reshape(-1, 3)).reshape(flat.shape[:-1])
+        found = y[np.argmax(far[..., ::-1] < 0.0045, -1) * -1 + 108]
+        for _ in range(3):
+            found[1:-1, 1:-1] = np.maximum(found[1:-1, 1:-1], (found[2:, 1:-1] + found[:-2, 1:-1] + found[1:-1, 2:] + found[1:-1, :-2]) / 4)  # fmt: skip
+        return Front(z, x, found).finer(4)
+
+    def placket(self, chest):
+        """That front, as cloth: where it laps over itself there are three of them, with a row
+        of stitches at each side, and its buttons."""
+        z, x = chest.z, chest.x
+        net_x, net_z = np.meshgrid(x, z)
+        beside, down = np.abs(net_x), 1.432 - net_z
+        # It pulls from the two sides of the collar's button, out and down.
+        turn = np.arctan2(beside + 0.004, down + 0.012)
+        pulls = np.sin(turn * 19 + np.sign(net_x) * 0.8 + 9 * down) * np.exp(-np.hypot(beside, down) / 0.060) * ramp(0.004, 0.030, beside)  # fmt: skip
+        # Over his belly it has to spare, and breaks across.
+        spare = np.sin(net_z * 150 + 26 * beside + 1.5 * np.sin(net_x * 60 + 1)) * ramp(0.07, 0.20, down) * ramp(0.010, 0.030, beside)  # fmt: skip
+        long = np.sin(net_x * 95 + 2.0 * np.sin(net_z * 21)) * ramp(0.018, 0.040, beside)
+        folds = 0.0016 * pulls + 0.0008 * spare + 0.0007 * long
+        lap = 0.0013 * (1 - ramp(0.0158, 0.0170, beside)) - 0.0004 * np.exp(-(((beside - 0.0128) / 0.0007) ** 2))  # fmt: skip
+        # Under where the coat shuts it goes in: it doesn't bend as the coat does when he breathes
+        # or lifts an arm, and it would come out through it.
+        chest.y = chest.y + np.maximum(folds, -0.0012) + lap - 0.016 * ramp(1.196, 1.158, net_z)
+        shirt = np.stack([net_x, chest.y, net_z], -1)
+        way = -np.cross(np.gradient(shirt, axis=0), np.gradient(shirt, axis=1))
+        way /= np.linalg.norm(way, axis=-1, keepdims=True)
+        way *= np.sign(way[..., 1:2])
+        self.slab(shirt, way, 0.001, "shirt")
+        for h in (1.291, 1.206):
+            self.shirt_button((0.0, float(chest.at(0.0, h)), h), (0, 1, 0.05))
+
+    def shirt_button(self, at, way, bone=None):
+        """With its rim, its dip and the thread that crosses it."""
+        size = 0.0055
+        profile = [(0.0, 0.16), (0.10, 0.17), (0.58, 0.16), (0.68, 0.30), (0.86, 0.34), (0.97, 0.26), (1.0, 0.12), (0.96, 0.0), (0.90, -0.1)]  # fmt: skip
+        self.lathe(at, way, [(r * size, z * size) for r, z in profile], "horn", bone, 24)
+
+    def tie(self, ahead):
+        """What he knots every night: `ahead`, how far ahead what is under it is. It gives its
+        knot and its blade, for the collar to go over them."""
+        u = np.linspace(-1, 1, 41)
+
+        def eased(h, heights, values):
+            """From one to the next with no corner at any of them."""
+            found = np.interp(h, heights, values)
+            for _ in range(14):
+                found[1:-1] = (found[:-2] + 2 * found[1:-1] + found[2:]) / 4
+            return found
+
+        def looks(net):
+            way = np.cross(np.gradient(net, axis=1), np.gradient(net, axis=0))
+            way /= np.maximum(np.linalg.norm(way, axis=-1, keepdims=True), 1e-9)
+            return way * np.sign(way[..., 1:2] + 1e-9)
+
+        # The blade: gathered where it comes out of the knot, with a dimple that opens as it
+        # goes down between its two lips; and it hangs as he left it, never quite straight. It
+        # lies on his chest from one edge to the other: stiff enough to go over what is
+        # hollow, and it touches wherever that sticks out.
+        h = np.linspace(1.424, 1.136, 84)
+        gone = (1.424 - h)[:, None]
+        heights = (1.136, 1.250, 1.345, 1.386, 1.408, 1.424)
+        half = eased(h, heights, (0.0415, 0.0345, 0.0245, 0.0182, 0.0148, 0.0132))
+        aside = 0.0016 + 0.0046 * np.sin(gone[:, 0] / 0.294 * 3.6)
+        x = aside[:, None] + half[:, None] * u
+        lies = ahead(x, np.repeat(h[:, None], len(u), 1))
+        for _ in range(24):
+            soft = lies.copy()
+            soft[:, 1:-1] = (lies[:, :-2] + 2 * lies[:, 1:-1] + lies[:, 2:]) / 4
+            soft[1:-1] = (soft[:-2] + 2 * soft[1:-1] + soft[2:]) / 4
+            lies = np.maximum(lies, soft)
+        dimple = -0.0036 * np.exp(-((u / (0.16 + 2.6 * gone)) ** 2)) * np.exp(-((gone / 0.075) ** 2))  # fmt: skip
+        lips = 0.0030 * np.exp(-(((np.abs(u) - 0.42 - 1.2 * gone) / 0.22) ** 2)) * np.exp(-((gone / 0.085) ** 2)) * ramp(0.010, 0.030, gone)  # fmt: skip
+        rolls = 0.0007 * np.sin(gone * 52 + u * 1.3) * ramp(0.05, 0.12, gone)
+        # As thick as the wool inside it, that ends before its edge does.
+        thick = 0.0046 + 0.0010 * (1 - np.abs(u) ** 4) + 0.0042 * np.exp(-((gone / 0.022) ** 2))
+        net = np.stack([x, lies + thick + dimple + lips + rolls, np.repeat(h[:, None], len(u), 1)], -1)  # fmt: skip
+        self.slab(net, looks(net), 0.0046, "tie", round_=0.5)
+        blade = Strip(h, aside, half, net[..., 1])
+        # Its knot, wider above and pulled down to one side, with the turn that goes over it.
+        h = np.linspace(1.4660, 1.4120, 34)
+        t = ((1.4660 - h) / 0.054)[:, None]
+        heights = (1.4120, 1.4165, 1.4325, 1.4495, 1.4605, 1.4660)
+        half = eased(h, heights, (0.0140, 0.0170, 0.0212, 0.0246, 0.0240, 0.0196))
+        out = eased(h, heights, (0.0138, 0.0196, 0.0222, 0.0192, 0.0120, 0.0040))
+        turn = -0.0021 * np.exp(-(((u - 0.95 + 1.55 * t) / 0.085) ** 2))
+        pleats = -0.0009 * np.exp(-(((u + 0.52 - 0.35 * t) / 0.075) ** 2)) * ramp(0.95, 0.35, t)
+        aside = 0.0012 + 0.0022 * t[:, 0]
+        x = aside[:, None] + half[:, None] * u
+        base = ahead(np.zeros_like(h), h)
+        for _ in range(6):
+            base[1:-1] = (base[:-2] + 2 * base[1:-1] + base[2:]) / 4
+        deep = base[:, None] + out[:, None] * np.sqrt(np.clip(1.04 - np.abs(u) ** 2.6, 0, 1))
+        net = np.stack([x, deep + turn + pleats, h[:, None] + 0.0024 * u], -1)
+        self.slab(net, looks(net), 0.0036, "tie")
+        knot = Strip(h, aside, half, net[..., 1])
+        # And the bar that holds it to his shirt: of brass, shorter than the tie is wide, with
+        # its edges round and a line along it.
+        middle, level = float(np.interp(1.338, blade.h, blade.aside)) + 0.0006, 1.338
+        across, down = np.meshgrid(np.linspace(-0.0175, 0.0175, 29), np.linspace(-0.0034, 0.0034, 13))  # fmt: skip
+        net_x, net_z = middle + across, level + down + 0.035 * across
+        under = blade.front(net_x, net_z)
+        under = under.max(0)[None] * 0.5 + under.max() * 0.5
+        round_ = np.clip(1 - np.abs(down / 0.0036) ** 3.5, 0, 1) ** 0.5 * np.clip(1 - np.abs(across / 0.0179) ** 16, 0, 1) ** 0.5  # fmt: skip
+        groove = 0.0005 * np.exp(-((down / 0.0006) ** 2)) * (np.abs(across) < 0.0155)
+        net = np.stack([net_x, under + 0.0004 + 0.0030 * round_ - groove, net_z], -1)
+        self.slab(net, looks(net[::-1])[::-1], 0.0030, "brass", round_=0.2)
+        return knot, blade
 
     def neck(self):
         """His shirt, his tie and the two collars, one in the other."""
@@ -313,21 +640,8 @@ class Dress:
             out = np.nonzero(far > 0)[0]
             return r[out[0]] if len(out) else 0.09
 
-        # The front of his shirt, down to where the coat shuts.
-        z = np.linspace(1.135, 1.440, 44)
-        x = np.linspace(-0.082, 0.082, 33)
-        net_x, net_z = np.meshgrid(x, z)
-        y = np.linspace(0.05, 0.32, 109)
-        flat = np.stack(np.broadcast_arrays(net_x[..., None], y, net_z[..., None]), -1)
-        far = under.at(flat.reshape(-1, 3)).reshape(flat.shape[:-1])
-        found = y[np.argmax(far[..., ::-1] < 0.0045, -1) * -1 + 108]
-        for _ in range(3):
-            found[1:-1, 1:-1] = np.maximum(found[1:-1, 1:-1], (found[2:, 1:-1] + found[:-2, 1:-1] + found[1:-1, 2:] + found[1:-1, :-2]) / 4)  # fmt: skip
-        shirt = np.stack([net_x, found, net_z], -1)
-        way = -np.cross(np.gradient(shirt, axis=0), np.gradient(shirt, axis=1))
-        way /= np.linalg.norm(way, axis=-1, keepdims=True)
-        way *= np.sign(way[..., 1:2])
-        self.slab(shirt, way, 0.001, "shirt")
+        chest = self.shirt_front(under)
+        self.placket(chest)
 
         shoulders = self.top.smooth(4)
 
@@ -343,23 +657,22 @@ class Dress:
                 values = np.maximum(values, soft) if up else soft
             return values
 
-        # As round as a neck, and not as each of its sinews nor as his shoulders: as it is
-        # where it is the thinnest, that way.
-        up = np.linspace(1.445, 1.525, 9)
-        neck = np.array([[skin_at(a + np.pi, h) for h in up] for a in around])
-        neck = np.where(neck > 0.04, neck, 1.0).min(axis=1)
-        neck = evened(evened(neck, 10, True), 10) + 0.0030
-        # How high the coat is by it, but in front, where it is open.
-        beside = middle(1.45) + ways * (neck + 0.035)[:, None]
-        coat = shoulders.on(beside[:, 0], beside[:, 1])[0][:, 2]
-        coat = np.where(behind > 0.22, coat, coat[behind > 0.22].min())
-        turns = evened(np.maximum(1.446 + 0.044 * behind, coat + 0.013), 70)
-        top = evened(np.maximum(1.467 + 0.032 * behind, turns + 0.010 * ramp(0.05, 0.40, behind)), 30)  # fmt: skip
+        # Its edge is higher behind, and soon: at his sides it is over where his shoulders begin.
+        # And as near him as a finger would fit.
+        top = 1.4655 + 0.0320 * behind**0.55
+        neck = np.array([skin_at(a + np.pi, h) for a, h in zip(around, top)])
+        least = neck + 0.0010
+        for _ in range(24):
+            neck = np.maximum(evened(neck, 2), least)
+        neck = evened(neck, 6) + 0.0012
+        # And of the coat, where its collar turns: a finger of his shirt is seen over it.
+        turns = top - 0.0070 - 0.0030 * (1 - behind)
 
         def ring(out, high):
             # A little wider the lower it is, as a neck.
             c = np.stack([middle(h) for h in high])
-            wide = neck + out + 0.16 * np.maximum(top - high, 0)
+            wide = neck + out + 0.10 * np.maximum(top - high, 0)
+            wide = np.maximum(wide, np.array([skin_at(a + np.pi, h) for a, h in zip(around, high)]) + out + 0.0016)  # fmt: skip
             return np.column_stack([c + ways * wide[:, None], high])[:-1]
 
         # The band of his shirt, that stands and shuts.
@@ -368,16 +681,16 @@ class Dress:
         self.facing(np.array(band), "shirt", (0, 0, 1), 2)
         self.outwards(-1)
 
-        def turned(many, opens, drop, out, lies, times):
+        def turned(many, opens, drop, out, lies, times, rows=np.linspace(0, 1, 14), rolls=0.0016):
             """What turns over a band: `opens`, how far from the middle its two ends are in
             front, above and below; `drop`, how far down it goes; `out`, how far out. It lies
             on what is under it, that `lies` says how far out is."""
-            s, t = np.meshgrid(np.linspace(-1, 1, many), np.linspace(0, 1, 14), indexing="ij")
+            s, t = np.meshgrid(np.linspace(-1, 1, many), rows, indexing="ij")
             a = s * (np.pi - (opens[0] + (opens[1] - opens[0]) * t))
             b = a + np.pi
             rear = (1 + np.cos(a)) / 2
             first, high = np.interp(a, around, neck), np.interp(a, around, out[0])
-            z = high - drop(np.abs(s), rear) * t + 0.0016 * np.sin(np.pi * np.minimum(t / 0.15, 1))
+            z = high - drop(np.abs(s), rear) * t + rolls * np.sin(np.pi * np.minimum(t / 0.15, 1))
             r = first + out[1] + out[2] * t + out[3] * np.sin(np.pi * t)
             under = lies(b, z, r, t)
             r = np.maximum(r, under)
@@ -392,77 +705,101 @@ class Dress:
             away = np.stack([np.sin(b), np.cos(b), b * 0 + 0.3], -1)
             return net, way * np.sign((way * away).sum(-1, keepdims=True) + 1e-9)
 
+        # Of his neck, and further down of his shirt, how far ahead it is.
+        neck_front = middle(1.45)[1] + skin_at(0.0, 1.450) + 0.0045
+
+        def ahead(x, h):
+            of_him = neck_front + 0.5 * (h - 1.45) - x**2 / 0.150
+            share = ramp(1.412, 1.436, h)
+            return chest.at(x, np.minimum(h, 1.434)) * (1 - share) + of_him * share
+
+        knot, blade = self.tie(ahead)
+
+        # Round his neck it goes under the collar, and is lost behind.
+        s, t = np.meshgrid(np.linspace(-1.75, 1.75, 90), np.linspace(0, 1, 7), indexing="ij")
+        r, high = np.interp(s + np.pi, around + np.pi, np.roll(neck[:-1], 72).tolist() + [neck[72]]), np.interp(s + np.pi, around + np.pi, np.roll(top[:-1], 72).tolist() + [top[72]])  # fmt: skip
+        r, h = r + 0.0030 + 0.0008 * np.sin(np.pi * t), high - 0.0045 - 0.030 * t
+        c = 0.074 + 0.50 * (h - 1.45)
+        loop = np.stack([np.sin(s) * r, c + np.cos(s) * r, h], -1)
+        way = np.stack([np.sin(s), np.cos(s), s * 0], -1)
+        self.slab(loop, way, 0.0016, "tie")
+
         def on_him(b, z, _r, t):
-            """It is one cloth with its band, that turns at its edge, and goes over it lower."""
+            """It is one cloth with its band, that turns at its edge, and goes over it lower;
+            and over the tie, that it hides the sides of."""
             flat = zip(b.ravel(), z.ravel())
             skin = np.array([skin_at(one, h) for one, h in flat]).reshape(b.shape)
-            return skin + 0.0030 + 0.0075 * ramp(0.0, 0.45, t)
-
-        def points_(s, rear):
-            """Two points in front, and hardly more than the band behind."""
-            return 0.036 + 0.008 * (1 - rear) + 0.026 * np.exp(-(((1 - s) / 0.20) ** 2))
-
-        self.slab(*turned(121, (0.10, 0.44), points_, (top, 0.0030, 0.0030, 0.0030), on_him, 6), 0.0014, "shirt")  # fmt: skip
-
-        def on_the_coat(b, z, r, _t):
-            """From its shoulders up, and out of its front."""
-            for _ in range(5):
-                c = 0.074 + 0.50 * (z - 1.45)
-                x, y = np.sin(b) * r, c + np.cos(b) * r
-                over = shoulders.on(x, y)[0][..., 2] + 0.0055
-                front = self.even.on(x, z)[0][..., 1] + 0.0135
-                # Under it, further out is where it is lower; before it, further ahead.
-                r = np.where(y > 0.115, np.maximum(r, r + (front - y) * np.maximum(np.cos(b), 0)), r)  # fmt: skip
-                low = (y <= 0.115) & (z < over)
-                r = np.where(low, r + 0.35 * (over - z), r)
+            r = skin + 0.0044 + 0.0046 * ramp(0.02, 0.45, t)
+            c = 0.074 + 0.50 * (z - 1.45)
+            front = np.cos(b) > 0.55
+            for piece in (knot, blade):
+                for _ in range(4):
+                    over = piece.front(np.sin(b) * r, z) + 0.0024
+                    r = np.where(front, np.maximum(r, (over - c) / np.maximum(np.cos(b), 0.5)), r)
             return r
 
-        def rests(_s, rear):
-            return 0.050 + 0.004 * rear
+        def points_(s, rear):
+            """Two points in front, as long as a finger, and little more than the band behind."""
+            return 0.040 + 0.006 * (1 - rear) + 0.030 * np.exp(-(((1 - s) / 0.19) ** 2))
 
-        self.slab(*turned(121, (0.55, 0.70), rests, (turns, 0.0135, 0.0260, 0.0050), on_the_coat, 8), 0.0036, "wool")  # fmt: skip
+        # It turns over itself at the top, as thick as three cloths, and not along a line.
+        rows = np.array([0, 0.012, 0.028, 0.048, 0.075, 0.11, 0.155, 0.21, 0.28, 0.36, 0.45, 0.55, 0.65, 0.75, 0.84, 0.92, 0.97, 1.0])  # fmt: skip
+        leaf, way = turned(181, (0.065, 0.42), points_, (top, 0.0014, 0.0036, 0.0020), on_him, 16, rows, 0.0028)  # fmt: skip
+        # Past the line the coat turns by it is under it, and not through it: see `gorge`.
+        aside, high = np.abs(leaf[..., 0]), leaf[..., 2]
+        turns_by = self.rolls(high)
+        hidden = ramp(-0.0125, -0.0030, aside - turns_by) * ramp(0.0, 0.03, leaf[..., 1] - 0.074) * ramp(1.462, 1.446, high)  # fmt: skip
+        cloth = self.even.on(leaf[..., 0], high)[0][..., 1] + 0.0006
+        leaf[..., 1] += hidden * np.minimum(cloth - leaf[..., 1], 0.0)
+        # And from there on, well under it: two cloths that all but touch cross in teeth.
+        leaf[..., 1] -= 0.014 * hidden * ramp(-0.0030, 0.0040, aside - turns_by)
+        self.slab(leaf, way, 0.0021, "shirt", round_=0.45)
 
-        # The tie: its knot, that shuts the collar, and the blade over the shirt.
-        def before(h):
-            """How far ahead the front of his shirt is, at that height."""
-            of_him = middle(1.45)[1] + 0.5 * (h - 1.45) + skin_at(0.0, h) + 0.0045
-            return np.where(h < 1.425, np.interp(h, z, found[:, 16]), of_him)
-
-        def hung(h, half, out, flat):
-            """A strip down his front, as wide and as far out as that at each height."""
-            u = np.linspace(-1, 1, 17)
-            base = np.array([float(before(one)) for one in h])
-            for _ in range(6):
-                base[1:-1] = (base[:-2] + 2 * base[1:-1] + base[2:]) / 4
-            round_ = np.sqrt(np.clip(1.04 - np.abs(u) ** flat, 0, 1))
-            # A dimple, where the knot gathers it.
-            dent = 0.0022 * np.exp(-((u / 0.35) ** 2)) * np.exp(-(((h - 1.392) / 0.022) ** 2))[:, None]  # fmt: skip
-            net = np.stack(np.broadcast_arrays(half[:, None] * u, base[:, None] + out[:, None] * round_ - dent, h[:, None]), -1)  # fmt: skip
-            way = np.cross(np.gradient(net, axis=1), np.gradient(net, axis=0))
-            way /= np.maximum(np.linalg.norm(way, axis=-1, keepdims=True), 1e-9)
-            return net, way * np.sign(way[..., 1:2] + 1e-9)
-
-        h = np.linspace(1.418, 1.136, 40)
-        half = np.interp(h, (1.136, 1.36, 1.400, 1.418), (0.0350, 0.0200, 0.0130, 0.0110))
-        out = np.interp(h, (1.136, 1.36, 1.400, 1.418), (0.0050, 0.0070, 0.0090, 0.0080))
-        self.slab(*hung(h, half, out, 2.4), 0.0020, "tie")
-        h = np.linspace(1.462, 1.408, 16)
-        half = np.interp(h, (1.408, 1.416, 1.440, 1.455, 1.462), (0.0125, 0.0142, 0.0198, 0.0210, 0.0180))  # fmt: skip
-        out = np.interp(h, (1.408, 1.414, 1.435, 1.455, 1.462), (0.0085, 0.0135, 0.0165, 0.0120, 0.0060))  # fmt: skip
-        self.slab(*hung(h, half, out, 2.0), 0.0030, "tie")
+        # The coat's stands up round his nape, over the shirt's, turns over as thick as it is and
+        # comes down to lie on his shoulders; and in front it ends over the lapel it is sewn to.
+        s, t = np.meshgrid(np.linspace(-1, 1, 161), rows, indexing="ij")
+        a = s * (np.pi - (0.64 + 0.26 * t))
+        rear = (1 + np.cos(a)) / 2
+        way = np.stack([np.sin(a + np.pi), np.cos(a + np.pi)], -1)
+        first, fold = np.interp(a, around, neck) + 0.0125, np.interp(a, around, turns)
+        c = 0.074 + 0.50 * (fold - 1.45)
+        # Along each way out from his neck: what there is under it, and how high it goes.
+        r = np.linspace(0, 0.150, 101)
+        x, y = way[..., 0, None] * (first[..., None] + r), c[..., None] + way[..., 1, None] * (first[..., None] + r)  # fmt: skip
+        ground = shoulders.on(x, y)[0][..., 2] + 0.0075
+        lapels = 0.0085 * ramp(0.10, 0.13, y) * ramp(0.140, 0.100, np.abs(x))
+        roll = fold[..., None] + 0.0040 * np.sin(np.pi * np.minimum(r / 0.012, 1.0)) - 0.55 * r - 16.0 * np.maximum(r - 0.004, 0) ** 2  # fmt: skip
+        k = 0.006
+        high = np.maximum(ground + lapels, roll)
+        h = np.maximum(k - np.abs(ground + lapels - roll), 0) / k
+        high = np.minimum(high + h * h * k * 0.25, fold[..., None] + 0.0045)
+        # So far along the cloth, and not across.
+        gone = np.concatenate([np.zeros((*high.shape[:2], 1)), np.cumsum(np.hypot(np.diff(r), np.diff(high, axis=-1)), -1)], -1)  # fmt: skip
+        long = (0.060 + 0.005 * rear + 0.008 * np.exp(-(((1 - np.abs(s)) / 0.10) ** 2))) * t
+        net = np.empty((*s.shape, 3))
+        for i in range(s.shape[0]):
+            for j in range(s.shape[1]):
+                net[i, j] = [np.interp(long[i, j], gone[i, j], one[i, j]) for one in (x, y, high)]
+        for _ in range(3):
+            net[1:-1] = (net[:-2] + 2 * net[1:-1] + net[2:]) / 4
+        way = np.cross(np.gradient(net, axis=0), np.gradient(net, axis=1))
+        way /= np.maximum(np.linalg.norm(way, axis=-1, keepdims=True), 1e-9)
+        away = np.stack([np.sin(a + np.pi), np.cos(a + np.pi), a * 0 + 0.6], -1)
+        way = way * np.sign((way * away).sum(-1, keepdims=True) + 1e-9)
+        # Its edge doesn't quite lie on the coat.
+        lifts = 0.0030 * ramp(0.60, 1.0, rows)[None, :, None] + 0.0045 * np.exp(-(((1 - np.abs(np.linspace(-1, 1, 161))) / 0.16) ** 2))[:, None, None]  # fmt: skip
+        net = net + way * lifts
+        self.slab(net, way, 0.0052, "wool", round_=0.5)
+        self.stitched(net[4:-4, 14] * 0.35 + net[4:-4, 15] * 0.65, way[4:-4, 15])
+        for end in (3, -4):
+            self.stitched(net[end, 3:16], way[end, 3:16])
 
     def belt(self):
         """Of the same leather as his shoes, over all of it, with a buckle of brass."""
         a = np.linspace(-np.pi, np.pi, 181)[:-1]
-        points, faces = self.body
-        near = np.abs(points[:, 2] - BELT) < 0.030
-        ring = points[near]
-        turn = np.arctan2(ring[:, 0], ring[:, 1] - 0.045)
-        far = np.hypot(ring[:, 0], ring[:, 1] - 0.045)
-        r = np.array([far[np.abs((turn - t + np.pi) % TURN - np.pi) < 0.07].max() for t in a])
-        for _ in range(10):
-            r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2)
-            r = (np.roll(r, 1) + 2 * r + np.roll(r, -1)) / 4
+        waves = np.stack([a * 0 + 1, np.cos(a), np.sin(a), np.cos(2 * a), np.sin(2 * a), np.cos(3 * a), np.cos(4 * a)], 1)  # fmt: skip
+        # Before him it goes over two cloths and not one.
+        r = waves @ self.waist - 0.0040 + 0.0045 * ramp(0.75, 0.45, np.abs(a))
         out = np.stack([np.sin(a), np.cos(a), a * 0], 1)
         c = np.array([0.0, 0.045, BELT])
         section = [(0.0, -0.0225), (0.0032, -0.0215), (0.0040, -0.0185), (0.0040, -0.006), (0.0043, 0.0), (0.0040, 0.006), (0.0040, 0.0185), (0.0032, 0.0215), (0.0, 0.0225)]  # fmt: skip
@@ -513,16 +850,16 @@ class Dress:
     def pockets(self):
         """One at each hip, aslant, under its flap; and one on his chest, with his badge."""
         for side in (-1, 1):
-            u, v = np.meshgrid(np.linspace(-0.062, 0.062, 17), np.linspace(-0.030, 0.026, 11))
-            lower = 0.0060 * np.cos(u / 0.062 * np.pi / 2) * ramp(0.0, -0.030, v)
-            x, z = side * (0.118 + u), 0.905 + v - lower + 0.12 * -u
+            u, v = np.meshgrid(np.linspace(-0.052, 0.052, 17), np.linspace(-0.030, 0.026, 11))
+            lower = 0.0060 * np.cos(u / 0.052 * np.pi / 2) * ramp(0.0, -0.030, v)
+            x, z = side * (0.137 + u), 0.905 + v - lower + 0.12 * -u
             self.slab(*self.front.on(x, z, 0.0050), 0.0046, "wool")
-            line = np.stack([side * (0.118 + np.linspace(-0.056, 0.056, 9)), 0.8815 - 0.12 * np.linspace(-0.056, 0.056, 9)], 1)  # fmt: skip
+            line = np.stack([side * (0.137 + np.linspace(-0.046, 0.046, 9)), 0.8815 - 0.12 * np.linspace(-0.046, 0.046, 9)], 1)  # fmt: skip
             self.seam(line, 0.0056)
         u, v = np.meshgrid(np.linspace(-0.045, 0.045, 13), np.linspace(-0.010, 0.010, 5))
-        self.slab(*self.front.on(-0.128 + u * 0.8, 1.262 + v + 0.18 * -u, 0.0040), 0.0036, "wool")
+        self.slab(*self.front.on(-0.122 + u * 0.8, 1.214 + v + 0.18 * -u, 0.0040), 0.0036, "wool")
         # The badge: an oval of brass, plain but for its rim.
-        at, way = self.even.on(np.array(-0.128), np.array(1.312), 0.0046)
+        at, way = self.even.on(np.array(-0.136), np.array(1.272), 0.0046)
         profile = [(0.01, 0.0030), (0.55, 0.0028), (0.78, 0.0022), (0.82, 0.0032), (0.92, 0.0034), (1.0, 0.0022), (1.0, 0.0)]  # fmt: skip
         self.lathe(at, way, [(r * 0.0165, z) for r, z in profile], "brass", steps=40, squash=(1.0, 1.3))  # fmt: skip
 
@@ -540,37 +877,87 @@ class Dress:
             self.button(at, way, 0.0080)
 
     def cuffs(self):
-        """A band at the end of each sleeve, with two buttons."""
+        """The end of each sleeve is the sleeve itself, that comes out, turns back over itself
+        and is held by two buttons; the long seam behind, from his shoulder to there; and what
+        is seen of his shirt, a finger of it, shut round his wrist."""
         for side in "LR":
-            _, elbow, wrist = self.coat.arms[side]
+            sleeve, (_, elbow, wrist) = self.coat.sleeves[side], self.coat.arms[side]
             arm, bone = unit(wrist - elbow), f"lowerarm02.{side}"
-            # Turned back, of four layers of cloth: it hardly gives, but nobody ironed it.
+            many = int((sleeve.rows == 0).sum())
+            rings = sleeve.points.reshape(-1, many, 3)
+            shares = sleeve.share.reshape(-1, many)[:, 0]
+            spine = rings.mean(1)
+            for _ in range(3):
+                spine[1:-1] = (spine[:-2] + 2 * spine[1:-1] + spine[2:]) / 4
+            along = np.gradient(spine, axis=0)
+            along /= np.linalg.norm(along, axis=1, keepdims=True)
+            turn = np.arange(2 * many) / 2
+
+            def at(share, out, turn=turn):
+                """A place of the sleeve, so far down it and so far out of it, all round."""
+                k = np.interp(share, shares, np.arange(len(shares)))
+                k0 = min(int(k), len(shares) - 2)
+                ring = rings[k0] * (1 - k + k0) + rings[k0 + 1] * (k - k0)
+                j = np.floor(turn).astype(int)
+                f = (turn - j)[:, None]
+                ring = ring[j % many] * (1 - f) + ring[(j + 1) % many] * f
+                c = spine[k0] * (1 - k + k0) + spine[k0 + 1] * (k - k0)
+                way = ring - c
+                way -= np.outer(way @ along[k0], along[k0])
+                way /= np.linalg.norm(way, axis=1, keepdims=True)
+                return ring + along[k0] * max(share - 1, 0) * 0.55 + way * np.reshape(out, (-1, 1)), way  # fmt: skip
+
+            # From inside it, round its edge, up over itself and in at its own.
+            section = [(0.900, -0.0040), (0.965, -0.0036), (0.995, -0.0026), (1.0030, -0.0002), (1.0034, 0.0026), (1.0000, 0.0048), (0.985, 0.0060), (0.950, 0.0067), (0.910, 0.0068), (0.875, 0.0066), (0.848, 0.0066), (0.8405, 0.0060), (0.8370, 0.0042), (0.8375, 0.0004)]  # fmt: skip
+            net = []
+            for share, out in section:
+                gives = 0.0011 * np.sin(turn * TURN / many * 2 + 0.8 + 30 * share) + 0.0007 * np.sin(turn * TURN / many * 5 + 60 * share)  # fmt: skip
+                net.append(at(share, out + gives * (out > 0.003))[0])
+            net = np.array(net)
+            faces, flat = quads(len(net), net.shape[1], True), net.reshape(-1, 3)
+            one = faces[8 * net.shape[1] : 9 * net.shape[1]]
+            look = np.cross(flat[one[:, 1]] - flat[one[:, 0]], flat[one[:, 3]] - flat[one[:, 0]])
+            if (look * (net[8] - net[8].mean(0))).sum() < 0:
+                faces = faces[:, ::-1]
+            self.add(flat, faces, "wool")
+            # Behind, on the side of his little finger.
+            behind = unit(np.array([0.55 if side == "R" else -0.55, -0.85, 0.0]))
+            back = ((rings[len(shares) // 2] - spine[len(shares) // 2]) @ behind).argmax()
+            for upper, lower, out in ((0.055, 0.835, 0.0004), (0.845, 0.996, 0.0070)):
+                down = np.linspace(upper, lower, 90 if out < 0.001 else 24)
+                net, ways = [], []
+                for off, up in ((-0.45, 0.0002), (-0.30, 0.0013), (-0.10, 0.0021), (0.15, 0.0022), (0.45, 0.0020)):  # fmt: skip
+                    column = [at(share, out + up, np.array([back + off * 1.4])) for share in down]
+                    net.append(np.array([place[0] for place, _ in column]))
+                    ways.append(np.array([way[0] for _, way in column]))
+                net, ways = np.swapaxes(net, 0, 1), np.swapaxes(ways, 0, 1)
+                self.slab(net, ways, 0.0021, "wool")
+                self.stitched(net[:, 3], ways[:, 3])
+            for share in (0.880, 0.950):
+                place, way = at(share, 0.0082, np.array([back + 3.2]))
+                self.button(place[0], way[0], 0.0080, bone)
+            # Dark inside, for nobody to see up his sleeve.
+            end = wrist - arm * 0.036
+            self.lathe(end, arm, [(0.0002, 0.0), (0.024, 0.0005), (0.042, -0.002)], "lining", bone, 36)  # fmt: skip
+            self.turned_to(-1, arm)
             u = unit(np.cross(arm, (0.0, 0.0, 1.0)))
             v = np.cross(arm, u)
-            a = np.arange(64) / 64 * TURN
-            section = [(0.0440, -0.0800), (0.0482, -0.0806), (0.0506, -0.0792), (0.0514, -0.0740), (0.0512, -0.0560), (0.0508, -0.0380), (0.0504, -0.0200), (0.0500, -0.0070), (0.0488, -0.0040), (0.0464, -0.0036), (0.0446, -0.0052), (0.0440, -0.0160)]  # fmt: skip
-            rows = []
-            for r, z in section:
-                gives = 0.0014 * np.sin(2 * a + 0.8 + 14 * z) + 0.0009 * np.sin(3 * a + 40 * z)
-                ring = np.cos(a)[:, None] * u + 0.94 * np.sin(a)[:, None] * v
-                rows.append(wrist + arm * (z + 0.0012 * np.sin(2 * a))[:, None] + ring * (r + gives)[:, None])  # fmt: skip
+            a = np.arange(72) / 72 * TURN
+            out = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v
+            reach = np.linspace(0.012, 0.050, 77)
+            hem = spine[-1] + arm * (arm @ (wrist - spine[-1])) * 0.0
+            middle = wrist + arm * ((hem - wrist) @ arm)
+            far = self.coat.under.at((middle + out[:, None] * reach[None, :, None]).reshape(-1, 3)).reshape(72, -1)  # fmt: skip
+            skin = np.where((far > 0).any(1), reach[(far > 0).argmax(1)], 0.028)
+            for _ in range(12):
+                skin = np.maximum((np.roll(skin, 1) + 2 * skin + np.roll(skin, -1)) / 4, skin * 0.985)  # fmt: skip
+            rows = [middle + arm * h + out * (skin + d)[:, None] for h, d in ((-0.040, 0.0044), (0.0030, 0.0040), (0.0088, 0.0038), (0.0102, 0.0030), (0.0104, 0.0020), (0.0094, 0.0014), (-0.040, 0.0012))]  # fmt: skip
             net = np.array(rows)
-            faces, flat = quads(len(net), 64, True), net.reshape(-1, 3)
-            one = faces[4 * 64 : 5 * 64]
-            look = np.cross(flat[one[:, 1]] - flat[one[:, 0]], flat[one[:, 3]] - flat[one[:, 0]])
-            away = net[4] - net[4].mean(0)
-            self.add(flat, faces if (look * away).sum() > 0 else faces[:, ::-1], "wool", bone)
-            # Its buttons are on the side of the little finger, behind.
-            aim = unit((0.6 if side == "R" else -0.6, -0.8, 0.0))
-            j = ((net[5] - net[5].mean(0)) @ aim).argmax()
-            for k in (4, 5):
-                way = unit(net[k, j] - net[k].mean(0))
-                self.button(net[k, j] + way * 0.0004, way, 0.0076, bone)
-            # What there is in it: the lining, and the cuff of his shirt, that shows a finger.
-            self.lathe(wrist - arm * 0.034, arm, [(0.0002, 0.0), (0.024, 0.0005), (0.050, -0.002)], "lining", bone, 36)  # fmt: skip
-            self.turned_to(-1, arm)
-            shirt = [(0.0362, -0.034), (0.0364, 0.0010), (0.0358, 0.0040), (0.0344, 0.0046), (0.0334, 0.0036), (0.0330, -0.034)]  # fmt: skip
-            self.lathe(wrist + arm * 0.004, arm, shirt, "shirt", bone, 48)
+            faces, flat = quads(len(net), 72, True), net.reshape(-1, 3)
+            look = np.cross(flat[faces[:72, 1]] - flat[faces[:72, 0]], flat[faces[:72, 3]] - flat[faces[:72, 0]])  # fmt: skip
+            if (look * out).sum() < 0:
+                faces = faces[:, ::-1]
+            self.add(flat, faces, "shirt", bone)
 
     # -- the rest ----------------------------------------------------------------------------
 

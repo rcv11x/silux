@@ -15,6 +15,7 @@ import pathlib
 import sys
 
 import numpy as np
+from guard_palm import longer
 
 HERE = pathlib.Path(__file__).resolve().parent
 # Where `fetch_materials.py` leaves it.
@@ -104,6 +105,33 @@ def _straight(points):
     return np.stack([-points[:, 0], points[:, 2], points[:, 1]], 1) / 10
 
 
+# What no face has alike on both sides: about where, how wide, and how far it goes from there.
+CROOKED = (
+    # His nose, that was broken: over to one side from the hump down.
+    ((0.000, 0.222, 1.576), 0.0150, (0.0028, 0.0, -0.0004)),
+    ((0.000, 0.212, 1.602), 0.0110, (-0.0012, 0.0, 0.0)),
+    # One corner of his mouth lower than the other, and the lips after it.
+    ((-0.027, 0.196, 1.545), 0.0150, (-0.0004, -0.0006, -0.0026)),
+    ((0.027, 0.196, 1.546), 0.0140, (0.0008, 0.0010, 0.0011)),
+    # A brow up, from asking the same thing every night.
+    ((0.034, 0.200, 1.645), 0.0170, (0.0, 0.0006, 0.0024)),
+    ((-0.030, 0.203, 1.643), 0.0160, (0.0, 0.0004, -0.0010)),
+    # And his chin and his jaw, that chew on one side.
+    ((0.000, 0.198, 1.512), 0.0200, (-0.0024, 0.0, 0.0)),
+    ((-0.056, 0.130, 1.532), 0.0260, (-0.0026, 0.0, -0.0008)),
+    ((0.048, 0.170, 1.572), 0.0200, (-0.0012, -0.0012, 0.0)),
+)
+
+
+def crooked(points):
+    """The same places, once his face is his own."""
+    moved = points.copy()
+    for middle, wide, goes in CROOKED:
+        far = ((points - middle) ** 2).sum(1) / wide**2
+        moved += np.exp(-far)[:, None] * np.array(goes)
+    return moved
+
+
 class Body:
     """Its corners, its faces of three or four corners, what each is part of and how much of
     each bone each corner goes with."""
@@ -140,7 +168,7 @@ class Body:
         def placed(at):
             return (at - middle) * scale + (0.0, 0.0, SOLES)
 
-        self.points = placed(points)
+        self.points = crooked(placed(points))
         # What makes them bigger only moves them: so it says which corners are his ears.
         self.ears = np.zeros(len(points), bool)
         for side in "lr":
@@ -170,6 +198,7 @@ class Body:
         for which, much in self.weights.values():
             np.add.at(total, which, much)
         self.total = np.maximum(total, 1e-9)
+        longer(self)
 
     def knuckles(self):
         """The mesh bends its fingers where they come apart. A hand does it further back, in its

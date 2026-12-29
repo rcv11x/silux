@@ -18,8 +18,11 @@ from guard_body import FOLDER
 from guard_cloth import normals
 from guard_coat import BELT, Coat, ramp
 from guard_dress import MADE, Dress, Seen
+from guard_folds import fold
 from guard_hands import ISLANDS
+from guard_palm import made as made_hand
 from guard_skin import head, laid, read_mesh
+from guard_stance import THICK
 
 MAGIC = b"SILUX GUARD 1\0\0\0"
 # What each bone hangs from, where it starts, and which of the body's go with it, by how they
@@ -186,22 +189,16 @@ class Guard:
             wrist = body.heads[f"wrist.{side}"]
             keep = ((place > 0) & (place < 1)).all((1, 2))
             keep &= np.linalg.norm(body.points[corners].mean(1) - wrist, axis=1) < 0.26
-            faces, uv = corners[keep], place[keep]
-            # A corner of the mesh may be in two places of the map.
-            both = np.stack([np.repeat(faces.reshape(-1), 1), *np.round(uv.reshape(-1, 2) * 1e5).T], 1)  # fmt: skip
-            all_of_it, which = np.unique(both, axis=0, return_inverse=True)
-            corner = all_of_it[:, 0].astype(int)
-            place = all_of_it[:, 1:] / 1e5
-            faces = which.reshape(-1, 4)
-            whole, same = np.unique(corner, return_inverse=True)
-            points = stance.points[whole]
-            tris = same[np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]])]
-            out = normals(points, tris)[same]
-            uv = np.stack([place[:, 0], 1 - place[:, 1]], 1)
             # All of a hand goes with it: its fingers are closed and stay so.
-            weights = only(self.under[corner], (f"hand.{side}", f"twist.{side}"))
-            points, faces, uv, out, weights = self.finer_hand(points[same], faces, uv, out, weights)
-            self.add(points, faces, "hand", weights, (uv + (n, 0)) / 2, out)
+            weights = only(self.under, (f"hand.{side}", f"twist.{side}"))
+            points, faces, uv, out, as_fine = made_hand(stance.hands[side], body, stance.points, corners[keep], place[keep], holds=(stance.lens, THICK) if side == "L" else None)  # fmt: skip
+            weights = as_fine(weights)
+            # A corner of the mesh may be in two places of the map.
+            both = np.stack([faces.reshape(-1), *np.round(uv.reshape(-1, 2) * 1e6).T], 1)
+            all_of_it, which = np.unique(both, axis=0, return_inverse=True)
+            corner, place = all_of_it[:, 0].astype(int), all_of_it[:, 1:] / 1e6
+            uv = np.stack([place[:, 0], 1 - place[:, 1]], 1)
+            self.add(points[corner], which.reshape(-1, 4), "hand", weights[corner], (uv + (n, 0)) / 2, out[corner])  # fmt: skip
 
     def lashes(self, points, faces, weights):
         """Hair by hair along the edge of each lid, that is where from before him one stops seeing
@@ -269,29 +266,6 @@ class Guard:
                 # As dull as the lining of his coat, and as dark: a hair has no face to shine.
                 self.add(net.reshape(-1, 3), strips, "lining", np.repeat(much, 8, 0))
 
-    @staticmethod
-    def finer_hand(points, faces, uv, out, weights):
-        """Twice as fine, round where it bends: each new corner goes out as its normals say."""
-        sides = np.concatenate([faces[:, [k, (k + 1) % 4]] for k in range(4)])
-        pairs, which = np.unique(np.sort(sides, 1), axis=0, return_inverse=True)
-        which = which.reshape(4, -1).T + len(points)
-        middle = np.arange(len(faces)) + len(points) + len(pairs)
-
-        def mixed(values):
-            return np.concatenate([values, values[pairs].mean(1), values[faces].mean(1)])
-
-        def bulged(group):
-            """The middle, moved to the round surface that goes through its corners."""
-            base = points[group].mean(1)
-            off = ((base[:, None] - points[group]) * out[group]).sum(2, keepdims=True)
-            return base - (off * out[group]).mean(1) * 0.75
-
-        fine = np.concatenate([points, bulged(pairs), bulged(faces)])
-        quads = [np.stack([faces[:, k], which[:, k], middle, which[:, k - 1]], 1) for k in range(4)]
-        ways = mixed(out)
-        ways /= np.maximum(np.linalg.norm(ways, axis=1, keepdims=True), 1e-9)
-        return fine, np.concatenate(quads), mixed(uv), ways, mixed(weights)
-
     def eyes(self):
         many = 28
         a, b = np.meshgrid(np.arange(many + 1), np.arange(2 * many), indexing="ij")
@@ -322,6 +296,7 @@ class Guard:
         top = ("chest", "hips", "waist", "neck", "shoulder.L", "shoulder.R", "arm.L", "arm.R")
         body_at, body_faces = coat.body.fine(1)
         self.of_body = evened(self.skirt(body_at, under(body_at, top)), body_faces, 12)
+        self.of_body = self.stiff(body_at, self.of_body)
         self.body_at = body_at
         sleeves = {}
         for side, sleeve in coat.sleeves.items():
@@ -336,7 +311,6 @@ class Guard:
             made = MADE[made]
             # What is as high as a collar goes round his neck, or is a strap on one shoulder.
             high = at[:, 2].min() > 1.385
-            aside = np.abs(at[:, 0].mean()) > 0.05
             if bone is not None:
                 weights = np.zeros((len(at), len(BONES)))
                 weights[:, self.of(bone)] = 1
@@ -345,14 +319,17 @@ class Guard:
                 # Over his shoe it still goes with his shin.
                 names = (f"shin.{side}", f"thigh.{side}", "hips")
                 weights = evened(under(at, names), faces, 10)
-            elif high and aside:
-                # Each end with the cloth under it, that at the other goes with his arm.
+            elif made in ("shirt", "tie"):
+                # With his chest, and its collar a little with his neck. Not with his shoulders:
+                # they would pull its corners apart when he raises an arm.
+                weights = np.zeros((len(at), len(BONES)))
+                weights[:, NUMBER["neck"]] = 0.5 * ramp(1.405, 1.480, at[:, 2])
+                weights[:, NUMBER["chest"]] = 1 - weights[:, NUMBER["neck"]]
+            elif high:
+                # Each bit with the cloth under it: a strap goes with his arm at its other end,
+                # and a collar that went on its own would show where the cloth is cut.
                 which, much = nearest(at, self.cloth[0], 4)
                 weights = (self.cloth[1][which] * much[..., None]).sum(1)
-            elif made in ("shirt",) or high:
-                # A collar goes a little with his neck, and no more.
-                weights = under(at, ("chest", "neck", "shoulder.L", "shoulder.R"))
-                weights = evened(weights, faces, 4)
             else:
                 weights = self.on_the_coat(at, sleeves)
             hard = made in ("brass", "steel", "glass", "horn", "bulb") and bone is None
@@ -370,6 +347,17 @@ class Guard:
     @staticmethod
     def is_a_leg(at):
         return at[:, 2].min() < 0.12 and at[:, 2].max() > 0.5
+
+    @staticmethod
+    def stiff(at, weights):
+        """Near the middle, what would go with his shoulders goes with his chest: his collar and
+        his lapels are lined, and stay round his neck however he raises an arm."""
+        weights = weights.copy()
+        which = [NUMBER[f"{name}.{side}"] for name in ("shoulder", "arm") for side in "LR"]
+        gone = weights[:, which] * (1 - ramp(0.070, 0.165, np.abs(at[:, 0])))[:, None]
+        weights[:, which] -= gone
+        weights[:, NUMBER["chest"]] += gone.sum(1)
+        return weights
 
     @staticmethod
     def skirt(at, weights):
@@ -513,7 +501,7 @@ def maps(folder):
 
 
 def write(folder, file):
-    guard = Guard(Dress(Coat(steps=200)))
+    guard = Guard(Dress(fold(Coat(steps=200))))
     corners, order = guard.packed()
     lens = guard.stance.lens
     eyes = [guard.body.heads[f"eye.{side}"] for side in "LR"]
@@ -531,7 +519,7 @@ def write(folder, file):
 
 def check():
     assert CORNER.itemsize == 32
-    guard = Guard(Dress(Coat(steps=20)))
+    guard = Guard(Dress(fold(Coat(steps=20))))
     which, much = guard.four()
     assert (much.sum(1) == 255).all() and much.min() >= 0 and which.max() < len(BONES)
     assert np.isfinite(guard.points).all() and guard.tris.max() < len(guard.points)

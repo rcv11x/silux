@@ -154,25 +154,19 @@ def told(q, n, bones, colour):
         )[:, None]
     )
     colour = colour * (1 - (0.34 * veins)[:, None] * np.array((0.72, 0.38, 0.20)))
+    # His palm is paler, and red where it is pressed all day: the ball of the thumb, the edge of
+    # the hand, the roots of the fingers and their tips.
+    thumb, tips = bones.fingers[0], ramp(0.45, 0.95, share) * (which[:, 1] == 2)
+    pads = np.exp(-((np.hypot(x - 0.040, z + 0.024) / 0.019) ** 2))
+    pads = np.maximum(pads, np.exp(-((np.hypot((x - 0.040) * 0.6, z - 0.030) / 0.014) ** 2)))
+    pads = np.maximum(pads, 0.8 * np.exp(-(((x - thumb[0][0] * 0 - 0.084) / 0.008) ** 2)))
+    pads = np.maximum(pads * (1 - finger), tips * finger) * (0.55 + 0.75 * cloud(q / 0.007 + 31, 3))
+    light = palm * (1 - 0.35 * finger)
+    colour = colour * (1 + light[:, None] * (np.array((1.16, 1.20, 1.20)) - 1))
+    colour = colour * (1 + (palm * np.clip(pads, 0, 1))[:, None] * (np.array((1.02, 0.74, 0.70)) - 1))  # fmt: skip
     colour = colour * (1 - np.clip(dark, 0, 1) * 0.45)[:, None]
     spots = np.clip((lumps(q / 0.0036 + 13) - 0.82) / 0.05, 0, 1) * back
     colour = colour * (1 - (spots * 0.5)[:, None] * np.array((0.28, 0.42, 0.52)))
-    # A few hairs on the back, that lean to the side of the little finger, each its own way.
-    lean = 0.9 + 1.1 * (cloud(q / 0.011 + 6, 2) - 0.5)
-    along, across = x * np.cos(lean) + z * np.sin(lean), z * np.cos(lean) - x * np.sin(lean)
-    hairs = np.clip(
-        (lumps(np.stack([across / 0.00022, along / 0.0055, x * 0], 1)) - 0.86) / 0.08, 0, 1
-    )
-    hairs *= (
-        back
-        * np.clip((cloud(q / 0.016 + 3, 2) - 0.42) / 0.2, 0, 1)
-        * (1 - finger * 0.75)
-        * (1 - knuckle)
-    )
-    colour = (
-        colour * (1 - (0.38 * hairs)[:, None])
-        + np.array((0.045, 0.032, 0.024)) * (0.38 * hairs)[:, None]
-    )
     rough = 0.58 - 0.10 * palm + 0.08 * (net - 0.5) - 0.06 * knuckle
 
     # The nails: from past the middle of the last bone to its end, on its back.
@@ -192,27 +186,30 @@ def told(q, n, bones, colour):
         up = np.array([0.0, -1.0, 0.0]) if k else np.array([0.10, -0.62, -0.78])
         up = up - way * (up @ way)
         up /= np.linalg.norm(up)
-        wide = 0.0062 if k in (1, 2, 3) else 0.0076 if k == 0 else 0.0050
+        wide = (0.0072, 0.0058, 0.0060, 0.0057, 0.0047)[k]
         across = side @ np.cross(way, up)
-        begins = 0.50 + 0.10 * (across / wide) ** 2
+        # As `guard_palm.nails` has them: round at the root, and cut short and round at the end.
+        begins = 0.46 + 0.10 * (across / wide) ** 2
+        ends = 0.975 - 0.075 * (across / wide) ** 2
         here = (
             ramp(wide, wide * 0.93, np.abs(across))
             * ramp(begins - 0.012, begins + 0.012, along)
+            * ramp(ends + 0.010, ends - 0.006, along)
             * ramp(0.15, 0.35, out @ up)
         )
         nail[mine] = here
-        moon = ramp(begins + 0.13, begins + 0.09, along) * here
-        free = ramp(0.955, 0.985, along) * here
-        tone = (
-            np.array((0.47, 0.285, 0.235)) * (1 - moon[:, None])
-            + np.array((0.56, 0.43, 0.37)) * moon[:, None]
-        )
-        tone = tone * (1 - free[:, None]) + np.array((0.55, 0.49, 0.40)) * free[:, None]
-        tone = (
-            tone
-            * (0.94 + 0.10 * lumps(np.stack([across / 0.0005, along * 0, along * 0], 1)))[:, None]
-        )
-        colour[mine] = colour[mine] * (1 - here[:, None]) + tone * here[:, None]
+        # The half moon, that hardly shows but on the thumb; and what is past the flesh, no more
+        # than a thread.
+        moon = ramp(begins + 0.17, begins + 0.07, along + 0.05 * (across / wide) ** 2)
+        moon = moon * here * (0.75 if k == 0 else 0.22)
+        free = ramp(ends - 0.030, ends - 0.016, along) * here * 0.80
+        # One sees the flesh through it: his own skin, pinker, and paler where it is pressed.
+        flesh = np.array((0.560, 0.365, 0.305)) * (0.95 + 0.10 * ramp(0.95, 0.60, along))[:, None]
+        tone = flesh * (1 - moon[:, None]) + np.array((0.625, 0.490, 0.430)) * moon[:, None]
+        tone = tone * (1 - free[:, None]) + np.array((0.640, 0.575, 0.490)) * free[:, None]
+        ridges = lumps(np.stack([across / 0.0006, along * 0, along * 0], 1))
+        tone = tone * (0.97 + 0.05 * ridges)[:, None]
+        colour[mine] = colour[mine] * (1 - 0.92 * here[:, None]) + tone * 0.92 * here[:, None]
         # Its edge sinks in the skin round it, a little dark.
         rim = (
             np.clip(1 - np.abs(np.abs(across) - wide) / 0.0006, 0, 1)
@@ -226,9 +223,65 @@ def told(q, n, bones, colour):
             * ramp(0.15, 0.35, out @ up),
         )
         high[mine] = high[mine] * (1 - here) - 0.00035 * rim + 0.00020 * here
-        colour[mine] *= (1 - 0.38 * rim)[:, None]
-    rough = rough * (1 - nail) + 0.30 * nail
+        colour[mine] *= 1 - (0.20 * rim)[:, None] * np.array((0.7, 1.0, 1.0))
+    rough = rough * (1 - nail) + 0.36 * nail
     return colour, high, np.clip(rough, 0.2, 0.9), 0.35 * finger * (1 - nail), np.zeros(len(q))
+
+
+def hairs_of(q, n, bones, colour, high, seed):
+    """The hair of the back of his hand, one by one: fine and short, thicker towards his wrist and
+    on the side of his little finger, a few on the first bone of each finger, and none on a
+    knuckle nor in his palm. It lies towards the little finger and the tips, each its own way and
+    as long as it likes, and as many are grey as on his head."""
+    rng = np.random.default_rng(seed)
+    cell = 0.00009
+    back = n[:, 1] < -0.18
+    where = np.nonzero(back)[0]
+    low = q[where][:, [0, 2]].min(0)
+    spot = ((q[where][:, [0, 2]] - low) / cell).astype(int)
+    grid = np.full(spot.max(0) + 2, -1, np.int64)
+    grid[spot[:, 0], spot[:, 1]] = where
+    # Where the map is a hair coarser than this, whatever is beside.
+    for step, axis in ((1, 0), (1, 1), (-1, 0), (-1, 1)):
+        grid = np.where(grid < 0, np.roll(grid, step, axis), grid)
+    roots = [np.stack([rng.uniform(-0.045, 0.074, 5200), rng.uniform(-0.044, 0.046, 5200)], 1)]
+    x, z = roots[0].T
+    likely = 0.10 + 0.62 * ramp(0.040, -0.012, x) + 0.30 * ramp(-0.012, 0.028, z)
+    likely = likely * (0.35 + 1.1 * cloud(np.stack([x, x * 0, z], 1) / 0.012 + 3, 2))
+    first = np.array([joints[0] for joints in bones.fingers[1:]])
+    for root in first:
+        likely = likely * (1 - np.exp(-((np.hypot(x - root[0], z - root[2]) / 0.0125) ** 2)))
+    roots[0] = roots[0][rng.random(len(x)) < likely * 0.42]
+    long = [rng.gamma(9.0, 0.00095, len(roots[0]))]
+    for joints in bones.fingers[1:]:
+        a, b = joints[0], joints[1]
+        t, off = rng.uniform(0.40, 0.72, 17), rng.normal(0.0004, 0.0024, 17)
+        way = (b - a)[[0, 2]] / np.linalg.norm((b - a)[[0, 2]])
+        roots.append(a[[0, 2]] + np.outer(t, (b - a)[[0, 2]]) + np.outer(off, (-way[1], way[0])))
+        long.append(rng.gamma(9.0, 0.00052, 17))
+    drawn = 0
+    for (x, z), much in zip(np.concatenate(roots), np.concatenate(long)):
+        much = min(much, 0.0150)
+        # Towards the little finger, and a little to the tips; further round as it goes on.
+        turn = 0.95 + rng.normal(0, 0.26) + 0.35 * (cloud(np.array([[x, 0.0, z]]) / 0.02 + 8, 2)[0] - 0.5)  # fmt: skip
+        bends = rng.normal(0.35, 0.30)
+        s = np.arange(0, much, cell * 0.7) / much
+        a = turn + bends * s
+        px = x + np.cumsum(np.cos(a)) * cell * 0.7
+        pz = z + np.cumsum(np.sin(a)) * cell * 0.7
+        i, j = ((px - low[0]) / cell).astype(int), ((pz - low[1]) / cell).astype(int)
+        there = (i >= 0) & (j >= 0) & (i < grid.shape[0]) & (j < grid.shape[1])
+        which = grid[i[there], j[there]]
+        s, which = s[there][which >= 0], which[which >= 0]
+        if len(which) < 12:
+            continue
+        # Dark brown gone grey, some quite white; and thinner to its end.
+        tone = np.array((0.42, 0.40, 0.37)) if rng.random() < 0.38 else np.array((0.050, 0.036, 0.027))  # fmt: skip
+        cover = (0.62 if tone[0] < 0.2 else 0.50) * np.clip(1.15 - s, 0, 1) ** 0.6 * rng.uniform(0.6, 1.0)  # fmt: skip
+        colour[which] = colour[which] * (1 - cover[:, None]) + tone * cover[:, None]
+        high[which] += 0.00005 * cover
+        drawn += 1
+    return drawn
 
 
 def make(folder, side=SIDE):
@@ -285,6 +338,7 @@ def make(folder, side=SIDE):
             for k in range(0, len(q), 400_000)
         ]
         colour, high, rough, through, hair = (np.concatenate(one) for one in zip(*parts))
+        drawn = hairs_of(q, n, bones, colour, high, 27 if which == "L" else 28)
 
         def back(values, like=0.0):
             whole = np.full((side, side, *values.shape[1:]), like, np.float32)
@@ -307,7 +361,7 @@ def make(folder, side=SIDE):
         Image.fromarray((np.clip(four, 0, 1) * 255 + 0.5).astype(np.uint8)).save(
             folder / f"{name}-told.png"
         )
-        print(f"{which}: {valid.mean():.0%} of its map has skin")
+        print(f"{which}: {valid.mean():.0%} of its map has skin, and {drawn} hairs")
 
 
 def ways(places, out, high, valid):

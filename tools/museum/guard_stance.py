@@ -22,7 +22,7 @@ SWITCH = 0.052
 GIVES, MOST = 0.0012, (92, 108, 74)
 # Hanging, as a hand does when it does nothing; and the thumb: its root about the hand, about
 # its palm and across it, and its other two joints.
-LOOSE = ((16, 26, 14), (22, 32, 18), (27, 36, 20), (30, 38, 22))
+LOOSE = ((13, 22, 12), (19, 30, 17), (25, 37, 21), (30, 43, 25))
 RESTING = (0, 10, 6, 14, 12)
 HAND = ("wrist", "finger", "metacarpal")
 JAW = 1.2
@@ -112,8 +112,8 @@ class Grip:
         open_ = hand.closed(hand.bones_turned([(0, 0, 0)] * 4, RESTING))[0]
         # The palm and the pads at the roots of the fingers, that are thicker.
         palm = open_[np.isin(hand.whose, [b for b in hand.bones if "finger" not in b or "-1" in b and "finger1" not in b])]  # fmt: skip
-        # Where the fingers begin, and down until it presses the palm.
-        self.at = middle + (-0.003, 0.0, 0.0)
+        # Well inside the palm, behind where the fingers begin, and down until it presses it.
+        self.at = middle + (-0.017, 0.0, 0.0)
         high = np.linspace(0.06, 0.0, 241)
         for up in high:
             self.at[1] = middle[1] + up
@@ -146,7 +146,7 @@ class Grip:
                 total = sum((one * (1500 if one < 0 else 700)) ** 2 for one in far)
                 off = points[mine[2]].mean(0) - self.at
                 over = np.degrees(np.arctan2(off[1], off @ beyond))
-                total += (np.clip(95 - over, 0, 360) / 12) ** 2
+                total += (np.clip(150 - over, 0, 360) / 16) ** 2
                 # And its middle bone is the one that is beyond.
                 past = (points[mine[1]].mean(0) - self.at) @ beyond
                 total += (max(THICK + 0.004 - past, 0) * 900) ** 2

@@ -45,15 +45,20 @@ def ramp(a, b, x):
 
 
 class Cloth:
-    """One piece of it: its corners and its faces, before and after it settles."""
+    """One piece of it: its corners and its faces, before and after it settles. `fallen`, where
+    those of its finer self end once it has its folds: see `guard_folds.py`."""
+
+    fallen = None
 
     def __init__(self, points, faces):
         self.start, self.points, self.faces = points, points, faces
 
     def fine(self, times=1):
         points, faces = self.points, self.faces
-        for _ in range(times):
+        for n in range(times):
             points, faces = finer(points, faces)
+            if n == 0 and self.fallen is not None:
+                points = self.fallen
         return points, faces
 
 
@@ -83,24 +88,28 @@ class Coat:
             )
         return found
 
-    def cut(self):
-        """The body of it: from the collar to the hem, and shut where the sleeves go in."""
-        field = Field((-0.34, -0.26, HEM - 0.05), (0.34, 0.40, 1.53), CELL)
-        p = field.places()
-        flat = p.reshape(-1, 3)
-        x, y, z = p[..., 0], p[..., 1], p[..., 2]
-        shape = self.under.at(flat).reshape(x.shape) - UNDER
-        # Not down his arms: up to a hand past his shoulder, and only in a sleeve.
-        armhole = np.abs(x) - 0.205 + 0.10 * np.abs(z - 1.33)
-        shape = np.maximum(np.maximum(shape, armhole), 0.92 - z)
+    def shell(self, p):
+        """How far each place is from the upper part of it, as if nothing were cut for the arms."""
+        x, z = p[..., 0], p[..., 2]
+        shape = np.maximum(self.under.at(p.reshape(-1, 3)).reshape(x.shape) - UNDER, 0.92 - z)
         # It hangs from the chest and over the belly, and doesn't follow each hollow.
         chest = oval(p, np.array([0.0, 0.055, 1.240]), np.array([0.192, 0.150, 0.235]))
         shape = joined(shape, chest, 0.05)
         for side, out in (("L", -1), ("R", 1)):
             shoulder = self.arms[side][0]
             top = np.array([0.070 * out, 0.030, 1.440])
-            tip = np.array([0.196 * out, shoulder[1] - 0.006, shoulder[2] + 0.004])
-            shape = joined(shape, bar(p, top, tip, 0.034, 0.050), 0.045)
+            # Padded, as a uniform's: straight from the collar out, and there it ends.
+            tip = np.array([0.184 * out, shoulder[1] - 0.010, shoulder[2] + 0.052])
+            shape = joined(shape, bar(p, top, tip, 0.034, 0.036), 0.034)
+        return shape
+
+    def cut(self):
+        """The body of it: from the collar to the hem, and shut where the sleeves go in."""
+        field = Field((-0.34, -0.26, HEM - 0.05), (0.34, 0.40, 1.53), CELL)
+        p = field.places()
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        # Not down his arms: up to a hand past his shoulder, and only in a sleeve.
+        shape = np.maximum(self.shell(p), np.abs(x) - 0.205 + 0.10 * np.abs(z - 1.33))
         # From the belt down it opens.
         down = np.clip((BELT + 0.02 - z) / (BELT - HEM), 0, 1.3)
         wide, deep = 0.172 + 0.058 * down**0.9, 0.142 + 0.048 * down**0.9
@@ -169,8 +178,9 @@ class Coat:
         out = -1 if side == "L" else 1
         shoulder, elbow, wrist = self.arms[side]
         hand = unit(wrist - elbow)
-        first = shoulder + np.array([-0.020 * out, -0.004, 0.010])
-        end = wrist - hand * 0.010
+        first = shoulder + np.array([-0.020 * out, -0.006, 0.030])
+        # To the bone of his wrist: what is seen past it is his shirt, and then his hand.
+        end = wrist + hand * 0.010
         # Its middle line: two straight ones, rounded where they meet.
         t = np.linspace(0, 1, 400)[:, None]
         bend = elbow + unit(unit(elbow - shoulder) - hand) * 0.010
@@ -194,8 +204,8 @@ class Coat:
         share = at / at[-1]
         thick = np.interp(
             share,
-            (0, 0.10, 0.45, 0.60, 0.90, 0.955, 1.0),
-            (0.078, 0.074, 0.064, 0.061, 0.0455, 0.0440, 0.0440),
+            (0, 0.05, 0.12, 0.30, 0.45, 0.52, 0.62, 0.80, 0.92, 1.0),
+            (0.0745, 0.0725, 0.0655, 0.0585, 0.0532, 0.0525, 0.0495, 0.0440, 0.0405, 0.0400),
         )
         turn = np.arange(ROUND) / ROUND * 2 * np.pi
         points = np.concatenate(
@@ -204,11 +214,31 @@ class Coat:
                 for p, r, (a, b) in zip(line, thick, frames)
             ]
         )
-        # At its top it leans, as the seam of a shoulder does: higher outside than under the arm.
+        # Cut for an arm that is never straight: with room for the point of the elbow.
+        elbows = unit(unit(elbow - shoulder) - hand)
+        off = points - np.repeat(line, ROUND, 0)
+        out_there = np.clip(off @ elbows / np.linalg.norm(off, axis=1), 0, 1) ** 2
+        near = np.exp(-(((np.repeat(share, ROUND) - 0.49) / 0.055) ** 2))
+        points = points + (0.0075 * near * out_there)[:, None] * elbows
+        # At its top it is as the hole it is sewn to: the shoulder's own outline, a hair fuller,
+        # that a sleeve is always eased into. A hand further down it is only an arm's.
         rows = np.repeat(np.arange(ALONG + 1), ROUND)
-        lean = ramp(0.16, 0.0, share[rows])
-        off = points - line[rows]
-        points = points + lean[:, None] * np.outer(off[:, 2], (-0.42 * out, 0.0, 0.0))
+        middle = shoulder + np.array([-0.006 * out, -0.004, 0.022])
+        leans = unit(np.array([1.0 * out, 0.0, 0.20]))
+        ring = points[:ROUND] - line[0]
+        ring = ring - np.outer(ring @ leans, leans)
+        ring /= np.linalg.norm(ring, axis=1, keepdims=True)
+        reach = np.linspace(0.030, 0.098, 69)
+        far = self.shell(middle + ring[:, None] * reach[None, :, None])
+        past = far > 0
+        hole = np.where(past.any(1), reach[past.argmax(1)], reach[-1])
+        for _ in range(4):
+            hole = (np.roll(hole, 1) + 2 * hole + np.roll(hole, -1)) / 4
+        sewn = middle + ring * (hole + 0.0026)[:, None]
+        goes = ramp(0.0, 0.20, share[rows])[:, None]
+        # Where it is sewn it doesn't narrow yet: it falls straight for a finger.
+        falls = np.outer(np.minimum(share[rows], 0.20), (0.0, 0.0, -0.22)) + np.outer(np.minimum(share[rows], 0.06), (0.24 * out, 0.0, 0.0))  # fmt: skip
+        points = (np.tile(sewn, (ALONG + 1, 1)) + falls) * (1 - goes) + points * goes
         k, j = np.meshgrid(np.arange(ALONG), np.arange(ROUND), indexing="ij")
         ring = lambda a, b: (a * ROUND + b % ROUND).ravel()  # noqa: E731
         faces = np.stack([ring(k, j), ring(k, j + 1), ring(k + 1, j + 1), ring(k + 1, j)], 1)
