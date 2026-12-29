@@ -183,15 +183,22 @@ impl Mirrors {
             whole(vk::ImageAspectFlags::COLOR),
             whole(vk::ImageAspectFlags::DEPTH),
         );
+        let turned = |commands, image: &Image, part, layouts, before, after| {
+            change(gpu, commands, image.handle, part, layouts, before, after);
+        };
         memory.at_once(gpu, |commands| {
-            let turn = |image: &Image, part, layouts, before, after| {
-                change(gpu, commands, image.handle, part, layouts, before, after);
-            };
             for image in &self.kept {
-                turn(image, flat, (NEW, to), none, FILLED);
+                turned(commands, image, flat, (NEW, to), none, FILLED);
             }
-            turn(&self.depth, part, (NEW, ON_DEPTH), none, DEEP);
-            for (n, depth) in depths.iter().enumerate() {
+            turned(commands, &self.depth, part, (NEW, ON_DEPTH), none, DEEP);
+        })?;
+        // Each side by itself: all of the museum over a hundred times is half a second for a fast
+        // card, and the system takes one that works on the same thing for two for a hung one.
+        for (n, depth) in depths.iter().enumerate() {
+            memory.at_once(gpu, |commands| {
+                let turn = |image: &Image, part, layouts, before, after| {
+                    turned(commands, image, part, layouts, before, after);
+                };
                 let start = (copied.0, vk::AccessFlags2::NONE);
                 for image in &drawn {
                     turn(image, flat, (NEW, ON_COLOUR), start, DRAWN);
@@ -211,11 +218,13 @@ impl Mirrors {
                     let side = side_of(format, self.fine);
                     keep(gpu, commands, drawn, (kept, side), n as u32);
                 }
-            }
+            })?;
+        }
+        memory.at_once(gpu, |commands| {
             for (image, format) in self.kept.iter().zip(KEPT) {
                 halves(gpu, commands, image, kept(format, self.layers, self.fine));
             }
-            turn(&self.depth, part, (ON_DEPTH, SEEN), DEEP, READ);
+            turned(commands, &self.depth, part, (ON_DEPTH, SEEN), DEEP, READ);
         })?;
         for view in depths {
             // SAFETY: `at_once` has waited for the card.
