@@ -184,6 +184,9 @@ pub const LEVELS: [Level; 6] = [
         name: "extreme",
         size: (3840, 2160),
         quality: Quality {
+            // Its points are half as big, and each is joined with those of the pictures before
+            // it: with four, what is thin dances as much, and a seventh of the time went there.
+            samples: vk::SampleCountFlags::TYPE_2,
             bounces: 3,
             ..Quality::FULL.by_rays()
         },
