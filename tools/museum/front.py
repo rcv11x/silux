@@ -15,7 +15,7 @@ import great
 import hall
 import numpy as np
 from hall import TURN, Hall
-from heap import Heap, back_to_back, spun, walked
+from heap import Heap, back_to_back, bent, spun, walked
 
 LEFT, _low, RIGHT, WIDE, HIGH = great.ROOMS["hall"]
 PASS_LOW, PASS_HIGH = great.ROOMS["passage"][1], great.ROOMS["passage"][4]
@@ -391,8 +391,11 @@ class Front(Hall):
             heap.box("front inside", (x + 0.0044, y - 0.066, up - 0.0075), (x + 0.0049, y + 0.066, up - 0.0045))  # fmt: skip
         # Its number, on an oval of brass, and its lock.
         plate = [(0.0, 0.0020), (0.0225, 0.0020), (0.0245, 0.0012), (0.0250, 0.0)]
-        heap.turned("hall brass", (x + 0.0045, y, low + tall * 0.50), plate, 36, "x")
-        self.words_of_door = [(str(number), 0.026, (x + 0.0068, y, low + tall * 0.50 - 0.0092), EAST, "hall ink")]  # fmt: skip
+        up = low + tall * 0.50
+        heap.turned("hall brass", (x + 0.0045, y, up), plate, 36, "x")
+        # Enamelled in white: of brass all of it, in the dark it was a hole in the door.
+        heap.turned("hall ivory", (x + 0.0065, y, up), [(0.0205, 0.0), (0.0200, 0.0007), (0.0, 0.0010)], 36, "x")  # fmt: skip
+        self.words_of_door = [(str(number), 0.026, (x + 0.0077, y, up), EAST, "hall ink")]
         lock = (x + 0.0045, y + half - 0.062, low + tall * 0.28)
         heap.turned("hall steel", lock, [(0.0145, 0.0), (0.0145, 0.0035), (0.0115, 0.0060), (0.0100, 0.0060), (0.0100, 0.0045), (0.0, 0.0045)], 28, "x")  # fmt: skip
         if taken:
@@ -598,7 +601,8 @@ class Front(Hall):
         cord = [there(a, 1.0, 0.004) for a in np.linspace(0, TURN, 121)]
         heap.pipe("front leather", cord, 0.0065, 10)
 
-    def button(self, x, y, z, a):
+    def button(self, x, y, z, a, mat="front leather"):
+        """Round and flat, on something that looks that way."""
         c, s, verts, faces = math.cos(a), math.sin(a), [], []
         rings = ((0.0125, 0.0), (0.0120, 0.0045), (0.0080, 0.0078))
         for r, out in rings:
@@ -611,7 +615,7 @@ class Front(Hall):
                 n = (k + 1) % 14
                 faces.append((row * 14 + k, row * 14 + n, row * 14 + 14 + n, row * 14 + 14 + k))
         faces += [(28 + k, 28 + (k + 1) % 14, 42) for k in range(14)]
-        self.heap.add("front leather", verts, faces)
+        self.heap.add(mat, verts, faces)
 
     def leaflet(self, x, y, z, turn):
         """What one is given with the ticket, folded in three and left there half open."""
@@ -932,35 +936,91 @@ class Front(Hall):
             a = TURN * k / 4 + 0.35
             c, s = math.cos(a), math.sin(a)
             leg = [(0.018, 0.46), (0.070, 0.42), (0.150, 0.24), (0.215, 0.07), (0.250, 0.014)]
-            heap.pipe("hall walnut", [(x + r * c, y + r * s, z) for r, z in leg], [0.011, 0.0125, 0.013, 0.013, 0.014], 14, shut=True)  # fmt: skip
             hook = [(0.018, 1.55), (0.070, 1.56), (0.130, 1.60), (0.165, 1.68), (0.150, 1.745), (0.118, 1.750)]  # fmt: skip
-            heap.pipe("hall walnut", [(x + r * c, y + r * s, z) for r, z in hook], [0.010, 0.0115, 0.0115, 0.011, 0.010, 0.0105], 14, shut=True)  # fmt: skip
+            # As wood that has been in steam bends: without a corner anywhere.
+            for points, thick in ((leg, 0.0130), (hook, 0.0110)):
+                way = bent(points, 8)
+                heap.pipe("hall walnut", [(x + r * c, y + r * s, z) for r, z in way], thick, 14, shut=True)  # fmt: skip
         hoop = [(x + 0.148 * math.cos(a), y + 0.148 * math.sin(a), 0.245) for a in np.linspace(0, TURN, 41)]  # fmt: skip
         heap.pipe("hall walnut", hoop, 0.0085, 12)
         self.raincoat(x, y)
 
     def raincoat(self, x, y):
-        """Hung by its loop from one of the hooks: it falls in long folds from a point."""
-        heap, a = self.heap, TURN * 2 / 4 + 0.35
-        x, y = x + 0.150 * math.cos(a), y + 0.150 * math.sin(a)
+        """Hung by its loop from one of the hooks, with nobody's shoulders in it: they fall, its
+        sleeves hang straight down, and its belt is only held by its loops."""
+        heap, a, top, mat = self.heap, TURN * 2 / 4 + 0.35, 1.700, "front raincoat"
+        c, s = math.cos(a), math.sin(a)
+        x, y = x + 0.182 * c, y + 0.182 * s
+
+        def there(u, v, z):
+            """Across it, out from the stand and up."""
+            return x - u * s + v * c, y + u * c + v * s, z
+
+        # How far down, how wide to each side and how deep it is there.
+        rows = np.array(((0.0, 0.060, 0.044), (0.02, 0.072, 0.050), (0.05, 0.100, 0.057), (0.09, 0.140, 0.063), (0.14, 0.172, 0.068), (0.20, 0.188, 0.074), (0.35, 0.192, 0.083), (0.50, 0.186, 0.084), (0.64, 0.206, 0.094), (0.85, 0.236, 0.110), (1.06, 0.262, 0.124)))  # fmt: skip
+
+        def on(down, b, off=0.0):
+            """A place of its cloth: how far down, how far round and how far out of it."""
+            wide, deep = (np.interp(down, rows[:, 0], rows[:, k]) for k in (1, 2))
+            t = down / 1.06
+            fold = 1 + 0.15 * t**1.3 * math.sin(9 * b + 0.6) + 0.055 * t * math.sin(17 * b + 1.3)
+            # Before the belt it is gathered.
+            fold += 0.05 * math.exp(-(((down - 0.50) / 0.07) ** 2)) * math.sin(23 * b)
+            u, v = wide * math.cos(b) * fold, deep * math.sin(b) * fold
+            long = math.hypot(math.cos(b) / wide, math.sin(b) / deep)
+            u += off * math.cos(b) / wide / long
+            v += off * math.sin(b) / deep / long
+            return there(u, v + 0.012 * t, top - down - 0.010 * t * math.sin(3 * b))
+
+        front = UP
+        # From one edge of its front, all the way round, and over the other.
+        turns = np.linspace(front - 0.10, front - 0.10 + TURN + 0.30, 122)
         grid = []
-        for t in np.linspace(0, 1, 34):
-            down = 1.10 * t
-            wide = 0.020 + 0.150 * min(t / 0.16, 1.0) ** 0.55 + 0.055 * t
-            deep = 0.016 + 0.062 * min(t / 0.20, 1.0) ** 0.6 + 0.045 * t
+        for down in np.linspace(0.0, 1.06, 46):
+            grid.append([on(down, b, 0.0075 * max((b - turns[0] - TURN + 0.10) / 0.40, 0.0)) for b in turns])  # fmt: skip
+        heap.cloth(mat, grid, thick=0.0024)
+        for down in (0.10, 0.23, 0.36, 0.63, 0.77):
+            px, py, pz = on(down, turns[-1] - 0.10, 0.0088)
+            self.button(px, py, pz, a, "hall dark")
+        # Its collar, up behind and folded over before.
+        collar = []
+        for r, z in ((1.00, 0.004), (1.02, 0.030), (1.10, 0.046), (1.28, 0.040), (1.52, 0.012), (1.76, -0.030)):  # fmt: skip
             row = []
-            for k in range(97):
-                b = TURN * k / 96
-                fold = 1 + (0.05 + 0.20 * t) * math.sin(7 * b + 0.8 + 0.7 * t) + 0.06 * t * math.sin(15 * b + 2)  # fmt: skip
-                u, v = wide * math.cos(b) * fold, deep * math.sin(b) * fold
-                c, s = math.cos(a + UP), math.sin(a + UP)
-                row.append((x + u * c - v * s, y + u * s + v * c, 1.715 - down - 0.012 * t * math.sin(3 * b)))  # fmt: skip
-            grid.append(row)
-        heap.cloth("front raincoat", grid, thick=0.0022)
+            for b in np.linspace(front + 0.34, front - 0.34 + TURN, 49):
+                before = max(math.cos(b - front), 0.0)
+                low = z - 0.030 * before * (r - 1.0) / 0.76
+                row.append(there(0.062 * r * math.cos(b), 0.046 * r * math.sin(b), top + low))
+            collar.append(row)
+        heap.cloth(mat, collar, thick=0.0026)
+        for side in (-1, 1):
+            arm = [(side * 0.092, 0.000, top - 0.070), (side * 0.152, 0.002, top - 0.112), (side * 0.196, 0.008, top - 0.205), (side * 0.214, 0.015, top - 0.345), (side * 0.220, 0.026, top - 0.500), (side * 0.226, 0.034, top - 0.660)]  # fmt: skip
+            way = bent(arm, 7)
+            # It comes out of the shoulder, narrow and from inside it.
+            wide = [0.050 * min((k + 1) / 11, 1.0) ** 0.5 + 0.004 * math.sin(k * 1.1 + side) * min(k / 14, 1.0) for k in range(len(way))]  # fmt: skip
+            heap.pipe(mat, [there(*point) for point in way], wide, 28)
+            # The strap of its cuff, and inside, the dark.
+            for up, far in ((0.050, 0.004), (0.078, 0.004)):
+                u, v, z = arm[-1]
+                ring = [there(u + (0.050 + far) * math.cos(b), v + (0.050 + far) * math.sin(b), z + up) for b in np.linspace(0, TURN, 33)]  # fmt: skip
+                heap.pipe(mat, ring, 0.0030, 6)
+            u, v, z = arm[-1]
+            heap.turned("front inside", there(u, v, z + 0.012), [(0.049, 0.0), (0.0, 0.0001)], 24, "-z")  # fmt: skip
+        # The belt, in its loops, and its two ends that hang from the buckle.
+        # Over the folds, and not in them.
+        band = [[there(0.202 * math.cos(b), 0.006 + 0.099 * math.sin(b), top - 0.50 - side) for b in np.linspace(0, TURN, 97)] for side in (-0.019, 0.0, 0.019)]  # fmt: skip
+        heap.cloth(mat, band, thick=0.0030)
+        for off, long in ((0.44, 0.30), (0.54, 0.23)):
+            strip = [[on(0.50 + long * t, front + off + side + 0.05 * math.sin(3 * t), 0.024 + 0.010 * math.sin(2.4 * t)) for side in (-0.085, 0.085)] for t in np.linspace(0, 1, 14)]  # fmt: skip
+            heap.cloth(mat, strip, thick=0.0030)
+        hold = [there(0.206 * math.cos(b), 0.006 + 0.104 * math.sin(b), top - 0.50 - v) for b, v in ((2.17, -0.026), (1.95, -0.026), (1.95, 0.026), (2.17, 0.026), (2.17, -0.026))]  # fmt: skip
+        heap.pipe("hall brass", hold, 0.0024, 8)
+        # The loop it hangs by.
+        heap.pipe(mat, bent([there(-0.018, -0.046, top + 0.012), there(-0.010, -0.050, top + 0.044), there(0.010, -0.050, top + 0.044), there(0.018, -0.046, top + 0.012)], 6), 0.0022, 6)  # fmt: skip
 
 
-def solid():
-    """What one bumps into: left, bottom, right and top of each thing."""
+def solid(alone=True):
+    """What one bumps into: left, bottom, right and top of each thing. `alone`, with its ways to
+    the other rooms shut, as if there were nothing beyond them."""
     found = []
     for axis, across, start, end, _high, holes in great.WALLS:
         here, pieces = start, []
@@ -975,9 +1035,10 @@ def solid():
                 found.append((box[0], box[1], min(box[2], RIGHT + 0.24), min(box[3], WIDE + 0.24)))
     # The street door is shut, and the way out by the others is of the rooms beyond them.
     found.append((great.STREET[2], -0.24, great.STREET[3], 0.0))
-    for a, b in (great.VALVES[2:4], great.COURTYARD[2:4]):
-        found.append((a, WIDE + 0.20, b, WIDE + 0.24))
-    found.append((RIGHT + 0.20, great.BATHS[2], RIGHT + 0.24, great.BATHS[3]))
+    if alone:
+        for a, b in (great.VALVES[2:4], great.COURTYARD[2:4]):
+            found.append((a, WIDE + 0.20, b, WIDE + 0.24))
+        found.append((RIGHT + 0.20, great.BATHS[2], RIGHT + 0.24, great.BATHS[3]))
     # The tickets with the posts of their rope, the counter, the cloakroom and the shop.
     by = TICKETS_BY
     found += [(0.50 + by, 6.19, 2.50 + by, WIDE), (2.85 + by, 5.45, 3.05 + by, 5.65), (4.00 + by, 5.05, 4.20 + by, 5.25)]  # fmt: skip
