@@ -78,14 +78,22 @@ class TestTheDeepSleepLine(unittest.TestCase):
         levels = radeon(photo([0], sclk="S: 0Mhz *\n1: 500Mhz \n2: 2520Mhz \n")).clocks.core_levels
         self.assertIn(_("gpu.expert.now.asleep"), render.dpm_levels(levels))
 
-    def test_one_mark_where_the_table_repeats_the_clock(self):
+    def test_each_clock_once_where_the_table_repeats_it(self):
         """amdgpu marks with «*» every step equal to the clock now, and an
         APU's table repeats them: a Hawk Point's memory said «1000 · ▸2800 ·
-        ▸2800 MHz» (December 2026). The first one is marked."""
+        2800 MHz» (December 2026), as if 2800 were two steps."""
+        import dataclasses
+
         from silux.model import GpuClockLevel
         levels = (GpuClockLevel(0, 1_000_000_000), GpuClockLevel(1, 2_800_000_000, True),
                   GpuClockLevel(2, 2_800_000_000, True))
-        self.assertEqual(render.dpm_levels(levels), "1000 · ▸2800 · 2800 MHz")
+        self.assertEqual(render.dpm_levels(levels), "1000 · ▸2800 MHz")
+        # The mark on any of the repeated ones is that clock's.
+        later = (levels[0], GpuClockLevel(1, 2_800_000_000), levels[2])
+        self.assertEqual(render.dpm_levels(later), "1000 · ▸2800 MHz")
+        idle = tuple(dataclasses.replace(level, active=False) for level in levels)
+        self.assertEqual(render.dpm_levels(idle),
+                         f"1000 · 2800 MHz · {_('gpu.expert.now.asleep')}")
 
 
 class TestTheClockOverTheInterval(unittest.TestCase):

@@ -333,8 +333,8 @@ Calculado, no leído: unidades de sombreado y unidades de texturas.
 - Infinity Fabric: 500 · ▸1385 · 1941 MHz
 - SoC: 480 · ▸960 · 1200 MHz
 - Pantalla (DCEFCLK): 417 · ▸960 · 1200 MHz
-- Vídeo (VCLK): 0 · ▸354 · 0 MHz
-- Vídeo (DCLK): 0 · ▸316 · 0 MHz
+- Vídeo (VCLK): 0 · ▸354 MHz
+- Vídeo (DCLK): 0 · ▸316 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: desactivado
 - Origen del consumo: lectura suelta

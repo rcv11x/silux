@@ -3926,14 +3926,18 @@ def dpm_levels(levels, scale: int = 1) -> str:
     """«▸500 · 2520 MHz»: a DPM table's steps, the one in use marked, each
     `scale` times the driver's (`Gpu.memory_clock_scale`). Under the first,
     AMD's deep sleep says its clock after them, and «en reposo» only when the
-    driver says the core is off (at 0) or marks no step. One mark: amdgpu
-    marks every step equal to the clock now, and an APU's table repeats
-    them («1000 · ▸2800 · ▸2800»)."""
-    shown = [level for level in levels if not level.deep_sleep]
-    marked = next((level for level in shown if level.active), None)
-    steps = " · ".join(
-        f"{ACTIVE_STEP if level is marked else ''}{figure(level.hz * scale / 1e6, 0)}"
-        for level in shown) + " MHz"
+    driver says the core is off (at 0) or marks no step. One mark and each
+    clock once: an APU's table repeats its last ones, for each voltage it
+    has, and amdgpu marks every step equal to the clock now («1000 · ▸2800 ·
+    ▸2800»)."""
+    # Each clock as it is said, and whether it is the one in use.
+    clocks: dict[str, bool] = {}
+    for level in levels:
+        if not level.deep_sleep:
+            said = figure(level.hz * scale / 1e6, 0)
+            clocks[said] = clocks.get(said, False) or level.active
+    marked = next((said for said, active in clocks.items() if active), None)
+    steps = " · ".join(f"{ACTIVE_STEP if said == marked else ''}{said}" for said in clocks) + " MHz"
     sleeping = next((level for level in levels if level.deep_sleep and level.active), None)
     if sleeping is not None and sleeping.hz:
         steps += " · " + _("gpu.expert.now.deepsleep").format(

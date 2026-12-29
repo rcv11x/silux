@@ -77,6 +77,16 @@ class TestTheSuperIoHint(unittest.TestCase):
     def test_it_is_not_called_a_module(self):
         self.assertNotIn("(Super I/O)", _("sensors.driver.body.superio"))
 
+    def test_it_doesnt_say_there_is_one(self):
+        """Nothing publishes whether the board has the chip: a mini PC with a
+        laptop's processor was told that its driver «is missing»."""
+        from tests.screens import section
+
+        sensors = section("ryzen7-8745hs", "Sensores")
+        self.assertIn("**Puede que falte un driver del kernel**", sensors)
+        self.assertIn("Silux no encuentra el chip Super I/O de la placa: puede que falte su driver.",
+                      sensors)
+
 
 
 class TestTheOrderOfAChipsChannels(unittest.TestCase):

@@ -352,11 +352,11 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 ##### Para expertos
 
 - Escalones del núcleo: ▸800 · 1100 · 2600 MHz
-- Escalones de la memoria: 1000 · ▸2800 · 2800 MHz
+- Escalones de la memoria: 1000 · ▸2800 MHz
 - Infinity Fabric: 500 · ▸1400 · 1960 MHz
-- SoC: ▸400 · 600 · 720 · 800 · 900 · 1028 · 1028 · 1200 MHz
-- Vídeo (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
-- Vídeo (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
+- SoC: ▸400 · 600 · 720 · 800 · 900 · 1028 · 1200 MHz
+- Vídeo (VCLK): ▸800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
+- Vídeo (DCLK): ▸800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
 - OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 800–2600 MHz
 
@@ -672,8 +672,8 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
+> **Puede que falte un driver del kernel**
+> Silux no encuentra el chip Super I/O de la placa: puede que falte su driver.
 > Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect

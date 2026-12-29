@@ -3930,13 +3930,16 @@ class ModuleNotices(QWidget):
             loadable = hint.module in MODULES_ALLOWED
             # The Super I/O is not a module's name: «Loading (Super I/O)
             # you'd have…» read like one.
-            more = ""
+            title, more = _("sensors.driver.title"), ""
             if hint.module == SUPERIO:
+                # Nothing says there is such a chip: a laptop's processor in
+                # a mini PC may have its fan on an embedded controller.
+                title = _("sensors.driver.title.superio")
                 body = _("sensors.driver.body.superio")
                 more = _("sensors.driver.gives.superio").format(da=hint.provides)
             else:
                 body = _("sensors.driver.body").format(modulo=hint.module, da=hint.provides)
-            notice = ModuleNotice(hint, _("sensors.driver.title"), body, loadable, more=more)
+            notice = ModuleNotice(hint, title, body, loadable, more=more)
             notice.load_requested.connect(self.load_requested)
             if hint.module in self._loading:
                 notice.loading()

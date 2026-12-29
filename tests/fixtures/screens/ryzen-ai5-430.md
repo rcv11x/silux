@@ -362,7 +362,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones del núcleo: 600 · ▸806 · 2799 MHz
 - Escalones de la memoria: 400 · 800 · ▸937 MHz
 - Infinity Fabric: 400 · 1000 · 1200 · 1400 · 1500 · 1600 · ▸1800 · 2000 MHz
-- SoC: 600 · ▸736 · 883 · 981 · 1104 · 1261 · 1261 · 1472 MHz
+- SoC: 600 · ▸736 · 883 · 981 · 1104 · 1261 · 1472 MHz
 - Pantalla (DCEFCLK): 200 · 400 · 436 · 533 · 600 · 685 · 800 · 960 MHz · en reposo
 - OverDrive: activado: el driver deja cambiar el reloj del núcleo
 - Valores de OverDrive: núcleo 600–2799 MHz
