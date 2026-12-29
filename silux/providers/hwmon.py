@@ -37,6 +37,7 @@ from ..model import (
     short_brand,
 )
 from ..pci_address import is_pci_name
+from ..processors import dies_in_order
 from ..uevents import DeviceChanges, Discovery
 from ..usbids import maker_string
 from .base import (
@@ -136,6 +137,25 @@ IT87_SLOWEST_RPM = 1350000 // (2 * 0xfffe)
 _CORE_LABEL = re.compile(r"^Core\s+(\d+)$", re.IGNORECASE)
 _PACKAGE_LABEL = re.compile(r"^(Package id \d+|Tdie|Tctl|CPU Temperature)$", re.IGNORECASE)
 _VCORE_LABEL = re.compile(r"(vcore|cpu\s*v(core|oltage)|vid)", re.IGNORECASE)
+_PACKAGE_NUMBER = re.compile(r"^Package id (\d+)$")
+_CORETEMP_DEVICE = re.compile(r"^coretemp-coretemp\.(\d+)$")
+
+
+def _coretemp_zones(sensors: Iterable[Sensor]) -> dict[str, int]:
+    """The die each coretemp device reads, as the kernel numbers them
+    (`processors`), by the device in its sensors' keys: it is in its «Package
+    id N», and in its name, for the processors with no sensor of the package."""
+    zones = {}
+    for sensor in sensors:
+        if sensor.chip != "coretemp":
+            continue
+        device = sensor.key.rpartition("/")[0]
+        if match := _PACKAGE_NUMBER.match(sensor.chip_label or ""):
+            zones[device] = int(match.group(1))
+        elif match := _CORETEMP_DEVICE.match(device):
+            zones.setdefault(device, int(match.group(1)))
+    return zones
+
 
 # What an ACPI thermal zone the firmware declares and connects to nothing
 # returns: always the same number, measured by nobody. Tenths of kelvin
@@ -1521,7 +1541,14 @@ class HwmonSensors(Provider):
 
     @staticmethod
     def _spread_temperatures(draft: Draft, sensors: list[Sensor]) -> None:
-        per_core: dict[int, float] = {}
+        # With several processors, or dies, each one's cores by its own
+        # sensor: a core's number repeats from one to the next, and the last
+        # one's temperature was every one's. Which is whose, or None where
+        # that isn't certain: those cores say none.
+        several = len(set(draft.dies.values())) > 1
+        dies = (dies_in_order(draft.dies) if several else None) or []
+        zones = _coretemp_zones(sensors) if dies else {}
+        per_core: dict[object, float] = {}
         package: list[float] = []
         # `k10temp` only publishes Tdie where Tctl carries an offset for fan
         # control (20 °C on an 1800X, 27 on a Threadripper 1950X). With both,
@@ -1537,7 +1564,11 @@ class HwmonSensors(Provider):
                 continue
             label_text = sensor.chip_label or ""
             if match := _CORE_LABEL.match(label_text):
-                per_core[int(match.group(1))] = sensor.value
+                core = int(match.group(1))
+                if not several:
+                    per_core[core] = sensor.value
+                elif (zone := zones.get(sensor.key.rpartition("/")[0], len(dies))) < len(dies):
+                    per_core[(dies[zone], core)] = sensor.value
                 by_role["core"].append(sensor)
             elif label_text.lower() == "tdie":
                 die.append(sensor.value)
@@ -1561,6 +1592,9 @@ class HwmonSensors(Provider):
         # limits are those its sensors declare.
         declared = [s for s in by_role[source if package else "core"]
                     if s.high is not None or s.critical is not None]
+        if several:
+            # The hottest one's, which is the temperature said.
+            declared.sort(key=lambda s: s.value, reverse=True)
         if declared:
             draft.cpu_extra["temp_high_c"] = declared[0].high
             draft.cpu_extra["temp_critical_c"] = declared[0].critical
@@ -1569,8 +1603,9 @@ class HwmonSensors(Provider):
                        if s.sheet_high is not None]:
             draft.cpu_extra["temp_sheet_high_c"] = sheet[0]
 
-        for cpu in draft.logical.values():
-            if (value := per_core.get(cpu.get("core_id", -1))) is not None:
+        for index, cpu in draft.logical.items():
+            core = cpu.get("core_id", -1)
+            if (value := per_core.get((draft.dies.get(index), core) if several else core)) is not None:
                 cpu["temp_c"] = value
 
         if package:

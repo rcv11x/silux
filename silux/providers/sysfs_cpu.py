@@ -197,6 +197,7 @@ class SysfsTopology(Provider):
                 core_id = core_of(index)
                 packages.add(package_id)
                 cores.add((package_id, die_id, core_id))
+                draft.dies[index] = (package_id, die_id)
 
                 cpu = draft.cpu(index)
                 cpu["core_id"] = core_id

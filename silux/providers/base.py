@@ -69,6 +69,8 @@ class Draft:
     hybrid: bool = False
     types: dict[str, dict[str, Any]] = field(default_factory=dict)
     logical: dict[int, dict[str, Any]] = field(default_factory=dict)
+    # Each CPU's package and die, which with its core id say which core it is.
+    dies: dict[int, tuple[int, int]] = field(default_factory=dict)
     cpu_extra: dict[str, Any] = field(default_factory=dict)
     board: Board = field(default_factory=Board)
     system: System = field(default_factory=System)

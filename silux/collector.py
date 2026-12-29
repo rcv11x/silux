@@ -385,6 +385,7 @@ class Collector:
         for entry in draft.types.values():
             entry["cpus"] = list(entry.get("cpus", ()))
         draft.logical = {k: dict(v) for k, v in static.logical.items()}
+        draft.dies = static.dies
         draft.board = static.board
         draft.system = static.system
         draft.modules = list(static.modules)
