@@ -8,6 +8,10 @@ already reads its fans, the hint isn't given.
 
 import unittest
 
+from silux import volcado
+from silux.collector import Collector
+from silux.i18n import _
+from silux.model import DeviceKind, Sensor, SensorKind
 from silux.providers import hwmon
 from tests import screens
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -34,6 +38,39 @@ class TestTheBoardsFans(unittest.TestCase):
     def test_an_oem_s_firmware_with_fans_needs_none_either(self):
         """An HP desktop's fans come from hp-wmi-sensors."""
         self.assertFalse(_hinted("i9-12900k"))
+
+
+class TestAManagementController(unittest.TestCase):
+    """A server's fans are its BMC's, and it was sent to sensors-detect."""
+
+    DUMP = "xeon-e5-2640-x2"
+
+    def test_it_says_whose_they_are_and_looks_for_no_driver(self):
+        self.assertFalse(_hinted(self.DUMP))
+        shown = screens.section(self.DUMP, "Sensores")
+        self.assertNotIn("sensors-detect", screens.screen(self.DUMP))
+        self.assertIn(_("prov.hwmon.bmc"), shown)
+        self.assertIn("sudo ipmitool sensor", shown)
+
+    def test_the_drivers_folder_alone_is_no_controller(self):
+        """/sys/class/ipmi comes with the module, with or without one."""
+        with volcado.mounted(EQUIPOS / self.DUMP) as root:
+            (root / "sys/devices/platform/ipmi_bmc.0").rmdir()
+            self.assertTrue((root / "sys/class/ipmi").is_dir())
+            collector = Collector()
+            try:
+                snapshot = collector.snapshot()
+            finally:
+                collector.close()
+        self.assertIn(hwmon.SUPERIO, [hint.module for hint in snapshot.driver_hints])
+        self.assertNotIn("sensors.bmc", [note.path for note in snapshot.notes])
+
+    def test_a_board_that_reads_its_own_fans_needs_no_notice(self):
+        """A workstation's board with both: its Super I/O is read already."""
+        fan = Sensor(key="nct6798/fan1", chip="nct6798", device="b", label="f", kind=SensorKind.FAN,
+                     value=900.0, device_kind=DeviceKind.BOARD)
+        self.assertFalse(hwmon.HwmonSensors._board_unread([fan], laptop=False))
+        self.assertTrue(hwmon.HwmonSensors._board_unread([], laptop=False))
 
 
 if __name__ == "__main__":

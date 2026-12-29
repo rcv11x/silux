@@ -177,6 +177,7 @@ FIRMWARE_CRITICAL_BELOW_C = 45.0
 # Linux 6.18).
 K10TEMP_HTC_FIELD_FULL_C = 0x7F * 0.5 + 52
 THERMAL_ZONES = "/sys/class/thermal"
+PLATFORM_DEVICES = pathlib.Path("/sys/devices/platform")
 # The zones, and the trip points of each, asked for: a machine has a handful.
 MAX_THERMAL_ZONES = 64
 MAX_TRIP_POINTS = 16
@@ -1041,6 +1042,8 @@ class HwmonSensors(Provider):
         # Whether each kernel module exists, asked to modinfo once: hwmon runs
         # every second, and modinfo is a new process each time.
         self._modules_found: dict[str, bool] = {}
+        # Whether it has a management controller, once looked for.
+        self._bmc: Optional[bool] = None
         # Whether the running kernel has k10temp for this AMD and nothing is
         # bound to it (`_k10temp_state`): its hint to load it.
         self._k10temp_loadable = False
@@ -1084,8 +1087,11 @@ class HwmonSensors(Provider):
         draft.capabilities.add("hwmon")
         draft.sensors.extend(sensors)
         self._fill_cpu(draft, sensors)
-        draft.driver_hints.extend(self._missing_drivers(
-            sensors, laptop=draft.board.chassis in PORTABLE_CHASSIS, disks=draft.disks))
+        laptop = draft.board.chassis in PORTABLE_CHASSIS
+        draft.driver_hints.extend(self._missing_drivers(sensors, laptop=laptop, disks=draft.disks))
+        if self._board_unread(sensors, laptop) and self._has_bmc():
+            draft.note("sensors.bmc", Need.DATABASE, _("prov.hwmon.bmc"), _("prov.hwmon.bmc.hint"),
+                       key="prov.hwmon.bmc")
 
     def _counted_out_of_range(self, sensors: list[Sensor]) -> list[Sensor]:
         """Each voltage with how many samples in a row it has been beyond
@@ -1635,26 +1641,41 @@ class HwmonSensors(Provider):
     def _module_exists(module: str) -> bool:
         return system_deps.module_exists(module)
 
+    def _has_bmc(self) -> bool:
+        """Whether a management controller answers in this machine: the kernel
+        makes its device when one does (`__ipmi_bmc_register`,
+        drivers/char/ipmi/ipmi_msghandler.c, Linux 6.18). /sys/class/ipmi is
+        there with none, once the driver is loaded."""
+        if self._bmc is None:
+            self._bmc = any(sysroot.path(PLATFORM_DEVICES).glob("ipmi_bmc.*"))
+        return self._bmc
+
     def _module_found(self, module: str) -> bool:
         if module not in self._modules_found:
             self._modules_found[module] = self._module_exists(module)
         return self._modules_found[module]
 
-    def _missing_drivers(self, sensors: list[Sensor], laptop: bool = False,
-                         disks: Iterable[Disk] = ()) -> Iterator[DriverHint]:
-        chips = {sensor.chip for sensor in sensors}
+    @staticmethod
+    def _board_unread(sensors: list[Sensor], laptop: bool) -> bool:
+        """Whether the board's own fans and voltages are missing."""
         # The machine's fans already read by its maker's firmware (cros_ec on
         # a Framework Desktop, dell_smm, hp): what the hint promises is there.
         # Not an EC beside a Super I/O (`asusec` gives an ASUS board's few
         # readings), nor a USB fan hub: the board's are still missing.
         board_fans = any(s.kind is SensorKind.FAN and s.chip in FIRMWARE_FAN_CHIPS
                          for s in sensors)
-
         # A Super I/O hangs from x86's I/O ports, where sensors-detect looks
         # for it: no other architecture has one to load.
         x86 = features.is_x86(rawcpuid.machine())
-        if (x86 and not laptop and not board_fans
-                and not any(SUPERIO_CHIPS.match(chip) for chip in chips)):
+        return (x86 and not laptop and not board_fans
+                and not any(SUPERIO_CHIPS.match(sensor.chip) for sensor in sensors))
+
+    def _missing_drivers(self, sensors: list[Sensor], laptop: bool = False,
+                         disks: Iterable[Disk] = ()) -> Iterator[DriverHint]:
+        chips = {sensor.chip for sensor in sensors}
+        # Where a management controller has them, there is no driver to look
+        # for: `collect` says whose they are.
+        if self._board_unread(sensors, laptop) and not self._has_bmc():
             yield DriverHint(
                 module=SUPERIO,
                 provides=_("prov.hint.superio"),

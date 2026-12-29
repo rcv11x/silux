@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from ... import registro, render, thermal
 from ...i18n import _
-from ...model import Sensor, SensorKind, Snapshot, SupplyAlarm
+from ...model import Note, Sensor, SensorKind, Snapshot, SupplyAlarm
 from ...providers.hwmon import ACPI_ZONES_CHIP, THINKPAD_EC_CHIP
 from ...settings import Preferences
 from ...tracking import Tracker
@@ -104,6 +104,8 @@ class MonitorPage(ScrollPage):
         self.notices.add_widget(self.module_notices)
         self._supply_host = self.notices.add_host()
         self._supply_shown: Optional[SupplyAlarm] = None
+        self._bmc_host = self.notices.add_host()
+        self._bmc_shown: Optional[Note] = None
         self._layout.addWidget(self.notices)
 
         sensors_card = Card()
@@ -631,7 +633,19 @@ class MonitorPage(ScrollPage):
     def _apply_hints(self, snapshot: Snapshot) -> None:
         self.module_notices.apply(snapshot.driver_hints)
         self._apply_supply(snapshot.supply)
+        self._apply_bmc(next((n for n in snapshot.notes if n.path == "sensors.bmc"), None))
         self.notices.settle()
+
+    def _apply_bmc(self, note: Optional[Note]) -> None:
+        """Whose the board's sensors are, where a management controller has
+        them: a fact, which asks for nothing."""
+        if note == self._bmc_shown:
+            return
+        self._bmc_shown = note
+        clear_layout(self._bmc_host)
+        if note is not None:
+            self._bmc_host.addWidget(Notice(render.note_name(note), note.message, note.hint,
+                                            tone="idle"))
 
     def _apply_supply(self, supply: Optional[SupplyAlarm]) -> None:
         if supply == self._supply_shown:
