@@ -126,7 +126,7 @@ class CpuLiveSection(QWidget):
         # With several processors, a grid for each under its name; the one
         # above goes unused (`_apply_each_ones_cores`).
         self._each_ones_cores = QVBoxLayout()
-        self._each_ones_cores.setSpacing(m.section_gap // 2)
+        self._each_ones_cores.setSpacing(4)
         cores_card.body.addLayout(self._each_ones_cores)
         self.processor_cores: dict[int, CoreMatrix] = {}
         # El punto de acento de las celdas no significa nada por sí solo. Esta
@@ -351,6 +351,8 @@ class CpuLiveSection(QWidget):
             for number, grid in enumerate(self.processor_cores.values(), 1):
                 name = Label(_("cpu.processor.n").format(n=number))
                 name.setObjectName("Muted")
+                # Nearer its own grid than the one above.
+                name.setContentsMargins(0, theme.METRICS.section_gap // 2 if number > 1 else 0, 0, 0)
                 self._each_ones_cores.addWidget(name)
                 self._each_ones_cores.addWidget(grid)
         for package, grid in self.processor_cores.items():
