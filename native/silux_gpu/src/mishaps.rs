@@ -217,20 +217,21 @@ pub fn made(
         let blows = Thrown {
             from: VALVE + NEXT * n as f32 + Vec3::new(0.02, 0.0, -0.05),
             when,
-            long: 0.10,
-            lasts: 1.5,
-            many: 110,
-            ahead: Vec3::new(0.85, 0.0, 0.62),
+            long: 0.14,
+            lasts: 1.7,
+            many: 190,
+            ahead: Vec3::new(0.90, 0.0, 0.55),
             fast: 2.3,
-            far: 4.6,
+            far: 8.0,
             onto: None,
         };
         blows.on(&mut heap);
         // And what has hardly any strength falls on the shelf under it, jumps there two or
         // three times and goes out.
         let falls = Thrown {
-            many: 95,
-            long: 0.22,
+            many: 120,
+            far: 6.5,
+            long: 0.24,
             lasts: 1.9,
             ahead: Vec3::new(0.42, 0.0, 0.40),
             fast: 0.85,
@@ -245,10 +246,10 @@ pub fn made(
         when: SHELF_OUT,
         long: 1.3,
         lasts: 1.9,
-        many: 130,
+        many: 170,
         ahead: Vec3::new(0.30, 0.0, 0.05),
         fast: 0.7,
-        far: 4.6,
+        far: 7.0,
         onto: Some(UNDER_IT),
     };
     drips.on(&mut heap);
