@@ -51,10 +51,15 @@ uv run --extra gui python -m silux.ui.app
 
 From source, the same with `uv run python -m silux.cli`.
 
-The result of `--cpu-test` is JSON. At the end are its score (`score`) and
-whether it goes in the comparison (`comparable`) or why not
-(`not_comparable_why`). While it runs, it says how it is going on the standard
-error, so `--cpu-test > test.json` saves only the result.
+On a terminal, `--cpu-test` shows how the test is going and, when it ends, its
+score, how it was measured, whether it goes in the comparison and your earlier
+tests. Ctrl+C cancels it and leaves the terminal as it was.
+
+With `--json`, or when the output goes to a file or another program, the result
+is JSON. At the end are its score (`score`) and whether it goes in the
+comparison (`comparable`) or why not (`not_comparable_why`). While it runs, it
+says how it is going on the standard error, so `--cpu-test > test.json` saves
+only the result.
 
 ### Completing the options with Tab
 

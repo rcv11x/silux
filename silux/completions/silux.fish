@@ -77,7 +77,7 @@ complete -c silux -n _shtab_silux_using -l only -xka "(_silux_sections)" -d 'onl
 complete -c silux -n _shtab_silux_using -l get -x -d 'print one value by its JSON path (board.name, gpus.0.name), as is, for scripts; can be repeated. A path that isn'"'"'t a value lists what'"'"'s inside it'
 complete -c silux -n _shtab_silux_using -l no-color -d 'no colors; NO_COLOR set in the environment does the same'
 complete -c silux -n _shtab_silux_using -l completion -xka "bash zsh fish" -d 'print that shell'"'"'s completion script, so that Tab completes Silux'"'"'s options'
-complete -c silux -n _shtab_silux_using -l cpu-test -xka "render" -d 'run the CPU test and print its result as JSON; only "render" for now'
+complete -c silux -n _shtab_silux_using -l cpu-test -xka "render" -d 'run the CPU test: on a terminal it shows how it goes and its result; with --json, or to a file, it prints it as JSON; only "render" for now'
 complete -c silux -n _shtab_silux_using -l threads -xka "all one" -d 'with --cpu-test, on every thread ("all") or on one ("one")'
 complete -c silux -n _shtab_silux_using -l duration -x -d 'with --cpu-test, how long it runs (a minute by default)'
 complete -c silux -n _shtab_silux_using -l db-info -d 'show where the CPU database comes from'

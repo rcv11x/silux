@@ -675,13 +675,19 @@ def score(result: Result) -> Optional[float]:
     measured there."""
     if not result.measured or result.scale is None:
         return None
+    return points(result.rate, result.scale, result.threads_asked)
+
+
+def points(rate: float, scale: str, threads: str) -> Optional[float]:
+    """The score of that work per second on `scale`, with `threads` (ALL or
+    ONE); None where the reference machine wasn't measured."""
     tables = _reference().get("tables")
     if not isinstance(tables, dict):
         return None
-    rate = tables.get(result.scale, {}).get(result.threads_asked)
-    if not isinstance(rate, (int, float)) or rate <= 0:
+    reference = tables.get(scale, {}).get(threads)
+    if not isinstance(reference, (int, float)) or reference <= 0:
         return None
-    return result.rate / rate * REFERENCE_SCORE
+    return rate / reference * REFERENCE_SCORE
 
 
 def left_out(result: Result) -> tuple[str, ...]:
@@ -1032,12 +1038,16 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
 
 
 def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float,
-                follow: Optional[Callable[[Plan], Optional[Callable]]] = None) -> Result:
+                follow: Optional[Callable[[Plan], Optional[Callable]]] = None,
+                see: Optional[Callable] = None) -> Result:
     """The test on the CPUs `allowed`, with what it ran in from snapshots of
     `collector`: one before it, one every `WATCH_EVERY_S` while it runs and
     one after. Nothing is saved. `follow` gets the plan as it starts, and
-    gives what hears the child as it goes (`run`'s `on_message`)."""
+    gives what hears the child as it goes (`run`'s `on_message`); `see` gets
+    each of those snapshots but the last."""
     snapshot = collector.snapshot()
+    if see is not None:
+        see(snapshot)
     plan = make_plan(allowed, threads, seconds,
                      types=snapshot.cpu.types if snapshot.cpu else None)
     watch = Watch(snapshot, plan)
@@ -1045,7 +1055,10 @@ def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float,
 
     def watching() -> None:
         while not done.wait(WATCH_EVERY_S):
-            watch.take(collector.snapshot())
+            taken = collector.snapshot()
+            watch.take(taken)
+            if see is not None:
+                see(taken)
 
     watcher = threading.Thread(target=watching, daemon=True)
     watcher.start()
