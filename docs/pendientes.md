@@ -1683,6 +1683,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       en el procesador de esa CPU. Hay que abrirlo en todas las CPU que da su
       `cpumask`, una por procesador, y sumar. Cuando se toque el ayudante por
       algo más.
+    - **En la misma vez, `privileged/smbios.py`:** tiene su propia lista de
+      rellenos (`PLACEHOLDERS`) y solo los reconoce si son el texto entero.
+      Un «Default string-…» en el fabricante o la ranura de un módulo se
+      enseñaría. La regla ya está en `model.is_dmi_filler`.
     - Los límites de potencia de los demás, y qué memoria tiene cada uno: el
       anexo de antes no los guardaba y el de ahora sí. Falta un informe nuevo
       de un equipo así para verlos.
