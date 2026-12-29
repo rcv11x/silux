@@ -23,6 +23,9 @@ const NECK: f32 = 1.20;
 /// How far under his eyes the torch is when he stands, and the least that can be.
 const HANGS: f32 = 0.54;
 const UNDER_HIS_EYES: f32 = 0.10;
+/// How far over what he bends to look into he holds it, in metres, for its edge not to be in
+/// the way of the light.
+const OVER_IT: f32 = 0.24;
 /// How long he has to have been on both feet to rest on one of them, in seconds.
 const RESTS: f32 = 0.9;
 /// Nobody walks this fast, in metres a second: he has been taken somewhere else.
@@ -118,6 +121,11 @@ impl Stands {
         let ground = self.feet[0].at.z.min(self.feet[1].at.z);
         let bends = (EYES - (eye.z - ground)).max(0.0);
         let hangs = HANGS - bends.min(HANGS - UNDER_HIS_EYES);
+        // What he bends to look into may be as high as that hand, that would lie on it.
+        let reach = (to - eye).truncate().length();
+        let into = smooth((bends - 0.05) / 0.20) * (1.0 - smooth((reach - 0.70) / 0.50));
+        let clear = (eye.z - to.z - OVER_IT).max(UNDER_HIS_EYES).min(hangs);
+        let hangs = hangs + (clear - hangs) * into;
         let by = |aside: f32, up: f32| {
             let flat = right * (-0.285 - 0.10 * aside) + ahead * 0.12;
             eye + flat.extend(0.36 * up.max(0.0) + 0.06 * up.min(0.0) - hangs)
@@ -514,6 +522,23 @@ mod tests {
             assert!((-0.40..-0.18).contains(&lens.x), "{lens}");
             assert!(lens.y > 0.1 && (0.80..1.40).contains(&lens.z), "{lens}");
         }
+    }
+
+    /// Over the server that is out of its cabinet, whose cover is almost as high as the hand
+    /// of whoever bends to look into it: his torch lies on it, and lights nothing in it.
+    #[test]
+    fn the_torch_is_over_what_he_bends_to_look_into() {
+        const COVER: f32 = 1.037;
+        for (high, ahead) in [(1.442, 0.57), (1.342, 0.46), (1.310, 0.43)] {
+            let (eye, to) = (Vec3::Z * high, Vec3::new(0.0, ahead, 1.0));
+            let lens = Stands::at_rest(eye, Vec3::Y).holds(eye, to);
+            assert!(lens.z > COVER + 0.10, "{lens} from {high}");
+            assert!(lens.z < high - 0.05, "{lens} from {high}");
+        }
+        // Standing, whatever he looks at is no reason to put it up before his face.
+        let eye = Vec3::Z * EYES;
+        let lens = Stands::at_rest(eye, Vec3::Y).holds(eye, Vec3::new(0.0, 0.5, 1.55));
+        assert!(lens.z < EYES - 0.25, "{lens}");
     }
 
     /// Bent over a table, or before the first case as the round goes by it, the torch lights
