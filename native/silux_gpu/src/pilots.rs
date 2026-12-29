@@ -1,9 +1,11 @@
 //! What changes by itself in the rooms that go apart. In the one of the servers, that sleeps
 //! in the dark, somebody comes in and it wakes up: the pilots of each cabinet after those of
 //! the one before, from the door to the end, and its lamps little by little. From then on each
-//! pilot has its own pace (`pilots.glsl`). In the lavatories, a tube that never quite comes on.
+//! pilot blinks as what it is of reads, writes or sends (`pilots.glsl`). In the lavatories, a tube
+//! that never quite comes on.
 //!
-//! None of it is in the round, and nothing changes three times in a second.
+//! But for the pilots, that are as small as a grain of rice, nothing changes three times in a
+//! second.
 
 use glam::Vec4;
 

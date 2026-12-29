@@ -71,9 +71,25 @@ vec3 running(vec3 way, vec2 along) {
     return way * shape.turn[0].y * (mix(1.0 + 0.10 * wave, gathered, low) - 1.0);
 }
 
+// How far each corner of a pilot is moved for it not to get lost, from a few steps away, between
+// one point of the picture and the next: up to a point and a half, but never so much that it
+// touches the one beside it. Along the aisle the cabinets are seen nearly edge on, and what is
+// flat on them is nothing: there it stands out, as the lens of one does.
+vec3 seen_from_afar(vec3 point) {
+    const float AISLE = 4.4;
+    int corner = int(shared_light(place).z * 512.0 + 0.5) - 1;
+    if (corner < 0) return vec3(0.0);
+    vec3 side = vec3(corner & 1, corner >> 1 & 1, corner >> 2 & 1) * 2.0 - 1.0;
+    float across = length(vec3(frame.now[0][0], frame.now[1][0], frame.now[2][0])) * float(textureSize(depths, 0).x);
+    float wanted = 1.5 * distance(point, frame.eye.xyz) / across, out_way = point.y > AISLE ? -1.0 : 1.0;
+    vec2 grows = clamp(vec2(wanted - 0.0011, 2.0 * wanted - 0.0008), 0.0, 0.0022) * vec2(1.0, 2.0);
+    return vec3(side.x * grows.x, side.y == out_way ? out_way * grows.y : 0.0, side.z * grows.x);
+}
+
 void main() {
     vec3 point = point;
     if ((shape.flags & 4194304u) != 0u) point += running(normal.xyz, place);
+    if ((shape.flags & 2147483648u) != 0u) point += seen_from_afar(point);
     at = standing(point);
     facing = looking(normal.xyz);
     of_corner_later = (shape.flags & 2098176u) == 1024u ? shared_light(place) : vec3(0.0);

@@ -217,9 +217,22 @@ def without_stray_chips(points, normals, group, order, sheets, painted=True):
     return out
 
 
-def a_number_each(points, order):
-    """Between nought and one, for all the corners of what is in one piece to have the same
-    and each piece its own, always the same one."""
+def told_to_pilots(kind, points, order):
+    """What each corner of the servers' pilots says of its own, for `pilots.glsl`: whether it
+    has work to do; a number, the same for all of its corners, and always the same one; and
+    which of its corners it is, for it to be drawn no smaller than a point. In steps of one in
+    512, that are all that fit."""
+    piece, many = pieces(points, order)
+    low, high = np.full((many, 3), np.inf), np.full((many, 3), -np.inf)
+    np.minimum.at(low, piece, points)
+    np.maximum.at(high, piece, points)
+    corner = (points > ((low + high) / 2)[piece]) @ (1, 2, 4)
+    own = np.random.default_rng(7).integers(1, 440, many)[piece]
+    return np.stack([np.full(len(points), 200 * kind), own, 1 + corner], axis=1) / 512
+
+
+def pieces(points, order):
+    """Which piece each corner is of, by the triangles that join them, and how many there are."""
     _, place = np.unique(points.round(5), axis=0, return_inverse=True)
     place = place.ravel()
     three, least = place[order].reshape(-1, 3), np.arange(place.max() + 1)
@@ -230,9 +243,7 @@ def a_number_each(points, order):
         if (least == before).all():
             break
     _, piece = np.unique(least, return_inverse=True)
-    many = piece.max() + 1
-    # In sixty-fourths: finer than that, it doesn't fit beside what kind it is.
-    return (np.random.default_rng(7).integers(1, 64, many) / 64)[piece.ravel()][place]
+    return piece.ravel()[place], piece.max() + 1
 
 
 def corners(shapes, about, base=0, first=0):
@@ -289,8 +300,7 @@ def corners(shapes, about, base=0, first=0):
                 steady *= behind_glass(points)[:, None].astype(np.float32)
             if shape["name"] in PILOTS:
                 flags |= PILOT
-                later = np.zeros_like(steady)
-                later[:, 0], later[:, 1] = PILOTS[shape["name"]], a_number_each(points, order)
+                later = told_to_pilots(PILOTS[shape["name"]], points, order).astype(np.float32)
         elif glazed := how_glazed(shape):
             flags, kind = flags | glazed, 2
         elif cloudy is not None:
@@ -674,10 +684,14 @@ def check():
         pass
     # Two squares that share nothing, the first in triangles that don't share their corners.
     square = np.array([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 0, 0), (1, 1, 0), (0, 1, 0)], "f4")
-    told = a_number_each(np.concatenate([square, square + (5, 0, 0)]), np.arange(12))
-    assert len(set(told[:6])) == len(set(told[6:])) == 1 and told[0] != told[6], told
-    packed = shared(np.array([[2.0, told[0], 0.0]], dtype=np.float32))
-    assert np.allclose(cut.light_of(packed), [[2.0, told[0], 0.0]])
+    for kind in (1, 2):
+        told = told_to_pilots(kind, np.concatenate([square, square + (5, 0, 0)]), np.arange(12))
+        own, corner = told[:, 1], told[:, 2] * 512 - 1
+        assert len(set(own[:6])) == len(set(own[6:])) == 1 and own[0] != own[6], own
+        assert corner.tolist() == [0, 1, 3, 0, 3, 2] * 2, corner
+        # As the engine reads them, and which kind it is is told by which side of 0.6 it is on.
+        assert (cut.light_of(shared(told.astype(np.float32))) == told).all()
+        assert (told[:, 0] > 0.6).all() == (kind == 2), told
     print("the lanterns have their bulb inside, a cloud knows what is the moon's, and")
     print("the teletype, where its paper is")
 
