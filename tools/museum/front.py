@@ -87,6 +87,11 @@ class Front(Hall):
         self.brought(self.street_door, by=(DOOR_BY, 0.0))
         self.brought(self.tickets, by=(TICKETS_BY, 0.0))
         self.brought(self.counter, by=(COUNTER_BY, 0.0))
+        # Of all the lamps of the hall, the one somebody forgot: the green one of the counter,
+        # over the museum in small. Its tube is under its shade.
+        x, y = 5.60 - 1.02 + COUNTER_BY, 7.35 - 1.12
+        self.heap.pipe("front tube", [(x - 0.105, y, 1.404), (x + 0.105, y, 1.404)], 0.0105, 14, shut=True)  # fmt: skip
+        self.heap.light("desk", x, y, 1.386)
         self.brought(self.cloakroom, by=COATS_BY, turn=math.pi, about=COATS_ABOUT)
         with as_if(SHOP=SHOP):
             self.brought(self.shop, by=(SHOP_BY, 0.0))

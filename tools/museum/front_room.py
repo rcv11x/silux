@@ -33,8 +33,9 @@ DESK, HEATER, HEATER_TURN, HEAT = (3.2, 3.2), (1.62, 2.60), 49, 6.0
 HEATER_PLUG = (0.0, 3.30)
 # What the last case gives, and each lantern of the courtyard.
 HEART, ORANGE, LANTERN = 38.0, (1.0, 0.40, 0.12), 3.0
-# The lamp over the poster of the passage, that nobody turns off.
-PICTURE = 13.0
+# The lamp over the poster of the passage, that nobody turns off; and the one of the counter,
+# that somebody should have.
+PICTURE, COUNTER = 13.0, 7.0
 # The tubes of the lavatories, seen through their door.
 TUBE, WHITE = 22.0, (0.86, 1.00, 0.90)
 # Where a shadow has an edge that the corners have to tell: the moon on the boards, and the
@@ -147,6 +148,9 @@ def build():
             # Under its shade: it looks down, and a little at what it is for.
             glow = lamp("AREA", "picture lamp", PICTURE, WARM, HERE(x, y, z), shape="RECTANGLE", size=0.030, size_y=0.54)  # fmt: skip
             glow.rotation_euler = (0, math.radians(24), 0)
+            continue
+        if what == "desk":
+            lamp("AREA", "counter lamp", COUNTER, WARM, HERE(x, y, z), shape="RECTANGLE", size=0.21, size_y=0.080)  # fmt: skip
             continue
         # The S gives what it gives from in front of it and from behind.
         lamp("POINT", "shop s", hall_room.SHOP, hall_room.NEON, HERE(x, y, z), shadow_soft_size=0.12)  # fmt: skip
