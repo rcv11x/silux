@@ -49,7 +49,7 @@ def run_watched(collector, allowed, threads, seconds, follow, see=None):
     hears = follow(cputest.make_plan(allowed, threads, seconds))
     for step in range(1, steps + 1):
         if hears is not None:
-            hears({"done": [[0, step, 0]], "active": [], "ns": step * 10_000_000_000,
+            hears({"done": [[0, step, 0]] * 500, "active": [], "ns": step * 10_000_000_000,
                    "rays": step * 500_000_000, "work": step * 2_150_000_000})
         time.sleep(0.1)
     return result
@@ -330,6 +330,28 @@ class TestWhoGetsIt(unittest.TestCase):
             self.assertEqual(cli._terminal_size(mock.Mock(fileno=lambda: 1)), (80, 24))
             self.assertEqual(options.help_width(), 79)
 
+    def test_a_second_ctrl_c_doesnt_leave_the_terminal_halfway(self):
+        for one in (signal.SIGINT, signal.SIGTERM):
+            with self.subTest(one):
+                read, write = os.pipe()
+                self.addCleanup(os.close, read)
+                with os.fdopen(write, "w", encoding="utf-8") as out:
+                    screen = cputest_screen.Screen(out, cli.Style(False))
+                    before = signal.getsignal(one)
+                    screen.start(cputest.make_plan(range(1), "one", 60.0))
+                    with mock.patch.object(screen, "_thread",
+                                           mock.Mock(join=lambda timeout: signal.raise_signal(one))):
+                        screen.close()
+                    self.assertEqual(signal.getsignal(one), before)
+                self.assertTrue(os.read(read, 65536).decode().endswith(cli.SCREEN_OFF))
+
+    def test_a_duration_that_isnt_one(self):
+        for given in ("inf", "nan", "0", "-5"):
+            said = io.StringIO()
+            with self.subTest(given), mock.patch("silux.cli.Collector"), redirect_stderr(said):
+                self.assertEqual(cli.main(["--cpu-test", f"--duration={given}"]), 2)
+                self.assertIn("--duration", said.getvalue())
+
     def test_not_a_job_left_behind(self):
         """`silux --cpu-test &`: it would draw over what is being typed."""
         out = mock.Mock(fileno=lambda: 1)
@@ -458,6 +480,31 @@ class TestWhatItSaysAtTheEnd(unittest.TestCase):
         self.assertIn(render.cpu_test_after("busy", busy), " ".join(said.split()))
         self.assertIn("--duration 300", said)
 
+    def test_only_what_a_report_brings_is_offered_to_send(self):
+        """`report.cpu_test` has the latest test the comparison takes."""
+        send = _("cli.cputest.tosend")
+        self.assertIn(send, self.said(standard()))
+        for changes in ({"seconds_asked": 60.0}, {"on_battery": True}, {"background_pct": 20.0}):
+            with self.subTest(changes):
+                self.assertNotIn(send, self.said(standard(**changes)))
+        # As root it is saved nowhere.
+        look = cputest_screen.Look(90, 60, cli.Style(False))
+        said = " ".join(cputest_screen.ended(standard(), (), look, PROGRAM, saved=False).split())
+        self.assertNotIn(send, said)
+        self.assertNotIn(_("cli.cputest.compared"), said)
+        self.assertIn(_("cli.cputest.notsaved"), said)
+
+    def test_a_short_fall_in_a_long_test_is_drawn(self):
+        for at in range(180):
+            curve = tuple(1e9 if one == at else 4e9 for one in range(180))
+            said = self.said(standard(seconds_asked=1800.0, curve=curve))
+            drawn = [line for line in said.splitlines() if "⣀" in line or "⠉" in line]
+            self.assertTrue(set("".join(drawn[-1].split("   ")[-2])) - {"⣀", " "}, (at, drawn))
+
+    def test_a_length_of_ones_own_has_no_name(self):
+        self.assertIn("Render · 10 s · ", self.said(standard(seconds_asked=10.0)))
+        self.assertIn("Render · Estabilidad (30 min) · ", self.said(standard(seconds_asked=1800.0)))
+
     def test_its_whole_rate(self):
         fell = self.said(standard(curve=(4e9, 4e9, 1e9, 4e9)))
         for said in ("bajó al 25 %", "de su máximo", "en 5 min"):
@@ -488,11 +535,54 @@ class TestTheLine(unittest.TestCase):
         self.assertEqual(cputest_screen.plain_line([9, 9, 1, 9], 9, 2, 2), ["-.", " '"])
 
     def test_how_much_it_held(self):
-        for curve, least in (((), None), ((5.0,), None), ((0.0, 0.0), None), ((4.0, 1.0, 4.0), 0.25),
-                             # One that got going isn't one that fell.
-                             ((1.0, 4.0, 4.0), 1.0), ((4.0, 5.0, 4.0), 0.8)):
+        for curve, did in (((), None), ((5.0,), None), ((0.0, 0.0), None),
+                           ((4.0, 1.0, 4.0), ("fell", 0.25)), ((4.0, 5.0, 4.0), ("fell", 0.8)),
+                           # One that got going didn't fall, nor was it steady.
+                           ((1.0, 4.0, 4.0), ("rose", 0.25)), ((0.0, 4.0), ("rose", 0.0)),
+                           ((9.5, 10.0, 9.6), ("steady", 0.95))):
             with self.subTest(curve):
-                self.assertEqual(cputest_screen.held(curve), least)
+                self.assertEqual(cputest_screen.held(curve), did)
+
+    def test_a_slow_board_that_is_steady_isnt_said_to_fall(self):
+        """The work comes in whole units, eight alike in a row and some much
+        larger than others: a Raspberry Pi 3 finishes some 40 in ten seconds
+        with one thread, and four times that with all of them. With too few to
+        tell, nothing is said."""
+        import random
+
+        sizes = [1e6, 1.5e6, 2e6, 2e6, 2.5e6, 3e6, 4e6, 6e6, 9e6, 22e6]
+        for threads in (1, 4):
+            for seed in range(8):
+                rng, done = random.Random(seed), []
+                for _thread in range(threads):
+                    at = 0.0
+                    while at < 310:
+                        size = rng.choice(sizes)
+                        for _same in range(8):
+                            at += size / 14e6
+                            done.append((at, size))
+                curve = [sum(size for at, size in done if start <= at < start + 10) / 10
+                         for start in range(0, 300, 10)]
+                units = sum(at < 300 for at, _size in done) / 300
+                did = cputest_screen.held(cputest_screen.evened(curve, units))
+                with self.subTest(threads=threads, seed=seed):
+                    if threads > 1 or did is not None:
+                        self.assertEqual(did.how, "steady")
+                    # What it was said to do.
+                    if threads == 1:
+                        self.assertNotEqual(cputest_screen.held(curve).how, "steady")
+
+    def test_stretches_long_enough(self):
+        curve = tuple(map(float, range(1, 8)))
+        for units_per_s, evened in ((0, curve), (900, curve), (40, curve), (20, (1.5, 3.5, 6.0)),
+                                    (13.4, (2.0, 5.5)), (4, (4.0,)), (0.1, (4.0,))):
+            with self.subTest(units_per_s):
+                self.assertEqual(cputest_screen.evened(curve, units_per_s), evened)
+        self.assertEqual(cputest_screen.evened((), 5), ())
+
+    def test_nothing_done_yet_is_drawn(self):
+        for line in (cputest_screen.fine_line, cputest_screen.plain_line):
+            self.assertEqual(len(line([0.0, 0.0], 0.0, 4, 3)), 3)
 
     def test_the_bar_goes_by_halves(self):
         look = cputest_screen.Look(90, 30, cli.Style(False))
@@ -519,7 +609,7 @@ class TestTheRateUnderWay(unittest.TestCase):
         for n in range(1, round(seconds * 15) + 1):
             work += round(2.0e9 / 15 * share(n / 15))
             # The rays say something else: each tile has its own.
-            state.hear({"ns": round(n / 15 * 1e9), "work": work, "rays": n * n})
+            state.hear({"ns": round(n / 15 * 1e9), "work": work, "rays": n * n, "done": [[0, 0, 0]] * 60})
         return state
 
     def shown(self, state, columns: int = 90, lines: int = 30) -> str:
@@ -556,6 +646,16 @@ class TestTheRateUnderWay(unittest.TestCase):
         shown = self.shown(self.state(200, lambda t: 0.3 if t >= 40 else 1.0))
         self.assertNotIn("⠉" * 40, shown.split("Ritmo")[1].splitlines()[0])
         self.assertIn("⠉" * 40, shown.split("Ritmo")[1].splitlines()[2])
+
+    def test_one_that_rose_isnt_said_to_be_steady(self):
+        shown = self.shown(self.state(90, lambda t: 0.25 if t < 40 else 1.0))
+        self.assertIn("subió del 25 %", shown)
+        self.assertNotIn("estable", shown)
+
+    def test_one_that_does_nothing_at_first(self):
+        """It divided by its best, nothing yet, and the screen died."""
+        for seconds in (4, 8, 30):
+            self.assertIn("Midiendo", self.shown(self.state(seconds, lambda t: 0.0 if t < 7 else 1.0)))
 
     def test_the_warm_up_is_apart(self):
         """What a turbo loses while warming up isn't what the test lost."""

@@ -78,13 +78,12 @@ class TestTheSection(Case):
         every = next(run for run in reference_runs() if run.threads_asked == cputest.ALL)
         for clocks, said in (
                 ((4370.0,) * 12 + (4250.0,) * 18,
-                 "de 4370 a 4250 MHz desde el minuto 3, y ya no volvió a subir"),
+                 "desde el minuto 3, de 4370 a 4250 MHz, y se quedó abajo"),
                 ((4370.0, 1000.0, 4370.0), "de 4370 a 1000 MHz en el minuto 1, y volvió a subir"),
                 ((4370.0, 1000.0) * 3,
-                 "al menos 2 veces, de 4370 a un mínimo de 1000 MHz, y volvió a subir; "
-                 "antes de acabar volvió a bajar, a 1000 MHz"),
+                 "al menos 3 veces, de 4370 a un mínimo de 1000 MHz; acabó a 1000 MHz"),
                 ((4370.0, 1000.0, 3000.0),
-                 "de 4370 a 1000 MHz desde el minuto 1, y no se recuperó del todo: acabó a 3000 MHz")):
+                 "de 4370 a 1000 MHz en el minuto 1, y no se recuperó del todo: acabó a 3000 MHz")):
             with self.subTest(said):
                 cputest.save_history([dataclasses.replace(every, clock_curve=clocks)])
                 table = rows(section(self.report(), TITLE))

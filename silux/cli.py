@@ -1705,7 +1705,7 @@ def cpu_test_shown(collector: Collector, threads: str, seconds: float, style: St
         _aside(_("cputest.reason.cancelled"))
         return code
     look = cputest_screen.look_of(out, style, _terminal_size(out))
-    text = cputest_screen.ended(result, earlier, look, how_to_call()[1])
+    text = cputest_screen.ended(result, earlier, look, how_to_call()[1], os.geteuid() != 0)
     # What the terminal can't write is a «?», never an error at the very end.
     encoding = out.encoding or "utf-8"
     out.write(text.encode(encoding, "replace").decode(encoding))
@@ -2094,6 +2094,10 @@ def _run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     collector = Collector()
 
     if args.cpu_test:
+        # Neither «inf» nor «nan», which are numbers for argparse.
+        if args.duration is not None and not 1 <= args.duration < float("inf"):
+            _aside(_("cli.cputest.duration"))
+            return 2
         asked = collector, args.threads or "all", args.duration or 60.0
         if _on_terminal() and not args.json:
             return cpu_test_shown(*asked, style)

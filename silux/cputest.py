@@ -69,11 +69,9 @@ def warmup_for(seconds: float) -> float:
 # Only from the standard test up: the quick one warms up for seconds, and a
 # turbo running out of its power window is what it is meant to show.
 CLOCK_DROP = 0.02
-# One that came back up is said only if it fell this much: a power limit moves
-# a clock a few percent up and down all along a test. It is back once it is
-# this near what it fell from.
+# One that came back up is said only if it fell this much, and it came up if it
+# rose as much: a power limit moves a clock a few percent all along a test.
 CLOCK_FALL = 0.1
-CLOCK_BACK = 0.95
 
 # Other programs using more than this share of the machine on average take
 # enough off a figure to mention it: before a test, and afterwards for the
@@ -413,29 +411,44 @@ def sustained(curve: Sequence[float]) -> Optional[float]:
 
 
 class ClockDrop(NamedTuple):
-    """What the clock of a test's threads did: where it fell from, where it
-    ended, in which minute of the counted stretch it fell, the lowest it
-    got, how many times it came back up and whether it ended down."""
+    """What the clock of a test's threads did. `how`: "stayed" (down from
+    `minute` of the counted stretch on), "partly" (up from its lowest, in
+    `minute`, but not to where it was), "back" (up again after its lowest,
+    in `minute`) or "often" (it fell `times`, and rose in between)."""
 
     from_mhz: float
     to_mhz: float
     minute: int
     lowest_mhz: float
-    times_back: int = 0
-    ended_down: bool = True
+    how: str = "stayed"
+    times: int = 1
 
-    @property
-    def recovered_some(self) -> bool:
-        """Whether one that never came back ended well over its lowest."""
-        return self.lowest_mhz <= self.to_mhz * (1 - CLOCK_FALL)
+
+def _clock_falls(clocks: Sequence[float]) -> list[tuple[float, int]]:
+    """Each fall of `CLOCK_FALL` or more: what it fell from, and the step it
+    was there last. There is a new one once it rose as much from its lowest,
+    wherever that left it."""
+    falls: list[tuple[float, int]] = []
+    high, at, low, falling = clocks[0], 0, clocks[0], False
+    for step, mhz in enumerate(clocks):
+        if falling:
+            low = min(low, mhz)
+            if mhz >= low + high * CLOCK_FALL:
+                falling, high, at = False, mhz, step
+        elif mhz >= high:
+            high, at = mhz, step
+        elif mhz <= high * (1 - CLOCK_FALL):
+            falling, low = True, mhz
+            falls.append((high, at))
+    return falls
 
 
 def clock_dropped(result: "Result") -> Optional[ClockDrop]:
-    """Whether the clock, in a standard or stability test, ended `CLOCK_DROP`
-    or more under where the counted stretch began, or fell `CLOCK_FALL` or
-    more and came back. Each step is the mean of `Curve.STEP_S`, so shorter
-    falls may be more than those counted. It says nothing of why: only
-    Intel's counter says it throttled for heat (`throttled`)."""
+    """Whether the clock, in a standard or stability test, fell `CLOCK_FALL`
+    or more, or ended `CLOCK_DROP` or more under where the counted stretch
+    began. Each step is the mean of `Curve.STEP_S`, so there may be more
+    falls than those seen. It says nothing of why: only Intel's counter says
+    it throttled for heat (`throttled`)."""
     clocks = result.clock_curve
     if result.seconds_asked < STANDARD_S or len(clocks) < 2 or clocks[0] <= 0:
         return None
@@ -443,25 +456,22 @@ def clock_dropped(result: "Result") -> Optional[ClockDrop]:
     def minute(step: int) -> int:
         return int(step * Curve.STEP_S // 60) + 1
 
-    best, fell_from, first, falling, back = clocks[0], 0.0, 0, False, 0
-    for step, mhz in enumerate(clocks):
-        if falling and mhz >= best * CLOCK_BACK:
-            falling, back = False, back + 1
-        elif not falling and mhz <= best * (1 - CLOCK_FALL):
-            falling = True
-            if not fell_from:
-                fell_from, first = best, step
-        best = max(best, mhz)
-    if back:
-        return ClockDrop(fell_from, clocks[-1], minute(first), min(clocks[first:]), back,
-                         clocks[-1] < best * CLOCK_BACK)
-    floor = clocks[0] * (1 - CLOCK_DROP)
-    if clocks[-1] > floor:
+    end, falls = clocks[-1], _clock_falls(clocks)
+    if not falls and end > clocks[0] * (1 - CLOCK_DROP):
         return None
+    if len(falls) > 1:
+        return ClockDrop(max(high for high, _at in falls), end, 0, min(clocks[falls[0][1]:]),
+                         "often", len(falls))
+    high, at = falls[0] if falls else (clocks[0], 0)
+    lowest = min(range(at, len(clocks)), key=clocks.__getitem__)
+    if end > high * (1 - CLOCK_DROP):
+        return ClockDrop(high, end, minute(lowest), clocks[lowest], "back")
     # Since when it is down for good, and not the first time it dipped.
-    up = max(step for step, mhz in enumerate(clocks) if mhz > clocks[0] * (1 - CLOCK_DROP / 2))
-    under = next(step for step in range(up, len(clocks)) if clocks[step] <= floor)
-    return ClockDrop(clocks[0], clocks[-1], minute(under), min(clocks[under:]))
+    up = max(step for step, mhz in enumerate(clocks) if mhz > high * (1 - CLOCK_DROP / 2))
+    under = next(step for step in range(up, len(clocks)) if clocks[step] <= high * (1 - CLOCK_DROP))
+    if end - clocks[lowest] >= high * CLOCK_FALL / 2:
+        return ClockDrop(high, end, minute(lowest), clocks[lowest], "partly")
+    return ClockDrop(high, end, minute(under), clocks[lowest])
 
 
 def mean_mhz(result: "Result") -> Optional[float]:

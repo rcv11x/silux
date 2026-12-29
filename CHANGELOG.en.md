@@ -33,7 +33,7 @@ versions in Spanish.
 - Memory test: with little free memory, it no longer gives a wrong figure from using swap
 - Processor test: on slow machines or with a single thread, the rays per second chart no longer repeats the same figure on its axis
 - Processor test: if the clock drops below 1 GHz, the notice no longer mixes GHz and MHz
-- Processor test: the notice that the clock dropped says whether it stayed down or came back up, and how many times
+- Processor test: the notice that the clock dropped says whether it stayed down or came back up
 - Terminal: Ctrl+C stops `--cpu-test` right away
 - Disk test: an external SSD or hard disk is no longer called "a USB stick or a card"
 - Storage: in some USB enclosures, an external SSD no longer shows as "Flash drive"
