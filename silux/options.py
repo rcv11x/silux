@@ -40,7 +40,8 @@ def help_width() -> int:
     as argparse leaves."""
     import shutil
 
-    return min(shutil.get_terminal_size().columns, HELP_MAX_WIDTH) - 1
+    # On a console that doesn't know its size, Python 3.10 says 0.
+    return min(shutil.get_terminal_size().columns or 80, HELP_MAX_WIDTH) - 1
 # The font sizes `--font-scale` takes, in English like the options, and the
 # value the preferences keep for each.
 FONT_SCALES = {"auto": "auto", "normal": "normal", "large": "grande", "larger": "mayor", "largest": "máximo"}

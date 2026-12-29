@@ -8,15 +8,26 @@ a failure. Anywhere else, no escape sequence: each turn goes under the last,
 with its time.
 """
 
+import contextlib
+import fcntl
 import io
+import os
+import pathlib
+import pty
 import signal
+import struct
+import subprocess
+import sys
+import termios
 import types
 import unittest
 from unittest import mock
 
-from silux import cli
+from silux import cli, options
 from silux.i18n import _
 from tests.test_equipos import shared_snapshot, volcados
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 SCREEN_ON, SCREEN_OFF = "\033[?1049h", "\033[?1049l"
 HIDE, SHOW = "\033[?25l", "\033[?25h"
@@ -58,7 +69,7 @@ def _snapshot():
 
 class TestWatch(unittest.TestCase):
 
-    def _run(self, out, turns=2, end=_Stop, lines=80, on_sleep=None):
+    def _run(self, out, turns=2, end=_Stop, lines=80, on_sleep=None, columns=120):
         """`watch` for `turns` turns, ended by `end` from its wait, on a
         clock of its own."""
         slept = []
@@ -77,7 +88,7 @@ class TestWatch(unittest.TestCase):
             return []
 
         clock = types.SimpleNamespace(sleep=sleep, monotonic=lambda: now[0])
-        size = types.SimpleNamespace(columns=120, lines=lines)
+        size = types.SimpleNamespace(columns=columns, lines=lines)
         with mock.patch.object(cli, "time", clock), mock.patch.object(cli, "_pause", pause), \
                 mock.patch.object(cli.shutil, "get_terminal_size", return_value=size):
             return cli.watch(_Collector(_snapshot()), cli.Style(enabled=False), 1.0,
@@ -123,6 +134,20 @@ class TestWatch(unittest.TestCase):
         self.assertTrue(last.startswith(_("cli.watch.bar")), last)
         self.assertTrue(last.endswith(_("cli.watch.lines").format(first=1, last=11, total=whole)))
 
+    def test_on_a_console_that_doesnt_know_its_size(self):
+        """A serial console says 0 by 0, and Python 3.10's `shutil` repeats
+        it: seen as on one of 80 by 24."""
+        frames = {}
+        for size in ((80, 24), (0, 0), (80, 0), (0, 24)):
+            out = _Terminal()
+            with self.assertRaises(_Stop):
+                self._run(out, turns=1, columns=size[0], lines=size[1])
+            frames[size] = out.getvalue()
+        self.assertIn(cli.sensors_text(_snapshot(), cli.Style(enabled=False)).split()[0], frames[80, 24])
+        for size, frame in frames.items():
+            with self.subTest(size=size):
+                self.assertEqual(frame, frames[80, 24])
+
     def test_to_a_file_no_escape_and_each_turn_added(self):
         out = io.StringIO()
         with self.assertRaises(_Stop):
@@ -133,6 +158,41 @@ class TestWatch(unittest.TestCase):
         self.assertNotIn(_("cli.watch.bar"), text)
         first = cli.sensors_text(_snapshot(), cli.Style(enabled=False)).splitlines()[0]
         self.assertEqual(text.count(first), 2)
+
+
+class TestAConsoleWithoutASize(unittest.TestCase):
+    """0 by 0, as a board's serial one, asked for real: with Python 3.10 the
+    view and the help ended there with a traceback."""
+
+    def _said(self, *arguments) -> tuple[int, str]:
+        ours, its = pty.openpty()
+        self.addCleanup(os.close, ours)
+        fcntl.ioctl(its, termios.TIOCSWINSZ, struct.pack("HHHH", 0, 0, 0, 0))
+        clean = {name: value for name, value in os.environ.items() if name not in ("COLUMNS", "LINES")}
+        process = subprocess.Popen([sys.executable, "-m", "silux.cli", *arguments],
+                                   stdin=its, stdout=its, stderr=its, start_new_session=True,
+                                   # The newest argparse colours the help.
+                                   env={**clean, "PYTHONPATH": str(ROOT), "NO_COLOR": "1"})
+        os.close(its)
+        said = b""
+        # Its end, for a pty, is an error of whoever reads.
+        with contextlib.suppress(OSError):
+            while data := os.read(ours, 65536):
+                said += data
+        return process.wait(), said.decode("utf-8", "replace")
+
+    def test_the_help(self):
+        code, said = self._said("--help")
+        self.assertEqual(code, 0, said[-800:])
+        self.assertIn("--watch", said)
+        self.assertLess(max(map(len, said.splitlines())), 80)
+
+    def test_the_width_of_the_help(self):
+        for columns, expected in ((0, 79), (60, 59), (80, 79), (300, 99)):
+            with self.subTest(columns=columns), \
+                    mock.patch("shutil.get_terminal_size",
+                               return_value=os.terminal_size((columns, 24))):
+                self.assertEqual(options.help_width(), expected)
 
 
 if __name__ == "__main__":
