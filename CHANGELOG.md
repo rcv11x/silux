@@ -40,6 +40,7 @@ que hace falta.
 - Prueba de memoria: con poca memoria libre ya no da una cifra falsa por usar el intercambio
 - Prueba de procesador: en equipos lentos o con un solo hilo, la gráfica de rayos por segundo ya no repite la misma cifra en su eje
 - Terminal: Ctrl+C detiene `--cpu-test` al momento
+- Terminal: con la AppImage compat, Silux ya no se cierra con un error en una consola que no dice su tamaño, como la de un puerto serie
 - Prueba de disco: un SSD o un disco duro externo ya no sale como «una memoria USB o una tarjeta»
 - Almacenamiento: con algunas cajas USB, un SSD externo ya no sale como «Memoria flash»
 - Informe: ya se puede enviar cuando Silux se ejecuta como root. Antes podía no caber
