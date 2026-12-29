@@ -227,7 +227,9 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
         got = torch_light(there + n * 0.002, -1.0, l, away, shown);
         lit = max(dot(n, l), 0.0);
     }
-    vec3 gleams = capped(torch_shine(n, -way, l, away, max(shine.a, 0.12)) * shine.rgb * shown * got, GLEAM);
+    float rough = max(shine.a, 0.12);
+    vec3 gleams = capped(torch_shine(n, -way, l, away, rough) * shine.rgb * shown * got, GLEAM);
+    gleams *= held_back(gleams, rough);
     return still * fed(from + way * far) + diffuse / PI * lit * got + gleams;
 }
 

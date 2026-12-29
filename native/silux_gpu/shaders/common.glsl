@@ -196,6 +196,15 @@ float torch_shine(vec3 n, vec3 v, vec3 l, float far, float rough) {
     return min(sent, far * far / (PI * BULB * BULB));
 }
 
+// How much of what the torch makes shine on something that rough is seen. Where it has no shape,
+// as on sheet steel, it isn't a lamp but a stain as wide as an arm, and in a dark room, with
+// one's eyes used to it, all white.
+float held_back(vec3 shone, float rough) {
+    float shows = max(shone.r, max(shone.g, shone.b)) * frame.look.x, beyond = max(shows - 0.26, 0.0);
+    float held = (shows - beyond + beyond / (1.0 + 2.6 * beyond)) / max(shows, 1e-6);
+    return mix(1.0, held, smoothstep(0.16, 0.34, rough));
+}
+
 // How far from the `n`th mirror's place what it sees that way is, as
 // `mirrors.rs` draws it.
 float mirror_reach(float n, vec3 way) {
