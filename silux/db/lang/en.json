@@ -598,6 +598,7 @@
   "cpu.power.headline": "{pct} % of {w} W",
   "cpu.power.headline.many": "{pct} % of {w} W · {n} processors",
   "cpu.power.together": "{n} processors in total",
+  "cpu.processor.n": "Processor {n}",
   "cpu.processor.only": "processor {n} only",
   "cpu.processor.value": "Processor {n}: {value}",
   "cpu.sig.tooltip": "CPUID leaf 1, EAX = {eax}\n\nbase family {fb}  +  extended family {fe}  →  family {familia}\nbase model {mb}  +  extended model {me} << 4  →  model {modelo}\nstepping {stepping}",

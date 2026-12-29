@@ -18,7 +18,7 @@ from unittest import mock
 from silux import cputest, render, volcado
 from silux.collector import Collector
 from silux.i18n import _
-from silux.model import CpuInfo, CpuType, MemoryModule, MemoryTraffic, to_jsonable
+from silux.model import CpuInfo, CpuType, MemoryModule, MemoryTraffic, SensorKind, to_jsonable
 from silux.privileged.client import HelperError
 from silux.processors import dies_in_order
 from silux.providers import imc, msr_voltage
@@ -384,6 +384,83 @@ class TestTheName(unittest.TestCase):
     def test_the_processor_test_keeps_how_many(self):
         self.assertEqual(cputest.Watch(two_xeons()).conditions()["processors"], 2)
         self.assertIsNone(cputest.Watch(None).conditions()["processors"])
+
+
+# Every sensor key of the dump before each processor had a group of its own:
+# charts, history and recordings go by them.
+KEYS = (["usage/total"] + [f"{kind}/cpu{n}" for kind in ("usage", "clock") for n in range(24)]
+        + [f"coretemp-coretemp.{zone}/temp{n}" for zone in (0, 1) for n in range(1, 8)])
+
+
+class TestEachOnesGroup(unittest.TestCase):
+
+    def groups(self, snapshot) -> dict[str, list]:
+        found: dict[str, list] = {}
+        for sensor in snapshot.sensors:
+            if sensor.device_key.split(":")[0] == "cpu":
+                found.setdefault(sensor.device_key, []).append(sensor)
+        return found
+
+    def test_the_keys_are_the_ones_there_were(self):
+        found = self.groups(two_xeons())
+        self.assertEqual(sorted(s.key for own in found.values() for s in own), sorted(KEYS))
+
+    def test_each_has_its_own_and_the_total_is_the_machines(self):
+        found = self.groups(two_xeons())
+        self.assertEqual([s.key for s in found.pop("cpu")], ["usage/total"])
+        self.assertEqual(sorted(found), ["cpu:1", "cpu:2"])
+        for number, own in ((0, found["cpu:1"]), (1, found["cpu:2"])):
+            self.assertEqual({s.device for s in own}, {_("sensor.of_processor").format(
+                label="Intel Xeon E5-2640", n=number + 1)})
+            threads = {int(s.key.split("cpu")[1]) for s in own if "/cpu" in s.key}
+            self.assertEqual(threads, set(range(number, 24, 2)))
+            self.assertEqual({s.key.split("/")[0] for s in own if s.chip == "coretemp"},
+                             {f"coretemp-coretemp.{number}"})
+            # No «Package 1» nor «Core 0 2»: whose it is, the group says.
+            names = [render.sensor_label(s) for s in own if s.chip == "coretemp"]
+            self.assertEqual(len(set(names)), 7)
+            self.assertIn(_("sensor.package"), names)
+
+    def test_each_ones_power_is_beside_the_sum(self):
+        with changed() as (root, taken):
+            with_power(root)
+            found = self.groups(taken())
+        power = {key: {s.key: round(s.value) for s in own if s.kind is SensorKind.POWER}
+                 for key, own in found.items()}
+        self.assertEqual(power["cpu"]["rapl/package_w"], 33)
+        self.assertEqual(power["cpu:1"]["rapl-1/package_w"], 18)
+        self.assertEqual(power["cpu:2"]["rapl-2/package_w"], 15)
+
+    def test_one_of_two_dies_is_one_group(self):
+        with changed() as (root, taken):
+            for cpu in range(24):
+                topology(root, cpu, "physical_package_id", 0)
+                topology(root, cpu, "die_id", cpu % 2)
+            self.assertEqual(list(self.groups(taken())), ["cpu"])
+
+    def test_what_isnt_known_whose_it_is_stays_with_the_machines(self):
+        with changed() as (root, taken):
+            for cpu in range(24):
+                topology(root, cpu, "physical_package_id", 1 - cpu % 2)
+            found = self.groups(taken())
+        self.assertEqual({s.chip for s in found["cpu"]}, {"procfs", "coretemp"})
+        self.assertNotIn("coretemp", {s.chip for s in found["cpu:1"]})
+
+    def test_the_grid_is_one_for_each(self):
+        cpu = section(DUMP, "CPU")
+        first, second = (cpu.index(_("cpu.processor.n").format(n=n)) for n in (1, 2))
+        self.assertLess(first, cpu.index("- CPU 22:"))
+        self.assertLess(cpu.index("- CPU 22:"), second)
+        self.assertLess(second, cpu.index("- CPU 1:"))
+        self.assertNotIn(_("cpu.processor.n").format(n=1), section("i5-10400", "CPU"))
+
+    def test_four_processors_are_four_groups(self):
+        with changed() as (root, taken):
+            for cpu in range(24):
+                topology(root, cpu, "physical_package_id", cpu % 4)
+            snapshot = taken()
+        self.assertEqual(render.processors_name(snapshot.cpu), "4 × Intel Xeon E5-2640")
+        self.assertEqual(sorted(self.groups(snapshot)), ["cpu", "cpu:1", "cpu:2", "cpu:3", "cpu:4"])
 
 
 class TestDiesInOrder(unittest.TestCase):

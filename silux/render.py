@@ -1166,7 +1166,11 @@ def sensor_label(sensor) -> str:
     if sensor.chip == "coretemp":
         if (match := _CORETEMP_PACKAGE.match(sensor.label)):
             number = int(match.group(1))
-            return _("sensor.package") if number == 0 else f'{_("sensor.package")} {number}'
+            # Under its own processor's name (`DerivedSensors._by_processor`),
+            # which package it is is already said.
+            if number == 0 or sensor.device_key.startswith("cpu:"):
+                return _("sensor.package")
+            return f'{_("sensor.package")} {number}'
         if (match := _CORETEMP_CORE.match(sensor.label)):
             key = {"performance": "sensor.core.p", "efficiency": "sensor.core.e",
                    "low_power": "sensor.core.lpe"}.get(

@@ -598,6 +598,7 @@
   "cpu.power.headline": "{pct} % de {w} W",
   "cpu.power.headline.many": "{pct} % de {w} W · {n} procesadores",
   "cpu.power.together": "{n} procesadores en total",
+  "cpu.processor.n": "Procesador {n}",
   "cpu.processor.only": "solo el procesador {n}",
   "cpu.processor.value": "Procesador {n}: {value}",
   "cpu.sig.tooltip": "EAX de la hoja 1 de CPUID = {eax}\n\nfamilia base {fb}  +  familia extendida {fe}  →  familia {familia}\nmodelo base {mb}  +  modelo extendido {me} << 4  →  modelo {modelo}\nstepping {stepping}",

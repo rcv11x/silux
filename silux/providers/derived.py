@@ -13,17 +13,27 @@ file.
 from __future__ import annotations
 
 import dataclasses
+import re
 from typing import Optional
 
+from .. import render
 from ..i18n import _
 from ..model import DeviceKind, Gpu, Need, Sensor, SensorKind, short_brand, thread_name
-from .base import Draft, Provider, frozen_gpu
+from ..processors import dies_in_order
+from ..processors import numbers as processor_numbers
+from .base import Draft, Provider, frozen_gpu, is_virtual_machine
+from .hwmon import coretemp_zones
 
 # Rounded to one decimal, 0.845 V becomes 0.8 and says nothing: each kind
 # has its own precision.
 DECIMALS = {SensorKind.VOLTAGE: 3, SensorKind.TEMPERATURE: 1, SensorKind.CLOCK: 1,
              SensorKind.USAGE: 1, SensorKind.MEMORY: 0, SensorKind.NETWORK: 1,
              SensorKind.DATA: 0}
+
+
+# A thread's own sensors, and a processor's own power (`_power`), by their keys.
+_THREADS_SENSOR = re.compile(r"^(?:usage|clock)/cpu(\d+)$")
+_PROCESSORS_POWER = re.compile(r"^rapl-(\d+)/")
 
 
 def _amd_apu(draft: Draft) -> bool:
@@ -79,6 +89,43 @@ class DerivedSensors(Provider):
         draft.sensors.extend(self._usage(draft, device))
         draft.sensors.extend(self._graphics(draft))
         draft.sensors.extend(self._network(draft))
+        self._by_processor(draft)
+
+    @staticmethod
+    def _by_processor(draft: Draft) -> None:
+        """With several processors, each one's sensors under its own name, and
+        under the machine's what is of all of them. Only where they hang: every
+        key stays, and with it its history, its charts and its recordings."""
+        if draft.sockets < 2 or is_virtual_machine(draft):
+            return
+        numbers = processor_numbers(draft.dies)
+        dies = dies_in_order(draft.dies) or []
+        zones = {device: numbers[dies[zone][0]]
+                 for device, zone in coretemp_zones(draft.sensors).items() if zone < len(dies)}
+        brand = short_brand(draft.types[next(iter(draft.types))].get("brand"))
+        names = [short_brand(name) for name in draft.brands] or [brand] * len(numbers)
+        together = (" + ".join(names) if draft.brands
+                    else render.many_processors(brand, len(numbers)))
+
+        def whose(sensor: Sensor) -> Optional[int]:
+            if sensor.chip == "coretemp":
+                return zones.get(sensor.key.rpartition("/")[0])
+            if thread := _THREADS_SENSOR.match(sensor.key):
+                die = draft.dies.get(int(thread.group(1)))
+                return numbers.get(die[0]) if die else None
+            if own := _PROCESSORS_POWER.match(sensor.key):
+                return int(own.group(1))
+            return None
+
+        for place, sensor in enumerate(draft.sensors):
+            if sensor.device_key != "cpu":
+                continue
+            number = whose(sensor)
+            draft.sensors[place] = (
+                dataclasses.replace(sensor, device=together) if number is None
+                else dataclasses.replace(
+                    sensor, device_key=f"cpu:{number}",
+                    device=_("sensor.of_processor").format(label=names[number - 1], n=number)))
 
     @staticmethod
     def _apu_ppt_by_its_source(draft: Draft) -> None:
@@ -359,20 +406,27 @@ class DerivedSensors(Provider):
         if power is None:
             return []
         package = _("sensor.package.rapl") if _amd_apu(draft) else _("sensor.package")
-        fields = (
-            ("package_w", package, 0),
-            ("core_w", _("sensor.cores"), 1),
-            ("uncore_w", "Uncore", 2),
-            ("graphics_w", _("sensor.igpu"), 2),
-            ("dram_w", "DRAM", 3),
-        )
+        measured = [p for p in power.processors if p.package_w is not None]
+        whole = _("cpu.power.together").format(n=len(measured)) if len(measured) > 1 else package
+        fields = [
+            ("rapl", power, "package_w", whole, 0),
+            ("rapl", power, "core_w", _("sensor.cores"), 1),
+            ("rapl", power, "uncore_w", "Uncore", 2),
+            ("rapl", power, "graphics_w", _("sensor.igpu"), 2),
+            ("rapl", power, "dram_w", "DRAM", 3),
+        ]
+        # And each processor's own, where there are several.
+        for own in measured:
+            fields += [(f"rapl-{own.number}", own, "package_w", package, 0),
+                       (f"rapl-{own.number}", own, "core_w", _("sensor.cores"), 1),
+                       (f"rapl-{own.number}", own, "dram_w", "DRAM", 3)]
         sensors = []
-        for attribute, label, order in fields:
-            value = getattr(power, attribute)
+        for prefix, source, attribute, label, order in fields:
+            value = getattr(source, attribute)
             if value is None:
                 continue
             sensors.append(Sensor(
-                key=f"rapl/{attribute}", chip=RAPL_CHIP, device=device,
+                key=f"{prefix}/{attribute}", chip=RAPL_CHIP, device=device,
                 device_key="cpu",
                 device_kind=DeviceKind.CPU,
                 # No level from PL1 and PL2: the processor holds itself to

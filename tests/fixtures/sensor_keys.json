@@ -6363,6 +6363,8 @@
   ],
   "devices": [
    "cpu",
+   "cpu:1",
+   "cpu:2",
    "disk:EMTEC X150 240GB",
    "memory",
    "net:eno4"

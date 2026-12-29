@@ -141,7 +141,7 @@ _PACKAGE_NUMBER = re.compile(r"^Package id (\d+)$")
 _CORETEMP_DEVICE = re.compile(r"^coretemp-coretemp\.(\d+)$")
 
 
-def _coretemp_zones(sensors: Iterable[Sensor]) -> dict[str, int]:
+def coretemp_zones(sensors: Iterable[Sensor]) -> dict[str, int]:
     """The die each coretemp device reads, as the kernel numbers them
     (`processors`), by the device in its sensors' keys: it is in its «Package
     id N», and in its name, for the processors with no sensor of the package."""
@@ -1553,7 +1553,7 @@ class HwmonSensors(Provider):
         # that isn't certain: those cores say none.
         several = len(set(draft.dies.values())) > 1
         dies = (dies_in_order(draft.dies) if several else None) or []
-        zones = _coretemp_zones(sensors) if dies else {}
+        zones = coretemp_zones(sensors) if dies else {}
         per_core: dict[object, float] = {}
         package: list[float] = []
         # `k10temp` only publishes Tdie where Tctl carries an offset for fan

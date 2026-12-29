@@ -30,6 +30,7 @@ from ..widgets import (
     Card,
     ResponsiveRow,
     StatTile,
+    clear_layout,
     follow_charts,
     guide_the_tiles,
     once_per_snapshot,
@@ -43,16 +44,20 @@ HISTORIAL = 40
 
 
 def core_cells(snapshot: Snapshot, history: dict[int, deque],
-               fahrenheit: bool = False) -> list[dict]:
-    """A `CoreMatrix` cell for each logical CPU of `snapshot`: its usage,
-    clock and temperature. Each curve comes from `history`, by CPU, which
-    `CpuLiveSection.record` fills."""
+               fahrenheit: bool = False, package: Optional[int] = None) -> list[dict]:
+    """A `CoreMatrix` cell for each logical CPU of `snapshot`, or of one
+    `package`: its usage, clock and temperature. Each curve comes from
+    `history`, by CPU, which `CpuLiveSection.record` fills."""
+    threads = [logical for logical in snapshot.cpu.logical
+               if package is None or logical.package_id == package]
     # Los núcleos que el firmware marca como los mejores de la pieza. Se
     # marcan los dos hilos del mismo núcleo porque el silicio es el mismo.
-    cabeza = render.best_core_ids(snapshot.cpu.logical)
+    # Not with several processors: the line under the grid that says what the
+    # star is names cores by a number that repeats in each.
+    cabeza = render.best_core_ids(threads) if package is None else set()
 
     cells = []
-    for logical in snapshot.cpu.logical:
+    for logical in threads:
         resting = logical.clock_at_rest
         # At rest, the last clock measured on it, or a dash before any.
         freq = render.hz(logical.last_clock_hz if resting else logical.freq_hz)
@@ -118,6 +123,12 @@ class CpuLiveSection(QWidget):
         cores_card = Card(_("cpu.card.cores"), kind="topic.cores", color=palette.muted)
         self.cores = CoreMatrix(palette)
         cores_card.body.addWidget(self.cores)
+        # With several processors, a grid for each under its name; the one
+        # above goes unused (`_apply_each_ones_cores`).
+        self._each_ones_cores = QVBoxLayout()
+        self._each_ones_cores.setSpacing(m.section_gap // 2)
+        cores_card.body.addLayout(self._each_ones_cores)
+        self.processor_cores: dict[int, CoreMatrix] = {}
         # El punto de acento de las celdas no significa nada por sí solo. Esta
         # línea es la que lo traduce, y por eso va debajo de la rejilla y no en
         # la ficha de arriba: separadas, el punto se queda sin explicar.
@@ -329,9 +340,29 @@ class CpuLiveSection(QWidget):
                     self.tile_power.update_value(render.DASH)
                 self.tile_power.set_detail("")
 
+    def _apply_each_ones_cores(self, snapshot: Snapshot) -> None:
+        """A grid for each processor: the kernel deals their threads out in
+        turns, and in one grid every other cell was the other's."""
+        self.cores.hide()
+        packages = sorted({logical.package_id for logical in snapshot.cpu.logical})
+        if list(self.processor_cores) != packages:
+            clear_layout(self._each_ones_cores)
+            self.processor_cores = {package: CoreMatrix(self._p) for package in packages}
+            for number, grid in enumerate(self.processor_cores.values(), 1):
+                name = Label(_("cpu.processor.n").format(n=number))
+                name.setObjectName("Muted")
+                self._each_ones_cores.addWidget(name)
+                self._each_ones_cores.addWidget(grid)
+        for package, grid in self.processor_cores.items():
+            grid.set_cores(core_cells(snapshot, self._core_history, self._prefs.fahrenheit, package))
+
     def _apply_cores(self, snapshot: Snapshot) -> None:
         cabeza = render.best_core_ids(snapshot.cpu.logical)
-        self.cores.set_cores(core_cells(snapshot, self._core_history, self._prefs.fahrenheit))
+        if snapshot.cpu.processors > 1:
+            cabeza = set()
+            self._apply_each_ones_cores(snapshot)
+        else:
+            self.cores.set_cores(core_cells(snapshot, self._core_history, self._prefs.fahrenheit))
 
         if cabeza:
             reparto = render.core_quality_spread(snapshot.cpu.logical)

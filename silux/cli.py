@@ -247,18 +247,25 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         # A column none of them has (each thread's temperature, on most
         # processors) is left out, not a row of dashes.
         temperatures = any(logical.temp_c is not None for logical in cpu.logical)
-        cells = []
-        for logical in cpu.logical:
-            cells.append(
-                f"  CPU{logical.index:<3}  {_per_core_clock(logical, style)}"
-                f" {render.percent(logical.usage_percent):>7}"
-                + (f" {render.temperature(logical.temp_c):>8}" if temperatures else "")
-            )
-        # As many cells a line as fit, by the widest one.
-        widest = max(_visible(cell) for cell in cells)
-        columns = max(1, (shutil.get_terminal_size((100, 24)).columns - 4) // widest)
-        for i in range(0, len(cells), columns):
-            lines.append("".join(cells[i : i + columns]))
+        # Each processor's apart, as in the window; one's, with no heading.
+        packages = sorted({logical.package_id for logical in cpu.logical})
+        groups = ([[logical for logical in cpu.logical if logical.package_id == package]
+                   for package in packages] if cpu.processors > 1 else [cpu.logical])
+        for number, group in enumerate(groups, 1):
+            if cpu.processors > 1:
+                lines.append(f"  {_('cpu.processor.n').format(n=number)}")
+            cells = []
+            for logical in group:
+                cells.append(
+                    f"  CPU{logical.index:<3}  {_per_core_clock(logical, style)}"
+                    f" {render.percent(logical.usage_percent):>7}"
+                    + (f" {render.temperature(logical.temp_c):>8}" if temperatures else "")
+                )
+            # As many cells a line as fit, by the widest one.
+            widest = max(_visible(cell) for cell in cells)
+            columns = max(1, (shutil.get_terminal_size((100, 24)).columns - 4) // widest)
+            for i in range(0, len(cells), columns):
+                lines.append("".join(cells[i : i + columns]))
         lines.append("")
 
     lines.sections = ("board",)
