@@ -74,7 +74,8 @@ class OnATerminal:
     """`--cpu-test` running, and what its terminal shows."""
 
     def __init__(self, columns: int = 90, lines: int = 30, steps: int = 36, arguments=(),
-                 speaks: str = "es", encoding: str = "utf-8", **environment) -> None:
+                 speaks: str = "es", encoding: str = "utf-8", piped: bool = False,
+                 **environment) -> None:
         self.ours, self.its = pty.openpty()
         self.encoding = encoding
         self.screen = Emulated(columns or 80, lines or 24)
@@ -91,7 +92,8 @@ class OnATerminal:
         self.process = subprocess.Popen(
             [sys.executable, "-c", PROCESS, str(steps), str(self.saved), "--cpu-test",
              "--duration", "300", *arguments],
-            stdin=self.its, stdout=self.its, stderr=self.its, start_new_session=True,
+            stdin=self.its, stdout=subprocess.PIPE if piped else self.its, stderr=self.its,
+            start_new_session=True,
             env={**clean, "PYTHONPATH": str(ROOT), "TERM": "xterm-256color", "SPEAKS": speaks,
                  "PYTHONIOENCODING": encoding, "QT_QPA_PLATFORM": "offscreen", **environment})
 
@@ -102,6 +104,8 @@ class OnATerminal:
         if self.process.poll() is None:
             self.process.kill()
             self.process.wait()
+        if self.process.stdout is not None:
+            self.process.stdout.close()
         os.close(self.ours)
         os.close(self.its)
         self._folder.cleanup()
@@ -160,7 +164,7 @@ class TestTheScreen(unittest.TestCase):
             terminal.shows("de momento")
             shown = terminal.screen.text()
             for said in ("AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos", "Estándar (5 min)", "Midiendo",
-                         "Errores       ninguno", "GHz ahora", "pico de 44 °C", "último minuto",
+                         "Errores       ninguno", "GHz ahora", "pico de 44 °C", "últimos ",
                          "Ctrl+C para cancelar"):
                 self.assertIn(said, shown)
             # 215 million a second, against the reference machine's.
@@ -169,7 +173,7 @@ class TestTheScreen(unittest.TestCase):
             self.assertEqual(terminal.ends(), 0)
             self.assert_given_back(terminal)
             shown = terminal.screen.text()
-            for said in ("987 puntos   99 % de un AMD Ryzen 7 5800X3D",
+            for said in ("  ┏━┓ ┏━┓ ╺━┓\n", "99 % de un AMD Ryzen 7 5800X3D",
                          "Entra en la comparación con otros equipos.", "561 puntos   limpia",
                          "--report informe.md", "--send informe.md"):
                 self.assertIn(said, shown)
@@ -230,14 +234,14 @@ class TestTheScreen(unittest.TestCase):
 
     def test_one_that_changes_size(self):
         with OnATerminal(steps=60) as terminal:
-            terminal.shows("último minuto")
+            terminal.shows("últimos 60 s")
             for columns, lines, curve in ((44, 20, 0), (100, 30, 1)):
                 terminal.size(columns, lines)
                 already = len(terminal.bytes)
                 terminal.until(lambda: b"\033[2J" in terminal.bytes[already:], "redrawn")
                 # Whole again: one of each, and nothing of the size before.
                 terminal.until(lambda: [terminal.screen.text().count(said) for said in (
-                    "Midiendo", "Ctrl+C para cancelar", "último minuto")] == [1, 1, curve], "whole")
+                    "Midiendo", "Ctrl+C para cancelar", "últimos 60 s")] == [1, 1, curve], "whole")
 
     def test_without_colours(self):
         coloured = re.compile(rb"\033\[[\d;]*m")
@@ -263,9 +267,12 @@ class TestTheScreen(unittest.TestCase):
     def test_the_linux_consoles_font(self):
         with OnATerminal(steps=20, TERM="linux") as terminal:
             terminal.shows("###")
-            self.assertNotIn("▇", terminal.screen.text())
+            terminal.shows("últimos")
+            self.assertIn("____", terminal.screen.text())
             self.assertIn(" · ", terminal.screen.text())
             self.assertEqual(terminal.ends(), 0)
+            self.assertIn("987 puntos", terminal.screen.text())
+            self.assertNotRegex(terminal.bytes.decode(), "[\u2800-\u28ff━┃╾]")
 
     def test_one_that_cant_move_back_gets_lines(self):
         with OnATerminal(steps=20, TERM="dumb") as terminal:
@@ -284,7 +291,19 @@ class TestTheScreen(unittest.TestCase):
             termios.tcflow(terminal.its, termios.TCOON)
             self.assertEqual(terminal.ends(), 0)
             self.assert_given_back(terminal)
-            self.assertIn("987 puntos", terminal.screen.text())
+            self.assertIn("99 % de un AMD", terminal.screen.text())
+
+    def test_to_another_program_the_json_of_always(self):
+        """`silux --cpu-test | another`, from a terminal: the JSON to it, and
+        how it goes on the terminal."""
+        with OnATerminal(steps=12, piped=True) as terminal:
+            greeting, said = terminal.process.stdout.read().decode().split("\n", 1)
+            self.assertEqual(greeting, "$ silux --cpu-test")
+            said = json.loads(said)
+            self.assertEqual(terminal.ends(), 0)
+            self.assertEqual((said["score"], said["comparable"]), (987.0, True))
+            self.assertNotIn(b"\033[?1049h", terminal.bytes)
+            self.assertIn("Calentando", terminal.bytes.decode())
 
     def test_with_json_the_json_of_always(self):
         with OnATerminal(steps=12, lines=200, arguments=("--json",)) as terminal:
@@ -329,8 +348,8 @@ class TestWhoGetsIt(unittest.TestCase):
 
 class TestWhatItSaysAtTheEnd(unittest.TestCase):
 
-    def said(self, result, earlier=(), columns: int = 90) -> str:
-        look = cputest_screen.Look(columns, 30, cli.Style(False))
+    def said(self, result, earlier=(), columns: int = 90, lines: int = 60) -> str:
+        look = cputest_screen.Look(columns, lines, cli.Style(False))
         return cputest_screen.ended(result, earlier, look, PROGRAM)
 
     def test_the_command_for_the_standard_one(self):
@@ -391,16 +410,171 @@ class TestWhatItSaysAtTheEnd(unittest.TestCase):
                 self.assertEqual(wide, [])
 
 
-class TestTheCurve(unittest.TestCase):
+    def test_the_score_in_large_where_there_is_room(self):
+        self.assertIn("\n  ┏━┓ ┏━┓ ╺━┓\n  ┗━┫ ┣━┫   ┃   puntos\n  ╺━┛ ┗━┛   ╹   99 % de un AMD Ryzen 7 5800X3D\n",
+                      self.said(standard()))
+        # Said once, and with letters where there are no strokes or no room.
+        self.assertNotIn("987", self.said(standard()))
+        self.assertIn("987 puntos", self.said(standard(), columns=40))
+        plain = cputest_screen.Look(90, 30, cli.Style(False), fine=False)
+        self.assertIn("987 puntos   99 % de un", cputest_screen.ended(standard(), (), plain, PROGRAM))
+        # With no score there is nothing to write in large.
+        self.assertIn(render.cpu_test_figure(standard(table="0ld")), self.said(standard(table="0ld")))
 
-    def test_from_nothing_to_its_highest(self):
-        self.assertEqual(cputest_screen.curve([0, 1, 2, 3, 4], 60), "▁▂▄▆▇")
-        # A drop to a quarter isn't the bottom, nor a tremble a fall.
-        self.assertEqual(cputest_screen.curve([100, 99, 25, 100], 60), "▇▇▂▇")
-        self.assertEqual(cputest_screen.curve(range(100), 3), "▇▇▇")
-        for nothing in ([], [0, 0]):
-            self.assertEqual(cputest_screen.curve(nothing, 60), "")
-        self.assertEqual(cputest_screen.curve([1, 2], 0), "")
+    def test_the_machine_and_the_silux_that_measured(self):
+        for changes, said in (
+                ({"cores": 8, "version": "2026.12.31"}, ("Silux 2026.12.31\n", "5800X3D · 8 núcleos / 16 hilos")),
+                ({"cores": None}, ("· Silux\n", "5800X3D · 16 hilos\n")),
+                ({"cores": None, "logical": None}, ("5800X3D\n",))):
+            with self.subTest(changes):
+                for one in said:
+                    self.assertIn(one, self.said(standard(**changes)))
+        self.assertNotIn(_("cli.cputest.machine"), self.said(standard(brand=None)))
+
+    def test_the_score_stays_on_the_terminal(self):
+        """What doesn't fit goes by how little it says of this test."""
+        clean = standard(temperature_peak_c=70.0, cores=8)
+        busy = dataclasses.replace(clean, background_pct=11.0, seconds_asked=60.0)
+        before = [clean] * 9
+        history, drawn, send = _("cputest.history.title"), "⣀⣀", "--send"
+        for lines, has in ((60, (True, True, True)), (30, (True, True, True)), (24, (False, True, True)),
+                           (22, (False, False, True)), (18, (False, False, False))):
+            with self.subTest(lines):
+                said = self.said(clean, before, lines=lines)
+                self.assertEqual(tuple(one in said for one in (history, drawn, send)), has)
+                # With the shell's prompt under it.
+                self.assertLess(said.count("\n"), lines)
+                self.assertIn("puntos", said)
+                self.assertIn(_("cli.cputest.pace.steady"), said)
+                self.assertIn(_("cli.cputest.compared"), said)
+        said = self.said(busy, before, columns=80, lines=24)
+        self.assertLess(said.count("\n"), 24)
+        self.assertIn(render.cpu_test_after("busy", busy), " ".join(said.split()))
+        self.assertIn("--duration 300", said)
+
+    def test_its_whole_rate(self):
+        fell = self.said(standard(curve=(4e9, 4e9, 1e9, 4e9)))
+        for said in ("bajó al 25 %", "de su máximo", "en 5 min"):
+            self.assertIn(said, fell)
+        self.assertIn("estable", self.said(standard(curve=(4e9, 3.9e9))))
+        # One stretch alone is nothing to compare, and a narrow one has no room.
+        self.assertNotIn(_("cli.cputest.pace"), self.said(standard(curve=(4e9,))))
+        self.assertNotIn(_("cli.cputest.pace"), self.said(standard(), columns=50))
+
+
+class TestTheLine(unittest.TestCase):
+
+    def test_from_nothing_to_its_best(self):
+        self.assertEqual(cputest_screen.fine_line([100] * 4, 100, 2, 3), ["⠉⠉", "  ", "  "])
+        # A tremble isn't a fall; a quarter is a quarter, joined on its way.
+        self.assertEqual(cputest_screen.fine_line([100, 93], 100, 1, 3), ["⠉", " ", " "])
+        self.assertEqual(cputest_screen.fine_line([100, 25, 25, 25], 100, 2, 3), ["⢱ ", "⢸ ", "⠈⠉"])
+        self.assertEqual(cputest_screen.fine_line([0, 0], 100, 1, 3), [" ", " ", "⣀"])
+
+    def test_the_latest_at_the_right(self):
+        self.assertEqual(cputest_screen.fine_line([100], 100, 3, 2), ["  ⠈", "   "])
+        self.assertEqual(cputest_screen.fine_line([0] * 50 + [100] * 6, 100, 3, 2)[0], "⠉⠉⠉")
+
+    def test_in_ascii(self):
+        self.assertEqual(cputest_screen.plain_line([9, 9, 1, 1, 1, 1, 9, 9], 9, 5, 3),
+                         [" -. .", "  | |", "  '-'"])
+        # A short fall is the one that counts of its cell.
+        self.assertEqual(cputest_screen.plain_line([9, 9, 1, 9], 9, 2, 2), ["-.", " '"])
+
+    def test_how_much_it_held(self):
+        for curve, least in (((), None), ((5.0,), None), ((0.0, 0.0), None), ((4.0, 1.0, 4.0), 0.25),
+                             # One that got going isn't one that fell.
+                             ((1.0, 4.0, 4.0), 1.0), ((4.0, 5.0, 4.0), 0.8)):
+            with self.subTest(curve):
+                self.assertEqual(cputest_screen.held(curve), least)
+
+    def test_the_bar_goes_by_halves(self):
+        look = cputest_screen.Look(90, 30, cli.Style(False))
+        self.assertEqual([cputest_screen._bar(look, share, 4) for share in (0, .13, .25, .99, 1)],
+                         ["────", "╾───", "━───", "━━━╾", "━━━━"])
+        plain = dataclasses.replace(look, fine=False)
+        self.assertEqual(cputest_screen._bar(plain, .99, 4), "###-")
+
+    def test_every_digit_is_as_large(self):
+        self.assertEqual(sorted(cputest_screen.DIGITS), list("0123456789"))
+        for digit, rows in cputest_screen.DIGITS.items():
+            with self.subTest(digit):
+                self.assertEqual([len(row) for row in rows], [3, 3, 3])
+
+
+class TestTheRateUnderWay(unittest.TestCase):
+
+    def state(self, seconds: float, share=lambda _t: 1.0, warmup: float = 3.0) -> cputest_screen.State:
+        """A made-up test, fifteen messages a second as the real one's."""
+        state = cputest_screen.State()
+        state.see(shared_snapshot(EQUIPOS / "5800x3d"))
+        state.start(dataclasses.replace(cputest.make_plan(range(16), "all", 300.0), warmup=warmup))
+        work = 0
+        for n in range(1, round(seconds * 15) + 1):
+            work += round(2.0e9 / 15 * share(n / 15))
+            # The rays say something else: each tile has its own.
+            state.hear({"ns": round(n / 15 * 1e9), "work": work, "rays": n * n})
+        return state
+
+    def shown(self, state, columns: int = 90, lines: int = 30) -> str:
+        look = cputest_screen.Look(columns, lines, cli.Style(False))
+        return "\n".join(cputest_screen.running(state, look))
+
+    def test_a_steady_one(self):
+        shown = self.shown(self.state(33))
+        for said in ("⠉" * 19, "estable", "varía un 1 %", "últimos 30 s"):
+            self.assertIn(said, shown)
+
+    def test_the_time_it_says_is_the_one_it_shows(self):
+        for counted, said in ((6, 6), (24, 24), (57, 57), (60, 60), (200, 60)):
+            with self.subTest(counted):
+                self.assertIn(f"últimos {said} s", self.shown(self.state(3 + counted)))
+        # With fewer columns, less of it.
+        self.assertRegex(self.shown(self.state(203), columns=62), r"últimos [34]\d s")
+
+    def test_a_fall_is_seen_at_once_and_then_said(self):
+        def share(t):
+            return 0.3 if 40 <= t < 60 else 1.0
+        # Its line is well down two seconds later, and there in four; the
+        # figure waits for its ten.
+        for at, most in ((42, 0.6), (44, 0.31)):
+            state = self.state(at, share)
+            self.assertLess(state.paces[-1] / state.best_pace, most)
+        self.assertIn("bajó al 30 %", self.shown(self.state(64, share)))
+        # Up again, and past the minute shown, it still fell.
+        late = self.shown(self.state(150, share))
+        self.assertIn("bajó al 30 %", late)
+        self.assertIn("⠉" * 40, late)
+
+    def test_one_that_never_comes_back_isnt_drawn_as_its_best(self):
+        shown = self.shown(self.state(200, lambda t: 0.3 if t >= 40 else 1.0))
+        self.assertNotIn("⠉" * 40, shown.split("Ritmo")[1].splitlines()[0])
+        self.assertIn("⠉" * 40, shown.split("Ritmo")[1].splitlines()[2])
+
+    def test_the_warm_up_is_apart(self):
+        """What a turbo loses while warming up isn't what the test lost."""
+        def share(t):
+            return 1.0 if t < 30 else 0.5
+        self.assertIn("últimos", self.shown(self.state(50, share, warmup=60.0)))
+        shown = self.shown(self.state(90, share, warmup=60.0))
+        self.assertIn("estable", shown)
+        self.assertIn("últimos 30 s", shown)
+
+    def test_as_tall_as_the_terminal_lets_it(self):
+        state = self.state(200)
+        for lines, tall in ((30, 3), (17, 3), (16, 2), (15, 0), (14, 0)):
+            with self.subTest(lines):
+                shown = self.shown(state, lines=lines)
+                self.assertLessEqual(len(shown.splitlines()), lines)
+                self.assertEqual(sum(cell in shown for cell in ("⠉", "⣀", "últimos")), 3 if tall else 0)
+                self.assertIn("estable", shown)
+                self.assertIn("Ctrl+C", shown)
+        self.assertIn("Ritmo         estable, varía un 1 %\n", self.shown(state, lines=15))
+        self.assertNotIn("Ritmo", self.shown(state, columns=59))
+
+    def test_nothing_is_cut_halfway(self):
+        self.assertIn("\n  Equipo        AMD Ryzen 7 5800X3D\n  Prueba        Estándar (5 min)\n",
+                      self.shown(self.state(20), columns=48))
 
 
 if __name__ == "__main__":

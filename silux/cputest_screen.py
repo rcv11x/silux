@@ -9,13 +9,16 @@ something of a test are the window's (`render.cpu_test_…`).
 
 from __future__ import annotations
 
+import collections
+import itertools
+import math
 import os
 import signal
 import termios
 import textwrap
 import threading
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Callable, Optional, Sequence
 
 from . import cputest, render
 from .i18n import _
@@ -28,12 +31,27 @@ NARROW = 60
 CRAMPED = 40
 # A paragraph any wider is hard to follow.
 WIDEST_TEXT = 100
-# One column a second, so a minute: no line is longer for it.
-CURVE_S = 60
-# Not the full one, which touches the line above.
-BLOCKS = "▁▂▃▄▅▆▇"
+# As wide as the bar above it, and a minute long.
+WIDEST_BAR = 40
+PACE_STEP_S = 0.75
+# What each point of the rate's line is worked out over: with less, it shakes
+# with each tile finished, which isn't the processor's doing.
+PACE_OVER_S = 3.0
+TALLEST_LINE = 3
+# Under this share of its best, a test fell; a machine at rest keeps 97 %.
+STEADY = 0.9
 # A score in the first seconds jumps with every tile.
 SCORE_AFTER_S = 5.0
+# A cell of braille: its dots from the bottom up, on its left and its right.
+BRAILLE = 0x2800
+DOTS = ((0x40, 0x04, 0x02, 0x01), (0x80, 0x20, 0x10, 0x08))
+# The score's digits, three lines tall, with the bar's own strokes.
+DIGITS = {
+    "0": ("┏━┓", "┃ ┃", "┗━┛"), "1": ("╺┓ ", " ┃ ", "╺┻╸"), "2": ("╺━┓", "┏━┛", "┗━╸"),
+    "3": ("╺━┓", "╺━┫", "╺━┛"), "4": ("╻ ╻", "┗━┫", "  ╹"), "5": ("┏━╸", "┗━┓", "╺━┛"),
+    "6": ("┏━╸", "┣━┓", "┗━┛"), "7": ("╺━┓", "  ┃", "  ╹"), "8": ("┏━┓", "┣━┫", "┗━┛"),
+    "9": ("┏━┓", "┗━┫", "╺━┛"),
+}
 EARLIER_TESTS = 5
 # What a terminal that isn't UTF-8 gets instead of what it can't write.
 PLAIN = str.maketrans({"·": "-", "—": "-", "–": "-", "…": "...", "«": '"', "»": '"',
@@ -59,9 +77,9 @@ class Look:
     lines: int
     style: object                       # `cli.Style`
     utf8: bool = True
-    # The curve's blocks and the bar's lines: the Linux console's font has
-    # few of them, whatever its encoding.
-    blocks: bool = True
+    # The braille of the rate's line and the bar's strokes: the Linux
+    # console's font has few of them, whatever its encoding.
+    fine: bool = True
 
     @property
     def narrow(self) -> bool:
@@ -74,7 +92,7 @@ class Look:
 def look_of(out, style, size) -> Look:
     utf8 = (out.encoding or "").lower().replace("-", "") == "utf8"
     return Look(size.columns, size.lines, style, utf8,
-                utf8 and os.environ.get("TERM") != "linux")
+                utf8 and os.environ.get("TERM") not in ("linux", "dumb"))
 
 
 # -- while it runs -----------------------------------------------------------
@@ -90,17 +108,50 @@ class State:
         # (ns, work) where the counted stretch began, and the latest.
         self._from: Optional[tuple[int, int]] = None
         self._to: Optional[tuple[int, int]] = None
+        # The rate at each `PACE_STEP_S`, in the work the score is made of:
+        # the rays of a tile depend on what it shows. The warm-up's go when
+        # it ends, as its bar does.
+        self.paces: list[float] = []
+        self.best_pace = 0.0
+        self._marks: collections.deque[tuple[int, int]] = collections.deque()
+        self._curve: Optional[cputest.Curve] = None
 
     def start(self, plan: cputest.Plan) -> None:
         # No picture is followed here: without tiles, the units are counted.
         self.plan, self.live = plan, cputest.Live(plan.cpus, 0)
+        self._curve = cputest.Curve(plan.warmup)
 
     def hear(self, message: dict) -> None:
         self.live.take(message)
         ns, work = message.get("ns"), message.get("work")
-        if isinstance(ns, int) and isinstance(work, int) and ns >= self.plan.warmup * 1e9:
+        if not (isinstance(ns, int) and isinstance(work, int)):
+            return
+        self._pace(ns, work)
+        self._curve.take(message)
+        if ns >= self.plan.warmup * 1e9:
+            if self._from is None:
+                self._from = (ns, work)
+                self.paces, self.best_pace = [], 0.0
             self._to = (ns, work)
-            self._from = self._from or self._to
+
+    def _pace(self, ns: int, work: int) -> None:
+        marks = self._marks
+        before = marks[-1][0] if marks else 0
+        marks.append((ns, work))
+        # One mark older than the stretch is kept: the rate spans all of it.
+        while len(marks) > 2 and ns - marks[1][0] >= PACE_OVER_S * 1e9:
+            marks.popleft()
+        step = PACE_STEP_S * 1e9
+        passed = int(ns // step - before // step)
+        if passed and ns - marks[0][0] >= PACE_OVER_S * 5e8:
+            pace = (work - marks[0][1]) / ((ns - marks[0][0]) / 1e9)
+            # A child that said nothing for a while: its mean, for all of it.
+            self.paces += [pace] * passed
+            self.best_pace = max(self.best_pace, pace)
+
+    def held(self) -> Optional[float]:
+        """`held` of what it has counted so far."""
+        return held(self._curve.points())
 
     def see(self, snapshot) -> None:
         self.cpu = snapshot.cpu
@@ -130,20 +181,118 @@ class State:
         return sum(clocks) / len(clocks) if clocks else None
 
 
-def curve(values: Sequence[float], width: int) -> str:
-    """The last `width` values as blocks, from nothing to the highest of
-    them: a clock that falls to a quarter is seen fall to a quarter."""
-    shown = list(values)[-width:] if width > 0 else []
-    top = max(shown, default=0)
-    if top <= 0:
-        return ""
-    return "".join(BLOCKS[min(len(BLOCKS) - 1, int(value / top * len(BLOCKS)))] for value in shown)
+def held(curve: Sequence[float]) -> Optional[float]:
+    """The least a test kept of its best rate until then, from what it did in
+    each `cputest.Curve.STEP_S`: 0.25 if it fell to a quarter, even if it
+    came back. None before there are two to compare."""
+    best, least = 0.0, 1.0
+    for rate in curve:
+        best = max(best, rate)
+        if best > 0:
+            least = min(least, rate / best)
+    return least if len(curve) > 1 and best > 0 else None
+
+
+def _levels(values: Sequence[float], top: float, many: int) -> list[int]:
+    """How high each value goes, of `many` levels from nothing to `top`."""
+    return [max(0, min(many - 1, int(value / top * many))) for value in values]
+
+
+def fine_line(values: Sequence[float], top: float, width: int, height: int) -> list[str]:
+    """The last `values` as a thin line of braille, two to a cell and the
+    latest at the right, from nothing to `top`: a rate that falls to a
+    quarter is seen fall to a quarter."""
+    levels = _levels(values[-width * 2:], top, height * 4)
+    cells = [[0] * width for _row in range(height)]
+    for at, level in enumerate(levels):
+        column = width * 2 - len(levels) + at
+        # Joined to the one before, so that a fall is a line too.
+        before = levels[at - 1] if at else level
+        near = before + (level > before) - (level < before)
+        for dot in range(min(level, near), max(level, near) + 1):
+            cells[height - 1 - dot // 4][column // 2] |= DOTS[column % 2][dot % 4]
+    return ["".join(chr(BRAILLE + cell) if cell else " " for cell in row) for row in cells]
+
+
+def plain_line(values: Sequence[float], top: float, width: int, height: int) -> list[str]:
+    """`fine_line` in ASCII: the lower of each two values in a cell."""
+    shown = list(values[-width * 2:])
+    # Paired from the latest, which is at the right.
+    pairs = [min(shown[max(0, end - 2):end]) for end in range(len(shown), 0, -2)][::-1]
+    levels = _levels(pairs, top, height)
+    cells = [[" "] * width for _row in range(height)]
+    for at, level in enumerate(levels):
+        column = width - len(levels) + at
+        before = levels[at - 1] if at else level
+        low, high = sorted((before, level))
+        for row in range(low, high + 1):
+            cells[height - 1 - row][column] = (
+                "-" if low == high else "'" if row == low else "." if row == high else "|")
+    return ["".join(row) for row in cells]
+
+
+def _line(values: Sequence[float], top: float, look: Look, width: int, height: int) -> list[str]:
+    """The rate's line with its colour, over a faint one at nothing."""
+    drawn = (fine_line if look.fine else plain_line)(values, top, width, height)
+    nothing = "⣀" if look.fine else "_"
+    rows = []
+    for at, row in enumerate(drawn):
+        said = []
+        for blank, cells in itertools.groupby(row, lambda cell: cell == " "):
+            text = "".join(cells)
+            if not blank:
+                said.append(look.style.accent(text))
+            elif at == height - 1:
+                said.append(look.style.dim(nothing * len(text)))
+            else:
+                said.append(text)
+        rows.append("".join(said))
+    return rows
+
+
+def _pace_said(least: Optional[float], style) -> tuple[str, str]:
+    """«steady» and «within 3 %», or «fell to 25 %» and «of its best»."""
+    if least is None:
+        return "", ""
+    if least < STEADY:
+        return (style.warn(_("cli.cputest.pace.fell").format(pct=render.whole_percent(least * 100))),
+                style.warn(_("cli.cputest.pace.best")))
+    within = max(1, math.ceil((1 - least) * 100))
+    return (_("cli.cputest.pace.steady"),
+            _("cli.cputest.pace.within").format(pct=render.whole_percent(within)))
+
+
+def _pace_rows(values: Sequence[float], top: float, least: Optional[float], last: Callable[[int], str],
+               look: Look, label: int, height: int, whole: bool = False) -> list[str]:
+    """The rate, drawn with what it did beside it, on `height` lines; on
+    just one, said and not drawn. `last`: what stretch the last so many
+    values are. `whole`: every value, over all of the width."""
+    name = look.style.dim(_cell(_("cli.cputest.pace"), label))
+    said, more = _pace_said(least, look.style)
+    if height < 2:
+        return [f"  {name}{said}{' ' if least < STEADY else ', '}{more}"] if said else []
+    # The room of the longest, so that the line doesn't jump with it.
+    beside = max(len(text) for text in (
+        _("cli.cputest.pace.steady"), _("cli.cputest.pace.best"), last(WIDEST_BAR * 2),
+        *(_(key).format(pct=render.whole_percent(88))
+          for key in ("cli.cputest.pace.within", "cli.cputest.pace.fell"))))
+    width = min(WIDEST_BAR, look.columns - 2 - label - 3 - beside)
+    if whole:
+        values = [values[at * len(values) // (width * 2)] for at in range(width * 2)]
+    stretch = look.style.dim(last(min(len(values), width * 2)))
+    notes = [said, more, stretch] if height > 2 else [said, stretch]
+    drawn = _line(values, top, look, width, height)
+    return [f"  {name if not at else ' ' * label}{row}   {note}".rstrip()
+            for at, (row, note) in enumerate(zip(drawn, notes))]
 
 
 def _bar(look: Look, share: float, width: int) -> str:
-    full = max(0, min(width, round(share * width)))
-    done, left = ("━", "─") if look.blocks else ("#", "-")
-    return look.style.accent(done * full) + look.style.dim(left * (width - full))
+    """By half cells, where there is a stroke for one."""
+    halves = max(0, min(width * 2, int(share * width * 2)))
+    full, half = divmod(halves, 2)
+    if not look.fine:
+        return look.style.accent("#" * full) + look.style.dim("-" * (width - full))
+    return look.style.accent("━" * full + "╾" * half) + look.style.dim("─" * (width - full - half))
 
 
 def _progress(state: State, look: Look, label: int) -> str:
@@ -159,7 +308,7 @@ def _progress(state: State, look: Look, label: int) -> str:
     left = _("cli.cputest.left").format(time=render.duration(round(total - done)))
     if not look.narrow:
         said = f"{said}   {left}"
-    room = min(40, look.columns - 2 - len(name) - len(said) - 1)
+    room = min(WIDEST_BAR, look.columns - 2 - len(name) - len(said) - 1)
     bar = f"{_bar(look, share, room)} " if room >= 4 else ""
     return f"  {look.style.dim(name)}{bar}{said if bar else said.strip()}"
 
@@ -169,11 +318,11 @@ def running(state: State, look: Look) -> list[str]:
     terminal: what doesn't fit goes, the least needed first."""
     style, plan, live = look.style, state.plan, state.live
     points = state.score()
-    rows = [(5, _("cli.cputest.machine"),
-             render.cpu_test_machine(state.cpu) if state.cpu is not None else ""),
+    machine = render.cpu_test_machine(state.cpu) if state.cpu is not None else ""
+    length = render.cpu_test_length(plan.seconds)
+    rows = [(5, _("cli.cputest.machine"), [machine, machine.split(" · ")[0]]),
             (4, _("cputest.option.test"),
-             f"{render.cpu_test_length(plan.seconds)} · "
-             f"{render.cpu_test_threads(plan.threads, len(plan.cpus))}"),
+             [f"{length} · {render.cpu_test_threads(plan.threads, len(plan.cpus))}", length]),
             (0, "", ""),
             (9, None, None),                                  # the bar
             (0, "", "")]
@@ -195,11 +344,6 @@ def running(state: State, look: Look) -> list[str]:
                          + [_("cputest.warming"), _("cli.cputest.measuring"), _("cli.cputest.pace")])
     if look.columns < CRAMPED:
         label = 0
-    if look.blocks and not look.narrow and live.history:
-        last = _("cli.cputest.lastminute")
-        room = min(CURVE_S, look.columns - 2 - label - 3 - len(last))
-        rows.append((3, _("cli.cputest.pace"),
-                     f"{style.accent(curve(live.history, room))}   {style.dim(last)}"))
     rows += [(0, "", ""), (2, "", style.dim(_("cli.cputest.cancel")))]
 
     title = (4, f"  {style.bold(_('cputest.title'))} · {_('cputest.test.render')}")
@@ -208,14 +352,29 @@ def running(state: State, look: Look) -> list[str]:
         if name is None:
             lines.append((rank, _progress(state, look, label)))
         elif name:
+            if isinstance(value, list):
+                # The whole of it, or what of it isn't cut halfway.
+                room = look.columns - 2 - len(_cell(name, label))
+                value = next((one for one in value if len(one) <= room), value[-1])
             lines.append((rank, f"  {style.dim(_cell(name, label))}{value}"))
         else:
             lines.append((rank, f"  {value}" if value else ""))
+    if state.paces and not look.narrow:
+        # As tall as fits with the rest, and a blank line before it.
+        drawn = _pace_rows(state.paces, state.best_pace, state.held(), _last_seconds, look, label,
+                           min(TALLEST_LINE, look.lines - len(lines) - 1))
+        if drawn:
+            lines[-2:-2] = [(0, "")] + [(3, row) for row in drawn]
     while len(lines) > max(1, look.lines):
         least = min(rank for rank, _line in lines)
         # From the bottom up, so the blank lines at the top are the last.
         del lines[max(at for at, (rank, _line) in enumerate(lines) if rank == least)]
     return [look.text(line) for _rank, line in lines]
+
+
+def _last_seconds(many: int) -> str:
+    """What the last so many of `State.paces` are: «last 24 s»."""
+    return _("cli.cputest.pace.last").format(n=round(many * PACE_STEP_S))
 
 
 def _label_width(names: Sequence[str]) -> int:
@@ -384,33 +543,58 @@ def _commands(rows: Sequence[tuple[str, str]], look: Look) -> list[str]:
     return lines
 
 
+def _score(result: cputest.Result, look: Look) -> list[str]:
+    """The figure and what it is beside the reference machine's: in large
+    where the terminal has the strokes and the room."""
+    style = look.style
+    versus = render.cpu_test_versus(result)
+    points = cputest.score(result)
+    if points is not None and look.fine:
+        digits = [DIGITS[one] for one in str(round(points))]
+        rows = [" ".join(digit[at] for digit in digits) for at in range(3)]
+        beside = ("", _("cli.cputest.points"), versus)
+        if 2 + len(rows[0]) + 3 + max(map(len, beside)) <= look.columns:
+            return [f"  {style.bold(style.accent(row))}   {style.bold(text) if text else ''}".rstrip()
+                    for row, text in zip(rows, beside)]
+    figure = render.cpu_test_figure(result)
+    shown = style.bold(style.accent(figure))
+    if not versus:
+        return [f"  {shown}"]
+    if 2 + len(figure) + 3 + len(versus) <= look.columns:
+        return [f"  {shown}   {versus}"]
+    return [f"  {shown}", *_wrapped(versus, look, "  ")]
+
+
+def _machine(result: cputest.Result) -> str:
+    """«AMD Ryzen 7 5800X3D · 8 cores / 16 threads», what it knows of it."""
+    known = [count for count in (render.cores(result.cores) if result.cores else "",
+                                 render.threads(result.logical) if result.logical else "") if count]
+    return " · ".join([render.cpu_short_name(result.brand), " / ".join(known)] if known
+                      else [render.cpu_short_name(result.brand)])
+
+
 def ended(result: cputest.Result, earlier: Sequence[cputest.Result], look: Look,
           program: str) -> str:
-    """A finished test, to stay on the terminal: its figure, how it was
-    measured, whether the comparison takes it, the tests before it and how
-    to send it. `program`: how Silux is called here (`options.how_to_call`)."""
+    """A finished test, to stay on the terminal: its figure, the machine and
+    how it was measured, whether the comparison takes it, the tests before
+    it and how to send it. The first of it is what gets shared in a picture:
+    it says by itself what was measured and with which Silux. `program`: how
+    Silux is called here (`options.how_to_call`)."""
     from .cli import _visible
 
     style = look.style
-    lines = ["", f"  {style.bold(_('cputest.title'))} · {_('cputest.test.render')} · "
-                 f"{render.cpu_test_length(result.seconds_asked)}", ""]
+    lines = ["", f"  {style.bold(_('cputest.title'))} · Silux {result.version}".rstrip(), ""]
     if not result.measured:
         lines += _wrapped(render.cpu_test_outcome(result), look, "  ")
         return "\n".join(look.text(line) for line in (*lines, "")) + "\n"
 
-    versus = render.cpu_test_versus(result)
-    figure = render.cpu_test_figure(result)
-    shown = style.bold(style.accent(figure))
-    if not versus:
-        lines.append(f"  {shown}")
-    elif 2 + len(figure) + 3 + len(versus) <= look.columns:
-        lines.append(f"  {shown}   {versus}")
-    else:
-        lines += [f"  {shown}", *_wrapped(versus, look, "  ")]
-    lines.append("")
+    lines += [*_score(result, look), ""]
     mhz = cputest.mean_mhz(result)
-    rows = [(_("cputest.option.threads"), render.cpu_test_threads(
-                result.threads_asked, len(result.threads) or None))]
+    rows = [(_("cputest.option.test"),
+             f"{_('cputest.test.render')} · {render.cpu_test_length(result.seconds_asked)} · "
+             + render.cpu_test_threads(result.threads_asked, len(result.threads) or None))]
+    if result.brand:
+        rows.insert(0, (_("cli.cputest.machine"), _machine(result)))
     if mhz is not None:
         rows.append((_("cli.cputest.clock"),
                      _("cputest.mean_clock").format(clock=render.hz(mhz * 1e6, 2))))
@@ -428,8 +612,8 @@ def ended(result: cputest.Result, earlier: Sequence[cputest.Result], look: Look,
         if 2 + max(label, len(name) + 1) + _visible(value) <= look.columns:
             lines.append(f"  {style.dim(_cell(name, label))}{value}")
         else:
-            lines += [f"  {style.dim(name)}", f"    {value}"]
-
+            lines += [f"  {style.dim(name)}", *_wrapped(value, look, "    ")]
+    top, lines = lines, []
     if codes := cputest.warnings_after(result):
         lines += ["", f"  {style.bold(_('cputest.after.title'))}"]
         for code in codes:
@@ -449,11 +633,30 @@ def ended(result: cputest.Result, earlier: Sequence[cputest.Result], look: Look,
     else:
         lines += _wrapped(_("cli.cputest.noreference"), look, "  ")
 
-    if before := _earlier(earlier, look.columns - 4):
-        lines += ["", f"  {style.bold(_('cputest.history.title'))}"]
-        lines += [f"    {row}" for row in before]
+    def pace(height: int) -> list[str]:
+        if look.narrow or len(result.curve) < 2:
+            return []
+        rows = _pace_rows(
+            result.curve, max(result.curve), held(result.curve),
+            lambda _many: _("cli.cputest.pace.over").format(time=render.duration(result.seconds_asked)),
+            look, label, height, whole=True)
+        return ["", *rows] if height > 1 else rows
+
+    def before(many: int) -> list[str]:
+        rows = _earlier(earlier[:many], look.columns - 4)
+        return ["", f"  {style.bold(_('cputest.history.title'))}",
+                *(f"    {row}" for row in rows)] if rows else []
+
     report = _("cli.cputest.file")
-    lines += ["", f"  {style.bold(_('cli.cputest.tosend'))}"]
-    lines += _commands([(f"{program} --report {report}", _("cli.cputest.see")),
-                        (f"{program} --send {report}", _("cli.cputest.send"))], look)
-    return "\n".join(look.text(line) for line in (*lines, "")) + "\n"
+    send = ["", f"  {style.bold(_('cli.cputest.tosend'))}",
+            *_commands([(f"{program} --report {report}", _("cli.cputest.see")),
+                        (f"{program} --send {report}", _("cli.cputest.send"))], look)]
+    # The score would go off the top of a terminal with less room than all of
+    # it takes: what is least of this test goes, and never how it was measured.
+    for many, height, sending in (*((many, TALLEST_LINE, send) for many in range(EARLIER_TESTS, -1, -1)),
+                                  (0, 1, send), (0, 1, [])):
+        said = [*top, *pace(height), *lines, *before(many), *sending, ""]
+        # And a line for the shell's prompt.
+        if sum(max(1, math.ceil(_visible(line) / look.columns)) for line in said) < look.lines:
+            break
+    return "\n".join(look.text(line) for line in said) + "\n"

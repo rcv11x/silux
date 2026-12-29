@@ -23,7 +23,8 @@ versions in Spanish.
 - Memory test: when something is missing, it says whether permissions would bring it or why there is nothing to read
 - Report: if it doesn't fit, it is sent without the raw data and says so first. On machines with many threads it couldn't be sent
 - System: Debian's logo
-- Terminal: `--cpu-test` says how it's going while it runs, and its JSON has the score and whether it goes in the comparison, or why not
+- Terminal: `--cpu-test` shows on screen how the test is going, with a chart of its rate, and when it ends, the score and how it was measured
+- Terminal: on a terminal, the JSON of `--cpu-test` now needs `--json`. To a file or another program, it comes out as before. It also has the score and whether it goes in the comparison, or why not
 - JSON: in `disks`, `kind` can be `SD`. In `network`, a connected Wi-Fi card has `wifi`, and its maximum is in `card_max_mbps` and `card_max_bands`
 
 ### 🐛 Fixed
@@ -31,6 +32,7 @@ versions in Spanish.
 - Memory test: it now measures on machines with less than 4 GB, where sometimes it couldn't
 - Memory test: with little free memory, it no longer gives a wrong figure from using swap
 - Processor test: on slow machines or with a single thread, the rays per second chart no longer repeats the same figure on its axis
+- Processor test: if the clock drops below 1 GHz, the notice no longer mixes GHz and MHz
 - Terminal: Ctrl+C stops `--cpu-test` right away
 - Disk test: an external SSD or hard disk is no longer called "a USB stick or a card"
 - Storage: in some USB enclosures, an external SSD no longer shows as "Flash drive"
