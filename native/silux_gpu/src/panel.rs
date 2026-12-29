@@ -134,7 +134,12 @@ pub fn wait(size: ash::vk::Extent2D) -> Page {
     let mut page = Page::new(size.width as usize, size.height as usize);
     page.plate([0.0; 2], [wide, high], 0.0, [0.020, 0.018, 0.016, 1.0]);
     let middle = |down: f32| [wide / 2.0, high / 2.0 + down * s];
-    page.write_round((Face::Bold, 34.0 * s), middle(0.0), "Abriendo el museo…", LIT);
+    page.write_round(
+        (Face::Bold, 34.0 * s),
+        middle(0.0),
+        "Abriendo el museo…",
+        LIT,
+    );
     let more = "La primera vez puede tardar cerca de un minuto.";
     page.write_round((Face::Plain, 18.0 * s), middle(40.0), more, DIM);
     page
@@ -443,7 +448,13 @@ fn tag(page: &mut Page, at: At, body: &str, s: f32, ends_there: bool) {
 /// gave. Nothing else, of the computer nor of whose it is. `taken`, bytes of the card's memory.
 /// `held`, whether the screen only takes a picture each time it is painted: then no figure can
 /// go over that, and whoever reads it has to know.
-pub fn to_send(trial: &Trial, heading: &Heading, taken: u64, held: bool) -> String {
+/// And `busy`, how much of the card something else was already using, if that was enough to tell.
+pub fn to_send(
+    trial: &Trial,
+    heading: &Heading,
+    taken: u64,
+    (held, busy): (bool, Option<u32>),
+) -> String {
     let whole = trial.part(None);
     let mean = whole.map(|part| part.figures.mean);
     let gib = taken as f64 / f64::from(1 << 30);
@@ -465,6 +476,11 @@ pub fn to_send(trial: &Trial, heading: &Heading, taken: u64, held: bool) -> Stri
     }
     if held {
         made += "\nOjo: la pantalla ha frenado la prueba, porque este escritorio solo deja enseñar una imagen por cada refresco. La gráfica puede dar más.\n";
+    }
+    if let Some(busy) = busy {
+        made += &format!(
+            "\nOjo: al empezar, otro programa ya usaba la gráfica (al {busy} %). Cerrado, puede dar más.\n"
+        );
     }
     if let Some(slowed) = held_back(trial) {
         made += &format!("\n{slowed}\n");

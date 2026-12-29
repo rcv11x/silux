@@ -383,7 +383,11 @@ impl Vulkan {
         if rays {
             extensions.extend(NEEDED.map(std::ffi::CStr::as_ptr));
         }
+        // SAFETY: only a question, to an instance that is alive.
+        let has = unsafe { self.instance.get_physical_device_features(card.handle) };
         let plain = vk::PhysicalDeviceFeatures::default()
+            // The museum has more corners than a card without this has to know how to count.
+            .full_draw_index_uint32(has.full_draw_index_uint32 == vk::TRUE)
             .sampler_anisotropy(true)
             .independent_blend(true)
             .image_cube_array(true)

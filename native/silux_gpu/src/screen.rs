@@ -237,8 +237,7 @@ impl Screen {
                 .image_extent(self.size.into())];
             // SAFETY: as many points as the image has, in a buffer that is let go after it.
             unsafe {
-                (gpu.device)
-                    .cmd_copy_buffer_to_image(commands, from.handle, image, filled, &all);
+                (gpu.device).cmd_copy_buffer_to_image(commands, from.handle, image, filled, &all);
             }
             let layouts = (filled, vk::ImageLayout::PRESENT_SRC_KHR);
             change(gpu, commands, image, flat, layouts, copied, none);

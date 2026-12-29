@@ -40,6 +40,13 @@ const CURVE: f32 = 30.0;
 /// How high each row of the keys is.
 const ROW: f32 = 19.0;
 
+/// How high a picture that big is seen on that screen, whole: on one that stands on its side it
+/// takes up only a part.
+pub fn seen(size: ash::vk::Extent2D, screen: ash::vk::Extent2D) -> u32 {
+    let high = u64::from(screen.width) * u64::from(size.height) / u64::from(size.width.max(1));
+    screen.height.min(high as u32)
+}
+
 /// How much bigger than for a picture of 1080 points all of it is. A picture is seen as big
 /// as the screen, and on a small one, as a Steam Deck's, letters can't be any smaller.
 pub fn scale(high: u32, screen: u32) -> f32 {
@@ -80,16 +87,17 @@ const BOARD: [&[Pair]; 2] = [
         ("F1", "esta ayuda"),
     ],
 ];
-const PAD: [[Pair; 6]; 2] = [
-    [
+const PAD: [&[Pair]; 2] = [
+    &[
         ("Palancas", "andar y mirar"),
         ("R1", "deprisa"),
         ("B", "agacharse"),
         ("L1", "de puntillas"),
         ("L2", "acercar la vista"),
         ("R3", "volver a la ronda"),
+        ("Esc", "salir, en el teclado"),
     ],
-    [
+    &[
         ("A", "leer una cartela"),
         ("Y", "linterna"),
         ("Arriba", "guardar una foto"),
@@ -392,8 +400,8 @@ pub fn written(now: &Now, s: f32, visits: bool) -> Written {
             pen.pairs(COLUMNS, BOARD[1]);
         });
         part(places.keys[2], &mut |pen| {
-            pen.pairs(0.0, &PAD[0]);
-            pen.pairs(COLUMNS, &PAD[1]);
+            pen.pairs(0.0, PAD[0]);
+            pen.pairs(COLUMNS, PAD[1]);
         });
         for (patch, (_, pair)) in places.notes.iter().zip(NOTES) {
             let wide = patch.size[0] as f32 / s - 2.0 * ROOM;

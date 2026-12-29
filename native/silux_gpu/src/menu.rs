@@ -48,6 +48,7 @@ impl Place {
     const MUSEUM: &str = "museum.bin";
     const CASE: &str = "case-museum.bin";
     const ROUND: &str = "ronda.txt";
+    const LIST: &str = "lista.txt";
 
     /// Beside the program, wherever it was unpacked: if it was only half of it, the menu says so.
     pub fn beside() -> Option<Self> {
@@ -62,12 +63,44 @@ impl Place {
         }
     }
 
-    /// The files that aren't there: half of it unpacked is what goes wrong most often.
-    fn missing(&self) -> Vec<&'static str> {
-        [Self::MUSEUM, Self::CASE, Self::ROUND]
-            .into_iter()
-            .filter(|name| !self.data.join(name).is_file())
-            .collect()
+    /// The files that aren't there, or that aren't as big as they were made: half of it unpacked is
+    /// what goes wrong most often. What there has to be is in a list among them, a line to each:
+    /// how many bytes, and its name.
+    fn missing(&self) -> Vec<String> {
+        let Ok(list) = std::fs::read_to_string(self.data.join(Self::LIST)) else {
+            return vec![Self::LIST.to_owned()];
+        };
+        let gone = |line: &str| {
+            let (bytes, name) = line.split_once(' ')?;
+            let there = std::fs::metadata(self.data.join(name)).ok();
+            let whole = there.is_some_and(|there| bytes.parse() == Ok(there.len()));
+            (!whole).then(|| name.to_owned())
+        };
+        list.lines().filter_map(gone).collect()
+    }
+
+    /// Where what comes out of a test can be left: beside the program or, if nothing can be
+    /// written there, at home.
+    fn settle(&mut self) {
+        let writes = |folder: &Path| {
+            let trial = folder.join(".prueba");
+            let done = std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&trial, ""));
+            // Whether it goes or not, it has been written.
+            let _ = std::fs::remove_file(&trial);
+            done.is_ok()
+        };
+        let home = std::env::var_os("HOME").map(|home| Path::new(&home).join("Silux-resultados"));
+        if !writes(&self.results) {
+            if let Some(home) = home.filter(|home| writes(home)) {
+                self.results = home;
+            }
+        }
+    }
+
+    /// How that folder is called, to find it.
+    fn called(&self) -> String {
+        let name = self.results.file_name().unwrap_or_default();
+        name.to_string_lossy().into_owned()
     }
 
     fn asked(&self, what: What, level: usize, card: Option<&Card>) -> Vec<String> {
@@ -197,34 +230,39 @@ impl Asking {
         if status.success() {
             return Ok(told);
         }
-        Err(advice::why(&wrong, status.code()))
+        Err(advice::why(&wrong, Some(status)))
     }
 }
 
 /// Finds out which cards there are and how fast the first of them goes, out of the way.
 fn ask_about(place: Place, asking: Asking, tell: EventLoopProxy<Heard>) {
-    let said = move |asked: &[&str]| asking.said(asked);
     std::thread::spawn(move || {
-        let cards = said(&["--about"]).map(|told| advice::read(&told));
+        let cards = asking.said(&["--about"]).map(|told| advice::read(&told));
         let first = cards.as_ref().ok().and_then(|cards| cards.first().cloned());
         let _ = tell.send_event(Heard::Cards(cards));
-        let Some(card) = first else { return };
-        let case = place.data.join(Place::CASE);
-        let case = case.to_string_lossy();
-        let gauge = |rays: bool| -> Speed {
-            let mut asked = vec!["--gauge", "--case", &case, "--size", "1920x1080"];
-            if rays {
-                asked.push("--rays");
-            }
-            if let Some(bus) = &card.bus {
-                asked.extend(["--card", bus]);
-            }
-            said(&asked).ok()?.trim().parse().ok()
-        };
-        let plain = gauge(false);
-        let traced = if card.rays { gauge(true) } else { None };
-        let _ = tell.send_event(Heard::Gauged(Gauge { plain, traced }));
+        if let Some(card) = first {
+            measure(&place, &card, &asking, &tell);
+        }
     });
+}
+
+/// How fast that one goes. It waits for it.
+fn measure(place: &Place, card: &Card, asking: &Asking, tell: &EventLoopProxy<Heard>) {
+    let case = place.data.join(Place::CASE);
+    let case = case.to_string_lossy();
+    let gauge = |rays: bool| -> Speed {
+        let mut asked = vec!["--gauge", "--case", &case, "--size", "1920x1080"];
+        if rays {
+            asked.push("--rays");
+        }
+        if let Some(bus) = &card.bus {
+            asked.extend(["--card", bus]);
+        }
+        asking.said(&asked).ok()?.trim().parse().ok()
+    };
+    let plain = gauge(false);
+    let traced = if card.rays { gauge(true) } else { None };
+    let _ = tell.send_event(Heard::Gauged(Gauge { plain, traced }));
 }
 
 /// Opens the museum, and tells when it is up and how it ended.
@@ -257,7 +295,7 @@ fn open(asked: Vec<String>, tell: EventLoopProxy<Heard>) {
             if status.success() {
                 return Ok(kept);
             }
-            Err(advice::why(&wrong.unwrap_or_default(), status.code()))
+            Err(advice::why(&wrong.unwrap_or_default(), Some(status)))
         };
         let _ = tell.send_event(Heard::Closed(ended()));
     });
@@ -282,11 +320,17 @@ struct Shown {
 
 impl Shown {
     fn new(events: &ActiveEventLoop) -> Result<Self, Error> {
-        let size = winit::dpi::LogicalSize::new(SIZE.0, SIZE.1);
+        // On a small screen, or one that makes everything big, with room round it for the
+        // desktop's own bars: its last button is at the foot. The smallest, if there are several.
+        let room = events.available_monitors().map(|one| {
+            let size = one.size().to_logical::<f32>(one.scale_factor());
+            (size.width * 0.94 / SIZE.0).min(size.height * 0.84 / SIZE.1)
+        });
+        let much = room.filter(|much| *much > 0.0).fold(1.0, f32::min);
+        let size = winit::dpi::LogicalSize::new(SIZE.0 * much, SIZE.1 * much);
         let about = Window::default_attributes()
             .with_title("Silux: el museo de noche")
-            .with_inner_size(size)
-            .with_resizable(false);
+            .with_inner_size(size);
         let window = Rc::new(events.create_window(about)?);
         let context =
             softbuffer::Context::new(window.clone()).map_err(|wrong| wrong.to_string())?;
@@ -316,10 +360,50 @@ struct Menu {
     ended: Option<Result<Option<String>, String>>,
     mouse: At,
     places: Vec<(Press, [f32; 4])>,
+    /// What there should be to open and there isn't: see `Place::missing`.
+    missing: Vec<String>,
     wrong: Option<Error>,
 }
 
 impl Menu {
+    fn new(place: Place, tell: EventLoopProxy<Heard>) -> Self {
+        Self {
+            missing: place.missing(),
+            place,
+            tell,
+            asking: Asking::default(),
+            shown: None,
+            what: 0,
+            level: 0,
+            picked: false,
+            cards: None,
+            gauge: None,
+            opening: false,
+            ended: None,
+            mouse: [-1.0; 2],
+            places: Vec::new(),
+            wrong: None,
+        }
+    }
+
+    /// The first card can't show anything on this screen: with the next, if there is one.
+    fn try_another(&mut self) {
+        let Some(Ok(cards)) = &mut self.cards else {
+            return;
+        };
+        if cards.len() < 2 {
+            return;
+        }
+        let one = cards.remove(0);
+        let body = format!(
+            "{}: {} Uso la otra, {}: vuelve a pulsar Empezar.",
+            one.name,
+            advice::ELSEWHERE,
+            cards[0].name
+        );
+        (self.gauge, self.picked, self.ended) = (None, false, Some(Err(body)));
+    }
+
     fn card(&self) -> Option<&Card> {
         self.cards.as_ref()?.as_ref().ok()?.first()
     }
@@ -334,7 +418,7 @@ impl Menu {
         !self.opening
             && self.card().is_some()
             && self.never(self.level).is_none()
-            && self.place.missing().is_empty()
+            && self.missing.is_empty()
     }
 
     /// The one that suits the card, once that is known.
@@ -348,6 +432,9 @@ impl Menu {
         }
         self.asking.stop();
         let what = WHATS[self.what].0;
+        if what == What::Test {
+            self.place.settle();
+        }
         let asked = self.place.asked(what, self.level, self.card());
         // Whoever starts with one has chosen it, though they haven't touched it.
         (self.opening, self.ended, self.picked) = (true, None, true);
@@ -520,12 +607,11 @@ impl Menu {
     fn foot(&self, page: &mut Page, places: &mut Vec<(Press, [f32; 4])>, s: f32) {
         let (left, right) = (48.0 * s, (SIZE.0 - 48.0) * s);
         let how = (Face::Plain, 14.0 * s);
-        let missing = self.place.missing();
         let mut folder = false;
-        let (body, ink) = if !missing.is_empty() {
-            let gone = missing.join(", ");
+        let (body, ink) = if !self.missing.is_empty() {
+            let gone = self.missing.join(", ");
             let body = format!(
-                "Faltan archivos en la carpeta «datos»: {gone}. Vuelve a descomprimirlo todo y ábrelo desde la carpeta que sale, no desde dentro del comprimido."
+                "Faltan archivos en la carpeta «datos», o están a medias: {gone}. Vuelve a descomprimirlo todo y ábrelo desde la carpeta que sale, no desde dentro del comprimido."
             );
             (body, RED)
         } else if self.opening {
@@ -537,7 +623,8 @@ impl Menu {
             (why.clone(), RED)
         } else if let Some(Ok(Some(name))) = &self.ended {
             folder = true;
-            let body = format!("Los resultados están en la carpeta «resultados», en {name}. No se ha enviado nada: si quieres compartirlos, manda ese archivo.");
+            let within = self.place.called();
+            let body = format!("Los resultados están en la carpeta «{within}», en {name}. No se ha enviado nada: si quieres compartirlos, manda ese archivo.");
             (body, PAPER)
         } else {
             match &self.cards {
@@ -637,16 +724,31 @@ impl ApplicationHandler<Heard> for Menu {
     fn user_event(&mut self, events: &ActiveEventLoop, heard: Heard) {
         match heard {
             Heard::Cards(cards) => self.cards = Some(cards),
-            // One that was stopped has nothing to say: it is asked for again afterwards.
-            Heard::Gauged(gauge) if gauge.plain.is_none() && self.opening => {}
-            Heard::Gauged(gauge) => self.gauge = Some(gauge),
+            Heard::Gauged(gauge) => {
+                let traces = self.card().is_some_and(|card| card.rays);
+                let whole = gauge.plain.is_some() && (gauge.traced.is_some() || !traces);
+                // One that was stopped half way has nothing to say: it is asked for again
+                // afterwards.
+                if whole || !self.opening {
+                    self.gauge = Some(gauge);
+                }
+            }
             // Nothing of ours is left on the screen: neither to be seen nor to be drawn.
             Heard::Opened => self.shown = None,
             Heard::Closed(how) => {
+                let elsewhere = how.as_ref().is_err_and(|why| why == advice::ELSEWHERE);
                 (self.opening, self.ended) = (false, Some(how));
-                if self.gauge.is_none() && self.card().is_some() {
-                    self.asking = Asking::default();
-                    ask_about(self.place.clone(), self.asking.clone(), self.tell.clone());
+                self.missing = self.place.missing();
+                if elsewhere {
+                    self.try_another();
+                }
+                if self.gauge.is_none() {
+                    if let Some(card) = self.card().cloned() {
+                        self.asking = Asking::default();
+                        let (place, tell) = (self.place.clone(), self.tell.clone());
+                        let asking = self.asking.clone();
+                        std::thread::spawn(move || measure(&place, &card, &asking, &tell));
+                    }
                 }
                 self.resumed(events);
             }
@@ -668,10 +770,12 @@ impl ApplicationHandler<Heard> for Menu {
                     self.wrong = Some(wrong);
                     events.exit();
                 }
+                // It is painted: again, only when something changes.
+                return;
             }
-            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => self.again(),
             WindowEvent::CursorMoved { position, .. } => {
                 self.mouse = [position.x as f32, position.y as f32];
+                return;
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
@@ -698,9 +802,13 @@ impl ApplicationHandler<Heard> for Menu {
                 NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::Tab => {
                     self.what = 1 - self.what;
                 }
-                _ => {}
+                _ => return,
             },
-            _ => {}
+            WindowEvent::Resized(_)
+            | WindowEvent::ScaleFactorChanged { .. }
+            | WindowEvent::Focused(_)
+            | WindowEvent::Occluded(_) => {}
+            _ => return,
         }
         self.again();
     }
@@ -711,24 +819,8 @@ pub fn show(place: Place) -> Result<(), Error> {
     let events = EventLoop::<Heard>::with_user_event().build()?;
     events.set_control_flow(ControlFlow::Wait);
     let tell = events.create_proxy();
-    let asking = Asking::default();
-    ask_about(place.clone(), asking.clone(), tell.clone());
-    let mut menu = Menu {
-        place,
-        tell,
-        asking,
-        shown: None,
-        what: 0,
-        level: 0,
-        picked: false,
-        cards: None,
-        gauge: None,
-        opening: false,
-        ended: None,
-        mouse: [-1.0; 2],
-        places: Vec::new(),
-        wrong: None,
-    };
+    let mut menu = Menu::new(place, tell.clone());
+    ask_about(menu.place.clone(), menu.asking.clone(), tell);
     let ended = events.run_app(&mut menu);
     // Whoever leaves leaves nothing behind.
     menu.asking.stop();
@@ -736,25 +828,37 @@ pub fn show(place: Place) -> Result<(), Error> {
     menu.wrong.map_or(Ok(()), Err)
 }
 
+/// What there is to say when not even the menu can be shown, for whoever opened it from the
+/// desktop and has no terminal to read it in: with whatever the desktop has to say things, and
+/// in a file beside the program.
+pub fn aloud(place: &Place, said: &str) {
+    let base = place.data.parent().unwrap_or(&place.data);
+    let _ = std::fs::write(base.join("no-se-ha-abierto.txt"), format!("{said}\n"));
+    const WAYS: [(&str, &[&str]); 4] = [
+        (
+            "zenity",
+            &["--error", "--title=Silux", "--no-markup", "--text"],
+        ),
+        ("kdialog", &["--title", "Silux", "--error"]),
+        ("xmessage", &["-center"]),
+        ("notify-send", &["Silux"]),
+    ];
+    for (program, before) in WAYS {
+        let mut asked = Command::new(program);
+        asked.args(before).arg(said).stdin(Stdio::null());
+        let ended = asked.stdout(Stdio::null()).stderr(Stdio::null()).status();
+        if ended.is_ok_and(|ended| ended.success()) {
+            return;
+        }
+    }
+}
+
 /// The menu as it would be seen, to a file: to look at it where there is no screen.
 pub fn picture(path: &Path, place: Place, told: &str, scale: f32) -> Result<(), Error> {
     let events = EventLoop::<Heard>::with_user_event().build()?;
-    let mut menu = Menu {
-        place,
-        tell: events.create_proxy(),
-        asking: Asking::default(),
-        shown: None,
-        what: 0,
-        level: 0,
-        picked: false,
-        cards: Some(Ok(advice::read(told))),
-        gauge: advice::gauge_of(told),
-        opening: false,
-        ended: None,
-        mouse: [-1.0; 2],
-        places: Vec::new(),
-        wrong: None,
-    };
+    let mut menu = Menu::new(place, events.create_proxy());
+    menu.cards = Some(Ok(advice::read(told)));
+    menu.gauge = advice::gauge_of(told);
     menu.level = menu.suits().unwrap_or(0);
     let size = ((SIZE.0 * scale) as usize, (SIZE.1 * scale) as usize);
     let (page, _) = menu.page(size);

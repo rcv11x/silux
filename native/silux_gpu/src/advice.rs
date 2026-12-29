@@ -2,6 +2,10 @@
 //! be short for and, if something goes wrong, what it is and what to do about it. Only words and
 //! sums: `menu.rs` shows them, and `--about` and `--gauge` find out what they are about.
 
+use std::os::unix::process::ExitStatusExt;
+use std::process::ExitStatus;
+
+use crate::gpu::Error;
 use crate::levels::Level;
 
 /// A card, as `--about` tells it.
@@ -33,10 +37,17 @@ pub struct Gauge {
 /// level, as a mean of the whole round: with a rule of three, about what another will.
 const HERE: (f32, f32) = (7.3, 7.2);
 const GIVES: [(&str, f32); 4] = [
-    ("light", 185.0),
-    ("normal", 107.0),
-    ("normal-rays", 72.0),
+    ("light", 180.0),
+    ("normal", 106.0),
+    ("normal-rays", 73.0),
     ("extreme", 37.0),
+];
+/// And what it takes up of its memory in each, that is less than the level may: `Level::most`.
+const TAKES: [(&str, u64); 4] = [
+    ("light", 2_590_000_000),
+    ("normal", 4_070_000_000),
+    ("normal-rays", 6_600_000_000),
+    ("extreme", 7_950_000_000),
 ];
 /// Pictures a second, as a mean, under which it isn't recommended; and under which it is warned
 /// that it will go slowly.
@@ -47,20 +58,36 @@ const EASY: f32 = 75.0;
 /// What the desktop and the rest of the programs have of a card's memory, more or less.
 const OTHERS: u64 = 700 << 20;
 
-pub const NO_CARD: &str = "No hay ninguna gráfica compatible. Hace falta una con Vulkan 1.3 y su controlador al día: AMD desde 2012 (GCN), NVIDIA desde 2014 (GTX 900) o Intel desde 2020 (Xe).";
+pub const NO_CARD: &str = "No encuentro ninguna gráfica con Vulkan 1.3. Lo tienen casi todas las de AMD, Intel y NVIDIA desde 2016. Si la tuya es más nueva, falta su controlador o es antiguo: instala o actualiza «mesa-vulkan-drivers» (AMD e Intel) o el controlador de NVIDIA.";
+const NO_DRIVER: &str = "Falta el controlador de Vulkan de tu gráfica. Para AMD e Intel es «mesa-vulkan-drivers» (Debian, Ubuntu, Mint y Fedora) o «vulkan-radeon» y «vulkan-intel» (Arch); para NVIDIA, su propio controlador. Instálalo y vuelve a abrirlo.";
 const NO_VULKAN: &str = "Falta Vulkan, lo que usan los programas para hablar con la gráfica. Instala el paquete «vulkan-icd-loader» (Arch), «libvulkan1» (Debian, Ubuntu y Mint) o «vulkan-loader» (Fedora) y vuelve a abrirlo.";
 const NO_ROOM: &str = "No ha cabido en la memoria de tu gráfica. Cierra otros programas que la usen o prueba una calidad más baja.";
 const LOST: &str = "La gráfica ha dejado de responder y el sistema la ha reiniciado. Cierra lo que la esté usando y prueba una calidad más baja; si se repite, cuéntamelo.";
 const FELL: &str = "El museo se ha cerrado de golpe. Suele ser cosa del controlador de la gráfica: ponlo al día y prueba otra calidad. Si se repite, cuéntame qué gráfica tienes.";
+const KILLED: &str = "El sistema ha cerrado el museo, casi siempre porque se acaba la memoria RAM: al abrirlo necesita unos 4 GB libres. Cierra otros programas y vuelve a probar.";
+const HALF: &str = "Falta algún archivo del museo o está a medias. Vuelve a descomprimirlo todo y ábrelo desde la carpeta que sale.";
+/// The card that was asked isn't the one the screen is plugged to, and can't show anything there.
+pub const ELSEWHERE: &str =
+    "Esta gráfica no puede enseñar nada en esta pantalla: pasa en algunos portátiles con dos.";
 const NO_WINDOW: &str = "No se ha podido abrir la ventana del museo. Ábrelo desde el escritorio y no desde una sesión remota.";
 const NO_FOCUS: &str = "La prueba se ha parado porque otra ventana se ha puesto delante, y así no vale. Cierra los avisos y vuelve a empezar.";
 const NO_RAYS: &str = "Tu gráfica no hace trazado de rayos con este controlador.";
 
 /// All that is said here, for it to be checked that it can be written.
 #[cfg(test)]
-pub const SAID: [&str; 8] = [
-    NO_CARD, NO_VULKAN, NO_ROOM, LOST, FELL, NO_WINDOW, NO_FOCUS, NO_RAYS,
+pub const SAID: [&str; 12] = [
+    NO_CARD, NO_DRIVER, NO_VULKAN, NO_ROOM, LOST, FELL, KILLED, HALF, ELSEWHERE, NO_WINDOW,
+    NO_FOCUS, NO_RAYS,
 ];
+
+/// What went wrong, as it is written for `why` to know it: Vulkan's own failures by their names,
+/// that are what is looked for, and not only by what they mean.
+pub fn words(wrong: &Error) -> String {
+    match wrong.downcast_ref::<ash::vk::Result>() {
+        Some(code) => format!("{wrong} ({code:?})"),
+        None => wrong.to_string(),
+    }
+}
 
 /// How much that is, as it is told of a card: whole, unless it is little.
 pub fn gigabytes(bytes: u64) -> String {
@@ -143,12 +170,19 @@ fn gives(gauge: Gauge, level: &Level) -> Option<f32> {
 
 /// Whether all of it goes in its memory, with room for the rest of what there is on.
 fn fits(card: &Card, level: &Level) -> bool {
-    card.memory >= level.most + OTHERS
+    card.memory >= takes(level) + OTHERS
+}
+
+fn takes(level: &Level) -> u64 {
+    let known = TAKES.iter().find(|(name, _)| *name == level.name);
+    known.map_or(level.most, |(_, bytes)| *bytes)
 }
 
 /// The level that suits it, by its number: the best one it can do well, and the first if it can
-/// do none. The last one is for cards that have it easy. Nothing, until its speed is known.
+/// do none. The last one is for cards that have it easy. Nothing, if its speed isn't known: what
+/// hasn't been measured isn't recommended.
 pub fn suits(card: &Card, gauge: Gauge) -> Option<usize> {
+    gauge.plain?;
     let levels = &crate::levels::LEVELS[..GIVES.len()];
     let good = |(n, level): &(usize, &Level)| {
         let enough = if n + 1 == levels.len() { EASY } else { GOOD };
@@ -162,10 +196,10 @@ pub fn suits(card: &Card, gauge: Gauge) -> Option<usize> {
 
 /// What whoever chooses it anyway has to know.
 pub fn warns(card: &Card, gauge: Option<Gauge>, level: &Level) -> Option<String> {
-    if card.memory < level.most {
+    if card.memory < takes(level) {
         return Some(format!(
-            "Puede no caber: pide hasta {} GB de memoria gráfica y la tuya tiene {}.",
-            gigabytes(level.most),
+            "Puede no caber: pide unos {} GB de memoria gráfica y la tuya tiene {}.",
+            gigabytes(takes(level)),
             gigabytes(card.memory)
         ));
     }
@@ -177,22 +211,31 @@ pub fn warns(card: &Card, gauge: Option<Gauge>, level: &Level) -> Option<String>
 }
 
 /// What went wrong, out of what the program wrote and how it ended, for whoever isn't a
-/// programmer. With no code, it didn't end by itself.
-pub fn why(wrote: &str, code: Option<i32>) -> String {
+/// programmer. If it is known: one that was stopped by a signal didn't end by itself.
+pub fn why(wrote: &str, ended: Option<ExitStatus>) -> String {
+    const SIGKILL: i32 = 9;
     let has = |words: &[&str]| words.iter().any(|word| wrote.contains(word));
+    let signal = ended.and_then(|ended| ended.signal());
     let known = if has(&["there is no libvulkan"]) {
         NO_VULKAN
+    } else if has(&["INCOMPATIBLE_DRIVER"]) {
+        NO_DRIVER
     } else if has(&[
         "no graphics card here reaches",
         "this graphics card lacks",
-        "INCOMPATIBLE_DRIVER",
         "FEATURE_NOT_PRESENT",
+        "EXTENSION_NOT_PRESENT",
         "INITIALIZATION_FAILED",
     ]) {
         NO_CARD
+    } else if has(&["can't show anything in this window"]) {
+        ELSEWHERE
+    } else if has(&["isn't whole", "this round needs"]) {
+        HALF
+    } else if signal == Some(SIGKILL) || has(&["OUT_OF_HOST_MEMORY", "memory allocation of"]) {
+        KILLED
     } else if has(&[
         "OUT_OF_DEVICE_MEMORY",
-        "OUT_OF_HOST_MEMORY",
         "OUT_OF_POOL_MEMORY",
         "out of memory",
         "Out of memory",
@@ -210,23 +253,40 @@ pub fn why(wrote: &str, code: Option<i32>) -> String {
         "WaylandError",
         "XOpenDisplay",
         "neither WAYLAND_DISPLAY",
+        "no window can be opened here",
     ]) {
         NO_WINDOW
-    } else if code.is_none() {
+    } else if signal.is_some() {
         FELL
     } else {
-        // Its own last words, with nothing of whose computer it is.
-        let home = std::env::var("HOME").unwrap_or_default();
-        let last = wrote.lines().rev().find(|line| !line.trim().is_empty());
-        let last = last.unwrap_or_default().trim_start_matches("silux_gpu: ");
-        let last = if home.len() > 1 {
-            last.replace(&home, "~")
-        } else {
-            last.to_owned()
-        };
+        // Its own last words, but for what Rust adds to them.
+        let says = |line: &&str| !line.trim().is_empty() && !line.starts_with("note: ");
+        let last = wrote.lines().rev().find(says).unwrap_or_default();
+        let last = plain_of(last.trim_start_matches("silux_gpu: "));
         return format!("Algo ha fallado al abrir el museo. Cuéntamelo con esta línea: {last}");
     };
     known.to_owned()
+}
+
+/// The same with nothing of whose computer it is: neither where it is nor who opened it.
+fn plain_of(said: &str) -> String {
+    let folder = std::env::current_exe().ok();
+    let folder = folder.as_deref().and_then(std::path::Path::parent);
+    let folder = folder.map(|folder| folder.to_string_lossy().into_owned());
+    let of = |name: &str| std::env::var(name).ok();
+    let mut said = said.to_owned();
+    for (what, instead) in [
+        (folder, "."),
+        (of("HOME"), "~"),
+        (of("USER"), "…"),
+        (of("LOGNAME"), "…"),
+    ] {
+        // A word that short would be found in others.
+        if let Some(what) = what.filter(|what| what.len() > 2) {
+            said = said.replace(&what, instead);
+        }
+    }
+    said
 }
 
 #[cfg(test)]
@@ -279,11 +339,14 @@ mod tests {
         assert_eq!(suits(24.0, true, 0.45), 3);
         // As fast, but it doesn't fit, or there are no rays.
         assert_eq!(suits(8.0, true, 0.45), 2);
+        assert_eq!(suits(10.0, true, 0.45), 3);
         assert_eq!(suits(6.0, true, 1.0), 1);
         assert_eq!(suits(16.0, false, 1.0), 1);
         // Slow ones, however much memory they have, and small ones.
         assert_eq!(suits(16.0, true, 3.0), 0);
         assert_eq!(suits(2.0, false, 9.0), 0);
+        // One that couldn't be measured is recommended nothing.
+        assert_eq!(super::suits(&card(16.0, true), Gauge::default()), None);
     }
 
     #[test]
@@ -291,7 +354,8 @@ mod tests {
         let warns =
             |gib, times, level: usize| warns(&card(gib, true), Some(slower(times)), &LEVELS[level]);
         assert_eq!(warns(16.0, 1.0, 2), None);
-        assert!(warns(8.0, 1.0, 3).unwrap().contains("11 GB"));
+        assert!(warns(6.0, 1.0, 3).unwrap().contains("7,4 GB"));
+        assert!(warns(8.0, 0.4, 3).unwrap().contains("justa"));
         assert!(warns(16.0, 6.0, 2).unwrap().contains("lenta"));
         assert!(warns(4.2, 1.0, 1).unwrap().contains("justa"));
         assert_eq!(never(&card(16.0, false), &LEVELS[2]), Some(NO_RAYS));
@@ -300,32 +364,59 @@ mod tests {
 
     #[test]
     fn what_goes_wrong_is_said_in_plain_words() {
-        for (wrote, code, says) in [
+        // As a program that ends by itself with that, or that is stopped by a signal.
+        let (failed, stopped) = (ExitStatus::from_raw(1 << 8), ExitStatus::from_raw(11));
+        // Vulkan's own, as the program really writes them.
+        let of = |code: ash::vk::Result| words(&code.into());
+        use ash::vk::Result as R;
+        for (wrote, ended, says) in [
             (
-                "silux_gpu: Vulkan isn't installed here: there is no libvulkan.so.1",
-                Some(1),
+                "Vulkan isn't installed here: there is no libvulkan.so.1".to_owned(),
+                failed,
                 "libvulkan1",
             ),
+            (of(R::ERROR_INCOMPATIBLE_DRIVER), failed, "vulkan-radeon"),
             (
-                "silux_gpu: no graphics card here reaches Vulkan 1.3",
-                Some(1),
+                "no graphics card here reaches Vulkan 1.3".into(),
+                failed,
                 "Vulkan 1.3",
             ),
-            ("silux_gpu: ERROR_OUT_OF_DEVICE_MEMORY", Some(1), "memoria"),
-            ("silux_gpu: ERROR_DEVICE_LOST", Some(1), "reiniciado"),
+            (of(R::ERROR_OUT_OF_DEVICE_MEMORY), failed, "de tu gráfica"),
+            (of(R::ERROR_OUT_OF_HOST_MEMORY), failed, "RAM"),
             (
-                "this measure doesn't count: another window took the focus",
-                Some(1),
+                words(&gpu_allocator::AllocationError::OutOfMemory.into()),
+                failed,
+                "de tu gráfica",
+            ),
+            (of(R::ERROR_DEVICE_LOST), failed, "reiniciado"),
+            (of(R::ERROR_SURFACE_LOST_KHR), failed, "ventana"),
+            (
+                "this measure doesn't count: another window took the focus".into(),
+                failed,
                 "otra ventana",
             ),
-            ("", None, "de golpe"),
+            (
+                "museum.bin isn't whole: download it again".into(),
+                failed,
+                "descomprimirlo",
+            ),
+            (
+                "this round needs servers.room beside museum.bin".into(),
+                failed,
+                "descomprimirlo",
+            ),
+            (String::new(), stopped, "de golpe"),
+            (String::new(), ExitStatus::from_raw(9), "RAM"),
         ] {
-            assert!(why(wrote, code).contains(says), "{wrote}");
+            let said = why(&format!("silux_gpu: {wrote}\n"), Some(ended));
+            assert!(said.contains(says), "{wrote}: {said}");
         }
-        // And what nobody thought of, without whose home it is.
+        // And what nobody thought of: the last thing it says and not what Rust adds to it, with
+        // nothing of whose home it is.
         let home = std::env::var("HOME").unwrap_or("/nowhere".into());
-        let said = why(&format!("silux_gpu: {home}/x isn't whole"), Some(1));
-        assert!(said.ends_with("~/x isn't whole"), "{said}");
+        let wrote = format!("{home}/x is odd\nnote: run with `RUST_BACKTRACE=1`\n");
+        let said = why(&wrote, Some(failed));
+        assert!(said.ends_with("~/x is odd"), "{said}");
     }
 
     #[test]

@@ -570,7 +570,11 @@ fn gauge(easel: &mut Easel, way: impl Fn(f32) -> Shot) -> Result<(), Error> {
     easel.drawing.start_again();
     let began = std::time::Instant::now();
     let mut n = 0;
-    while began.elapsed() < WAKES || n < SETTLING {
+    // On a very slow one all of them would take minutes, and to know that it is there are enough
+    // with a few.
+    const WAITS: std::time::Duration = std::time::Duration::from_secs(12);
+    let long = |n: usize| n > 8 && began.elapsed() > WAITS;
+    while (began.elapsed() < WAKES || n < SETTLING) && !long(n) {
         easel.draw(n, &way(0.0), false)?;
         n += 1;
     }
@@ -581,6 +585,9 @@ fn gauge(easel: &mut Easel, way: impl Fn(f32) -> Shot) -> Result<(), Error> {
         easel.draw(n, &way(0.5), false)?;
         took.extend(easel.drawing.took(&easel.gpu, n % AHEAD));
         n += 1;
+        if took.len() > 8 && long(n) {
+            break;
+        }
     }
     took.sort_by(f32::total_cmp);
     let best = took.get(took.len() / 10).ok_or("the card has no clock")?;

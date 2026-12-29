@@ -109,7 +109,8 @@ use winit::event::{
     DeviceEvent, DeviceId, ElementState, KeyEvent, MouseButton, MouseScrollDelta, StartCause,
     WindowEvent,
 };
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
+use winit::keyboard::{Key, NamedKey};
 use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
 use apart::Apart;
@@ -611,6 +612,8 @@ struct Running {
     /// A controller, and how it was the last time.
     pad: Pad,
     held: pad::Told,
+    /// Whether the last thing that was done was with it, and not with the keys.
+    by_pad: bool,
     on_card: Option<f32>,
     sent: Sent,
     /// Of each room in this round of a test, how many pictures and how long they took.
@@ -621,16 +624,31 @@ struct Running {
     memories: (u64, u64),
 }
 
+/// Which screen server there is, to take it to where the museum is read.
+struct Display(raw_window_handle::RawDisplayHandle);
+
+// SAFETY: only a connection that both Xlib, as `winit` opens it, and Wayland let several threads
+// use; and it is there until the program ends.
+unsafe impl Send for Display {}
+
+/// The museum ready to be seen, or why it isn't, from the thread that reads it.
+type Loaded = Result<Box<Running>, String>;
+
 impl Running {
-    fn new(events: &ActiveEventLoop, wanted: &Options) -> Result<Self, Error> {
+    /// The window it will be in: nothing but this has to be asked for from the first thread.
+    fn window(events: &ActiveEventLoop, wanted: &Options) -> Result<(Window, Display), Error> {
         let mut about = Window::default_attributes()
             .with_title("Silux")
             .with_inner_size(winit::dpi::PhysicalSize::new(1600, 900));
         if !wanted.window {
             about = about.with_fullscreen(Some(Fullscreen::Borderless(None)));
         }
-        let window = events.create_window(about)?;
-        let display = events.display_handle()?.as_raw();
+        let display = Display(events.display_handle()?.as_raw());
+        Ok((events.create_window(about)?, display))
+    }
+
+    fn new((window, display): (Window, Display), wanted: &Options) -> Result<Self, Error> {
+        let Display(display) = display;
         let needed = ash_window::enumerate_required_extensions(display)?;
         let vulkan = Vulkan::open(needed, wanted.validate)?;
         let surfaces = khr::surface::Instance::new(vulkan.entry(), vulkan.instance());
@@ -736,7 +754,7 @@ impl Running {
         // With nothing timed there is nothing to type of each room.
         drawing.went = Default::default();
         drawing.measures = !wanted.test;
-        let s = corner::scale(size.height, screen.size.height);
+        let s = corner::scale(size.height, corner::seen(size, screen.size));
         let page = corner(s, !wanted.test).page;
         drawing.hang(&gpu, &mut memory, &scene, page)?;
         let taken = memory.taken_up().iter().map(|(_, size)| size).sum();
@@ -803,7 +821,7 @@ impl Running {
         };
         let shown = wanted.figures.unwrap_or(Shown::Simple);
         let mut figures = Figures::new(shown, wanted.flip, !wanted.test);
-        if gpu.card.integrated && !wanted.test {
+        if gpu.card.integrated && !wanted.test && level.name != "light" {
             figures.say(Note::Slow);
         }
         Ok(Self {
@@ -813,6 +831,7 @@ impl Running {
             s,
             pad: Pad::new(!wanted.test),
             held: pad::Told::default(),
+            by_pad: false,
             on_card: None,
             sent: Sent::default(),
             rooms: Default::default(),
@@ -841,6 +860,18 @@ impl Running {
         })
     }
 
+    /// As big as the window, if it no longer is.
+    fn fit(&mut self) -> Result<(), Error> {
+        let (size, now) = (self.window.inner_size(), self.screen.size);
+        if size.width == 0
+            || size.height == 0
+            || (size.width, size.height) == (now.width, now.height)
+        {
+            return Ok(());
+        }
+        self.resize()
+    }
+
     fn resize(&mut self) -> Result<(), Error> {
         let size = self.window.inner_size();
         let size = vk::Extent2D {
@@ -851,7 +882,7 @@ impl Running {
         let screen = self.screen.size;
         // What is drawn on a canvas is as big as before, but not as it is seen.
         let size = self.canvas.as_ref().map_or(screen, |canvas| canvas.size);
-        let s = corner::scale(size.height, screen.height);
+        let s = corner::scale(size.height, corner::seen(size, screen));
         let changed = self.heading.size != (size.width, size.height) || self.s != s;
         (self.heading.size, self.s) = ((size.width, size.height), s);
         self.drawing
@@ -917,7 +948,9 @@ impl Running {
         if let Some(folder) = folder.filter(|_| tested.sends) {
             let kept = Kept::to_send(folder, level.name, tested.trial.began)?;
             let held = self.screen.mode == vk::PresentModeKHR::FIFO;
-            let lines = panel::to_send(&tested.trial, &self.heading, self.memories.0, held);
+            let busy = tested.setup.busy.filter(|busy| *busy > busy::TOO_BUSY);
+            let (trial, taken) = (&tested.trial, self.memories.0);
+            let lines = panel::to_send(trial, &self.heading, taken, (held, busy));
             std::fs::write(&kept.report, lines)?;
             println!("to send: {}", kept.report_name().unwrap_or_default());
             return Ok(kept);
@@ -965,7 +998,11 @@ impl Running {
             .hang(&self.gpu, &mut self.memory, &self.scene, page)?;
         // In the picture that may be sent there is no path of whoever made it.
         let saved = tested.kept.as_ref().map(|kept| match kept.report_name() {
-            Some(name) if tested.sends => format!("la carpeta «resultados»: {name}"),
+            Some(name) if tested.sends => {
+                let folder = tested.results.as_deref().and_then(Path::file_name);
+                let folder = folder.unwrap_or_default().to_string_lossy();
+                format!("la carpeta «{folder}»: {name}")
+            }
             _ => kept.said(),
         });
         let trial = &tested.trial;
@@ -1114,6 +1151,10 @@ impl Running {
                 ..Default::default()
             };
         }
+        // It is told how to do things with what one does them with: one that is only plugged in
+        // doesn't count.
+        let moved = [told.walks, told.looks].iter().flatten().any(|v| *v != 0.0);
+        self.by_pad |= moved || !told.buttons.is_empty();
         for (button, down) in std::mem::take(&mut told.buttons) {
             if let Some(what) = asked::button(mode, button) {
                 self.go(what, down);
@@ -1336,7 +1377,8 @@ impl Running {
                 Some(_) => Default::default(),
                 None => {
                     let size = self.heading.size;
-                    self.figures.placed(size, self.s, self.held.there)
+                    self.figures
+                        .placed(size, self.s, self.by_pad && self.held.there)
                 }
             }
         };
@@ -1478,7 +1520,12 @@ impl Running {
 
 struct App {
     wanted: Options,
-    running: Option<Running>,
+    /// How the thread that reads the museum says that it is ready; and whether it is at it.
+    tell: EventLoopProxy<Loaded>,
+    loading: bool,
+    /// Whether the window has the keyboard, for when it is.
+    focused: bool,
+    running: Option<Box<Running>>,
     wrong: Option<Error>,
 }
 
@@ -1500,25 +1547,75 @@ impl App {
     }
 }
 
-impl ApplicationHandler for App {
+impl ApplicationHandler<Loaded> for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
-        if self.running.is_none() {
-            match Running::new(events, &self.wanted) {
-                Ok(running) => {
-                    running.window.request_redraw();
-                    self.running = Some(running);
-                }
-                Err(wrong) => self.stop(events, Some(wrong)),
+        if self.running.is_some() || self.loading {
+            return;
+        }
+        // Apart: a desktop asks each window now and then whether it is there, and one that takes
+        // a minute to answer is taken for hung.
+        match Running::window(events, &self.wanted) {
+            Ok(there) => {
+                self.loading = true;
+                let (wanted, tell) = (self.wanted.clone(), self.tell.clone());
+                std::thread::spawn(move || {
+                    let made = Running::new(there, &wanted);
+                    let made = made.map(Box::new).map_err(|wrong| advice::words(&wrong));
+                    // If nobody is there any more, it has nowhere to go.
+                    let _ = tell.send_event(made);
+                });
             }
+            Err(wrong) => self.stop(events, Some(wrong)),
+        }
+    }
+
+    fn user_event(&mut self, events: &ActiveEventLoop, loaded: Loaded) {
+        self.loading = false;
+        let mut running = match loaded {
+            Ok(running) => running,
+            Err(wrong) => return self.stop(events, Some(wrong.into())),
+        };
+        // It may have changed since it was asked for.
+        running.focused = self.focused;
+        running.last = Instant::now();
+        let fits = running.fit();
+        running.window.request_redraw();
+        self.running = Some(running);
+        if let Err(wrong) = fits {
+            self.stop(events, Some(wrong));
+        } else if !self.focused && self.wanted.test {
+            let why = "this measure doesn't count: another window took the focus";
+            self.stop(events, Some(why.into()));
         }
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _window: WindowId, event: WindowEvent) {
+        if let WindowEvent::Focused(focused) = event {
+            self.focused = focused;
+        }
         let Some(running) = self.running.as_mut() else {
+            // Whoever changes their mind while it is read doesn't have to wait for it.
+            let escapes = matches!(&event, WindowEvent::KeyboardInput { event, .. }
+                if event.logical_key == Key::Named(NamedKey::Escape));
+            if self.loading && (escapes || matches!(event, WindowEvent::CloseRequested)) {
+                // At once: what others leave for the end isn't safe with a thread half way.
+                extern "C" {
+                    fn _exit(code: std::ffi::c_int) -> !;
+                }
+                // SAFETY: nothing of this program is left to be used.
+                unsafe { _exit(0) }
+            }
             return;
         };
         match event {
             WindowEvent::CloseRequested => self.stop(events, None),
+            // On Wayland nobody else says that it has another size, and with a screen that makes
+            // everything bigger it always has: it is told once the window is there.
+            WindowEvent::Resized(_) => {
+                if let Err(wrong) = running.fit() {
+                    self.stop(events, Some(wrong));
+                }
+            }
             WindowEvent::KeyboardInput {
                 event:
                     KeyEvent {
@@ -1531,6 +1628,7 @@ impl ApplicationHandler for App {
                 ..
             } => {
                 let down = state == ElementState::Pressed;
+                running.by_pad = false;
                 let what = asked::key(running.mode(), &logical_key.as_ref(), physical_key);
                 if what.is_some_and(|what| running.go(what, down)) {
                     self.stop(events, None);
@@ -1669,7 +1767,14 @@ fn run() -> Result<(), Error> {
                 let told = std::fs::read_to_string(told)?;
                 menu::picture(out, place, &told, 1.5)
             }
-            _ => menu::show(place),
+            _ => {
+                let shown = std::panic::catch_unwind(|| menu::show(place.clone()));
+                let ended = shown.unwrap_or_else(|_| Err("no window can be opened here".into()));
+                if let Err(wrong) = &ended {
+                    menu::aloud(&place, &advice::why(&advice::words(wrong), None));
+                }
+                ended
+            }
         };
     }
     if wanted.about {
@@ -1716,9 +1821,12 @@ fn run() -> Result<(), Error> {
         let said = "--plain and --without are for pictures and for --round";
         return Err(format!("{said}: no figure comes of them").into());
     } else if wanted.case.is_some() {
-        let events = EventLoop::new()?;
+        let events = EventLoop::<Loaded>::with_user_event().build()?;
         let mut app = App {
             wanted,
+            tell: events.create_proxy(),
+            loading: false,
+            focused: true,
             running: None,
             wrong: None,
         };
@@ -1753,7 +1861,7 @@ fn main() -> std::process::ExitCode {
     match run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(wrong) => {
-            eprintln!("silux_gpu: {wrong}");
+            eprintln!("silux_gpu: {}", advice::words(&wrong));
             std::process::ExitCode::FAILURE
         }
     }
