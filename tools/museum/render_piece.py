@@ -90,6 +90,9 @@ def main():
         museum.case(of_room, card=False)
     with Facing(foot, math.radians(args.turn)):
         piece.build(foot)
+        # And its company, where it has some: see `showcase.fill`.
+        if hasattr(piece, "beside"):
+            piece.beside(foot)
     museum.moon(shot["moon"])
     museum.night_sky()
     museum.torch(*shot["torch"], share=shot.get("spill", 0.05), lens=shot.get("lens", True))

@@ -99,9 +99,11 @@ def fill(number, where, along):
             # Its top is a slab with a line of shadow under it.
             box("block top", (wide + 0.012, deep + 0.012, 0.010), block + Vector((0, 0, high - 0.010)),
                 cloth, 0.0025)  # fmt: skip
-            foot = block + Vector((-aside, -back, high))
-            if hasattr(piece, "beside"):
-                piece.beside(block)
+            beside, foot = block, block + Vector((-aside, -back, high))
+        else:
+            beside = foot
+        if hasattr(piece, "beside"):
+            piece.beside(beside)
         piece.build(foot)
     made = set(bpy.data.objects) - before
     for obj in made:

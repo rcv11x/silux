@@ -4,11 +4,16 @@ on a slab of grey crystal. Around 1948."""
 
 import math
 
+import bmesh
+import bpy
+import numpy as np
 import surfaces
 from mathutils import Vector
 from shapes import _mesh, add, box, lathe, material, rod, smooth, text, tube
 
 from pieces.parts import Facing, helix, name_plate, outline_plate, rounded, screw, turned
+from pieces.relay import _paper
+from pieces.writing import _stroke, written
 
 SHOT = dict(
     cam=((0.200, -0.575, 1.110), (0.004, 0.0, 0.982), 43),
@@ -132,6 +137,131 @@ def build(at):
     x, y, z = at
     with Facing((x, y, z), math.radians(12)):
         _made(mats, lambda px, py, pz=0.0: Vector((x + px, y + py, z + pz)))
+
+
+def beside(at):
+    """Round its block, to its real size: those that came after it, each in its can, on the card
+    they were sold on; a lump of what they are made of, with the tweezers; and how it is drawn."""
+    plain = lambda name, *how: material(f"transistor {name}", *how)  # noqa: E731
+    mats = materials() | {
+        "graphite": plain("graphite", (0.060, 0.060, 0.064), 0.40),
+        "drawing": plain("drawing paper", (0.600, 0.585, 0.520), 0.88),
+        "squares": plain("squares", (0.330, 0.430, 0.470), 0.90),
+        "card": plain("card", (0.540, 0.500, 0.390), 0.86),
+        "can": surfaces.valve_metal("transistor can", (0.62, 0.61, 0.58), 1.0, 0.22),
+        "black": plain("black paint", (0.012, 0.012, 0.013), 0.28),
+        "dish": plain("dish", (0.500, 0.490, 0.450), 0.16),
+        "spot": plain("spot", (0.420, 0.030, 0.018), 0.40),
+    }
+    rng = np.random.default_rng(1948)
+    x, y, z = at
+
+    def set_at(px, py, degrees, make):
+        with Facing((x + px, y + py, z), math.radians(degrees)):
+            make(mats, rng, lambda a, b, c=0.0: Vector((x + px + a, y + py + b, z + c)))
+
+    set_at(-0.305, -0.060, 9, _on_their_card)
+    set_at(0.305, -0.085, -12, _lump)
+    set_at(-0.070, 0.225, 4, _drawn)
+
+
+def _on_their_card(mats, rng, here):
+    """Six of them, held by their legs; the last was sawn, and inside there is hardly anything."""
+    wide, deep = 0.118, 0.150
+    outline_plate("sold card", rounded(wide, deep, 0.0030), [(0, deep / 2 - 0.0085, 0.0032)], 0.0010, mats["card"], here(0, 0, 0.0004), bevel=0.0002)  # fmt: skip
+    up = 0.0015
+    say = lambda words, size, px, py: text("card words", words, size, mats["dark ink"], here(px, py, up), (0, 0, 0), size * 0.012)  # fmt: skip  # noqa: E731
+    say("SLX", 0.0130, -0.0360, 0.0500)
+    say("A SU TAMAÑO", 0.0056, 0.0180, 0.0535)
+    say("REAL SIZE", 0.0048, 0.0180, 0.0460)
+    for k in range(6):
+        px, py = -0.0360 + 0.0360 * (k % 3), 0.0150 - 0.0560 * (k // 3)
+        turn = rng.normal(0, 0.05)
+        way = Vector((math.sin(turn), math.cos(turn), 0.02)).normalized()
+        foot, lies = here(px, py, up + 0.0046), turned(way)
+        paint = mats["black"] if k in (1, 3) else mats["can"]
+        lathe("can foot", [(0, 0.0), (0.0046, 0.0), (0.0047, 0.0003), (0.0047, 0.0008), (0.0040, 0.0011)], mats["can"], foot, lies, 40)  # fmt: skip
+        if k == 5:
+            # What there is under the can: a speck of crystal on a post and two hairs to it.
+            rod("post", 0.0009, 0.0030, foot + way * 0.0024, mats["can"], "Z", 0.0002, 16).rotation_euler = lies  # fmt: skip
+            box("speck", (0.0016, 0.0016, 0.0004), foot + way * 0.0040, mats["crystal"], 0.0, lies)
+            for off in (-1, 1):
+                leg = foot + Vector((off * 0.0022, 0, 0))
+                tube("hair", [leg + way * 0.0008, leg + way * 0.0046, foot + way * 0.0046 + Vector((off * 0.0003, 0, 0))], 0.00010, mats["gold"], 6)  # fmt: skip
+        else:
+            lathe("can", [(0.0039, 0.0008), (0.0040, 0.0012), (0.0040, 0.0064), (0.0035, 0.0071), (0, 0.0072)], paint, foot, lies, 40)  # fmt: skip
+        lathe("spot", [(0.0008, 0.0), (0.0006, 0.0003), (0, 0.0004)], mats["spot"], here(px + 0.0036, py + 0.0012, up + 0.0060), steps=16)  # fmt: skip
+        for off in (-0.0018, 0.0, 0.0018):
+            # Its three legs, through the card and back.
+            line = [foot + Vector((off, 0, 0)), here(px + off * 1.3, py - 0.0060, up + 0.0040), here(px + off * 2.2, py - 0.0150, up + 0.0008), here(px + off * 2.3, py - 0.0240, up + 0.0005)]  # fmt: skip
+            tube("leg", line, 0.00024, mats["steel"], 6)
+        for low in (0.0140, 0.0215):
+            box("slit", (0.0130, 0.0009, 0.00006), here(px, py - low, up + 0.0009), mats["card"], 0.0)
+        say(f"T{k + 1}", 0.0042, px - 0.0100, py - 0.0040)
+    say("GERMANIO  ·  GERMANIUM", 0.0040, 0, -0.0712)
+
+
+def _lump(mats, rng, here):
+    """As it comes out of the furnace, broken: every side of it is a mirror that looks its own
+    way. In a dish, with crumbs of it."""
+    dish = [(0, 0.0014), (0.0300, 0.0014), (0.0390, 0.0062), (0.0425, 0.0130), (0.0436, 0.0132), (0.0438, 0.0124), (0.0400, 0.0050), (0.0320, 0.0), (0, 0.0)]  # fmt: skip
+    lathe("dish", dish[::-1], mats["dish"], here(0, 0, 0.0002), steps=88)
+
+    def broken(name, size, at_, many):
+        shape = bmesh.new()
+        for _k in range(many):
+            a, b = rng.uniform(0, 2 * math.pi), rng.uniform(-1, 1)
+            flat, r = math.sqrt(1 - b * b), size * rng.uniform(0.78, 1.12)
+            shape.verts.new((1.25 * r * flat * math.cos(a), 0.92 * r * flat * math.sin(a), 0.72 * r * b))  # fmt: skip
+        bmesh.ops.convex_hull(shape, input=list(shape.verts))
+        mesh = bpy.data.meshes.new(name)
+        shape.to_mesh(mesh)
+        shape.free()
+        low = min(v.co.z for v in mesh.vertices)
+        add(name, mesh, mats["crystal"], at_ - Vector((0, 0, low)), bevel=size * 0.02)
+
+    broken("lump", 0.0185, here(-0.0040, 0.0020, 0.0014), 26)
+    for _k in range(11):
+        a, far = rng.uniform(0, 2 * math.pi), rng.uniform(0.018, 0.030)
+        broken("crumb", rng.uniform(0.0010, 0.0036), here(far * math.cos(a), far * math.sin(a), 0.0014), 9)  # fmt: skip
+    # The tweezers: two leaves joined at one end, that spring open.
+    foot, long = here(-0.0420, -0.0760, 0.0006), 0.118
+    for side in (-1, 1):
+        rows = []
+        for share in np.linspace(0, 1, 24):
+            px = long * share
+            half = 0.0046 * (1 - share**2.2) + 0.0006
+            off = side * (0.0004 + 0.0062 * math.sin(math.pi * min(share * 1.02, 1.0)) ** 1.2)
+            rows += [foot + Vector((px, off, up)) for up in (0.0002, 0.0002 + 2 * half)]
+        faces = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(23)]
+        made = add("tweezers", smooth(_mesh("tweezers", rows, faces), 50), mats["steel"])
+        made.modifiers.new("Thick", "SOLIDIFY").thickness = 0.0009
+        made.modifiers.new("Soft", "BEVEL").width = 0.0002
+    box("tweezers end", (0.0110, 0.0026, 0.0098), foot + Vector((0.0020, 0, 0)), mats["steel"], 0.0006)  # fmt: skip
+
+
+def _drawn(mats, rng, here):
+    """What stands for it in a drawing, with the letters of its three legs; and what it does: a
+    little goes in, and a lot comes out."""
+    on, ink = _paper(mats, here, 0.170, 0.110), mats["graphite"]
+    shaky = lambda points: [on(px + rng.normal(0, 0.00018), py + rng.normal(0, 0.00018)) for px, py in points]  # fmt: skip  # noqa: E731
+    line = lambda *points: _stroke(shaky(points), ink, 0.00036)  # noqa: E731
+    cx, r = -0.040, 0.0220
+    _stroke(shaky([(cx + r * math.cos(a), r * math.sin(a)) for a in np.linspace(0.2, 6.6, 19)]), ink, 0.00034)  # fmt: skip
+    line((cx - 0.0360, 0.0), (cx - 0.0070, 0.0))
+    _stroke(shaky([(cx - 0.0070, -0.0125), (cx - 0.0070, 0.0125)]), ink, 0.00060)
+    line((cx - 0.0070, 0.0050), (cx + 0.0090, 0.0165), (cx + 0.0090, 0.0360))
+    line((cx - 0.0070, -0.0050), (cx + 0.0090, -0.0165), (cx + 0.0090, -0.0360))
+    # The arrow of the one that sends: it goes in, as in most of those of germanium.
+    line((cx + 0.0020, -0.0148), (cx - 0.0025, -0.0085), (cx + 0.0050, -0.0098))
+    for words, start in (("B", (cx - 0.0420, -0.0030)), ("C", (cx + 0.0130, 0.0290)), ("E", (cx + 0.0130, -0.0350))):  # fmt: skip
+        written(words, 0.0076, ink, on, start, rng, 0.00034)
+    for px, tall, words in ((0.022, 0.0035, "ENTRA"), (0.058, 0.0145, "SALE")):
+        wave = [(px - 0.0120 + 0.0240 * t, 0.0060 + tall * math.sin(4 * math.pi * t)) for t in np.linspace(0, 1, 21)]  # fmt: skip
+        _stroke(shaky(wave), ink, 0.00034)
+        written(words, 0.0056, ink, on, (px - 0.0110, -0.0230), rng, 0.00030)
+    line((0.0365, 0.0060), (0.0425, 0.0060))
+    line((0.0400, 0.0082), (0.0425, 0.0060), (0.0400, 0.0038))
 
 
 def _made(mats, here):

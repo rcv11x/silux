@@ -5,9 +5,10 @@ the five-hole code of the teleprinters. Around 1944."""
 import math
 
 import bpy
+import numpy as np
 import surfaces
 from mathutils import Vector
-from shapes import _mesh, add, box, emission, lamp, lathe, material, rod, text, tube
+from shapes import _mesh, add, box, emission, lamp, lathe, material, rod, smooth, text, tube
 
 from pieces.parts import MAKER, Facing, gear, helix, outline_plate, rounded, screw, turned
 
@@ -80,6 +81,152 @@ def build(at):
 
         _reader(mats, here)
         _tape(mats, here)
+
+
+def beside(at):
+    """Round the reader, how a tape is made: the card that says which holes each letter has; what
+    punches them by hand, with a length of it half done and the dots that fell out; a roll that
+    hasn't been touched; and the paste one that has torn is mended with."""
+    plain = lambda name, *how: material(f"reader {name}", *how)  # noqa: E731
+    mats = materials() | {
+        "card": plain("card", (0.560, 0.520, 0.400), 0.86),
+        "tin": surfaces.valve_metal("reader tin", (0.40, 0.39, 0.37), 1.0, 0.34),
+        "green": plain("label", (0.055, 0.150, 0.085), 0.70),
+        "paste": plain("paste", (0.600, 0.560, 0.450), 0.50),
+        "handle": surfaces.varnished_wood("reader handle", 0.36, 0.25),
+        "bristle": plain("bristle", (0.110, 0.070, 0.038), 0.85),
+    }
+    rng = np.random.default_rng(1944)
+    x, y, z = at
+
+    def set_at(px, py, degrees, make):
+        with Facing((x + px, y + py, z), math.radians(degrees)):
+            make(mats, rng, lambda a, b, c=0.0: Vector((x + px + a, y + py + b, z + c)))
+
+    set_at(-0.215, -0.200, 7, _code_card)
+    set_at(0.205, -0.190, -8, _punch)
+    set_at(0.300, 0.170, 0, _roll)
+    set_at(-0.305, 0.165, 20, _paste_pot)
+
+
+def _code_card(mats, rng, here):
+    """The five letters it reads, and the holes of each: those the tape over there has."""
+    wide, deep = 0.158, 0.098
+    outline_plate("code card", rounded(wide, deep, 0.0030), [], 0.0010, mats["card"], here(0, 0, 0.0004), bevel=0.0002)  # fmt: skip
+    up = 0.0015
+    say = lambda words, size, px, py: text("card words", words, size, mats["ink"], here(px, py, up), (0, 0, 0), size * 0.012)  # fmt: skip  # noqa: E731
+    say("CÓDIGO DE CINCO AGUJEROS", 0.0070, 0, 0.0385)
+    say("FIVE-HOLE CODE", 0.0052, 0, 0.0300)
+    ring = [(0.0024, 0.0), (0.0028, 0.0), (0.0027, 0.0002), (0.0024, 0.0002), (0.0024, 0.0)]
+    for k, letter in enumerate("SILUX"):
+        px = -0.052 + k * 0.026
+        say(letter, 0.0130, px, 0.0140)
+        for row, punched in enumerate(CODE[letter]):
+            spot = here(px, 0.0030 - row * 0.0085 - (0.0040 if row > 1 else 0.0), up - 0.0001)
+            if punched == "1":
+                lathe("card dot", [(0.0028, 0.0), (0, 0.0001)], mats["ink"], spot, steps=28)
+            else:
+                lathe("card ring", ring, mats["ink"], spot, steps=28)
+        # The small holes, that only pull the tape.
+        lathe("card dot", [(0.0011, 0.0), (0, 0.0001)], mats["ink"], here(px, -0.0118, up - 0.0001), steps=16)  # fmt: skip
+    for row in range(5):
+        say(str(row + 1), 0.0050, -0.0700, 0.0030 - row * 0.0085 - (0.0040 if row > 1 else 0.0))
+
+
+def _punch(mats, rng, here):
+    """Five plungers in a block, one for each track, and a lever that pulls the tape a row on."""
+    long, deep, tall = 0.092, 0.050, 0.030
+    box("punch", (long, deep, 0.0100), here(0, 0, 0.0012), mats["enamel"], 0.0014)
+    box("punch", (long * 0.62, deep, tall - 0.0128), here(0, 0, 0.0128), mats["enamel"], 0.0020)
+    for px in (-0.040, 0.040):
+        for py in (-0.018, 0.018):
+            screw(mats["steel"], here(px, py, 0.0112), 0.0026, spin=px * 90 + py * 40)
+    for px in (-0.036, 0.036):
+        for py in (-0.017, 0.017):
+            rod("punch foot", 0.0045, 0.0014, here(px, py, 0.0008), mats["rubber"], "Z", 0.0003, 20)
+    for k in range(5):
+        # The third is down: it was being used.
+        py, down = -0.0172 + k * 0.0086, 0.0044 if k == 2 else 0.0
+        foot = here(-0.004, py, tall - down)
+        rod("plunger", 0.0014, 0.0160, foot + Vector((0, 0, 0.0080)), mats["steel"], "Z", 0.0003, 20)  # fmt: skip
+        lathe("plunger ring", [(0.0016, 0.0), (0.0030, 0.0), (0.0030, 0.0010), (0.0016, 0.0013)], mats["brass"], here(-0.004, py, tall), steps=28)  # fmt: skip
+        lathe("plunger knob", [(0, 0.0), (0.0030, 0.0), (0.0037, 0.0012), (0.0037, 0.0032), (0.0028, 0.0046), (0, 0.0050)], mats["bakelite"], foot + Vector((0, 0, 0.0150)), steps=32)  # fmt: skip
+        text("punch words", str(5 - k), 0.0036, mats["white"], here(0.0060, py, tall + 0.0002), (0, 0, 0), 0.00004)  # fmt: skip
+    # Its lever, on a pin at one side.
+    pin = here(0.0200, -deep / 2 - 0.0010, 0.0210)
+    lathe("lever pin", [(0, 0.0), (0.0042, 0.0), (0.0042, 0.0022), (0.0034, 0.0030), (0, 0.0030)], mats["brass"], pin, turned((0, -1, 0)), 32)  # fmt: skip
+    end = pin + Vector((0.0330, -0.0016, 0.0200))
+    tube("lever", [pin + Vector((0, -0.0016, 0)), pin + Vector((0.0160, -0.0016, 0.0085)), end], 0.0016, mats["steel"], 8)  # fmt: skip
+    lathe("lever knob", [(0, -0.0048), (0.0030, -0.0040), (0.0048, 0.0), (0.0030, 0.0040), (0, 0.0048)], mats["bakelite"], end, steps=32)  # fmt: skip
+    # The tape goes in between its two halves; what is punched already comes out on the left.
+    kinds, verts, faces = {code: _row(code) for code in CODE.values()}, [], []
+    blank, rows = _row("00000"), 62
+    for row in range(rows):
+        px = 0.078 - (row + 0.5) * PITCH
+        cell, cuts = kinds[CODE[SAYS[row % len(SAYS)]]] if px < -0.004 else blank
+        base = len(verts)
+        for u, v in cell:
+            far = px + u
+            high = 0.0119 + 0.0016 * math.sin(far * 60) * min(1.0, max(0.0, abs(far) - 0.030) / 0.02)
+            # Its two ends go down to the cloth.
+            high -= 0.0112 * min(1.0, max(0.0, abs(far - 0.004) - 0.046) / 0.030) ** 1.4
+            verts.append(here(far, v, max(high, 0.0006)))
+        faces += [tuple(base + k for k in face) for face in cuts]
+    mesh = _mesh("tape", verts, faces)
+    mesh.shade_smooth()
+    tape = add("tape", mesh, mats["paper"])
+    tape.modifiers.new("Weld", "WELD").merge_threshold = 0.00004
+    tape.modifiers.new("Solidify", "SOLIDIFY").thickness = 0.00010
+    # What fell out: all of them in one shape, some lying on others.
+    verts, faces = [], []
+    for _k in range(130):
+        a, far = rng.uniform(0, 2 * math.pi), 0.020 + abs(rng.normal(0, 0.030))
+        px, py = -0.012 + far * math.cos(a), -0.044 + 0.55 * far * math.sin(a)
+        if abs(px) < long / 2 + 0.002 and abs(py) < deep / 2 + 0.002:
+            continue
+        lean, base = rng.normal(0, 0.20, 2), len(verts)
+        for k in range(9):
+            u, v = HOLE * math.cos(2 * math.pi * k / 9), HOLE * math.sin(2 * math.pi * k / 9)
+            verts.append(here(px + u, py + v, 0.0005 + abs(lean[0]) * HOLE + u * lean[0] + v * lean[1]))  # fmt: skip
+        faces.append(tuple(range(base, base + 9)))
+    add("tape dots", _mesh("tape dots", verts, faces), mats["paper"]).modifiers.new("Solidify", "SOLIDIFY").thickness = 0.00010  # fmt: skip
+
+
+def _roll(mats, rng, here):
+    """A new one, on its side: from above one sees how it is wound, and its end has come loose."""
+    core, r = 0.0125, 0.0480
+    lathe("roll core", [(0.0095, 0.0), (core, 0.0), (core, WIDE), (0.0095, WIDE), (0.0095, 0.0)], mats["card"], here(0, 0, 0.0004), steps=56)  # fmt: skip
+    ridges = []
+    for k in range(46):
+        far = core + (r - core) * k / 46
+        ridges += [(far, WIDE - 0.0004 + rng.normal(0, 0.00012)), (far + 0.00055, WIDE + rng.normal(0, 0.00018))]  # fmt: skip
+    lathe("roll", [(core, 0.0), (r, 0.0), (r, WIDE - 0.0003), *reversed(ridges)], mats["paper"], here(0, 0, 0.0004), steps=96)  # fmt: skip
+    rows, turns = [], np.linspace(0, 1, 40)
+    for share in turns:
+        a = math.radians(-60 - 95 * share)
+        far = r + 0.0003 + 0.0520 * share**2.1
+        rows += [here(far * math.cos(a), far * math.sin(a), up) for up in (0.0005, 0.0005 + WIDE)]
+    faces = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(turns) - 1)]
+    add("roll end", smooth(_mesh("roll end", rows, faces), 60), mats["paper"]).modifiers.new("Solidify", "SOLIDIFY").thickness = 0.00012  # fmt: skip
+
+
+def _paste_pot(mats, rng, here):
+    """Of tin, open, with its brush across it."""
+    r, tall = 0.0265, 0.0400
+    body = [(0, 0.0), (r - 0.0008, 0.0), (r, 0.0008), (r, tall), (r + 0.0009, tall + 0.0008), (r, tall + 0.0017), (r - 0.0012, tall + 0.0008), (r - 0.0012, tall - 0.0090)]  # fmt: skip
+    lathe("paste tin", body, mats["tin"], here(0, 0, 0.0002), steps=80)
+    lathe("paste label", [(r + 0.00012, 0.0060), (r + 0.00012, tall - 0.0055)], mats["green"], here(0, 0, 0.0002), steps=80)  # fmt: skip
+    lathe("paste", [(r - 0.0012, tall - 0.0090), (r * 0.7, tall - 0.0105), (r * 0.35, tall - 0.0098), (0, tall - 0.0112)], mats["paste"], here(0, 0, 0.0002), steps=64)  # fmt: skip
+    for words, size, up in (("GOMA", 0.0088, 0.0205), ("PASTE", 0.0056, 0.0120)):
+        for k, letter in enumerate(words):
+            a = -math.pi / 2 - 0.35 + (k - (len(words) - 1) / 2) * size * 0.86 / r
+            spot = here((r + 0.0003) * math.cos(a), (r + 0.0003) * math.sin(a), up)
+            text("paste words", letter, size, mats["white"], spot, (math.pi / 2, 0, a + math.pi / 2), 0.0001)  # fmt: skip
+    way = Vector((0.92, 0.36, 0.085)).normalized()
+    foot = here(-0.0240, -0.0100, tall + 0.0052)
+    lathe("brush", [(0, -0.0020), (0.0036, 0.0060), (0.0046, 0.0180), (0.0040, 0.0200)], mats["bristle"], foot, turned(way), 28)  # fmt: skip
+    lathe("brush ferrule", [(0.0042, 0.0180), (0.0046, 0.0184), (0.0043, 0.0330), (0.0036, 0.0334)], mats["tin"], foot, turned(way), 28)  # fmt: skip
+    lathe("brush handle", [(0.0034, 0.0330), (0.0044, 0.0480), (0.0032, 0.0780), (0.0026, 0.1080), (0, 0.1110)], mats["handle"], foot, turned(way), 28)  # fmt: skip
 
 
 class Path:
