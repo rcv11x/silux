@@ -411,6 +411,9 @@ class CpuType:
 
     temp_c: Optional[float] = None
     voltage_v: Optional[float] = None
+    # Each processor's, in order, where there are several: `voltage_v` is the
+    # one CPU 0 is in.
+    voltages_v: tuple[Optional[float], ...] = field(default=(), metadata=WHERE_THERE_IS)
     # Not the cores' but the whole chip's, where only that is given: a
     # Raspberry Pi's firmware.
     chip_voltage_v: Optional[float] = field(default=None, metadata=WHERE_THERE_IS)

@@ -181,6 +181,14 @@ def _intel_voltage(values: dict) -> Optional[float]:
     return field / INTEL_VOLTAGE_DIVISOR if field else None
 
 
+def _first_cpus(dies: dict[int, tuple[int, int]]) -> list[int]:
+    """The first CPU of each processor, in their order (`processors.numbers`)."""
+    first: dict[int, int] = {}
+    for cpu in sorted(dies):
+        first.setdefault(dies[cpu][0], cpu)
+    return [first[package] for package in sorted(first)]
+
+
 class MsrVoltage(Provider):
     """The core voltage by MSR, when no sensor gives it."""
 
@@ -264,7 +272,22 @@ class MsrVoltage(Provider):
                        detail=f"{values!r}", key="prov.msr.novalue")
             return
 
+        each: tuple[Optional[float], ...] = ()
+        if draft.sockets > 1:
+            each = tuple(self._on(cpu, registers, encoding if is_amd else None)
+                         for cpu in _first_cpus(draft.dies))
         for entry in draft.types.values():
             entry["voltage_v"] = round(voltage, 3)
+            entry["voltages_v"] = each
         # The status bar lists the sources that produced something.
         draft.capabilities.add("msr")
+
+    def _on(self, cpu: int, registers: list[int], encoding: Optional[str]) -> Optional[float]:
+        """The voltage one CPU's registers give; None if they give none. An
+        Intel has no `encoding`."""
+        try:
+            values = self.client.read_msr(cpu, registers)       # type: ignore[union-attr]
+        except HelperError:
+            return None
+        voltage = _amd_voltage(values, encoding) if encoding else _intel_voltage(values)
+        return round(voltage, 3) if voltage is not None and MIN_V <= voltage <= MAX_V else None

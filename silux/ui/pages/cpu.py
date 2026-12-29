@@ -359,7 +359,7 @@ class TypeSection(QWidget):
         self._voltaje = cpu_type.voltage_v
         if self._voltaje is not None or not self.processor.is_locked(_("cpu.field.voltage")):
             told_voltage = cpu_type.voltage_v is None and voltage_why is not None and not virtual
-            p(_("cpu.field.voltage"), render.volts(cpu_type.voltage_v),
+            p(_("cpu.field.voltage"), render.cpu_voltage(cpu_type),
               tooltip=render.note_tip(voltage_why) if told_voltage else _("cpu.tip.voltage"))
             if told_voltage:
                 self.told_rows["cpu.field.voltage"] = voltage_why

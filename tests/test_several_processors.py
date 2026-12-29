@@ -19,8 +19,9 @@ from silux import render, volcado
 from silux.collector import Collector
 from silux.i18n import _
 from silux.model import CpuInfo, CpuType, MemoryModule, MemoryTraffic, to_jsonable
+from silux.privileged.client import HelperError
 from silux.processors import dies_in_order
-from silux.providers import imc
+from silux.providers import imc, msr_voltage
 from silux.providers.base import Draft
 from tests import qt
 from tests.interval import second_snapshot
@@ -306,6 +307,50 @@ class TestTraffic(unittest.TestCase):
         self.assertNotIn("%", now)
         self.assertIn(_("cpu.processor.only").format(n=1), now)
         self.assertEqual(page.traffic_note.text(), _("memory.traffic.note.one").format(n=1))
+
+
+class TestVoltage(unittest.TestCase):
+
+    def read(self, answers: dict, **draft):
+        """What the provider makes of each CPU's register, in volts or an error."""
+        asked = []
+
+        def read_msr(cpu, _registers):
+            asked.append(cpu)
+            if isinstance(answers[cpu], Exception):
+                raise answers[cpu]
+            return {msr_voltage.INTEL_PERF_STATUS: int(answers[cpu] * 8192) << 32}
+
+        client = mock.Mock()
+        client.connected.return_value = True
+        client.read_msr.side_effect = read_msr
+        found = Draft(types={"general": {"key": "general", "vendor": "Intel"}}, **draft)
+        with mock.patch.object(msr_voltage, "intel_without_voltage", return_value=False), \
+                mock.patch.object(msr_voltage, "is_virtual_machine", return_value=False):
+            msr_voltage.MsrVoltage(client).collect(found)
+        return found.types["general"], asked
+
+    DIES = {0: (0, 0), 1: (1, 0), 2: (0, 0), 3: (1, 0)}
+
+    def shown(self, entry) -> str:
+        return render.cpu_voltage(CpuType(key="g", label="g", voltage_v=entry["voltage_v"],
+                                          voltages_v=entry["voltages_v"]))
+
+    def test_each_processor_has_its_own(self):
+        """0.816 V was the first one's and said as the machine's."""
+        entry, asked = self.read({0: 0.816, 1: 0.9}, sockets=2, dies=self.DIES)
+        self.assertEqual((entry["voltages_v"], sorted(set(asked))), ((0.816, 0.9), [0, 1]))
+        self.assertEqual(self.shown(entry), " · ".join(
+            _("cpu.processor.value").format(n=n, value=v) for n, v in ((1, "0.816 V"), (2, "0.900 V"))))
+
+    def test_one_that_cant_be_read_isnt_the_others(self):
+        entry, _asked = self.read({0: 0.816, 1: HelperError("no")}, sockets=2, dies=self.DIES)
+        self.assertEqual(entry["voltages_v"], (0.816, None))
+        self.assertEqual(self.shown(entry), _("cpu.processor.value").format(n=1, value="0.816 V"))
+
+    def test_one_processor_is_asked_once_and_says_it_as_it_did(self):
+        entry, asked = self.read({0: 0.866}, dies={0: (0, 0), 1: (0, 0)})
+        self.assertEqual((asked, entry["voltages_v"], self.shown(entry)), ([0], (), "0.866 V"))
 
 
 class TestDiesInOrder(unittest.TestCase):

@@ -620,6 +620,13 @@ def volts(value: Optional[float]) -> str:
     return DASH if _none(value) else f"{float(value):.3f} V"
 
 
+def cpu_voltage(cpu_type: CpuType) -> str:
+    """«0.866 V»; with several processors, each one's."""
+    known = [_("cpu.processor.value").format(n=number, value=volts(value))
+             for number, value in enumerate(cpu_type.voltages_v, 1) if value is not None]
+    return " · ".join(known) or volts(cpu_type.voltage_v)
+
+
 def power_figure(value: Optional[float]) -> str:
     """Watts without the unit: one decimal below 10 W, where a tenth still
     says something (an idle integrated card's 0.4 W), none above."""
