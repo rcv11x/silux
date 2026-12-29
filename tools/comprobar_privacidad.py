@@ -261,10 +261,25 @@ _SERIES_EN_VOLCADOS = {"serial", "unique_id", "product_uuid", "product_serial",
                        "serial-number", "serial_number"}
 
 
+# What the dumper puts in a UUID's place: zeros and its number (`_uuid`).
+_SUBSTITUTE_UUID = re.compile(r"00000000-0000-0000-0000-0{8}[0-9a-f]{4}")
+
+
+def _is_a_covered_layer(value: str) -> bool:
+    """Whether a device-mapper's identifier is as the dumper leaves it: what
+    kind of layer it is stays («CRYPT-LUKS2»), so it isn't zeros all through."""
+    from silux import volcado
+
+    return (volcado.dm_uuid_without_ids(value) == value
+            and all(_SUBSTITUTE_UUID.fullmatch(uuid) for uuid in volcado.UUID.findall(value)))
+
+
 def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
     if not relativa.startswith("tests/fixtures/"):
         return []
     nombre = ruta.name
+    if relativa.endswith("/dm/uuid"):
+        return [] if _is_a_covered_layer(_read(ruta).strip()) else ["un dm/uuid sin tapar"]
     if nombre == "edid" or nombre.endswith(".bin") and "edid" in relativa:
         try:
             edid = ruta.read_bytes()

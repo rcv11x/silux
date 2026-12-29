@@ -236,6 +236,27 @@ class TestLosVolcados(unittest.TestCase):
         self.assertEqual(self._en("serial", b"000000000000\x00\x00\x00\x00\n"), [])
         self.assertTrue(self._en("serial", b"S5GXNX0R\x00\x00\x00\x00\n"))
 
+    def test_an_encrypted_volume_as_the_dumper_leaves_it(self):
+        """It keeps what kind of layer it is, so it isn't all zeros; with
+        any of its ids, or a name somebody gave it, it is still caught."""
+        zeros, covered = "0" * 32, "00000000-0000-0000-0000-00000000000"
+        real = "-".join(("7d41c9e2", "5b3f", "4a86", "9c07", "e18f52ab6d34"))
+        volume_group = "k3Jd" + "8sQz" * 7
+        folder = "sys/devices/virtual/block/dm-0/dm"
+        for value in (f"CRYPT-LUKS2-{zeros}-luks-{covered}0", f"CRYPT-LUKS2-{zeros}-luks-{covered}1",
+                      f"CRYPT-LUKS1-{zeros}-cryptroot", f"LVM-{zeros}{zeros}", "", "0" * 60):
+            with self.subTest(covered=value):
+                self.assertEqual(self._en("uuid", value.encode() + b"\n", folder), [])
+        for value in (f"CRYPT-LUKS2-{zeros}-luks-{real}",
+                      f"CRYPT-LUKS2-{real.replace('-', '')}-luks-{covered}0",
+                      f"CRYPT-LUKS2-{zeros}-disco-de-ana", f"LVM-{volume_group}{volume_group}",
+                      real):
+            with self.subTest(uncovered=value):
+                self.assertTrue(self._en("uuid", value.encode() + b"\n", folder))
+        # Any other file of that name, zeros and nothing else.
+        self.assertTrue(self._en("uuid", f"CRYPT-LUKS2-{zeros}-cryptroot\n".encode()))
+        self.assertTrue(self._en("uuid", f"{covered}1\n".encode()))
+
     def test_un_monitor_con_su_numero(self):
         edid = bytearray(128)
         edid[12:16] = (123456).to_bytes(4, "little")
