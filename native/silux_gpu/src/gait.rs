@@ -52,6 +52,9 @@ const EASES: [(f32, f32); 2] = [(5.0, 1.0), (3.0, 1.0)];
 /// shoulder for his elbow to hang under it. Any nearer, there is no room for his arm, and his
 /// elbow goes out like a wing.
 const HAND: (f32, f32) = (0.235, 0.275);
+/// The same when he bends to look at something, and how far under his eyes it is then.
+const HAND_BENT: (f32, f32) = (0.250, 0.200);
+const HANGS_BENT: f32 = 0.54;
 /// How far that hand goes with his step, for each metre of it, and how far at most.
 const HAND_GOES: (f32, f32) = (0.065, 0.040);
 
@@ -103,6 +106,10 @@ fn smooth(share: f32) -> f32 {
     share * share * (3.0 - 2.0 * share)
 }
 
+fn part(one: f32, other: f32, share: f32) -> f32 {
+    one + (other - one) * share
+}
+
 fn ahead_of(yaw: f32) -> Vec2 {
     Vec2::new(-yaw.sin(), yaw.cos())
 }
@@ -132,7 +139,7 @@ impl Stands {
 
     pub fn between(&self, other: &Self, share: f32) -> Self {
         let angle = |one: f32, two: f32| one + turned(two - one) * share;
-        let part = |one: f32, two: f32| one + (two - one) * share;
+        let part = |one: f32, two: f32| part(one, two, share);
         let mut feet = self.feet;
         for (foot, other) in feet.iter_mut().zip(&other.feet) {
             foot.at = foot.at.lerp(other.at, share);
@@ -163,7 +170,15 @@ impl Stands {
         // On some stairs, from the lower foot: there he only seems taller.
         let ground = self.feet[0].at.z.min(self.feet[1].at.z);
         let bends = (EYES - (eye.z - ground)).max(0.0);
-        let hangs = HANGS - bends.min(HANGS - UNDER_HIS_EYES);
+        // Bent over something, he has it nearer to him: before a pane or a card, any further and
+        // it would be against it.
+        let bent = smooth(bends / 0.24);
+        let (out, before) = (
+            part(HAND.0, HAND_BENT.0, bent),
+            part(HAND.1, HAND_BENT.1, bent),
+        );
+        let hangs = part(HANGS, HANGS_BENT, bent);
+        let hangs = hangs - bends.min(hangs - UNDER_HIS_EYES);
         // What he bends to look into may be as high as that hand, that would lie on it.
         let reach = (to - eye).truncate().length();
         let into = smooth((bends - 0.05) / 0.20) * (1.0 - smooth((reach - 0.70) / 0.50));
@@ -171,11 +186,10 @@ impl Stands {
         let hangs = hangs + (clear - hangs) * into;
         // It goes with his step too, as the arm of that side does, but less, for it has something
         // to hold still: ahead with the other foot, a little up as it goes, and down as he lands.
-        let goes = (-HAND_GOES.0 * self.swings[0]).clamp(-HAND_GOES.1, HAND_GOES.1);
-        // And back to him before something to read, or it would only light the middle of it.
-        let before = HAND.1.min((reach - 0.30).max(0.16));
+        // Not while he looks at something from near.
+        let goes = (-HAND_GOES.0 * self.swings[0]).clamp(-HAND_GOES.1, HAND_GOES.1) * (1.0 - bent);
         let by = |aside: f32, up: f32| {
-            let flat = right * (-HAND.0 - 0.08 * aside) + ahead * (before + goes);
+            let flat = right * (-out - 0.08 * aside) + ahead * (before + goes);
             let high = 0.36 * up.max(0.0) + 0.06 * up.min(0.0) + 0.30 * goes - 0.4 * self.sinks;
             eye + flat.extend(high - hangs)
         };
