@@ -100,6 +100,20 @@
    "silux_pct": null
   },
   {
+   "brand": "AMD Ryzen 9 9950X3D 16-Core Processor",
+   "threads": "all",
+   "score": 2584.0,
+   "rays_per_s": 131000000,
+   "table": "efdf8818",
+   "version": "2026.12.28",
+   "day": "2026-12-29",
+   "background_pct": 1.6,
+   "laptop": false,
+   "warnings": [],
+   "engine_version": 1,
+   "silux_pct": 0.3
+  },
+  {
    "brand": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
    "threads": "all",
    "score": 505.0,
