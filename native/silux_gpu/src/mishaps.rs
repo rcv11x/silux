@@ -141,7 +141,8 @@ fn glow(moment: f32) -> Option<(Vec3, Vec3, f32)> {
     // It goes down with them, and what it lights with it: first the valves beside it, then the
     // shelf where they jump.
     let falls = (1.6 * gone * gone).min(0.42);
-    let at = VALVE + NEXT * n as f32 + Vec3::X * (0.20 + 0.10 * eased(gone / 0.6)) - Vec3::Z * falls;
+    let at =
+        VALVE + NEXT * n as f32 + Vec3::X * (0.20 + 0.10 * eased(gone / 0.6)) - Vec3::Z * falls;
     let much = 0.80 * (-gone / 0.15).exp() + 0.16 * (-gone / 0.45).exp();
     Some((at, Vec3::X, eased(gone / 0.04) * much))
 }
@@ -481,7 +482,10 @@ mod tests {
     fn sparks_fall_on_the_shelf_or_past_it() {
         let lands = |out: f32| UNDER_IT.under(VALVE, Vec3::new(out, 0.0, 0.3));
         let (near, far) = (lands(0.10).unwrap(), lands(0.45).unwrap());
-        assert!(near > far + 0.03 && far > 1.10 && near < 1.27, "{near} {far}");
+        assert!(
+            near > far + 0.03 && far > 1.10 && near < 1.27,
+            "{near} {far}"
+        );
         assert_eq!(lands(1.5), None);
     }
 

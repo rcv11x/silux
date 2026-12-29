@@ -930,7 +930,12 @@ mod tests {
         let before = |time: f32| {
             let mut shot = seen(eye, eye + Vec3::Y, stands);
             shot.time = time;
-            goes(&made.moved(&stands, &shot), CHEST, Vec3::new(0.0, 0.25, 1.34)).y
+            goes(
+                &made.moved(&stands, &shot),
+                CHEST,
+                Vec3::new(0.0, 0.25, 1.34),
+            )
+            .y
         };
         let comes = before(3.9 * 0.39) - before(0.0);
         assert!((0.003..0.015).contains(&comes), "{comes}");
