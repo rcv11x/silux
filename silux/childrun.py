@@ -139,6 +139,7 @@ def run(module: str, argument: str,
         # of five minutes held the terminal until its end.
         killed.set()
         child.kill()
+        # Or it stays a zombie for as long as anyone holds the exception.
         child.wait()
         raise
     finally:

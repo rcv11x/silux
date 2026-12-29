@@ -1597,6 +1597,13 @@ class CpuTestProgress:
             self._done.set()
 
 
+def _aside(text: str) -> None:
+    """Say it on the standard error. Closed (`2>&-`), Python has none, and
+    `print` would leave it among the result."""
+    if sys.stderr is not None:
+        print(text, file=sys.stderr)
+
+
 def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     """Run the processor test and print its result as JSON: what a tester
     sends back, with its score and whether the comparison takes it, or why
@@ -1607,11 +1614,11 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     from . import cputest, features
 
     if not features.native_tests_run_here():
-        print(_("bench.notx86"), file=sys.stderr)
+        _aside(_("bench.notx86"))
         return 1
     module = cputest.native_module()
     if module is None:
-        print(_("cli.cputest.nomodule"), file=sys.stderr)
+        _aside(_("cli.cputest.nomodule"))
         return 1
     progress, result = CpuTestProgress(), None
     try:
@@ -1623,7 +1630,7 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
         progress.finish()
     if result is None:
         # Ctrl+C: said, with no traceback, and no JSON of a test cut short.
-        print(_("cputest.reason.cancelled"), file=sys.stderr)
+        _aside(_("cputest.reason.cancelled"))
         return 130
     # Not saved as root: what runs as root reads and never writes. The
     # result is printed all the same.

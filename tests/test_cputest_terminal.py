@@ -194,6 +194,8 @@ class TestHowItGoes(CpuTest):
         self.assertEqual((code, said), (130, None))
         self.assertEqual(err.getvalue(), _("cputest.reason.cancelled") + "\n")
         self.assertEqual(cputest.load_history(), [])
+        # With no standard error, not among the result either.
+        self.assertEqual(self.main(None, test), (130, None))
 
 
 # `--cpu-test` in a process of its own, to its very end, with a child that

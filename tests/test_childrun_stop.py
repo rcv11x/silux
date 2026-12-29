@@ -77,21 +77,14 @@ class TestStoppingAChild(unittest.TestCase):
             raise KeyboardInterrupt
 
         began = time.monotonic()
-        with self.assertRaises(KeyboardInterrupt):
+        try:
             childrun.run(CHILD, json.dumps({"quiet_s": 12}), on_message)
-        self.assertLess(time.monotonic() - began, 6)
-        # Gone, or on its way: no process of that number does anything.
-        pid, deadline = said[0]["pid"], time.monotonic() + 5
-        while time.monotonic() < deadline:
-            try:
-                with open(f"/proc/{pid}/stat", encoding="utf-8") as stat:
-                    if stat.read().rpartition(")")[2].split()[0] == "Z":
-                        break
-            except (FileNotFoundError, ProcessLookupError):
-                break
-            time.sleep(0.05)
+        except KeyboardInterrupt:
+            # Gone, and not a zombie, with the exception still in hand.
+            self.assertFalse(os.path.exists(f"/proc/{said[0]['pid']}"))
         else:
-            self.fail("the child is still running")
+            self.fail("the interruption was swallowed")
+        self.assertLess(time.monotonic() - began, 6)
 
     def test_the_child_keeps_the_descriptors_it_is_handed(self):
         read_end, write_end = os.pipe()
