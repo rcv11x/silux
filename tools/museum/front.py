@@ -169,6 +169,13 @@ class Front(Hall):
             a, b, top = great.VALVES[2:]
             self.wall((LEFT, WIDE), (-1, 0), LEFT, (0, -1), ((LEFT - b, LEFT - a, top),))
             self.through((a, b, top), WIDE, WIDE + great.THICK)
+        # The two cornices of the passage end where the hall begins: shut, or one sees that they are
+        # hollow.
+        curve = [(0.0, 0.26), (0.022, 0.255), (0.026, 0.225), (0.050, 0.210), (0.075, 0.165), (0.130, 0.080), (0.175, 0.055), (0.185, 0.020), (0.210, 0.0)]  # fmt: skip
+        for y, way in ((WIDE, -1), (PASS_LOW, 1)):
+            end = [(LEFT, y, PASS_HIGH), *((LEFT, y + way * w, PASS_HIGH - v) for w, v in curve)]
+            faces = [(0, k, k + 1) if way > 0 else (0, k + 1, k) for k in range(1, len(end) - 1)]
+            heap.add("hall plaster", end, faces)
         # The corner where the two meet, and the end of what is over the way.
         heap.block("hall walnut", (LEFT - 0.036, PASS_LOW - 0.036, 0.0), (LEFT + 0.036, PASS_LOW + 0.036, PASS_HIGH), 0.006)  # fmt: skip
         for (x0, x1, y0, y1), z in (((LEFT, RIGHT, 0.0, WIDE), HIGH), ((0.0, LEFT, PASS_LOW, WIDE), PASS_HIGH)):  # fmt: skip
