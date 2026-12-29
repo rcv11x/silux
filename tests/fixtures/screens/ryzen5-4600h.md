@@ -730,7 +730,7 @@ Esta distribución no declara versión ni variante.
 - Hilos: 944
 - Archivos abiertos: 2857
 - Servicios con fallos: pacman-init.service
-- Errores del kernel: 18 desde el arranque, de 10 tipos · 2 mensajes sin importancia
+- Errores del kernel: 17 desde el arranque, de 9 tipos · 3 mensajes sin importancia
 
 ### Errores del kernel desde el arranque
 
@@ -745,7 +745,6 @@ Esta distribución no declara versión ni variante.
 | ACPI BIOS Error (bug): AE_AML_BUFFER_LIMIT, Index (0x000000032) is beyond end of object (length 0x32) (20260408/exoparg2-393) | 1 |
 | ACPI Error: Aborting method \_SB.WMID.WQBZ due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545) | 1 |
 | ACPI Error: Aborting method \_SB.WMID.WQBE due to previous error (AE_AML_BUFFER_LIMIT) (20260408/psparse-545) | 1 |
-| NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 … | 1 |
 
 ### Mensajes del kernel sin importancia
 
@@ -755,6 +754,8 @@ El kernel los escribe como errores, pero no indican ningún fallo.
   - Normal: TDX es una función de los servidores de Intel para proteger máquinas virtuales. Este equipo no la tiene o está desactivada en la BIOS.
 - Module pcspkr is blacklisted
   - Normal: el sistema arranca con la opción de no usar el altavoz interno del equipo.
+- NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  …
+  - Normal: el driver de NVIDIA escribe su versión cada vez que arranca bien.
 
 ### Vulnerabilidades del procesador
 

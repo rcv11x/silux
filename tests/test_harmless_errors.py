@@ -6,7 +6,7 @@ import dataclasses
 import json
 import unittest
 
-from silux import cli, harmless_errors, privacidad, render
+from silux import cli, harmless_errors, kernel_log, privacidad, render
 from silux.i18n import _
 from silux.model import to_jsonable
 from silux.providers import system
@@ -25,6 +25,13 @@ HARMLESS = {
     "pcspkr": "Module pcspkr is blacklisted",
     "kvm_amd": "kvm_amd: CPU 9 isn't AMD or Hygon",
 }
+# NVIDIA's greeting as it loads: with who built the module, and as a report
+# has it.
+GREETINGS = (
+    "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  620.85.02  Release Build  "
+    "(ana@portatil)  Mon Dec 7 10:33:24 UTC 2026",
+    "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  …",
+)
 # What looks like one of those and is an error: the same subsystem with
 # another reason, as the kernel's code words it, or another ending.
 ERRORS = {
@@ -75,8 +82,29 @@ class TestTheTable(unittest.TestCase):
                 with self.subTest(error=error):
                     self.assertIsNone(harmless_errors.reason(error))
 
+    def test_nvidias_greeting_isnt_a_fault_and_its_errors_are(self):
+        """A machine with nothing wrong had «1 error» for having a GeForce."""
+        for message in GREETINGS:
+            with self.subTest(message=message):
+                self.assertEqual(harmless_errors.reason(message), "nvrm")
+        for error in ("NVRM: None of the NVIDIA devices were initialized.",
+                      "NVRM: The NVIDIA probe routine failed for 1 device(s).",
+                      "NVRM: No NVIDIA devices probed.",
+                      "NVRM: Xid (PCI:0000:01:00): 79, GPU has fallen off the bus.",
+                      "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64",
+                      f"{GREETINGS[1]}\nNVRM: Xid", f"kernel: {GREETINGS[1]}"):
+            with self.subTest(error=error):
+                self.assertIsNone(harmless_errors.reason(error))
+
+    def test_who_built_nvidias_module_doesnt_leave_the_machine(self):
+        whole, covered = GREETINGS
+        self.assertFalse(harmless_errors.names_nobody(whole))
+        self.assertEqual(kernel_log.covered(whole), covered)
+        self.assertEqual(harmless_errors.split(((covered, 1),)), ((), ((covered, 1, "nvrm"),)))
+
     def test_all_of_the_table_is_tested(self):
         self.assertEqual({why for _pattern, why in harmless_errors._HARMLESS}, set(HARMLESS))
+        self.assertEqual([why for _pattern, why in harmless_errors._HARMLESS_WITH_A_NAME], ["nvrm"])
 
     def test_a_line_written_another_way_is_an_error(self):
         # `journalctl --output=cat` gives the message alone. With a time or a
@@ -100,7 +128,7 @@ class TestTheTable(unittest.TestCase):
     def test_only_messages_some_dump_has(self):
         seen = {why for _dump, groups in dumps_with_errors()
                 for _text, _times, why in harmless_errors.split(groups)[1]}
-        self.assertEqual(seen, set(HARMLESS))
+        self.assertEqual(seen, {*HARMLESS, "nvrm"})
 
     def test_in_doubt_it_is_an_error(self):
         seen = {text for _dump, groups in dumps_with_errors() for text, _times in groups}
@@ -125,17 +153,19 @@ class TestTheTable(unittest.TestCase):
                 errors, harmless = harmless_errors.split(groups)
                 self.assertCountEqual(
                     errors + tuple((text, times) for text, times, _why in harmless), groups)
-                self.assertTrue(all(text in HARMLESS.values()
-                                    for text, _times, _why in harmless), harmless)
+                self.assertTrue(all(text in HARMLESS.values() or why == "nvrm"
+                                    for text, _times, why in harmless), harmless)
 
     def test_covering_a_report_changes_neither_group(self):
-        # What the report covers (names, addresses, disks) isn't in them.
+        # What the report covers (names, addresses, disks) isn't in them, but
+        # for who built NVIDIA's module.
         for dump, _groups in dumps_with_errors():
             with self.subTest(dump=dump):
                 snapshot = shared_snapshot(EQUIPOS / dump)
                 self.assertEqual(
                     privacidad.anonymize(snapshot).system.harmless_kernel_errors,
-                    snapshot.system.harmless_kernel_errors)
+                    tuple((GREETINGS[1] if why == "nvrm" else text, times, why)
+                          for text, times, why in snapshot.system.harmless_kernel_errors))
 
 
 class TestTheTexts(unittest.TestCase):
@@ -158,7 +188,7 @@ class TestTheTexts(unittest.TestCase):
         self.assertIsNone(render.kernel_errors(None))
 
     def test_every_reason_has_its_words(self):
-        for why in HARMLESS:
+        for why in (*HARMLESS, "nvrm"):
             with self.subTest(why=why):
                 self.assertNotIn("sys.kerr", render.harmless_reason(why))
 

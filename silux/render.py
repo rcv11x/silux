@@ -5991,4 +5991,5 @@ def harmless_reason(reason: str) -> str:
     return {"tdx": _("sys.kerr.why.tdx"), "sgx": _("sys.kerr.why.sgx"),
             "pcspkr": _("sys.kerr.why.pcspkr"),
             "kvm_amd": _("sys.kerr.why.kvm_amd"),
+            "nvrm": _("sys.kerr.why.nvrm"),
             "kvm_intel": _("sys.kerr.why.kvm_intel")}[reason]

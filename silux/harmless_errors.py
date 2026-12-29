@@ -9,7 +9,8 @@ mean a fault, wherever it is printed, with the file, the function and the
 version it was read in. When in doubt it stays out, and is shown as an error.
 Each pattern is the whole message, from its subsystem's prefix to its last
 character: with another reason, another ending or the older kernels' wording,
-it is an error.
+it is an error. Only where the kernel's own code ends it with a version and a
+date (`_HARMLESS_WITH_A_NAME`) is the ending left open.
 
 `providers.system.group_errors` joins the messages that differ only in their
 numbers and keeps the first. So no pattern here may hold an error code: one
@@ -60,6 +61,17 @@ _HARMLESS = (
     (re.compile(r"kvm_amd: CPU \d+ isn't AMD or Hygon"), "kvm_amd"),
 )
 
+# The same, with an ending that changes from one machine to another and can
+# name somebody: it doesn't leave the machine (`kernel_messages` has them too).
+_HARMLESS_WITH_A_NAME = (
+    # NVIDIA's open-gpu-kernel-modules (main branch, December 2026),
+    # kernel-open/nvidia/nv.c, nvidia_init_module(): its version, at its error
+    # level each time it loads. It gets there only with a card started; with
+    # none it leaves before, and one that fails has a message of its own. The
+    # ending says who built the module and where.
+    (re.compile(r"NVRM: loading NVIDIA UNIX Open Kernel Module for \w+ [^\n]+"), "nvrm"),
+)
+
 # The same, but only on some makers' processors: on another's, or on one not
 # known, it is an error. By the `vendor_id` of /proc/cpuinfo.
 _HARMLESS_ON = (
@@ -72,10 +84,16 @@ _HARMLESS_ON = (
 )
 
 
+def names_nobody(message: str) -> bool:
+    """Whether it is one that isn't a fault and is the same everywhere: it
+    can leave the machine as it is."""
+    return any(pattern.fullmatch(message) for pattern, _why in _HARMLESS)
+
+
 def reason(message: str, cpu_vendor_id: Optional[str] = None) -> Optional[str]:
     """Why this message isn't a fault on a processor of this maker, as a key;
     None for an error."""
-    for pattern, why in _HARMLESS:
+    for pattern, why in _HARMLESS + _HARMLESS_WITH_A_NAME:
         if pattern.fullmatch(message):
             return why
     for pattern, why, vendors in _HARMLESS_ON:

@@ -141,9 +141,9 @@ def writer(name: str) -> Optional[str]:
 def covered(message: str) -> str:
     """A kernel error with only what is known for certain: its words, if the
     whole of it is one of `kernel_messages`, or who wrote it. One that isn't
-    a fault stays as it is: its pattern is the whole message, with no place
-    for a name, and what tells it from an error is that it is that one."""
-    if harmless_errors.reason(message):
+    a fault stays as it is if its pattern is the whole message, with no place
+    for a name: what tells it from an error is that it is that one."""
+    if harmless_errors.names_nobody(message):
         return message
     if len(message) <= LONGEST:
         message = written(message)
