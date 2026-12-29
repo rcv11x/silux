@@ -59,9 +59,10 @@ pub enum Keys {
 type Pair = (&'static str, &'static str);
 const TEST: [Pair; 2] = [("F3", "datos"), ("Esc", "cancelar la prueba")];
 /// Two columns: how one moves, and what one does.
-const BOARD: [[Pair; 7]; 2] = [
-    [
+const BOARD: [&[Pair]; 2] = [
+    &[
         ("W A S D", "andar"),
+        ("Ratón", "mirar"),
         ("Mayús", "deprisa"),
         ("C", "agacharse"),
         ("Q", "de puntillas"),
@@ -69,7 +70,7 @@ const BOARD: [[Pair; 7]; 2] = [
         ("Espacio", "volver a la ronda"),
         ("Esc", "salir"),
     ],
-    [
+    &[
         ("E", "leer una cartela"),
         ("F", "linterna"),
         ("P", "guardar una foto"),
@@ -387,8 +388,8 @@ pub fn written(now: &Now, s: f32, visits: bool) -> Written {
     });
     if visits {
         part(places.keys[1], &mut |pen| {
-            pen.pairs(0.0, &BOARD[0]);
-            pen.pairs(COLUMNS, &BOARD[1]);
+            pen.pairs(0.0, BOARD[0]);
+            pen.pairs(COLUMNS, BOARD[1]);
         });
         part(places.keys[2], &mut |pen| {
             pen.pairs(0.0, &PAD[0]);

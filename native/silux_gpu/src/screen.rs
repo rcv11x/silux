@@ -4,6 +4,7 @@
 use ash::{khr, vk};
 
 use crate::gpu::{Error, Gpu};
+use crate::memory::{change, Memory};
 
 /// Pictures being made at once: one on the card and the next being asked for.
 pub const AHEAD: usize = 2;
@@ -181,6 +182,70 @@ impl Screen {
             Err(vk::Result::TIMEOUT | vk::Result::NOT_READY) => Ok(Next::NotYet),
             Err(other) => Err(other.into()),
         }
+    }
+
+    /// Something still, four bytes to each of its points, for whoever waits for the rest to be
+    /// read: a black window for that long is taken for one that has hung. Nothing, if it can't.
+    pub fn tell(&self, gpu: &Gpu, memory: &mut Memory, points: &[u8]) -> Result<(), Error> {
+        let turned = match self.format {
+            vk::Format::B8G8R8A8_UNORM | vk::Format::B8G8R8A8_SRGB => true,
+            vk::Format::R8G8B8A8_UNORM | vk::Format::R8G8B8A8_SRGB => false,
+            _ => return Ok(()),
+        };
+        let Next::Image(which) = self.next(0)? else {
+            return Ok(());
+        };
+        let mut points = points.to_vec();
+        if turned {
+            let all = points.as_chunks_mut::<4>().0;
+            all.iter_mut().for_each(|p| p.swap(0, 2));
+        }
+        let (n, usage) = (which as usize, vk::BufferUsageFlags::TRANSFER_SRC);
+        let from = memory.filled(gpu, "what is told", &points, usage)?;
+        // On its own, for what comes after it in the queue to wait for the image too.
+        let everything = vk::PipelineStageFlags2::ALL_COMMANDS;
+        let turn = |free: &[vk::SemaphoreSubmitInfo], ready: &[vk::SemaphoreSubmitInfo]| {
+            let work = [vk::SubmitInfo2::default()
+                .wait_semaphore_infos(free)
+                .signal_semaphore_infos(ready)];
+            // SAFETY: both are alive, and nobody else is using them yet.
+            unsafe { (gpu.device).queue_submit2(gpu.queue, &work, vk::Fence::null()) }
+        };
+        let one = |semaphore: vk::Semaphore| {
+            [vk::SemaphoreSubmitInfo::default()
+                .semaphore(semaphore)
+                .stage_mask(everything)]
+        };
+        turn(&one(self.free[0]), &[])?;
+        let flat = crate::whole(vk::ImageAspectFlags::COLOR);
+        let filled = vk::ImageLayout::TRANSFER_DST_OPTIMAL;
+        let copied = (
+            vk::PipelineStageFlags2::COPY,
+            vk::AccessFlags2::TRANSFER_WRITE,
+        );
+        let none = (everything, vk::AccessFlags2::NONE);
+        memory.at_once(gpu, |commands| {
+            let image = self.images[n];
+            let layouts = (vk::ImageLayout::UNDEFINED, filled);
+            change(gpu, commands, image, flat, layouts, none, copied);
+            let all = [vk::BufferImageCopy::default()
+                .image_subresource(
+                    vk::ImageSubresourceLayers::default()
+                        .aspect_mask(vk::ImageAspectFlags::COLOR)
+                        .layer_count(1),
+                )
+                .image_extent(self.size.into())];
+            // SAFETY: as many points as the image has, in a buffer that is let go after it.
+            unsafe {
+                (gpu.device)
+                    .cmd_copy_buffer_to_image(commands, from.handle, image, filled, &all);
+            }
+            let layouts = (filled, vk::ImageLayout::PRESENT_SRC_KHR);
+            change(gpu, commands, image, flat, layouts, copied, none);
+        })?;
+        turn(&[], &one(self.ready[n]))?;
+        self.show(gpu, which)?;
+        memory.forget_buffer(gpu, from)
     }
 
     /// Shows it. Gives whether the window still fits.

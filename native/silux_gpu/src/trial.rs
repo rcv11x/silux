@@ -390,6 +390,17 @@ impl Trial {
         Part::of(&self.pictures, &self.moments, room)
     }
 
+    /// Pictures a second in the slowest whole second of all: two halves of one that go together,
+    /// of the same round.
+    pub fn worst_second(&self) -> Option<f32> {
+        let pairs = self
+            .moments
+            .windows(2)
+            .filter(|two| two[0].lap == two[1].lap);
+        let both = pairs.map(|two| 2.0 / (1.0 / two[0].fps + 1.0 / two[1].fps));
+        both.reduce(f32::min)
+    }
+
     /// The same for each round by itself.
     pub fn lap(&self, lap: usize) -> Option<Part> {
         let moments: Vec<_> = self

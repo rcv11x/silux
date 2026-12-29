@@ -1071,7 +1071,7 @@ impl Drawing {
         };
         let mut found = [0.0; STEPS.len()];
         for (step, pair) in found.iter_mut().zip(ticks.windows(2)) {
-            *step = pair[1].wrapping_sub(pair[0]) as f32 * gpu.tick / 1e6;
+            *step = (pair[1].wrapping_sub(pair[0]) & gpu.clock) as f32 * gpu.tick / 1e6;
         }
         Some(found)
     }

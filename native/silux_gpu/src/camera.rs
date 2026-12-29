@@ -262,6 +262,15 @@ impl Camera {
         self.seconds = 0.0;
     }
 
+    /// Free from the beginning, where the timed round begins too: before the mirror, for whoever
+    /// comes to see who they are.
+    pub fn set_off(&mut self) {
+        const FROM: Vec3 = Vec3::new(17.391, -8.351, EYES);
+        const MIRROR: Vec3 = Vec3::new(17.530, -9.684, 1.420);
+        (self.view.at, self.view.target) = (FROM, MIRROR);
+        self.leave();
+    }
+
     /// Leaves the guard and goes wherever one wants, from where it was.
     pub fn leave(&mut self) {
         let way = (self.view.target - self.view.at).normalize_or(Vec3::Y);

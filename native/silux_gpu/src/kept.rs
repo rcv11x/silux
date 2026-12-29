@@ -45,6 +45,23 @@ impl Kept {
         })
     }
 
+    /// The same for whoever is going to send it: a few lines that anybody can read before they
+    /// do, and the picture.
+    pub fn to_send(folder: &Path, level: &str, when: Option<Hour>) -> Result<Self, Error> {
+        std::fs::create_dir_all(folder)?;
+        let when = when.map_or("sin-fecha".into(), |hour| hour.plain());
+        let name = format!("resultado-{level}-{when}");
+        Ok(Self {
+            report: folder.join(format!("{name}.txt")),
+            picture: folder.join(format!("{name}.png")),
+        })
+    }
+
+    /// The name of the file, and not where it is.
+    pub fn report_name(&self) -> Option<&str> {
+        self.report.file_name()?.to_str()
+    }
+
     /// The name of the picture, for the file to say it: not where it is.
     pub fn picture_name(&self) -> Option<&str> {
         self.picture.file_name()?.to_str()

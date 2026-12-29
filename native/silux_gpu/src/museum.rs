@@ -623,6 +623,47 @@ impl Museum {
         (at, foot)
     }
 
+    /// All the places one can walk to from there, about that far `apart`: where, how high one's
+    /// feet are and whether one can come back. To check that nobody goes through anything nor
+    /// gets stuck.
+    pub fn reached(&self, from: Vec2, apart: f32) -> Vec<(Vec2, f32, bool)> {
+        let key = |at: Vec2, foot: f32| {
+            let on = (at / apart).round();
+            (on.x as i32, on.y as i32, (foot / 0.30).round() as i32)
+        };
+        let mut found = std::collections::HashMap::from([(key(from, 0.0), 0)]);
+        let mut all = vec![(from, 0.0, false)];
+        let mut comes_from: Vec<Vec<usize>> = vec![Vec::new()];
+        let mut n = 0;
+        while let Some((at, foot, _)) = all.get(n).copied() {
+            for turn in 0..8 {
+                let way = Vec2::from_angle(turn as f32 * std::f32::consts::FRAC_PI_4);
+                let (there, up) = self.walked(at, foot, way * apart * 1.05);
+                let which = *found.entry(key(there, up)).or_insert_with(|| {
+                    all.push((there, up, false));
+                    comes_from.push(Vec::new());
+                    all.len() - 1
+                });
+                if which != n {
+                    comes_from[which].push(n);
+                }
+            }
+            n += 1;
+        }
+        // Backwards from the start: whoever isn't found can't come back.
+        let mut left = vec![0];
+        all[0].2 = true;
+        while let Some(which) = left.pop() {
+            for before in std::mem::take(&mut comes_from[which]) {
+                if !all[before].2 {
+                    all[before].2 = true;
+                    left.push(before);
+                }
+            }
+        }
+        all
+    }
+
     /// How far what is looked at is, more or less: things as tall as somebody,
     /// the floor or the ceiling.
     fn looked_at(&self, from: Vec3, way: Vec3) -> f32 {

@@ -78,6 +78,11 @@ pub struct Wanted<'a> {
     pub quality: Quality,
     /// Says what takes up the card's memory.
     pub weigh: bool,
+    /// Only how long the card takes to draw it, in milliseconds: see `advice.rs`.
+    pub gauge: bool,
+    /// Only where one can walk to, to that file: across, along, how high one's feet are and
+    /// whether one can come back, four numbers to each place.
+    pub reached: Option<&'a Path>,
     pub bus: Option<&'a str>,
     pub validate: bool,
     /// Of the prototype of the end, and not of the round.
@@ -101,7 +106,7 @@ struct Easel {
 impl Easel {
     fn new(wanted: &Wanted) -> Result<Self, Error> {
         let quality = wanted.quality;
-        let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, false, quality.rays)?;
+        let gpu = Vulkan::open(&[], wanted.validate)?.device(wanted.bus, None, quality.rays)?;
         let mut memory = Memory::new(&gpu)?;
         let how = How {
             drop: quality.drop,
@@ -367,6 +372,21 @@ fn all(easel: &mut Easel, wanted: &Wanted) -> Result<(), Error> {
         [first, last, ..] => (first, last),
         _ => return Err("the display case has no pictures to go between".into()),
     };
+    if wanted.gauge {
+        return gauge(easel, |share| first.between(&last, share));
+    }
+    if let Some(path) = wanted.reached {
+        let museum = easel.scene.museum.as_ref();
+        let museum = museum.ok_or("--reached needs a museum")?;
+        // From before the first case, as the round goes by it.
+        let all = museum.reached(glam::Vec2::new(-1.4, -1.6), 0.10);
+        let told = all.iter().flat_map(|(at, foot, back)| {
+            [at.x, at.y, *foot, f32::from(u8::from(*back))].map(f32::to_le_bytes)
+        });
+        std::fs::write(path, told.flatten().collect::<Vec<u8>>())?;
+        println!("{} places", all.len());
+        return Ok(());
+    }
     if let (Some(round), Some(truth)) = (wanted.round, wanted.truth) {
         return watch(easel, wanted, round, truth, &first);
     }
@@ -538,6 +558,33 @@ fn watch(
     println!(
         "of every million points {trembling:.0} tremble and {grainy:.0} are grain; {off:.3} off"
     );
+    Ok(())
+}
+
+/// How long the card takes with a picture half way from the first one to the last, once it has
+/// woken up: a card with nothing to do goes slowly, and takes a moment to notice. One of the best
+/// there were, for those that wait for another program not to count.
+fn gauge(easel: &mut Easel, way: impl Fn(f32) -> Shot) -> Result<(), Error> {
+    const WAKES: std::time::Duration = std::time::Duration::from_millis(1200);
+    const LOOKS: usize = 120;
+    easel.drawing.start_again();
+    let began = std::time::Instant::now();
+    let mut n = 0;
+    while began.elapsed() < WAKES || n < SETTLING {
+        easel.draw(n, &way(0.0), false)?;
+        n += 1;
+    }
+    let mut took = Vec::with_capacity(LOOKS);
+    // All of the same picture: what changes from one to the next is only how fast the card has
+    // been set to go, and what it is wanted to tell is its best.
+    for _ in 0..LOOKS {
+        easel.draw(n, &way(0.5), false)?;
+        took.extend(easel.drawing.took(&easel.gpu, n % AHEAD));
+        n += 1;
+    }
+    took.sort_by(f32::total_cmp);
+    let best = took.get(took.len() / 10).ok_or("the card has no clock")?;
+    println!("{best:.3}");
     Ok(())
 }
 

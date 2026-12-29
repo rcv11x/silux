@@ -17,6 +17,8 @@ png = "0.18"
 ash-window = "0.13"
 raw-window-handle = "0.6"
 winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
+# For the menu: a window painted by the processor, that is there even where Vulkan isn't.
+softbuffer = { version = "0.4", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

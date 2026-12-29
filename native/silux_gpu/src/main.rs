@@ -41,6 +41,7 @@
 //! walking between them and Esc leaves. It ends with an error if the validation
 //! layers complain even once.
 
+mod advice;
 mod afar;
 mod apart;
 mod asked;
@@ -67,6 +68,7 @@ mod kept;
 mod lamps;
 mod levels;
 mod memory;
+mod menu;
 mod mirrors;
 mod mishaps;
 mod moon;
@@ -180,6 +182,8 @@ struct Options {
     window: bool,
     /// Walking free, the steps don't move the head. The B key changes it.
     steady: bool,
+    /// Walking free from the beginning, and not after the guard until one takes a step.
+    free: bool,
     /// The round, timed, as many times as `laps`; where to keep what comes out, and
     /// whether to leave as soon as it is over.
     test: bool,
@@ -199,6 +203,18 @@ struct Options {
     validate: bool,
     pictures: Option<u32>,
     bus: Option<String>,
+    /// What there is to choose, with the museum in that folder; and the same, to a file, with
+    /// what is told there of the cards.
+    menu: Option<PathBuf>,
+    menu_told: Option<PathBuf>,
+    /// What there is to tell of each card; and how fast one draws the first display case.
+    about: bool,
+    gauge: bool,
+    /// Where to leave all the places one can walk to.
+    reached: Option<PathBuf>,
+    /// What comes out of a test goes in a few lines and a picture, for whoever made it to send
+    /// them if they want: nothing else is written.
+    to_send: bool,
 }
 
 impl Options {
@@ -250,6 +266,7 @@ fn options() -> Result<Options, Error> {
             "--weigh" => found.weigh = true,
             "--window" => found.window = true,
             "--steady" => found.steady = true,
+            "--free" => found.free = true,
             "--test" => found.test = true,
             "--laps" => found.laps = value()?.parse()?,
             "--results" => found.results = Some(value()?.into()),
@@ -269,6 +286,12 @@ fn options() -> Result<Options, Error> {
             "--validate" => found.validate = true,
             "--pictures" => found.pictures = Some(value()?.parse()?),
             "--card" => found.bus = Some(value()?),
+            "--menu" => found.menu = Some(value()?.into()),
+            "--menu-told" => found.menu_told = Some(value()?.into()),
+            "--about" => found.about = true,
+            "--gauge" => found.gauge = true,
+            "--reached" => found.reached = Some(value()?.into()),
+            "--to-send" => found.to_send = true,
             _ => return Err(format!("what is {word}?").into()),
         }
     }
@@ -389,6 +412,8 @@ struct Tested {
     tour: Option<Tour>,
     told: Option<Vec4>,
     results: Option<PathBuf>,
+    /// Whether what is kept is only what whoever made it may send: see `panel::to_send`.
+    sends: bool,
     /// The files it is made with, each known by its bytes, and which scene it is. The engine's
     /// own, and then the museum's, the display case's and those of the rooms that go apart.
     engine: Option<Print>,
@@ -620,7 +645,8 @@ impl Running {
             )?
         };
         let level = wanted.level()?;
-        let gpu = vulkan.device(wanted.bus.as_deref(), true, level.quality.rays)?;
+        let onto = Some((&surfaces, surface));
+        let gpu = vulkan.device(wanted.bus.as_deref(), onto, level.quality.rays)?;
         // Before it has anything of ours to do.
         let timed = wanted.measure || wanted.test;
         let busy = gpu.card.bus.as_deref().filter(|_| timed);
@@ -642,6 +668,7 @@ impl Running {
             gpu.card.name, gpu.card.driver, screen.size.width, screen.size.height, screen.mode
         );
         let mut memory = Memory::new(&gpu)?;
+        screen.tell(&gpu, &mut memory, panel::wait(screen.size).bytes())?;
         let began = Instant::now();
         let path = wanted
             .case
@@ -737,6 +764,9 @@ impl Running {
         camera.sways = !wanted.steady;
         camera.begin(wanted.moment.filter(|_| !wanted.test).unwrap_or_default());
         let museum = scene.museum.as_ref();
+        if wanted.free && museum.is_some() && !timed {
+            camera.set_off();
+        }
         let tour = wanted.views.as_deref().zip(museum);
         let tour = tour.map(|(path, museum)| Tour::read(path, museum, &first));
         let tour = tour.transpose()?;
@@ -749,6 +779,7 @@ impl Running {
             tour,
             told: None,
             results: wanted.results.clone(),
+            sends: wanted.to_send,
             engine,
             files,
             scene: rooms.and_then(Which::of),
@@ -883,6 +914,14 @@ impl Running {
         let scene = tested.scene.as_ref();
         let called = scene.map_or("unknown", |scene| &scene.name);
         let folder = tested.results.as_deref();
+        if let Some(folder) = folder.filter(|_| tested.sends) {
+            let kept = Kept::to_send(folder, level.name, tested.trial.began)?;
+            let held = self.screen.mode == vk::PresentModeKHR::FIFO;
+            let lines = panel::to_send(&tested.trial, &self.heading, self.memories.0, held);
+            std::fs::write(&kept.report, lines)?;
+            println!("to send: {}", kept.report_name().unwrap_or_default());
+            return Ok(kept);
+        }
         let kept = Kept::new(folder, called, level.name, tested.trial.began);
         let about = About {
             level: level.name,
@@ -924,7 +963,11 @@ impl Running {
         let (page, _) = panel::sheet(size);
         self.drawing
             .hang(&self.gpu, &mut self.memory, &self.scene, page)?;
-        let saved = tested.kept.as_ref().map(Kept::said);
+        // In the picture that may be sent there is no path of whoever made it.
+        let saved = tested.kept.as_ref().map(|kept| match kept.report_name() {
+            Some(name) if tested.sends => format!("la carpeta «resultados»: {name}"),
+            _ => kept.said(),
+        });
         let trial = &tested.trial;
         let came_out = panel::results(
             trial,
@@ -1614,7 +1657,29 @@ impl ApplicationHandler for App {
 fn run() -> Result<(), Error> {
     gpu::keep_others_out();
     let wanted = options()?;
-    let apart = wanted.out.is_some() || wanted.round.is_some();
+    // With nothing asked for, whoever opened it is the one to choose.
+    let place = match &wanted.menu {
+        Some(folder) => Some(menu::Place::of(folder)),
+        None if std::env::args().len() == 1 => menu::Place::beside(),
+        None => None,
+    };
+    if let Some(place) = place {
+        return match (&wanted.menu_told, &wanted.out) {
+            (Some(told), Some(out)) => {
+                let told = std::fs::read_to_string(told)?;
+                menu::picture(out, place, &told, 1.5)
+            }
+            _ => menu::show(place),
+        };
+    }
+    if wanted.about {
+        for card in Vulkan::open(&[], wanted.validate)?.about()? {
+            println!("{}", advice::told(&card));
+        }
+        return Ok(());
+    }
+    let quick = wanted.gauge || wanted.reached.is_some();
+    let apart = wanted.out.is_some() || wanted.round.is_some() || quick;
     if let (Some(case), true) = (&wanted.case, apart) {
         let level = wanted.level()?;
         let size = Some(level.size).filter(|size| *size != (0, 0));
@@ -1641,6 +1706,8 @@ fn run() -> Result<(), Error> {
                 ..level.quality
             },
             weigh: wanted.weigh,
+            gauge: wanted.gauge,
+            reached: wanted.reached.as_deref(),
             bus: wanted.bus.as_deref(),
             validate: wanted.validate,
             ending: wanted.ending,

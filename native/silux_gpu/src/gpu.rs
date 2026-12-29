@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use ash::{ext, khr, vk};
 
+use crate::advice;
 use crate::rays::NEEDED;
 
 pub type Error = Box<dyn std::error::Error>;
@@ -28,6 +29,9 @@ pub fn keep_others_out() {
     for name in ["MANGOHUD", "ENABLE_VKBASALT", "RADV_PERFTEST"] {
         std::env::remove_var(name);
     }
+    // In a laptop with two cards, NVIDIA's only shows what it draws in a window of X11 if it is
+    // asked to like this. Nobody else reads it.
+    std::env::set_var("__NV_PRIME_RENDER_OFFLOAD", "1");
 }
 
 unsafe extern "system" fn complain(
@@ -71,8 +75,10 @@ pub struct Gpu {
     pub device: ash::Device,
     pub family: u32,
     pub queue: vk::Queue,
-    /// Nanoseconds in each tick of the card's clock.
+    /// Nanoseconds in each tick of the card's clock; and the bits it has, that aren't always all
+    /// of a number: past them it begins again.
     pub tick: f32,
+    pub clock: u64,
     /// How the depth of several samples becomes one: the nearest, for a point
     /// on an edge to be as far as the thing in front, or the first where the
     /// card can't.
@@ -217,6 +223,71 @@ impl Vulkan {
         Ok(found)
     }
 
+    /// What there is to tell of each card before anything is asked of it: see `advice.rs`.
+    pub fn about(&self) -> Result<Vec<advice::Card>, Error> {
+        let one = |card: &Card| -> Result<advice::Card, Error> {
+            // SAFETY: only a question, to an instance that is alive.
+            let memory = unsafe {
+                self.instance
+                    .get_physical_device_memory_properties(card.handle)
+            };
+            let heaps = memory.memory_heaps_as_slice().iter();
+            let own = heaps.filter(|heap| heap.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL));
+            Ok(advice::Card {
+                bus: card.bus.clone(),
+                name: card.name.clone(),
+                driver: card.driver.clone(),
+                memory: own.map(|heap| heap.size).max().unwrap_or_default(),
+                integrated: card.integrated,
+                rays: self.traces(card)?,
+                lacks: self.lacks(card),
+            })
+        };
+        self.cards()?.iter().map(one).collect()
+    }
+
+    /// Of what `device` asks for whatever the level, what this card doesn't have, as Vulkan
+    /// calls it. Any that reaches 1.3 has the rest.
+    fn lacks(&self, card: &Card) -> Vec<String> {
+        let mut one = vk::PhysicalDeviceVulkan11Features::default();
+        let mut two = vk::PhysicalDeviceVulkan12Features::default();
+        let mut all = vk::PhysicalDeviceFeatures2::default()
+            .push_next(&mut one)
+            .push_next(&mut two);
+        // SAFETY: as above, and what is chained is alive until the call ends.
+        unsafe {
+            self.instance
+                .get_physical_device_features2(card.handle, &mut all)
+        };
+        let plain = all.features;
+        let asked = [
+            (plain.sampler_anisotropy, "samplerAnisotropy"),
+            (plain.independent_blend, "independentBlend"),
+            (plain.image_cube_array, "imageCubeArray"),
+            (plain.texture_compression_bc, "textureCompressionBC"),
+            (one.shader_draw_parameters, "shaderDrawParameters"),
+            (two.descriptor_indexing, "descriptorIndexing"),
+            (two.runtime_descriptor_array, "runtimeDescriptorArray"),
+            (
+                two.shader_sampled_image_array_non_uniform_indexing,
+                "shaderSampledImageArrayNonUniformIndexing",
+            ),
+            (
+                two.descriptor_binding_partially_bound,
+                "descriptorBindingPartiallyBound",
+            ),
+            (
+                two.descriptor_binding_sampled_image_update_after_bind,
+                "descriptorBindingSampledImageUpdateAfterBind",
+            ),
+            (two.buffer_device_address, "bufferDeviceAddress"),
+            (two.scalar_block_layout, "scalarBlockLayout"),
+            (two.host_query_reset, "hostQueryReset"),
+        ];
+        let gone = asked.iter().filter(|(there, _)| *there != vk::TRUE);
+        gone.map(|(_, name)| (*name).to_owned()).collect()
+    }
+
     /// Whether a card can trace rays the way they are traced here.
     fn traces(&self, card: &Card) -> Result<bool, Error> {
         // SAFETY: only questions, to an instance that is alive.
@@ -237,10 +308,25 @@ impl Vulkan {
             }))
     }
 
-    /// The device, on the card at `bus` or, without one, on the first. With
-    /// `rays`, one that traces them.
-    pub fn device(self, bus: Option<&str>, to_window: bool, rays: bool) -> Result<Gpu, Error> {
-        let cards = self.cards()?;
+    /// The device, on the card at `bus` or, without one, on the first that can show what it draws
+    /// in that `window`, if it is for one. With `rays`, one that traces them.
+    pub fn device(
+        self,
+        bus: Option<&str>,
+        window: Option<(&khr::surface::Instance, vk::SurfaceKHR)>,
+        rays: bool,
+    ) -> Result<Gpu, Error> {
+        let mut cards = self.cards()?;
+        if let Some((surfaces, surface)) = window {
+            // The drawing one is the first of its queues in all there are: see `family` below.
+            // SAFETY: only a question about a surface that is alive.
+            cards.sort_by_key(|card| unsafe {
+                !surfaces
+                    .get_physical_device_surface_support(card.handle, 0, surface)
+                    .unwrap_or_default()
+            });
+        }
+        let to_window = window.is_some();
         let card = match bus {
             Some(bus) => cards
                 .into_iter()
@@ -256,6 +342,10 @@ impl Vulkan {
                 self.instance.get_physical_device_properties(card.handle),
             )
         };
+        let gone = self.lacks(&card);
+        if !gone.is_empty() {
+            return Err(format!("this graphics card lacks {}", gone.join(", ")).into());
+        }
         if rays && !self.traces(&card)? {
             return Err(format!("{} doesn't trace rays with this driver", card.name).into());
         }
@@ -341,6 +431,10 @@ impl Vulkan {
             family,
             queue,
             tick: properties.limits.timestamp_period,
+            clock: families
+                .get(family as usize)
+                .and_then(|family| 1u64.checked_shl(family.timestamp_valid_bits))
+                .map_or(u64::MAX, |past| past - 1),
             nearest,
             rays: with,
             scratch_step: u64::from(traced.min_acceleration_structure_scratch_offset_alignment)

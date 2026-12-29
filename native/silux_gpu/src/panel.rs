@@ -126,6 +126,20 @@ fn rule(page: &mut Page, at: At, wide: f32, s: f32) {
     page.plate(at, [wide, s.max(1.0)], 0.0, FAINT);
 }
 
+/// All of a window while the museum is read: the first time, the card's programs have to be made
+/// too, and that takes a while.
+pub fn wait(size: ash::vk::Extent2D) -> Page {
+    let (wide, high) = (size.width as f32, size.height as f32);
+    let s = high / 1080.0;
+    let mut page = Page::new(size.width as usize, size.height as usize);
+    page.plate([0.0; 2], [wide, high], 0.0, [0.020, 0.018, 0.016, 1.0]);
+    let middle = |down: f32| [wide / 2.0, high / 2.0 + down * s];
+    page.write_round((Face::Bold, 34.0 * s), middle(0.0), "Abriendo el museo…", LIT);
+    let more = "La primera vez puede tardar cerca de un minuto.";
+    page.write_round((Face::Plain, 18.0 * s), middle(40.0), more, DIM);
+    page
+}
+
 /// How big the page of what came out is, and where it goes.
 pub fn sheet((wide, high): (u32, u32)) -> ((usize, usize), [i32; 2]) {
     let s = high as f32 / 1080.0;
@@ -423,6 +437,39 @@ fn tag(page: &mut Page, at: At, body: &str, s: f32, ends_there: bool) {
         own,
     );
     page.write(how, [x, at[1]], body, PAPER_WHITE);
+}
+
+/// What whoever made the test may want to send: the card, what it was asked for and what it
+/// gave. Nothing else, of the computer nor of whose it is. `taken`, bytes of the card's memory.
+/// `held`, whether the screen only takes a picture each time it is painted: then no figure can
+/// go over that, and whoever reads it has to know.
+pub fn to_send(trial: &Trial, heading: &Heading, taken: u64, held: bool) -> String {
+    let whole = trial.part(None);
+    let mean = whole.map(|part| part.figures.mean);
+    let gib = taken as f64 / f64::from(1 << 30);
+    let lines = [
+        ("Gráfica", heading.card.clone()),
+        ("Controlador", heading.driver.clone()),
+        ("Calidad", heading.level().to_owned()),
+        ("Resolución", heading.size()),
+        ("FPS de media", said(mean, 1)),
+        ("FPS en el peor segundo", said(trial.worst_second(), 1)),
+        (
+            "Memoria gráfica usada",
+            format!("{} GB", said(Some(gib as f32), 2)),
+        ),
+    ];
+    let mut made = String::from("Silux · El museo de noche · resultado de la prueba\n\n");
+    for (name, value) in lines {
+        made += &format!("{name}: {value}\n");
+    }
+    if held {
+        made += "\nOjo: la pantalla ha frenado la prueba, porque este escritorio solo deja enseñar una imagen por cada refresco. La gráfica puede dar más.\n";
+    }
+    if let Some(slowed) = held_back(trial) {
+        made += &format!("\n{slowed}\n");
+    }
+    made
 }
 
 /// The same in a few lines, for whoever reads it where there is no picture.
