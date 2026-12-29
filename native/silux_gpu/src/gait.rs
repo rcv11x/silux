@@ -172,8 +172,10 @@ impl Stands {
         // It goes with his step too, as the arm of that side does, but less, for it has something
         // to hold still: ahead with the other foot, a little up as it goes, and down as he lands.
         let goes = (-HAND_GOES.0 * self.swings[0]).clamp(-HAND_GOES.1, HAND_GOES.1);
+        // And back to him before something to read, or it would only light the middle of it.
+        let before = HAND.1.min((reach - 0.30).max(0.16));
         let by = |aside: f32, up: f32| {
-            let flat = right * (-HAND.0 - 0.08 * aside) + ahead * (HAND.1 + goes);
+            let flat = right * (-HAND.0 - 0.08 * aside) + ahead * (before + goes);
             let high = 0.36 * up.max(0.0) + 0.06 * up.min(0.0) + 0.30 * goes - 0.4 * self.sinks;
             eye + flat.extend(high - hangs)
         };
