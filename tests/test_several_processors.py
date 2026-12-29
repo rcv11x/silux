@@ -12,10 +12,11 @@ import contextlib
 import dataclasses
 import json
 import pathlib
+import tempfile
 import unittest
 from unittest import mock
 
-from silux import cputest, db, render, volcado
+from silux import annex, cputest, db, render, volcado
 from silux.collector import Collector
 from silux.i18n import _
 from silux.model import (
@@ -505,6 +506,63 @@ class TestWhatElseAServerSays(unittest.TestCase):
                             ("Intel(R) Xeon(R) CPU E5-2670 0 @ 2.60GHz", "(Sandy Bridge-EP)")):
             with self.subTest(brand):
                 self.assertTrue(db.identify_x86(brand=brand, **known).codename.endswith(name))
+
+
+class TestWhatTheAnnexKeeps(unittest.TestCase):
+    """Which memory is by which processor, the errors corrected and the
+    counters' CPUs: Silux doesn't show them yet, and the next report has them."""
+
+    NODE, EDAC = "sys/devices/system/node", "sys/devices/system/edac/mc"
+    KEPT = {
+        f"{NODE}/online": "0-1", f"{NODE}/node1/cpulist": "1,3,5",
+        f"{NODE}/node1/distance": "20 10", f"{NODE}/node1/meminfo": "Node 1 MemTotal: 67108864 kB",
+        f"{EDAC}/mc1/mc_name": "Sandy Bridge SrcID#1_Ha#0", f"{EDAC}/mc1/ce_count": "3",
+        f"{EDAC}/mc1/ue_count": "0", f"{EDAC}/mc1/dimm0/dimm_ce_count": "3",
+        f"{EDAC}/mc1/dimm0/dimm_location": "channel 0 slot 0", f"{EDAC}/mc0/rank2/size": "8192",
+    }
+    # Which PMU's folder is a link, as the kernel has it.
+    CPUMASK = "sys/bus/event_source/devices/uncore_imc_0/cpumask"
+    LEFT = {f"{EDAC}/mc1/dimm0/dimm_label": "the shelf by the window",
+            f"{EDAC}/mc1/reset_counters": "", f"{EDAC}/mc1/sdram_scrub_rate": "0",
+            f"{NODE}/node1/vmstat": "nr_free_pages 1", f"{NODE}/node1/numastat": "numa_hit 1",
+            "sys/bus/event_source/devices/uncore_cbox_0/cpumask": "0-1"}
+
+    def dumped(self, folder: pathlib.Path) -> pathlib.Path:
+        with changed() as (root, _taken):
+            for path, text in {**self.KEPT, **self.LEFT, self.CPUMASK: "0-1"}.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text + "\n")
+            return volcado.dump("made", folder)
+
+    def test_those_files_and_no_others(self):
+        with tempfile.TemporaryDirectory() as folder:
+            made = self.dumped(pathlib.Path(folder))
+            for path, text in {**self.KEPT, self.CPUMASK: "0-1"}.items():
+                with self.subTest(path):
+                    self.assertEqual((made / path).read_text().strip(), text)
+            for path in self.LEFT:
+                with self.subTest(path):
+                    self.assertFalse((made / path).exists())
+
+    def test_the_report_carries_them_and_comes_back_the_same(self):
+        with tempfile.TemporaryDirectory() as folder:
+            made = self.dumped(pathlib.Path(folder))
+            back = pathlib.Path(folder) / "back"
+            annex.to_folder(annex.to_text(made), back)
+            for path in (*self.KEPT, self.CPUMASK):
+                self.assertEqual((back / path).read_text(), (made / path).read_text())
+            self.assertEqual(volcado.snapshot_of(back).cpu.sockets, 2)
+
+    def test_a_report_of_before_has_none_and_still_comes_in(self):
+        """This dump is one's annex."""
+        for path in (*self.KEPT, self.CPUMASK):
+            self.assertFalse((EQUIPOS / DUMP / path).exists(), path)
+        self.assertEqual(two_xeons().cpu.sockets, 2)
+
+    def test_it_only_reads(self):
+        """No pattern reaches a file made for writing."""
+        for pattern in volcado.MEMORY_LAYOUT:
+            self.assertNotRegex(pattern, r"reset_|scrub|label|compact|inject|\*$")
 
 
 class TestDiesInOrder(unittest.TestCase):

@@ -680,6 +680,34 @@ def _hid_extras() -> set[str]:
     return found
 
 
+# What Silux doesn't show yet and a machine with several processors or ECC
+# memory would need: which memory and CPUs are near each other (NUMA), the
+# errors the memory controller has corrected (EDAC), and on which CPUs each
+# one's counters are opened. By their names, one by one: what these folders
+# have beside is left out, also `dimm_label`, which whoever runs the machine
+# may have written, and `reset_counters`, which is for writing
+# (Documentation/ABI/stable/sysfs-devices-node and testing/sysfs-devices-edac,
+# Linux 6.18).
+MEMORY_LAYOUT = (
+    "/sys/devices/system/node/online",
+    *(f"/sys/devices/system/node/node[0-9]*/{name}" for name in ("cpulist", "distance", "meminfo")),
+    *(f"/sys/devices/system/edac/mc/mc[0-9]*/{name}" for name in (
+        "mc_name", "size_mb", "seconds_since_reset",
+        "ce_count", "ce_noinfo_count", "ue_count", "ue_noinfo_count")),
+    *(f"/sys/devices/system/edac/mc/mc[0-9]*/{kind}[0-9]*/{name}" for kind in ("dimm", "rank")
+      for name in ("size", "dimm_location", "dimm_mem_type", "dimm_dev_type", "dimm_edac_mode",
+                   "dimm_ce_count", "dimm_ue_count")),
+    "/sys/bus/event_source/devices/uncore_imc*/cpumask",
+)
+
+
+def _memory_layout() -> set[str]:
+    import glob
+
+    return {sysroot.unrooted(path) for pattern in MEMORY_LAYOUT
+            for path in glob.glob(sysroot.path(pattern)) if os.path.isfile(path)}
+
+
 def _gpu_extras() -> set[str]:
     """The paths of `GPU_EXTRAS`, of the bridges and of event_source."""
     import glob
@@ -2402,7 +2430,7 @@ def dump(name: str, base: pathlib.Path,
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
                    | _partition_starts(read_paths | checked) | block_files
                    | _cpufreq_extras() | _usb_root_extras() | _hid_extras()
-                   | _memory_record())
+                   | _memory_record() | _memory_layout())
     read_paths = _to_copy(read_paths, sleeping)
     checked = {c for c in checked if not sleeping.forbidden(c) and not never_copied(c)}
     with tempfile.TemporaryDirectory(prefix="silux-volcado-") as tmp:
