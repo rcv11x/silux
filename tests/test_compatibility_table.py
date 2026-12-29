@@ -40,7 +40,7 @@ def processors() -> dict[tuple[str, str], set[str]]:
             continue
         text = path.read_text(encoding="utf-8")
         name = re.search(r"\n## CPU\n\n(.+)\n", text).group(1).casefold()
-        name = re.sub(r"^(amd|intel) ", "", name).replace("core2", "core 2")
+        name = re.sub(r"^(\d+ × )?(amd|intel) ", r"\1", name).replace("core2", "core 2")
         name = re.sub(r"^core (?=[im]\d)", "", name)
         # An ARM has neither: its core's name is what tells it.
         family = re.search(r"- Familia: (\d+)", text)
