@@ -50,9 +50,10 @@ float coming_on(float since, vec3 told) {
     if (told.y > 3.5) return max(frame.strong[int(told.y + 0.5) - 4], told.z);
     float gone = since - told.x;
     if (gone <= 0.0) return 0.0;
-    // Cold, it takes its time; a little too much, and then what it will be.
-    float on = (1.0 - exp(-gone / 0.45)) * (1.0 + 0.35 * exp(-gone / 0.8));
-    float way = told.y;
+    // Cold, it takes its time, and each its own: at first it hardly gives any light, and then
+    // more and more; a little too much, and then what it will be.
+    float way = told.y, slow = way < 0.5 ? mix(0.40, 0.95, told.z) : 0.45;
+    float on = pow(1.0 - exp(-gone / slow), 1.7) * (1.0 + 0.35 * exp(-gone / 0.8));
     if (way > 0.5 && way < 1.5) on *= 0.70 + 0.18 * sin(gone * 5.3) + 0.12 * sin(gone * 8.1 + 1.3);
     else if (way > 1.5 && way < 2.5) on *= mix(1.0, 0.012, smoothstep(2.5, 8.5, gone));
     // Out, its glass is still there, lit by those beside it: black, it was a hole.
@@ -98,9 +99,12 @@ void main() {
     of_corner_shine = vec4(linear(shine.rgb), shine.a);
     of_corner_still = still.rgb;
     if ((shape.flags & 2147483648u) != 0u) of_corner_still *= of_a_pilot(of_corner_later, at);
-    else if ((shape.flags & 5120u) == 5120u)
-        of_corner_still *= of_corner_later.x > 0.0 || of_corner_later.y > 3.5
-            ? coming_on(frame.levels.x, of_corner_later) : shape.silver.x;
+    else if ((shape.flags & 5120u) == 5120u) {
+        bool told = of_corner_later.x > 0.0 || of_corner_later.y > 3.5;
+        float on = told ? coming_on(frame.levels.x, of_corner_later) : shape.silver.x;
+        // What gets hot is a dull red before it is orange, and goes back to it as it cools.
+        of_corner_still *= on * (told ? mix(vec3(1.0, 0.36, 0.12), vec3(1.0), smoothstep(0.0, 0.75, on)) : vec3(1.0));
+    }
     // The S, once it is of the end.
     if ((shape.flags & 4096u) != 0u && shape.silver.y > 0.0) of_corner_still = frame.heart[1].rgb;
     // An ember flies off white, and is red by the time it lies still.
