@@ -19,6 +19,7 @@ from ..i18n import _
 from ..model import Need
 from . import devicetree
 from .base import Draft, Provider
+from .privileged_memory import ASKS_FOR_THE_TABLE
 
 # The key of the note that says why no module's SPD chip can be read.
 UNREADABLE = "spd.unreadable"
@@ -102,6 +103,7 @@ class SpdModules(Provider):
         draft.capabilities.add("spd")
         draft.spd = readings
         self._merge(draft, readings)
+        self._only_the_slots_are_missing(draft, readings)
         self._unregistered(draft, readings)
 
         if any(not r.decoded for r in readings):
@@ -113,6 +115,19 @@ class SpdModules(Provider):
                           or _("prov.spd.thesemodules")),
                 _("prov.spd.unsupported.hint"),
             )
+
+    @staticmethod
+    def _only_the_slots_are_missing(draft: Draft, readings: list) -> None:
+        """Without the firmware's table, and with the modules' own chips read,
+        what permissions would add is the slots and the speed they are set
+        to. The notice, written before these were read, asked for them for
+        everything the page already shows."""
+        if draft.modules or not any(r.decoded for r in readings):
+            return
+        draft.notes = [
+            dataclasses.replace(note, message=_("prov.mem.slots"), hint=_("prov.mem.slots.hint"),
+                                what=_("what.memory.slots"), key="prov.mem.slots")
+            if note.key == ASKS_FOR_THE_TABLE else note for note in draft.notes]
 
     @staticmethod
     def _unregistered(draft: Draft, readings: list) -> None:

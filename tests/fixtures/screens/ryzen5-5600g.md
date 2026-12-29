@@ -3,13 +3,13 @@
 ASUS PRIME A520M-A II
 - Procesador: AMD Ryzen 5 5600G · 6 núcleos · 12 hilos
 - Gráfica: GeForce RTX 4060
-- Memoria: 31.1 GiB
+- Memoria: 31.1 GiB · DDR4
 - Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 29 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -707,7 +707,7 @@ Sensores: 28 en 5 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

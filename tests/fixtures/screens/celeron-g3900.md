@@ -3,13 +3,13 @@
 ASUS H110M-D
 - Procesador: Intel Celeron G3900 · 2 núcleos · 2 hilos
 - Gráfica: HD Graphics 510 (integrada)
-- Memoria: 3.7 GiB
+- Memoria: 3.7 GiB · DDR4
 - Sistema: silux-pc · Linux Mint 22.3 · Linux 6.8.0 · Cinnamon · encendido 15 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
 > Consumo del procesador
@@ -636,7 +636,7 @@ Sensores: 13 en 4 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

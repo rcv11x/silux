@@ -3,14 +3,14 @@
 HP Pavilion Gaming Laptop 15-ec1xxx
 - Procesador: AMD Ryzen 5 4600H · 6 núcleos · 12 hilos
 - Gráfica: NVIDIA GeForce GTX 1650 · Radeon Vega Series / Radeon Vega Mobile Series (integrada)
-- Memoria: 15.0 GiB
+- Memoria: 15.0 GiB · DDR4
 - Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 4 min
 
 ⚠ 1 servicio con fallos
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -905,7 +905,7 @@ Sensores: 57 en 8 dispositivos
 - `cpu.clocks.base_hz` (requiere permisos de administrador): El reloj base lo dice el propio procesador, y leerlo pide permisos.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

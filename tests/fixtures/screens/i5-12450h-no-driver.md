@@ -3,13 +3,13 @@
 Lenovo LOQ 15IRH8
 - Procesador: Intel Core i5-12450H · 8 núcleos (4 P + 4 E) · 12 hilos
 - Gráfica: UHD Graphics (integrada) · GeForce RTX 4050 Max-Q / Mobile
-- Memoria: 15.4 GiB
+- Memoria: 15.4 GiB · DDR5
 - Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · LordOS · encendido 23 h 35 min
 
 ⚠ 2 servicios con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
 > Consumo del procesador
@@ -804,7 +804,7 @@ Sensores: 48 en 7 dispositivos
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: VA-API. (vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (0-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

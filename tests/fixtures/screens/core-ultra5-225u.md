@@ -3,13 +3,13 @@
 Lenovo ThinkPad E14 Gen 7
 - Procesador: Intel Core Ultra 5 225U · 12 núcleos (2 P + 8 E + 2 LP-E) · 14 hilos
 - Gráfica: Intel Graphics (integrada)
-- Memoria: 14.5 GiB
+- Memoria: 14.5 GiB · DDR5
 - Sistema: silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 5 min
 
 ⚠ 2 servicios con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
 > Consumo del procesador
@@ -934,7 +934,7 @@ Sensores: 71 en 11 dispositivos
 - `cpu.clocks.base_hz` (este equipo no lo expone): Esta máquina no publica su reloj base por ninguna vía.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `cpu.clocks.max_turbo_hz` (esta versión no lo conoce todavía): Silux no sabe leer la frecuencia máxima de fábrica de este procesador.
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (15-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

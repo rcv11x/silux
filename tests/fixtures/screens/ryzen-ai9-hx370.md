@@ -3,13 +3,13 @@
 TUXEDO INFINITYBOOK PRO
 - Procesador: AMD Ryzen AI 9 HX 370 · 12 núcleos · 24 hilos
 - Gráfica: AMD Radeon 890M Graphics (integrada)
-- Memoria: 30.5 GiB
+- Memoria: 30.5 GiB · DDR5
 - Sistema: silux-pc · TUXEDO OS · Linux 7.0.0 · KDE Plasma · encendido 6 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -803,7 +803,7 @@ Sensores: 76 en 9 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

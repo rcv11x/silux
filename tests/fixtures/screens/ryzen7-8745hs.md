@@ -3,13 +3,13 @@
 Beelink SER8
 - Procesador: AMD Ryzen 7 8745HS · 8 núcleos · 16 hilos
 - Gráfica: AMD Radeon 780M Graphics (integrada)
-- Memoria: 28.1 GiB
+- Memoria: 28.1 GiB · DDR5
 - Sistema: silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.11 · KDE Plasma · encendido 20 min
 
 ⚠ 1 servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -774,7 +774,7 @@ Sensores: 58 en 6 dispositivos
 **Datos que faltan:**
 
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

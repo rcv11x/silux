@@ -3,13 +3,13 @@
 ASUS TUF GAMING X570-PLUS (WI-FI)
 - Procesador: AMD Ryzen 7 5800X · 8 núcleos · 16 hilos
 - Gráfica: GeForce RTX 3070 LHR
-- Memoria: 31.2 GiB
+- Memoria: 31.2 GiB · DDR4
 - Sistema: silux-pc · Ubuntu 24.04.5 LTS · Linux 7.0.0 · bspwm · encendido 2 h 45 min
 
 ⚠ 1 servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -822,7 +822,7 @@ Sensores: 65 en 9 dispositivos
 **Datos que faltan:**
 
 - `gpus.apis.vaapi` (biblioteca gráfica no disponible): Sin VA-API: el driver de NVIDIA no la incluye. (vaapi=initialize; vaapi: libva info: VA-API version 1.20.0 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so | libva info: va_openDriver() returns -1)
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

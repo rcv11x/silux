@@ -63,6 +63,11 @@ def _module(raw: dict) -> MemoryModule:
     )
 
 
+# The key of the notice that permissions haven't been given yet: `SpdModules`,
+# which comes after, says in it what is really missing.
+ASKS_FOR_THE_TABLE = "prov.mem.smbios"
+
+
 class PrivilegedMemory(Provider):
     name = "smbios-memory"
     provides = "modules"
@@ -224,7 +229,7 @@ class PrivilegedMemory(Provider):
         draft.note(
             "modules", Need.ROOT,
             _("prov.mem.smbios"), _("prov.mem.smbios.hint"),
-            _("what.memory.modules"),
+            _("what.memory.modules"), key=ASKS_FOR_THE_TABLE,
         )
 
     def _read_directly(self, draft: Draft) -> None:

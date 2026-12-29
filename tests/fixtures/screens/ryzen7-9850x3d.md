@@ -3,13 +3,13 @@
 MSI X870E GAMING PLUS WIFI (MS-7E70)
 - Procesador: AMD Ryzen 7 9850X3D · 8 núcleos · 16 hilos
 - Gráfica: GeForce RTX 4080 SUPER
-- Memoria: 62.2 GiB
+- Memoria: 62.2 GiB · DDR5
 - Sistema: silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.9 · KDE Plasma · encendido 8 h 22 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 2 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 
 ### Procesador
@@ -921,7 +921,7 @@ Sensores: 95 en 10 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power.core_w` (este equipo no lo expone): El consumo de los núcleos no se enseña en este procesador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

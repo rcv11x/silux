@@ -3,13 +3,13 @@
 MSI X870E GAMING PLUS WIFI (MS-7E70)
 - Procesador: AMD Ryzen 9 9950X3D · 16 núcleos · 32 hilos
 - Gráfica: Radeon 610M (integrada) · AMD Radeon RX 9070 XT
-- Memoria: 30.4 GiB
+- Memoria: 30.4 GiB · DDR5
 - Sistema: silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 9 h 47 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Voltaje del procesador
 
@@ -1049,7 +1049,7 @@ Sensores: 144 en 7 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power.core_w` (este equipo no lo expone): El consumo de los núcleos no se enseña en este procesador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

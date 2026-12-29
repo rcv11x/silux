@@ -3,13 +3,13 @@
 Biostar B450MH
 - Procesador: AMD Ryzen 3 3100 · 4 núcleos · 8 hilos
 - Gráfica: AMD Radeon RX 570 Series
-- Memoria: 15.6 GiB
+- Memoria: 15.6 GiB · DDR4
 - Sistema: silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 28 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -737,7 +737,7 @@ Sensores: 39 en 7 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.08 GHz; la de fábrica, según AMD, es 3.60 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

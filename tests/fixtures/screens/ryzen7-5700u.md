@@ -3,14 +3,14 @@
 Lenovo IdeaPad 3 15ALC6
 - Procesador: AMD Ryzen 7 5700U · 8 núcleos · 16 hilos
 - Gráfica: AMD, gráfica integrada
-- Memoria: 13.5 GiB
+- Memoria: 13.5 GiB · DDR4
 - Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 21 min
 
 ⚠ 1 servicio con fallos
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -797,7 +797,7 @@ Sensores: 54 en 6 dispositivos
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: Vulkan.
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): acpi-cpufreq no publica el turbo: no se sabe hasta dónde sube.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

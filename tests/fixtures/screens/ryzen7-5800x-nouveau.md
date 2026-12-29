@@ -3,13 +3,13 @@
 ASUS TUF GAMING X570-PLUS (WI-FI)
 - Procesador: AMD Ryzen 7 5800X · 8 núcleos · 16 hilos
 - Gráfica: GeForce RTX 3070 LHR
-- Memoria: 31.2 GiB
+- Memoria: 31.2 GiB · DDR4
 - Sistema: silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 5 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -681,7 +681,7 @@ Sensores: 37 en 3 dispositivos
 **Datos que faltan:**
 
 - `gpus.0` (con nouveau, el driver libre): nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

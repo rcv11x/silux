@@ -3,13 +3,13 @@
 ASUS TUF GAMING B650M-PLUS WIFI
 - Procesador: AMD Ryzen 5 9600X · 6 núcleos · 12 hilos
 - Gráfica: RX 9060 XT
-- Memoria: 62.5 GiB
+- Memoria: 62.5 GiB · DDR5
 - Sistema: silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · KDE · encendido 4 h 13 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -781,7 +781,7 @@ Sensores: 61 en 6 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

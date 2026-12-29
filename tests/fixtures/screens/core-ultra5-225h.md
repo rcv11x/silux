@@ -3,13 +3,13 @@
 System76 Darter Pro
 - Procesador: Intel Core Ultra 5 225H · 14 núcleos (4 P + 8 E + 2 LP-E) · 14 hilos
 - Gráfica: Intel(R) Graphics (ARL) (integrada)
-- Memoria: 62.5 GiB
+- Memoria: 62.5 GiB · DDR5
 - Sistema: silux-pc · Debian GNU/Linux forky/sid · Linux 6.18.68 · Hyprland · encendido 1 d 1 h 46 min
 
 ⚠ 1 servicio con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
 > Consumo del procesador
@@ -865,7 +865,7 @@ Sensores: 62 en 7 dispositivos
 **Datos que faltan:**
 
 - `cpu.clocks.max_turbo_hz` (esta versión no lo conoce todavía): Silux no sabe leer la frecuencia máxima de fábrica de este procesador.
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (13-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

@@ -3,13 +3,13 @@
 ASUS TUF GAMING X670E-PLUS WIFI
 - Procesador: AMD Ryzen 9 7950X · 16 núcleos · 32 hilos
 - Gráfica: AMD Radeon RX 7900 XTX
-- Memoria: 62.4 GiB
+- Memoria: 62.4 GiB · DDR5
 - Sistema: silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE · encendido 4 d 23 h 21 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -1029,7 +1029,7 @@ Sensores: 160 en 13 dispositivos
 
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 - `gpus.packages.apis` (falta un paquete del sistema): Sin OpenCL: falta la biblioteca que carga sus drivers.
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

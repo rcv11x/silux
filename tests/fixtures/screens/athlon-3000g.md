@@ -3,12 +3,12 @@
 MSI A320M-A PRO (MS-7C51)
 - Procesador: AMD Athlon 3000G · 2 núcleos · 4 hilos
 - Gráfica: AMD Radeon Vega 3 Graphics (integrada)
-- Memoria: 3.3 GiB
+- Memoria: 3.3 GiB · DDR4
 - Sistema: silux-pc · Arch Linux · Linux 7.3.5 · KDE · encendido 5 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -639,7 +639,7 @@ Sensores: 21 en 4 dispositivos
 
 - `cpu.clocks.base_hz` (requiere permisos de administrador): El reloj base lo dice el propio procesador, y leerlo pide permisos.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.driver` (este equipo no lo expone): Este procesador no tiene driver de frecuencia (cpufreq).
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

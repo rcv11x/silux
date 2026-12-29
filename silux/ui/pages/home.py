@@ -1002,4 +1002,7 @@ def _tipo_de_memoria(snapshot: Snapshot) -> Optional[str]:
             kind = render.memory_type(module.type)
             speed = module.running_mts
             return f"{kind}-{render.memory_speed(speed)}" if speed else kind
-    return None
+    # Without the firmware's table, the modules' own chips say the type, and
+    # not the speed they are set to.
+    kinds = {info.dram_type for info in snapshot.spd if info.dram_type}
+    return render.memory_type(kinds.pop()) if not snapshot.modules and len(kinds) == 1 else None

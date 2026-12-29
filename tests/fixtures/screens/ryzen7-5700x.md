@@ -3,13 +3,13 @@
 ASRock B550M-HDV
 - Procesador: AMD Ryzen 7 5700X · 8 núcleos · 16 hilos
 - Gráfica: AMD Radeon RX 7800 XT
-- Memoria: 31.3 GiB
+- Memoria: 31.3 GiB · DDR4
 - Sistema: silux-pc · Fedora Linux 45 (Workstation Edition) · Linux 7.3.6 · GNOME · encendido 4 h 11 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Voltaje del procesador
 
@@ -782,7 +782,7 @@ Sensores: 64 en 4 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power.core_w` (este equipo no lo expone): El consumo de los núcleos no se enseña en este procesador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

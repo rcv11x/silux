@@ -3,13 +3,13 @@
 ASUS TUF GAMING X570-PLUS (WI-FI)
 - Procesador: AMD Ryzen 7 5800X · 8 núcleos · 16 hilos
 - Gráfica: Arc A770
-- Memoria: 15.5 GiB
+- Memoria: 15.5 GiB · DDR4
 - Sistema: silux-pc · Debian GNU/Linux forky/sid · Linux 7.3.4 · KDE Plasma · encendido 1 d 5 h 54 min
 
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
+> Zócalo y velocidad de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
@@ -754,7 +754,7 @@ Sensores: 52 en 8 dispositivos
 
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: VA-API. (vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
-- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `gpus.0.usage` (este equipo no lo expone): El uso de esta gráfica todavía no se lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
