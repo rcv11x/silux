@@ -363,8 +363,19 @@ class Building:
         thick = 0.06
         middle, deep = (left + right) / 2, back - front
         for x in (left + thick / 2, right - thick / 2):
-            self.put((thick, deep, tall), x, (front + back) / 2, 0, "tapes plaster", 0.0)
+            # Up to the one at the back: with the corner in both, it was seen now of one and
+            # now of the other.
+            self.put((thick, deep - thick, tall), x, (front + back - thick) / 2, 0, "tapes plaster", 0.0)  # fmt: skip
         self.put((right - left, thick, tall), middle, back - thick / 2, 0, "tapes plaster", 0.0)
+        # Outside, it is one more wall of the tapes: with their enamel, their rail and what runs
+        # along their floor.
+        _plaster, enamel, skirting, *_ = ROOMS["tapes"]
+        for axis, a, b, face, side in (
+            ("y", front, back, left, -1), ("y", front, back, right, 1), ("x", left - 0.008, right + 0.008, back, 1),
+        ):  # fmt: skip
+            self.along(axis, a, b, face + side * 0.004, 0.008, 0.0, ENAMEL, enamel)
+            self.along(axis, a, b, face + side * 0.013, 0.018, ENAMEL - 0.02, ENAMEL + 0.015, "rail", 0.003)  # fmt: skip
+            self.along(axis, a, b, face + side * 0.016, 0.022, 0.0, 0.10, skirting, 0.005)
         # Painted up to one's shoulder, as in any stairwell, with a line where it ends.
         inside, painted = back - thick, 1.90
         # A little into the wall, for its back not to be where the back of the steps is.
@@ -374,9 +385,13 @@ class Building:
         foot, start, tread, rise, wide = 0.80, 8.10, 0.215, 0.185, 0.62
         steps = int((right - thick - start) / tread) + 1
         for k in range(steps):
-            x, up = start + (k + 0.5) * tread, foot + (k + 1) * rise
-            long = min(tread + 0.02, right - thick - x + tread / 2)
-            self.put((long, wide, up), x, inside - wide / 2, 0, "terrazzo", 0.004)
+            begins, up = start + k * tread - 0.01, foot + (k + 1) * rise
+            # The last one ends at the wall, and not on its other side.
+            ends = min(begins + tread + 0.02, right - thick)
+            x = start + (k + 0.5) * tread
+            self.put((ends - begins, wide, up), (begins + ends) / 2, inside - wide / 2, 0, "terrazzo", 0.004)  # fmt: skip
+            if ends - begins < tread / 2:
+                continue
             # The strip each step has at its edge, for nobody to slip.
             self.put((0.035, wide - 0.02, 0.003), x - tread / 2 + 0.018, inside - wide / 2, up, "brass", 0.0)  # fmt: skip
             rod("baluster", 0.0065, 0.86, at(x, inside - wide + 0.04, up + 0.43), self.mats["frame"], "Z", steps=10)  # fmt: skip

@@ -75,7 +75,7 @@ def materials():
         plain("blade", (0.115, 0.120, 0.130), 0.34),
         plain("copper", (0.78, 0.34, 0.17), 0.24, 1.0),
         # What there is in the one that is open.
-        plain("zinc", (0.46, 0.47, 0.48), 0.42, 1.0),
+        plain("zinc", (0.38, 0.39, 0.40), 0.44, 1.0),
         plain("aluminium", (0.74, 0.75, 0.77), 0.27, 1.0),
         plain("gold", (0.92, 0.64, 0.22), 0.22, 1.0),
         plain("black board", (0.010, 0.011, 0.014), 0.34),

@@ -84,8 +84,10 @@ class Cabinet:
         for u in ((0.004, 0.034), (RACK - 0.034, RACK - 0.004)):
             for w in ((0.0, 0.045), (DEEP - 0.045, DEEP)):
                 self.box("server frame", u, (0.045, TALL), w, 0.0025)
-        self.box("server frame", (0.004, RACK - 0.004), (TALL - 0.052, TALL), (0.0, 0.045), 0.0025)
-        self.box("server frame", (0.004, RACK - 0.004), (0.045, 0.100), (0.0, 0.045), 0.0025)
+        # Between the uprights, and a hair behind their front: in the same place, now one was seen
+        # and now the other.
+        for v in ((TALL - 0.052, TALL - 0.0006), (0.0456, 0.100)):
+            self.box("server frame", (0.030, RACK - 0.030), v, (0.0006, 0.0444), 0.0025)
         self.box("server panel", (0.004, RACK - 0.004), (TALL - 0.004, TALL + 0.004), (0.04, DEEP))
         # The two sides aren't seen but at the ends of the row and where one is open.
         for u in ((0.004, 0.007), (RACK - 0.007, RACK - 0.004)):
@@ -172,13 +174,12 @@ class Cabinet:
             at += tall
         self.loom()
 
-    def pilot(self, u, v, colour=None, size=(0.0030, 0.0018)):
-        """A tiny light, a little out of its panel."""
+    def pilot(self, u, v, colour=None, size=(0.0030, 0.0018), on=0.0755):
+        """A tiny light, a little out of what it is `on`: its panel, if nothing is said."""
         if colour is None:
             names, share = zip(*COLOURS)
             colour = self.rng.choice(names, p=np.array(share) / 100)
-        w = 0.0755
-        self.box(f"server {colour} pilot", (u, u + size[0]), (v, v + size[1]), (w - 0.0008, w))
+        self.box(f"server {colour} pilot", (u, u + size[0]), (v, v + size[1]), (on - 0.0008, on + 0.0004))
 
     def label(self, u, v, wide=0.034, ink=True):
         """A sticker with its bars, that whoever counts them reads one by one."""
@@ -244,9 +245,9 @@ class Cabinet:
             self.box(self.tab(), (u + 0.036, u + 0.044), (low + 0.0095, low + 0.0140), (0.0712, 0.0725))  # fmt: skip
             for n in range(5):
                 self.face("server dark", (u + 0.006 + n * 0.0056, u + 0.0095 + n * 0.0056), (low + 0.012, high - 0.010), 0.0722)  # fmt: skip
-            self.pilot(u + 0.008, high - 0.006)
+            self.pilot(u + 0.008, high - 0.006, on=0.0725)
             if self.rng.random() < 0.6:
-                self.pilot(u + 0.015, high - 0.006)
+                self.pilot(u + 0.015, high - 0.006, on=0.0725)
         self.pilot(0.508, (low + high) / 2, "blue" if self.rng.random() < 0.3 else "green", (0.0040, 0.0040))  # fmt: skip
         self.pilot(0.518, (low + high) / 2 + 0.004)
         if self.rng.random() < 0.7:
@@ -286,9 +287,10 @@ class Cabinet:
             for n in range(6):
                 self.face("server dark", (u + 0.0095, u + each - 0.0120), (low + 0.018 + n * 0.0048, low + 0.0205 + n * 0.0048), 0.0692)  # fmt: skip
             self.face("server label", (u + 0.0085, u + each - 0.0110), (low + 0.0115, low + 0.0155), 0.0692)  # fmt: skip
-            self.pilot(u + 0.008, high - 0.012, "blue", (0.0026, 0.0040))
+            # On the disc itself: a panel's were inside it, and nobody had ever seen them.
+            self.pilot(u + 0.008, high - 0.012, "blue", (0.0026, 0.0040), 0.0715)
             if self.rng.random() < 0.72:
-                self.pilot(u + 0.020, high - 0.012, None, (0.0026, 0.0040))
+                self.pilot(u + 0.020, high - 0.012, None, (0.0026, 0.0040), 0.0715)
 
     def switch(self, v, tall):
         """Two rows of sockets, with a pilot over each and a cord in most of them."""

@@ -219,22 +219,25 @@ class Hall:
         uprights, raised panels of burr with their mouldings. It looks at `out`, along x."""
         (y0, y1), heap = across, self.heap
 
-        def slab(mat, y, z, w, soft):
-            a, b = sorted((x + out * w[0], x + out * w[1]))
-            heap.block(mat, (a, y[0], z[0]), (b, y[1], z[1]), soft)
+        def slab(mat, y, z, w, soft, tuck=0.0):
+            # No two of its parts end in the same place, nor where the furniture does: they
+            # would be seen now one and now the other. `tuck`, how much less than the others.
+            a, b = sorted((x + out * w[0], x + out * (w[1] - tuck)))
+            left, right = max(y[0], y0 + 0.0005 + tuck), min(y[1], y1 - 0.0005 - tuck)
+            heap.block(mat, (a, left, z[0]), (b, right, z[1]), soft)
 
         slab("hall walnut", (y0, y1), (low, low + 0.15), (-0.002, 0.030), 0.006)
-        slab("hall walnut", (y0, y1), (high - 0.13, high), (-0.002, 0.016), 0.003)
+        slab("hall walnut", (y0, y1), (high - 0.13, high), (-0.002, 0.016), 0.003, 0.0006)
         slab("hall walnut", (y0 - 0.0, y1), (high - 0.028, high + 0.012), (-0.002, 0.046), 0.013)
         rows = [(low + 0.15, high - 0.13)]
         if high > dado + 0.6:
-            slab("hall walnut", (y0, y1), (dado, dado + 0.10), (-0.002, 0.016), 0.003)
+            slab("hall walnut", (y0, y1), (dado, dado + 0.10), (-0.002, 0.016), 0.003, 0.0006)
             slab("hall walnut", (y0, y1), (dado + 0.036, dado + 0.064), (-0.002, 0.034), 0.010)
             rows = [(low + 0.15, dado), (dado + 0.10, high - 0.13)]
         many = max(round((y1 - y0) / 0.66), 1)
         stops = np.linspace(y0, y1 - 0.085, many + 1)
         for y in stops:
-            slab("hall walnut", (y, y + 0.085), (low + 0.15, high - 0.13), (-0.002, 0.016), 0.003)
+            slab("hall walnut", (y, y + 0.085), (low + 0.15, high - 0.13), (-0.002, 0.016), 0.003, 0.0012)  # fmt: skip
         for a, b in zip(stops, stops[1:]):
             left, right = a + 0.085, b
             for foot, top in rows:

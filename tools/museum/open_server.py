@@ -236,7 +236,8 @@ class Server(Frame):
         self.vents((0.018, 0.420), (0.134, 0.146), HIGH + 0.00015)
         for x in (0.010, 0.150, 0.290, WIDE - 0.010):
             self.screw(x, 0.014, HIGH)
-        self.box(zinc, (0.0, WIDE), (0.004 + CAGE - 0.0012, 0.004 + CAGE), (HIGH - 0.012, HIGH))
+        # Its edge is bent down, from under it: as high as it, the two were in the same place.
+        self.box(zinc, (0.0, WIDE), (0.004 + CAGE - 0.0014, 0.004 + CAGE - 0.0002), (HIGH - 0.012, HIGH - 0.0012))  # fmt: skip
 
     def lip(self, x, inwards):
         """Its edge, bent inwards and down again, and there the lid slides: the slots its hooks
@@ -391,7 +392,7 @@ class Server(Frame):
             # Where the flat ones come in.
             self.box("server chrome", (x - 0.0105, x + 0.0105), (back, back + 0.0125), (0.0440, 0.0545), 0.0006)  # fmt: skip
         for x in (0.404, 0.424):
-            self.box("server white resin", (x - 0.0085, x + 0.0085), (back, back + 0.0110), (0.0150, 0.0250), 0.0006)  # fmt: skip
+            self.box("server white resin", (x - 0.0085, x + 0.0085), (back, back + 0.0110), (0.0150, 0.0256), 0.0006)  # fmt: skip
         self.light(0.150, d + 0.0009, 0.064, "green")
 
     def fan(self, k):
@@ -539,7 +540,7 @@ class Server(Frame):
         self.add(mat, [(a, d1, h0), (b, d1, h0), (b, d1, h1), (a, d1, h1)], [(3, 2, 1, 0)])
         for share in (0.16, 0.38, 0.62, 0.84):
             d = d0 + (d1 - d0) * share
-            self.box(mat, (x, x + 0.0013), (d - 0.0030, d + 0.0030), (h1 - 0.0003, h1))
+            self.box(mat, (x, x + 0.0013), (d - 0.0030, d + 0.0030), (h1 - 0.0004, h1 - 0.0001))
 
     def modules(self, n, x):
         """Twelve to each processor, six at each side, and one that isn't there."""
@@ -612,7 +613,7 @@ class Server(Frame):
                 at = 0.0040 + k * 0.001062
                 if 0.0700 < at < 0.0730:
                     continue
-                own.box("server gold", (at, at + 0.00072), (0.0005, 0.0036), out(0.00006))
+                own.box("server gold", (at, at + 0.00072), (0.0005, 0.0036), out(0.00012))
             for k in range(34):
                 at = 0.0065 + k * 0.0036
                 own.box("server chip tan", (at, at + 0.0010), (0.0072, 0.0078), out(0.00045))
