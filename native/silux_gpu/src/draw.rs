@@ -1453,7 +1453,11 @@ impl Drawing {
         let thrown = self.rays.is_none().then_some(lit.as_slice());
         self.bounce
             .draw(gpu, commands, thrown, self.layout, (p.throw, p.gather));
-        self.mirrors.relight(gpu, commands, p.relight);
+        // With rays, only what is rough shows what the torch does from there: once every two
+        // pictures, from the first, nobody can tell.
+        if self.rays.is_none() || self.count % 2 == 1 {
+            self.mirrors.relight(gpu, commands, p.relight);
+        }
         mark();
         for ((n, (_, part)), mut there) in seen.iter().zip(others.by_ref()) {
             let of_it = other.as_ref().filter(|_| *n == IN_THE_OTHER);

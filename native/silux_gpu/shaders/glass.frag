@@ -169,7 +169,8 @@ vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
     vec2 on = abs(n.y) > 0.5 ? at.xz : abs(n.x) > 0.5 ? at.yz : at.xy;
     float sharp = 1.0 - smoothstep(2.5, 5.0, blur);
     float amount = 0.0140;
-    if (sharp > 0.0 && !is_door) {
+    // Where the torch doesn't get, there is nothing to be seen of it.
+    if (sharp > 0.0 && !is_door && got.r > 0.004) {
         // Each face of a pane has its own.
         on += dot(facing, vec3(1.0, 2.0, 3.0)) * 17.0;
         // As wide as a point and a half, for none to fall between two of them.
