@@ -35,7 +35,13 @@ vec3 off_the_smoke(vec3 way, float far, float first, vec3 moon) {
             // it is whiter than any wall.
             vec3 got = torch_light(at, -1.0, l, away, shown);
             float round_it = frame.risen[k].w;
-            vec3 lit = got * 0.21 * (1.0 + 0.25 * dot(l, way)) * (1.0 + min(round_it, 0.0)) + vec3(1.0, 0.46, 0.17) * max(round_it, 0.0);
+            // It shades itself: what it has between there and the light, that is what tells how
+            // round it is. The warm one comes from what is burning, under it and behind.
+            const float FELT = 0.08;
+            vec3 to_light = round_it > 0.0 ? vec3(-0.55, 0.0, -0.84) : l;
+            float shade = exp(-smoke_at(k, at + to_light * FELT) * FELT * 2.6);
+            got *= shade;
+            vec3 lit = got * 0.21 * (1.0 + 0.25 * dot(l, way)) * (1.0 + min(round_it, 0.0)) + vec3(1.0, 0.46, 0.17) * max(round_it, 0.0) * shade;
             if (frame.moon_way.w > 0.0) lit += moon * in_the_moon(at, -1.0) + NIGHT_SKY * 0.10;
             for (int m = 0; m < 4; m++) {
                 vec4 lamp = frame.lamps[m].at;
