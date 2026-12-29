@@ -51,7 +51,8 @@ your machine.
 | AMD Ryzen with Zen 4 | Ryzen 7 155, Ryzen 7 7800X3D, Ryzen 9 7900, Ryzen 9 7950X, Ryzen 7 8700G, Ryzen 7 8745HS | ✅ | |
 | AMD Ryzen with Zen 5 | Ryzen 5 9600X, Ryzen 7 9850X3D, Ryzen 9 9950X3D, Ryzen AI 5 430, Ryzen AI 9 HX 370, Ryzen AI Max+ 395 | ✅ | |
 | AMD before Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | They don't publish their base clock. On an A8-6410, the TDP counts as the critical power limit. |
-| Threadripper, EPYC and server Xeons, with one or more sockets | — | ❔ | |
+| Server Xeons, with one or more sockets | Two Xeon E5-2640 | ⚠️ | Memory traffic is only the first processor's. Fans and voltages handled by the management controller (BMC) aren't read. |
+| Threadripper and EPYC, with one or more sockets | — | ❔ | |
 | 64-bit ARM | Cortex-A53 (Raspberry Pi 3 B+), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, with the ARM AppImage. They have no power counter. 32-bit ones aren't supported. |
 
 ## Graphics

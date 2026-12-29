@@ -1689,9 +1689,23 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   - El firmware que falta, en la página de la pieza y resumido en Sistema:
     reconocer «Direct firmware load … failed» por dispositivo. Hoy sale
     suelto entre los errores del kernel.
-  - Varios procesadores: los límites de potencia son solo los del primero;
-    faltan los tipos y las cachés por zócalo y un volcado de un servidor de
-    dos.
+  - Varios procesadores (`xeon-e5-2640-x2`):
+    - **Con el ayudante:** el tráfico de la memoria es solo el del primero.
+      `_open_pmu` abre cada `uncore_imc_N` en la CPU 0, y el kernel lo cuenta
+      en el procesador de esa CPU. Hay que abrirlo en todas las CPU que da su
+      `cpumask`, una por procesador, y sumar. Cuando se toque el ayudante por
+      algo más.
+    - Los límites de potencia de los demás, y qué memoria tiene cada uno: el
+      anexo de antes no los guardaba y el de ahora sí. Falta un informe nuevo
+      de un equipo así para verlos.
+    - Sin comprobar en ningún equipo: cuatro procesadores, dos distintos entre
+      sí, un procesador de varios dies y dos AMD EPYC, que dan una temperatura
+      cada uno y ninguna por núcleo (`k10temp`), y que se quedan juntas bajo el
+      nombre del equipo.
+    - Los errores que ha corregido la ECC (`edac`): el anexo ya los guarda, y
+      no se enseñan en ningún sitio.
+    - Los ventiladores y los voltajes de una controladora de gestión: leerlos
+      es mandarle órdenes por `/dev/ipmi0`, y Silux solo lee.
   - Una prueba de estabilidad que compruebe los resultados, cargue memoria y
     gráfica a la vez y pare si algo falla o se calienta de más.
   - Qué ha cambiado en el equipo entre sesiones (un módulo, un disco, un
