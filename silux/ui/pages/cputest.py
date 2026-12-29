@@ -2193,7 +2193,7 @@ class CpuTestSection(QWidget):
         braked = latest is not None and cputest.braked_by_heat(cputest.warnings_after(latest))
         # A test saved before it kept how many there were ran on this machine's.
         count = (latest.processors if latest is not None else None) or self._processors
-        rows = [(render.many_processors(render.cpu_short_name(row.brand), row.processors),
+        rows = [(render.tested_processor(row.brand, row.processors),
                  row.score, row.mine, row.laptop,
                  render.cpu_ranking_in_table(row.table_score, row.table_tests), row.braked)
                 for row in cpu_ranking.rows(entries, cputest.ALL, scale, mine, mine_day, braked,

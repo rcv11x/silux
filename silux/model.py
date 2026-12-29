@@ -250,6 +250,8 @@ class ProcessorPower:
     dram_w: Optional[float] = None
     limit_long_w: Optional[float] = None
     limit_short_w: Optional[float] = None
+    limit_long_unlimited: bool = False
+    limit_short_unlimited: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -1375,6 +1377,10 @@ BRAND_NOISE = re.compile(
     r"|w/\s+Radeon\b.*$)",
     re.IGNORECASE)
 
+
+# Between the names of processors that aren't alike, on a machine and in a
+# processor test's brand (`CpuInfo.brands`, `cputest.Watch.conditions`).
+UNLIKE_PROCESSORS = " + "
 
 # And two of Intel's server ones, which its sheets leave out: the «0» a first
 # generation Xeon E5 has where the next say «v2», and the blank inside a Xeon

@@ -23,6 +23,7 @@ from .model import (
     LOGICAL_NON_VOLATILE,
     ROUNDING_MARGIN,
     UNITS,
+    UNLIKE_PROCESSORS,
     Cache,
     Clocks,
     CpuType,
@@ -1123,6 +1124,26 @@ def _several_processors_headline(power: Power) -> str:
         pct=f"{power.load_percent:.0f}", w=f"{power.sustained_limit_w:g}", n=len(measured))
 
 
+def has_cpu_power_limit(power: Power, kind: str) -> bool:
+    """Whether any processor's PL1 (`kind` «long») or PL2 («short») is known."""
+    return any(getattr(own, f"limit_{kind}_w") or getattr(own, f"limit_{kind}_unlimited")
+               for own in (power, *power.processors))
+
+
+def _each_ones_limit(power: Power, kind: str) -> dict[int, str]:
+    """Each processor's, by its number, those that are known."""
+    return {own.number: power_limit(getattr(own, f"limit_{kind}_w"), None,
+                                    getattr(own, f"limit_{kind}_unlimited"))
+            for own in power.processors
+            if getattr(own, f"limit_{kind}_w") or getattr(own, f"limit_{kind}_unlimited")}
+
+
+def alike_power_limits(power: Power, kind: str) -> bool:
+    """Whether every processor has the same one."""
+    each = _each_ones_limit(power, kind)
+    return len(each) == len(power.processors) and len(set(each.values())) == 1
+
+
 def cpu_power_limit(power: Power, kind: str, with_window: bool = True) -> str:
     """PL1 (`kind` «long») or PL2 («short»): «95 W (ventana de 10.0 s)». With
     several processors, that it is each one's, or each one's own where they
@@ -1132,12 +1153,29 @@ def cpu_power_limit(power: Power, kind: str, with_window: bool = True) -> str:
                        getattr(power, f"limit_{kind}_unlimited"))
     if not power.processors:
         return text
-    each = {p.number: getattr(p, f"limit_{kind}_w") for p in power.processors}
-    if all(each.values()) and len(set(each.values())) == 1:
+    if alike_power_limits(power, kind):
         return _("cpu.limit.each").format(limit=text)
-    known = [_("cpu.processor.value").format(n=number, value=limit_watts(value))
-             for number, value in each.items() if value]
-    return " · ".join(known) or text
+    return " · ".join(_("cpu.processor.value").format(n=number, value=value)
+                      for number, value in _each_ones_limit(power, kind).items()) or text
+
+
+def cpu_power_limits_line(power: Power) -> str:
+    """The terminal's: «95 W sostenido · 114 W de pico», and with several
+    processors «…, por procesador», or a line's worth of each."""
+    def line(own) -> str:
+        def one(kind: str) -> str:
+            if getattr(own, f"limit_{kind}_unlimited"):
+                return power_limit(None, None, True)
+            return watts(getattr(own, f"limit_{kind}_w"))
+        return _("cli.dump.limits.value").format(sustained=one("long"), peak=one("short"))
+
+    if not power.processors:
+        return line(power)
+    if all(alike_power_limits(power, kind) for kind in ("long", "short")):
+        return _("cpu.limit.each").format(limit=line(power))
+    return " · ".join(_("cpu.processor.value").format(n=own.number, value=line(own))
+                      for own in power.processors
+                      if any(own.number in _each_ones_limit(power, kind) for kind in ("long", "short")))
 
 
 # The idle bar's tones, from the lightest state to the deepest: the deeper it
@@ -1275,7 +1313,7 @@ def power_tooltip(power: Power) -> str:
             _("cpu.processor.value").format(n=p.number, value=watts(p.package_w)) for p in measured))
     limits = [f'{_(key)} {cpu_power_limit(power, kind, with_window=False)}'
               for key, kind in (("power.pl1", "long"), ("power.pl2", "short"))
-              if getattr(power, f"limit_{kind}_w") or getattr(power, f"limit_{kind}_unlimited")]
+              if has_cpu_power_limit(power, kind)]
     if limits:
         lines.append("\n" + "\n".join(limits))
     return "\n".join(lines)
@@ -5701,13 +5739,22 @@ def many_processors(name: str, count: int) -> str:
     return f"{count} × {name}" if count > 1 else name
 
 
+def tested_processor(brand: Optional[str], count: int) -> str:
+    """A result's processor in the comparison: how many of it, or each one's
+    name where its brand has several."""
+    names = (brand or "").split(UNLIKE_PROCESSORS)
+    if len(names) > 1:
+        return UNLIKE_PROCESSORS.join(map(cpu_short_name, names))
+    return many_processors(cpu_short_name(brand), count)
+
+
 def processors_name(cpu) -> str:
     """What the machine has, by its short name: «2 × Intel Xeon E5-2640», and
     each one's where they aren't alike."""
     if not cpu.types:
         return DASH
     if cpu.processors > 1 and cpu.brands:
-        return " + ".join(map(cpu_short_name, cpu.brands))
+        return UNLIKE_PROCESSORS.join(map(cpu_short_name, cpu.brands))
     return many_processors(cpu_short_name(cpu.types[0].brand), cpu.processors)
 
 

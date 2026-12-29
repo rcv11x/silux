@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Callable, NamedTuple, Optional, Sequence
 
 from . import __version__, childrun, features, saved
+from .model import UNLIKE_PROCESSORS
 
 # What a test may take besides what it was asked to run for: starting the
 # child, building the scene and answering.
@@ -526,7 +527,7 @@ class Watch:
             virtual = next((kind.hypervisor for kind in types if kind.hypervisor), "unknown")
         return {
             # Two that differ are neither one's result nor the other's.
-            "brand": (" + ".join(before.cpu.brands) or types[0].brand) if types else None,
+            "brand": (UNLIKE_PROCESSORS.join(before.cpu.brands) or types[0].brand) if types else None,
             "cores": sum(kind.cores for kind in types) if types else None,
             "logical": sum(kind.threads for kind in types) if types else None,
             "processors": before.cpu.processors if types else None,

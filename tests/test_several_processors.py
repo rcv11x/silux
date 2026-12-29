@@ -16,7 +16,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from silux import annex, cputest, db, render, volcado
+from silux import annex, cli, cputest, db, render, volcado
 from silux.collector import Collector
 from silux.i18n import _
 from silux.model import (
@@ -25,12 +25,14 @@ from silux.model import (
     MemoryArray,
     MemoryModule,
     MemoryTraffic,
+    Power,
+    ProcessorPower,
     SensorKind,
     to_jsonable,
 )
 from silux.privileged.client import HelperError
 from silux.processors import dies_in_order
-from silux.providers import dmi, imc, msr_voltage
+from silux.providers import base, dmi, imc, msr_voltage, rapl
 from silux.providers.base import Draft
 from tests import qt
 from tests.interval import second_snapshot
@@ -595,6 +597,112 @@ class TestWhatTheAnnexKeeps(unittest.TestCase):
         """No pattern reaches a file made for writing."""
         for pattern in volcado.MEMORY_LAYOUT:
             self.assertNotRegex(pattern, r"reset_|scrub|label|compact|inject|\*$")
+
+
+class TestWhatTheReviewFound(unittest.TestCase):
+
+    def test_two_that_arent_alike_in_the_comparison(self):
+        """«2 × Intel Xeon E5-2640 0 + Intel Xeon E5-2650», which is three."""
+        brand = "Intel(R) Xeon(R) CPU E5-2640 0 @ 2.50GHz + Intel(R) Xeon(R) CPU E5-2650 0 @ 2.00GHz"
+        self.assertEqual(render.tested_processor(brand, 2), "Intel Xeon E5-2640 + Intel Xeon E5-2650")
+        self.assertEqual(render.tested_processor("Intel(R) Xeon(R) CPU E5-2640 0 @ 2.50GHz", 2),
+                         "2 × Intel Xeon E5-2640")
+        cpu = dataclasses.replace(two_xeons().cpu, brands=tuple(brand.split(" + ")))
+        kept = cputest.Watch(dataclasses.replace(two_xeons(), cpu=cpu)).conditions()["brand"]
+        self.assertEqual(kept, brand)
+
+    def test_a_processor_that_is_off_shifts_nobodys_temperatures(self):
+        """Packages 0, 2 and 3 with 1 off: the kernel's number 2 was the third
+        there is, and its temperatures went to package 3's cores."""
+        with changed() as (root, taken):
+            for cpu in range(24):
+                topology(root, cpu, "physical_package_id", (0, 2, 3)[cpu % 3])
+                topology(root, cpu, "die_id", 0)
+            for zone, number in ((0, 2), (1, 3)):
+                label = root / CORETEMP.format(zone, zone) / "temp1_label"
+                label.write_text(f"Package id {number}\n")
+            snapshot = taken()
+        self.assertTrue(all(t.temp_c is None for t in snapshot.cpu.logical))
+        self.assertEqual({s.device_key for s in snapshot.sensors if s.chip == "coretemp"}, {"cpu"})
+        self.assertIsNotNone(snapshot.cpu.temperature_c)
+
+    def test_a_virtual_machine_with_counters_has_one_processor(self):
+        with changed() as (root, taken):
+            with_power(root)
+            with mock.patch.object(base, "is_virtual_machine", return_value=True):
+                snapshot = taken()
+        self.assertEqual(snapshot.cpu.power.processors, ())
+        self.assertEqual({s.device_key for s in snapshot.sensors if s.kind is SensorKind.POWER},
+                         {"cpu"})
+        self.assertFalse([s for s in snapshot.sensors if s.key.startswith("rapl-")])
+
+    def test_a_limit_left_open_is_said(self):
+        power = Power(limit_long_unlimited=True, limit_short_unlimited=True, processors=(
+            ProcessorPower(1, limit_long_unlimited=True, limit_short_unlimited=True),
+            ProcessorPower(2, limit_long_w=95.0, limit_short_w=114.0)))
+        said = render.cpu_power_limit(power, "long")
+        for number, value in ((1, _("cpu.limit.unlimited")), (2, "95 W")):
+            self.assertIn(_("cpu.processor.value").format(n=number, value=value), said)
+        self.assertIsNone(power.sustained_limit_w)
+
+    def test_the_first_ones_unknown_hides_nobodys(self):
+        power = Power(processors=(ProcessorPower(1), ProcessorPower(2, limit_long_w=95.0)))
+        self.assertTrue(render.has_cpu_power_limit(power, "long"))
+        self.assertEqual(render.cpu_power_limit(power, "long"),
+                         _("cpu.processor.value").format(n=2, value="95 W"))
+        self.assertIn(_("cpu.processor.value").format(n=2, value="95 W"),
+                      render.cpu_power_limits_line(power))
+
+    def test_the_terminal_says_how_many_and_its_limits_in_a_sentence(self):
+        with changed() as (root, taken):
+            with_power(root)
+            snapshot = taken()
+        text = cli.dump(snapshot, cli.Style(False))
+        self.assertIn("2 × Intel Xeon E5-2640", text)
+        both = _("cli.dump.limits.value").format(sustained="95 W", peak="114 W")
+        self.assertIn(_("cpu.limit.each").format(limit=both), text)
+
+    def test_one_that_never_gives_its_power_is_said(self):
+        with changed() as (root, _taken):
+            with_power(root)
+            (root / RAPL.format(1) / "energy_uj").unlink()
+            provider = rapl.RaplPower()
+            for turn in range(5):
+                draft = Draft(sockets=2, dies={0: (0, 0), 1: (1, 0)})
+                (root / RAPL.format(0) / "energy_uj").write_text(f"{turn * 20_000_000}\n")
+                with mock.patch.object(rapl.time, "monotonic", return_value=100.0 + turn):
+                    self.assertTrue(provider.available())
+                    provider.collect(draft)
+                self.assertIsNone((draft.cpu_extra.get("power") or Power()).package_w)
+        self.assertEqual([note.message for note in draft.notes], [_("prov.rapl.oneshort")])
+
+    def test_the_hottest_core_when_whose_each_is_isnt_known(self):
+        with changed() as (root, taken):
+            for cpu in range(24):
+                topology(root, cpu, "physical_package_id", 1 - cpu % 2)
+            for zone in (0, 1):
+                for name in ("input", "label", "max", "crit"):
+                    (root / CORETEMP.format(zone, zone) / f"temp1_{name}").unlink(missing_ok=True)
+            snapshot = taken()
+        self.assertEqual(snapshot.cpu.temperature_c,
+                         max(s.value for s in snapshot.sensors if s.chip == "coretemp"))
+
+    def test_two_epyc_give_one_figure_each_and_no_cores(self):
+        """No machine has been seen: two k10temp, as the kernel makes them."""
+        with changed() as (root, taken):
+            for zone, degrees in ((0, 41000), (1, 63000)):
+                chip = root / CORETEMP.format(zone, zone)
+                (chip / "name").write_text("k10temp\n")
+                for file in chip.glob("temp*"):
+                    file.unlink()
+                (chip / "temp1_input").write_text(f"{degrees}\n")
+                (chip / "temp1_label").write_text("Tctl\n")
+            recording = root / "grabado.json"
+            recording.write_text(recording.read_text().replace("temp1_input", "temp1_not_read"))
+            snapshot = taken()
+        self.assertEqual(snapshot.cpu.temperature_c, 63.0)
+        self.assertTrue(all(t.temp_c is None for t in snapshot.cpu.logical))
+        self.assertEqual({s.device_key for s in snapshot.sensors if s.chip == "k10temp"}, {"cpu"})
 
 
 class TestDiesInOrder(unittest.TestCase):

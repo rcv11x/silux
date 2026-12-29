@@ -342,6 +342,12 @@ def is_virtual_machine(draft: "Draft") -> bool:
     return any(t.get("in_virtual_machine") for t in draft.types.values())
 
 
+def several_processors(draft: "Draft") -> bool:
+    """Whether the machine has more than one, as `CpuInfo.processors` counts
+    them: a guest's sockets are the hypervisor's."""
+    return draft.sockets > 1 and not is_virtual_machine(draft)
+
+
 def read_int(path: str) -> Optional[int]:
     raw = read_text(path)
     if raw is None:

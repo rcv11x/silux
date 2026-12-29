@@ -28,7 +28,7 @@ from ..model import DeviceKind, MemoryTraffic, Need, Sensor, SensorKind
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..privileged.protocol import PMU_IMC, PMU_IMC_EVENT, PMU_ROOT
 from ..processors import numbers as processor_numbers
-from .base import Draft, Provider, first_cpuinfo
+from .base import Draft, Provider, first_cpuinfo, several_processors
 from .counters import increase, window_s
 
 _PMU_IMC = re.compile(PMU_IMC)
@@ -216,7 +216,7 @@ class ImcTraffic(Provider):
         # Linux 6.18). The others' are opened on the CPUs in the PMU's
         # `cpumask`, which the helper doesn't do yet.
         whose = (processor_numbers(draft.dies).get(draft.dies.get(0, (None, 0))[0])
-                 if draft.sockets > 1 else None)
+                 if several_processors(draft) else None)
         draft.memory_traffic = MemoryTraffic(
             read_bytes_s=totals["read"],
             write_bytes_s=totals["write"],

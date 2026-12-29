@@ -19,10 +19,9 @@ from typing import Optional
 from .. import render
 from ..i18n import _
 from ..model import DeviceKind, Gpu, Need, Sensor, SensorKind, short_brand, thread_name
-from ..processors import dies_in_order
 from ..processors import numbers as processor_numbers
-from .base import Draft, Provider, frozen_gpu, is_virtual_machine
-from .hwmon import coretemp_zones
+from .base import Draft, Provider, frozen_gpu, several_processors
+from .hwmon import coretemp_dies
 
 # Rounded to one decimal, 0.845 V becomes 0.8 and says nothing: each kind
 # has its own precision.
@@ -96,12 +95,11 @@ class DerivedSensors(Provider):
         """With several processors, each one's sensors under its own name, and
         under the machine's what is of all of them. Only where they hang: every
         key stays, and with it its history, its charts and its recordings."""
-        if draft.sockets < 2 or is_virtual_machine(draft):
+        if not several_processors(draft):
             return
         numbers = processor_numbers(draft.dies)
-        dies = dies_in_order(draft.dies) or []
-        zones = {device: numbers[dies[zone][0]]
-                 for device, zone in coretemp_zones(draft.sensors).items() if zone < len(dies)}
+        zones = {device: numbers[die[0]]
+                 for device, die in coretemp_dies(draft, draft.sensors).items()}
         brand = short_brand(draft.types[next(iter(draft.types))].get("brand"))
         names = [short_brand(name) for name in draft.brands] or [brand] * len(numbers)
         together = (" + ".join(names) if draft.brands

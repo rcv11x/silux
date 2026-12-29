@@ -33,7 +33,7 @@ from .. import features, rawcpuid
 from ..i18n import _
 from ..model import DriverHint, Need
 from ..privileged.client import HelperError, HelperMissingModule, PrivilegedClient
-from .base import Draft, Provider, first_cpuinfo, is_virtual_machine
+from .base import Draft, Provider, first_cpuinfo, is_virtual_machine, several_processors
 
 # The AMD families whose P-state frequency (FID and DID) `msr_pstate` reads
 # with this layout (Zen 1 to Zen 4, from AMD's PPRs for families 17h and
@@ -273,7 +273,7 @@ class MsrVoltage(Provider):
             return
 
         each: tuple[Optional[float], ...] = ()
-        if draft.sockets > 1:
+        if several_processors(draft):
             each = tuple(self._on(cpu, registers, encoding if is_amd else None)
                          for cpu in _first_cpus(draft.dies))
         for entry in draft.types.values():

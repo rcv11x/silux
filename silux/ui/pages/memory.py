@@ -470,15 +470,15 @@ class MemoryPage(ScrollPage):
         teorico = (render.memory_theoretical_bandwidth(snapshot.modules, snapshot.cpu.processors)
                    if trafico.processor is None else None)
         parte = render.memory_bandwidth_share(trafico.total_bytes_s, teorico)
-        texto = render.rate(trafico.total_bytes_s)
+        now = render.rate(trafico.total_bytes_s)
         if trafico.processor is not None:
-            texto += f'   {_("cpu.processor.only").format(n=trafico.processor)}'
+            now += f'   {_("cpu.processor.only").format(n=trafico.processor)}'
             self.traffic_note.setText(
                 _("memory.traffic.note.one").format(n=trafico.processor))
         if parte is not None:
-            texto += "   " + _("memory.bw.share").format(
+            now += "   " + _("memory.bw.share").format(
                 pct=f"{parte:.0f}", total=render.bandwidth(teorico))
-        self.traffic_grid.set(_("memory.traffic.now"), texto)
+        self.traffic_grid.set(_("memory.traffic.now"), now)
         self.traffic_grid.set(_("memory.traffic.read"), render.rate(trafico.read_bytes_s))
         self.traffic_grid.set(_("memory.traffic.write"), render.rate(trafico.write_bytes_s))
 

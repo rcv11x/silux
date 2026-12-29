@@ -54,7 +54,7 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
     # marcan los dos hilos del mismo núcleo porque el silicio es el mismo.
     # Not with several processors: the line under the grid that says what the
     # star is names cores by a number that repeats in each.
-    cabeza = render.best_core_ids(threads) if package is None else set()
+    best = render.best_core_ids(threads) if package is None else set()
 
     cells = []
     for logical in threads:
@@ -71,7 +71,7 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
             "detail_short": freq,
             "usage": logical.usage_percent,
             "history": tuple(history[logical.index]),
-            "starred": logical.core_id in cabeza,
+            "starred": logical.core_id in best,
             # That clock goes in grey: it isn't of now.
             "resting": resting,
         }
@@ -359,14 +359,14 @@ class CpuLiveSection(QWidget):
             grid.set_cores(core_cells(snapshot, self._core_history, self._prefs.fahrenheit, package))
 
     def _apply_cores(self, snapshot: Snapshot) -> None:
-        cabeza = render.best_core_ids(snapshot.cpu.logical)
+        best = render.best_core_ids(snapshot.cpu.logical)
         if snapshot.cpu.processors > 1:
-            cabeza = set()
+            best = set()
             self._apply_each_ones_cores(snapshot)
         else:
             self.cores.set_cores(core_cells(snapshot, self._core_history, self._prefs.fahrenheit))
 
-        if cabeza:
+        if best:
             reparto = render.core_quality_spread(snapshot.cpu.logical)
             hilos = render.starred_cpus(snapshot.cpu.logical)
             # Con SMT las estrellas son el doble que los núcleos, y sin decirlo

@@ -157,6 +157,18 @@ def coretemp_zones(sensors: Iterable[Sensor]) -> dict[str, int]:
     return zones
 
 
+def coretemp_dies(draft: Draft, sensors: Iterable[Sensor]) -> dict[str, tuple[int, int]]:
+    """The package and die each coretemp device reads, by the device in its
+    sensors' keys. None at all where that isn't certain: also with a number
+    past the dies there are, which says that one is off, and that those after
+    it aren't where their number says."""
+    dies = dies_in_order(draft.dies) or []
+    zones = coretemp_zones(sensors)
+    if any(zone >= len(dies) for zone in zones.values()):
+        return {}
+    return {device: dies[zone] for device, zone in zones.items()}
+
+
 # What an ACPI thermal zone the firmware declares and connects to nothing
 # returns: always the same number, measured by nobody. Tenths of kelvin
 # written in the table (2900, 3010 and 3030; and 2832, 10.0 °C, an HP's
@@ -1552,8 +1564,7 @@ class HwmonSensors(Provider):
         # one's temperature was every one's. Which is whose, or None where
         # that isn't certain: those cores say none.
         several = len(set(draft.dies.values())) > 1
-        dies = (dies_in_order(draft.dies) if several else None) or []
-        zones = coretemp_zones(sensors) if dies else {}
+        whose = coretemp_dies(draft, sensors) if several else {}
         per_core: dict[object, float] = {}
         package: list[float] = []
         # `k10temp` only publishes Tdie where Tctl carries an offset for fan
@@ -1573,8 +1584,8 @@ class HwmonSensors(Provider):
                 core = int(match.group(1))
                 if not several:
                     per_core[core] = sensor.value
-                elif (zone := zones.get(sensor.key.rpartition("/")[0], len(dies))) < len(dies):
-                    per_core[(dies[zone], core)] = sensor.value
+                elif (own := whose.get(sensor.key.rpartition("/")[0])) is not None:
+                    per_core[(own, core)] = sensor.value
                 by_role["core"].append(sensor)
             elif label_text.lower() == "tdie":
                 die.append(sensor.value)
@@ -1594,6 +1605,10 @@ class HwmonSensors(Provider):
         if not package and not per_core:
             package = unlabelled            # single-sensor chips, like acpitz
             source = "unlabelled"
+        if not package and several and not per_core and by_role["core"]:
+            # Whose each core is isn't known, and which is the hottest is.
+            package = [sensor.value for sensor in by_role["core"]]
+            source = "core"
         # `CpuInfo.temperature_c` is the package's, or else the cores': the
         # limits are those its sensors declare.
         declared = [s for s in by_role[source if package else "core"]

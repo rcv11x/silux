@@ -759,7 +759,7 @@ class CpuPage(ScrollPage):
                     potencia.limit_short_other_w, potencia.limit_short_unlimited))
         kinds = {"cpu.limit.pl1": "long", "cpu.limit.pl2": "short"}
         for clave, valor, ventana, otro, unlimited in limites:
-            shown = bool(valor) or unlimited
+            shown = render.has_cpu_power_limit(potencia, kinds[clave])
             texto = render.cpu_power_limit(potencia, kinds[clave]) if shown else render.DASH
             pista = _("cpu.limit.window.tip") if ventana else ""
             if unlimited:
@@ -770,7 +770,7 @@ class CpuPage(ScrollPage):
                 pista = " ".join(p for p in (_("cpu.limit.lowest.tip"), pista) if p)
             self.limits.set(_(clave), texto, tooltip=pista or None)
             self.limits.set_visible(_(clave), shown)
-        hay_limites = any(valor or unlimited for _clave, valor, _ventana, _otro, unlimited in limites)
+        hay_limites = any(render.has_cpu_power_limit(potencia, kind) for kind in kinds.values())
         # On AMD the limits aren't missing a read: the kernel doesn't publish
         # them. Said on hover, not as a paragraph: in the TDP's
         # tooltip, or the card title's without a TDP.

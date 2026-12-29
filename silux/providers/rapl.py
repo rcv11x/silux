@@ -23,7 +23,7 @@ from ..model import Need, Power, ProcessorPower
 from ..privileged.client import HelperError, PrivilegedClient
 from ..processors import numbers as processor_numbers
 from ..uevents import DeviceChanges, Discovery
-from .base import Draft, Provider, read_int, read_text
+from .base import Draft, Provider, read_int, read_text, several_processors
 from .counters import increase, window_s
 
 POWERCAP = pathlib.Path("/sys/class/powercap")
@@ -264,7 +264,7 @@ class PowerLimits(Provider):
                            _constraints(mmio) if mmio else [])
         msr, mmio = self._zones
         limits = effective_limits(_read_limits(msr), _read_limits(mmio))
-        processors = self._each_ones(draft) if draft.sockets > 1 else ()
+        processors = self._each_ones(draft) if several_processors(draft) else ()
         if processors or any(limits.get(field) for field in (
                 "limit_long_w", "limit_short_w", "limit_long_unlimited", "limit_short_unlimited")):
             draft.cpu_extra["power"] = Power(**limits, processors=processors)
@@ -284,11 +284,14 @@ class PowerLimits(Provider):
             if package is None:
                 return ()                   # whose it is, nothing says
             limits = effective_limits(_read_limits(msr), _read_limits(mmio))
-            for field in ("limit_long_w", "limit_short_w"):
-                found.setdefault(package, {}).setdefault(field, []).append(limits.get(field))
+            own = found.setdefault(package, {})
+            for field in ("limit_long_w", "limit_short_w",
+                          "limit_long_unlimited", "limit_short_unlimited"):
+                own.setdefault(field, []).append(limits.get(field))
         return tuple(
             ProcessorPower(number=number, **{
-                field: sum(values) if all(values) else None
+                field: (any(values) if field.endswith("unlimited")
+                        else sum(values) if all(values) else None)
                 for field, values in found.get(package, {}).items()})
             for package, number in processor_numbers(draft.dies).items())
 
@@ -322,8 +325,10 @@ class RaplPower(Provider):
         # The first zone's reading `available` made, for `_read`: (zone,
         # microjoules, when).
         self._first: Optional[tuple[pathlib.Path, int, float]] = None
-        # Each zone's package, with several processors.
+        # Each zone's package, with several processors, and how many samples in
+        # a row one of them has given nothing.
         self._package_ids: dict[str, Optional[int]] = {}
+        self._short_sums = 0
 
     def available(self) -> bool:
         self._first = None
@@ -386,11 +391,16 @@ class RaplPower(Provider):
 
         if "package_w" not in totals:
             return                          # the first pass only sets the baseline
-        if draft.sockets > 1 and not all("package_w" in own for _zone, own in each):
+        several = several_processors(draft)
+        if several and not all("package_w" in own for _zone, own in each):
             # One of them gave nothing this time: the sum would be the others',
-            # low and with every look of being all of it.
+            # low and with every look of being all of it. If it goes on, said.
+            self._short_sums += 1
+            if self._short_sums >= self.HELPER_MISSES:
+                draft.note("cpu.power", Need.HARDWARE, _("prov.rapl.oneshort"), key="prov.rapl.oneshort")
             return
-        if totals["package_w"] == 0 or (draft.sockets > 1
+        self._short_sums = 0
+        if totals["package_w"] == 0 or (several
                                         and not all(own["package_w"] for _zone, own in each)):
             # A powered package always draws something: a counter that didn't
             # move in a whole sample is stuck, and 0 W would look like a value.
@@ -417,7 +427,7 @@ class RaplPower(Provider):
         power = draft.cpu_extra.get("power") or Power()
         draft.cpu_extra["power"] = dataclasses.replace(
             power,
-            processors=self._each_ones(draft, power, each) if draft.sockets > 1 else (),
+            processors=self._each_ones(draft, power, each) if several else (),
             package_w=round(totals["package_w"], 1),
             core_w=self._rounded(totals.get("core_w")),
             uncore_w=uncore,

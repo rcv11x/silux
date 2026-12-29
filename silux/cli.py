@@ -131,6 +131,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.field.arch"), cpu_type.architecture or render.DASH))
         if level := render.x86_64_level(cpu_type):
             lines.append(_row(style, _("cpu.field.level"), level))
+        if cpu.processors > 1:
+            lines.append(_row(style, _("cli.dump.processors"), render.processors_name(cpu)))
         lines.append(_row(style, _("cli.dump.corethreads"),
                           f"{cpu_type.cores} / {cpu_type.threads}"))
         for key, value in (("cpu.field.family", render.hex_id(cpu_type.disp_family)),
@@ -225,15 +227,9 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cli.dump.power"), consumption))
         if breakdown := render.power_breakdown(power):
             lines.append(_row(style, "", style.dim(breakdown)))
-        if power.limit_long_w or power.limit_long_unlimited:
-            def limit(kind, watts, unlimited):
-                if power.processors:
-                    return render.cpu_power_limit(power, kind, with_window=False)
-                return render.power_limit(None, None, True) if unlimited else render.watts(watts)
-            lines.append(_row(style, _("cli.dump.limits"), style.dim(
-                _("cli.dump.limits.value").format(
-                    sustained=limit("long", power.limit_long_w, power.limit_long_unlimited),
-                    peak=limit("short", power.limit_short_w, power.limit_short_unlimited)))))
+        if render.has_cpu_power_limit(power, "long"):
+            lines.append(_row(style, _("cli.dump.limits"),
+                              style.dim(render.cpu_power_limits_line(power))))
         if "cpu.field.voltage" not in absent:
             lines.append(_row(style, _("cpu.field.voltage"), render.cpu_voltage(cpu_type)))
         if cpu_type.chip_voltage_v is not None:
