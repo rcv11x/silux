@@ -55,6 +55,9 @@ OVERLOAD, SPARKS, BREAKS, GOES_BACK, WHOLE = 95.4, 101.0, 104.0, 112.9, 115.9
 # The courtyard's lanterns, in watts, how bright they look and their colour, that of an old
 # bulb: each has its own piece of wall, and it is the S that lights the room.
 LANTERN, LANTERN_FACE, OLD_BULB = 3.4, 1.7, (1.0, 0.66, 0.34)
+# The cases with a light of their own at night, by their number, and its watts: neither the moon
+# nor any lamp gets to them.
+LIT_CASES = {21: 0.22, 22: 0.22, 24: 0.20, 27: 0.12, 30: 0.12}
 # The lamp that swings among the valves, which only lights what is under it; and
 # what each bay of them adds to the light of its own glass.
 BULB, BANK = 42.0, 11.0
@@ -408,6 +411,8 @@ class Museum:
                 self.mats |= {f"card {name}": mat for name, mat in cards.materials().items()}
             mats = {name[5:]: mat for name, mat in self.mats.items() if name.startswith("card ")}
             cards.stand(mats, number, where, showcase.looks_at(x, y, along))
+            if number in LIT_CASES:
+                self._case_light(x, y, showcase.looks_at(x, y, along), LIT_CASES[number])
             if number in showcase.PIECES:
                 alive.wake(self, number, showcase.fill(number, where, along))
                 return
@@ -418,6 +423,27 @@ class Museum:
         else:
             self.put(sizes[number % 4], *there(0, 0.04), 0.845, "thing", 0.012, turn)
         self.put((0.15, 0.10, 0.006), *there(-0.30, -0.22), 0.86, "paper", 0.0, turn)
+
+    def _case_light(self, x, y, looks, watts):
+        """What is left on at night in the cases no other light gets to: a strip under the rim,
+        on the side one looks from, in a channel of brass that keeps it out of one's eyes. It
+        shines down and in, on what is shown."""
+        out, across = (math.sin(looks), -math.cos(looks)), (math.cos(looks), math.sin(looks))
+        # No lower than the rim: from a few steps away its edge would be a bright line, thinner than
+        # a point of the picture, that comes and goes.
+        px, py, high = x + out[0] * 0.287, y + out[1] * 0.287, plan.CASE[2] - 0.0095
+        turned = (0.0, 0.0, looks)
+        if "case strip" not in self.mats:
+            self.mats["case strip"] = emission("case strip", (1.0, 0.74, 0.44), 3.0)
+        box("case channel", (0.600, 0.0130, 0.0060), at(px, py, high), self.mats["trim"], 0.0008, turned)
+        inner = at(px - out[0] * 0.0010, py - out[1] * 0.0010, high - 0.0016)
+        box("case strip", (0.584, 0.0080, 0.0016), inner, self.mats["case strip"], 0.0, turned)
+        # Its two ends hang from the rim.
+        for side in (-1, 1):
+            hook = at(px + across[0] * side * 0.296, py + across[1] * side * 0.296, high + 0.0035)
+            box("case channel", (0.0050, 0.0110, 0.0060), hook, self.mats["trim"], 0.0006, turned)
+        made = lamp("AREA", "case light", watts, (1.0, 0.76, 0.48), at(px, py, high - 0.0030), size=0.58, size_y=0.010, shape="RECTANGLE")  # fmt: skip
+        made.rotation_euler = (0.62, 0.0, looks)
 
     def turns(self, obj, axis, speed):
         """From now on it goes round `axis`, through its own middle, at that

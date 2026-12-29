@@ -243,14 +243,15 @@ LANTERNS = (
 )
 LANTERN_LOW, LANTERN_SIZE = 2.45, (0.16, 0.16, 0.30)
 # The banners that hang from the balcony: where and which way each looks; and how wide, how long
-# and from how high they are. They end lower than one's eyes: none, before a door.
+# and from how high they are. They end lower than one's eyes: none, before a door. Nor in the
+# corner by the first message: from the foot of the spiral it was right behind the last case,
+# dark and with an S of its own, and it was taken for the shade of the other.
 BANNERS = (
     (13.32, 16.0, 90),
     (13.32, 20.6, 90),
     (26.68, 16.4, -90),
     (26.68, 20.2, -90),
     (13.78, 11.32, 180),
-    (26.22, 11.32, 180),
 )
 BANNER = (1.05, 3.25, 4.62)
 

@@ -123,12 +123,14 @@ def materials():
         "cloth red": material("machine red cable", (0.150, 0.020, 0.016), 0.85),
         "cloth pale": material("machine pale cable", (0.250, 0.205, 0.130), 0.85),
         "bakelite": material("machine bakelite", (0.020, 0.0105, 0.0070), 0.24),
-        "plate": material("machine plate", (0.170, 0.165, 0.160), 0.46, 0.4),
+        # Blackened, as they were for them to cool: any lighter, and by a fire that near it is
+        # as bright as the fire, and nobody tells one from the other.
+        "plate": material("machine plate", (0.088, 0.085, 0.082), 0.46, 0.4),
         "silver": material("machine silver", (0.66, 0.64, 0.60), 0.13, 1.0),
         "milk": material("machine milk", (0.60, 0.59, 0.55), 0.35),
         "glass": surfaces.valve_glass("machine glass", None, 0.0),
-        "fire": lit("tube", ORANGE, 74.0),
-        "disc": lit("tube disc", ORANGE, 1.2),
+        "fire": lit("tube", ORANGE, 48.0),
+        "disc": lit("tube disc", ORANGE, 2.2),
         "neon": lit("tube neon", (1.0, 0.33, 0.070), 7.0),
         "lens": material("machine lens", (0.110, 0.030, 0.010), 0.15),
         "dial": lit("tube dial", (1.0, 0.80, 0.50), 0.50, (0.62, 0.56, 0.42)),
@@ -297,15 +299,16 @@ class Machine:
         self.stamps["plate"] = Stamp("plate", _mesh("plate", verts, faces), self.mats["plate"])
         # A wire wound round and round, that hangs from the mica. As thick as it is seen, not as
         # it is: thinner, from across the room it would come and go.
-        self.stamps["fire"] = Stamp("fire", _mesh("fire", *_coil(0.0047, 0.00095, H * 0.15, H * 0.62, 7)), self.mats["fire"])  # fmt: skip
+        self.stamps["fire"] = Stamp("fire", _mesh("fire", *_coil(0.0038, 0.00145, H * 0.13, H * 0.63, 8)), self.mats["fire"])  # fmt: skip
         ring = [(R * 0.86, H * 0.640), (R * 0.86, H * 0.652), (R * 0.20, H * 0.652)]
         stamp("disc", ring, 12, "disc")
         stamp("lens", [(0.0098, 0), (0.0092, 0.005), (0.0052, 0.009), (0, 0.0102)], 12, "lens")
         stamp("neon", [(0.0098, 0), (0.0092, 0.005), (0.0052, 0.009), (0, 0.0102)], 12, "neon")
-        rim = [(0.0098, 0.0), (0.0145, 0.0), (0.0138, 0.0036), (0.0098, 0.0040)]
+        # What is round on a panel has no back: it would be where the panel is.
+        rim = [(0.0145, -0.0006), (0.0138, 0.0036), (0.0098, 0.0040), (0.0098, 0.0004)]
         stamp("rim", rim, 16, "chrome")
         stamp("jack", [(0.0076, 0.0006), (0.0, 0.0006)], 10, "jack")
-        stamp("jack rim", [(0.0076, 0.0), (0.0112, 0.0), (0.0104, 0.0026), (0.0076, 0.0030)], 12, "brass")  # fmt: skip
+        stamp("jack rim", [(0.0112, -0.0006), (0.0104, 0.0026), (0.0076, 0.0030), (0.0076, 0.0006)], 12, "brass")  # fmt: skip
         stamp("plug", [(0.0070, -0.002), (0.0105, 0.004), (0.0105, 0.034), (0.0060, 0.046)], 12, "bakelite")  # fmt: skip
         stamp("bolt", [(0.0070, 0), (0.0070, 0.0036), (0.0050, 0.0048), (0, 0.0048)], 10, "steel")
         stamp("knob", [(0.021, 0.0), (0.021, 0.006), (0.0165, 0.010), (0.0150, 0.024), (0, 0.025)], 20, "rubber")  # fmt: skip
