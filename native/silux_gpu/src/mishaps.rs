@@ -11,7 +11,7 @@ use std::f32::consts::TAU;
 use glam::{Vec2, Vec3, Vec4};
 
 use crate::debris::{chip, spark, under, Heap};
-use crate::ending::{on_the_cable, Chance, Flight, How, Pile, BREAKS};
+use crate::ending::{on_the_cable, Chance, Flight, How, Pile, BREAKS, G};
 use crate::lamps::Told as Lamp;
 use crate::scene::Shape;
 
@@ -21,6 +21,14 @@ use crate::scene::Shape;
 pub const POPS: [f32; 6] = [28.8, 29.25, 29.65, 30.0, 30.35, 30.7];
 const VALVE: Vec3 = Vec3::new(-6.76, 6.629, 1.555);
 const NEXT: Vec3 = Vec3::new(0.0, 0.104, 0.0);
+/// The shelf under theirs, where what hardly flies falls: how far out it is as high as that, how
+/// much it goes down for each metre further, and where it ends (`great_machine.rack`).
+const UNDER_IT: Slope = Slope {
+    at: -6.57,
+    high: 1.190,
+    down: 0.445,
+    ends: -6.43,
+};
 /// When the rest of their shelf goes out with them, and two corners of what it lights.
 const SHELF_OUT: f32 = 30.85;
 const SHELF: [Vec3; 2] = [Vec3::new(-7.10, 6.40, 1.41), Vec3::new(-6.42, 7.35, 1.70)];
@@ -130,12 +138,12 @@ fn glow(moment: f32) -> Option<(Vec3, Vec3, f32)> {
     let last = (0..).zip(POPS).filter(|(_, when)| moment >= *when).last();
     let (n, when) = last.filter(|(_, when)| moment < when + 0.9)?;
     let gone = moment - when;
-    let at = VALVE + NEXT * n as f32 + Vec3::X * 0.22;
-    Some((
-        at,
-        Vec3::X,
-        0.75 * eased(gone / 0.05) * (-gone / 0.17).exp(),
-    ))
+    // It goes down with them, and what it lights with it: first the valves beside it, then the
+    // shelf where they jump.
+    let falls = (1.6 * gone * gone).min(0.42);
+    let at = VALVE + NEXT * n as f32 + Vec3::X * (0.20 + 0.10 * eased(gone / 0.6)) - Vec3::Z * falls;
+    let much = 0.80 * (-gone / 0.15).exp() + 0.16 * (-gone / 0.45).exp();
+    Some((at, Vec3::X, eased(gone / 0.04) * much))
 }
 
 /// Where there is smoke: its foot and how thick it is, and how long it has been rising,
@@ -157,10 +165,11 @@ pub fn smoke(moment: f32) -> [[Vec4; 4]; 2] {
     // The machine's: from the middle of the ones that have blown, before the racks and in
     // the light of all the others.
     let (foot, told) = plume(
-        VALVE + NEXT * 2.5 + Vec3::X * 0.18,
+        // Out of the shelf they are on: the one over it would be in its way.
+        VALVE + NEXT * 2.5 + Vec3::new(0.35, 0.0, 0.03),
         POPS[0],
-        5.0,
-        (2.3, 0.44),
+        4.6,
+        (2.1, 0.30),
         16.0,
     );
     let blown = (foot, told.with_w(0.22));
@@ -203,28 +212,44 @@ pub fn made(
     };
     let sparks = heap.open();
     for (n, when) in (0..).zip(POPS) {
+        // Out of its cap, that is where it is joined to what feeds it: most fly over the rope
+        // and down to the floor.
         let blows = Thrown {
-            from: VALVE + NEXT * n as f32,
+            from: VALVE + NEXT * n as f32 + Vec3::new(0.02, 0.0, -0.05),
             when,
-            long: 0.16,
-            lasts: 1.7,
-            many: 230,
-            ahead: Vec3::new(1.0, 0.0, 0.45),
-            fast: 2.2,
-            far: 9.0,
+            long: 0.10,
+            lasts: 1.5,
+            many: 110,
+            ahead: Vec3::new(0.85, 0.0, 0.62),
+            fast: 2.3,
+            far: 4.6,
+            onto: None,
         };
         blows.on(&mut heap);
+        // And what has hardly any strength falls on the shelf under it, jumps there two or
+        // three times and goes out.
+        let falls = Thrown {
+            many: 95,
+            long: 0.22,
+            lasts: 1.9,
+            ahead: Vec3::new(0.42, 0.0, 0.40),
+            fast: 0.85,
+            onto: Some(UNDER_IT),
+            ..blows
+        };
+        falls.on(&mut heap);
     }
     // And what drips from the shelf as it goes out.
     let drips = Thrown {
         from: VALVE + NEXT * 2.5 + Vec3::X * 0.10,
         when: SHELF_OUT,
         long: 1.3,
-        lasts: 1.6,
-        many: 170,
-        ahead: Vec3::new(0.55, 0.0, 0.10),
-        fast: 0.9,
-        far: 8.0,
+        lasts: 1.9,
+        many: 130,
+        ahead: Vec3::new(0.30, 0.0, 0.05),
+        fast: 0.7,
+        far: 4.6,
+        onto: Some(UNDER_IT),
     };
     drips.on(&mut heap);
     // First all at once and then as a rain, for more than a second.
@@ -237,6 +262,7 @@ pub fn made(
         ahead: Vec3::new(-0.93, -0.10, 0.30),
         fast: 3.9,
         far: 10.0,
+        onto: None,
     };
     board.on(&mut heap);
     let rains = Thrown {
@@ -256,6 +282,7 @@ pub fn made(
         ahead: Vec3::NEG_Z * 0.6,
         fast: 1.5,
         far: 3.0,
+        onto: None,
     };
     lamp.on(&mut heap);
     for when in ON_THE_WAY {
@@ -269,6 +296,7 @@ pub fn made(
             ahead: Vec3::new(0.10, -0.10, 0.35),
             fast: 1.9,
             far: 7.0,
+            onto: None,
         };
         first.on(&mut heap);
         let then = Thrown {
@@ -291,6 +319,7 @@ pub fn made(
             ahead: Vec3::new(0.25, -0.30, 0.80),
             fast: 1.6 + 0.4 * n as f32,
             far: 4.4,
+            onto: None,
         };
         at_last.on(&mut heap);
     }
@@ -334,6 +363,29 @@ struct Thrown {
     fast: f32,
     /// From how far the guard sees them: see `spark`.
     far: f32,
+    /// What they fall on before the floor, if there is something.
+    onto: Option<Slope>,
+}
+
+/// Something that goes down along `x`.
+#[derive(Clone, Copy)]
+struct Slope {
+    at: f32,
+    high: f32,
+    down: f32,
+    ends: f32,
+}
+
+impl Slope {
+    /// How high it is where what is thrown that way lands on it; nothing, if it flies over it.
+    fn under(&self, from: Vec3, way: Vec3) -> Option<f32> {
+        let drop = (from.z - self.high).max(0.0);
+        let lands = (way.z + (way.z * way.z + 2.0 * G * drop).sqrt()) / G;
+        let there = from.x + way.x * lands;
+        // With room for its first jump: past the edge it would jump on nothing.
+        let ends = there + way.x.max(0.0) * 0.25;
+        (ends < self.ends).then(|| self.high - self.down * (there - self.at))
+    }
 }
 
 impl Thrown {
@@ -347,7 +399,8 @@ impl Thrown {
                 // Most at the beginning of it.
                 born: self.when - BREAKS + self.long * chance.next().powf(1.7),
                 way,
-                floor: under(self.from),
+                floor: (self.onto.and_then(|slope| slope.under(self.from, way)))
+                    .unwrap_or_else(|| under(self.from)),
                 life: (chance.from(0.25, 0.85) + 0.9 * heavy) * self.lasts,
             };
             let place = self.from + chance.way() * 0.012;
@@ -419,6 +472,16 @@ mod tests {
             let at = VALVE + NEXT * n as f32;
             assert!(at.cmpgt(low).all() && at.cmplt(high).all(), "{at}");
         }
+    }
+
+    /// What hardly flies lands on the shelf under its valve, lower the further out; and what
+    /// would get past its edge goes on to the floor.
+    #[test]
+    fn sparks_fall_on_the_shelf_or_past_it() {
+        let lands = |out: f32| UNDER_IT.under(VALVE, Vec3::new(out, 0.0, 0.3));
+        let (near, far) = (lands(0.10).unwrap(), lands(0.45).unwrap());
+        assert!(near > far + 0.03 && far > 1.10 && near < 1.27, "{near} {far}");
+        assert_eq!(lands(1.5), None);
     }
 
     #[test]
