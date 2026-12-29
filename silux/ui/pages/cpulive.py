@@ -352,7 +352,7 @@ class CpuLiveSection(QWidget):
                 name = Label(_("cpu.processor.n").format(n=number))
                 name.setObjectName("Muted")
                 # Nearer its own grid than the one above.
-                name.setContentsMargins(0, theme.METRICS.section_gap // 2 if number > 1 else 0, 0, 0)
+                name.setContentsMargins(0, theme.METRICS.section_gap if number > 1 else 0, 0, 0)
                 self._each_ones_cores.addWidget(name)
                 self._each_ones_cores.addWidget(grid)
         for package, grid in self.processor_cores.items():
