@@ -36,7 +36,7 @@ layout(location = 5) centroid in vec3 still;
 
 layout(location = 0) out vec4 light;
 #ifdef GLINTS
-// How far what it reflects is, as an image behind the glass; the pane that is nearest says it.
+// How far what it reflects is, as an image behind the glass, by how much of it is seen; and that.
 layout(location = 1) out vec4 behind;
 #endif
 #ifdef OVER_RAYS
@@ -184,8 +184,8 @@ vec4 pane(vec3 v, vec3 n, float blur, float back, bool is_door) {
 #ifdef RAYS
     carries = is_door ? of_door : back;
 #endif
-#ifdef FILM
-    // The rest goes apart.
+#if defined(FILM) || defined(OVER_RAYS)
+    // The rest goes apart, in focus or not: see `kept.frag`.
     vec3 reflected = vec3(0.0);
 #else
     vec3 reflected = around(at, reflect(-v, n), n, is_door ? 0.06 : 0.02 + 0.2 * amount);
@@ -275,6 +275,10 @@ vec4 blown(vec3 v, vec3 n, float seen, float back, vec3 bent) {
     // was drawn, and pulled into strips with their edges torn.
     bool bell = !valve && (shape.flags & 1024u) != 0u && of_the_s(at);
     if ((sheet || bell) && dot(out_way, v) < 0.0) within.a = 1.0;
+#ifdef RAYS
+    // And what the near one does goes with that of the panes: see `kept.frag`.
+    if (sheet) within.a = 1.0;
+#endif
     vec3 clear = vec3(0.0), mirror = vec3(0.0);
     // Its far side is seen through the near one: what the mirrors have will do, and
     // it takes no ray of its own.
@@ -575,15 +579,25 @@ void main() {
     // after it (see `Drawing::panes`), and in between, some of each.
     float away = frame.lens.w / depth;
     float blur = abs(away - frame.lens.x) / away * frame.lens.y;
+#ifdef GLINTS
+    // What it reflects is as far as it is, whether the glass is in focus or not: all of it goes here.
+    const float sharp = 1.0;
+    const bool after = true;
+    // Of what is blown, what is flat, as the glass of a door, and on its near side; and nothing of
+    // a pane that is broken.
+    if ((shape.flags & 48u) == 0u
+        && ((shape.flags & 150994944u) != 0u || max(bent.x, max(bent.y, bent.z)) >= 1e-5 || dot(n, v) < 0.0)) discard;
+#else
     float sharp = 1.0 - smoothstep(2.0, 6.0, blur);
     bool after = (shape.flags & 256u) != 0u;
     if (after ? sharp <= 0.0 : sharp >= 1.0) discard;
+#endif
 
     if (dot(n, v) < 0.0) n = -n;
     float seen = clamp(dot(n, v), 0.0, 1.0);
     float back = two_faces(seen);
 #ifdef FLAT
-    light = pane(v, n, blur, back, !flat_pane);
+    light = pane(v, n, blur, back, (shape.flags & 48u) == 16u);
 #else
 #ifdef BLOWN
     if (ENDS && (shape.flags & 16777216u) != 0u) light = splinter(v, n, seen);
@@ -605,7 +619,9 @@ void main() {
     light *= after ? sharp : (1.0 - sharp) / max(1.0 - sharp * light.a, 1.0 - sharp);
 #ifdef GLINTS
     light.rgb = as_seen(light.rgb);
-    behind = vec4(distance(at, frame.eye.xyz) + met_far, 0.0, 0.0, 1.0);
+    // Of several panes one behind another, the one that is most seen says how far.
+    float counts = dot(light.rgb, vec3(0.3, 0.6, 0.1)) + 0.0005;
+    behind = vec4((distance(at, frame.eye.xyz) + met_far) * counts, counts, 0.0, 0.0);
 #endif
 #ifdef OVER_RAYS
     by_torch = of_shine = of_bounce = vec4(vec3(0.0), light.a);

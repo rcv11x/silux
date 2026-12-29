@@ -199,11 +199,18 @@ struct Targets {
     glares: Vec<(Image, vk::Extent2D)>,
     /// What the rays find, if there are, and what the panes reflect, at half the size.
     cast: Option<Cast>,
-    glints: Option<[Image; 2]>,
+    glints: Option<Glints>,
     /// And if there aren't, what the mirrors show of the guard.
     reflected: Option<Reflected>,
     /// How far what moves by itself has gone since the picture before.
     moves: Image,
+}
+
+/// What the panes reflect: with a ray from one point of every four, what it is and how far; and
+/// what each point keeps of it from one picture to the next, in each turn. See `kept.frag`.
+struct Glints {
+    found: [Image; 2],
+    kept: Vec<Image>,
 }
 
 struct Pipelines {
@@ -236,9 +243,9 @@ struct Pipelines {
     blown: vk::Pipeline,
     flat: vk::Pipeline,
     /// What is in focus: the panes, and the rest of it over the picture. With rays, what the
-    /// panes reflect goes apart, and then over it: see `glints.frag`.
+    /// panes reflect goes apart, is kept, and then goes over it: see `kept.frag`.
     pane: vk::Pipeline,
-    glints: Option<[vk::Pipeline; 2]>,
+    glints: Option<[vk::Pipeline; 3]>,
     over: vk::Pipeline,
     silver: vk::Pipeline,
     mica: vk::Pipeline,
@@ -471,7 +478,7 @@ impl Drawing {
             kinds.extend([(sampled, 1); 4]);
             kinds.extend([4, 3, 3, 3].map(|many| (sampled, many)));
         }
-        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..62).collect();
+        let places: Vec<u32> = (0..kinds.len() as u32).chain(42..64).collect();
         kinds.push((vk::DescriptorType::STORAGE_BUFFER, 1));
         kinds.push((sampled, 1));
         kinds.push((sampled, lamps::MANY as u32));
@@ -480,15 +487,16 @@ impl Drawing {
         // The guard: see `guard.glsl`. Where there is none, nothing is in these places.
         // And, with rays, what is left of the light that bounces for them to finish, what the
         // panes reflect, what `blurred.comp` and `calm.comp` write to, and how far what the panes
-        // reflect is; and, without rays, how far what a mirror shows is.
-        let of_him = kinds.len()..kinds.len() + 15;
+        // reflect is; without rays, how far what a mirror shows is; and what is kept of what the
+        // panes reflect, of the picture before and of this one.
+        let of_him = kinds.len()..kinds.len() + 17;
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 4]);
         kinds.push((sampled, guard::MAPS as u32));
         kinds.push((sampled, 1));
         kinds.extend([(vk::DescriptorType::STORAGE_BUFFER, 1); 2]);
         kinds.extend([(sampled, 1); 2]);
         kinds.extend([(vk::DescriptorType::STORAGE_IMAGE, 1); 3]);
-        kinds.extend([(sampled, 1); 2]);
+        kinds.extend([(sampled, 1); 4]);
         let bindings: Vec<_> = places
             .into_iter()
             .zip(&kinds)
@@ -849,7 +857,9 @@ impl Drawing {
                     both.map(|(n, seen)| (n, 0, image(seen.view)))
                 }))
                 .chain(t.glints.iter().flat_map(|seen| {
-                    let places = [56, 60].into_iter().zip(seen);
+                    let kept = [&seen.kept[(now + 1) % AHEAD], &seen.kept[now]];
+                    let places = [56, 60, 62, 63].into_iter();
+                    let places = places.zip(seen.found.iter().chain(kept));
                     places.map(|(n, seen)| (n, 0, image(seen.view)))
                 }))
                 .collect();
@@ -1546,7 +1556,7 @@ impl Drawing {
         let onto = (t.focused.view, t.size);
         self.step(gpu, commands, p.fill, onto, whole_new, &[]);
         mark();
-        self.sharp_glass(gpu, commands, &there, &frame);
+        self.sharp_glass(gpu, commands, &there, &frame, now);
         mark();
         read(&t.focused);
         drawn_on(settled);
@@ -2127,7 +2137,14 @@ impl Drawing {
 
     /// The glass that is in focus, over what the lens has already blurred: what
     /// is seen through it is often much further than it is.
-    fn sharp_glass(&self, gpu: &Gpu, commands: vk::CommandBuffer, there: &[Shown], frame: &Frame) {
+    fn sharp_glass(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        there: &[Shown],
+        frame: &Frame,
+        now: usize,
+    ) {
         let (device, t) = (&gpu.device, &self.targets);
         let sharp: Vec<_> = there
             .iter()
@@ -2142,11 +2159,13 @@ impl Drawing {
         }
         let flat = || sharp.iter().copied().filter(|shape| shape.flat());
         let glints = self.pipelines.glints.zip(t.glints.as_ref());
-        // With no panes there is nothing in it, and `settle.frag` has to know.
-        if let Some(([with, _], images)) = &glints {
-            self.glints(gpu, commands, *with, images, flat());
+        // In focus or not, what they reflect is as far as it is. With none there is nothing in
+        // it, and `settle.frag` has to know. The nearest, the last: it says how far that is.
+        let panes: Vec<_> = there.iter().rev().filter(|s| s.like_a_pane()).collect();
+        if let Some(([found, kept, _], images)) = &glints {
+            self.glints(gpu, commands, [*found, *kept], (images, now), &panes);
         }
-        let glints = glints.filter(|_| flat().next().is_some());
+        let glints = glints.filter(|_| !panes.is_empty());
         // The panes, right over the picture: their edges are behind the posts.
         change(
             gpu,
@@ -2171,7 +2190,7 @@ impl Drawing {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, t.size);
             self.shapes(gpu, commands, self.pipelines.pane, flat(), AFTER);
-            if let Some(([_, with], _)) = glints {
+            if let Some(([_, _, with], _)) = glints {
                 device.cmd_bind_pipeline(commands, vk::PipelineBindPoint::GRAPHICS, with);
                 device.cmd_draw(commands, 3, 1, 0, 0);
             }
@@ -2179,15 +2198,17 @@ impl Drawing {
         }
     }
 
-    /// What those panes reflect, by rays, at half the size of the picture.
-    fn glints<'a, 'b: 'a>(
+    /// What those panes reflect, by rays, at half the size of the picture; and then, at all of
+    /// it, joined with what each point kept of the pictures before.
+    fn glints(
         &self,
         gpu: &Gpu,
         commands: vk::CommandBuffer,
-        with: vk::Pipeline,
-        images: &[Image; 2],
-        panes: impl Iterator<Item = &'a Shown<'b>>,
+        [with, keep]: [vk::Pipeline; 2],
+        (glints, now): (&Glints, usize),
+        panes: &[&Shown],
     ) {
+        let images = &glints.found;
         let device = &gpu.device;
         let flat = whole(vk::ImageAspectFlags::COLOR);
         let turn = |layouts, before, after| {
@@ -2213,10 +2234,40 @@ impl Drawing {
         unsafe {
             device.cmd_begin_rendering(commands, &pass);
             view_all(device, commands, size);
-            self.shapes(gpu, commands, with, panes, AFTER);
+            self.shapes(gpu, commands, with, panes.iter().copied(), AFTER);
             device.cmd_end_rendering(commands);
         }
         turn((ON_COLOUR, SEEN), DRAWN, READ);
+        let Some(kept) = glints.kept.get(now) else {
+            return;
+        };
+        change(
+            gpu,
+            commands,
+            kept.handle,
+            flat,
+            (NEW, ON_COLOUR),
+            used,
+            DRAWN,
+        );
+        let onto = (kept.view, self.targets.size);
+        self.step(
+            gpu,
+            commands,
+            keep,
+            onto,
+            vk::AttachmentLoadOp::DONT_CARE,
+            &[],
+        );
+        change(
+            gpu,
+            commands,
+            kept.handle,
+            flat,
+            (ON_COLOUR, SEEN),
+            DRAWN,
+            READ,
+        );
     }
 
     /// What is blown of it, on the part of the picture it takes up: drawn apart,
@@ -2655,9 +2706,13 @@ impl Pipelines {
                             fragment: Some(shader!("traced_pane.frag")),
                             depth: None,
                             over: true,
-                            more: &[cast::SHADED],
+                            more: &[cast::SHADE],
                             onto: 2,
                             ..single
+                        })?,
+                        make(&Plan {
+                            fragment: Some(shader!("kept.frag")),
+                            ..step
                         })?,
                         make(&Plan {
                             fragment: Some(shader!("glints.frag")),
@@ -2868,13 +2923,25 @@ impl Targets {
         let glints = (quality.rays)
             .then(|| -> Result<_, Error> {
                 let far = Like {
-                    format: cast::SHADED,
+                    format: cast::SHADE,
                     ..half
                 };
-                Ok([
+                let mut kept =
+                    || memory.image(gpu, "what is kept of what the panes reflect", light);
+                let kept = (0..AHEAD).map(|_| kept()).collect::<Result<Vec<_>, _>>()?;
+                // As with `settled`: the first picture finds something there.
+                memory.at_once(gpu, |commands| {
+                    let none = (vk::PipelineStageFlags2::NONE, vk::AccessFlags2::NONE);
+                    let all = whole(vk::ImageAspectFlags::COLOR);
+                    for image in &kept {
+                        change(gpu, commands, image.handle, all, (NEW, SEEN), none, READ);
+                    }
+                })?;
+                let found = [
                     memory.image(gpu, "what the panes reflect", half)?,
                     memory.image(gpu, "how far what the panes reflect is", far)?,
-                ])
+                ];
+                Ok(Glints { found, kept })
             })
             .transpose()?;
         Ok(Self {
@@ -2913,7 +2980,8 @@ impl Targets {
         self.panes.close(gpu, memory)?;
         let through = [self.halved, self.blurry, self.focused, self.panes_depth];
         let all = [self.rough, self.rough_depth, self.picture, self.depth];
-        let glints = self.glints.into_iter().flatten();
+        let glints = self.glints.into_iter();
+        let glints = glints.flat_map(|glints| glints.found.into_iter().chain(glints.kept));
         for image in through.into_iter().chain([self.moves]).chain(glints) {
             memory.forget_image(gpu, image)?;
         }

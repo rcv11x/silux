@@ -9,31 +9,24 @@
 layout(location = 0) out vec4 light;
 
 #ifdef RAYS
-// What the panes reflect, and `glints.frag` puts over the picture; and how far that is.
-layout(set = 0, binding = 56) uniform texture2D glints;
-layout(set = 0, binding = 60) uniform texture2D glints_behind;
+// What the panes reflect, and how far that is, as `glints.frag` puts it over the picture.
+layout(set = 0, binding = 63) uniform texture2D kept_now;
 
 // How much of what there is at a point, or right beside it, is a reflection in a pane, and how
 // far that is. It goes along the glass at another pace than the glass itself: it is an image
 // behind it, as still as what it is of.
-float in_a_pane(vec2 uv, vec3 all, out float far) {
-    vec2 size = vec2(textureSize(glints, 0));
+float in_a_pane(ivec2 here, ivec2 last, vec3 all, out float far) {
     float most = 0.0;
     far = 0.0;
-    // All of those `glints.frag` makes a point of, and none left out: a pilot is as small as one of
-    // them, and wherever it fell between two that were looked at, it was followed as the glass is
-    // and came out with holes, others in each picture.
-    ivec2 last = textureSize(glints, 0) - 1, middle = ivec2(floor(uv * size)), found = middle;
-    for (int x = -2; x <= 2; x++)
-        for (int y = -2; y <= 2; y++) {
-            if (abs(x) + abs(y) == 4) continue;
-            ivec2 on = clamp(middle + ivec2(x, y), ivec2(0), last);
-            float much = dot(texelFetch(glints, on, 0).rgb, vec3(0.3, 0.6, 0.1));
-            if (much <= most) continue;
+    // Those beside it too: an edge takes its smoothness with it.
+    for (int x = -1; x <= 1; x++)
+        for (int y = -1; y <= 1; y++) {
+            vec4 one = texelFetch(kept_now, clamp(here + ivec2(x, y), ivec2(0), last), 0);
+            float much = dot(one.rgb, vec3(0.3, 0.6, 0.1));
+            if (one.a <= 0.0 || much <= most) continue;
             most = much;
-            found = on;
+            far = one.a;
         }
-    if (most > 0.0) far = texelFetch(glints_behind, found, 0).r;
     return far > 0.0 ? smoothstep(0.25, 0.75, most / (dot(as_seen(all), vec3(0.3, 0.6, 0.1)) + 0.02)) : 0.0;
 }
 #include "cast.glsl"
@@ -121,9 +114,10 @@ vec3 together(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z)
 
 // The past, read with a sharp filter: read plainly, it would blur a little
 // more every time the camera moves (a cubic in nine readings: Keys, 1981). With half it would
-// be Catmull and Rom's, that still loses the finest detail, picture after picture; this loses
-// hardly any, and what it goes beyond by an edge is held by what there is now.
-const float KEEN = 0.82;
+// be Catmull and Rom's, that still loses the finest detail, picture after picture. Any keener
+// than this, and what it goes beyond by an edge adds up instead: a dark rim round all that
+// shines, that came and went as one walked.
+const float KEEN = 0.65;
 
 vec3 of_past(vec2 uv, vec2 size) {
     vec2 at = uv * size, middle = floor(at - 0.5) + 0.5, f = at - middle, g = 1.0 - f;
@@ -207,7 +201,7 @@ void main() {
     vec2 behind_glass;
     if (in_a_mirror(here, last, uv, behind_glass)) before = apart(squeezed(of_past(behind_glass, size)));
 #ifdef RAYS
-    float behind, in_pane = in_a_pane(uv, spread(together(fresh)), behind);
+    float behind, in_pane = in_a_pane(here, last, spread(together(fresh)), behind);
     if (in_pane > 0.0) {
         vec4 image = vec4(frame.eye.xyz + normalize(ahead.xyz - frame.eye.xyz) * behind, 1.0);
         vec4 now = frame.now * image, was = frame.before * image;

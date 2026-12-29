@@ -22,6 +22,9 @@ layout(push_constant, scalar) uniform Text {
     Written over[3];
 } text;
 
+// What the panes reflect, with rays: see `kept.frag`.
+layout(set = 0, binding = 63) uniform texture2D kept_now;
+
 // How long the last pictures took: see `trace.rs`.
 layout(set = 0, binding = 46, scalar) readonly buffer Trace {
     float phase;
@@ -96,6 +99,12 @@ void main() {
             vec4 image = vec4(scene_at(uv, textureLod(sampler2D(in_floor_depth, exact_sampler), uv, 0.0).r), 1.0);
             vec4 now = frame.now * image, was = frame.before * image;
             if (was.w > 0.0) way = (was.xy / was.w - now.xy / now.w) * 0.5;
+        } else if (frame.panes.z > 2.5 && (int(frame.panes.x) >> 12 & 15) != 0) {
+            // And of what a pane does, where there are rays, as `kept.frag` does.
+            float far = texelFetch(kept_now, here, 0).a;
+            vec4 image = vec4(frame.eye.xyz + normalize(scene_at(uv, 0.1) - frame.eye.xyz) * far, 1.0);
+            vec4 now = frame.now * image, was = frame.before * image;
+            if (far > 0.0 && was.w > 0.0) way = (was.xy / was.w - now.xy / now.w) * 0.5;
         }
         vec2 gone = clamp(way * size * 64.0 + 32768.0, vec2(0.0), vec2(65535.0));
         uvec2 whole = uvec2(gone + 0.5);
@@ -113,7 +122,7 @@ void main() {
     vec3 least = min(colour, min(min(a, b), min(c, d))), most = max(colour, max(max(a, b), max(c, d)));
     vec3 room = sqrt(clamp(min(least, 1.0 - most) / max(most, 1e-3), 0.0, 1.0));
     float moves_by = smoothstep(0.2, 2.0, length(way_gone(here, uv) * size));
-    float much = mix(0.22, 0.46, moves_by) * dot(room, vec3(0.333));
+    float much = mix(0.22, 0.32, moves_by) * dot(room, vec3(0.333));
     colour = clamp((colour * (1.0 + 4.0 * much) - (a + b + c + d) * much), least, most);
     // The grain of a camera at night: more in the middle greys than in black or in
     // white. And half a step of noise, or eight bits draw bands in the dark.

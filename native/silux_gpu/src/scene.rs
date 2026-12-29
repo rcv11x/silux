@@ -333,6 +333,12 @@ impl Shape {
         self.clear() && !self.flat()
     }
 
+    /// What may send the room back as a pane does: the panes, and what is blown but the valves,
+    /// that has flat glass too. `glass.frag` tells which of its points are.
+    pub fn like_a_pane(&self) -> bool {
+        self.clear() && !self.is(2)
+    }
+
     /// Neither the room nor the panes of a case.
     pub fn in_the_case(&self) -> bool {
         !self.is(16 | 32 | 128)
