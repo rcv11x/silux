@@ -59,6 +59,11 @@ float beside_the_s() {
     return frame.heart[2].w > 0.0 ? frame.heart[2].w : 1.0;
 }
 
+// Whether a place is of the S on its fountain, or of the bell that is round it.
+bool of_the_s(vec3 at) {
+    return distance(at.xy, frame.pool.xy) < 1.2 && at.z > 1.2;
+}
+
 // How open a place is to what the S of the end sends round the room: under the board it
 // stands on, among its legs, hardly at all, or they would come out as one yellow block. Where
 // the board is, `ending.rs` and `last_valve.py` say.
