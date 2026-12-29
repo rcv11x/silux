@@ -108,8 +108,8 @@ float to_them(vec3 p, Stands s, out int what) {
 }
 
 // Over what there is, the lens of their torch: right before them, there is little else one can
-// see. `wide`, how big its glass is.
-vec4 with_its_lens(vec4 found, vec3 from, vec3 way, float wide) {
+// see. `wide`, how big its glass is, and `glares`, how much of its glare there is.
+vec4 with_its_lens(vec4 found, vec3 from, vec3 way, float wide, float glares) {
     vec3 lens = frame.torch_at.xyz - from;
     float along = dot(lens, way), aside = length(lens - way * along), straight = max(dot(frame.torch_way.xyz, -way), 0.0);
     if (along > 0.0) {
@@ -117,7 +117,7 @@ vec4 with_its_lens(vec4 found, vec3 from, vec3 way, float wide) {
         vec3 light = vec3(1.0, 0.80, 0.54) * strong;
         float disc = 1.0 - smoothstep(wide - 0.002, wide + 0.003, aside);
         // Round it the eye gets nothing but its glare, that thins out little by little.
-        found.rgb = mix(found.rgb, light * 3.0, disc) + light * (0.13 * exp(-aside * 27.0) + 0.018 * exp(-aside * 8.0) + 0.0040 * exp(-aside * 2.2));
+        found.rgb = mix(found.rgb, light * 3.0 * glares, disc) + light * glares * (0.13 * exp(-aside * 27.0) + 0.018 * exp(-aside * 8.0) + 0.0040 * exp(-aside * 2.2));
         found.a = max(found.a, disc);
     }
     return found;
@@ -204,7 +204,7 @@ vec4 whoever_looks(vec3 from, vec3 way) {
         found.rgb *= found.a;
     }
 
-    return with_its_lens(found, from, way, 0.028);
+    return with_its_lens(found, from, way, 0.028, 1.0);
 }
 
 // The same, once `guard.rs` has the guard himself: rays find him as they find anything else, and
@@ -216,5 +216,6 @@ vec4 the_guard(vec3 from, vec3 way) {
 #ifndef RAYS
     found = texelFetch(guard_seen, ivec2(gl_FragCoord.xy), 0);
 #endif
-    return with_its_lens(found, from, way, 0.0215);
+    // Less than a camera would get, for his coat to be seen beside it.
+    return with_its_lens(found, from, way, 0.0215, 0.08);
 }

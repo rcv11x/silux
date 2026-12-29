@@ -656,7 +656,10 @@ void main() {
         got *= (falls - over + over / (1.0 + 0.9 * over)) / max(falls, 1e-6);
         float vh = max(dot(v, normalize(l + v)), 0.0);
         vec3 fresnel = shine.rgb + (max(vec3(1.0 - rough), shine.rgb) - shine.rgb) * pow(1.0 - vh, 5.0);
-        of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown) * got;
+        // A mirror doesn't shine with it: it shows it, in the hand of whoever has it. Both at once
+        // would be twice the light, and the lens would hide him behind it.
+        float shines = shape.kind == 1u && uint(max(shape.turn[2].x, 0.0)) == IS_A_MIRROR ? 0.05 : 1.0;
+        of_torch = (diffuse / PI * lit + torch_shine(n, v, l, far, rough) * fresnel * shown * shines) * got;
     }
 #ifdef RAYS
     by_torch = vec4(of_torch, left);

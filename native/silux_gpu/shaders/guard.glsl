@@ -106,7 +106,7 @@ vec3 light_round(vec3 at, vec3 n) {
     // Only the bathroom's mirrors show him: white tiles, a floor of two colours and a ceiling,
     // under its tubes.
     float on = 0.12 + 0.88 * frame.apart.y;
-    vec3 tiles = vec3(0.86, 1.00, 0.90) * 0.030 * on;
+    vec3 tiles = vec3(0.90, 1.00, 0.95) * 0.050 * on;
     float up = n.z < 0.0 ? 0.45 : 0.80;
     return tiles * (square.x + square.y + square.z * up) * mix(0.55, 1.0, smoothstep(0.0, 1.4, at.z)) + vec3(0.0016, 0.0017, 0.0018);
 #endif
@@ -163,6 +163,9 @@ Cloth made_of(inout Seen seen) {
         vec4 told = textureLod(sampler2D(guard_maps[nonuniformEXT(which + 2u)], again_sampler), on, size);
         vec3 leans = textureLod(sampler2D(guard_maps[nonuniformEXT(which + 1u)], again_sampler), on, size).xyz * 2.0 - 1.0;
         cloth.colour = textureLod(sampler2D(guard_maps[nonuniformEXT(which)], again_sampler), on, size).rgb;
+        // The torch is as yellow as a flame, and in its light a skin that is as red as by day
+        // comes out orange: his is that of whoever is awake at this time.
+        cloth.colour = mix(cloth.colour, dot(cloth.colour, vec3(0.30, 0.59, 0.11)) * vec3(1.06, 0.99, 0.95), 0.34);
         seen.n = normalize(seen.along * leans.x + cross(seen.smooth_n, seen.along) * leans.y + seen.smooth_n * leans.z);
         cloth.rough = told.r;
         cloth.thin = told.g;
@@ -185,8 +188,10 @@ Cloth made_of(inout Seen seen) {
         cloth.colour *= smoothstep(8.6, 9.8, off);
         // The lid over it keeps most of the light from its upper half.
         cloth.colour *= 1.0 - 0.72 * smoothstep(-0.10, 0.42, way.z);
-        cloth.shine = vec3(0.028);
-        cloth.rough = 0.05;
+        // What shines in it is a lamp as small as a pinhead: from afar it takes a whole point of
+        // the picture, or it would come and go as he moves.
+        cloth.shine = vec3(0.034);
+        cloth.rough = clamp(0.05 + 90.0 * seen.fine, 0.05, 0.24);
         return cloth;
     }
     if (seen.made == HIS_LINING && p.y > 0.170 && p.z > 1.56 && p.z < 1.65) {
@@ -252,11 +257,19 @@ vec3 of_a_light(Seen seen, Cloth cloth, vec3 v, vec3 l, vec3 light, float big) {
     float lit = dot(seen.n, l), smooth_lit = dot(seen.smooth_n, l);
     vec3 falls;
     if (seen.made <= HIS_HAND) {
-        const vec3 IN = vec3(0.36, 0.14, 0.08);
+        // Without rays nothing says that his head is before the lamp, and as much red as that
+        // would be all over his face and his ears.
+#ifdef RAYS
+        const vec3 IN = vec3(0.24, 0.14, 0.09);
+        const float THROUGH = 0.14;
+#else
+        const vec3 IN = vec3(0.17, 0.11, 0.08);
+        const float THROUGH = 0.08;
+#endif
         falls = clamp((mix(vec3(lit), vec3(smooth_lit), vec3(0.65, 0.35, 0.20)) + IN) / (1.0 + IN), 0.0, 1.0);
         falls *= mix(vec3(1.0), falls, 0.35);
         // Through an ear, or the side of a nose.
-        falls += vec3(0.85, 0.16, 0.06) * cloth.thin * 0.55 * smoothstep(0.25, -0.75, smooth_lit);
+        falls += vec3(0.85, 0.16, 0.06) * cloth.thin * THROUGH * smoothstep(0.25, -0.75, smooth_lit);
     } else falls = vec3(max(lit, 0.0) + cloth.thin * 0.4 * max(-lit, 0.0));
     vec3 h = normalize(l + v);
     vec3 sends = cloth.shine + (1.0 - cloth.shine) * pow(1.0 - max(dot(v, h), 0.0), 5.0) * (1.0 - cloth.rough);
@@ -338,7 +351,8 @@ vec3 of_him(Seen seen, vec3 v, vec4 mirror, out vec3 sends, out vec3 faces) {
             found += of_a_light(seen, cloth, v, l, got, 2.0 * BULB / far);
         }
     }
-    if (seen.made == HIS_BULB) found += vec3(1.0, 0.80, 0.54) * frame.torch_at.w * 2.0;
+    // Not all of it: the lens would hide his coat behind it.
+    if (seen.made == HIS_BULB) found += vec3(1.0, 0.80, 0.54) * frame.torch_at.w * 0.30;
     return found;
 }
 
