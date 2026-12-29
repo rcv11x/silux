@@ -1010,6 +1010,9 @@ def footprints():
     found.append(("sheet", x - 0.56, y - 0.46, x + 0.56, y + 0.46))
     x, y = TOOLS
     found.append(("tools", x - 0.24, y - 0.18, x + 0.24, y + 0.18))
+    # What sticks out of the locker, and the tape whose door was left open.
+    found.append(("locker", 2.86, 7.50, 3.60, 7.90))
+    found.append(("open tape", 10.05, 35.57, 12.03, 36.47))
     return found
 
 

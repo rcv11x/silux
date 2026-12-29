@@ -289,6 +289,10 @@ def footprints():
         half_way = (low + high) / 2
         wide = math.sqrt(RIM**2 - half_way**2)
         found.append(("fountain", x - wide, y + low, x + wide, y + high))
+    # They end lower than one's eyes: nobody goes through one with their face.
+    for x, y, turn in BANNERS:
+        wide, deep = (BANNER[0] / 2, 0.03) if turn % 180 == 0 else (0.03, BANNER[0] / 2)
+        found.append(("banner", x - wide, y - deep, x + wide, y + deep))
     # The two doors that stay shut.
     found.append(("shut door", 27.9, 31.6, 28.1, 34.0))
     found.append(("shut door", 27.9, 13.2, 28.1, 15.6))

@@ -435,7 +435,7 @@ class Museum:
         turned = (0.0, 0.0, looks)
         if "case strip" not in self.mats:
             self.mats["case strip"] = emission("case strip", (1.0, 0.74, 0.44), 3.0)
-        box("case channel", (0.600, 0.0130, 0.0060), at(px, py, high), self.mats["trim"], 0.0008, turned)
+        box("case channel", (0.600, 0.0130, 0.0060), at(px, py, high), self.mats["trim"], 0.0008, turned)  # fmt: skip
         inner = at(px - out[0] * 0.0010, py - out[1] * 0.0010, high - 0.0016)
         box("case strip", (0.584, 0.0080, 0.0016), inner, self.mats["case strip"], 0.0, turned)
         # Its two ends hang from the rim.

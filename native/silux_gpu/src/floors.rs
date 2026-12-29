@@ -8,7 +8,7 @@ use glam::Vec2;
 
 /// The highest step one takes, up or down, and how much room somebody needs over their feet.
 const STEP: f32 = 0.36;
-const TALL: f32 = 1.80;
+const TALL: f32 = 2.15;
 /// How near an edge one gets: where its railing is.
 const EDGE: f32 = 0.24;
 /// How many numbers each floor has in the file.
