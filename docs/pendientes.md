@@ -1702,6 +1702,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       sí, un procesador de varios dies y dos AMD EPYC, que dan una temperatura
       cada uno y ninguna por núcleo (`k10temp`), y que se quedan juntas bajo el
       nombre del equipo.
+    - Un ARM con árbol de dispositivos y sin `cpu-map`: los núcleos antiguos
+      dan cada grupo de núcleos como un procesador, y saldría «2 ×» de uno.
+      No se puede decir siempre «uno»: un servidor de dos podría no traerlo
+      tampoco. Sin ver en ningún equipo.
     - Los errores que ha corregido la ECC (`edac`): el anexo ya los guarda, y
       no se enseñan en ningún sitio.
     - Los ventiladores y los voltajes de una controladora de gestión: leerlos
