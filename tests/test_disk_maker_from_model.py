@@ -17,6 +17,11 @@ class TestTheMakerFromTheModel(unittest.TestCase):
         disk = shared_snapshot(EQUIPOS / "athlon-ii-x2-250u").disks[0]
         self.assertEqual((disk.model, disk.vendor), ("HS-SSD-WAVE(S) 240G", "Hikvision"))
 
+    def test_emtec(self):
+        """Its model begins with its maker, and the page said that it didn't."""
+        disk = shared_snapshot(EQUIPOS / "xeon-e5-2640-x2").disks[0]
+        self.assertEqual((disk.model, disk.vendor), ("EMTEC X150 240GB", "EMTEC"))
+
     def test_only_from_the_start(self):
         self.assertIsNone(_maker_from_model("SSD HS-SSD"))
 

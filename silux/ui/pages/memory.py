@@ -622,7 +622,8 @@ class MemoryPage(ScrollPage):
             partes.append(_("memory.array.upto").format(
                 tam=render.size(array.max_capacity_bytes)))
         if correccion := render.memory_error_correction(array.error_correction if array else None):
-            partes.append(f"ECC: {correccion.lower()}")
+            # «ECC de varios bits» says it already; «ninguna» alone doesn't.
+            partes.append(correccion if "ECC" in correccion else f"ECC: {correccion.lower()}")
         return " · ".join(partes)
 
     def _apply_badges(self, snapshot: Snapshot) -> None:

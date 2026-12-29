@@ -457,7 +457,7 @@ Ocupado 434 GB · Libre 77.9 GB
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: SSD 512GB
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel no da el fabricante de este disco, y Silux no lo reconoce por el nombre del modelo.)
 - Tipo: SSD
 - Conexión: SATA
 - Enlace: SATA 6 Gb/s
@@ -480,7 +480,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: EMTEC X150 240GB
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: EMTEC
 - Tipo: — (Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.)
 - Conexión: USB
 - Enlace: USB 5 Gb/s

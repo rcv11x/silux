@@ -15,13 +15,21 @@ import pathlib
 import unittest
 from unittest import mock
 
-from silux import cputest, render, volcado
+from silux import cputest, db, render, volcado
 from silux.collector import Collector
 from silux.i18n import _
-from silux.model import CpuInfo, CpuType, MemoryModule, MemoryTraffic, SensorKind, to_jsonable
+from silux.model import (
+    CpuInfo,
+    CpuType,
+    MemoryArray,
+    MemoryModule,
+    MemoryTraffic,
+    SensorKind,
+    to_jsonable,
+)
 from silux.privileged.client import HelperError
 from silux.processors import dies_in_order
-from silux.providers import imc, msr_voltage
+from silux.providers import dmi, imc, msr_voltage
 from silux.providers.base import Draft
 from tests import qt
 from tests.interval import second_snapshot
@@ -461,6 +469,42 @@ class TestEachOnesGroup(unittest.TestCase):
             snapshot = taken()
         self.assertEqual(render.processors_name(snapshot.cpu), "4 × Intel Xeon E5-2640")
         self.assertEqual(sorted(self.groups(snapshot)), ["cpu", "cpu:1", "cpu:2", "cpu:3", "cpu:4"])
+
+
+class TestWhatElseAServerSays(unittest.TestCase):
+
+    def test_a_sku_nobody_filled_isnt_one(self):
+        self.assertIsNone(two_xeons().board.system_sku)
+        for written, sku in (("SKU=05CC;ModelName=PowerEdge R7525", "05CC"),
+                             ("SKU=NotProvided;ModelName=X", None), ("SKU=;ModelName=X", None),
+                             ("405F6UA#ABA", "405F6UA#ABA"), ("To be filled by O.E.M.", None)):
+            with self.subTest(written), mock.patch.object(dmi, "read_text", return_value=written):
+                self.assertEqual(dmi._system_sku(), sku)
+
+    def test_the_error_correction_is_said_once(self):
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.pages.memory import MemoryPage
+        page = MemoryPage(theme.palette_for(qt.app(), "dark"), Preferences())
+        self.addCleanup(page.deleteLater)
+        snapshot = dataclasses.replace(two_xeons(), modules=tuple(modules(*DELL)))
+        for code, said in ((6, _("smbios.ecc.multi")), (3, f'ECC: {_("smbios.ecc.none").lower()}')):
+            array = MemoryArray(slots=24, error_correction=code)
+            line = page._subtitle(dataclasses.replace(snapshot, memory_array=array))
+            self.assertTrue(line.endswith(said), line)
+            self.assertEqual(line.upper().count("ECC"), 1)
+
+    def test_intels_name_for_it(self):
+        """«Products formerly Sandy Bridge EP», on its sheet. Only the series
+        seen there; a desktop's Core i7 of the same model keeps its own."""
+        self.assertEqual(two_xeons().cpu.types[0].codename, "Xeon E5 (Sandy Bridge-EP)")
+        known = dict(vendor_id="GenuineIntel", family=6, model=13, stepping=7, ext_family=6,
+                     ext_model=45, cores=6)
+        for brand, name in (("Intel(R) Core(TM) i7-3930K CPU @ 3.20GHz", "(Sandy Bridge-E)"),
+                            ("Intel(R) Xeon(R) CPU E5-2407 0 @ 2.20GHz", "(Sandy Bridge-E)"),
+                            ("Intel(R) Xeon(R) CPU E5-2670 0 @ 2.60GHz", "(Sandy Bridge-EP)")):
+            with self.subTest(brand):
+                self.assertTrue(db.identify_x86(brand=brand, **known).codename.endswith(name))
 
 
 class TestDiesInOrder(unittest.TestCase):

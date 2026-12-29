@@ -129,6 +129,19 @@ def _dmi(field: str) -> Optional[str]:
     return clean_dmi(read_text(f"{SYS_DMI}/{field}"))
 
 
+# A Dell server's SKU: two fields in one, the second the model's name again.
+_SKU_AND_MODEL = re.compile(r"SKU=([^;]*);ModelName=.*", re.IGNORECASE)
+
+
+def _system_sku() -> Optional[str]:
+    """The system's SKU; of «SKU=NotProvided;ModelName=…», none."""
+    sku = _dmi("product_sku")
+    if sku is not None and (both := _SKU_AND_MODEL.fullmatch(sku)):
+        sku = clean_dmi(both.group(1))
+        return None if sku is None or sku.casefold() == "notprovided" else sku
+    return sku
+
+
 class DmiBoard(Provider):
     name = "dmi"
     provides = "board"
@@ -182,7 +195,7 @@ class DmiBoard(Provider):
             system_name=_dmi("product_name"),
             system_version=_dmi("product_version"),
             system_family=_dmi("product_family"),
-            system_sku=_dmi("product_sku"),
+            system_sku=_system_sku(),
 
             chassis_vendor=_dmi("chassis_vendor"),
             chassis=CHASSIS_TYPES.get(read_text(f"{SYS_DMI}/chassis_type") or ""),

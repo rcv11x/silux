@@ -370,7 +370,7 @@ Unidad Todas las unidades
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 88.0 GB · Libre 935 GB
 - Modelo: NX-1TB 2230
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel no da el fabricante de este disco, y Silux no lo reconoce por el nombre del modelo.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 3.0 × 4

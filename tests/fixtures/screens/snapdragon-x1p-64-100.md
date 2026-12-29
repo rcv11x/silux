@@ -275,7 +275,7 @@ Unidad Todas las unidades
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 35.0 GB · Libre 14.7 GB · Reservado 707 MB · Intercambio 6.1 GB · Sin montar 456 GB
 - Modelo: SDDPTQD-512G-1124-WD
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel no da el fabricante de este disco, y Silux no lo reconoce por el nombre del modelo.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 4.0 × 4

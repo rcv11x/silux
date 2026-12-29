@@ -643,7 +643,7 @@ MAKERS = {
     "gigabyte": "Gigabyte", "hgst": "HGST", "hitachi": "Hitachi",
     "apacer": "Apacer", "verbatim": "Verbatim", "goodram": "GOODRAM",
     "solidigm": "Solidigm", "phison": "Phison", "ct": "Crucial",
-    "asgard": "Asgard", "hs-ssd": "Hikvision",
+    "asgard": "Asgard", "hs-ssd": "Hikvision", "emtec": "EMTEC",
 }
 
 

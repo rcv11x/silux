@@ -509,7 +509,7 @@ Unidad Todas las unidades
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 1.2 TB · Libre 2.8 TB
 - Modelo: FIKWOT FN955 4TB
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel no da el fabricante de este disco, y Silux no lo reconoce por el nombre del modelo.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 4.0 × 4

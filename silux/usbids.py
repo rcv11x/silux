@@ -30,8 +30,9 @@ CANDIDATE_PATHS = (
 _VENDOR = re.compile(r"^([0-9a-f]{4})\s+(.+)$")
 _PRODUCT = re.compile(r"^\t([0-9a-f]{4})\s+(.+)$")
 # What some devices write where their maker goes, which names nobody: a
-# SanDisk stick writes « USB» (0781, SanDisk Corp. in usb.ids).
-USB_MAKER_FILLERS = frozenset({"generic", "usb"})
+# SanDisk stick writes « USB» (0781, SanDisk Corp. in usb.ids), and the hub a
+# server's management controller puts on the bus, «no manufacturer».
+USB_MAKER_FILLERS = frozenset({"generic", "usb", "no manufacturer"})
 
 
 def maker_string(text: Optional[str]) -> Optional[str]:

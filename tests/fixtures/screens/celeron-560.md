@@ -368,7 +368,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: ST9160827AS
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel no da el fabricante de este disco, y Silux no lo reconoce por el nombre del modelo.)
 - Tipo: HDD
 - Conexión: SATA
 - Enlace: SATA 3 Gb/s

@@ -460,7 +460,7 @@ Ocupado 275 GB · Libre 724 GB
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: HP SSD EX950 2TB
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel no da el fabricante de este disco, y Silux no lo reconoce por el nombre del modelo.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)

@@ -599,7 +599,7 @@ Unidad Todas las unidades
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 685 GB · Libre 269 GB · Reservado 61.0 GB · Intercambio 8.7 GB
 - Modelo: Vi3000 Internal PCIe NVMe M.2 SSD 1TB
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel no da el fabricante de este disco, y Silux no lo reconoce por el nombre del modelo.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 3.0 × 4 (Va al máximo del disco. El puerto admite más: PCIe 5.0 × 4.)

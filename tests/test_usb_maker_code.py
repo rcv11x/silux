@@ -12,6 +12,7 @@ from unittest import mock
 
 from silux import usbids
 from tests import pantalla, qt
+from tests.screens import section
 from tests.test_equipos import EQUIPOS, foto
 from tests.test_interface_language import visible_texts
 
@@ -38,6 +39,11 @@ class TestTheRule(unittest.TestCase):
             with self.subTest(filler=filler):
                 self.assertIsNone(usbids.maker_string(filler))
         self.assertIsNotNone(usbids.maker_string("USB Microphone Inc."))
+
+    def test_no_manufacturer_is_no_maker(self):
+        """What the hub of a server's management controller writes."""
+        self.assertIsNone(usbids.maker_string("no manufacturer"))
+        self.assertNotIn("no manufacturer", section("xeon-e5-2640-x2", "Dispositivos"))
 
     def test_nor_on_the_devices_page(self):
         qt.app()

@@ -280,6 +280,14 @@ def _score(entry: dict, probe: dict, brand: str) -> int:
     return total
 
 
+# Intel's own name for a Xeon E5-2600 of the first generation, «Sandy Bridge
+# EP» (its list «Products formerly Sandy Bridge EP», ark.intel.com, codename
+# 64276, seen in December 2026). libcpuid calls every Xeon E5 of that model
+# «Sandy Bridge-E», which is the desktop's; the other series aren't in what
+# was seen of the list, and stay.
+_SANDY_BRIDGE_EP = re.compile(r"\bE5-26\d\d")
+
+
 def identify_x86(**probe) -> Identification:
     """Look the processor up in its maker's table and return the best match.
 
@@ -287,6 +295,9 @@ def identify_x86(**probe) -> Identification:
     family and model fills it in (Panther Lake, named by the kernel).
     """
     ident = _identify_x86(**probe)
+    if (ident.matched and (ident.codename or "").endswith("(Sandy Bridge-E)")
+            and _SANDY_BRIDGE_EP.search(probe.get("brand", ""))):
+        ident = Identification(ident, codename=ident.codename[:-1] + "P)")
     if ident.matched and ident.technology is None:
         node = cpuid_node(probe["vendor_id"], probe["ext_family"], probe["ext_model"],
                           probe.get("stepping", -1))
