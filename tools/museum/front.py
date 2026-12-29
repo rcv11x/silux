@@ -129,7 +129,7 @@ class Front(Hall):
         wide, long = (RIGHT - LEFT) / 35, WIDE / 17
         # What they are laid on: through their joints one saw the sky.
         for low, up in (((LEFT, 0.0), (RIGHT, WIDE)), ((0.0, PASS_LOW), (LEFT, WIDE))):
-            heap.box("hall ink", (*low, -0.030), (*up, -0.012))
+            heap.box("front bed", (*low, -0.030), (*up, -0.012))
         for i in range(-13, 35):
             for k in range(17):
                 x, y = LEFT + i * wide, k * long
@@ -191,9 +191,10 @@ class Front(Hall):
     def model(self, x, y, z):
         """The museum in small on the counter, out of its own plan: whoever comes in has the
         street at their back, and so has it."""
-        heap, small = self.heap, 1 / 62
+        # No deeper than the counter: any bigger, and it would stick out behind it.
+        heap, small = self.heap, 1 / 90
         wide, deep = 44.36 * small, 37.72 * small
-        for grow, low, high, mat, soft in ((0.035, 0.0, 0.026, "hall walnut", 0.004), (0.020, 0.026, 0.0268, "hall felt", 0.0)):  # fmt: skip
+        for grow, low, high, mat, soft in ((0.020, 0.0, 0.022, "hall walnut", 0.004), (0.010, 0.022, 0.0268, "hall felt", 0.0)):  # fmt: skip
             one = (x - wide / 2 - grow, y - deep / 2 - grow, z + low)
             other = (x + wide / 2 + grow, y + deep / 2 + grow, z + high)
             heap.block(mat, one, other, soft) if soft else heap.box(mat, one, other)
@@ -696,7 +697,7 @@ class Front(Hall):
         heap, rng, wide = self.heap, self.rng, 0.112
         many = round((y1 - y0) / wide)
         wide = (y1 - y0) / many
-        heap.box("front inside", (x0, y0, -0.030), (x1, y1, -0.0135))
+        heap.box("front bed", (x0, y0, -0.030), (x1, y1, -0.0135))
         for k in range(many):
             x, y = x0 - float(rng.uniform(0.0, 1.6)), y0 + k * wide
             while x < x1:
@@ -850,7 +851,8 @@ class Front(Hall):
                 number, px = row * each + k + 1, x - half + 0.062 + k * (2 * half - 0.124) / (each - 1)  # fmt: skip
                 hook = [(px, y - 0.016, up), (px, y - 0.030, up - 0.001), (px, y - 0.037, up + 0.004), (px, y - 0.038, up + 0.011)]  # fmt: skip
                 heap.pipe("hall brass", hook, 0.0016, 7)
-                self.words.append((str(number), 0.0125, (px, y - 0.0168, up + 0.0165), SOUTH, "hall ivory"))  # fmt: skip
+                # Beside its hook: over it, the hook is before it.
+                self.words.append((str(number), 0.0135, (px - 0.0195, y - 0.0164, up), SOUTH, "hall ivory"))  # fmt: skip
                 if number != LOST:
                     self.hanging(px, y - 0.0335, up - 0.002, number)
 

@@ -132,7 +132,8 @@ class Baths:
                 raise ValueError("a hole ends before the tiles do")
         edges = [0.0, *(v for p, q, _t in holes for v in (p, q)), long]
         for a, b in zip(edges[::2], edges[1::2]):
-            four = [self.on(start, way, out, u, v, 0.0012) for u, v in ((a, 0), (b, 0), (b, TILED), (a, TILED))]  # fmt: skip
+            # Up into the moulding: ending where it begins, a hair was left to see through.
+            four = [self.on(start, way, out, u, v, 0.0012) for u, v in ((a, 0), (b, 0), (b, TILED + 0.006), (a, TILED + 0.006))]  # fmt: skip
             heap.add("bath grout", four, self.facing([(0, 1, 2, 3)], way, out))
             if name == "basins":
                 # It stops at the mirror, that covers that much of the wall.

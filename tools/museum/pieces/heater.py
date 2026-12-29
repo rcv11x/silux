@@ -100,8 +100,13 @@ def build(at, plug):
     for side in (-1, 1):
         for y in (-0.055, 0.055):
             screw(mats["chrome"], on(side * (WIDE / 2), y, 0.060), 0.0036, (side, 0, 0), 0.5 + y * 9)  # fmt: skip
-    # Its flex, of plaited cloth: across the floor as it fell, and to the wall.
-    plug, start = Vector(plug), on(-0.16, DEEP / 2, 0.050)
+    flex(mats, at, plug)
+
+
+def flex(mats, at, plug):
+    """Of plaited cloth: across the floor as it fell, and to the wall."""
+    at, plug = Vector(at), Vector(plug)
+    start = at + Vector((-0.16, DEEP / 2, 0.050))
     way = plug - start
     aside = Vector((-way.y, way.x, 0)).normalized()
     floor = at.z + 0.0042

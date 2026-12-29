@@ -145,7 +145,9 @@ class Hall:
         heap.sheet("hall plaster", grid, turned=turned)
         for a, b, top in holes:
             for u in ((a - 0.11, a), (b, b + 0.11)):
-                slab("hall walnut", u, (0.0, top + 0.11), (-0.02, 0.040), 0.006)
+                # Where a wall ends in its door, that side is of the next wall.
+                if u[0] >= 0.0 and u[1] <= long:
+                    slab("hall walnut", u, (0.0, top + 0.11), (-0.02, 0.040), 0.006)
             slab("hall walnut", (a, b), (top, top + 0.11), (-0.02, 0.040), 0.006)
 
     def walls(self):

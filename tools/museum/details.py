@@ -80,6 +80,15 @@ def materials():
 
 
 class Details:
+    # The sockets: where each is, which way it looks and whether something is plugged in.
+    SOCKETS = (
+        ((3.95, THICK / 2), "+y", True, 1), ((8.02, 8.0 - THICK / 2), "-y", True, 2),
+        ((10.0 - THICK / 2, 18.75), "-x", True, 3), ((THICK / 2, 23.4), "+x", False, 4),
+        ((3.4, 28.0 + THICK / 2), "+y", False, 5), ((24.35, 28.0 + THICK / 2), "+y", True, 6),
+        ((28.0 - THICK / 2, 29.35), "-x", True, 7), ((12.0 + THICK / 2, 24.2), "+x", False, 8),
+        ((25.0, 26.0 - THICK / 2), "-y", False, 9), (plan.HEATER_PLUG, "+x", "heater", 10),
+    )  # fmt: skip
+
     def __init__(self, museum):
         import numpy as np
 
@@ -411,14 +420,7 @@ class Details:
     def sockets(self):
         """Round, of bakelite, with their two holes; the ones that are in use, with their
         plug and as much flex as lies on the floor."""
-        side = THICK / 2
-        for where, facing, used, seed in (
-            ((3.95, side), "+y", True, 1), ((8.02, 8.0 - side), "-y", True, 2),
-            ((10.0 - side, 18.75), "-x", True, 3), ((side, 23.4), "+x", False, 4),
-            ((3.4, 28.0 + side), "+y", False, 5), ((24.35, 28.0 + side), "+y", True, 6),
-            ((28.0 - side, 29.35), "-x", True, 7), ((12.0 + side, 24.2), "+x", False, 8),
-            ((25.0, 26.0 - side), "-y", False, 9), (plan.HEATER_PLUG, "+x", "heater", 10),
-        ):  # fmt: skip
+        for where, facing, used, seed in self.SOCKETS:
             on, a = self.frame(where, facing)
             up, rot = 0.285, (math.pi / 2, 0, a)
             plate = [(0.0, 0.0), (0.0400, 0.0), (0.0405, 0.0050), (0.0370, 0.0125), (0.0235, 0.0140), (0.0225, 0.0062), (0.0, 0.0060)]  # fmt: skip

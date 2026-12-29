@@ -13,6 +13,8 @@ import front
 import great
 import hall_room
 import ordinary
+from mathutils import Matrix, Vector
+from pieces import heater
 from pieces.desk import SHADE, WARM, WATTS
 from pieces.heater import MIDDLE, RED
 from pieces.parts import Facing
@@ -26,6 +28,9 @@ HERE = Placed()
 UP = math.pi / 2
 # As `grey_museum.py` has them: the desk, the heater and how it is turned, and what they give.
 DESK, HEATER, HEATER_TURN, HEAT = (3.2, 3.2), (1.62, 2.60), 49, 6.0
+# Where it is plugged in now, on the wall of the street: with a flex of its own, that the one of
+# the old office ends before the wall.
+HEATER_PLUG = (0.0, 3.30)
 # What the last case gives, and each lantern of the courtyard.
 HEART, ORANGE, LANTERN = 38.0, (1.0, 0.40, 0.12), 3.0
 # The lamp over the poster of the passage, that nobody turns off.
@@ -37,8 +42,17 @@ TUBE, WHITE = 22.0, (0.86, 1.00, 0.90)
 FINE = {
     **{f"front board {n}": 0.060 for n in range(3)},
     "front paint": 0.120,
-    "front lime": 0.160,
+    "front lime": 0.170,
     "front leather": 0.050,
+    # As the museum has its own walnut and its own plaster, and by what stands on them, less.
+    "hall walnut": 0.120,
+    "hall burr": 0.120,
+    "hall plaster": 0.170,
+    "front skirting": 0.120,
+    "hall shutter": 0.150,
+    # What is under the floors is only there for nobody to see through them.
+    "front bed": 4.0,
+    "front inside": 0.300,
 }
 VIEWS = {
     "street": ((17.0, 0.95, 1.62), (19.7, 12.0, 1.55), 20),
@@ -69,6 +83,7 @@ def materials():
         plain("steel", (0.118, 0.142, 0.124), 0.38),
         plain("green", (0.082, 0.124, 0.100), 0.34),
         plain("inside", (0.024, 0.026, 0.025), 0.70),
+        plain("bed", (0.012, 0.011, 0.010), 0.95),
         plain("rubber", (0.360, 0.060, 0.022), 0.55),
         plain("leather", (0.112, 0.017, 0.012), 0.36),
         plain("earth", (0.034, 0.022, 0.014), 0.95),
@@ -92,18 +107,25 @@ def materials():
 
 
 class Board(details.Details):
-    """What the guards tell one another, on the wall of their office."""
+    """What the guards tell one another, on the wall of their office; and its sockets, that of the
+    heater and the one that is free."""
+
+    SOCKETS = ((HEATER_PLUG, "+x", "heater", 10), ((3.62, front.OFFICE[3]), "-y", False, 1))
 
     def __init__(self, where, facing):
         import numpy as np
 
         self.mats = {f"detail {name}": mat for name, mat in details.materials().items()}
         self.mats["walnut"] = material("office wood", (0.105, 0.046, 0.018), 0.26)
-        self.rng, self.where, self.facing = np.random.default_rng(1225), where, facing
+        self.mats["brass"] = material("hall brass", (0.620, 0.420, 0.160), 0.20, 1.0)
+        self.rng = np.random.default_rng(1225)
+        self.sockets()
+        self.moved = where, facing
         self.board()
 
-    def frame(self, _where, _facing):
-        return super().frame(self.where, self.facing)
+    def frame(self, where, facing):
+        """The board has a place of its own in the old museum: here it is this one."""
+        return super().frame(*getattr(self, "moved", (where, facing)))
 
 
 def build():
@@ -138,6 +160,10 @@ def build():
     ordinary.extinguisher(17.62, front.WIDE, 0.0, ordinary.materials())
     ordinary.coffee(1.10, 0.0, math.pi, homely)
     Board((2.86, front.OFFICE[3]), "-y")
+    foot, turn = at(*HEATER), math.radians(HEATER_TURN)
+    end = Vector(at(HEATER_PLUG[0] + 0.049, HEATER_PLUG[1], 0.285)) - Vector(foot)
+    with Facing(foot, turn):
+        heater.flex(heater.materials(), foot, Vector(foot) + Matrix.Rotation(-turn, 3, "Z") @ end)
 
 
 def around():
