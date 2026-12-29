@@ -6,7 +6,7 @@ Gigabyte B650M DS3H
 - Memoria: 30.4 GiB
 - Sistema: silux-pc · Arch Linux · Linux 7.3.7 · Hyprland · encendido 4 h 36 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: waydroid-container.service
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria

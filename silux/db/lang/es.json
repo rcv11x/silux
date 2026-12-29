@@ -3195,6 +3195,8 @@
   "sys.card.swap": "Intercambio",
   "sys.failed.none": "ninguno",
   "sys.failed.repeated": "{name} ({n} veces)",
+  "sys.failed.waits": "solo espera a que haya red al arrancar",
+  "sys.failed.waits.connected": "solo espera a que haya red al arrancar, y ahora la hay",
   "sys.field.build": "Compilación",
   "sys.field.distro": "Distribución",
   "sys.field.hostname": "Nombre del equipo",

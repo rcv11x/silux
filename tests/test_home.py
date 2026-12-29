@@ -584,8 +584,8 @@ class TestTheStatusLine(unittest.TestCase):
              "monitor_page"),
             (_failing_disks(shared_snapshot(EQUIPOS / "5800x3d"), 1), "1 disco pide atención",
              "nav.storage", "storage_page"),
-            (shared_snapshot(EQUIPOS / "ryzen9-3900x"), "1 servicio con fallos", "nav.system",
-             "system_page"))
+            (shared_snapshot(EQUIPOS / "ryzen9-3900x"),
+             "1 servicio con fallos: systemd-tmpfiles-clean.service", "nav.system", "system_page"))
         for snapshot, said, href, page in cases:
             with self.subTest(said=said):
                 window = _window(self, snapshot)
@@ -651,8 +651,38 @@ class TestTheStatusLine(unittest.TestCase):
         snapshot = _failing_disks(_failed(shared_snapshot(EQUIPOS / "i7-12700kf"), "a.service"), 2)
         home = _home(self, snapshot)
         self.assertEqual(_plain(home.status), "⚠ 2 sensores altos · 2 discos piden atención · "
-                                              "1 servicio con fallos")
+                                              "1 servicio con fallos: a.service")
         self.assertEqual(_links(home), ["nav.sensors", "nav.storage", "nav.system"])
+
+    def test_the_service_that_waits_for_the_network(self):
+        """A mini PC on its cable, with NetworkManager-wait-online failed:
+        no warning with a network, and nor is it said that none failed."""
+        connected = shared_snapshot(EQUIPOS / "ryzen7-8745hs")
+        self.assertEqual(connected.system.failed_units, ("NetworkManager-wait-online.service",))
+        offline = dataclasses.replace(connected, network=tuple(
+            dataclasses.replace(i, default_route=False) for i in connected.network))
+        waits, other = "systemd-networkd-wait-online@" + "eth0.service", "NetworkManager.service"
+        for snapshot, said in (
+                (connected, "✓ Todo en orden: ninguna temperatura pasa de su límite"),
+                (offline, "⚠ 1 servicio con fallos: NetworkManager-wait-online.service"),
+                (dataclasses.replace(connected, network=()),
+                 "⚠ 1 servicio con fallos: NetworkManager-wait-online.service"),
+                (_failed(connected, waits, other), f"⚠ 1 servicio con fallos: {other}"),
+                (_failed(offline, waits, other), "⚠ 2 servicios con fallos")):
+            with self.subTest(said=said):
+                self.assertEqual(_plain(_home(self, snapshot).status), said)
+
+    def test_on_system_it_stays_and_says_what_it_does(self):
+        network = shared_snapshot(EQUIPOS / "ryzen7-8745hs").network
+        units = ("NetworkManager-wait-online.service", "cups.service")
+        self.assertEqual(render.failed_units(units, network),
+                         "NetworkManager-wait-online.service (solo espera a que haya red al "
+                         "arrancar, y ahora la hay), cups.service")
+        self.assertEqual(render.failed_units(units),
+                         "NetworkManager-wait-online.service (solo espera a que haya red al "
+                         "arrancar), cups.service")
+        self.assertEqual(render.failed_units((), network), "ninguno")
+        self.assertIsNone(render.failed_units(None, network))
 
     def test_in_english(self):
         self.addCleanup(i18n.set_language, i18n.current())
@@ -664,7 +694,7 @@ class TestTheStatusLine(unittest.TestCase):
             dataclasses.replace(s, value=91.0) if s.key == hot else s for s in base.sensors))
         for snapshot, said in (
                 (base, "✓ All good: no temperature past its limit · no failed services"),
-                (_failed(base, "a.service"), "⚠ 1 failed service"),
+                (_failed(base, "a.service"), "⚠ 1 failed service: a.service"),
                 (_failed(base, "a.service", "b.service"), "⚠ 2 failed services"),
                 (_failing_disks(base, 1), "⚠ 1 drive needs attention"),
                 (_failing_disks(base, 2), "⚠ 2 drives need attention"),

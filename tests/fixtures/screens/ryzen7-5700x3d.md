@@ -6,7 +6,7 @@ Gigabyte B550 AORUS ELITE V2
 - Memoria: 15.5 GiB
 - Sistema: silux-pc · Bazzite · Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: logrotate.service
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria

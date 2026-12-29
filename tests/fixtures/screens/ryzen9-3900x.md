@@ -6,7 +6,7 @@ Gigabyte X570 AORUS ELITE
 - Memoria: 62.7 GiB
 - Sistema: silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 4 d 23 h 12 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: systemd-tmpfiles-clean.service
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador

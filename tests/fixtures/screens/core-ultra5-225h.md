@@ -6,7 +6,7 @@ System76 Darter Pro
 - Memoria: 62.5 GiB · DDR5
 - Sistema: silux-pc · Debian GNU/Linux forky/sid · Linux 6.18.68 · Hyprland · encendido 1 d 1 h 46 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: sep5.service
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Zócalo y velocidad de los módulos de memoria

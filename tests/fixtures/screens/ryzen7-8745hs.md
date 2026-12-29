@@ -6,7 +6,7 @@ Beelink SER8
 - Memoria: 28.1 GiB · DDR5
 - Sistema: silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.11 · KDE Plasma · encendido 20 min
 
-⚠ 1 servicio con fallos
+✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Zócalo y velocidad de los módulos de memoria
@@ -600,7 +600,7 @@ Linux 7.3.11 · KDE Plasma · encendido 20 min
 - Procesos: 515
 - Hilos: 1884
 - Archivos abiertos: 27 135
-- Servicios con fallos: NetworkManager-wait-online.service
+- Servicios con fallos: NetworkManager-wait-online.service (solo espera a que haya red al arrancar, y ahora la hay)
 - Errores del kernel: 2 desde el arranque · 1 mensaje sin importancia
 
 ### Errores del kernel desde el arranque

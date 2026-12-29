@@ -329,7 +329,7 @@ class SystemPage(ScrollPage):
                 if cpu is not None and cpu.load_average else None)
         for key, value, tip in (
                 ("sys.act.load", load, "sys.load.tip"),
-                ("sys.act.failed", render.failed_units(system.failed_units), ""),
+                ("sys.act.failed", render.failed_units(system.failed_units, snapshot.network), ""),
                 ("sys.act.kernelerrors", render.kernel_errors(
                     system.kernel_errors, system.kernel_journal_readable,
                     system.cpu_vendor_id), "")):

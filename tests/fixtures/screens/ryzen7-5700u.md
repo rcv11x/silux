@@ -6,7 +6,7 @@ Lenovo IdeaPad 3 15ALC6
 - Memoria: 13.5 GiB · DDR4
 - Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 21 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: systemd-time-wait-sync.service
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador

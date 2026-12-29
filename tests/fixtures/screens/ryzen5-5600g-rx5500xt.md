@@ -6,7 +6,7 @@ Gigabyte B550 GAMING X V2
 - Memoria: 13.5 GiB
 - Sistema: silux-pc · Linux Mint 22.3 · Linux 7.0.0 · Cinnamon · encendido 13 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: casper-md5check.service
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria

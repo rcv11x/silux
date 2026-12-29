@@ -6,7 +6,7 @@ Steam Deck
 - Memoria: 14.5 GiB
 - Sistema: silux-pc · SteamOS · Linux 7.2.15 · KDE · encendido 6 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: systemd-repart.service
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria

@@ -3195,6 +3195,8 @@
   "sys.card.swap": "Swap",
   "sys.failed.none": "none",
   "sys.failed.repeated": "{name} ({n} times)",
+  "sys.failed.waits": "it only waits for a network at boot",
+  "sys.failed.waits.connected": "it only waits for a network at boot, and there is one now",
   "sys.field.build": "Build",
   "sys.field.distro": "Distribution",
   "sys.field.hostname": "Hostname",

@@ -5945,9 +5945,27 @@ def failed_services(units) -> Optional[tuple[str, ...]]:
         unit for unit in units if not unit.startswith(_CRASH_HANDLERS))
 
 
-def failed_units(units) -> Optional[str]:
+# What only makes the boot wait until there is a network, and carries none:
+# NetworkManager-wait-online.service(8), systemd-networkd-wait-online.service(8),
+# whose template waits for one interface.
+_WAITS_FOR_THE_NETWORK = re.compile(
+    r"(?:NetworkManager-wait-online|systemd-networkd-wait-online(?:@.*)?)\.service")
+
+
+def worth_a_warning(units, network) -> Optional[tuple[str, ...]]:
+    """Of the failed services, those Home warns of: not one that waited for
+    the network as the machine started, once there is a network."""
+    services = failed_services(units)
+    if services is None or not any(i.active and i.default_route for i in network):
+        return services
+    return tuple(unit for unit in services if not _WAITS_FOR_THE_NETWORK.fullmatch(unit))
+
+
+def failed_units(units, network=()) -> Optional[str]:
     """The failed services, each name once and how many share it: covered, a
-    template's instances have all the same («getty@….service»)."""
+    template's instances have all the same («getty@….service»). One that
+    waits for the network says so, and whether there is one now."""
+    warned = worth_a_warning(units, network)
     units = failed_services(units)
     if units is None:
         return None
@@ -5956,8 +5974,14 @@ def failed_units(units) -> Optional[str]:
     counts: dict[str, int] = {}
     for unit in units:
         counts[unit] = counts.get(unit, 0) + 1
-    return ", ".join(name if n == 1 else _("sys.failed.repeated").format(name=name, n=n)
-                     for name, n in counts.items())
+
+    def said(name: str, times: int) -> str:
+        text = name if times == 1 else _("sys.failed.repeated").format(name=name, n=times)
+        if not _WAITS_FOR_THE_NETWORK.fullmatch(name):
+            return text
+        return f'{text} ({_("sys.failed.waits" if name in warned else "sys.failed.waits.connected")})'
+
+    return ", ".join(said(name, times) for name, times in counts.items())
 
 
 # The kernel's errors listed, on the page and in the terminal, the most

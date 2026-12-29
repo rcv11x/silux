@@ -644,11 +644,13 @@ class HomePage(ScrollPage):
         flagged = sum(level in (disk_health.BACKUP, disk_health.WATCH) for level in verdicts)
         if flagged:
             issues.append((render.counted("home.status.disks", flagged), "nav.storage"))
-        failed = render.failed_services(snapshot.system.failed_units)
+        units = snapshot.system.failed_units
+        failed = render.worth_a_warning(units, snapshot.network)
         if failed:
-            issues.append((render.counted("home.status.units.failed", len(failed)),
-                           "nav.system"))
-        elif failed is not None:
+            said = render.counted("home.status.units.failed", len(failed))
+            issues.append((f"{said}: {failed[0]}" if len(failed) == 1 else said, "nav.system"))
+        elif failed is not None and not render.failed_services(units):
+            # Nor is «no failed services» said of one that isn't warned of.
             checked.append(_("home.status.units.ok"))
         # Of the kernel's errors, only these: most of the others are noise (a
         # firmware table it doesn't like, a feature the board lacks).

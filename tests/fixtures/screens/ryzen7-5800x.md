@@ -6,7 +6,7 @@ ASUS TUF GAMING X570-PLUS (WI-FI)
 - Memoria: 31.2 GiB · DDR4
 - Sistema: silux-pc · Ubuntu 24.04.5 LTS · Linux 7.0.0 · bspwm · encendido 2 h 45 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: python3-validity.service
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Zócalo y velocidad de los módulos de memoria

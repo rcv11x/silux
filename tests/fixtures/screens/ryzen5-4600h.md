@@ -6,7 +6,7 @@ HP Pavilion Gaming Laptop 15-ec1xxx
 - Memoria: 15.0 GiB · DDR4
 - Sistema: silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 4 min
 
-⚠ 1 servicio con fallos
+⚠ 1 servicio con fallos: pacman-init.service
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
