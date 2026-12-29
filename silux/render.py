@@ -3264,7 +3264,7 @@ USB_KINDS = {
     "gamepad": "usb.kind.gamepad", "security_key": "usb.kind.securitykey",
     "ups": "usb.kind.ups", "touchscreen": "usb.kind.touchscreen",
     "touchpad": "usb.kind.touchpad", "tablet": "usb.kind.tablet",
-    "barcode": "usb.kind.barcode",
+    "barcode": "usb.kind.barcode", "billboard": "usb.kind.billboard",
 }
 
 

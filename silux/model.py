@@ -714,8 +714,8 @@ class UsbDevice:
     kind: str = "other"                      # see `providers/devices.py`, `_kind`
     speed_mbps: Optional[float] = None       # the negotiated one: 1.5, 12, 480, 5000…
     version: Optional[str] = None            # the one the device declares: "2.00", "3.20"
-    # None of its interfaces has a kernel driver bound; None when that isn't
-    # known (a dump made before the links were kept).
+    # None of its interfaces has a kernel driver bound, and some needs one;
+    # None when that isn't known (a dump made before the links were kept).
     without_driver: Optional[bool] = None
     # Every interface is the maker's own class (0xff): a program may drive
     # it without a kernel driver, as libfprint does a fingerprint reader.

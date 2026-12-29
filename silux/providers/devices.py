@@ -43,8 +43,12 @@ GRAPHICS_HDA_NAMES = ("HDMI", "NVidia")
 BY_INTERFACE = (
     ("0e", "video"), ("08", "storage"), ("0b", "smartcard"), ("01", "audio"),
     ("e0", "wireless"), ("07", "printer"), ("03", "input"),
-    ("02", "comm"), ("0a", "comm"), ("ff", "vendor"),
+    ("02", "comm"), ("0a", "comm"), ("ff", "vendor"), ("11", "billboard"),
 )
+# A USB-C hub's, dock's or monitor's «Billboard» (USB-IF's defined class
+# codes, 11h): it only describes the video modes the port takes. There is
+# nothing in it for a driver to run.
+BILLBOARD_CLASS = "11"
 # Those of the input class, whatever its boot protocol says.
 INPUT_KINDS = frozenset({"keyboard_mouse", "keyboard", "mouse", "input"})
 # The kernel's driver for Logitech's wireless receivers: every device in its
@@ -147,11 +151,13 @@ def _with_drivers(device: UsbDevice, known: bool) -> UsbDevice:
         return device
     # Each one looked at, not up to the first bound: a dump copies what's read.
     bound = any([os.path.lexists(os.path.join(i, "driver")) for i in interfaces])
-    vendor_only = all((read_text(f"{sysroot.unrooted(i)}/bInterfaceClass") or "").lower() == "ff"
-                      for i in interfaces)
-    if (device.without_driver, device.vendor_class_only) == (not bound, vendor_only):
+    classes = {(read_text(f"{sysroot.unrooted(i)}/bInterfaceClass") or "").lower()
+               for i in interfaces}
+    missing = not bound and classes != {BILLBOARD_CLASS}
+    vendor_only = classes == {"ff"}
+    if (device.without_driver, device.vendor_class_only) == (missing, vendor_only):
         return device
-    return dataclasses.replace(device, without_driver=not bound, vendor_class_only=vendor_only)
+    return dataclasses.replace(device, without_driver=missing, vendor_class_only=vendor_only)
 
 
 def _folders(interface: str) -> list[str]:
