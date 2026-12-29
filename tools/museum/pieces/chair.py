@@ -36,7 +36,8 @@ def materials():
         "dark": material("chair dark", (0.012, 0.012, 0.012), 0.55),
         # Navy that has been through many winters, or no light would find it. The stove and the
         # lamp are orange, and what red there is in a blue comes back violet: hardly any.
-        "cloth": _wool("jacket navy", (0.0062, 0.0250, 0.0560)),
+        # As near as that lets it be to the coat he goes about in: `HIS_WOOL` in `guard.glsl`.
+        "cloth": _wool("jacket navy", (0.0098, 0.0215, 0.0440)),
         "patch": _wool("jacket elbow", (0.0420, 0.0400, 0.0250)),
         "lining": material("jacket lining", (0.0240, 0.0330, 0.0310), 0.42),
         "brass": surfaces.brass("jacket brass", 0.05),

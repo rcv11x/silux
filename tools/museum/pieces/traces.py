@@ -40,6 +40,9 @@ def more_materials():
         "rule": material("office page ink", (0.33, 0.39, 0.46), 0.95),
         "nylon": material("office nylon", (0.012, 0.016, 0.034), 0.42),
         "cane": material("office cane", (0.180, 0.082, 0.030), 0.30),
+        "string": material("office string", (0.430, 0.395, 0.320), 0.88),
+        "old string": material("office old string", (0.225, 0.198, 0.150), 0.82),
+        "ribbon": material("office ribbon", (0.260, 0.018, 0.022), 0.55),
         "tape": material("office tape", (0.030, 0.026, 0.020), 0.70),
         "cloth": material("office flex", (0.105, 0.072, 0.036), 0.90),
         "wax 0": material("office wax red", (0.420, 0.050, 0.030), 0.55),
@@ -174,23 +177,52 @@ class Traces(Room):
         rot = tilt.to_euler()
         box("stand", (0.560, 0.400, 0.024), there(0, 0, -0.026), self.mats["wood"], 0.005, rot)
         box("stand", (0.560, 0.018, 0.020), there(0, -0.190, 0.0), self.mats["wood"], 0.004, rot)
-        for side in (-1, 1):
-            leaf = (tilt @ Matrix.Rotation(side * -0.035, 3, "Y")).to_euler()
-            box("book", (0.235, 0.320, 0.020), there(side * 0.119, 0.005, 0.002), self.mats["paper"], 0.004, leaf)  # fmt: skip
-        box("book cover", (0.490, 0.336, 0.004), there(0, 0.005, -0.002), self.mats["red"], 0.001, rot)  # fmt: skip
+        # A moulding under the board, and another step to its foot.
+        box("stand", (0.440, 0.290, 0.012), there(0, 0, -0.038), self.mats["wood"], 0.004, rot)
+        self.put("stand", (0.180, 0.160, 0.018), 0, 0.02, 0.030, "wood", 0.006)
+        box("book cover", (0.496, 0.340, 0.0044), there(0, 0.005, -0.002), self.mats["red"], 0.0014, rot)  # fmt: skip
 
         def lift(x):
-            """Over the leaf there, which goes up towards its edge."""
-            return 0.0224 + (abs(x) - 0.119) * math.tan(0.035)
+            """How high its leaves are there: they come out of its back, go up at once and from
+            there down to their edge, as those of any book that is open by the middle."""
+            far = abs(x) / 0.236
+            return 0.0050 + 0.0185 * (1 - math.exp(-far * 13)) * (1 - 0.34 * far**1.6)
 
+        across = [0.236 * (k / 26) ** 1.5 for k in range(27)]
+        for side in (-1, 1):
+            # A few leaves at a time, none quite over the one before, and the last one alone: by
+            # its edge one sees that it is all leaves.
+            for n in range(7):
+                share, slip = (n + 1) / 7, self.rng.uniform(-0.0010, 0.0010, 2)
+                wide = 1 - 0.0050 * (n % 3) / 2 + slip[0]
+                low, high = -0.155 + slip[1], 0.165 + slip[1]
+                rows = [[there(side * x * wide, y, 0.0026 + (lift(x) - 0.0026) * share + (0.0022 * ((x / 0.236) ** 8) * max(0.0, -y / 0.155) if n == 6 and side > 0 else 0.0)) for x in across] for y in np.linspace(low, high, 12)]  # fmt: skip
+                many = len(across)
+                verts = [p for row in rows for p in row]
+                top_of = [(r * many + k, r * many + k + 1, (r + 1) * many + k + 1, (r + 1) * many + k) for r in range(11) for k in range(many - 1)]  # fmt: skip
+                under = len(verts)
+                thick = tilt @ Vector((0, 0, 0.0022 if n < 6 else 0.0003))
+                verts += [p - thick for p in verts]
+                rim = [k for k in range(many)] + [r * many + many - 1 for r in range(1, 12)] + [11 * many + k for k in range(many - 2, -1, -1)]  # fmt: skip
+                edges = [(rim[k], rim[k + 1]) for k in range(len(rim) - 1)]
+                faces = top_of + [(b, a, a + under, b + under) for a, b in edges]
+                if side < 0:
+                    faces = [face[::-1] for face in faces]
+                add("book", smooth(_mesh("book", verts, faces), 40), self.mats["paper"], (0, 0, 0))
         for side, title in ((-1, "LIBRO DE VISITAS"), (1, "VISITORS' BOOK")):
+            slope = math.atan((lift(0.150) - lift(0.090)) / 0.060)
+            leaf = tilt @ Matrix.Rotation(-side * slope, 3, "Y")
             place = there(side * 0.119, 0.143, lift(0.119)) - self.at
-            # As the leaf leans, or half of it would be under the paper.
-            leaf = tilt @ Matrix.Rotation(side * -0.035, 3, "Y")
-            self.words(title, 0.0110, *(place + leaf @ Vector((0, 0, 0.0004))), "ink", leaf.to_euler())  # fmt: skip
+            self.words(title, 0.0110, *(place + leaf @ Vector((0, 0, 0.0005))), "ink", leaf.to_euler())  # fmt: skip
             for row in range(8):
-                rule = there(side * 0.119, 0.104 - row * 0.034, lift(0.119) - 0.0001)
-                box("rule", (0.200, 0.00035, 0.0002), rule, self.mats["rule"], 0.0, leaf.to_euler())  # fmt: skip
+                line = [there(side * x, 0.104 - row * 0.034, lift(x) + 0.00005) for x in np.linspace(0.024, 0.222, 9)]  # fmt: skip
+                self.scrawl(line, "rule", 0.00018, 2).data.bevel_resolution = 1
+        # The ribbon that keeps the place, out by its foot and over the edge of the board.
+        ribbon = [(0.004, 0.060, 0.0066), (0.006, -0.080, 0.0066), (0.010, -0.158, 0.0050), (0.016, -0.186, 0.0125), (0.020, -0.2005, 0.0110), (0.021, -0.2045, -0.0080), (0.018, -0.2060, -0.0500)]  # fmt: skip
+        verts = [there(x + off, y, z) for x, y, z in ribbon for off in (-0.0035, 0.0035)]
+        faces = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(ribbon) - 1)]
+        made = add("book ribbon", smooth(_mesh("book ribbon", verts, faces), 80), self.mats["ribbon"], (0, 0, 0))  # fmt: skip
+        made.modifiers.new("Thick", "SOLIDIFY").thickness = 0.0005
 
         def signed(words, hand_, mat, x, y):
             for line in hand.written(words, hand_):
@@ -204,10 +236,29 @@ class Traces(Room):
             signed(words, whose, mat, x, 0.106 - row * 0.034 + rng.normal(0, 0.0012))
         for row, (words, whose, mat) in enumerate(hand.SAID):
             signed(words, whose, mat, 0.030 + 0.012 * (row % 2), -0.012 - row * 0.043)
-        pen = rod("pen", 0.0042, 0.135, there(0.215, -0.060, 0.030), self.mats["blue"], "Y", 0.001, 12)  # fmt: skip
-        pen.rotation_euler = (tilt @ Matrix.Rotation(0.5, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler()  # fmt: skip
-        chain = [there(0.245, -0.120, 0.030), there(0.262, -0.170, 0.012), self.on(0.262, -0.200, 0.800), self.on(0.180, -0.120, 0.700), self.on(0.070, -0.030, 0.840)]  # fmt: skip
-        self.scrawl(chain, "chrome", 0.0011, 10)
+        # The pen: its point, its grip, a ring and the button, across the leaf on the right.
+        a, b = there(0.176, -0.006, lift(0.176) + 0.0048), there(0.238, -0.118, lift(0.236) + 0.0052)  # fmt: skip
+        way = (b - a).normalized()
+        lies = way.to_track_quat("Z", "Y").to_euler()
+        lathe("pen", [(0.0004, 0.0), (0.0008, 0.0030), (0.0024, 0.0100), (0.0036, 0.0150)], self.mats["chrome"], a, lies, 20)  # fmt: skip
+        grip = [(0.0036, 0.0150)] + [(0.0041 - 0.0004 * (k % 2), 0.0160 + 0.0011 * k) for k in range(18)] + [(0.0041, 0.0370), (0.0043, 0.0600), (0.0042, 0.1120), (0.0036, 0.1140)]  # fmt: skip
+        lathe("pen", grip, self.mats["blue"], a, lies, 24)
+        lathe("pen", [(0.0044, 0.0660), (0.0046, 0.0664), (0.0046, 0.0690), (0.0044, 0.0694)], self.mats["chrome"], a, lies, 24)  # fmt: skip
+        lathe("pen", [(0.0036, 0.1140), (0.0028, 0.1150), (0.0026, 0.1230), (0.0018, 0.1240), (0, 0.1240)], self.mats["chrome"], a, lies, 20)  # fmt: skip
+        # It is tied to the stand with a chain of little balls, as those of a bank.
+        chain = [a + way * 0.1240, there(0.258, -0.160, 0.026), there(0.272, -0.186, 0.004), self.on(0.268, -0.205, 0.800), self.on(0.180, -0.125, 0.690), self.on(0.085, -0.040, 0.780), self.on(0.056, -0.020, 0.850)]  # fmt: skip
+        line = [chain[0], *chain, chain[-1]]
+        smoothed = [0.5 * (2 * line[k] + (line[k + 1] - line[k - 1]) * t + (2 * line[k - 1] - 5 * line[k] + 4 * line[k + 1] - line[k + 2]) * t**2 + (3 * line[k] - line[k - 1] - 3 * line[k + 1] + line[k + 2]) * t**3) for k in range(1, len(line) - 2) for t in np.linspace(0, 1, 40, endpoint=False)]  # fmt: skip
+        ball = [(0.0, -0.0014), (0.0010, -0.0010), (0.0014, 0.0), (0.0010, 0.0010), (0.0, 0.0014)]
+        balls, gone, last = self.stamp("chain", ball, "chrome", 8), 0.0, smoothed[0]
+        for spot in smoothed[1:]:
+            gone += (spot - last).length
+            last = spot
+            if gone >= 0.0034:
+                balls.put(spot, Matrix.Identity(3), 1.0)
+                gone = 0.0
+        balls.done()
+        self.scrawl(chain, "chrome", 0.0004, 8).data.bevel_resolution = 1
         self.drawing()
 
     def drawing(self):
@@ -431,13 +482,44 @@ class Traces(Room):
         # The clamp that holds the strands, and all of them, wet and heavy over its edge.
         clamp = [(0.0, 0.0), (0.024, 0.0), (0.030, 0.006), (0.028, 0.030), (0.016, 0.052), (0.013, 0.070), (0, 0.070)]  # fmt: skip
         lathe("mop clamp", clamp, self.mats["bakelite"], foot + Vector((0, 0, 0.100)), lean.to_euler(), 24)  # fmt: skip
-        for _k in range(110):
-            a, out = self.rng.uniform(0, 2 * math.pi), self.rng.uniform(0.35, 1.0)
-            c, s, r = math.cos(a), math.sin(a), 0.018 + 0.054 * out
-            wave = self.rng.normal(0, 0.007, 2)
-            high = self.rng.uniform(-0.055, -0.005)
-            path = [(0.022, 0.108), (0.022 + r * 0.45, 0.112 - 0.020 * out), (r * 0.92 + wave[0], 0.055), (r + wave[1], high)]  # fmt: skip
-            self.scrawl([foot + Vector((far * c, far * s, z)) for far, z in path], "pale", 0.0030, 5)  # fmt: skip
+        # In locks of a few that the water keeps together, each strand thinner than a pencil: they
+        # come out over the edge, fall by their own weight and lie on the water, turned aside, as
+        # far as the bucket lets them. Those that have been there longer are darker.
+        (ox, oy, _z), inside, floats = foot - self.at, 0.124, 0.17 - 0.10 + 0.0010
+
+        def reaches(far, a):
+            along = ox * math.cos(a) + oy * math.sin(a)
+            return min(far, -along + math.sqrt(along**2 + inside**2 - ox**2 - oy**2))
+
+        for lock in range(46):
+            a, out = 2.399 * lock + self.rng.normal(0, 0.10), self.rng.uniform(0.45, 1.0)
+            turns, reach = self.rng.normal(0, 0.55), 0.030 + 0.058 * out
+            for k in range(7):
+                b, off = a + self.rng.normal(0, 0.055), self.rng.normal(0, 0.0026, 4)
+                r = reach + off[0]
+                path = [(0.020, 0.106, 0.0), (0.027 + 0.2 * r, 0.111 + off[1], 0.04), (0.60 * r + 0.014, 0.094 + off[2], 0.10), (0.90 * r + 0.004, 0.077, 0.20), (r + 0.010 * out, floats, 0.36), (r + 0.024 * out, floats - 0.0012, 0.70)]  # fmt: skip
+                line = []
+                for far, z, by in path:
+                    goes = b + turns * by
+                    far = reaches(far, goes)
+                    line.append(foot + Vector((far * math.cos(goes), far * math.sin(goes), z)))
+                strand = self.scrawl(line, "string" if lock % 3 else "old string", 0.0016 + 0.0003 * (k % 2), 2)  # fmt: skip
+                strand.data.bevel_resolution = 1
+        # And what it is wrung out in, that hangs from the edge: a cone of zinc full of holes.
+        cx, top = 0.076, 0.262
+        cone = [(0.0360, -0.0700), (0.0600, 0.0), (0.0640, 0.0020), (0.0640, 0.0060), (0.0600, 0.0060), (0.0585, 0.0010), (0.0348, -0.0690)]  # fmt: skip
+        self.turned("wringer", cone, cx, 0, top, "zinc", steps=48)
+        for row in range(5):
+            share = (row + 0.8) / 5.6
+            for k in range(18):
+                # Seen from inside it and from outside.
+                a = 2 * math.pi * (k + 0.5 * (row % 2)) / 18
+                for out, off in ((-1, -0.0022), (1, 0.0003)):
+                    r, z = 0.0600 - 0.0240 * share + off, top - 0.0700 * share
+                    way = Vector((math.cos(a), math.sin(a), -0.34)) * out
+                    lathe("wringer hole", [(0.0034, 0.0), (0, 0.0002)], self.mats["black"], self.on(cx + r * math.cos(a), r * math.sin(a), z), way.to_track_quat("Z", "Y").to_euler(), 10)  # fmt: skip
+        for side in (-1, 1):
+            self.put("wringer hook", (0.018, 0.014, 0.003), cx + 0.066, side * 0.018, top + 0.003, "zinc", 0.0008)  # fmt: skip
 
     def wet_floor(self, at):
         self.at = Vector(at)

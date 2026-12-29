@@ -165,11 +165,21 @@ class Things(Room):
         wires through it, leaning on a lectern under a sheet of glass."""
         self.at = Vector(at)
         self.put("lectern", (0.62, 0.46, 0.040), 0, 0, 0, "wood", 0.006)
-        self.put("lectern", (0.50, 0.30, 0.745), 0, 0.04, 0.040, "wood", 0.006)
-        self.put("lectern", (0.46, 0.10, 0.900), 0, 0.12, 0.0, "wood", 0.0)
+        self.put("lectern", (0.54, 0.35, 0.022), 0, 0.03, 0.040, "wood", 0.007)
         lean = math.radians(28)
         tilt = Matrix.Rotation(lean, 3, "X")
         top = Vector((0, 0.0, 0.905))
+        # Its box goes up to the board that leans on it, and is cut aslant as that is.
+        (near, far), half = (-0.110, 0.190), 0.250
+        under = lambda y: top.z - 0.0330 / math.cos(lean) + y * math.tan(lean)  # noqa: E731
+        sides = [(-half, near), (half, near), (half, far), (-half, far)]
+        verts = [(x, y, z) for z in (0.060, None) for x, y in sides for z in ((under(y) if z is None else z),)]  # fmt: skip
+        faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        add("lectern", _mesh("lectern", verts, faces), self.mats["wood"], self.at, bevel=0.004)
+        # Two panels let into its front and a strip of brass between it and the foot.
+        for x in (-0.120, 0.120):
+            self.put("lectern", (0.200, 0.008, 0.560), x, near - 0.003, 0.140, "wood", 0.004)
+        self.put("lectern strip", (0.506, 0.306, 0.006), 0, 0.04, 0.064, "brass", 0.001)
 
         def there(x, y, z=0.0):
             return self.at + top + tilt @ Vector((x, y, z))
@@ -207,11 +217,37 @@ class Things(Room):
             a, b = max(0, k), min(many, many + k)
             p, q = (a * pitch - side / 2, (a - k) * pitch - side / 2), (b * pitch - side / 2, (b - k) * pitch - side / 2)  # fmt: skip
             tube("memory wire", [there(*p, 0.0110), there(*q, 0.0110)], 0.00036, self.mats["enamelled"], 1)  # fmt: skip
+        self._five_times(there, tilt)
         box("memory glass", (0.540, 0.440, 0.004), there(0, 0, 0.034), self.mats["glass"], 0.0, rot)
         for x in (-0.255, 0.255):
             for y in (-0.205, 0.205):
                 lathe("memory post", [(0.009, 0.0), (0.009, 0.040), (0.007, 0.044), (0, 0.044)], self.mats["brass"], there(x, y, 0.0), rot, 20)  # fmt: skip
         name_plate((0.150, 0.026), "4096 BITS · 4096 ANILLOS", 0.0090, there(0, -0.236, 0.0), rot, self.mats["brass"])  # fmt: skip
+
+    def _five_times(self, there, tilt):
+        """Beside it, four of its rings five times as big, with the three wires that go through
+        each: the two that choose it, and the one that asks it what it holds."""
+        x, up, apart = 0.2435, 0.0165, 0.0560
+        box("memory card", (0.0520, 0.2560, 0.0016), there(x, 0, 0.0006), self.mats["pale"], 0.0004, tilt.to_euler())  # fmt: skip
+        ring = [(0.0090 + 0.0035 * (0.5 - 0.5 * math.cos(a)), 0.0035 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]  # fmt: skip
+        self.words("× 5", 0.0080, *(there(x - 0.0150, -0.1170, 0.0024) - self.at), "ink", tilt.to_euler())  # fmt: skip
+        places = [(k - 1.5) * apart for k in range(4)]
+        for k, y in enumerate(places):
+            turn = tilt @ Matrix.Rotation(math.pi / 4 * (-1) ** k, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")  # fmt: skip
+            lathe("big core", ring[::-1], self.mats["ferrite"], there(x, y, up), turn.to_euler(), 48)
+            wire = tube("memory wire", [there(x - 0.0235, y, up + 0.0012), there(x + 0.0235, y, up + 0.0012)], 0.0011, self.mats["copper"], 1)  # fmt: skip
+            wire.data.use_fill_caps = True
+            for end in (-1, 1):
+                rod("memory pin", 0.0016, up + 0.0030, there(x + end * 0.0225, y, up / 2 + 0.0010), self.mats["brass"], "Z", 0.0004, 16).rotation_euler = tilt.to_euler()  # fmt: skip
+        tube("memory wire", [there(x, -0.1220, up - 0.0012), there(x, 0.1220, up - 0.0012)], 0.0011, self.mats["enamelled"], 1)  # fmt: skip
+        for end in (-1, 1):
+            rod("memory pin", 0.0016, up + 0.0030, there(x, end * 0.1215, up / 2 + 0.0010), self.mats["brass"], "Z", 0.0004, 16).rotation_euler = tilt.to_euler()  # fmt: skip
+        # The third goes in and out of them, aslant.
+        asks = [there(x + 0.0190, -0.1160, 0.0040)]
+        for k, y in enumerate(places):
+            side = 1 if k % 2 else -1
+            asks += [there(x - side * 0.0075, y - 0.0095, up + 0.0004), there(x, y, up + 0.0030), there(x + side * 0.0075, y + 0.0095, up + 0.0004)]  # fmt: skip
+        tube("memory wire", [*asks, there(x + 0.0190, 0.1160, 0.0040)], 0.0008, self.mats["scope"], 6)
 
     def telephone(self, at, hang):
         """Of bakelite, on the wall behind it, with its dial; what one speaks into
