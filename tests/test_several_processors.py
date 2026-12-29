@@ -265,6 +265,38 @@ class TestMemory(unittest.TestCase):
                 self.assertEqual(render.memory_theoretical_bandwidth(slots, 2), 1333 * 1_000_000 * 8 * 8)
                 self.assertTrue(render.memory_channel_label(slots, 2).startswith("8 "))
 
+    def test_what_is_between_the_processor_and_the_channel_counts(self):
+        """Two boards' names gave 2 channels of 16 and 4: Gigabyte's P was
+        taken for the channel, and Supermicro's node left out. The first are
+        its MZ72-HB0's manual's, and the second a machine's with two Xeon Gold
+        6338, seen published; the others are made up."""
+        def both(names, bank=()):
+            return [modules(name, bank=b)[0] for name, b in zip(names, bank or [""] * len(names))]
+
+        nodes = [(p, n, c) for p in (0, 1) for n in range(4) for c in (0, 1)]
+        for name, slots, count in (
+                ("Gigabyte", both([f"DIMM_P0_{c}0" for c in "ABCDEFGH"]
+                                  + [f"DIMM_P1_{c}0" for c in "IJKLMNOP"]), 16),
+                ("Supermicro", both([f"P{p + 1}-DIMM{'ABCDEFGH'[2 * n + c]}1" for p, n, c in nodes],
+                                    [f"P{p}_Node{n}_Channel{c}_Dimm0" for p, n, c in nodes]), 16),
+                ("two modules a channel", both([f"P{p}-DIMM{c}{n}" for p in (1, 2) for c in "AB"
+                                                for n in (1, 2)]), 4),
+                ("risers", both([f"P{p}M{m}-DIMM{c}1" for p in (1, 2) for m in (1, 2)
+                                 for c in "ABCD"]), 16),
+                ("controllers", both([f"CPU{p}-Controller{m}-Channel{c}-DIMM0" for p in (0, 1)
+                                      for m in (0, 1) for c in "AB"]), 8)):
+            with self.subTest(name):
+                self.assertEqual(render.memory_channels(slots, 2), count)
+                self.assertEqual(render.memory_theoretical_bandwidth(slots, 2),
+                                 1333 * 1_000_000 * 8 * count)
+
+    def test_a_piece_that_isnt_understood_or_two_that_disagree_count_none(self):
+        slots = modules("Slot 1 CPU1 Channel A", "Slot 2 CPU1 Channel A", "Slot 3 CPU2 Channel A")
+        self.assertIsNone(render.memory_channels(slots, 2))
+        slots = [modules(f"P{p}-DIMM{c}1", bank=f"P{p}_Node0_Channel0_Dimm0")[0]
+                 for p in (1, 2) for c in "AB"]
+        self.assertIsNone(render.memory_channels(slots, 2))
+
     def test_one_module_that_doesnt_say_is_enough_not_to_count(self):
         self.assertIsNone(render.memory_channels(modules("P1-DIMMA1", "P2-DIMMA1", "DIMM 3"), 2))
 

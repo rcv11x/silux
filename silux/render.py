@@ -2978,26 +2978,46 @@ def _channel_of(module) -> Optional[str]:
     return None
 
 
-# The processor a slot is of, where the firmware writes it with the channel:
-# «P1-DIMMA1», «CPU2_DIMM_B1», «P0_Node0_Channel3_Dimm0».
-_SLOT_PROCESSOR = re.compile(r"(?:^|[^A-Z])(?:CPU|PROC(?:ESSOR)?|P)[\s_-]*(\d+)", re.I)
-_CHANNEL_BY_THE_PROCESSOR = (
-    re.compile(r"CHANNEL[\s_-]*([A-Z]|\d+)(?![A-Z0-9])", re.I),
-    re.compile(r"DIMM[\s_-]*([A-Z])\d", re.I),
+# A slot's name on a machine with several processors, read whole: the
+# processor, what is between it and the channel (a node, a controller, a
+# memory riser), and the channel. «P1-DIMMA1», «CPU2_DIMM_B1», Gigabyte's
+# «DIMM_P1_I0», Supermicro's «P0_Node1_Channel0_Dimm0».
+_SLOT_PROCESSOR = re.compile(r"(?:CPU|PROC(?:ESSOR)?|P)[\s_#-]*\d+", re.I)
+_BEFORE_THE_CHANNEL = re.compile(
+    r"(?:[\s_#-]|(?:CPU|PROC(?:ESSOR)?|SOCKET|NODE|CONTROLLER|IMC|MC|P|M)[\s_#-]*\d+|DIMM(?![\s_#-]*\d))*",
+    re.I)
+_CHANNEL_IN_SEVERAL = (
+    re.compile(r"CHAN(?:NEL)?[\s_#-]*([A-Z]|\d+)(?![A-Z0-9])", re.I),
+    # «DIMM_P1_I0» before «DIMM_B1»: there the P is the processor's.
+    re.compile(r"DIMM[\s_#-]*(?:CPU|P)\d+[\s_#-]+([A-Z])\d", re.I),
+    re.compile(r"DIMM[\s_#-]*([A-OQ-Z]|P(?!\d+[\s_#-]*[A-Z]))\d", re.I),
 )
 
 
-def _channel_and_processor(module) -> Optional[tuple[str, str]]:
-    """With several processors, which one's which channel; None unless the
-    firmware writes both. A letter alone isn't enough: on a Dell server
-    «DIMM_A1» is the processor's, and «DIMM_A2», another channel."""
-    for text in (module.bank, module.locator):
-        if not text or not (processor := _SLOT_PROCESSOR.search(text)):
-            continue
-        for pattern in _CHANNEL_BY_THE_PROCESSOR:
-            if (match := pattern.search(text)):
-                return processor.group(1), match.group(1).upper()
+def _channel_and_whose(text: Optional[str]) -> Optional[tuple[str, str]]:
+    """Which channel a slot's name says and all that comes before it, which
+    tells one processor's, node's or controller's from another's. None unless
+    it says its processor, and every piece before the channel is known: one
+    that isn't may be the slot's own number, and each would count."""
+    if not text or not _SLOT_PROCESSOR.search(text):
+        return None
+    for pattern in _CHANNEL_IN_SEVERAL:
+        if (match := pattern.search(text)):
+            before = text[:match.start(1)]
+            known = _BEFORE_THE_CHANNEL.fullmatch(re.sub(r"CHAN(?:NEL)?[\s_#-]*$", "", before, flags=re.I))
+            return (re.sub(r"[\s_#-]+", " ", before).upper(), match.group(1).upper()) if known else None
     return None
+
+
+def _channels_of_several(modules) -> Optional[int]:
+    """How many channels the modules of several processors are on. The bank and
+    the locator say it apart, and where both do they have to agree."""
+    counts = set()
+    for texts in ([m.bank for m in modules], [m.locator for m in modules]):
+        told = {_channel_and_whose(text) for text in texts}
+        if None not in told:
+            counts.add(len(told))
+    return counts.pop() if len(counts) == 1 else None
 
 
 def memory_channels(modules, processors: int = 1) -> Optional[int]:
@@ -3013,8 +3033,7 @@ def memory_channels(modules, processors: int = 1) -> Optional[int]:
     if not populated:
         return None
     if processors > 1:
-        told = {_channel_and_processor(m) for m in populated}
-        return None if None in told else len(told)
+        return _channels_of_several(populated)
     channels = {c for m in populated if (c := _channel_of(m))}
     return len(channels) or None
 
