@@ -16,9 +16,9 @@ float work_of(vec3 there, float now) {
 }
 
 // How bright one is now. `told`: whether it has work to do or, over a half, is only there to say
-// that all is well; and a number of its own (`pack_museum.told_to_pilots`). They wake up before
-// whoever comes in, from the door to the end and each in its own moment; those of the ones that
-// never sleep were on already. And then each has its own pace, that is only of the moment it is
+// that all is well; and a number of its own (`pack_museum.told_to_pilots`). Two of
+// every three are at work before anybody comes, and are seen from the door; the rest wake up as
+// one goes in, in about a second. And each has its own pace, that is only of the moment it is
 // and is the same in every round: some are always on, most blink as what they are of reads,
 // writes or sends, and a few beat like a heart. Those that blink do so many times in a second.
 // Each is a couple of millimetres wide, so of the picture hardly anything changes at once:
@@ -27,13 +27,13 @@ float of_a_pilot(vec3 told, vec3 there) {
     const float DOOR = 20.84;
     float now = frame.moon_light.w, own = told.y, since = frame.apart.w, kind = fract(own * 7.31);
     bool only_says = told.x > 0.6;
-    float wakes = 0.4 + 0.27 * max(there.x - DOOR, 0.0) + (only_says ? 0.0 : 1.4 * fract(own * 5.17));
-    float on = own < 0.12 && !only_says ? 1.0 : smoothstep(0.0, 0.12, since - wakes);
+    float wakes = 0.1 + 0.055 * max(there.x - DOOR, 0.0) + (only_says ? 0.0 : 0.5 * fract(own * 5.17));
+    float on = own < 0.58 && !only_says ? 1.0 : smoothstep(0.0, 0.12, since - wakes);
     if (on <= 0.0) return 0.0;
     if (only_says) return on * (0.88 + 0.12 * sin(now * 0.9 + 0.6 * there.x));
     // They are smaller than a point of the picture from a few steps away, and still are what one
     // sees of the room: a real one is brighter than anything it lights.
-    on *= 2.8 + 4.0 * smoothstep(2.0, 7.0, distance(there, frame.eye.xyz));
+    on *= 2.8 + 8.0 * smoothstep(1.5, 7.0, distance(there, frame.eye.xyz));
     if (kind < 0.20) return 0.85 * on;
     if (kind < 0.88) {
         float pace = 6.0 + 7.0 * fract(own * 13.7), work = work_of(there, now);

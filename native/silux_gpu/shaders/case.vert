@@ -73,8 +73,8 @@ vec3 running(vec3 way, vec2 along) {
 }
 
 // How far each corner of a pilot is moved for it not to get lost, from a few steps away, between
-// one point of the picture and the next: up to a point and a half, but never so much that it
-// touches the one beside it. Along the aisle the cabinets are seen nearly edge on, and what is
+// one point of the picture and the next: up to a couple of points, but from near never so much
+// that it touches the one beside it. Along the aisle the cabinets are seen nearly edge on, and what is
 // flat on them is nothing: there it stands out, as the lens of one does.
 vec3 seen_from_afar(vec3 point) {
     const float AISLE = 4.4;
@@ -82,8 +82,10 @@ vec3 seen_from_afar(vec3 point) {
     if (corner < 0) return vec3(0.0);
     vec3 side = vec3(corner & 1, corner >> 1 & 1, corner >> 2 & 1) * 2.0 - 1.0;
     float across = length(vec3(frame.now[0][0], frame.now[1][0], frame.now[2][0])) * float(textureSize(depths, 0).x);
-    float wanted = 1.5 * distance(point, frame.eye.xyz) / across, out_way = point.y > AISLE ? -1.0 : 1.0;
-    vec2 grows = clamp(vec2(wanted - 0.0011, 2.0 * wanted - 0.0008), 0.0, 0.0022) * vec2(1.0, 2.0);
+    float far = distance(point, frame.eye.xyz), wanted = 2.2 * far / across, out_way = point.y > AISLE ? -1.0 : 1.0;
+    // From the door nobody tells one from the next, and they may be as big as the space between.
+    float most = mix(0.0022, 0.0046, smoothstep(3.0, 8.0, far));
+    vec2 grows = clamp(vec2(wanted - 0.0011, 2.0 * wanted - 0.0008), 0.0, most) * vec2(1.0, 2.0);
     return vec3(side.x * grows.x, side.y == out_way ? out_way * grows.y : 0.0, side.z * grows.x);
 }
 
