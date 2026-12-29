@@ -194,6 +194,14 @@ impl Parts {
         Self(placed.collect())
     }
 
+    /// The order with less detail, that began in one place, begins in another.
+    pub fn moved(&mut self, from: u32, to: u32) {
+        let cuts = self.0.iter_mut().flatten();
+        for (first, _) in cuts.flat_map(|cut| cut.coarse.iter_mut().flatten()) {
+            *first = *first - from + to;
+        }
+    }
+
     /// Which blocks of the museum the `n`th shape is in, and how many of its corners in each,
     /// one after another from its first: the same for every shape that is there.
     pub fn blocks(&self, n: usize, shape: &Shape) -> Vec<(u32, u32)> {

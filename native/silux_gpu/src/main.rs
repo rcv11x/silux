@@ -45,6 +45,7 @@ mod advice;
 mod afar;
 mod apart;
 mod asked;
+mod blocks;
 mod board;
 mod bounce;
 mod bounds;
@@ -216,6 +217,10 @@ struct Options {
     /// What comes out of a test goes in a few lines and a picture, for whoever made it to send
     /// them if they want: nothing else is written.
     to_send: bool,
+    /// The rooms that are never seen together, in the same place of the card; and saying when
+    /// each would be seen, for the pictures of `--round`: see `blocks.rs`.
+    blocks: bool,
+    watches: bool,
 }
 
 impl Options {
@@ -293,6 +298,8 @@ fn options() -> Result<Options, Error> {
             "--gauge" => found.gauge = true,
             "--reached" => found.reached = Some(value()?.into()),
             "--to-send" => found.to_send = true,
+            "--blocks" => found.blocks = true,
+            "--watch-blocks" => (found.blocks, found.watches) = (true, true),
             _ => return Err(format!("what is {word}?").into()),
         }
     }
@@ -732,6 +739,7 @@ impl Running {
                 .coarser(level.size.0)
                 .filter(|_| wanted.test || wanted.ending),
             way: wanted.views.as_deref(),
+            blocks: wanted.blocks,
         };
         let scene = Scene::load(&gpu, &mut memory, path, rooms, how)?;
         println!(
@@ -757,7 +765,9 @@ impl Running {
         let s = corner::scale(size.height, corner::seen(size, screen.size));
         let page = corner(s, !wanted.test).page;
         drawing.hang(&gpu, &mut memory, &scene, page)?;
-        let taken = memory.taken_up().iter().map(|(_, size)| size).sum();
+        let taken: u64 = memory.taken_up().iter().map(|(_, size)| size).sum();
+        // What waits for its turn does it in the computer's memory, and not in the card's.
+        let taken = taken - scene.blocks.as_ref().map_or(0, |blocks| blocks.waits());
         if let Err(wrong) = level.fits(taken) {
             println!("{wrong}");
         }
@@ -1411,6 +1421,11 @@ impl Running {
             None => (target, vk::ImageLayout::PRESENT_SRC_KHR),
         };
         let view = self.camera.view();
+        // After a cut, with the rooms that are seen from where it goes on.
+        let blocks = self.scene.blocks.as_ref();
+        if let Some(blocks) = blocks.filter(|_| self.drawing.begins()) {
+            blocks.settle(&self.gpu, &self.memory, view.at)?;
+        }
         let told = self.tested.as_ref().and_then(|tested| tested.told);
         self.drawing.apart = told.unwrap_or_else(|| self.camera.inside.told(view.time));
         self.drawing.picture(
@@ -1816,6 +1831,8 @@ fn run() -> Result<(), Error> {
             bus: wanted.bus.as_deref(),
             validate: wanted.validate,
             ending: wanted.ending,
+            blocks: wanted.blocks,
+            watches: wanted.watches,
         })?;
     } else if wanted.plain || !wanted.without.is_empty() {
         let said = "--plain and --without are for pictures and for --round";

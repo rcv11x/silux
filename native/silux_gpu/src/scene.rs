@@ -3,6 +3,7 @@
 
 use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use ash::vk;
@@ -10,6 +11,7 @@ use glam::Vec3;
 
 use crate::afar::{self, Looks};
 use crate::apart::{self, Apart, Ground, Many};
+use crate::blocks::{self, Blocks, Group, Kinds};
 use crate::bounds::Bounds;
 use crate::debris;
 use crate::ending::{self, Pile};
@@ -379,6 +381,8 @@ pub struct Scene {
     /// The strip of paper of a test, that isn't among the shapes until it is over:
     /// see `slip.rs`.
     pub slip: Vec<Shape>,
+    /// The rooms that share their place on the card, if any do.
+    pub blocks: Option<Blocks>,
 }
 
 /// Where a corner is.
@@ -558,6 +562,27 @@ impl Rooms {
         let part = called.and_then(museum::part_called);
         self.museum.joined(ground, part);
         Ok(())
+    }
+
+    /// How many triangles' corners it has, and how many corners.
+    fn so_far(&self) -> (u32, u32) {
+        (self.order.len() as u32, self.points.len() as u32 / CORNER)
+    }
+
+    /// Takes away what was put there last, from when there was so much: its shapes went one after
+    /// another, and so did their corners and their triangles.
+    fn set_aside(&mut self, (first, corner): (u32, u32)) -> Aside {
+        let from = self.shapes.iter().position(|shape| shape.first >= first);
+        let mut shapes = self.shapes.split_off(from.unwrap_or(self.shapes.len()));
+        let mut order = self.order.split_off(first as usize);
+        let points = self.points.split_off(corner as usize * CORNER as usize);
+        shapes.iter_mut().for_each(|shape| shape.first -= first);
+        order.iter_mut().for_each(|one| *one -= corner);
+        Aside {
+            shapes,
+            points,
+            order,
+        }
     }
 }
 
@@ -772,6 +797,24 @@ pub struct How<'a> {
     pub coarser: Option<u32>,
     /// And from another way through it, if it isn't the round that is gone: see `tour.rs`.
     pub way: Option<&'a Path>,
+    /// With the rooms that are never seen together in the same place of the card: see
+    /// `blocks.rs`.
+    pub blocks: bool,
+}
+
+/// What there is of a group of rooms before it is put with the rest: its corners and triangles
+/// from the first of its own.
+struct Aside {
+    shapes: Vec<Shape>,
+    points: Vec<u8>,
+    order: Vec<u32>,
+}
+
+/// Where a group is among all of the scene: its shapes, its corners and its triangles.
+struct Among {
+    shapes: Range<usize>,
+    corners: Range<usize>,
+    order: Range<usize>,
 }
 
 impl Scene {
@@ -790,6 +833,7 @@ impl Scene {
             apart,
             coarser,
             way,
+            blocks,
         } = how;
         // Another way through it may have the end after it.
         let ends = ending || way.map(Tour::has_an_end).transpose()?.unwrap_or_default();
@@ -799,8 +843,24 @@ impl Scene {
         let mut rooms = rooms
             .map(|path| Rooms::read(gpu, memory, path, drop))
             .transpose()?;
-        for (rooms, path) in rooms.iter_mut().zip(beside) {
-            path.iter().try_for_each(|path| rooms.joined(path))?;
+        let mut asides = Vec::new();
+        for (rooms, mut path) in rooms.iter_mut().zip(beside) {
+            if blocks {
+                path.sort_by_key(|path| blocks::group_of(path));
+            }
+            // How much there was before the first room of each group.
+            let mut begins = [None; 2];
+            for path in &path {
+                let group = usize::from(blocks::group_of(path)).checked_sub(1);
+                if let Some(begins) = group.and_then(|n| begins.get_mut(n)) {
+                    begins.get_or_insert(rooms.so_far());
+                }
+                rooms.joined(path)?;
+            }
+            if let (true, [Some(one), Some(other)]) = (blocks, begins) {
+                let other = rooms.set_aside(other);
+                asides = vec![rooms.set_aside(one), other];
+            }
         }
         if let (Some(rooms), Some(wide)) = (&mut rooms, coarser) {
             let looks = match way {
@@ -818,6 +878,10 @@ impl Scene {
                 &mut rooms.order,
                 &looks,
             )?;
+            for aside in &mut asides {
+                let (points, order) = (&mut aside.points, &mut aside.order);
+                afar::coarser(&mut aside.shapes, points, order, &looks)?;
+            }
         }
         let mut finishes = Vec::new();
         if from.bytes(16)? != MAGIC {
@@ -913,9 +977,6 @@ impl Scene {
             (museum.ending, museum.ends) = (ending, ends);
             // Now that all the floors there are, are there.
             museum.walk();
-            if !tested {
-                museum.cards = cards(&table, &points, &data);
-            }
             let (corners, order) = pile.done();
             points.extend(corners);
             data.extend(order.into_iter().flat_map(u32::to_le_bytes));
@@ -931,6 +992,29 @@ impl Scene {
             data.extend(order.into_iter().flat_map(u32::to_le_bytes));
             slip.extend(shapes);
         }
+        // The groups that share their place go after all the rest: of what is before them, nothing
+        // has to know that there are any.
+        let mut among = Vec::new();
+        for mut aside in asides {
+            let (corner, first) = (points.len() / CORNER as usize, data.len() / 4);
+            let shape = table.len();
+            points.append(&mut aside.points);
+            let moved = aside.order.iter().map(|one| one + corner as u32);
+            data.extend(moved.flat_map(u32::to_le_bytes));
+            table.extend(aside.shapes.into_iter().map(|mut shape| {
+                shape.first += first as u32;
+                shape
+            }));
+            among.push(Among {
+                shapes: shape..table.len(),
+                corners: corner..points.len() / CORNER as usize,
+                order: first..data.len() / 4,
+            });
+        }
+        if let Some(museum) = museum.as_mut().filter(|_| !tested) {
+            museum.cards = cards(&table, &points, &data);
+        }
+        let used = data.len() as u32 / 4;
         let usage = vk::BufferUsageFlags::VERTEX_BUFFER;
         let (mut where_at, mut others) = (Vec::new(), Vec::new());
         for corner in points.as_chunks::<{ CORNER as usize }>().0 {
@@ -938,10 +1022,6 @@ impl Scene {
             where_at.extend_from_slice(point);
             others.extend_from_slice(other);
         }
-        let corners = memory.filled(gpu, "corners", &others, usage)?;
-        std::mem::drop(others);
-        let at = memory.filled(gpu, "points", &where_at, usage)?;
-        let many = where_at.len() as u32 / POINT;
         // What goes round has its place after everything that has a track.
         let mut slot = museum.as_ref().map_or(0, |museum| museum.tracks.len());
         for shape in &mut table {
@@ -962,8 +1042,41 @@ impl Scene {
                 shape.bounds = moves.reach(shape.bounds, museum.as_ref());
             }
         }
-        let parts = Parts::made(&table, &points, &mut data, gpu.rays.is_some());
+        let mut parts = Parts::made(&table, &points, &mut data, gpu.rays.is_some());
+        let waiting = match among.as_slice() {
+            [one, other] => {
+                let all = [&mut where_at, &mut others, &mut data];
+                Some(in_one_place((one, other), &mut table, &mut parts, all))
+            }
+            _ => None,
+        };
+        let corners = memory.filled(gpu, "corners", &others, usage)?;
+        std::mem::drop(others);
+        let at = memory.filled(gpu, "points", &where_at, usage)?;
+        let many = where_at.len() as u32 / POINT;
         let order = memory.filled(gpu, "order", &data, vk::BufferUsageFlags::INDEX_BUFFER)?;
+        let shared = match (waiting, among.first()) {
+            (Some(waiting), Some(one)) => {
+                let (corner, first) = (one.corners.start as u64, one.order.start as u64);
+                let mut made = Vec::new();
+                for ([a, b, c], among) in waiting.iter().zip(&among) {
+                    let kind = |to: &Buffer, at, data| Kinds {
+                        to: to.handle,
+                        at,
+                        data,
+                    };
+                    let kinds = [
+                        kind(&at, corner * u64::from(POINT), a),
+                        kind(&corners, corner * u64::from(CORNER - POINT), b),
+                        kind(&order, first * 4, c),
+                    ];
+                    made.push(Group::new(gpu, memory, among.shapes.clone(), kinds)?);
+                }
+                let made = <[Group; 2]>::try_from(made).map_err(|_| "two groups and no more")?;
+                Some(Blocks::new(made))
+            }
+            _ => None,
+        };
         let data = from.bytes((tones as usize).pow(3) * 8)?;
         let mut like = Like::flat(
             vk::Format::R16G16B16A16_UNORM,
@@ -1008,19 +1121,121 @@ impl Scene {
             museum,
             finishes,
             slip,
+            blocks: shared,
         })
+    }
+
+    /// Draws all there is of what `is` says, and `before` each, what it is told: for what is
+    /// drawn once, while nobody is looking. The rooms that wait for their place are drawn from
+    /// where they wait, that is slower, and not brought for it.
+    pub fn draw_all(
+        &self,
+        gpu: &Gpu,
+        commands: vk::CommandBuffer,
+        is: impl Fn(&Shape) -> bool,
+        before: impl Fn(&Shape),
+    ) {
+        let device = &gpu.device;
+        let kind = vk::IndexType::UINT32;
+        let waiting = self.blocks.as_ref().and_then(Blocks::waiting);
+        let own = [self.points.handle, self.corners.handle];
+        let there = (own, [0, 0], (self.order.handle, 0), (0, 0));
+        let waits = waiting.map(|w| {
+            let [points, corners, order] = w.at;
+            (
+                [w.all; 2],
+                [points, corners],
+                (w.all, order),
+                (w.first, w.corner as i32),
+            )
+        });
+        for (from, is_there) in [(Some(there), true), (waits, false)] {
+            let Some((corners, at, order, (first, corner))) = from else {
+                continue;
+            };
+            // SAFETY: the caller is recording, inside a pass that waits for all of this, and
+            // each shape is whole where it is drawn from.
+            unsafe {
+                device.cmd_bind_vertex_buffers(commands, 0, &corners, &at);
+                device.cmd_bind_index_buffer(commands, order.0, order.1, kind);
+            }
+            let some = (0..).zip(&self.shapes);
+            for (_, shape) in some.filter(|(n, shape)| self.is_there(*n) == is_there && is(shape)) {
+                before(shape);
+                let begins = shape.first - first;
+                // SAFETY: as above.
+                unsafe { device.cmd_draw_indexed(commands, shape.count, 1, begins, -corner, 0) };
+            }
+        }
+    }
+
+    /// Whether the `n`th of its shapes can be drawn now: see `blocks.rs`.
+    pub fn is_there(&self, n: usize) -> bool {
+        self.blocks.as_ref().is_none_or(|blocks| blocks.is_there(n))
+    }
+
+    /// What rays meet of each group is known apart, and so is what is seen from each: nought,
+    /// what is always there.
+    pub fn group_of(&self, n: usize) -> u8 {
+        self.blocks.as_ref().map_or(0, |blocks| blocks.of(n))
     }
 
     pub fn close(self, gpu: &Gpu, memory: &mut Memory) -> Result<(), Error> {
         memory.forget_buffer(gpu, self.points)?;
         memory.forget_buffer(gpu, self.corners)?;
         memory.forget_buffer(gpu, self.order)?;
+        if let Some(blocks) = self.blocks {
+            blocks.close(gpu, memory)?;
+        }
         memory.forget_image(gpu, self.tones)?;
         for sheet in self.sheets.into_iter().flatten().chain(self.finishes) {
             memory.forget_image(gpu, sheet)?;
         }
         Ok(())
     }
+}
+
+/// Puts two groups of rooms in the same place, that is as big as the biggest of them: where each
+/// corner is, what else it carries and the triangles they make. The first is left there, and
+/// both are given back as they go in it. Before them everything stays as it was, and after them
+/// there is only the order with less detail of all the shapes: see `parts.rs`.
+fn in_one_place(
+    (one, other): (&Among, &Among),
+    table: &mut [Shape],
+    parts: &mut Parts,
+    [where_at, others, data]: [&mut Vec<u8>; 3],
+) -> [[Vec<u8>; 3]; 2] {
+    let corners = (other.corners.start - one.corners.start) as u32;
+    let first = (other.order.start - one.order.start) as u32;
+    let from = other.order.start * 4;
+    for four in data
+        .get_mut(from..)
+        .unwrap_or_default()
+        .as_chunks_mut::<4>()
+        .0
+    {
+        let corner = u32::from_le_bytes(*four);
+        if corner >= other.corners.start as u32 {
+            *four = (corner - corners).to_le_bytes();
+        }
+    }
+    let own = table.get_mut(other.shapes.clone()).unwrap_or_default();
+    own.iter_mut().for_each(|shape| shape.first -= first);
+    let coarse = data.split_off(other.order.end * 4);
+    let shared = |all: &mut Vec<u8>, (a, b): (&Range<usize>, &Range<usize>), each: usize| {
+        let second = all.split_off(b.start * each);
+        let first = all.split_off(a.start * each);
+        all.extend_from_slice(&first);
+        all.resize((a.start + a.len().max(b.len())) * each, 0);
+        [first, second]
+    };
+    let (both, point) = ((&one.corners, &other.corners), POINT as usize);
+    let [a, d] = shared(where_at, both, point);
+    let [b, e] = shared(others, both, CORNER as usize - point);
+    let [c, f] = shared(data, (&one.order, &other.order), 4);
+    parts.moved(other.order.end as u32, data.len() as u32 / 4);
+    data.extend(coarse);
+    [[a, b, c], [d, e, f]]
 }
 
 /// A corner's number, for a program that is told of it as it is of a length: what is over so

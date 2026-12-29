@@ -8,6 +8,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
 use gpu_allocator::MemoryLocation;
 
+use crate::blocks::{Blocks, Tree};
 use crate::gpu::{Error, Gpu};
 use crate::guard::{self, Guard};
 use crate::memory::{Buffer, Memory};
@@ -114,13 +115,13 @@ fn met_by(shape: &Shape) -> u32 {
 const MOST: u32 = 2_500_000;
 
 /// What there is of a shape in a block of the museum, by its corners, and what it has in
-/// common with the pieces it can go with: which rays meet it, and the block. Nothing, if it
-/// moves.
+/// common with the pieces it can go with: which rays meet it, which of the groups that share
+/// their place it is of, and the block. Nothing, if it moves.
 struct Piece {
     shape: usize,
     first: u32,
     count: u32,
-    like: Option<(u32, u32)>,
+    like: Option<(u32, u8, u32)>,
 }
 
 /// What `gathered` has to know of a piece: its number, how many triangles it has and what
@@ -165,7 +166,7 @@ impl Rays {
         let pieces: Vec<Piece> = there
             .flat_map(|(n, shape)| {
                 let mut first = shape.first;
-                let like = |block: u32| (met_by(shape), block);
+                let like = move |block: u32| (met_by(shape), scene.group_of(n), block);
                 let blocks = scene.parts.blocks(n, shape).into_iter();
                 blocks.map(move |(block, count)| {
                     first += count;
@@ -241,20 +242,20 @@ impl Rays {
                 turns: turns.collect::<Result<_, _>>()?,
             });
         }
-        // As many as fit in each go, and then only what they turned out to need.
-        let mut left = plans.as_slice();
-        while !left.is_empty() {
-            let (mut to, mut room) = (0, 0);
-            while let Some(plan) = left.get(to) {
-                if to > 0 && room + plan.size > AT_ONCE {
-                    break;
-                }
-                (to, room) = (to + 1, room + plan.size);
+        if let Some(blocks) = &scene.blocks {
+            // Of the rooms that share their place, first the ones that wait, each with its own
+            // corners there; and the first ones last, for them to be left there.
+            let of = |plan: &Plan| scene.group_of(plan.shape);
+            let mut kept = Vec::new();
+            for which in [2, 1] {
+                blocks.bring(gpu, memory, which)?;
+                let (own, rest) = plans.into_iter().partition(|plan| of(plan) == which);
+                plans = rest;
+                kept.push((which, made.written(gpu, memory, own)?));
             }
-            let (some, rest) = left.split_at(to);
-            made.put_in_order(gpu, memory, some)?;
-            left = rest;
+            made.share(gpu, memory, blocks, kept)?;
         }
+        made.all_in_order(gpu, memory, &plans)?;
         for _ in 0..AHEAD {
             let list = made.list(gpu, memory)?;
             made.lists.push(list);
@@ -291,6 +292,140 @@ impl Rays {
             .collect();
         let usage = vk::BufferUsageFlags::STORAGE_BUFFER;
         memory.filled(gpu, "what rays meet", bytemuck::cast_slice(&all), usage)
+    }
+
+    /// As many as fit in each go, and then only what they turned out to need.
+    fn all_in_order(&mut self, gpu: &Gpu, memory: &mut Memory, all: &[Plan]) -> Result<(), Error> {
+        let mut left = all;
+        while !left.is_empty() {
+            let (mut to, mut room) = (0, 0);
+            while let Some(plan) = left.get(to) {
+                if to > 0 && room + plan.size > AT_ONCE {
+                    break;
+                }
+                (to, room) = (to + 1, room + plan.size);
+            }
+            let (some, rest) = left.split_at(to);
+            self.put_in_order(gpu, memory, some)?;
+            left = rest;
+        }
+        Ok(())
+    }
+
+    /// Makes those, and leaves them written in the computer's own memory and nowhere else: how
+    /// big each will be again is in what is written.
+    fn written(
+        &mut self,
+        gpu: &Gpu,
+        memory: &mut Memory,
+        plans: Vec<Plan>,
+    ) -> Result<Written, Error> {
+        let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
+        let before = (self.things.len(), self.rooms.len());
+        self.all_in_order(gpu, memory, &plans)?;
+        let (things, rooms) = (
+            self.things.split_off(before.0),
+            self.rooms.split_off(before.1),
+        );
+        let handles: Vec<_> = things.iter().map(|thing| thing.handle).collect();
+        let kind = vk::QueryType::ACCELERATION_STRUCTURE_SERIALIZATION_SIZE_KHR;
+        let sizes = asked_of(gpu, memory, &handles, kind)?;
+        let whole: u64 = sizes.iter().map(|size| up_to(*size, APART)).sum();
+        let kept = crate::blocks::own(gpu, memory, "rays, waiting", whole + APART)?;
+        let start = up_to(address(gpu, &kept), APART);
+        let (mut at, mut places) = (0, Vec::new());
+        for size in &sizes {
+            places.push(at);
+            at += up_to(*size, APART);
+        }
+        memory.at_once(gpu, |commands| {
+            for (handle, at) in handles.iter().zip(&places) {
+                let what = vk::CopyAccelerationStructureToMemoryInfoKHR::default()
+                    .src(*handle)
+                    .dst(vk::DeviceOrHostAddressKHR {
+                        device_address: start + at,
+                    })
+                    .mode(vk::CopyAccelerationStructureModeKHR::SERIALIZE);
+                // SAFETY: each has as much room as it said it would take.
+                unsafe { with.cmd_copy_acceleration_structure_to_memory(commands, &what) };
+            }
+            let back = [vk::MemoryBarrier2::default()
+                .src_stage_mask(BUILT.0)
+                .src_access_mask(vk::AccessFlags2::MEMORY_WRITE)
+                .dst_stage_mask(vk::PipelineStageFlags2::HOST)
+                .dst_access_mask(vk::AccessFlags2::HOST_READ)];
+            let back = vk::DependencyInfo::default().memory_barriers(&back);
+            // SAFETY: as above.
+            unsafe { gpu.device.cmd_pipeline_barrier2(commands, &back) };
+        })?;
+        let skipped = start - address(gpu, &kept);
+        let told = kept.room.mapped_slice().ok_or("this can't be read")?;
+        // After whose driver wrote it, how long it is, and then how big it was.
+        let whole = |at: &u64| {
+            let from = (skipped + at) as usize + 2 * vk::UUID_SIZE + 8;
+            let eight = told.get(from..from + 8)?.first_chunk::<8>()?;
+            Some(u64::from_le_bytes(*eight))
+        };
+        let whole: Option<Vec<u64>> = places.iter().map(whole).collect();
+        let whole = whole.ok_or("a tree without its size")?;
+        for handle in handles {
+            // SAFETY: `at_once` has waited, and what is written is all that is needed of it.
+            unsafe { with.destroy_acceleration_structure(handle, None) };
+        }
+        for room in rooms {
+            memory.forget_buffer(gpu, room)?;
+        }
+        let trees = places.into_iter().zip(sizes).zip(whole);
+        let trees = trees.zip(things).map(|(((from, size), whole), thing)| {
+            let (shape, row) = (thing.shape, thing.row);
+            (from, size, whole, (shape, row))
+        });
+        Ok(Written {
+            trees: trees.collect(),
+            kept,
+            start,
+        })
+    }
+
+    /// Room for those of one group or of the other, that take the same.
+    fn share(
+        &mut self,
+        gpu: &Gpu,
+        memory: &mut Memory,
+        blocks: &Blocks,
+        groups: Vec<(u8, Written)>,
+    ) -> Result<(), Error> {
+        let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
+        let all = |one: &Written| one.trees.iter().map(|tree| up_to(tree.2, APART)).sum();
+        let most: u64 = groups.iter().map(|(_, one)| all(one)).max().unwrap_or(0);
+        let on_card = MemoryLocation::GpuOnly;
+        let room = memory.buffer(gpu, "rays, shared", most.max(APART), KEPT, on_card)?;
+        for (which, written) in groups {
+            let (mut at, mut trees) = (0, Vec::new());
+            for (from, size, whole, (shape, row)) in written.trees {
+                let plan = vk::AccelerationStructureCreateInfoKHR::default()
+                    .buffer(room.handle)
+                    .offset(at)
+                    .size(whole)
+                    .ty(vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL);
+                // SAFETY: only one of the two that are there is ever used: see `blocks.rs`.
+                let handle = unsafe { with.create_acceleration_structure(&plan, None)? };
+                at += up_to(whole, APART);
+                trees.push(Tree { from, size, handle });
+                let asked = vk::AccelerationStructureDeviceAddressInfoKHR::default()
+                    .acceleration_structure(handle);
+                self.things.push(Together {
+                    shape,
+                    row,
+                    handle,
+                    // SAFETY: only a question.
+                    place: unsafe { with.get_acceleration_structure_device_address(&asked) },
+                });
+            }
+            blocks.grown(which, (written.kept, written.start), trees);
+        }
+        self.rooms.push(room);
+        blocks.bring(gpu, memory, 1)
     }
 
     fn put_in_order(&mut self, gpu: &Gpu, memory: &mut Memory, some: &[Plan]) -> Result<(), Error> {
@@ -341,30 +476,7 @@ impl Rays {
             at += plan.size;
         }
         let kind = vk::QueryType::ACCELERATION_STRUCTURE_COMPACTED_SIZE_KHR;
-        let pool = vk::QueryPoolCreateInfo::default()
-            .query_type(kind)
-            .query_count(handles.len() as u32);
-        // SAFETY: it is destroyed below, once it has been read.
-        let pool = unsafe { gpu.device.create_query_pool(&pool, None)? };
-        memory.at_once(gpu, |commands| {
-            // SAFETY: as above.
-            unsafe {
-                gpu.device
-                    .cmd_reset_query_pool(commands, pool, 0, handles.len() as u32);
-                wait(gpu, commands, BUILT, COPIED);
-                with.cmd_write_acceleration_structures_properties(
-                    commands, &handles, kind, pool, 0,
-                );
-            }
-        })?;
-        let mut tight = vec![0u64; handles.len()];
-        let how = vk::QueryResultFlags::TYPE_64 | vk::QueryResultFlags::WAIT;
-        // SAFETY: as many numbers as there is room for, already worked out.
-        unsafe {
-            gpu.device
-                .get_query_pool_results(pool, 0, &mut tight, how)?;
-            gpu.device.destroy_query_pool(pool, None);
-        }
+        let tight = asked_of(gpu, memory, &handles, kind)?;
         let all = tight.iter().map(|size| up_to(*size, APART)).sum();
         let kept = memory.buffer(gpu, "rays", all, KEPT, MemoryLocation::GpuOnly)?;
         let (mut at, mut fresh) = (0, Vec::new());
@@ -562,7 +674,9 @@ impl Rays {
         let start = address(gpu, &list.places);
         let skipped = up_to(start, 16) - start;
         let mut told = vec![0u8; skipped as usize];
-        for thing in &self.things {
+        // Of the rooms that share their place, only the ones that are there.
+        let there = self.things.iter().filter(|one| scene.is_there(one.shape));
+        for thing in there {
             let shape = scene.shapes.get(thing.shape).ok_or("no such shape")?;
             let turned = moved.of(shape).map_or(Mat4::IDENTITY, |(_, is)| is);
             // By rows, and without the last one.
@@ -590,7 +704,8 @@ impl Rays {
             };
             told.extend_from_slice(bytemuck::bytes_of(&each));
         }
-        let many = self.things.len() as u32 + u32::from(self.guard.is_some());
+        let many = (told.len() - skipped as usize) / std::mem::size_of::<Placed>();
+        let many = many as u32;
         crate::memory::copy_in(&mut list.places, &told)?;
         let what = places_at(start + skipped);
         let scratch = up_to(address(gpu, &list.scratch), gpu.scratch_step);
@@ -633,6 +748,45 @@ impl Rays {
         }
         Ok(())
     }
+}
+
+/// Some that wait in the computer's own memory: from where each is written and how long, how big
+/// it will be again, and its shape and its row; and where the first of them is for the card.
+struct Written {
+    trees: Vec<(u64, u64, u64, (usize, u32))>,
+    kept: Buffer,
+    start: u64,
+}
+
+/// What the card says of each of those: how big it would be, tight or written.
+fn asked_of(
+    gpu: &Gpu,
+    memory: &Memory,
+    handles: &[vk::AccelerationStructureKHR],
+    kind: vk::QueryType,
+) -> Result<Vec<u64>, Error> {
+    let with = gpu.rays.as_ref().ok_or("this card traces no rays")?;
+    let pool = vk::QueryPoolCreateInfo::default()
+        .query_type(kind)
+        .query_count(handles.len() as u32);
+    // SAFETY: it is destroyed below, once it has been read.
+    let pool = unsafe { gpu.device.create_query_pool(&pool, None)? };
+    memory.at_once(gpu, |commands| {
+        // SAFETY: as above, and they were made before this.
+        unsafe {
+            (gpu.device).cmd_reset_query_pool(commands, pool, 0, handles.len() as u32);
+            wait(gpu, commands, BUILT, COPIED);
+            with.cmd_write_acceleration_structures_properties(commands, handles, kind, pool, 0);
+        }
+    })?;
+    let mut told = vec![0u64; handles.len()];
+    let how = vk::QueryResultFlags::TYPE_64 | vk::QueryResultFlags::WAIT;
+    // SAFETY: as many numbers as there is room for, already worked out.
+    unsafe {
+        gpu.device.get_query_pool_results(pool, 0, &mut told, how)?;
+        gpu.device.destroy_query_pool(pool, None);
+    }
+    Ok(told)
 }
 
 /// What one of them will be made of, before it is.

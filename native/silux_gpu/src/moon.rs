@@ -101,13 +101,9 @@ impl Moon {
                 view_all(device, commands, size);
                 device.cmd_bind_pipeline(commands, graphics, with);
                 device.cmd_bind_descriptor_sets(commands, graphics, layout, 0, &[set], &[0]);
-                device.cmd_bind_vertex_buffers(commands, 0, &[scene.points.handle], &[0]);
-                let kind = vk::IndexType::UINT32;
-                device.cmd_bind_index_buffer(commands, scene.order.handle, 0, kind);
                 // What flies is left out, or its shade would stay where it began.
-                let solid = scene.shapes.iter().filter(|s| s.solid() && !s.flock());
-                for shape in solid.filter(|_| scene.museum.is_some()) {
-                    device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
+                if scene.museum.is_some() {
+                    scene.draw_all(gpu, commands, |s| s.solid() && !s.flock(), |_| ());
                 }
                 device.cmd_end_rendering(commands);
             }

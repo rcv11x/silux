@@ -87,6 +87,10 @@ pub struct Wanted<'a> {
     pub validate: bool,
     /// Of the prototype of the end, and not of the round.
     pub ending: bool,
+    /// With the rooms that are never seen together in the same place of the card, and saying
+    /// when each would be seen: see `blocks.rs`.
+    pub blocks: bool,
+    pub watches: bool,
 }
 
 /// Where the pictures are made, and what they are read back with.
@@ -122,9 +126,13 @@ impl Easel {
                 .coarser(wanted.size.0)
                 .filter(|_| wanted.views.is_none() || wanted.round.is_some()),
             way: wanted.views.filter(|_| wanted.round.is_some()),
+            blocks: wanted.blocks,
             ..How::default()
         };
-        let scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, how)?;
+        let mut scene = Scene::load(&gpu, &mut memory, wanted.case, wanted.museum, how)?;
+        if let Some(blocks) = &mut scene.blocks {
+            blocks.watches = wanted.watches;
+        }
         let size = vk::Extent2D {
             width: wanted.size.0,
             height: wanted.size.1,
@@ -157,6 +165,10 @@ impl Easel {
         let from = vk::ImageLayout::TRANSFER_SRC_OPTIMAL;
         let target = (self.image.handle, self.image.view);
         let (gpu, drawing, scene) = (&self.gpu, &mut self.drawing, &self.scene);
+        // Wherever it begins, with the rooms that are seen from there.
+        if let Some(blocks) = scene.blocks.as_ref().filter(|_| drawing.begins()) {
+            blocks.settle(gpu, &self.memory, view.at)?;
+        }
         // Among the servers, as it is once one has been there for a while.
         let which = scene
             .museum
@@ -620,6 +632,7 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
     let tour = wanted.views.zip(museum);
     let tour = tour.map(|(path, museum)| Tour::read(path, museum, like));
     let tour = tour.transpose()?;
+    let mut watched = None;
     // The first ones, on the spot, only warm it up.
     for n in 0..SETTLING + many {
         let moment = round.from + n.saturating_sub(SETTLING) as f32 / round.rate;
@@ -632,6 +645,14 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
         easel.told = told;
         let kept = n >= SETTLING;
         easel.draw(n, &view, kept && (to.is_some() || jumps.is_some()))?;
+        if let Some(blocks) = easel.scene.blocks.as_ref().filter(|blocks| blocks.watches) {
+            let now = blocks.noticed();
+            if watched != Some(now) {
+                let ([one, other], there) = now;
+                eprintln!("{moment:7.2} s  first {one}  second {other}  there {there}");
+                watched = Some(now);
+            }
+        }
         if !kept {
             continue;
         }

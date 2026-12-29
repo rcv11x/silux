@@ -9,6 +9,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
 use gpu_allocator::MemoryLocation;
 
+use crate::blocks::wanted_from;
 use crate::board::Board;
 use crate::bounce::{Bounce, LAMPS, SENT};
 use crate::bounds::{joined, Bounds};
@@ -1020,6 +1021,11 @@ impl Drawing {
         self.count = 0;
     }
 
+    /// Whether nothing has been drawn yet, or as if it hadn't.
+    pub fn begins(&self) -> bool {
+        self.count == 0
+    }
+
     /// As when nothing had been drawn yet: from here on, the same views give
     /// the same pictures.
     pub fn start_again(&mut self) {
@@ -1321,6 +1327,11 @@ impl Drawing {
                 device.cmd_bind_descriptor_sets(commands, what, self.layout, 0, &set, &[0]);
             }
         }
+        // Before anything reads what is there: from here on it is the same all along.
+        if let Some(blocks) = &scene.blocks {
+            blocks.want(wanted_from(view.at));
+            blocks.go_on(gpu, commands);
+        }
         // The guard first: he is one of the things rays meet.
         if let Some(guard) = &self.guard {
             guard.bend(gpu, commands, self.pipelines.bend);
@@ -1369,6 +1380,7 @@ impl Drawing {
         let before_it = before(glass.as_ref().map(|(_, glass)| glass));
         let before_other = before(other.as_ref());
         let (shapes, parts) = (&scene.shapes, &scene.parts);
+        let watched = scene.blocks.as_ref().filter(|blocks| blocks.watches);
         type From = (Vec4, Option<f32>);
         let seen_by = move |walls: &[Wall], through: &Mat4, from: From, loose: f32| -> Vec<Shown> {
             let look = parts::Look {
@@ -1380,9 +1392,12 @@ impl Drawing {
             };
             let mut there: Vec<_> = (0..)
                 .zip(shapes)
+                .filter(|(n, _)| watched.is_some() || scene.is_there(*n))
                 .filter(|(_, shape)| shape.is_there(broken) && shape.bounds.is_seen(through))
                 .filter(|(_, shape)| !hidden(walls, look.from, look.over, &shape.bounds))
-                .filter_map(|(n, shape)| parts.seen(n, shape, &look))
+                .filter_map(|(n, shape)| Some((n, parts.seen(n, shape, &look)?)))
+                .filter(|(n, _)| watched.is_none_or(|blocks| blocks.notice(*n)))
+                .map(|(_, shown)| shown)
                 .map(|shown| (shown.bounds.away(through).0, shown))
                 .collect();
             there.sort_by(|one, other| one.0.total_cmp(&other.0));

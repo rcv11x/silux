@@ -11,7 +11,7 @@ use crate::draw::{
 };
 use crate::gpu::{Error, Gpu};
 use crate::memory::{change, halves, Image, Like, Memory, FILLED};
-use crate::scene::{Scene, Told};
+use crate::scene::{Scene, Shape, Told};
 use crate::whole;
 
 /// As many places as `frame.glsl` has room for.
@@ -360,19 +360,15 @@ fn one(
         view_all(device, commands, size);
         device.cmd_bind_pipeline(commands, graphics, with);
         device.cmd_bind_descriptor_sets(commands, graphics, layout, 0, &[set], &[0]);
-        let corners = [scene.points.handle, scene.corners.handle];
-        device.cmd_bind_vertex_buffers(commands, 0, &corners, &[0, 0]);
-        device.cmd_bind_index_buffer(commands, scene.order.handle, 0, vk::IndexType::UINT32);
         // A flock has flown before anybody sees what is reflected.
-        let solid = scene.shapes.iter().filter(|s| s.solid() && !s.flock());
-        for shape in solid.filter(|shape| shape.told.flags & only == only) {
+        let is = |s: &Shape| s.solid() && !s.flock() && s.told.flags & only == only;
+        scene.draw_all(gpu, commands, is, |shape| {
             let look = Look {
                 told: shape.told,
                 through,
             };
             device.cmd_push_constants(commands, layout, BOTH, 0, bytemuck::bytes_of(&look));
-            device.cmd_draw_indexed(commands, shape.count, 1, shape.first, 0, 0);
-        }
+        });
         device.cmd_end_rendering(commands);
     }
 }
