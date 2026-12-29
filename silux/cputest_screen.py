@@ -549,14 +549,16 @@ def _score(result: cputest.Result, look: Look) -> list[str]:
     style = look.style
     versus = render.cpu_test_versus(result)
     points = cputest.score(result)
+    # In a picture, one thread's would pass for the whole processor's.
+    alone = f" · {render.threads(1)}" if result.threads_asked == cputest.ONE else ""
     if points is not None and look.fine:
         digits = [DIGITS[one] for one in str(round(points))]
         rows = [" ".join(digit[at] for digit in digits) for at in range(3)]
-        beside = ("", _("cli.cputest.points"), versus)
+        beside = ("", _("cli.cputest.points") + alone, versus)
         if 2 + len(rows[0]) + 3 + max(map(len, beside)) <= look.columns:
             return [f"  {style.bold(style.accent(row))}   {style.bold(text) if text else ''}".rstrip()
                     for row, text in zip(rows, beside)]
-    figure = render.cpu_test_figure(result)
+    figure = render.cpu_test_figure(result) + alone
     shown = style.bold(style.accent(figure))
     if not versus:
         return [f"  {shown}"]

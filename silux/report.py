@@ -868,8 +868,15 @@ def cpu_test(translate=in_spanish) -> str:
                           f"{result.background_peak_pct or 0.0:.1f} %")
         dropped = t("report.cputest.no")
         if drop is not None:
-            dropped = t("report.cputest.dropped").format(
-                start=f"{drop.from_mhz:.0f}", end=f"{drop.to_mhz:.0f}", n=drop.minute)
+            clocks = {"start": f"{drop.from_mhz:.0f}", "low": f"{drop.lowest_mhz:.0f}",
+                      "end": f"{drop.to_mhz:.0f}", "n": drop.minute, "times": drop.times_back}
+            if drop.times_back:
+                dropped = render.counted("report.cputest.dropped.back", drop.times_back, t, **clocks)
+                if drop.ended_down:
+                    dropped += t("report.cputest.dropped.again").format(**clocks)
+            else:
+                dropped = t("report.cputest.dropped.partly" if drop.recovered_some
+                            else "report.cputest.dropped").format(**clocks)
         return {
             "score": f"{cputest.score(result):.0f}",
             "rays": f"{result.rays_per_s / 1e6:.1f} M",

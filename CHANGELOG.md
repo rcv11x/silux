@@ -41,6 +41,7 @@ que hace falta.
 - Prueba de memoria: con poca memoria libre ya no da una cifra falsa por usar el intercambio
 - Prueba de procesador: en equipos lentos o con un solo hilo, la gráfica de rayos por segundo ya no repite la misma cifra en su eje
 - Prueba de procesador: si el reloj baja de 1 GHz, el aviso ya no mezcla GHz y MHz
+- Prueba de procesador: el aviso de que bajó el reloj dice si se quedó abajo o si volvió a subir, y cuántas veces
 - Terminal: Ctrl+C para `--cpu-test` al momento
 - Prueba de disco: un SSD o un disco duro externo ya no sale como «una memoria USB o una tarjeta»
 - Almacenamiento: con algunas cajas USB, un SSD externo ya no sale como «Memoria flash»

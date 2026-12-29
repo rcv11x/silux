@@ -2577,6 +2577,28 @@ def cpu_test_held(result, fahrenheit: bool = False) -> str:
     return " · ".join(parts)
 
 
+def cpu_test_clock_drop(drop) -> str:
+    """What the clock did (`cputest.ClockDrop`), in a sentence: that it
+    stayed down, that it came back up and how many times, or that it only
+    came back in part."""
+    def pair(low_mhz: float) -> dict:
+        # The unit once if both are in GHz; «from 3.41 to 851 MHz» isn't a fall.
+        if low_mhz >= 1000:
+            return {"start": figure(drop.from_mhz / 1e3, 2), "end": hz(low_mhz * 1e6, 2)}
+        return {"start": hz(drop.from_mhz * 1e6), "end": hz(low_mhz * 1e6)}
+
+    if drop.times_back:
+        said = counted("cputest.after.clock_back", drop.times_back, n=drop.minute,
+                       times=drop.times_back, **pair(drop.lowest_mhz))
+        if drop.ended_down:
+            said += " " + _("cputest.after.clock_again").format(end=hz(drop.to_mhz * 1e6))
+        return said
+    if drop.recovered_some:
+        return _("cputest.after.clock_partly").format(
+            n=drop.minute, last=hz(drop.to_mhz * 1e6), **pair(drop.lowest_mhz))
+    return _("cputest.after.clock_dropped").format(n=drop.minute, **pair(drop.to_mhz))
+
+
 def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
     """What a finished test has to be read with (`cputest.warnings_after`)."""
     if code == "throttled" and result.throttled_ms is None:
@@ -2586,11 +2608,7 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
     if code == "clock_dropped":
         from . import cputest
 
-        drop = cputest.clock_dropped(result)
-        # The unit once if both are in GHz; «from 3.41 to 851 MHz» isn't a fall.
-        start, end = ((figure(drop.from_mhz / 1e3, 2), hz(drop.to_mhz * 1e6, 2))
-                      if drop.to_mhz >= 1000 else (hz(drop.from_mhz * 1e6), hz(drop.to_mhz * 1e6)))
-        return _("cputest.after.clock_dropped").format(start=start, end=end, n=drop.minute)
+        return cpu_test_clock_drop(cputest.clock_dropped(result))
     if code == "hot":
         return _("cputest.after.hot").format(
             temp=temperature_whole(result.temperature_peak_c, fahrenheit),

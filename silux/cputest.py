@@ -69,6 +69,11 @@ def warmup_for(seconds: float) -> float:
 # Only from the standard test up: the quick one warms up for seconds, and a
 # turbo running out of its power window is what it is meant to show.
 CLOCK_DROP = 0.02
+# One that came back up is said only if it fell this much: a power limit moves
+# a clock a few percent up and down all along a test. It is back once it is
+# this near what it fell from.
+CLOCK_FALL = 0.1
+CLOCK_BACK = 0.95
 
 # Other programs using more than this share of the machine on average take
 # enough off a figure to mention it: before a test, and afterwards for the
@@ -408,26 +413,55 @@ def sustained(curve: Sequence[float]) -> Optional[float]:
 
 
 class ClockDrop(NamedTuple):
-    """Where the clock of a test's threads fell from, to, and in which
-    minute of the counted stretch it first went under `CLOCK_DROP`."""
+    """What the clock of a test's threads did: where it fell from, where it
+    ended, in which minute of the counted stretch it fell, the lowest it
+    got, how many times it came back up and whether it ended down."""
 
     from_mhz: float
     to_mhz: float
     minute: int
+    lowest_mhz: float
+    times_back: int = 0
+    ended_down: bool = True
+
+    @property
+    def recovered_some(self) -> bool:
+        """Whether one that never came back ended well over its lowest."""
+        return self.lowest_mhz <= self.to_mhz * (1 - CLOCK_FALL)
 
 
 def clock_dropped(result: "Result") -> Optional[ClockDrop]:
-    """Whether the clock ended `CLOCK_DROP` or more under where the counted
-    stretch began, in a standard or stability test. It says nothing of why:
-    only Intel's counter says it throttled for heat (`throttled`)."""
+    """Whether the clock, in a standard or stability test, ended `CLOCK_DROP`
+    or more under where the counted stretch began, or fell `CLOCK_FALL` or
+    more and came back. Each step is the mean of `Curve.STEP_S`, so shorter
+    falls may be more than those counted. It says nothing of why: only
+    Intel's counter says it throttled for heat (`throttled`)."""
     clocks = result.clock_curve
     if result.seconds_asked < STANDARD_S or len(clocks) < 2 or clocks[0] <= 0:
         return None
+
+    def minute(step: int) -> int:
+        return int(step * Curve.STEP_S // 60) + 1
+
+    best, fell_from, first, falling, back = clocks[0], 0.0, 0, False, 0
+    for step, mhz in enumerate(clocks):
+        if falling and mhz >= best * CLOCK_BACK:
+            falling, back = False, back + 1
+        elif not falling and mhz <= best * (1 - CLOCK_FALL):
+            falling = True
+            if not fell_from:
+                fell_from, first = best, step
+        best = max(best, mhz)
+    if back:
+        return ClockDrop(fell_from, clocks[-1], minute(first), min(clocks[first:]), back,
+                         clocks[-1] < best * CLOCK_BACK)
     floor = clocks[0] * (1 - CLOCK_DROP)
     if clocks[-1] > floor:
         return None
-    first_under = next(n for n, mhz in enumerate(clocks) if mhz <= floor)
-    return ClockDrop(clocks[0], clocks[-1], int(first_under * Curve.STEP_S // 60) + 1)
+    # Since when it is down for good, and not the first time it dipped.
+    up = max(step for step, mhz in enumerate(clocks) if mhz > clocks[0] * (1 - CLOCK_DROP / 2))
+    under = next(step for step in range(up, len(clocks)) if clocks[step] <= floor)
+    return ClockDrop(clocks[0], clocks[-1], minute(under), min(clocks[under:]))
 
 
 def mean_mhz(result: "Result") -> Optional[float]:

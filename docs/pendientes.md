@@ -70,8 +70,8 @@ punto lleva su test, su revisor y los volcados antes y después.
 * **La prueba de procesador, cuando el reloj baja**: leer durante la prueba si
   baja `scaling_max_freq` y la diferencia entre lo que pide el kernel
   (`scaling_cur_freq`) y a lo que va (`cpuinfo_avg_freq`); guardar las curvas
-  de temperatura y de ese tope; que el aviso diga que el reloj bajó y volvió a
-  subir varias veces; y un «Sostuvo» que no dependa del último instante.
+  de temperatura y de ese tope; y un «Sostuvo» que no dependa del último
+  instante.
 * **El tamaño de las cachés de un ARM por SMBIOS** (tipo 7), que el ayudante ya
   trae. Espera a saber si un equipo real lo rellena.
 * **Quién comparte cada L2**, aunque no se sepa cuánto mide (`shared_cpu_list`).

@@ -561,7 +561,38 @@ class TestTheClockThatDrops(unittest.TestCase):
                          (4000, 3850, 3))
         self.assertIn("clock_dropped", cputest.warnings_after(result))
         self.assertEqual(render.cpu_test_after("clock_dropped", result),
-                         "El reloj bajó de 4.00 a 3.85 GHz a partir del minuto 3.")
+                         "El reloj bajó de 4.00 a 3.85 GHz a partir del minuto 3 y ya no volvió a subir.")
+
+    def test_what_the_clock_did_from_its_curve(self):
+        """Down for good, down and up, or up in part: each said as it was."""
+        up, low = 3414.0, 851.0
+        back = "El reloj bajó y volvió a subir al menos "
+        for name, clocks, said in (
+                # Said until now as down «from minute 1 on», or not at all.
+                ("three times", (up, low, up, up, low, up, low, up),
+                 back + "3 veces, de 3.41 GHz a un mínimo de 851 MHz."),
+                ("three times, and it ended down", (up, low, up, low, up, low, up, low),
+                 back + "3 veces, de 3.41 GHz a un mínimo de 851 MHz. Antes de acabar volvió a bajar, a 851 MHz."),
+                ("once", (up,) * 7 + (2500.0, 2000.0, up),
+                 "El reloj bajó de 3.41 a 2.00 GHz en el minuto 2 y volvió a subir."),
+                ("once, and less than it was at the end", (4000.0, 3000.0, 3900.0, 3700.0),
+                 "El reloj bajó de 4.00 a 3.00 GHz en el minuto 1 y volvió a subir. "
+                 "Antes de acabar volvió a bajar, a 3.70 GHz."),
+                ("up in part", (up,) * 6 + (low, low, 2000.0, 2000.0),
+                 "El reloj bajó de 3.41 GHz a 851 MHz a partir del minuto 2 y no se recuperó del todo: "
+                 "acabó a 2.00 GHz."),
+                # A dip in the first minute isn't since when it is down.
+                ("a dip and then for good", (4000.0, 3900.0) + (4000.0,) * 16 + (3850.0,) * 6,
+                 "El reloj bajó de 4.00 a 3.85 GHz a partir del minuto 4 y ya no volvió a subir."),
+                # A power limit's own comings and goings.
+                ("a few percent, all along", (4000.0, 3800.0) * 8 + (4000.0,), None),
+                ("one that got going", (2000.0, 4000.0, 4000.0), None)):
+            with self.subTest(name):
+                result = cputest.Result(timestamp=1.0, seconds_asked=cputest.STANDARD_S, rate=1.0,
+                                        clock_curve=clocks)
+                self.assertEqual("clock_dropped" in cputest.warnings_after(result), said is not None)
+                if said is not None:
+                    self.assertEqual(render.cpu_test_after("clock_dropped", result), said)
 
     def test_one_that_falls_under_a_gigahertz_says_each_unit(self):
         # As a laptop's was seen to: «de 3.41 a 851.00 MHz».
@@ -571,7 +602,7 @@ class TestTheClockThatDrops(unittest.TestCase):
                 result = cputest.Result(timestamp=1.0, seconds_asked=cputest.STANDARD_S, rate=1.0,
                                         clock_curve=clocks)
                 self.assertEqual(render.cpu_test_after("clock_dropped", result),
-                                 f"El reloj bajó {said} a partir del minuto 1.")
+                                 f"El reloj bajó {said} a partir del minuto 1 y ya no volvió a subir.")
 
     def test_a_steady_clock_a_small_dip_or_a_quick_test_say_nothing(self):
         steady = self.watched("5800x3d", cputest.STANDARD_S, lambda s: 4.45)

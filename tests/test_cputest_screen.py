@@ -421,6 +421,12 @@ class TestWhatItSaysAtTheEnd(unittest.TestCase):
         # With no score there is nothing to write in large.
         self.assertIn(render.cpu_test_figure(standard(table="0ld")), self.said(standard(table="0ld")))
 
+    def test_one_threads_score_says_so_beside_it(self):
+        one = standard(threads="one")
+        self.assertIn("┃   puntos · 1 hilo\n", self.said(one))
+        self.assertIn("987 puntos · 1 hilo\n", self.said(one, columns=40))
+        self.assertIn("┃   puntos\n", self.said(standard()))
+
     def test_the_machine_and_the_silux_that_measured(self):
         for changes, said in (
                 ({"cores": 8, "version": "2026.12.31"}, ("Silux 2026.12.31\n", "5800X3D · 8 núcleos / 16 hilos")),
