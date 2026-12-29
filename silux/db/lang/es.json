@@ -2727,6 +2727,7 @@
   "sensors.ec.voltages": "{n} voltajes",
   "sensors.ec.voltages.one": "{n} voltaje",
   "sensors.fans.stopped": "Ventiladores parados · {n}",
+  "sensors.gpucore.off": "En reposo la gráfica apaga el núcleo, y el voltaje puede bajar casi a cero.",
   "sensors.header.reset": "Restablecer anchos automáticos",
   "sensors.header.tip": "Pulsa en una columna para ordenar por ella; otra vez para\nvolver al orden por aparato.\nArrastra los separadores para ajustar el ancho.\nBotón derecho para volver a los anchos automáticos.",
   "sensors.limit.crit": "crítico {v}",

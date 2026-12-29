@@ -193,7 +193,21 @@ class TestOnTheSensorsPage(unittest.TestCase):
                            Tracker())
         self.addCleanup(page.deleteLater)
         page.apply(draft.freeze())
+        self.tip = page._tooltip(next(s for s in draft.sensors if s.key == "amdgpu/in0"))
         return page.tree._rows["amdgpu/in0"].text(1)
+
+    def test_a_few_millivolts_have_their_why_on_hover(self):
+        """An RX 9070 XT's minimum of 0.039 V reads like the least it works
+        with. The figure stays: it goes down little by little, and there is
+        none under which the core would be off."""
+        from silux.i18n import _
+
+        self.assertEqual(self._row("39").strip(), "0.039 V")
+        self.assertIn(_("sensors.gpucore.off"), self.tip)
+        self._row("781")
+        self.assertIn(_("sensors.gpucore.off"), self.tip)
+        self._row("6", label="vddnb")
+        self.assertNotIn(_("sensors.gpucore.off"), self.tip)
 
     def test_its_rail_at_rest_shows_its_figure(self):
         self.assertEqual(self._row("6").strip(), "0.006 V")

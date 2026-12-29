@@ -612,6 +612,11 @@ class MonitorPage(ScrollPage):
         elif (snapshot := getattr(self, "_last", None)) is not None and \
                 sensor.reads_the_whole_chip(snapshot.gpus):
             lines.append(_("sensors.chip.apu"))
+        if sensor.chip == "amdgpu" and sensor.gpu_core_rail:
+            # Its minimum reads like the least the core works with. It is a
+            # reading all the same, and goes down to it little by little: there
+            # is no figure under which it would be off.
+            lines.append(_("sensors.gpucore.off"))
         if sensor.label_from_board_table:
             lines.append(_("sensors.board_table").format(
                 channel=sensor.key.rpartition("/")[2]))

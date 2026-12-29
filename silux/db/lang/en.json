@@ -2727,6 +2727,7 @@
   "sensors.ec.voltages": "{n} voltages",
   "sensors.ec.voltages.one": "{n} voltage",
   "sensors.fans.stopped": "Stopped fans · {n}",
+  "sensors.gpucore.off": "At idle the graphics card switches its core off, and the voltage can drop almost to zero.",
   "sensors.header.reset": "Reset to automatic widths",
   "sensors.header.tip": "Click a column to sort by it; click again to go back to\nthe order by device.\nDrag the dividers to adjust the width.\nRight-click to go back to automatic widths.",
   "sensors.limit.crit": "critical {v}",
