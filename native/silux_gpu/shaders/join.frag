@@ -27,9 +27,10 @@ float unlike(vec4 one, vec4 other) {
 // are as far, and only face another way: by how far they are alone, the edge of a thin plate had
 // the shade of its side here and there, as beads that ran along it.
 ivec2 cast_for(ivec2 here, int k, vec4 first) {
+    if (k == 0) return here;
     vec4 mine = face_of(here, k);
     float least = unlike(mine, first);
-    if (k == 0 || least <= 1.0) return here;
+    if (least <= 1.0) return here;
     ivec2 best = here, last = textureSize(depth_samples) - 1;
     const ivec2 BESIDE[8] = ivec2[](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1),
                                     ivec2(1, 1), ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1));
@@ -51,13 +52,13 @@ void main() {
     float weight = 0.0;
     int many = textureSamples(samples);
 #ifdef RAYS
-    vec4 first = face_of(here, 0);
     // Within a shape all of them are the same one, that was worked out once, and so is all else
     // there is of it: nearly everywhere the first will do.
     vec4 one = texelFetch(samples, here, 0);
     bool alike = true;
     for (int k = 1; k < many && alike; k++) alike = texelFetch(samples, here, k) == one;
     if (alike && texelFetch(torch_samples, here, many - 1).rgb == texelFetch(torch_samples, here, 0).rgb) many = 1;
+    vec4 first = many > 1 ? face_of(here, 0) : vec4(0.0);
 #endif
     for (int k = 0; k < many; k++) {
         vec4 c = texelFetch(samples, here, k);
