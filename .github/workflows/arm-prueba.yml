@@ -16,7 +16,7 @@ name: ARM (prueba)
 
 on:
   push:
-    branches: [arm]
+    branches: [pantalla-cpu-test-appimage]
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ env:
 
 jobs:
   appimage:
-    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[appimage]')
+    if: contains(github.event.head_commit.message, '[appimage]')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
@@ -155,7 +155,7 @@ jobs:
   # the tests of the window's own parts, and ARM's, with that pair and on an
   # ARM. Not the whole suite, nor the dumps. Alone with «[window]».
   window:
-    if: github.ref == 'refs/heads/arm' && (contains(github.event.head_commit.message, '[appimage]') || contains(github.event.head_commit.message, '[window]'))
+    if: contains(github.event.head_commit.message, '[appimage]') || contains(github.event.head_commit.message, '[window]')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     strategy:
