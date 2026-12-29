@@ -126,8 +126,9 @@ class Hall:
                 for low, high in ((0.26, 1.06),):
                     slab("hall walnut", (left, right), (low, low + 0.022), (0.012, 0.024), 0.003)
                     slab("hall walnut", (left, right), (high - 0.022, high), (0.012, 0.024), 0.003)
-                    slab("hall walnut", (left, left + 0.022), (low, high), (0.012, 0.024), 0.003)
-                    slab("hall walnut", (right - 0.022, right), (low, high), (0.012, 0.024), 0.003)
+                    # Between those two: over them, each corner would have two faces in one place.
+                    for u in ((left, left + 0.022), (right - 0.022, right)):
+                        slab("hall walnut", u, (low + 0.022, high - 0.022), (0.012, 0.024), 0.003)
                     slab("hall burr", (left + 0.05, right - 0.05), (low + 0.05, high - 0.05), (0.012, 0.018), 0.003)  # fmt: skip
         pieces = [(a, b, 1.22, HIGH) for a, b in zip(edges[::2], edges[1::2]) if b - a >= 0.02]
         pieces += [(a, b, top, HIGH) for a, b, top in holes]

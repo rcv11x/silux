@@ -243,16 +243,17 @@ class Front(Hall):
         # What is drawn is a little under its middle, for its name to be over it.
         there = lambda u, v, w=0.0112: (w, y + u * big, z + (v - 0.055) * big)  # noqa: E731
 
-        def line(points, much, mat="hall cream paper"):
-            """As if drawn with a brush: a strip as wide as `much`."""
+        def line(points, much, mat="hall cream paper", over=0.0):
+            """As if drawn with a brush: a strip as wide as `much`, and `over` what is already
+            there."""
             points = [np.array(p, dtype=np.float64) for p in points]
             left, right = [], []
             for n, here in enumerate(points):
                 way = points[min(n + 1, len(points) - 1)] - points[max(n - 1, 0)]
                 way /= np.linalg.norm(way)
                 across = np.array((-way[1], way[0])) * much / 2
-                left.append(there(*(here + across)))
-                right.append(there(*(here - across)))
+                left.append(there(*(here + across), 0.0112 + over))
+                right.append(there(*(here - across), 0.0112 + over))
             heap.sheet(mat, [left, right], turned=True)
 
         # Its glass, its plate with the grid round the filament, its foot and its pins.
@@ -269,7 +270,7 @@ class Front(Hall):
             line([(side * 0.040, -0.262), (side * 0.040, -0.180), (side * 0.020, -0.150)][:: side], 0.0060)  # fmt: skip
         for n in range(17):
             line([(-0.072, -0.140 + n * 0.0205), (0.072, -0.132 + n * 0.0205)], 0.0042)
-        line([(0.020 * math.sin(n * 1.05), -0.150 + n * 0.0082) for n in range(45)], 0.0085, "hall lit valve")  # fmt: skip
+        line([(0.020 * math.sin(n * 1.05), -0.150 + n * 0.0082) for n in range(45)], 0.0085, "hall lit valve", 0.0008)  # fmt: skip
         for low, up, u in ((-0.300, -0.262, 0.172), (-0.392, -0.304, 0.160)):
             heap.sheet("hall cream paper", [[there(u, low), there(u, up)], [there(-u, low), there(-u, up)]])  # fmt: skip
         for u in (-0.112, -0.038, 0.038, 0.112):
