@@ -96,11 +96,23 @@ class TestTheName(unittest.TestCase):
 
     def test_another_machine_of_valve_s_or_another_jupiter_keeps_its_own(self):
         for vendor, name, wanted in (("Valve", "Fremont", "Valve Fremont"),
-                                     ("Acer", "Jupiter", "Acer Jupiter")):
+                                     ("Acer", "Jupiter", "Acer Jupiter"),
+                                     # AZW is Beelink's owner and Trigkey's:
+                                     # only the model that was checked.
+                                     ("AZW", "EQ", "AZW EQ"), ("ACME", "SER8", "ACME SER8")):
             with self.subTest(vendor=vendor, name=name):
                 board = Board(vendor=vendor, name=name, system_vendor=vendor, system_name=name,
                               system_version="1")
                 self.assertEqual(board.display_name, wanted)
+
+    def test_a_mini_pc_by_its_brand_and_its_maker_on_motherboard(self):
+        """The firmware only says «AZW», the company; nobody bought an AZW."""
+        from tests.screens import section
+
+        self.assertEqual(foto_name("ryzen7-8745hs"), "Beelink SER8")
+        board = section("ryzen7-8745hs", "Placa base")
+        self.assertIn("- Fabricante: AZW", board)
+        self.assertNotIn("- Fabricante: Beelink", board)
 
     def test_the_dmi_s_names_stay_on_motherboard(self):
         from tests import pantalla

@@ -1529,8 +1529,12 @@ MAKER_BUILT_CHASSIS = frozenset(("chassis.laptop", "chassis.notebook", "chassis.
 # family «Aerith», its processor's codename. The kernel names both boards
 # (`drm_panel_orientation_quirks.c`, Linux 7.0), and that Galileo is the OLED
 # model, Valve's own patch to it (26746ed40bb0) and a13f0c3c0e8f: «uniquely
-# identified by vendor and product name (Galileo) DMI fields».
-SOLD_AS = {("Valve", "Jupiter"): "Steam Deck", ("Valve", "Galileo"): "Steam Deck OLED"}
+# identified by vendor and product name (Galileo) DMI fields». An «AZW SER8»
+# is the Beelink SER8 of Shenzhen AZW Technology, as its own shop has it
+# (bee-link.com/products/beelink-ser8-8745hs, December 2026): model by model,
+# as AZW has another brand too (Trigkey).
+SOLD_AS = {("Valve", "Jupiter"): "Steam Deck", ("Valve", "Galileo"): "Steam Deck OLED",
+           ("AZW", "SER8"): "Beelink SER8"}
 
 
 @dataclass(frozen=True, slots=True)

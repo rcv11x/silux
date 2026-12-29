@@ -1,6 +1,6 @@
 ## Inicio
 
-AZW SER8
+Beelink SER8
 - Procesador: AMD Ryzen 7 8745HS · 8 núcleos · 16 hilos
 - Gráfica: AMD Radeon 780M Graphics (integrada)
 - Memoria: 28.1 GiB
@@ -147,7 +147,7 @@ Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja 
 
 ## Placa base
 
-AZW SER8
+Beelink SER8
 Mini PC
 Con permisos sale el nombre de cada ranura, si el firmware lo dice.
 
@@ -718,7 +718,7 @@ Sensores: 58 en 6 dispositivos
     - CPU 13 · 4697 MHz
     - CPU 14 · 1885 MHz
     - CPU 15 · — en reposo
-- AZW SER8
+- Beelink SER8
   - Temperaturas
     - Temperatura 1 · 20.0 °C
 - Memoria
