@@ -28,6 +28,14 @@ EXPECTED = {
     "AMD Custom APU 0405": "AMD Custom APU 0405",
     "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz": "Intel Core i5-10400",
     "QEMU Virtual CPU version 2.5+": "QEMU Virtual CPU version 2.5+",
+    # Intel's sheet says «Xeon E5-2640»: the 0 is where the next say «v2».
+    "Intel(R) Xeon(R) CPU E5-2640 0 @ 2.50GHz": "Intel Xeon E5-2640",
+    "Intel(R) Xeon(R) CPU E5-2650L 0 @ 1.80GHz": "Intel Xeon E5-2650L",
+    "Intel(R) Xeon(R) CPU E5-2640 v4 @ 2.40GHz": "Intel Xeon E5-2640 v4",
+    "Intel(R) Xeon(R) CPU E7- 4870  @ 2.40GHz": "Intel Xeon E7-4870",
+    "Intel(R) Xeon(R) CPU E3-1270 V2 @ 3.50GHz": "Intel Xeon E3-1270 V2",
+    # A 0 that isn't that one stays.
+    "AMD Custom APU 0": "AMD Custom APU 0",
 }
 
 

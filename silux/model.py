@@ -1374,6 +1374,13 @@ BRAND_NOISE = re.compile(
     re.IGNORECASE)
 
 
+# And two of Intel's server ones, which its sheets leave out: the «0» a first
+# generation Xeon E5 has where the next say «v2», and the blank inside a Xeon
+# E7's number («E7- 4870»). Only there: a lone 0 elsewhere may be the model's.
+_XEON_NO_VERSION = re.compile(r"(\bE5-\d{4}[A-Z]?) 0$")
+_XEON_SPLIT_NUMBER = re.compile(r"\bE7- (?=\d{4})")
+
+
 def thread_name(index: int) -> str:
     """What a processor thread is called: «CPU 3».
 
@@ -1387,7 +1394,9 @@ def short_brand(brand: Optional[str]) -> str:
     """"Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz" -> "Intel Core i5-10400"."""
     if not brand:
         return "Procesador"
-    return " ".join(BRAND_NOISE.sub("", brand).split()).strip(" -·") or "Procesador"
+    name = " ".join(BRAND_NOISE.sub("", brand).split()).strip(" -·")
+    name = _XEON_SPLIT_NUMBER.sub("E7-", _XEON_NO_VERSION.sub(r"\1", name))
+    return name or "Procesador"
 
 
 # What a disk's SCSI `vendor` says that is no maker: libata writes «ATA» for
