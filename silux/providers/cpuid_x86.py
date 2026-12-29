@@ -161,6 +161,9 @@ class CpuidIdentity(Provider):
         if not entry["in_virtual_machine"]:
             self._fill_identity(draft, entry, vendor_id, disp_family, disp_model,
                                 family, model, stepping, brand)
+            if vendor_id == "AuthenticAMD" and entry.get("socket"):
+                entry["socket"] = db.one_of_its_packages(
+                    entry["socket"], disp_family, disp_model, reader(0x8000_0001)[1])
 
     @staticmethod
     def _hypervisor(reader: CpuidReader) -> Optional[str]:

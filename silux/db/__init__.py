@@ -519,6 +519,32 @@ def device_tree_soc(compatible: tuple[str, ...]) -> Optional[str]:
 SOLDERED = "BGA (soldered)"
 
 
+# CPUID 0x80000001's EBX, bits 31 to 28 («PkgType»), by family and models: the
+# package this very chip is in. AMD's documents for these families weren't
+# found, so only what two tables made apart say the same of: illumos'
+# cpuid_subr.c (amd_skts, December 2026) and the crate libcpuid_dump 0.1.2
+# (amd_pkg_type_80_01h.rs). Left out: 1, FP8 in illumos alone; and
+# Rembrandt's (models 40h to 4Fh), where the second has two real machines
+# that answer other numbers than either table's.
+_AMD_PACKAGE = (
+    (0x19, range(0x70, 0x80), {4: "FP7", 5: "FP7r2"}),          # Phoenix, Hawk Point
+)
+
+
+def one_of_its_packages(socket: Optional[str], family: int, model: int,
+                        leaf_ebx: int) -> Optional[str]:
+    """Of a model sold in several packages («FP7r2, FP8»), the one this
+    processor says it is in, if it is one of them; if not, the same."""
+    listed = (socket or "").split(", ")
+    if len(listed) < 2:
+        return socket
+    for of_family, models, packages in _AMD_PACKAGE:
+        if family == of_family and model in models:
+            own = packages.get(leaf_ebx >> 28)
+            return own if own in listed else socket
+    return socket
+
+
 def find_socket(vendor_id: str, codename: Optional[str], brand: str) -> Optional[str]:
     """Find the package in three passes, most specific first.
 

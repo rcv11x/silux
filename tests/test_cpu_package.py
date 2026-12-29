@@ -44,6 +44,49 @@ def _processor(upgrade: int, populated: bool = True) -> bytes:
     return _structure(4, bytes(fields), ["CPU 1"])
 
 
+class TestOneOfSeveral(unittest.TestCase):
+    """A model AMD sells in several packages: a mini PC's 8745HS said
+    «FP7r2, FP8», the two of its sheet."""
+
+    def test_the_one_the_processor_says(self):
+        from tests.test_equipos import shared_snapshot
+
+        cpu = shared_snapshot(EQUIPOS / "ryzen7-8745hs").cpu
+        self.assertEqual(cpu.types[0].socket, "FP7r2")
+
+    def test_only_one_of_its_sheets_and_only_in_a_family_checked(self):
+        for socket, family, model, number, expected in (
+                ("FP7, FP7r2, FP8", 0x19, 0x75, 4, "FP7"),
+                ("FP8, FP7r2, FP7", 0x19, 0x74, 5, "FP7r2"),
+                # Not on its sheet, or a number only one table knows: the sheet.
+                ("FP7r2, FP8", 0x19, 0x75, 4, "FP7r2, FP8"),
+                ("FP7, FP7r2, FP8", 0x19, 0x75, 1, "FP7, FP7r2, FP8"),
+                ("FP7, FP7r2, FP8", 0x19, 0x75, 15, "FP7, FP7r2, FP8"),
+                # A Rembrandt, whose numbers no table has right.
+                ("FP7, FP7r2", 0x19, 0x44, 2, "FP7, FP7r2"),
+                # A sheet with one, whatever the register says, and none.
+                ("AM5", 0x19, 0x75, 5, "AM5"), (None, 0x19, 0x75, 5, None)):
+            with self.subTest(socket=socket, model=hex(model), number=number):
+                self.assertEqual(db.one_of_its_packages(socket, family, model, number << 28),
+                                 expected)
+
+    def test_no_dump_loses_the_one_it_had(self):
+        """What the register says never goes against a sheet with one."""
+        from tests.test_equipos import shared_snapshot, volcados
+
+        several = {folder.name: socket for folder in volcados()
+                   for cpu_type in shared_snapshot(folder).cpu.types
+                   if (socket := cpu_type.socket) and ", " in socket}
+        self.assertEqual(several, {})
+
+    def test_when_it_isnt_known_which_it_says_one_or_another(self):
+        from silux import render
+
+        self.assertEqual(render.cpu_socket("FP7, FP7r2"), "FP7 o FP7r2")
+        self.assertEqual(render.cpu_socket("FP7, FP7r2, FP8"), "FP7, FP7r2 o FP8")
+        self.assertEqual(render.cpu_socket("AM5 (LGA-1718)"), "AM5 (LGA-1718)")
+
+
 class TestTheTable(unittest.TestCase):
 
     def test_one_generation_on_a_desk_and_in_a_laptop(self):

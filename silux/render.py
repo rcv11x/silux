@@ -1036,10 +1036,14 @@ def x86_64_level(cpu_type: CpuType) -> Optional[str]:
 
 def cpu_socket(value: Optional[str], translate_key=None) -> str:
     """A processor's package from the table, a soldered one in words of the
-    interface's language (`db.SOLDERED`)."""
+    interface's language (`db.SOLDERED`). Of a model sold in several, one or
+    another: «FP7 o FP7r2», not a list that reads like a single name."""
     from . import db
     if value == db.SOLDERED:
         return (translate_key or _)("cpu.socket.soldered")
+    if value and ", " in value:
+        *others, last = value.split(", ")
+        return f"{', '.join(others)} {(translate_key or _)('list.or')} {last}"
     return from_cpu_table(value, translate_key)
 
 

@@ -43,7 +43,7 @@ enp1s0 · 192.168.1.120
 ## CPU
 
 AMD Ryzen 7 8745HS
-8 núcleos · 16 hilos · FP7r2, FP8
+8 núcleos · 16 hilos · FP7r2
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -81,7 +81,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Nombre en clave: Ryzen 7 (Hawk Point)
 - Lanzamiento: junio de 2024 · según AMD
 - Tecnología: TSMC N4
-- Encapsulado: FP7r2, FP8
+- Encapsulado: FP7r2
 - Arquitectura: x86_64
 - Nivel de x86-64: x86-64-v4
 - Núcleos: 8
