@@ -4,8 +4,8 @@ worked out for the engine.
     tools/museum/blender.sh tools/museum/room_picture.py --room street --view window \\
         --out OUT.png --samples 96 --device HIP
 
-`--view` is one of those the room has in its `VIEWS`, and `all` draws every one of them, with
-its name before the end of OUT's.
+`--view` is one of those the room has in its `VIEWS`, or several with commas, and `all` draws
+every one of them, with its name before the end of OUT's.
 """
 
 import argparse
@@ -43,7 +43,7 @@ def main():
         # As it comes into the museum: see `grey_museum._moon`.
         display.moon(2.6, 38, 20)
     out = pathlib.Path(args.out)
-    views = room.VIEWS if args.view == "all" else {args.view: room.VIEWS[args.view]}
+    views = room.VIEWS if args.view == "all" else {k: room.VIEWS[k] for k in args.view.split(",")}
     torch = None
     if args.torch:
         torch = lamp("SPOT", "torch", args.torch, (1.0, 0.93, 0.82), (0, 0, 0), spot_size=0.40, spot_blend=0.5, shadow_soft_size=0.02)  # fmt: skip

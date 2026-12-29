@@ -96,9 +96,10 @@ class Hall:
             right.append((*(here - across), up))
         self.heap.sheet(mat, [left, right], turned=True)
 
-    def wall(self, start, way, long, out, holes=()):
+    def wall(self, start, way, long, out, holes=(), windows=()):
         """Panels of walnut up to one's waist, plaster with a moulding over them, and what
-        runs along its top."""
+        runs along its top. `holes`, its doors: from, to and how high; `windows`, over the
+        panels: from, to, sill and head."""
         heap = self.heap
         turned = way[0] * out[1] - way[1] * out[0] > 0
 
@@ -112,6 +113,8 @@ class Hall:
 
         edges = [0.0, *(v for a, b, _t in holes for v in (a, b)), long]
         for a, b in zip(edges[::2], edges[1::2]):
+            if b - a < 0.02:
+                continue
             slab("hall walnut", (a, b), (0.0, 0.16), (0.0, 0.028), 0.004)
             slab("hall walnut", (a, b), (0.16, 1.16), (0.0, 0.012))
             slab("hall walnut", (a, b), (1.16, 1.22), (0.0, 0.034), 0.006)
@@ -126,10 +129,15 @@ class Hall:
                     slab("hall walnut", (left, left + 0.022), (low, high), (0.012, 0.024), 0.003)
                     slab("hall walnut", (right - 0.022, right), (low, high), (0.012, 0.024), 0.003)
                     slab("hall burr", (left + 0.05, right - 0.05), (low + 0.05, high - 0.05), (0.012, 0.018), 0.003)  # fmt: skip
-        pieces = [(a, b, 1.22) for a, b in zip(edges[::2], edges[1::2])] + list(holes)
-        for a, b, foot in pieces:
+        pieces = [(a, b, 1.22, HIGH) for a, b in zip(edges[::2], edges[1::2]) if b - a >= 0.02]
+        pieces += [(a, b, top, HIGH) for a, b, top in holes]
+        for c, d, sill, head in windows:
+            a, b, foot, top = next(piece for piece in pieces if piece[0] <= c and d <= piece[1])
+            pieces.remove((a, b, foot, top))
+            pieces += [(a, c, foot, top), (d, b, foot, top), (c, d, foot, sill), (c, d, head, top)]
+        for a, b, foot, top in pieces:
             many = max(int((b - a) / 0.35), 1)
-            grid = [[on(u, v, 0.0) for u in np.linspace(a, b, many + 1)] for v in np.linspace(foot, HIGH, 10)]  # fmt: skip
+            grid = [[on(u, v, 0.0) for u in np.linspace(a, b, many + 1)] for v in np.linspace(foot, top, 10)]  # fmt: skip
             heap.sheet("hall plaster", grid, turned=turned)
         # The cornice: a curve out to the ceiling.
         curve = [(0.0, HIGH - 0.26), (0.022, HIGH - 0.255), (0.026, HIGH - 0.225), (0.050, HIGH - 0.210), (0.075, HIGH - 0.165), (0.130, HIGH - 0.080), (0.175, HIGH - 0.055), (0.185, HIGH - 0.020), (0.210, HIGH)]  # fmt: skip
@@ -155,7 +163,10 @@ class Hall:
         self.heap.block("hall black marble", (near, a + 0.022, -0.015), (0.0, b - 0.022, 0.004), 0.002)  # fmt: skip
         grid = [[(x, y, HIGH) for x in np.linspace(0, LONG, 31)] for y in np.linspace(0, WIDE, 21)]
         self.heap.sheet("hall plaster", grid, turned=True)
-        # A rose on the ceiling, and from it the lamp: six arms, that nobody has turned on.
+        self.chandelier()
+
+    def chandelier(self):
+        """A rose on the ceiling, and from it the lamp: six arms, that nobody has turned on."""
         x, y = MEDAL
         rose = [(0.0, HIGH - 0.050), (0.06, HIGH - 0.048), (0.10, HIGH - 0.030), (0.22, HIGH - 0.026), (0.30, HIGH - 0.012), (0.40, HIGH - 0.010), (0.44, HIGH)]  # fmt: skip
         self.heap.turned("hall plaster", (x, y, 0.0), rose, 48)
@@ -705,19 +716,29 @@ class Hall:
 
     def rest(self):
         """A bench by the door, two posts with their rope, and the clock over the counter."""
+        self.bench()
+        self.posts()
+        self.clock()
+
+    def bench(self):
         heap = self.heap
         for x in (0.62, 2.10):
             for y in (0.42, 0.80):
                 heap.block("hall walnut", (x, y, 0.0), (x + 0.07, y + 0.07, 0.42), 0.004)
         for k in range(5):
             heap.block("hall walnut", (0.50, 0.38 + k * 0.105, 0.42), (2.29, 0.475 + k * 0.105, 0.455), 0.006)  # fmt: skip
-        posts = ((2.95, 5.55), (4.10, 5.15))
+
+    def posts(self):
+        heap, posts = self.heap, ((2.95, 5.55), (4.10, 5.15))
         for x, y in posts:
             heap.turned("hall brass", (x, y, 0.0), [(0.15, 0.0), (0.15, 0.012), (0.10, 0.026), (0.022, 0.040), (0.018, 0.10), (0.018, 0.90), (0.030, 0.915), (0.030, 0.945), (0.018, 0.955), (0.030, 0.985), (0.022, 1.010), (0.0, 1.016)], 32)  # fmt: skip
         (x, y), (p, q) = posts
         rope = [(x + (p - x) * t, y + (q - y) * t, 0.90 - 0.95 * t * (1 - t)) for t in np.linspace(0, 1, 25)]  # fmt: skip
         heap.pipe("hall rope", rope, 0.0165, 12)
-        # The clock, stopped at the hour the round begins.
+
+    def clock(self):
+        """Stopped at the hour the round begins."""
+        heap = self.heap
         x, y, z, r = 5.60, WIDE - 0.02, 3.05, 0.34
         heap.turned("hall walnut", (x, y, z), [(r + 0.05, 0.0), (r + 0.05, 0.030), (r + 0.020, 0.052), (r, 0.046), (r, 0.030)], 60, "-y")  # fmt: skip
         heap.turned("hall ivory", (x, y - 0.030, z), [(r, 0.0), (0.0, 0.0006)], 60, "-y")

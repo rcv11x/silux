@@ -123,6 +123,8 @@ ELSEWHERE = {
     "hall plaster": PLASTER,
     "hall pale wood": FINISHES["crate wood"],
     "hall shop back": FINISHES["walnut"],
+    "front lime": PLASTER,
+    "front paint": ENAMELLED,
     "server wall": PLASTER,
     "server ceiling": FINISHES["ceiling"],
     # Rain and years on what is out of doors: deeper, and dirtier at the foot.
