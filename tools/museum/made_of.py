@@ -119,10 +119,11 @@ EXACTLY = {
     "server zinc": ZINC,
     "server aluminium": METAL,
     "server shroud": COATED,
-    "server black resin": PLASTIC,
+    # Out of a mould, but what lies flat in a machine that blows air has dust, as its steel does.
+    "server black resin": COATED,
     "server white resin": PLASTIC,
     "server blue touch": PLASTIC,
-    "server ribbon": PLASTIC,
+    "server ribbon": COATED,
     "server grip": RUBBER,
     "server sleeve": CLOTH,
     "server label": PAPER,
@@ -225,7 +226,15 @@ EXACTLY = {
     # Out of an oven, and new: a chip on it would take a letter with it.
     "card enamel": COATED,
     "kitchen stripe": CLOTH,
-    # What there is round the wooden mouse, that isn't as polished as it is.
+    # What there is round the relay, the transistor and the paper tape.
+    "relay drawing paper": PAPER,
+    "relay cell paper": PAPER,
+    "relay tray": CARTON,
+    "transistor drawing paper": PAPER,
+    "transistor card": CARTON,
+    "reader card": CARTON,
+    "reader label": PAPER,
+    # And round the wooden mouse, that isn't as polished as it is.
     "mouse drawing paper": PAPER,
     "mouse dial": PAPER,
     "mouse tag": CARTON,

@@ -35,6 +35,33 @@ FLAT = (0.4980, 0.2305, 0.0770), (0.4795, 0.2065, 0.0740)
 # How fast its fans go, in radians a second: a hundred times slower than they do, for one to see
 # that they turn.
 FAST = 7.5
+# The letters printed on its board are made of strokes, as a plotter drew them: where the pen goes
+# in each, four wide and six tall, and `None` where it is lifted.
+STROKES = {
+    "0": ((0, 1), (1, 0), (3, 0), (4, 1), (4, 5), (3, 6), (1, 6), (0, 5), (0, 1)),
+    "1": ((1, 5), (2, 6), (2, 0), None, (1, 0), (3, 0)),
+    "2": ((0, 5), (1, 6), (3, 6), (4, 5), (4, 4), (0, 0), (4, 0)),
+    "3": ((0, 5), (1, 6), (3, 6), (4, 5), (4, 4), (3, 3), (4, 2), (4, 1), (3, 0), (1, 0), (0, 1)),
+    "4": ((3, 0), (3, 6), (0, 2), (4, 2)),
+    "5": ((4, 6), (0, 6), (0, 3), (3, 3), (4, 2), (4, 1), (3, 0), (0, 0)),
+    "6": ((4, 6), (1, 6), (0, 5), (0, 1), (1, 0), (3, 0), (4, 1), (4, 2), (3, 3), (0, 3)),
+    "7": ((0, 6), (4, 6), (1, 0)),
+    "8": ((1, 3), (0, 4), (0, 5), (1, 6), (3, 6), (4, 5), (4, 4), (3, 3), (1, 3), (0, 2), (0, 1), (1, 0), (3, 0), (4, 1), (4, 2), (3, 3)),  # fmt: skip
+    "9": ((4, 3), (1, 3), (0, 4), (0, 5), (1, 6), (3, 6), (4, 5), (4, 1), (3, 0), (1, 0)),
+    "C": ((4, 5), (3, 6), (1, 6), (0, 5), (0, 1), (1, 0), (3, 0), (4, 1)),
+    "D": ((0, 0), (0, 6), (2, 6), (4, 4), (4, 2), (2, 0), (0, 0)),
+    "J": ((4, 6), (4, 1), (3, 0), (1, 0), (0, 1)),
+    "R": ((0, 0), (0, 6), (3, 6), (4, 5), (4, 4), (3, 3), (0, 3), None, (2, 3), (4, 0)),
+    "T": ((0, 6), (4, 6), None, (2, 6), (2, 0)),
+    "U": ((0, 6), (0, 1), (1, 0), (3, 0), (4, 1), (4, 6)),
+    "Y": ((0, 6), (2, 3), (4, 6), None, (2, 3), (2, 0)),
+}
+# How far one letter begins from the one before, and how thick the pen is for how tall they are.
+APART, PEN = 5.6, 0.085
+# How tight its steel is bent.
+BEND = 0.0014
+# How high the card of the network lies.
+CARD = 0.0560
 
 
 class Frame:
@@ -72,6 +99,16 @@ class Frame:
         row = many[0] + 1
         faces = [(b * row + a, b * row + a + 1, (b + 1) * row + a + 1, (b + 1) * row + a) for b in range(many[1]) for a in range(many[0])]  # fmt: skip
         self.add(mat, points, faces)
+
+    def sheet(self, mat, rows, looks):
+        """A thin piece, bent or not, told by its points in rows, that looks more or less that
+        way."""
+        rows = np.array(rows, dtype=np.float64)
+        many, points = rows.shape[1], rows.reshape(-1, 3)
+        faces = [(r * many + k, r * many + k + 1, (r + 1) * many + k + 1, (r + 1) * many + k) for r in range(len(rows) - 1) for k in range(many - 1)]  # fmt: skip
+        a, b, _c, d = points[list(faces[len(faces) // 2])]
+        turned = np.dot(np.cross(b - a, d - a), looks) < 0
+        self.add(mat, points, [face[::-1] for face in faces] if turned else faces)
 
     def flat(self, mat, points, h):
         """Something of no thickness that lies at that height, whichever way it is told."""
@@ -120,12 +157,13 @@ class Server(Frame):
 
     def __init__(self, heap, at, seed=1991):
         super().__init__(heap, at, (1, 0, 0), (0, -1, 0), (0, 0, 1))
-        self.rng = np.random.default_rng(seed)
+        self.rng, self.pen = np.random.default_rng(seed), np.random.default_rng(seed + 100)
         # What is written: on it, how tall, where, how it lies and of what. And what turns:
         # its faces, about where and along which way.
         self.words, self.rotors = [], []
-        # What part of the board has something on it.
-        self.busy = []
+        # What part of the board has something on it; and what is soldered on it, by the letter
+        # of its name, for that to be printed beside it.
+        self.busy, self.called = [], []
         self.shell()
         self.front()
         self.plugs()
@@ -140,8 +178,11 @@ class Server(Frame):
         self.cards()
         self.chips()
         self.cables()
+        self.leads()
         self.small_things()
         self.traces()
+        self.printed()
+        self.stickers()
         self.being_changed()
         self.rails()
         self.arm()
@@ -182,12 +223,11 @@ class Server(Frame):
         for x, inwards in ((0.0, 1), (WIDE, -1)):
             thick = 0.0012 * inwards
             for left, way in ((x, -inwards), (x + thick, inwards)):
-                low = (left, 0, 0) if way < 0 else (left, DEEP, 0)
-                self.grid(zinc, low, (0, 0, HIGH), (0, -way * DEEP, 0), 0.016)
-            # Its edge is folded inwards, and there the lid slides.
-            self.box(zinc, (x, x + 0.0085 * inwards), (0.156, DEEP), (HIGH - 0.0010, HIGH))
-            for d in np.arange(0.19, DEEP, 0.085):
-                self.box("server dark", (x + 0.0030 * inwards, x + 0.0066 * inwards), (d, d + 0.013), (HIGH, HIGH + 0.00012))  # fmt: skip
+                # As tall as it is where the discs are, and from there on up to where it is bent.
+                for d0, d1, tall in ((0.0, 0.156, HIGH), (0.156, DEEP, HIGH - BEND)):
+                    low = (left, d0, 0) if way < 0 else (left, d1, 0)
+                    self.grid(zinc, low, (0, 0, tall), (0, -way * (d1 - d0), 0), 0.016)
+            self.lip(x, inwards)
         self.box(zinc, (0.0, WIDE), (DEEP - 0.0012, DEEP), (0.0, HIGH))
         self.back()
         # The lid of the discs, that stays: with its vents and what its places are called.
@@ -197,6 +237,37 @@ class Server(Frame):
         for x in (0.010, 0.150, 0.290, WIDE - 0.010):
             self.screw(x, 0.014, HIGH)
         self.box(zinc, (0.0, WIDE), (0.004 + CAGE - 0.0012, 0.004 + CAGE), (HIGH - 0.012, HIGH))
+
+    def lip(self, x, inwards):
+        """Its edge, bent inwards and down again, and there the lid slides: the slots its hooks
+        go into are cut through, and one sees how thick the sheet is."""
+        zinc, thick, begins = "server zinc", 0.0010, 0.156
+        slots = [(d, d + 0.013) for d in np.arange(0.19, DEEP - 0.015, 0.085)]
+        cuts = sorted({begins, DEEP, *(d for slot in slots for d in slot)})
+        deeps = [d for a, b in zip(cuts, cuts[1:]) for d in np.linspace(a, b, int(math.ceil((b - a) / 0.016)) + 1)[:-1]]  # fmt: skip
+        deeps.append(DEEP)
+        inner, a, b = 0.0085, 0.0030, 0.0066
+        turns = np.linspace(0, math.pi / 2, 5)
+
+        def strip(across, looks, along=deeps):
+            self.sheet(zinc, [[(x + off * inwards, d, h) for off, h in across] for d in along], looks)  # fmt: skip
+
+        up = (0, 0, 1)
+        strip([(BEND * (1 - math.cos(t)), HIGH - BEND * (1 - math.sin(t))) for t in turns] + [(a, HIGH)], (-inwards, 0, 1))  # fmt: skip
+        strip([(b, HIGH)] + [(inner - BEND * (1 - math.sin(t)), HIGH - BEND * (1 - math.cos(t))) for t in turns] + [(inner, HIGH - 0.0044)], (inwards, 0, 1))  # fmt: skip
+        strip([(inner - thick, HIGH - 0.0044), (inner, HIGH - 0.0044)], (0, 0, -1))
+        strip([(inner - thick, HIGH - 0.0044), (inner - thick, HIGH - thick)], (-inwards, 0, 0))
+        strip([(0.0012, HIGH - thick), (a, HIGH - thick)], (0, 0, -1))
+        strip([(b, HIGH - thick), (inner - thick, HIGH - thick)], (0, 0, -1))
+        for d0, d1 in zip([begins, *(slot[1] for slot in slots)], [*(slot[0] for slot in slots), DEEP]):  # fmt: skip
+            along = [d for d in deeps if d0 - 1e-9 <= d <= d1 + 1e-9]
+            strip([(a, HIGH), (b, HIGH)], up, along)
+            strip([(a, HIGH - thick), (b, HIGH - thick)], (0, 0, -1), along)
+        for d0, d1 in slots:
+            for off, looks in ((a, inwards), (b, -inwards)):
+                strip([(off, HIGH - thick), (off, HIGH)], (looks, 0, 0), (d0, d1))
+            for d, looks in ((d0, 1), (d1, -1)):
+                self.sheet(zinc, [[(x + off * inwards, d, h) for off in (a, b)] for h in (HIGH - thick, HIGH)], (0, looks, 0))  # fmt: skip
 
     def back(self):
         """Its back wall, from inside: what is open for each card, with the bright bracket that
@@ -639,7 +710,7 @@ class Server(Frame):
         self.box("server black resin", (riser - 0.0040, riser + 0.0040), (0.518, 0.607), (TOP, TOP + 0.0110), 0.0004)  # fmt: skip
         self.box("server zinc", (riser + 0.0045, riser + 0.0057), (0.512, DEEP - 0.0030), (0.020, HIGH - 0.0050))  # fmt: skip
         self.box("server blue touch", (riser + 0.0010, riser + 0.0100), (0.5250, 0.5550), (HIGH - 0.0050, HIGH - 0.0015), 0.0008)  # fmt: skip
-        h, a, b = 0.0560, 0.0960, 0.2000
+        h, a, b = CARD, 0.0960, 0.2000
         self.box("server black board", (a, b), (0.5300, 0.6960), (h - 0.0016, h - 0.0001))
         self.grid("server black board", (a, 0.5300, h), (b - a, 0, 0), (0, 0.1660, 0), 0.0065)
         self.box("server black resin", (b, b + 0.0072), (0.5500, 0.6390), (h - 0.0060, h + 0.0050), 0.0005)  # fmt: skip
@@ -673,12 +744,15 @@ class Server(Frame):
         if way != "z":
             return
         self.box("server chip", (x - r - 0.0005, x + r + 0.0005), (d - r - 0.0005, d + r + 0.0005), (h, h + 0.0009))  # fmt: skip
+        self.is_called("C", h, x - r - 0.0005, d - r - 0.0005, x + r + 0.0005, d + r + 0.0005)
         turns = np.linspace(-0.9, 0.9, 7)
         self.flat("server chip", [(x + r * 0.96 * math.cos(a), d + r * 0.96 * math.sin(a)) for a in turns], h + tall + 0.0001)  # fmt: skip
 
     def chip(self, x, d, h, wide, long, words, pins=True, mat="server chip"):
         self.box(mat, (x - wide / 2, x + wide / 2), (d - long / 2, d + long / 2), (h + 0.0003, h + 0.0019), 0.0003)  # fmt: skip
         self.disc("server dark", x - wide * 0.38, d - long * 0.38, h + 0.00195, min(wide, long) * 0.05, 10)  # fmt: skip
+        legs = 0.0013 if pins else 0.0
+        self.is_called("U", h, x - wide / 2 - legs, d - long / 2, x + wide / 2 + legs, d + long / 2)
         if words:
             for k, line in enumerate(words.split("\n")):
                 size = min(wide * 0.17, 0.0030)
@@ -702,11 +776,14 @@ class Server(Frame):
             size = (0.0017, 0.0009) if self.rng.random() < 0.7 else (0.0011, 0.0006)
             mat = "server chip tan" if self.rng.random() < 0.62 else "server chip"
             across = self.rng.random() < 0.5
-            for k in range(int(self.rng.integers(1, 5))):
+            row = int(self.rng.integers(1, 5))
+            for k in range(row):
                 # In a row, one beside the other.
                 off = k * size[1] * 1.9
                 at = (px, pd + off) if across else (px + off, pd)
                 self.small(mat, *at, h, *size, across)
+            half, far = (size[0] / 2, size[1] / 2) if across else (size[1] / 2, size[0] / 2), (row - 1) * size[1] * 1.9  # fmt: skip
+            self.is_called("C" if mat.endswith("tan") else "R", h, px - half[0], pd - half[1], px + half[0] + (0 if across else far), pd + half[1] + (far if across else 0))  # fmt: skip
 
     def small(self, mat, x, d, h, long, wide, across):
         """One of them, that lies along x if `across`, and if not along d."""
@@ -749,6 +826,7 @@ class Server(Frame):
         # Rows of pins, with a jumper or two, and where the discs of the system would go.
         for x, d, rows in ((0.0140, 0.5350, 10), (0.2210, 0.5700, 12), (0.2470, 0.4860, 9)):
             self.takes(x - 0.004, d - 0.003, x + 0.004, d + rows * 0.00254 + 0.003)
+            self.is_called("J", TOP, x - 0.0025, d - 0.0013, x + 0.0025, d + rows * 0.00254 - 0.0013)  # fmt: skip
             self.box("server black resin", (x - 0.0025, x + 0.0025), (d - 0.0013, d + rows * 0.00254 - 0.0013), (TOP, TOP + 0.0025))  # fmt: skip
             for k in range(rows):
                 for px in (x - 0.00127, x + 0.00127):
@@ -762,12 +840,127 @@ class Server(Frame):
         for x, d in ((0.0130, 0.6050), (0.2320, 0.6250), (0.0900, 0.5450)):
             # Crystals, that beat for all of it.
             self.takes(x - 0.003, d - 0.006, x + 0.003, d + 0.006)
+            self.is_called("Y", TOP, x - 0.0022, d - 0.0052, x + 0.0022, d + 0.0052)
             self.box("server chrome", (x - 0.0022, x + 0.0022), (d - 0.0052, d + 0.0052), (TOP, TOP + 0.0032), 0.0010)  # fmt: skip
-        self.say("SLX 2091 REV 1.3   (C) THE MUSEUM", 0.0034, (0.1360, 0.4830, TOP + 0.0002), mat="print")  # fmt: skip
+        self.say("SLX 2091 REV 1.3   (C) THE MUSEUM", 0.0034, (0.1360, 0.4838, TOP + 0.0002), mat="print")  # fmt: skip
+        self.takes(0.0980, 0.4812, 0.1740, 0.4866)
         self.scatter((0.010, 0.258), (0.4830, 0.7050), TOP, 520)
         self.scatter((0.060, 0.420), (0.4760, 0.4860), TOP, 60)
         for x, d, colour in ((0.0100, 0.4860, "green"), (0.1520, 0.4930, "green"), (0.1100, 0.5250, "blue"), (0.0420, 0.6900, "green"), (0.2500, 0.5420, "amber"), (0.2185, 0.4500, "green"), (0.2520, 0.6750, "green"), (0.1000, 0.7000, "green"), (0.4290, 0.4800, "green")):  # fmt: skip
             self.light(x, d, TOP, colour)
+            self.is_called("D", TOP, x - 0.0016, d - 0.0008, x + 0.0016, d + 0.0008)
+
+    # -- what is printed on it -----------------------------------------------------------------
+
+    def is_called(self, letter, h, x0, d0, x1, d1):
+        """Something that is soldered on a board: what kind of thing, how high and where."""
+        self.called.append((letter, h, (x0, d0, x1, d1)))
+
+    def line(self, a, b, wide, h):
+        """One stroke of the pen, as thick at its ends as along it."""
+        a, b = np.array(a, dtype=np.float64), np.array(b, dtype=np.float64)
+        way = (b - a) / np.linalg.norm(b - a) * wide / 2
+        side = np.array([-way[1], way[0]])
+        self.flat("server print", [tuple(p) for p in (a - way - side, b + way - side, b + way + side, a - way + side)], h)  # fmt: skip
+
+    def mark(self, words, tall, x, d, turned=False, h=TOP):
+        """A name drawn with strokes, with its middle there: read from the aisle or, `turned`,
+        from its left."""
+        unit, long = tall / 6, APART * len(words) - (APART - 4)
+        for k, letter in enumerate(words):
+            pen = None
+            for spot in STROKES[letter]:
+                if spot is None:
+                    pen = None
+                    continue
+                u, v = (k * APART + spot[0] - long / 2) * unit, (spot[1] - 3) * unit
+                at = (x + v, d + u) if turned else (x - u, d + v)
+                if pen:
+                    self.line(pen, at, tall * PEN, h + 0.00020)
+                pen = at
+
+    def printed(self):
+        """Beside each thing that is soldered on the board, its name, wherever it fits; round the
+        big ones, where they go; and what whoever tests it needs: its gold points and the three
+        marks the machine that put it all there looked for."""
+        pen, h = 0.00016, TOP + 0.00020
+        # What there is on each board, and where there is board to be seen: of the big one, before
+        # the supplies and beside them; and all of the network's card but under its own sink, by
+        # the cages of the fibre and where its name is.
+        on = {TOP: list(self.busy), CARD: [(0.1270, 0.5690, 0.1690, 0.6110), (0.0960, 0.6370, 0.1380, 0.6960), (0.1380, 0.6260, 0.1960, 0.6340)]}  # fmt: skip
+        seen = {TOP: ((0.0075, 0.4500, 0.2590, 0.7060), (0.0075, 0.4500, 0.4300, 0.4860), (0.2010, 0.2700, 0.2360, 0.4860)), CARD: ((0.0965, 0.5305, 0.1995, 0.6955),)}  # fmt: skip
+        for _letter, high, box in self.called:
+            on[high].append(box)
+        used, done = {}, []
+        for letter, high, (x0, d0, x1, d1) in self.called:
+            full, where = on[high], seen[high]
+            # They aren't numbered in a row, as some were taken out before it was made.
+            used[letter] = used.get(letter, 0) + int(self.pen.integers(1, 4))
+            name, big = f"{letter}{used[letter]}", letter in "UJY"
+            tall = 0.0018 if big else 0.0013
+            long = tall / 6 * (APART * len(name) - (APART - 4))
+            x, d, gap = (x0 + x1) / 2, (d0 + d1) / 2, 0.0007 + tall / 2
+            for px, pd, turned in ((x, d1 + gap, False), (x, d0 - gap, False), (x1 + gap, d, True), (x0 - gap, d, True)):  # fmt: skip
+                half = (tall / 2, long / 2) if turned else (long / 2, tall / 2)
+                box = (px - half[0], pd - half[1], px + half[0], pd + half[1])
+                if not any(a < box[0] and b < box[1] and c > box[2] and e > box[3] for a, b, c, e in where):  # fmt: skip
+                    continue
+                own = (x0, d0, x1, d1)
+                if any(a - 0.0003 < box[2] and c + 0.0003 > box[0] and b - 0.0003 < box[3] and e + 0.0003 > box[1] for a, b, c, e in full if (a, b, c, e) != own and not (a <= x0 and b <= d0 and c >= x1 and e >= d1)):  # fmt: skip
+                    continue
+                self.mark(name, tall, px, pd, turned, high)
+                full.append(box)
+                done.append(name)
+                break
+            if big:
+                a, b, c, e = x0 - 0.0005, d0 - 0.0005, x1 + 0.0005, d1 + 0.0005
+                for one, other in (((a, b), (c, b)), ((c, b), (c, e)), ((c, e), (a, e)), ((a, e), (a, b))):  # fmt: skip
+                    self.line(one, other, pen, high + 0.00020)
+                # Which of its corners is the first.
+                self.flat("server print", [(a - 0.0011, b - 0.0004), (a - 0.0002, b + 0.0003), (a - 0.0011, b + 0.0010)], high + 0.00020)  # fmt: skip
+        for n, x in enumerate(PROCESSORS):
+            # Where the sockets of the modules go, up to where they are told from.
+            for side in (-1, 1):
+                a, b = sorted((x + side * (0.0462 - 0.0042), x + side * (0.0462 + PITCH * (EACH_SIDE - 1) + 0.0042)))  # fmt: skip
+                self.line((a, MODULES[0] + MODULES[1] + 0.0105), (b, MODULES[0] + MODULES[1] + 0.0105), pen, h)  # fmt: skip
+        for _ in range(70):
+            x, d = self.pen.uniform(0.012, 0.255), self.pen.uniform(0.486, 0.700)
+            box = (x - 0.0008, d - 0.0008, x + 0.0008, d + 0.0008)
+            if not any(a < box[2] and c > box[0] and b < box[3] and e > box[1] for a, b, c, e in on[TOP]):  # fmt: skip
+                self.disc("server gold", x, d, TOP + 0.00016, 0.00055, 12)
+                on[TOP].append(box)
+        for x, d in ((0.0200, 0.6985), (0.2520, 0.6985), (0.2070, 0.4700)):
+            self.disc("server dark", x, d, TOP + 0.00016, 0.0016, 24)
+            self.disc("server chrome", x, d, TOP + 0.00020, 0.0006, 16)
+        self.names = done
+
+    def stickers(self):
+        """What somebody stuck on it: at the factory, and at the museum."""
+        # On the board, what it is and which one.
+        h = TOP + 0.0003
+        self.box("server label", (0.1500, 0.1740), (0.6880, 0.6965), (TOP + 0.0001, h))
+        self.bars(0.1512, 0.1728, 0.6925, 0.6955, h + 0.0001)
+        self.say("SN 2091-0451-07", 0.0020, (0.1620, 0.6902, h + 0.0001))
+        # On the shroud, whose it is. It isn't quite straight: no two of those are.
+        top, turn = 0.0735 + 0.0014, 0.03
+        c, s = math.cos(turn), math.sin(turn)
+        corner = lambda u, v: (0.0560 + u * c - v * s, 0.2850 + u * s + v * c)  # noqa: E731
+        four = [corner(u, v) for u, v in ((-0.0170, -0.0062), (0.0170, -0.0062), (0.0170, 0.0062), (-0.0170, 0.0062))]  # fmt: skip
+        self.flat("server label", four, top)
+        self.words.append(("MUSEO   INV. 0451-07", 0.0026, self(*corner(0, 0.0026), top + 0.0001), ("turned", math.pi - turn), "server ink"))  # fmt: skip
+        for k, wide in enumerate((0.0008, 0.0004, 0.0012, 0.0004, 0.0008, 0.0008, 0.0004, 0.0012, 0.0008, 0.0004, 0.0004, 0.0012)):  # fmt: skip
+            u = -0.0140 + k * 0.0024
+            self.flat("server ink", [corner(u, -0.0048), corner(u + wide, -0.0048), corner(u + wide, -0.0008), corner(u, -0.0008)], top + 0.0001)  # fmt: skip
+        # On each flat cable, where it goes.
+        for n, (_d, x, _level) in enumerate(FLAT):
+            self.box("server label", (x - 0.0068, x + 0.0068), (0.3500, 0.3640), (0.0564, 0.0568))
+            self.say(f"DISKS\n{4 * n}-{4 * n + 3}", 0.0036, (x, 0.3570, 0.0569))
+        # And on each fan, what it eats.
+        for k in range(6):
+            x, d, h = 0.0385 + k * 0.0628 + (0.0430 if k >= 3 else 0.0), FANS[0] + 0.0070, 0.0640
+            self.box("server label", (x - 0.0140, x + 0.0140), (d - 0.0042, d + 0.0042), (h, h + 0.0002))  # fmt: skip
+            self.say("SLX 6038   12 V   1.60 A", 0.0019, (x, d + 0.0017, h + 0.0003))
+            self.bars(x - 0.0110, x + 0.0110, d - 0.0032, d - 0.0008, h + 0.0003)
 
     def traces(self):
         """Its copper, under the green: in bundles that turn all at once, at half a right angle,
@@ -823,9 +1016,62 @@ class Server(Frame):
             self.pipe("server sleeve", bent(way, 7), 0.0031, 12)
         for d in (0.285, 0.345, 0.405):
             self.box("server strap", (x - 0.0036, x + 0.0036), (d - 0.0013, d + 0.0013), (0.0484, 0.0626), 0.0006)  # fmt: skip
-        # Four wires from the supplies to the board, in their plug.
-        for n, x in enumerate((0.285, 0.375)):
-            self.box("server white resin", (x - 0.0095, x + 0.0095), (0.4765, 0.4850), (TOP, TOP + 0.0110), 0.0006)  # fmt: skip
+        # A line of another colour along one side of each flat one, that tells its first wire. Where
+        # it is folded it goes from the outside of the turn to the inside, and under it.
+        for d, x, level in FLAT:
+            aside, thin = 0.0165 / 2 - 0.0010, 0.0014
+            way = [(0.0560, d + aside, 0.0620), (0.0560, d + aside, level - 0.006), (0.0580, d + aside, level - 0.0016), (0.0630, d + aside, level)]  # fmt: skip
+            far = [(px, d + aside, level) for px in np.linspace(0.070, x - 0.0165 / 2, 9)]
+            self.ribbon("server red cord", [*bent(way, 5), *far], (0, 1, 0), thin, 1, 0.00125)
+            down = [(x, d + 0.00825, level - 0.0013), (x, d - 0.00825, level - 0.0013), (x, 0.4600, level - 0.0060), (x, 0.4300, 0.0600), (x, 0.380, 0.0560), (x, 0.300, 0.0560), (x, 0.240, 0.0530), (x, 0.205, 0.0500), (x, PLUGS + 0.0142, 0.0493)]  # fmt: skip
+            self.ribbon("server red cord", bent([(px - aside, pd, h) for px, pd, h in down], 6), (1, 0, 0), thin, 1, 0.00125)  # fmt: skip
+
+    def tie(self, x, d, h, r, way="d"):
+        """What holds some wires together, pulled tight round them, and its end, that was cut."""
+        turns = np.linspace(0, 2 * math.pi, 21)
+        for off in (-0.0006, 0.0, 0.0006):
+            ring = [(x + r * math.cos(t), d + off, h + r * math.sin(t)) if way == "d" else (x + off, d + r * math.cos(t), h + r * math.sin(t)) for t in turns]  # fmt: skip
+            self.pipe("server black resin", ring, 0.00045, 6, False)
+        size = (0.0014, 0.0016) if way == "d" else (0.0016, 0.0014)
+        top = h + r
+        self.box("server black resin", (x - size[0], x + size[0]), (d - size[1], d + size[1]), (top, top + 0.0022), 0.0004)  # fmt: skip
+        end = (x + 0.0034, d, top + 0.0020) if way == "d" else (x, d + 0.0034, top + 0.0020)
+        self.pipe("server black resin", [(x, d, top + 0.0010), end], 0.0007, 6)
+
+    def leads(self):
+        """The wires of each fan, in their channel and down to their plug, each with its clip; and
+        the four from the board to the card of the network and to the discs."""
+        colours = ("server black resin", "server red cord", "server yellow cord", "server blue cord")
+        top, back = 0.0640, FANS[0] + FANS[1]
+        for k in range(6):
+            right = 0.0685 + k * 0.0628 + (0.0430 if k >= 3 else 0.0)
+            self.box("server dark", (right - 0.0068, right - 0.0012), (0.2350, 0.2368), (top, top + 0.0002))  # fmt: skip
+            for n, mat in enumerate(colours):
+                x = right - 0.0059 + n * 0.0013
+                way = [(x, 0.2360, top - 0.0008), (x, 0.2374, top + 0.0007), (x, 0.2450, top + 0.0007), (x, back - 0.0020, top + 0.0007), (x, back + 0.0024, top - 0.0016), (x, back + 0.0030, 0.0500), (x, 0.2692, 0.0280), (x, 0.2732, TOP + 0.0150), (x, 0.2732, TOP + 0.0080)]  # fmt: skip
+                self.pipe(mat, bent(way, 5), 0.00056, 6)
+            a, b = right - 0.0074, right - 0.0008
+            self.box("server black resin", (a, b), (0.2560, 0.2590), (top, top + 0.0018), 0.0005)
+            # Its plug, with the tongue one presses to take it out, in its own on the board.
+            self.box("server black resin", (a - 0.0008, b + 0.0008), (0.2704, 0.2762), (TOP, TOP + 0.0040), 0.0004)  # fmt: skip
+            self.box("server white resin", (a, b), (0.2712, 0.2752), (TOP + 0.0030, TOP + 0.0092), 0.0004)  # fmt: skip
+            self.box("server white resin", (a + 0.0020, b - 0.0020), (0.2752, 0.2768), (TOP + 0.0046, TOP + 0.0088), 0.0004)  # fmt: skip
+        ends = ([(0.2850, 0.4808, TOP + 0.0230), (0.2760, 0.4800, TOP + 0.0250), (0.2560, 0.4800, TOP + 0.0240), (0.2360, 0.4870, TOP + 0.0215), (0.2190, 0.5010, TOP + 0.0230), (0.2140, 0.5140, TOP + 0.0250), (0.2138, 0.5200, TOP + 0.0250)],
+                [(0.3750, 0.4808, TOP + 0.0210), (0.3840, 0.4800, TOP + 0.0230), (0.4100, 0.4800, TOP + 0.0220), (0.4215, 0.4820, TOP + 0.0190), (0.4262, 0.4880, TOP + 0.0140)])  # fmt: skip
+        for x, way in zip((0.285, 0.375), ends):
+            self.box("server black resin", (x - 0.0105, x + 0.0105), (0.4758, 0.4857), (TOP, TOP + 0.0060), 0.0005)  # fmt: skip
+            self.box("server white resin", (x - 0.0095, x + 0.0095), (0.4765, 0.4850), (TOP + 0.0050, TOP + 0.0125), 0.0006)  # fmt: skip
+            self.box("server white resin", (x - 0.0030, x + 0.0030), (0.4742, 0.4766), (TOP + 0.0040, TOP + 0.0120), 0.0005)  # fmt: skip
+            for n, mat in enumerate(("server yellow cord", "server yellow cord", "server black resin", "server black resin")):  # fmt: skip
+                # Each out of its own hole, and from there on two by two.
+                out, off = x - 0.0066 + n * 0.0044, (((n % 2) - 0.5) * 0.0019, ((n // 2) - 0.5) * 0.0019)  # fmt: skip
+                mine = [(px, pd + off[0], h + off[1]) for px, pd, h in way]
+                self.pipe(mat, bent([(out, 0.4808, TOP + 0.0115), (out, 0.4808, TOP + 0.0170), (x + (out - x) * 0.45, 0.4808, TOP + 0.0205), *mine[1:]], 6), 0.00095, 8)  # fmt: skip
+        self.tie(0.2560, 0.4800, TOP + 0.0240, 0.0024, "x")
+        self.tie(0.4000, 0.4800, TOP + 0.0224, 0.0024, "x")
+        # Where they go in on the card that stands, and where they get into the sleeve.
+        self.box("server white resin", (0.2090, 0.2170), (0.5190, 0.5290), (TOP + 0.0205, TOP + 0.0295), 0.0006)  # fmt: skip
+        self.pipe("server black resin", [(0.4262, 0.4880, TOP + 0.0140), (0.4275, 0.4905, TOP + 0.0118)], 0.0040, 14)  # fmt: skip
 
     def small_things(self):
         """A sensor on its wire, and the switch that knows that its lid is off."""
@@ -1020,6 +1266,8 @@ def check():
         assert points[:, 0].min() > -0.024 and points[:, 0].max() < WIDE + 0.024, f"{mat} is too wide"  # fmt: skip
         assert points[:, 2].min() > -0.001 and points[:, 2].max() < 0.108, f"{mat} is too tall"
     assert len(one.rotors) == 6
+    # What is on its board has its name beside it, each of them once.
+    assert len(one.names) == len(set(one.names)) and len(one.names) > 120, f"{len(one.names)} names"
     # Nothing goes through what is beside it: from one processor's modules to the other's.
     edges = sorted(
         (x + side * (0.0462 + k * PITCH) - 0.0033, x + side * (0.0462 + k * PITCH) + 0.0033)
