@@ -865,7 +865,7 @@ Sensores: 62 en 7 dispositivos
 **Datos que faltan:**
 
 - `cpu.clocks.max_turbo_hz` (esta versión no lo conoce todavía): Silux no sabe leer la frecuencia máxima de fábrica de este procesador.
-- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad solo lo lee el administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (13-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
