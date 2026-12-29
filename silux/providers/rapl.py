@@ -13,13 +13,15 @@ from __future__ import annotations
 
 import dataclasses
 import pathlib
+import re
 import time
 from typing import Optional
 
 from .. import features, rawcpuid, render, sysroot
 from ..i18n import _
-from ..model import Need, Power
+from ..model import Need, Power, ProcessorPower
 from ..privileged.client import HelperError, PrivilegedClient
+from ..processors import numbers as processor_numbers
 from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, read_int, read_text
 from .counters import increase, window_s
@@ -74,6 +76,17 @@ def _packages() -> list[pathlib.Path]:
     return found
 
 
+# «package-0», and «package-0-die-1» where each die has a domain of its own: the
+# number is the package's (`rapl_add_package_cpuslocked`, drivers/powercap/
+# intel_rapl_common.c, Linux 6.18).
+_PACKAGE_NAME = re.compile(r"^package-(\d+)(?:-die-\d+)?$")
+
+
+def _package_id(zone: pathlib.Path) -> Optional[int]:
+    match = _PACKAGE_NAME.match(read_text(str(zone / "name")) or "")
+    return int(match.group(1)) if match else None
+
+
 def _zones() -> list[tuple[pathlib.Path, tuple[tuple[pathlib.Path, str], ...]]]:
     """Each package, with its subdomains and the field each one fills."""
     zones = []
@@ -107,12 +120,13 @@ def package_ceiling_w() -> float:
     (`peak_power`) if declared, otherwise twice its highest limit (it exceeds
     PL2 briefly, never by double), or FALLBACK_CEILING_W with none. A limit
     left open caps nothing: the package may draw far more than twice the
-    other one."""
-    packages = _packages()
-    if not packages:
-        return FALLBACK_CEILING_W
+    other one. With several packages, the one that may draw the most."""
+    return max(map(_ceiling_of, _packages()), default=FALLBACK_CEILING_W)
+
+
+def _ceiling_of(package: pathlib.Path) -> float:
     limits: dict[str, float] = {}
-    for constraint in packages[0].glob("constraint_*_name"):
+    for constraint in package.glob("constraint_*_name"):
         micro = read_int(str(constraint).replace("_name", "_power_limit_uw"))
         if micro:
             limits[(read_text(str(constraint)) or "").lower()] = micro / 1e6
@@ -155,11 +169,13 @@ class Discarded:
 MMIO_ZONES = "intel-rapl-mmio:*"
 
 
-def _mmio_package() -> Optional[pathlib.Path]:
+def _mmio_package(package: Optional[int] = None) -> Optional[pathlib.Path]:
+    """The first one, or that package's."""
     if not sysroot.path(POWERCAP).is_dir():
         return None
     for entry in sorted(sysroot.path(POWERCAP).glob(MMIO_ZONES)):
-        if entry.name.count(":") == 1 and (read_text(str(entry / "name")) or "").startswith("package"):
+        if (entry.name.count(":") == 1 and (read_text(str(entry / "name")) or "").startswith("package")
+                and (package is None or _package_id(entry) == package)):
             return entry
     return None
 
@@ -234,6 +250,9 @@ class PowerLimits(Provider):
         self._packages = Discovery(changes, ("powercap",), _packages)
         # Which file is which doesn't change: found once, read every sample.
         self._zones: Optional[tuple[list, list]] = None
+        # On a machine with several processors, every zone's: its package, and
+        # its files.
+        self._every_zone: Optional[list[tuple[Optional[int], list, list]]] = None
 
     def available(self) -> bool:
         return bool(self._packages.get())
@@ -245,9 +264,33 @@ class PowerLimits(Provider):
                            _constraints(mmio) if mmio else [])
         msr, mmio = self._zones
         limits = effective_limits(_read_limits(msr), _read_limits(mmio))
-        if any(limits.get(field) for field in ("limit_long_w", "limit_short_w",
-                                               "limit_long_unlimited", "limit_short_unlimited")):
-            draft.cpu_extra["power"] = Power(**limits)
+        processors = self._each_ones(draft) if draft.sockets > 1 else ()
+        if processors or any(limits.get(field) for field in (
+                "limit_long_w", "limit_short_w", "limit_long_unlimited", "limit_short_unlimited")):
+            draft.cpu_extra["power"] = Power(**limits, processors=processors)
+
+    def _each_ones(self, draft: Draft) -> tuple[ProcessorPower, ...]:
+        """Every processor's limits, None where one's isn't known; its dies'
+        added up, where each has its own."""
+        if self._every_zone is None:
+            self._every_zone = []
+            for zone in self._packages.get():
+                package = _package_id(zone)
+                mmio = _mmio_package(package) if package is not None else None
+                self._every_zone.append((package, _constraints(zone),
+                                         _constraints(mmio) if mmio else []))
+        found: dict[int, dict[str, list]] = {}
+        for package, msr, mmio in self._every_zone:
+            if package is None:
+                return ()                   # whose it is, nothing says
+            limits = effective_limits(_read_limits(msr), _read_limits(mmio))
+            for field in ("limit_long_w", "limit_short_w"):
+                found.setdefault(package, {}).setdefault(field, []).append(limits.get(field))
+        return tuple(
+            ProcessorPower(number=number, **{
+                field: sum(values) if all(values) else None
+                for field, values in found.get(package, {}).items()})
+            for package, number in processor_numbers(draft.dies).items())
 
 
 class RaplPower(Provider):
@@ -279,6 +322,8 @@ class RaplPower(Provider):
         # The first zone's reading `available` made, for `_read`: (zone,
         # microjoules, when).
         self._first: Optional[tuple[pathlib.Path, int, float]] = None
+        # Each zone's package, with several processors.
+        self._package_ids: dict[str, Optional[int]] = {}
 
     def available(self) -> bool:
         self._first = None
@@ -319,24 +364,34 @@ class RaplPower(Provider):
         # One helper request per sample, not one per zone.
         self._cache: dict[str, int] = {}
         totals: dict[str, float] = {}
+        each: list[tuple[pathlib.Path, dict[str, float]]] = []
 
         one_core = _core_is_one_cores(draft)
         no_cores = False
         last = {package.name: self._previous.get(package.name) for package, _children in zones}
         for package, children in zones:
-            self._accumulate(package, "package_w", totals, draft.interval_s)
+            own: dict[str, float] = {}
+            self._accumulate(package, "package_w", own, draft.interval_s)
             for child, field in children:
                 if field == "core_w" and one_core:
                     no_cores = True
                 else:
-                    self._accumulate(child, field, totals, draft.interval_s)
+                    self._accumulate(child, field, own, draft.interval_s)
+            each.append((package, own))
+            for field, watts in own.items():
+                totals[field] = totals.get(field, 0.0) + watts
         self._discarded.note(draft)
         unread = any(self._previous.get(name) is before for name, before in last.items())
         self._note_an_empty_helper(draft, unread)
 
         if "package_w" not in totals:
             return                          # the first pass only sets the baseline
-        if totals["package_w"] == 0:
+        if draft.sockets > 1 and not all("package_w" in own for _zone, own in each):
+            # One of them gave nothing this time: the sum would be the others',
+            # low and with every look of being all of it.
+            return
+        if totals["package_w"] == 0 or (draft.sockets > 1
+                                        and not all(own["package_w"] for _zone, own in each)):
             # A powered package always draws something: a counter that didn't
             # move in a whole sample is stuck, and 0 W would look like a value.
             # Subdomains can stand still (an integrated GPU that's off); the
@@ -359,8 +414,10 @@ class RaplPower(Provider):
             # same figure on its page as here.
             graphics, uncore = uncore, None
             integrated["power_w"] = graphics
+        power = draft.cpu_extra.get("power") or Power()
         draft.cpu_extra["power"] = dataclasses.replace(
-            draft.cpu_extra.get("power") or Power(),
+            power,
+            processors=self._each_ones(draft, power, each) if draft.sockets > 1 else (),
             package_w=round(totals["package_w"], 1),
             core_w=self._rounded(totals.get("core_w")),
             uncore_w=uncore,
@@ -369,6 +426,27 @@ class RaplPower(Provider):
         )
 
     # -- internals ----------------------------------------------------------
+
+    def _each_ones(self, draft: Draft, power: Power,
+                   each: list[tuple[pathlib.Path, dict[str, float]]]) -> tuple[ProcessorPower, ...]:
+        """The processors with their watts, on their limits when those were
+        read. None says none of them if a zone's package isn't known."""
+        watts: dict[Optional[int], dict[str, float]] = {}
+        for zone, own in each:
+            if zone.name not in self._package_ids:
+                self._package_ids[zone.name] = _package_id(zone)
+            whose = watts.setdefault(self._package_ids[zone.name], {})
+            for field, value in own.items():
+                whose[field] = whose.get(field, 0.0) + value
+        if None in watts:
+            return ()
+        limits = {processor.number: processor for processor in power.processors}
+        return tuple(
+            dataclasses.replace(
+                limits.get(number) or ProcessorPower(number=number),
+                **{field: self._rounded(watts.get(package, {}).get(field))
+                   for field in ("package_w", "core_w", "dram_w")})
+            for package, number in processor_numbers(draft.dies).items())
 
     # Samples in a row before an empty answer is said: one can be the
     # helper's pace, three are not.

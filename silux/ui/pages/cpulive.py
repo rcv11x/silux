@@ -186,7 +186,7 @@ class CpuLiveSection(QWidget):
             self.tile_temp.chart.add(Series("cpu/temp", "°C"), cpu.temperature_c, at=at)
         if cpu.power.package_w is not None:
             self.tile_power.chart.add(Series("cpu/power", "W"), cpu.power.package_w,
-                                      (0.0, cpu.power.limit_long_w), at)
+                                      (0.0, cpu.power.sustained_limit_w), at)
 
     @staticmethod
     def _clock_range(cpu) -> tuple:

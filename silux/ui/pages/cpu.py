@@ -757,9 +757,10 @@ class CpuPage(ScrollPage):
                     potencia.limit_long_other_w, potencia.limit_long_unlimited),
                    ("cpu.limit.pl2", potencia.limit_short_w, potencia.window_short_s,
                     potencia.limit_short_other_w, potencia.limit_short_unlimited))
+        kinds = {"cpu.limit.pl1": "long", "cpu.limit.pl2": "short"}
         for clave, valor, ventana, otro, unlimited in limites:
             shown = bool(valor) or unlimited
-            texto = render.power_limit(valor, ventana, unlimited) if shown else render.DASH
+            texto = render.cpu_power_limit(potencia, kinds[clave]) if shown else render.DASH
             pista = _("cpu.limit.window.tip") if ventana else ""
             if unlimited:
                 pista = _("cpu.limit.unlimited.tip")

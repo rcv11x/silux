@@ -241,6 +241,18 @@ class Clocks:
 
 
 @dataclass(frozen=True, slots=True)
+class ProcessorPower:
+    """One processor's power and limits, on a machine with several."""
+
+    number: int                                # «Processor 1»
+    package_w: Optional[float] = None
+    core_w: Optional[float] = None
+    dram_w: Optional[float] = None
+    limit_long_w: Optional[float] = None
+    limit_short_w: Optional[float] = None
+
+
+@dataclass(frozen=True, slots=True)
 class Power:
     """The package's power, broken down, with the hardware's limits.
 
@@ -273,13 +285,26 @@ class Power:
     # The TDP the processor declares: fam15h_power publishes it as its
     # power «crit», which turbo runs above for a while. A figure, no alarm.
     tdp_w: Optional[float] = None
+    # Each processor's own, where there are several: the watts above are all
+    # of them added up, and the limits are one's.
+    processors: tuple[ProcessorPower, ...] = field(default=(), metadata=WHERE_THERE_IS)
+
+    @property
+    def sustained_limit_w(self) -> Optional[float]:
+        """What the watts are measured against: the limit, or every
+        processor's added up. None if one's isn't known."""
+        if not self.processors:
+            return self.limit_long_w
+        limits = [processor.limit_long_w for processor in self.processors]
+        return sum(limits) if all(limits) else None
 
     @property
     def load_percent(self) -> Optional[float]:
         """What fraction of the sustained limit is in use."""
-        if self.package_w is None or not self.limit_long_w:
+        limit = self.sustained_limit_w
+        if self.package_w is None or not limit:
             return None
-        return round(100.0 * self.package_w / self.limit_long_w, 1)
+        return round(100.0 * self.package_w / limit, 1)
 
 
 @dataclass(frozen=True, slots=True)

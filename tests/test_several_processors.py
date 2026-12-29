@@ -9,11 +9,14 @@ its topology, its sensors and its counters changed, never the snapshot.
 """
 
 import contextlib
+import json
 import pathlib
 import unittest
 
-from silux import volcado
+from silux import render, volcado
 from silux.collector import Collector
+from silux.i18n import _
+from silux.model import to_jsonable
 from silux.processors import dies_in_order
 from tests.interval import second_snapshot
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -116,6 +119,102 @@ class TestTemperatures(unittest.TestCase):
             cpu = taken().cpu
         self.assertTrue(all(t.temp_c is None for t in cpu.logical))
         self.assertIsNotNone(cpu.temperature_c)
+
+
+RAPL = "sys/devices/virtual/powercap/intel-rapl/intel-rapl:{}"
+# What each processor's counters go up between the two readings, in joules: as
+# much as in the report, 33 W in all with 7.5 of the cores and 20 of the DRAM.
+JOULES = {0: {"": 18.0, ":0": 4.5, ":1": 10.0}, 1: {"": 15.0, ":0": 3.0, ":1": 10.0}}
+
+
+def with_power(root: pathlib.Path, joules=JOULES, limits=((95, 114), (95, 114))) -> None:
+    """The dump with what only its permissions gave: the energy counters, the
+    second reading a second after the first, and both processors' limits."""
+    recording = json.loads((root / "grabado.json").read_text())
+    for number, own in joules.items():
+        zone = RAPL.format(number)
+        for child, watts in own.items():
+            folder = zone + (f"/intel-rapl:{number}{child}" if child else "")
+            path = root / folder / "energy_uj"
+            if path.exists():
+                path.chmod(0o600)
+            path.write_text("1000000\n")
+            recording["segunda_lectura"][f"/{folder}/energy_uj"] = f"{int(1e6 + watts * 1e6)}\n"
+    for number, own in enumerate(limits):
+        for index, (name, watts) in enumerate(zip(("long_term", "short_term"), own)):
+            constraint = root / RAPL.format(number) / f"constraint_{index}_"
+            for file, value in (("name", name), ("power_limit_uw", watts and watts * 1_000_000),
+                                ("time_window_us", (9994240, 7808)[index])):
+                path = constraint.with_name(constraint.name + file)
+                if watts is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    path.write_text(f"{value}\n")
+    (root / "grabado.json").write_text(json.dumps(recording))
+
+
+class TestPower(unittest.TestCase):
+
+    def power(self, **how):
+        with changed() as (root, taken):
+            with_power(root, **how)
+            return taken().cpu.power
+
+    def test_both_ones_watts_against_both_ones_limits(self):
+        """33 W read «34 % of 95 W», and at full load it would have said 153."""
+        power = self.power()
+        self.assertAlmostEqual(power.package_w, 33.0, delta=0.4)
+        self.assertEqual(power.sustained_limit_w, 190.0)
+        self.assertAlmostEqual(power.load_percent, 17.4, delta=0.3)
+        self.assertEqual([p.number for p in power.processors], [1, 2])
+        for processor, watts in zip(power.processors, (18.0, 15.0)):
+            self.assertAlmostEqual(processor.package_w, watts, delta=0.3)
+        self.assertRegex(render.power_headline(power), r"^17 % \w+ 190 W · 2 ")
+
+    def test_the_limits_are_said_to_be_each_ones(self):
+        power = self.power()
+        self.assertEqual(render.cpu_power_limit(power, "long", with_window=False),
+                         _("cpu.limit.each").format(limit="95 W"))
+        self.assertEqual(render.cpu_power_limit(self.power(limits=((95, 114), (115, 138))), "short"),
+                         " · ".join(_("cpu.processor.value").format(n=n, value=value)
+                                    for n, value in ((1, "114 W"), (2, "138 W"))))
+
+    def test_without_one_ones_limit_nothing_is_compared(self):
+        """As the dump came: Silux only read the first one's."""
+        power = self.power(limits=((95, 114), (None, None)))
+        self.assertIsNone(power.load_percent)
+        self.assertEqual(render.power_headline(power), _("cpu.power.together").format(n=2))
+        self.assertEqual(render.cpu_power_limit(power, "long"),
+                         _("cpu.processor.value").format(n=1, value="95 W"))
+
+    def test_without_one_ones_counters_it_says_whose_it_is(self):
+        with changed() as (root, taken):
+            with_power(root)
+            (root / "sys/class/powercap/intel-rapl:1").unlink()
+            power = taken().cpu.power
+        self.assertAlmostEqual(power.package_w, 18.0, delta=0.3)
+        self.assertIsNone(power.load_percent)
+        self.assertEqual(render.power_headline(power), _("cpu.power.partial").format(n=1))
+
+    def test_a_stuck_counter_is_no_sum_of_the_other(self):
+        self.assertIsNone(self.power(joules={0: JOULES[0], 1: {"": 0, ":0": 0, ":1": 0}}).package_w)
+
+    def test_the_dies_of_one_processor_are_its_own(self):
+        """Two of two dies each, which have a domain a die."""
+        from silux.providers import rapl
+        from silux.providers.base import Draft
+        with changed() as (root, _taken):
+            with_power(root)
+            for number in (0, 1):
+                (root / RAPL.format(number) / "name").write_text(f"package-0-die-{number}\n")
+            draft = Draft(sockets=2, dies={0: (0, 0), 1: (0, 1), 2: (1, 0), 3: (1, 1)})
+            rapl.PowerLimits().collect(draft)
+        self.assertEqual([p.limit_long_w for p in draft.cpu_extra["power"].processors], [190.0, None])
+
+    def test_one_processor_keeps_its_own_words(self):
+        power = shared_snapshot(EQUIPOS / "i5-10400-rapl").cpu.power
+        self.assertEqual((power.processors, power.sustained_limit_w), ((), power.limit_long_w))
+        self.assertNotIn("processors", to_jsonable(power))
 
 
 class TestDiesInOrder(unittest.TestCase):

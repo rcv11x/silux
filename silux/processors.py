@@ -26,3 +26,10 @@ def dies_in_order(dies: Mapping[int, Die]) -> Optional[list[Die]]:
     by_number = sorted(set(dies.values()))
     by_first_cpu = list(dict.fromkeys(dies[cpu] for cpu in sorted(dies)))
     return by_number if by_number == by_first_cpu else None
+
+
+def numbers(dies: Mapping[int, Die]) -> dict[int, int]:
+    """Each processor's number, from 1, by its package's: «Processor 1» is the
+    one with the lowest."""
+    return {package: number for number, package
+            in enumerate(sorted({package for package, _die in dies.values()}), 1)}

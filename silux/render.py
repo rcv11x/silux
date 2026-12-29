@@ -1092,13 +1092,45 @@ def instructions(cpu_type: CpuType, limit: int | None = None) -> str:
 
 
 def power_headline(power: Power) -> str:
-    """A short line putting the power draw in context: "of 65 W sustained"."""
+    """A short line putting the power draw in context: "of 65 W sustained".
+    With several processors, that it is all of theirs, or whose."""
     if power.package_w is None:
         return ""
+    if power.processors:
+        return _several_processors_headline(power)
     if power.limit_long_w:
         return _("cpu.power.headline").format(
             pct=f"{power.load_percent:.0f}", w=f"{power.limit_long_w:g}")
     return ""
+
+
+def _several_processors_headline(power: Power) -> str:
+    """«17 % de 190 W · 2 procesadores»; without every one's limit, how many
+    there are; and whose the figure is, where one's couldn't be measured."""
+    measured = [p.number for p in power.processors if p.package_w is not None]
+    if len(measured) < len(power.processors):
+        return " · ".join(_("cpu.power.partial").format(n=number) for number in measured)
+    if power.load_percent is None:
+        return _("cpu.power.together").format(n=len(measured))
+    return _("cpu.power.headline.many").format(
+        pct=f"{power.load_percent:.0f}", w=f"{power.sustained_limit_w:g}", n=len(measured))
+
+
+def cpu_power_limit(power: Power, kind: str, with_window: bool = True) -> str:
+    """PL1 (`kind` «long») or PL2 («short»): «95 W (ventana de 10.0 s)». With
+    several processors, that it is each one's, or each one's own where they
+    differ or one's isn't known."""
+    text = power_limit(getattr(power, f"limit_{kind}_w"),
+                       getattr(power, f"window_{kind}_s") if with_window else None,
+                       getattr(power, f"limit_{kind}_unlimited"))
+    if not power.processors:
+        return text
+    each = {p.number: getattr(p, f"limit_{kind}_w") for p in power.processors}
+    if all(each.values()) and len(set(each.values())) == 1:
+        return _("cpu.limit.each").format(limit=text)
+    known = [_("cpu.processor.value").format(n=number, value=limit_watts(value))
+             for number, value in each.items() if value]
+    return " · ".join(known) or text
 
 
 # The idle bar's tones, from the lightest state to the deepest: the deeper it
@@ -1221,14 +1253,18 @@ def power_breakdown(power: Power) -> str:
 
 
 def power_tooltip(power: Power) -> str:
-    lines = [f'{_("power.package")} {watts(power.package_w)}']
+    measured = [p for p in power.processors if p.package_w is not None]
+    package = (_("power.processors").format(n=len(measured)) if len(measured) > 1
+               else _("power.package"))
+    lines = [f'{package} {watts(power.package_w)}']
     if breakdown := power_breakdown(power):
         lines.append(breakdown.replace(" · ", "\n"))
-    limits = [f'{_(key)} {power_limit(watts, None, unlimited)}'
-              for key, watts, unlimited in (
-                  ("power.pl1", power.limit_long_w, power.limit_long_unlimited),
-                  ("power.pl2", power.limit_short_w, power.limit_short_unlimited))
-              if watts or unlimited]
+    if measured:
+        lines.append("\n" + "\n".join(
+            _("cpu.processor.value").format(n=p.number, value=watts(p.package_w)) for p in measured))
+    limits = [f'{_(key)} {cpu_power_limit(power, kind, with_window=False)}'
+              for key, kind in (("power.pl1", "long"), ("power.pl2", "short"))
+              if getattr(power, f"limit_{kind}_w") or getattr(power, f"limit_{kind}_unlimited")]
     if limits:
         lines.append("\n" + "\n".join(limits))
     return "\n".join(lines)
