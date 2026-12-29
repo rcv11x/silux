@@ -19,7 +19,8 @@ be in it, and what it is worth if it isn't that:
     {…}       anything: always «…»
 
 They are the messages the machines of the suite and the reports received have
-had, and those that go with one of them in the kernel's code; no more:
+had, and those that go with one of them in the kernel's code, as the ones its
+NVMe driver has; no more:
 another one goes by who wrote it. The ones that aren't a
 fault are in `harmless_errors`, and stay as they are.
 """
@@ -119,6 +120,38 @@ i2c {device}: adapter quirk: {msg too long|no zero length} (addr {n}, size {n}, 
 spi_master {device}: failed to transfer one message from queue
 opt3001 {device}: failed to read register {x}
 opt3001 {device}: error {error}: failed to read register {x}
+# drivers/nvme/host: core.c, pci.c, of Linux 7.0. A disk's NQN has its serial number in it, and what
+# follows a command's result can be a program's: neither is ever said
+{device}: {…}({n}) @ LBA {n}, {n} blocks, {…} (sct {n} / sc {n}) {…}
+{device}: {…}({n}), {…} (sct {n} / sc {n}) {…}
+nvme {device}: Device not ready; aborting {initialisation|reset|shutdown}, CSTS={n}
+nvme {device}: Could not set queue count ({n})
+nvme {device}: Reading {CAP|CRTO|VS} failed ({n})
+nvme {device}: Identify Controller failed ({n})
+nvme {device}: Minimum device page size {n} too large for host ({n})
+nvme {device}: failed to set APST feature ({n})
+nvme {device}: failed to register subsystem device.
+nvme {device}: failed to create sysfs link from subsystem.
+nvme {device}: Subsystem does not support multiple controllers
+nvme {device}: Duplicate cntlid {n} with {device}, subsys {…}, rejecting
+nvme {device}: ignoring nsid {n} because of duplicate IDs
+nvme {device}: clearing duplicate IDs for nsid {n}
+nvme {device}: use of /dev/disk/by-id/ may cause data corruption
+nvme {device}: duplicate IDs in subsystem for nsid {n}
+nvme {device}: Duplicate unshared namespace {n}
+nvme {device}: IDs don't match for shared namespace {n}
+nvme {device}: identifiers changed for nsid {n}
+nvme {device}: detected PM1725 NVMe controller, set queue depth={n}
+nvme {device}: Incorrectly formed request for payload:{n} nents:{n}
+nvme {device}: VID:DID {x}:{x} model:{…} firmware:{…}
+# drivers/pci: pcie/aer.c, pci.c, of Linux 7.0, signed by the driver of the device that has the error
+{driver} {device}: {PCIe|CXL} Bus Error: severity={Uncorrectable (Non-Fatal)|Uncorrectable (Fatal)|Correctable}, type={Physical Layer|Data Link Layer|Transaction Layer}, ({Receiver ID|Requester ID|Completer ID|Transmitter ID})
+{driver} {device}: {PCIe|CXL} Bus Error: severity={Uncorrectable (Non-Fatal)|Uncorrectable (Fatal)|Correctable}, type=Inaccessible, (Unregistered Agent ID)
+{driver} {device}:   device [{x}:{x}] error status/mask={x}/{x}
+{driver} {device}:    [{n}] {Undefined|DLP|SDES|TLP|FCP|CmpltTO|CmpltAbrt|UnxCmplt|RxOF|MalfTLP|ECRC|UnsupReq|ACSViol|UncorrIntErr|BlockedTLP|AtomicOpBlocked|TLPBlockedErr|PoisonTLPBlocked|DMWrReqBlocked|IDECheck|MisIDETLP|TLPXlatBlocked} {…}
+{driver} {device}:    [ {n}] {Undefined|DLP|SDES} {…}
+{driver} {device}:   TLP Header: {…}
+{driver} {device}: Unable to change power state from {error|D0|D1|D2|D3hot|D3cold|unknown} to {D0|D1|D2|D3hot|D3cold}, device inaccessible
 # drivers/pci/hotplug/shpchp_core.c
 shpchp {device}: pci_hp_register failed with error {n}
 shpchp {device}: Slot initialization failed

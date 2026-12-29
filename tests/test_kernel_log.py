@@ -200,6 +200,39 @@ class TestTheKnownMessages(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertEqual(kernel_log.covered(message), expected or message)
 
+    def test_a_disks_fault_without_its_number(self):
+        """An NVMe's errors, as its driver and PCI's write them: what failed
+        and on which disk, never the NQN, its model or an address."""
+        serial = "S5GX" + "NX0R" + "123456"
+        for message, expected in {
+                "nvme0: Identify(0x6), Invalid Field in Command (sct 0x0 / sc 0x2) DNR ":
+                    "nvme0: …(0x6), … (sct 0x0 / sc 0x2) …",
+                "nvme0n1: Read(0x2) @ LBA 1953525160, 8 blocks, Unrecovered Read Error "
+                "(sct 0x2 / sc 0x81) MORE DNR ":
+                    "nvme0n1: …(0x2) @ LBA 1953525160, 8 blocks, … (sct 0x2 / sc 0x81) …",
+                "nvme nvme1: Device not ready; aborting reset, CSTS=0x1": None,
+                "nvme nvme1: Device not ready; aborting ana, CSTS=0x1": "nvme nvme1: …",
+                f"nvme nvme1: Duplicate cntlid 1 with nvme0, subsys "
+                f"nqn.2014.08.org.nvmexpress:144d144d{serial}, rejecting":
+                    "nvme nvme1: Duplicate cntlid 1 with nvme0, subsys …, rejecting",
+                f"nvme nvme0: VID:DID 144d:a80a model:Samsung {serial} firmware:{serial}":
+                    "nvme nvme0: VID:DID 144d:a80a model:… firmware:…",
+                "nvme 0000:02:00.0: PCIe Bus Error: severity=Uncorrectable (Non-Fatal), "
+                "type=Transaction Layer, (Requester ID)": None,
+                "nvme 0000:02:00.0:   device [15b7:5050] error status/mask=00100000/00000000": None,
+                "nvme 0000:02:00.0:    [20] UnsupReq               (First)":
+                    "nvme 0000:02:00.0:    [20] UnsupReq …",
+                "nvme 0000:02:00.0:   TLP Header: 0x40000001 0x0000000f 0xfe8a1000 0x00000000":
+                    "nvme 0000:02:00.0:   TLP Header: …",
+                "nvme 0000:02:00.0: Unable to change power state from D3cold to D0, "
+                "device inaccessible": None,
+                f"nvme 0000:02:00.0: serial {serial}": "nvme 0000:02:00.0: …"}.items():
+            with self.subTest(message=message):
+                covered = kernel_log.covered(message)
+                self.assertEqual(covered, expected or message)
+                self.assertNotIn(serial, covered)
+                self.assertEqual(kernel_log.covered(covered), covered)
+
     def test_a_long_one_made_on_purpose_costs_nothing(self):
         import time
         start = time.perf_counter()
