@@ -53,7 +53,9 @@ pub struct Wanted<'a> {
     /// picture is drawn to know its truth. `held`, with the guard stopped there.
     pub truth: Option<usize>,
     pub held: bool,
-    /// What gets lighter or darker at once in the round, instead.
+    /// What gets lighter or darker at once in the round, instead. With `out`, without the
+    /// film's grain and, after each picture, how far each of its points has gone since the
+    /// one before: two numbers of sixteen bits, across and down, as `show.frag` leaves them.
     pub jumps: bool,
     /// Where to write what each step of each of its pictures takes.
     pub times: Option<&'a Path>,
@@ -598,6 +600,10 @@ fn film(easel: &mut Easel, wanted: &Wanted, round: Round, like: &Shot) -> Result
             easel.draw(n + 1, &view, true)?;
             easel.drawing.go_on(place);
             jumps.count(&picture, easel.points()?);
+            // For whoever reads the pictures to follow each point too.
+            if let Some(to) = &mut to {
+                to.write_all(easel.points()?)?;
+            }
         }
         last = view;
     }

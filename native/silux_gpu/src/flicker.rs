@@ -123,8 +123,9 @@ fn off_at(all: &[[f32; 3]], wide: usize, at: [f32; 2]) -> Option<[f32; 3]> {
 /// where each point of the middle one goes in the one before and the one after:
 /// what is wrong with a thing is looked for on that thing, wherever it is. They are
 /// told twice, of the surface and of what is reflected in it, and what is wrong goes
-/// with one or the other: it only trembles if it does for both. Four bytes to a
-/// point.
+/// with one or the other: it only trembles if it does for both. And only as much as what is
+/// seen does: a truth has some grain left too, where little lights are reflected in what is
+/// dull, and that isn't the picture's fault. Four bytes to a point.
 pub fn wrong(
     live: &[Vec<u8>; ROW],
     truths: &[Vec<u8>; ROW],
@@ -135,6 +136,11 @@ pub fn wrong(
     let here = |point: usize| [(point % wide) as f32, (point / wide) as f32];
     let all: [[Vec<[f32; 3]>; 2]; ROW] = std::array::from_fn(|k| off(&live[k], &truths[k], wide));
     let off = |k: usize, at: [f32; 2]| off_at(&all[k][0], wide, at);
+    let black = vec![0; live[0].len()];
+    let bare: [Vec<[f32; 3]>; ROW] = std::array::from_fn(|k| {
+        let [seen, _] = self::off(&live[k], &black, wide);
+        seen
+    });
     let grain = |point: usize| {
         if uneven(&truths[1], wide, point) > EVEN {
             return 0.0;
@@ -158,8 +164,13 @@ pub fn wrong(
                 let (Some(before), Some(after)) = (off(0, there(0)), off(2, there(1))) else {
                     return 0.0;
                 };
-                let each = before.iter().zip(middle).zip(after);
-                let trembles = each.map(|((a, b), c)| (a - 2.0 * b + c).abs() / 2.0);
+                let seen = |k: usize, at| off_at(&bare[k], wide, at).unwrap_or_default();
+                let is = [seen(0, there(0)), seen(1, at), seen(2, there(1))];
+                let back = |a: f32, b: f32, c: f32| (a - 2.0 * b + c).abs() / 2.0;
+                let trembles = (0..3).map(|k| {
+                    let wrong = back(before[k], middle[k], after[k]);
+                    wrong.min(back(is[0][k], is[1][k], is[2][k]))
+                });
                 trembles.fold(0f32, f32::max)
             };
             [followed(&ways[0]).min(followed(&ways[1])), away]
@@ -357,6 +368,15 @@ mod tests {
         assert_eq!(found.worst[0].0, [40, 0]);
         let map = found.map();
         assert!(map[point] > map[point + 4] && map[point + 12] == 0);
+    }
+
+    /// A truth that comes out with grain, other in each picture, is no fault of what is seen.
+    #[test]
+    fn what_trembles_only_in_the_truth_does_not_count() {
+        let live = [plain(50), plain(50), plain(50)];
+        let mut truths = live.clone();
+        truths[1][(5 * WIDE + 45) * 4] = 90;
+        assert_eq!(wrong(&live, &truths, &gone_by(0), WIDE).trembling, 0.0);
     }
 
     #[test]
