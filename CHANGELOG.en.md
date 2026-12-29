@@ -31,6 +31,7 @@ versions in Spanish.
 - Memory test: it now measures on machines with less than 4 GB, where sometimes it couldn't
 - Memory test: with little free memory, it no longer gives a wrong figure from using swap
 - Processor test: on slow machines or with a single thread, the rays per second chart no longer repeats the same figure on its axis
+- Terminal: Ctrl+C stops `--cpu-test` right away
 - Disk test: an external SSD or hard disk is no longer called "a USB stick or a card"
 - Storage: in some USB enclosures, an external SSD no longer shows as "Flash drive"
 - Report: it can now be sent when Silux runs as root. Before, it might not fit
