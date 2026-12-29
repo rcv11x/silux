@@ -1,0 +1,2666 @@
+{
+ "amdgpu": {
+  "/dev/dri/renderD128": {
+   "arrays_per_engine": 1,
+   "compute_units": 2,
+   "device_id": 5056,
+   "enabled_rb_mask": 1,
+   "external_rev": 2,
+   "family": 149,
+   "infinity_cache_bytes": null,
+   "is_apu": true,
+   "l2_cache_bytes": null,
+   "max_engine_hz": 2200000000,
+   "max_memory_hz": 3000000000,
+   "render_backends": 1,
+   "shader_engines": 1,
+   "vram_bits": 128,
+   "vram_type": "DDR5"
+  }
+ },
+ "amdgpu_vbios": {
+  "/dev/dri/renderD128": {
+   "date": "2022-09-26",
+   "version": "032.019.000.008.000000"
+  }
+ },
+ "cpuid": {
+  "*:0:0": [
+   16,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "*:2147483648:0": [
+   2147483688,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "0:1:0": [
+   11800384,
+   2099200,
+   2128097803,
+   395049983
+  ],
+  "0:2147483649:0": [
+   11800384,
+   0,
+   1975662591,
+   802421759
+  ],
+  "0:2147483650:0": [
+   541347137,
+   1702525266,
+   540614766,
+   808794425
+  ],
+  "0:2147483651:0": [
+   541340504,
+   1127036465,
+   543519343,
+   1668248144
+  ],
+  "0:2147483652:0": [
+   1869837157,
+   538976370,
+   538976288,
+   2105376
+  ],
+  "0:2147483686:0": [
+   1,
+   2,
+   256,
+   0
+  ],
+  "0:7:0": [
+   1,
+   4055865259,
+   423649246,
+   268435728
+  ],
+  "0:7:1": [
+   48,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card2": {
+   "HDMI-A-3": {
+    "height": 2160,
+    "refresh_hz": 240.0,
+    "width": 3840
+   }
+  }
+ },
+ "ethtool": {
+  "enp12s0": 10000,
+  "enp16s0": 5000
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {},
+   "failed_said": {},
+   "opencl": [
+    {
+     "compute_units": 170,
+     "driver_version": "620.85.02",
+     "global_memory_bytes": 33698480128,
+     "max_clock_mhz": 2580,
+     "name": "NVIDIA GeForce RTX 5090",
+     "platform": "NVIDIA CUDA",
+     "platform_version": "OpenCL 3.0 CUDA 13.5.78",
+     "vendor": "NVIDIA Corporation",
+     "version": "OpenCL 3.0 CUDA"
+    }
+   ],
+   "opengl": {
+    "egl_driver": null,
+    "egl_vendor": "NVIDIA",
+    "egl_version": "1.5",
+    "glsl": "4.60 NVIDIA",
+    "renderer": "NVIDIA GeForce RTX 5090/PCIe/SSE2",
+    "vendor": "NVIDIA Corporation",
+    "version": "4.6.0 NVIDIA 620.85.02"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "AV1",
+       "profiles": [
+        "Profile 0"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 2"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "Mesa Gallium driver 26.3.3-arch3.1 for AMD Ryzen 9 9950X3D 16-Core Processor (radeonsi, raphael_mendocino, ACO, DRM 3.65, 7.4.0-6-cachyos)",
+     "node": "renderD128",
+     "version": "1.24"
+    },
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "AV1",
+       "profiles": [
+        "Profile 0"
+       ]
+      },
+      {
+       "bits": 12,
+       "decode": true,
+       "encode": false,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10",
+        "Main 12",
+        "Main 4:4:4",
+        "Main 4:4:4 10",
+        "Main 4:4:4 12"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "H.264",
+       "profiles": [
+        "Main",
+        "High",
+        "Constrained Baseline"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 2"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VP8",
+       "profiles": [
+        "Version 0.3"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VC-1",
+       "profiles": [
+        "Simple",
+        "Main",
+        "Advanced"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "VA-API NVDEC driver [direct backend]",
+     "node": "renderD129",
+     "version": "1.24"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.357",
+     "device_id": 11141,
+     "device_memory_bytes": 34190917632,
+     "driver_name": "NVIDIA",
+     "driver_version": 2601861248,
+     "instance_version": "1.4.370",
+     "kind": "dedicada",
+     "name": "NVIDIA GeForce RTX 5090",
+     "vendor_id": 4318
+    },
+    {
+     "api_version": "1.4.363",
+     "device_id": 5056,
+     "device_memory_bytes": 23025975296,
+     "driver_name": "radv",
+     "driver_version": 109064195,
+     "instance_version": "1.4.370",
+     "kind": "integrada",
+     "name": "AMD Ryzen 9 9950X3D 16-Core Processor (RADV RAPHAEL_MENDOCINO)",
+     "vendor_id": 4098
+    }
+   ],
+   "vulkan_icds": [
+    "libGLX_nvidia.so.0",
+    "libvulkan_radeon.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enp12s0:0x8915": null,
+  "enp12s0:0x891b": null,
+  "enp16s0:0x8915": null,
+  "enp16s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlan0:0x8915": "192.168.1.120",
+  "wlan0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "virt/tdx: TDX not supported by the host platform",
+   "integrity: Problem loading X.509 certificate -22",
+   "integrity: Problem loading X.509 certificate -22",
+   "btusb 8-9:1.2: …",
+   "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  …",
+   "nvme 0000:02:00.0: …",
+   "nvme 0000:02:00.0: …",
+   "nvme 0000:02:00.0: …",
+   "nvme 0000:02:00.0: …",
+   "nvme 0000:02:00.0: …",
+   "nvme 0000:02:00.0: …",
+   "nvme 0000:02:00.0: …"
+  ]
+ },
+ "nvml": {
+  "abierta": true,
+  "tarjetas": [
+   {
+    "architecture": 10,
+    "busy_percent": 2.0,
+    "compute_processes": 10,
+    "core_boost_hz": null,
+    "core_default_app_hz": null,
+    "core_hz": 2685000000,
+    "core_max_hz": 3135000000,
+    "cuda_cores": 21760,
+    "decode_busy_percent": 1.0,
+    "driver_version": "620.85.02",
+    "encode_busy_percent": 0.0,
+    "fan_count": 3,
+    "fan_percent": 43.0,
+    "fan_rpm": 1019,
+    "index": 0,
+    "link_generation": 5,
+    "link_width": 16,
+    "max_link_generation": 5,
+    "max_link_width": 16,
+    "memory_bus_bits": 512,
+    "memory_busy_percent": 2.0,
+    "memory_hz": 13801000000,
+    "memory_max_hz": 14001000000,
+    "memory_total_bytes": 34190917632,
+    "memory_used_bytes": 8246591488,
+    "name": "NVIDIA GeForce RTX 5090",
+    "pci_slot": "0000:01:00.0",
+    "performance_state": 1,
+    "power_answers": [
+     [
+      "nvmlDeviceGetPowerUsage",
+      "64265 mW"
+     ],
+     [
+      "field 185",
+      "not asked"
+     ],
+     [
+      "field 186",
+      "not asked"
+     ],
+     [
+      "nvmlDeviceGetSamples",
+      "7 samples over 0.14 s, 71.60-80.80 W, mean 74.49 W"
+     ],
+     [
+      "nvmlDeviceGetTotalEnergyConsumption",
+      "1584799724 mJ"
+     ],
+     [
+      "nvmlDeviceGetArchitecture",
+      "10"
+     ],
+     [
+      "ceiling",
+      "900.0 W, 1.5 x 600.0 W"
+     ]
+    ],
+    "power_cap_default_w": 600.0,
+    "power_cap_max_w": 600.0,
+    "power_cap_min_w": 400.0,
+    "power_cap_w": 600.0,
+    "power_discarded_source": null,
+    "power_discarded_w": null,
+    "power_error": null,
+    "power_estimate_samples": null,
+    "power_estimate_w": null,
+    "power_estimate_window_s": null,
+    "power_sensor": true,
+    "power_source": "nvmlDeviceGetPowerUsage",
+    "power_w": 64.3,
+    "serial": null,
+    "temp_c": 32.0,
+    "throttle_reasons": [
+     "gpu.throttle.nv.reliability"
+    ],
+    "throttled": true,
+    "uuid": "0000000000000000000000000000000000000000",
+    "vbios": "98.02.2E.80.04",
+    "video_hz": 2220000000
+   }
+  ]
+ },
+ "nvml_calls": {
+  "record": {
+   "calls": {
+    "[\"nvmlDeviceGetArchitecture\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       10
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       10
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetClockInfo\", {\"card\": 0}, 0, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       1275
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       2685
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetClockInfo\", {\"card\": 0}, 2, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       13801
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       13801
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetClockInfo\", {\"card\": 0}, 3, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       1582
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       2220
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetComputeRunningProcesses_v3\", {\"card\": 0}, \"out\", null]": [
+     {
+      "code": 7,
+      "out": [
+       null,
+       10,
+       null
+      ]
+     },
+     {
+      "code": 7,
+      "out": [
+       null,
+       10,
+       null
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetCount_v2\", \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       1
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       1
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetCurrPcieLinkGeneration\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       5
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       5
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetCurrPcieLinkWidth\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       16
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       16
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetCurrentClocksEventReasons\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       1024
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       1024
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetDecoderUtilization\", {\"card\": 0}, \"out\", \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       2,
+       100000
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       1,
+       100000
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetDefaultApplicationsClock\", {\"card\": 0}, 0, \"out\"]": [
+     {
+      "code": 3,
+      "out": [
+       null,
+       null,
+       0
+      ]
+     },
+     {
+      "code": 3,
+      "out": [
+       null,
+       null,
+       0
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetEncoderUtilization\", {\"card\": 0}, \"out\", \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       0,
+       100000
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       0,
+       100000
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetEnforcedPowerLimit\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       600000
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       600000
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetFanSpeed\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       43
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       43
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetFanSpeedRPM\", {\"card\": 0}, {\"version\": 16777228, \"fan\": 0}]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "fan": 0,
+        "speed": 1019,
+        "version": 16777228
+       }
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "fan": 0,
+        "speed": 1019,
+        "version": 16777228
+       }
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetHandleByIndex_v2\", 0, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetMaxClockInfo\", {\"card\": 0}, 0, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       3135
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       3135
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetMaxClockInfo\", {\"card\": 0}, 2, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       14001
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       14001
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetMaxCustomerBoostClock\", {\"card\": 0}, 0, \"out\"]": [
+     {
+      "code": 3,
+      "out": [
+       null,
+       null,
+       0
+      ]
+     },
+     {
+      "code": 3,
+      "out": [
+       null,
+       null,
+       0
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetMaxPcieLinkGeneration\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       5
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       5
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetMaxPcieLinkWidth\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       16
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       16
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetMemoryBusWidth\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       512
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       512
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetMemoryInfo\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "free": 25944326144,
+        "total": 34190917632,
+        "used": 8246591488
+       }
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "free": 25944326144,
+        "total": 34190917632,
+        "used": 8246591488
+       }
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetName\", {\"card\": 0}, \"out\", 96]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       "NVIDIA GeForce RTX 5090",
+       null
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       "NVIDIA GeForce RTX 5090",
+       null
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetNumFans\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       3
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       3
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetNumGpuCores\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       21760
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       21760
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetPciInfo_v3\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "bus": 1,
+        "busId": "00000000:01:00.0",
+        "busIdLegacy": "0000:01:00.0",
+        "device": 0,
+        "domain": 0,
+        "pciDeviceId": 730140894,
+        "pciSubSystemId": 2318274627
+       }
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "bus": 1,
+        "busId": "00000000:01:00.0",
+        "busIdLegacy": "0000:01:00.0",
+        "device": 0,
+        "domain": 0,
+        "pciDeviceId": 730140894,
+        "pciSubSystemId": 2318274627
+       }
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetPerformanceState\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       1
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       1
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetPowerManagementDefaultLimit\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       600000
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       600000
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetPowerManagementLimitConstraints\", {\"card\": 0}, \"out\", \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       400000,
+       600000
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       400000,
+       600000
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetPowerUsage\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       55710
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       64265
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetSamples\", {\"card\": 0}, 0, \"*\", \"out\", \"out\", \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       null,
+       1,
+       119,
+       [
+        {
+         "sampleValue": "31ad000000000000",
+         "timeStamp": 1798560996535980
+        },
+        {
+         "sampleValue": "e7bd0000117f0000",
+         "timeStamp": 1798560996555934
+        },
+        {
+         "sampleValue": "efaa000000000000",
+         "timeStamp": 1798560996576027
+        },
+        {
+         "sampleValue": "2edc0000117f0000",
+         "timeStamp": 1798560996595907
+        },
+        {
+         "sampleValue": "4cb5000000000000",
+         "timeStamp": 1798560996615561
+        },
+        {
+         "sampleValue": "06c7000000000000",
+         "timeStamp": 1798560996635987
+        },
+        {
+         "sampleValue": "d2ac000000000000",
+         "timeStamp": 1798560996655916
+        },
+        {
+         "sampleValue": "70aa000001000000",
+         "timeStamp": 1798560996676017
+        },
+        {
+         "sampleValue": "f5de0000117f0000",
+         "timeStamp": 1798560996695742
+        },
+        {
+         "sampleValue": "5ed30000ffffffff",
+         "timeStamp": 1798560996715892
+        },
+        {
+         "sampleValue": "0aac000000000000",
+         "timeStamp": 1798560996735965
+        },
+        {
+         "sampleValue": "40c8000000000000",
+         "timeStamp": 1798560996755994
+        },
+        {
+         "sampleValue": "dfa8000000000000",
+         "timeStamp": 1798560996776013
+        },
+        {
+         "sampleValue": "90b00000fe7f0000",
+         "timeStamp": 1798560996795623
+        },
+        {
+         "sampleValue": "62b3000030000000",
+         "timeStamp": 1798560996815633
+        },
+        {
+         "sampleValue": "01c00000fe7f0000",
+         "timeStamp": 1798560996836050
+        },
+        {
+         "sampleValue": "1dd6000000000000",
+         "timeStamp": 1798560996855946
+        },
+        {
+         "sampleValue": "89a8000000000000",
+         "timeStamp": 1798560996876026
+        },
+        {
+         "sampleValue": "c9c7000000000000",
+         "timeStamp": 1798560996895803
+        },
+        {
+         "sampleValue": "1ab4000000000000",
+         "timeStamp": 1798560996915803
+        },
+        {
+         "sampleValue": "ffad000000000000",
+         "timeStamp": 1798560996935975
+        },
+        {
+         "sampleValue": "1ebf000000000000",
+         "timeStamp": 1798560996955949
+        },
+        {
+         "sampleValue": "5eaa000000000000",
+         "timeStamp": 1798560996976460
+        },
+        {
+         "sampleValue": "60d2000000000000",
+         "timeStamp": 1798560996995929
+        },
+        {
+         "sampleValue": "2fb2000000000000",
+         "timeStamp": 1798560997015631
+        },
+        {
+         "sampleValue": "3cc4000000000000",
+         "timeStamp": 1798560997036012
+        },
+        {
+         "sampleValue": "05ac000000000000",
+         "timeStamp": 1798560997055957
+        },
+        {
+         "sampleValue": "adaa000000000000",
+         "timeStamp": 1798560997076096
+        },
+        {
+         "sampleValue": "7ac90000fe7f0000",
+         "timeStamp": 1798560997095909
+        },
+        {
+         "sampleValue": "b3d80000117f0000",
+         "timeStamp": 1798560997115863
+        },
+        {
+         "sampleValue": "afaf0000fe7f0000",
+         "timeStamp": 1798560997135695
+        },
+        {
+         "sampleValue": "b3c5000000000000",
+         "timeStamp": 1798560997156015
+        },
+        {
+         "sampleValue": "c2af000000000000",
+         "timeStamp": 1798560997176066
+        },
+        {
+         "sampleValue": "d3b90000117f0000",
+         "timeStamp": 1798560997195970
+        },
+        {
+         "sampleValue": "55b20000aab64458",
+         "timeStamp": 1798560997215708
+        },
+        {
+         "sampleValue": "a0c90000117f0000",
+         "timeStamp": 1798560997236008
+        },
+        {
+         "sampleValue": "7fcf0000117f0000",
+         "timeStamp": 1798560997255889
+        },
+        {
+         "sampleValue": "16db000000000000",
+         "timeStamp": 1798560997276096
+        },
+        {
+         "sampleValue": "d1cd0000117f0000",
+         "timeStamp": 1798560997295785
+        },
+        {
+         "sampleValue": "55b60000fe7f0000",
+         "timeStamp": 1798560997315900
+        },
+        {
+         "sampleValue": "03ac000000000000",
+         "timeStamp": 1798560997336009
+        },
+        {
+         "sampleValue": "4ebe0000117f0000",
+         "timeStamp": 1798560997355969
+        },
+        {
+         "sampleValue": "2fab0000117f0000",
+         "timeStamp": 1798560997376108
+        },
+        {
+         "sampleValue": "4bda000000000000",
+         "timeStamp": 1798560997395938
+        },
+        {
+         "sampleValue": "73b10000117f0000",
+         "timeStamp": 1798560997415616
+        },
+        {
+         "sampleValue": "10c50000117f0000",
+         "timeStamp": 1798560997435701
+        },
+        {
+         "sampleValue": "0ad80000fe7f0000",
+         "timeStamp": 1798560997455984
+        },
+        {
+         "sampleValue": "fecd000000000000",
+         "timeStamp": 1798560997475776
+        },
+        {
+         "sampleValue": "45e10000fe7f0000",
+         "timeStamp": 1798560997495923
+        },
+        {
+         "sampleValue": "50d2000000000000",
+         "timeStamp": 1798560997515939
+        },
+        {
+         "sampleValue": "19ac0000aab64458",
+         "timeStamp": 1798560997536048
+        },
+        {
+         "sampleValue": "7bbf000000000000",
+         "timeStamp": 1798560997556004
+        },
+        {
+         "sampleValue": "20b7000000000000",
+         "timeStamp": 1798560997576075
+        },
+        {
+         "sampleValue": "7ae8000000000000",
+         "timeStamp": 1798560997595895
+        },
+        {
+         "sampleValue": "cab20000117f0000",
+         "timeStamp": 1798560997615615
+        },
+        {
+         "sampleValue": "03c40000fe7f0000",
+         "timeStamp": 1798560997636032
+        },
+        {
+         "sampleValue": "a3d50000fe7f0000",
+         "timeStamp": 1798560997655975
+        },
+        {
+         "sampleValue": "46a8000000000000",
+         "timeStamp": 1798560997676105
+        },
+        {
+         "sampleValue": "74ca0000fe7f0000",
+         "timeStamp": 1798560997695944
+        },
+        {
+         "sampleValue": "eeb1000000000000",
+         "timeStamp": 1798560997715933
+        },
+        {
+         "sampleValue": "f6ab000000000000",
+         "timeStamp": 1798560997735993
+        },
+        {
+         "sampleValue": "74d5000000000000",
+         "timeStamp": 1798560997755975
+        },
+        {
+         "sampleValue": "87ac000000000000",
+         "timeStamp": 1798560997776098
+        },
+        {
+         "sampleValue": "8bd6000000000000",
+         "timeStamp": 1798560997795881
+        },
+        {
+         "sampleValue": "dbbd000000000000",
+         "timeStamp": 1798560997815610
+        },
+        {
+         "sampleValue": "88c2000000000000",
+         "timeStamp": 1798560997836022
+        },
+        {
+         "sampleValue": "beac000000000000",
+         "timeStamp": 1798560997855997
+        },
+        {
+         "sampleValue": "80a90000117f0000",
+         "timeStamp": 1798560997876138
+        },
+        {
+         "sampleValue": "4ee200002a000000",
+         "timeStamp": 1798560997895690
+        },
+        {
+         "sampleValue": "efd4000000000000",
+         "timeStamp": 1798560997915938
+        },
+        {
+         "sampleValue": "b3ab0000aab64458",
+         "timeStamp": 1798560997935768
+        },
+        {
+         "sampleValue": "59c60000fe7f0000",
+         "timeStamp": 1798560997955977
+        },
+        {
+         "sampleValue": "e8ac000000000000",
+         "timeStamp": 1798560997976106
+        },
+        {
+         "sampleValue": "45b60000117f0000",
+         "timeStamp": 1798560997995959
+        },
+        {
+         "sampleValue": "e3b00000117f0000",
+         "timeStamp": 1798560998015631
+        },
+        {
+         "sampleValue": "38c4000000000000",
+         "timeStamp": 1798560998036207
+        },
+        {
+         "sampleValue": "60d40000117f0000",
+         "timeStamp": 1798560998055998
+        },
+        {
+         "sampleValue": "0eaf000000000000",
+         "timeStamp": 1798560998076132
+        },
+        {
+         "sampleValue": "6eca0000117f0000",
+         "timeStamp": 1798560998095969
+        },
+        {
+         "sampleValue": "51bb000000000000",
+         "timeStamp": 1798560998115896
+        },
+        {
+         "sampleValue": "0aac000000000000",
+         "timeStamp": 1798560998135815
+        },
+        {
+         "sampleValue": "18d4000000000000",
+         "timeStamp": 1798560998156010
+        },
+        {
+         "sampleValue": "94ad000001000000",
+         "timeStamp": 1798560998176127
+        },
+        {
+         "sampleValue": "96d60000117f0000",
+         "timeStamp": 1798560998195937
+        },
+        {
+         "sampleValue": "10b80000ffffffff",
+         "timeStamp": 1798560998215657
+        },
+        {
+         "sampleValue": "8ec10000aab64458",
+         "timeStamp": 1798560998236045
+        },
+        {
+         "sampleValue": "4faa0000aab64458",
+         "timeStamp": 1798560998256026
+        },
+        {
+         "sampleValue": "aca90000fe7f0000",
+         "timeStamp": 1798560998276132
+        },
+        {
+         "sampleValue": "00ca000000000000",
+         "timeStamp": 1798560998295904
+        },
+        {
+         "sampleValue": "c7e0000030000000",
+         "timeStamp": 1798560998315763
+        },
+        {
+         "sampleValue": "50260100fe7f0000",
+         "timeStamp": 1798560998336048
+        },
+        {
+         "sampleValue": "76e80000fe7f0000",
+         "timeStamp": 1798560998356056
+        },
+        {
+         "sampleValue": "29d00000aab64458",
+         "timeStamp": 1798560998375740
+        },
+        {
+         "sampleValue": "05e10000fe7f0000",
+         "timeStamp": 1798560998395778
+        },
+        {
+         "sampleValue": "bdd8000000000000",
+         "timeStamp": 1798560998415705
+        },
+        {
+         "sampleValue": "20ec000000000000",
+         "timeStamp": 1798560998436093
+        },
+        {
+         "sampleValue": "22e80000117f0000",
+         "timeStamp": 1798560998455926
+        },
+        {
+         "sampleValue": "5fdf0000fe7f0000",
+         "timeStamp": 1798560998475738
+        },
+        {
+         "sampleValue": "8a020100fe7f0000",
+         "timeStamp": 1798560998495750
+        },
+        {
+         "sampleValue": "0bea000000000000",
+         "timeStamp": 1798560998515907
+        },
+        {
+         "sampleValue": "cde90000aab64458",
+         "timeStamp": 1798560998537126
+        },
+        {
+         "sampleValue": "1262010000000000",
+         "timeStamp": 1798560998555614
+        },
+        {
+         "sampleValue": "5d4d010000000000",
+         "timeStamp": 1798560998575641
+        },
+        {
+         "sampleValue": "9d6f010000000000",
+         "timeStamp": 1798560998595602
+        },
+        {
+         "sampleValue": "656a0100117f0000",
+         "timeStamp": 1798560998615646
+        },
+        {
+         "sampleValue": "755b010000000000",
+         "timeStamp": 1798560998635667
+        },
+        {
+         "sampleValue": "a259010000000000",
+         "timeStamp": 1798560998655600
+        },
+        {
+         "sampleValue": "c070010000000000",
+         "timeStamp": 1798560998675608
+        },
+        {
+         "sampleValue": "31770100fe7f0000",
+         "timeStamp": 1798560998695612
+        },
+        {
+         "sampleValue": "8c7e010000000000",
+         "timeStamp": 1798560998715619
+        },
+        {
+         "sampleValue": "2680010000000000",
+         "timeStamp": 1798560998735694
+        },
+        {
+         "sampleValue": "005e010000000000",
+         "timeStamp": 1798560998755665
+        },
+        {
+         "sampleValue": "3057010000000000",
+         "timeStamp": 1798560998775655
+        },
+        {
+         "sampleValue": "7e56010000000000",
+         "timeStamp": 1798560998795640
+        },
+        {
+         "sampleValue": "1c4a010000000000",
+         "timeStamp": 1798560998815671
+        },
+        {
+         "sampleValue": "341a010000000000",
+         "timeStamp": 1798560998835670
+        },
+        {
+         "sampleValue": "ac27010000000000",
+         "timeStamp": 1798560998855630
+        },
+        {
+         "sampleValue": "9f270100117f0000",
+         "timeStamp": 1798560998875647
+        },
+        {
+         "sampleValue": "03210100117f0000",
+         "timeStamp": 1798560998895599
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        }
+       ]
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       null,
+       1,
+       7,
+       [
+        {
+         "sampleValue": "9f3b01009cffffff",
+         "timeStamp": 1798560998915662
+        },
+        {
+         "sampleValue": "b01701003a312e30",
+         "timeStamp": 1798560998935662
+        },
+        {
+         "sampleValue": "9a18010000000000",
+         "timeStamp": 1798560998955655
+        },
+        {
+         "sampleValue": "b9190100333a3030",
+         "timeStamp": 1798560998975671
+        },
+        {
+         "sampleValue": "ae350100382e302f",
+         "timeStamp": 1798560998995633
+        },
+        {
+         "sampleValue": "0f2001002f303030",
+         "timeStamp": 1798560999015680
+        },
+        {
+         "sampleValue": "5719010030303a31",
+         "timeStamp": 1798560999035652
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        },
+        {
+         "sampleValue": "0000000000000000",
+         "timeStamp": 0
+        }
+       ]
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetSamples\", {\"card\": 0}, 0, \"*\", \"out\", \"out\", null]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       null,
+       1,
+       120,
+       null
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       null,
+       null,
+       1,
+       120,
+       null
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetSerial\", {\"card\": 0}, \"out\", 32]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       "",
+       null
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       "",
+       null
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetTemperatureV\", {\"card\": 0}, {\"version\": 16777228, \"sensorType\": 0}]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "sensorType": 0,
+        "temperature": 32,
+        "version": 16777228
+       }
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "sensorType": 0,
+        "temperature": 32,
+        "version": 16777228
+       }
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetTotalEnergyConsumption\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       1584792340
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       1584799724
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetUUID\", {\"card\": 0}, \"out\", 96]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       "0000000000000000000000000000000000000000",
+       null
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       "0000000000000000000000000000000000000000",
+       null
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetUtilizationRates\", {\"card\": 0}, \"out\"]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "gpu": 5,
+        "memory": 2
+       }
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       {
+        "gpu": 2,
+        "memory": 2
+       }
+      ]
+     }
+    ],
+    "[\"nvmlDeviceGetVbiosVersion\", {\"card\": 0}, \"out\", 32]": [
+     {
+      "code": 0,
+      "out": [
+       null,
+       "98.02.2E.80.04",
+       null
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       null,
+       "98.02.2E.80.04",
+       null
+      ]
+     }
+    ],
+    "[\"nvmlInit_v2\"]": [
+     {
+      "code": 0,
+      "out": []
+     }
+    ],
+    "[\"nvmlShutdown\"]": [
+     {
+      "code": 0,
+      "out": []
+     }
+    ],
+    "[\"nvmlSystemGetDriverVersion\", \"out\", 80]": [
+     {
+      "code": 0,
+      "out": [
+       "620.85.02",
+       null
+      ]
+     },
+     {
+      "code": 0,
+      "out": [
+       "620.85.02",
+       null
+      ]
+     }
+    ]
+   },
+   "functions": {
+    "nvmlDeviceGetArchitecture": true,
+    "nvmlDeviceGetClockInfo": true,
+    "nvmlDeviceGetComputeRunningProcesses_v3": true,
+    "nvmlDeviceGetCount_v2": true,
+    "nvmlDeviceGetCurrPcieLinkGeneration": true,
+    "nvmlDeviceGetCurrPcieLinkWidth": true,
+    "nvmlDeviceGetCurrentClocksEventReasons": true,
+    "nvmlDeviceGetDecoderUtilization": true,
+    "nvmlDeviceGetDefaultApplicationsClock": true,
+    "nvmlDeviceGetEncoderUtilization": true,
+    "nvmlDeviceGetEnforcedPowerLimit": true,
+    "nvmlDeviceGetFanSpeed": true,
+    "nvmlDeviceGetFanSpeedRPM": true,
+    "nvmlDeviceGetHandleByIndex_v2": true,
+    "nvmlDeviceGetMaxClockInfo": true,
+    "nvmlDeviceGetMaxCustomerBoostClock": true,
+    "nvmlDeviceGetMaxPcieLinkGeneration": true,
+    "nvmlDeviceGetMaxPcieLinkWidth": true,
+    "nvmlDeviceGetMemoryBusWidth": true,
+    "nvmlDeviceGetMemoryInfo": true,
+    "nvmlDeviceGetName": true,
+    "nvmlDeviceGetNumFans": true,
+    "nvmlDeviceGetNumGpuCores": true,
+    "nvmlDeviceGetPciInfo_v3": true,
+    "nvmlDeviceGetPerformanceState": true,
+    "nvmlDeviceGetPowerManagementDefaultLimit": true,
+    "nvmlDeviceGetPowerManagementLimitConstraints": true,
+    "nvmlDeviceGetPowerUsage": true,
+    "nvmlDeviceGetSamples": true,
+    "nvmlDeviceGetSerial": true,
+    "nvmlDeviceGetTemperatureV": true,
+    "nvmlDeviceGetTotalEnergyConsumption": true,
+    "nvmlDeviceGetUUID": true,
+    "nvmlDeviceGetUtilizationRates": true,
+    "nvmlDeviceGetVbiosVersion": true,
+    "nvmlInit_v2": true,
+    "nvmlShutdown": true,
+    "nvmlSystemGetDriverVersion": true
+   }
+  }
+ },
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "nvml": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:13c0|1002:13c0:1458:d000": {
+   "1002:13c0": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Granite Ridge [Radeon 610M]"
+   ]
+  },
+  "1002:13c0|1002:1640|1022:15b6|1022:15b7|1022:15b8|1022:15e3|1022:43f6|1022:43fd|10de:22e8|10de:2b85|10ec:8126|10ec:8127|14c3:7927|15b7:5030|15b7:5050|1b21:2425|1b21:2426": {
+   "1002:13c0": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Granite Ridge [Radeon 610M]"
+   ],
+   "1002:1640": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Radeon High Definition Audio Controller"
+   ],
+   "1022:15b6": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Raphael/Granite Ridge USB 3.1 xHCI"
+   ],
+   "1022:15b7": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Raphael/Granite Ridge USB 3.1 xHCI"
+   ],
+   "1022:15b8": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Raphael/Granite Ridge USB 2.0 xHCI"
+   ],
+   "1022:15e3": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Ryzen HD Audio Controller"
+   ],
+   "1022:43f6": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "600 Series Chipset SATA Controller"
+   ],
+   "1022:43fd": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "800 Series Chipset USB 3.x XHCI Controller"
+   ],
+   "10de:22e8": [
+    "NVIDIA Corporation",
+    "GB202 High Definition Audio Controller"
+   ],
+   "10de:2b85": [
+    "NVIDIA Corporation",
+    "GB202 [GeForce RTX 5090]"
+   ],
+   "10ec:8126": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8126 5GbE Controller"
+   ],
+   "10ec:8127": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8127 10GbE Controller"
+   ],
+   "14c3:7927": [
+    "MEDIATEK Corp.",
+    "MT7927 802.11be 320MHz 2x2 PCIe Wireless Network Adapter [Filogic 380]"
+   ],
+   "15b7:5030": [
+    "Sandisk Corp",
+    "WD Black SN850X NVMe SSD"
+   ],
+   "15b7:5050": [
+    "Sandisk Corp",
+    "WD PC SN8050S / WD_BLACK SN8100 NVMe SSD"
+   ],
+   "1b21:2425": [
+    "ASMedia Technology Inc.",
+    "ASM4242 USB 4 / Thunderbolt 3 Host Router"
+   ],
+   "1b21:2426": [
+    "ASMedia Technology Inc.",
+    "ASM4242 USB 3.2 xHCI Controller"
+   ]
+  },
+  "1022:14d8|1022:790e": {
+   "1022:14d8": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Raphael/Granite Ridge Root Complex"
+   ],
+   "1022:790e": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH LPC Bridge"
+   ]
+  },
+  "10de:2b85|10de:2b85:1043:8a2e": {
+   "10de:2b85": [
+    "NVIDIA Corporation",
+    "GB202 [GeForce RTX 5090]"
+   ]
+  },
+  "10ec:8126": {
+   "10ec:8126": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8126 5GbE Controller"
+   ]
+  },
+  "10ec:8127": {
+   "10ec:8127": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8127 10GbE Controller"
+   ]
+  },
+  "14c3:7927": {
+   "14c3:7927": [
+    "MEDIATEK Corp.",
+    "MT7927 802.11be 320MHz 2x2 PCIe Wireless Network Adapter [Filogic 380]"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1043": "ASUSTeK Computer Inc.",
+  "1458": "Gigabyte Technology Co., Ltd"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "/usr/share/wayland-sessions/plasma.desktop",
+   "DISPLAY": ":0",
+   "GDMSESSION": null,
+   "LANG": "fr_FR.UTF-8",
+   "SHELL": "/bin/fish",
+   "WAYLAND_DISPLAY": "wayland-1",
+   "XDG_CURRENT_DESKTOP": "KDE",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 884,
+  "software": {
+   "desktop_version": "6.8.4",
+   "packages": [
+    [
+     "pacman",
+     1510
+    ],
+    [
+     "flatpak",
+     8
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.4.0-6-cachyos",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Sat, 26 Dec 2026 09:50:11 +0000"
+  }
+ },
+ "realpath": {
+  "/dev/nvme0n1p1": "/dev/nvme0n1p1",
+  "/dev/nvme0n1p2": "/dev/nvme0n1p2",
+  "/dev/nvme1n1p1": "/dev/nvme1n1p1",
+  "/dev/nvme2n1p1": "/dev/nvme2n1p1",
+  "/dev/nvme3n1p1": "/dev/nvme3n1p1"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 459296391 1240303    0    0    0     0          0         0 459296391 1240303    0    0    0     0       0          0\nenp12s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nenp16s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n wlan0: 9433535571 7304375    0 1148    0     0          0         0 181894364 1297222    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  6802482 81312 196808 60830987 51934 151131 11486 0 0 0\ncpu0 143481 3558 4265 1964767 280 2500 177 0 0 0\ncpu1 154617 2355 3034 1968281 223 2173 144 0 0 0\ncpu2 101941 1788 3253 2024206 213 2911 1693 0 0 0\ncpu3 144255 1538 2950 1977117 222 2422 1872 0 0 0\ncpu4 138154 1310 2370 1993954 225 2365 115 0 0 0\ncpu5 131528 1285 2310 2002154 202 2363 107 0 0 0\ncpu6 126997 1348 2377 2006063 178 2375 102 0 0 0\ncpu7 122686 1246 2192 2010977 161 2380 96 0 0 0\ncpu8 284485 1815 4311 1846239 245 1243 120 0 0 0\ncpu9 269524 4923 17259 1785625 576 4877 327 0 0 0\ncpu10 243890 6358 13734 1850413 350 2286 204 0 0 0\ncpu11 293821 1267 2663 1843355 242 1012 90 0 0 0\ncpu12 275023 1210 2491 1871282 176 968 86 0 0 0\ncpu13 313530 3019 8411 1755371 849 3631 209 0 0 0\ncpu14 296287 1637 3100 1822556 504 1231 112 0 0 0\ncpu15 282669 2372 8811 1849603 118 1645 3642 0 0 0\ncpu16 155225 3857 6069 1954384 281 2662 216 0 0 0\ncpu17 159041 2480 3182 1936567 280 31925 147 0 0 0\ncpu18 155064 2033 3000 1972440 196 2388 125 0 0 0\ncpu19 146056 1659 2604 1945640 212 50664 122 0 0 0\ncpu20 141067 1469 2455 1991384 203 2438 107 0 0 0\ncpu21 134500 1374 2315 1998627 175 2373 99 0 0 0\ncpu22 127613 1349 2306 2004940 193 2376 96 0 0 0\ncpu23 123281 1242 2245 2009841 184 2386 91 0 0 0\ncpu24 278024 5812 10490 1843021 146 1738 177 0 0 0\ncpu25 314042 3546 10852 1751251 730 4154 286 0 0 0\ncpu26 288246 2439 22786 1768371 42856 1604 212 0 0 0\ncpu27 297131 1450 2719 1839848 206 1024 88 0 0 0\ncpu28 302287 1203 2349 1845904 270 898 83 0 0 0\ncpu29 319602 2808 8593 1749283 734 3643 201 0 0 0\ncpu30 296174 1686 3171 1822560 348 1246 98 0 0 0\ncpu31 242227 9860 28126 1824948 142 3215 229 0 0 0\nintr 1028937736 126 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 4697 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2108832 0 0 0 0 0 0 0 275709 0 0 0 0 0 0 0 0 68042 22960 68042 0 8 2 6 6 4 4 3 1 1 2 1 0 2 1 1 21 8 10 1 1 0 1 0 0 0 0 0 0 1 1 6 2 119435 115811 90801 103070 100550 88599 90350 78216 94439 82265 73739 91349 63274 73451 75708 105964 59057 76714 59382 64712 48643 52996 114093 101724 63243 67034 59670 47810 98318 101518 203053 220419 2 1 0 2 1 3 8 2 2 22960 5 3 7 1 3 4 50 0 14 2 1 1 0 0 9 0 9 0 0 0 2 0 1 0 0 3 0 6 0 4 0 3 18 0 11 0 5 2 17 1 1 0 0 0 0 0 1 40 1 2 1 2 0 0 271 271 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1566 0 880 981 3483437 1023 0 9217442 0 8152014 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 1067499344\nbtime 1798539127\nprocesses 291296\nprocs_running 1\nprocs_blocked 0\nsoftirq 100095338 1883967 5827048 107 4783144 181989 0 19123344 15463 2191012 66089264\n",
+  "/sys/devices/pci0000:00/0000:00:02.1/0000:03:00.0/0000:04:08.0/0000:09:00.0/0000:0a:02.0/0000:0c:00.0/mdio_bus/r8169-0-c00/r8169-0-c00:00/hwmon/hwmon13/temp1_input": "45500\n",
+  "/sys/devices/pci0000:00/0000:00:02.1/0000:03:00.0/0000:04:08.0/0000:09:00.0/0000:0a:06.0/0000:10:00.0/mdio_bus/r8169-0-1000/r8169-0-1000:00/hwmon/hwmon14/temp1_input": "46500\n",
+  "/sys/devices/pci0000:00/0000:00:02.1/0000:03:00.0/0000:04:08.0/0000:09:00.0/0000:0a:0c.0/0000:13:00.0/hwmon/hwmon10/temp1_input": "56459\n",
+  "/sys/devices/pci0000:00/0000:00:02.1/0000:03:00.0/0000:04:0c.0/0000:15:00.0/hwmon/hwmon11/temp1_input": "57366\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:7c:00.0/gpu_busy_percent": "0\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:7c:00.0/hwmon/hwmon15/freq1_input": "600000000\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:7c:00.0/hwmon/hwmon15/in0_input": "1360\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:7c:00.0/hwmon/hwmon15/in1_input": "1185\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:7c:00.0/hwmon/hwmon15/power1_input": "75000\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:7c:00.0/hwmon/hwmon15/temp1_input": "44000\n",
+  "/sys/devices/pci0000:00/0000:00:14.0/i2c-2/2-0050/hwmon/hwmon6/temp1_input": "43500\n",
+  "/sys/devices/pci0000:00/0000:00:14.0/i2c-2/2-0051/hwmon/hwmon7/temp1_input": "45000\n",
+  "/sys/devices/pci0000:00/0000:00:14.0/i2c-2/2-0052/hwmon/hwmon8/temp1_input": "44500\n",
+  "/sys/devices/pci0000:00/0000:00:14.0/i2c-2/2-0053/hwmon/hwmon9/temp1_input": "41500\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon12/temp1_input": "59750\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon12/temp3_input": "43000\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon12/temp4_input": "41250\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/fan1_input": "551\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/fan2_input": "570\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/fan3_input": "551\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/fan4_input": "571\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/fan5_input": "1231\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in0_input": "1392\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in1_input": "2016\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in2_input": "2028\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in3_input": "1992\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in4_input": "1260\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in5_input": "1164\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in6_input": "1380\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in7_input": "3336\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in8_input": "3216\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/in9_input": "3072\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/temp1_input": "34000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/temp2_input": "46000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/temp3_input": "60000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/temp4_input": "43000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/temp5_input": "51000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon4/temp6_input": "-55000\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/fan1_input": "0\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/fan2_input": "0\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/fan3_input": "0\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/fan4_input": "1424\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/fan5_input": "574\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in0_input": "1815\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in1_input": "2805\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in2_input": "1826\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in4_input": "2805\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in5_input": "1958\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in6_input": "1419\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in7_input": "3454\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/in8_input": "3234\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/temp1_input": "36000\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/temp2_input": "-55000\n",
+  "/sys/devices/platform/it87.2656/hwmon/hwmon5/temp3_input": "40000\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "8634124\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "40921418\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "6670088567\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "13354808188\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "9543462\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "32448437\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "6604745311\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "13405557528\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state0/time": "9305159\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state1/time": "181206583\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state2/time": "3161191995\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state3/time": "15698136813\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state0/time": "3571409\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state1/time": "75775498\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state2/time": "1418608209\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state3/time": "17274189396\n",
+  "/sys/devices/system/cpu/cpu12/cpuidle/state0/time": "2659281\n",
+  "/sys/devices/system/cpu/cpu12/cpuidle/state1/time": "63915987\n",
+  "/sys/devices/system/cpu/cpu12/cpuidle/state2/time": "1195179576\n",
+  "/sys/devices/system/cpu/cpu12/cpuidle/state3/time": "17709100683\n",
+  "/sys/devices/system/cpu/cpu13/cpuidle/state0/time": "12737853\n",
+  "/sys/devices/system/cpu/cpu13/cpuidle/state1/time": "219514952\n",
+  "/sys/devices/system/cpu/cpu13/cpuidle/state2/time": "8491085534\n",
+  "/sys/devices/system/cpu/cpu13/cpuidle/state3/time": "9696361829\n",
+  "/sys/devices/system/cpu/cpu14/cpuidle/state0/time": "4172795\n",
+  "/sys/devices/system/cpu/cpu14/cpuidle/state1/time": "86999941\n",
+  "/sys/devices/system/cpu/cpu14/cpuidle/state2/time": "1976481715\n",
+  "/sys/devices/system/cpu/cpu14/cpuidle/state3/time": "16657010278\n",
+  "/sys/devices/system/cpu/cpu15/cpuidle/state0/time": "3879510\n",
+  "/sys/devices/system/cpu/cpu15/cpuidle/state1/time": "117577150\n",
+  "/sys/devices/system/cpu/cpu15/cpuidle/state2/time": "1460855819\n",
+  "/sys/devices/system/cpu/cpu15/cpuidle/state3/time": "17194349904\n",
+  "/sys/devices/system/cpu/cpu16/cpuidle/state0/time": "8476800\n",
+  "/sys/devices/system/cpu/cpu16/cpuidle/state1/time": "44287872\n",
+  "/sys/devices/system/cpu/cpu16/cpuidle/state2/time": "6948023135\n",
+  "/sys/devices/system/cpu/cpu16/cpuidle/state3/time": "12933881651\n",
+  "/sys/devices/system/cpu/cpu17/cpuidle/state0/time": "12231383\n",
+  "/sys/devices/system/cpu/cpu17/cpuidle/state1/time": "61102551\n",
+  "/sys/devices/system/cpu/cpu17/cpuidle/state2/time": "7338895431\n",
+  "/sys/devices/system/cpu/cpu17/cpuidle/state3/time": "12298966026\n",
+  "/sys/devices/system/cpu/cpu18/cpuidle/state0/time": "9203888\n",
+  "/sys/devices/system/cpu/cpu18/cpuidle/state1/time": "36290942\n",
+  "/sys/devices/system/cpu/cpu18/cpuidle/state2/time": "7360659146\n",
+  "/sys/devices/system/cpu/cpu18/cpuidle/state3/time": "12672563581\n",
+  "/sys/devices/system/cpu/cpu19/cpuidle/state0/time": "12512705\n",
+  "/sys/devices/system/cpu/cpu19/cpuidle/state1/time": "46205367\n",
+  "/sys/devices/system/cpu/cpu19/cpuidle/state2/time": "8417177751\n",
+  "/sys/devices/system/cpu/cpu19/cpuidle/state3/time": "11236410028\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "10687312\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "44753458\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "7868145805\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "12672422711\n",
+  "/sys/devices/system/cpu/cpu20/cpuidle/state0/time": "9344523\n",
+  "/sys/devices/system/cpu/cpu20/cpuidle/state1/time": "34496822\n",
+  "/sys/devices/system/cpu/cpu20/cpuidle/state2/time": "7967018784\n",
+  "/sys/devices/system/cpu/cpu20/cpuidle/state3/time": "12245872314\n",
+  "/sys/devices/system/cpu/cpu21/cpuidle/state0/time": "9874531\n",
+  "/sys/devices/system/cpu/cpu21/cpuidle/state1/time": "33775454\n",
+  "/sys/devices/system/cpu/cpu21/cpuidle/state2/time": "7824017070\n",
+  "/sys/devices/system/cpu/cpu21/cpuidle/state3/time": "12466133897\n",
+  "/sys/devices/system/cpu/cpu22/cpuidle/state0/time": "8750970\n",
+  "/sys/devices/system/cpu/cpu22/cpuidle/state1/time": "33982367\n",
+  "/sys/devices/system/cpu/cpu22/cpuidle/state2/time": "7852765724\n",
+  "/sys/devices/system/cpu/cpu22/cpuidle/state3/time": "12512566762\n",
+  "/sys/devices/system/cpu/cpu23/cpuidle/state0/time": "9573264\n",
+  "/sys/devices/system/cpu/cpu23/cpuidle/state1/time": "35532180\n",
+  "/sys/devices/system/cpu/cpu23/cpuidle/state2/time": "7992634200\n",
+  "/sys/devices/system/cpu/cpu23/cpuidle/state3/time": "12419983439\n",
+  "/sys/devices/system/cpu/cpu24/cpuidle/state0/time": "4358205\n",
+  "/sys/devices/system/cpu/cpu24/cpuidle/state1/time": "112428460\n",
+  "/sys/devices/system/cpu/cpu24/cpuidle/state2/time": "1713377890\n",
+  "/sys/devices/system/cpu/cpu24/cpuidle/state3/time": "16938152081\n",
+  "/sys/devices/system/cpu/cpu25/cpuidle/state0/time": "14862899\n",
+  "/sys/devices/system/cpu/cpu25/cpuidle/state1/time": "275598371\n",
+  "/sys/devices/system/cpu/cpu25/cpuidle/state2/time": "9146902184\n",
+  "/sys/devices/system/cpu/cpu25/cpuidle/state3/time": "8933938387\n",
+  "/sys/devices/system/cpu/cpu26/cpuidle/state0/time": "5289258\n",
+  "/sys/devices/system/cpu/cpu26/cpuidle/state1/time": "132040674\n",
+  "/sys/devices/system/cpu/cpu26/cpuidle/state2/time": "2293180675\n",
+  "/sys/devices/system/cpu/cpu26/cpuidle/state3/time": "16156601828\n",
+  "/sys/devices/system/cpu/cpu27/cpuidle/state0/time": "3462803\n",
+  "/sys/devices/system/cpu/cpu27/cpuidle/state1/time": "75577939\n",
+  "/sys/devices/system/cpu/cpu27/cpuidle/state2/time": "1408511513\n",
+  "/sys/devices/system/cpu/cpu27/cpuidle/state3/time": "17247934457\n",
+  "/sys/devices/system/cpu/cpu28/cpuidle/state0/time": "2606427\n",
+  "/sys/devices/system/cpu/cpu28/cpuidle/state1/time": "65011026\n",
+  "/sys/devices/system/cpu/cpu28/cpuidle/state2/time": "1097246851\n",
+  "/sys/devices/system/cpu/cpu28/cpuidle/state3/time": "17538193393\n",
+  "/sys/devices/system/cpu/cpu29/cpuidle/state0/time": "12485152\n",
+  "/sys/devices/system/cpu/cpu29/cpuidle/state1/time": "218072808\n",
+  "/sys/devices/system/cpu/cpu29/cpuidle/state2/time": "8447488532\n",
+  "/sys/devices/system/cpu/cpu29/cpuidle/state3/time": "9677930615\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "26058880\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "37307312\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "8157817643\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "11982747597\n",
+  "/sys/devices/system/cpu/cpu30/cpuidle/state0/time": "4202880\n",
+  "/sys/devices/system/cpu/cpu30/cpuidle/state1/time": "86925348\n",
+  "/sys/devices/system/cpu/cpu30/cpuidle/state2/time": "1975667661\n",
+  "/sys/devices/system/cpu/cpu30/cpuidle/state3/time": "16655788054\n",
+  "/sys/devices/system/cpu/cpu31/cpuidle/state0/time": "7796569\n",
+  "/sys/devices/system/cpu/cpu31/cpuidle/state1/time": "143782745\n",
+  "/sys/devices/system/cpu/cpu31/cpuidle/state2/time": "2441750046\n",
+  "/sys/devices/system/cpu/cpu31/cpuidle/state3/time": "16015295424\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "8869339\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "33047503\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "7690697646\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state3/time": "12558789569\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "10075396\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "33735981\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "7829445169\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state3/time": "12493720466\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "9194859\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "33974716\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "7892162858\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state3/time": "12480023273\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "9744389\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "35099850\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "8003150155\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state3/time": "12417530824\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state0/time": "3993388\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state1/time": "96078150\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state2/time": "1629746250\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state3/time": "17078569766\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state0/time": "17880730\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state1/time": "327840566\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state2/time": "9930313039\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state3/time": "8431952960\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "4087064\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "5542271\n",
+  "/sys/devices/system/cpu/cpufreq/policy10/scaling_cur_freq": "5645511\n",
+  "/sys/devices/system/cpu/cpufreq/policy11/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy12/scaling_cur_freq": "4124409\n",
+  "/sys/devices/system/cpu/cpufreq/policy13/scaling_cur_freq": "5676578\n",
+  "/sys/devices/system/cpu/cpufreq/policy14/scaling_cur_freq": "5662594\n",
+  "/sys/devices/system/cpu/cpufreq/policy15/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy16/scaling_cur_freq": "4207117\n",
+  "/sys/devices/system/cpu/cpufreq/policy17/scaling_cur_freq": "5538147\n",
+  "/sys/devices/system/cpu/cpufreq/policy18/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy19/scaling_cur_freq": "5533725\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy20/scaling_cur_freq": "5540393\n",
+  "/sys/devices/system/cpu/cpufreq/policy21/scaling_cur_freq": "5554155\n",
+  "/sys/devices/system/cpu/cpufreq/policy22/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy23/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy24/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy25/scaling_cur_freq": "5671526\n",
+  "/sys/devices/system/cpu/cpufreq/policy26/scaling_cur_freq": "5683357\n",
+  "/sys/devices/system/cpu/cpufreq/policy27/scaling_cur_freq": "4347711\n",
+  "/sys/devices/system/cpu/cpufreq/policy28/scaling_cur_freq": "3272944\n",
+  "/sys/devices/system/cpu/cpufreq/policy29/scaling_cur_freq": "5685424\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "624194\n",
+  "/sys/devices/system/cpu/cpufreq/policy30/scaling_cur_freq": "5657001\n",
+  "/sys/devices/system/cpu/cpufreq/policy31/scaling_cur_freq": "4106239\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "5533640\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "5556183\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "5552232\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "4221789\n",
+  "/sys/devices/system/cpu/cpufreq/policy8/scaling_cur_freq": "4257035\n",
+  "/sys/devices/system/cpu/cpufreq/policy9/scaling_cur_freq": "5681360\n",
+  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/energy_uj": "37954566534\n"
+ },
+ "statfs": {
+  "/": [
+   488247053,
+   294588764,
+   294294647,
+   4096
+  ],
+  "/boot/efi": [
+   130812,
+   130632,
+   130632,
+   4096
+  ],
+  "/home": [
+   488247053,
+   294588764,
+   294294647,
+   4096
+  ],
+  "/media/unidad1": [
+   488378368,
+   469134748,
+   468666064,
+   4096
+  ],
+  "/media/unidad2": [
+   488378368,
+   488292221,
+   487753789,
+   4096
+  ],
+  "/media/unidad3": [
+   488378368,
+   488376816,
+   487837440,
+   4096
+  ],
+  "/root": [
+   488247053,
+   294588764,
+   294294647,
+   4096
+  ],
+  "/srv": [
+   488247053,
+   294588764,
+   294294647,
+   4096
+  ],
+  "/var/cache": [
+   488247053,
+   294588764,
+   294294647,
+   4096
+  ],
+  "/var/log": [
+   488247053,
+   294588764,
+   294294647,
+   4096
+  ],
+  "/var/tmp": [
+   488247053,
+   294588764,
+   294294647,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 35954478,
+   "InitRDTimestampMonotonic": 2980564,
+   "UserspaceTimestampMonotonic": 4131491
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "048d:5711": [
+   "Integrated Technology Express, Inc.",
+   null
+  ],
+  "0bda:0411": [
+   "Realtek Semiconductor Corp.",
+   "Hub"
+  ],
+  "0bda:5411": [
+   "Realtek Semiconductor Corp.",
+   "RTS5411 Hub"
+  ],
+  "0cf2:b205": [
+   "ENE Technology, Inc.",
+   null
+  ],
+  "1a40:0101": [
+   "Terminus Technology Inc.",
+   "Hub"
+  ],
+  "36b0:3002": []
+ }
+}

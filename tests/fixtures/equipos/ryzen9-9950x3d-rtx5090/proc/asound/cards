@@ -1,0 +1,8 @@
+ 0 [NVidia         ]: HDA-Intel - HDA NVidia
+                      HDA NVidia at 0xdc080000 irq 293
+ 1 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdd588000 irq 295
+ 2 [Generic_1      ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdd580000 irq 296
+ 3 [Headphone1     ]: USB-Audio - Nothing Headphone (1)
+                      Nothing Tech Nothing Headphone (1) at usb-0000:15:00.0-4.3, high speed

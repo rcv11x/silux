@@ -1,0 +1,1 @@
+BOOT_IMAGE=/@/boot/vmlinuz-linux-cachyos root=… rw rootflags=subvol=@ nowatchdog nvme_load=YES splash loglevel=3 acpi_enforce_resources=lax usbcore.initial_descriptor_timeout=500

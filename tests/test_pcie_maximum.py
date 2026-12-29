@@ -60,6 +60,8 @@ MORE_THAN_IT_REACHES = {
     ("ryzen7-5800x", "0000:01:00.0"): "PCIe 5.0 × 4",
     ("ryzen7-9850x3d", "0000:0f:00.0"): "PCIe 3.0 × 2",
     ("ryzen9-9950x3d", "0000:11:00.0"): "PCIe 3.0 × 2",
+    # An SSD in the slot that shares its lanes with the USB4 controller.
+    ("ryzen9-9950x3d-rtx5090", "0000:7b:00.0"): "PCIe 5.0 × 4",
     # A network chip of four lanes, wired with two.
     ("xeon-e5-2640-x2", "0000:08:00.0"): "PCIe 2.0 × 4",
     ("xeon-e5-2640-x2", "0000:08:00.1"): "PCIe 2.0 × 4",
