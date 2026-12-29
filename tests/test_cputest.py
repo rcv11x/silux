@@ -563,6 +563,16 @@ class TestTheClockThatDrops(unittest.TestCase):
         self.assertEqual(render.cpu_test_after("clock_dropped", result),
                          "El reloj bajó de 4.00 a 3.85 GHz a partir del minuto 3.")
 
+    def test_one_that_falls_under_a_gigahertz_says_each_unit(self):
+        # As a laptop's was seen to: «de 3.41 a 851.00 MHz».
+        for clocks, said in (((3414.0, 851.0), "de 3.41 GHz a 851 MHz"), ((950.0, 600.0), "de 950 MHz a 600 MHz"),
+                             ((3414.0, 1000.0), "de 3.41 a 1.00 GHz")):
+            with self.subTest(clocks):
+                result = cputest.Result(timestamp=1.0, seconds_asked=cputest.STANDARD_S, rate=1.0,
+                                        clock_curve=clocks)
+                self.assertEqual(render.cpu_test_after("clock_dropped", result),
+                                 f"El reloj bajó {said} a partir del minuto 1.")
+
     def test_a_steady_clock_a_small_dip_or_a_quick_test_say_nothing(self):
         steady = self.watched("5800x3d", cputest.STANDARD_S, lambda s: 4.45)
         self.assertIsNone(cputest.clock_dropped(steady))

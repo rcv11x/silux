@@ -2587,8 +2587,10 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
         from . import cputest
 
         drop = cputest.clock_dropped(result)
-        return _("cputest.after.clock_dropped").format(
-            start=figure(drop.from_mhz / 1e3, 2), end=hz(drop.to_mhz * 1e6, 2), n=drop.minute)
+        # The unit once if both are in GHz; «from 3.41 to 851 MHz» isn't a fall.
+        start, end = ((figure(drop.from_mhz / 1e3, 2), hz(drop.to_mhz * 1e6, 2))
+                      if drop.to_mhz >= 1000 else (hz(drop.from_mhz * 1e6), hz(drop.to_mhz * 1e6)))
+        return _("cputest.after.clock_dropped").format(start=start, end=end, n=drop.minute)
     if code == "hot":
         return _("cputest.after.hot").format(
             temp=temperature_whole(result.temperature_peak_c, fahrenheit),
