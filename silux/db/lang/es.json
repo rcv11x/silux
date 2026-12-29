@@ -1405,7 +1405,7 @@
   "gpu.throttle.amd.tvrmem": "temperatura del regulador de memoria",
   "gpu.throttle.amd.tvrsoc": "temperatura del regulador del SoC",
   "gpu.throttle.amd.vrhot": "regulador de voltaje caliente",
-  "gpu.throttle.ceiling": "normal · tope de frecuencia: {reasons}",
+  "gpu.throttle.ceiling": "normal · tope: {reasons}",
   "gpu.throttle.chip": "el chip entero está limitado: {reasons}",
   "gpu.throttle.heat": "temperatura",
   "gpu.throttle.intel.pl1": "límite de potencia sostenido (PL1)",
