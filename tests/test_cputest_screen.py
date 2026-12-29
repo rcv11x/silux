@@ -26,7 +26,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from silux import cli, cputest, cputest_screen, render
+from silux import cli, cputest, cputest_screen, options, render
 from silux.i18n import _
 from tests.emulated_terminal import Emulated
 from tests.test_cputest_tab import standard
@@ -302,6 +302,14 @@ class TestTheScreen(unittest.TestCase):
 
 
 class TestWhoGetsIt(unittest.TestCase):
+
+    def test_a_size_whatever_python_says_of_none(self):
+        """3.10's `shutil` gives back the 0 by 0 of a serial console."""
+        with mock.patch.object(os, "get_terminal_size", return_value=os.terminal_size((0, 0))), \
+                mock.patch.object(cli.shutil, "get_terminal_size",
+                                  return_value=os.terminal_size((0, 0))):
+            self.assertEqual(cli._terminal_size(mock.Mock(fileno=lambda: 1)), (80, 24))
+            self.assertEqual(options.help_width(), 79)
 
     def test_not_a_job_left_behind(self):
         """`silux --cpu-test &`: it would draw over what is being typed."""

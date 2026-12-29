@@ -1132,8 +1132,12 @@ def _terminal_size(out) -> os.terminal_size:
     try:
         size = os.get_terminal_size(out.fileno())
     except (OSError, ValueError, AttributeError, io.UnsupportedOperation):
-        return shutil.get_terminal_size()
-    return size if size.columns > 0 and size.lines > 0 else shutil.get_terminal_size()
+        size = os.terminal_size((0, 0))
+    if size.columns > 0 and size.lines > 0:
+        return size
+    size = shutil.get_terminal_size()
+    # Python 3.10 repeats the 0 of that console; the ones after it don't.
+    return os.terminal_size((size.columns or 80, size.lines or 24))
 
 
 def _descriptor(stream) -> Optional[int]:
