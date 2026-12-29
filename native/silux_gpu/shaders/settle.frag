@@ -20,13 +20,20 @@ float in_a_pane(vec2 uv, vec3 all, out float far) {
     vec2 size = vec2(textureSize(glints, 0));
     float most = 0.0;
     far = 0.0;
-    for (int k = 0; k < 5; k++) {
-        vec2 on = uv + (k == 4 ? vec2(0.0) : vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1) * 1.5 / size);
-        float much = dot(textureLod(sampler2D(glints, exact_sampler), on, 0.0).rgb, vec3(0.3, 0.6, 0.1));
-        if (much <= most) continue;
-        most = much;
-        far = textureLod(sampler2D(glints_behind, exact_sampler), on, 0.0).r;
-    }
+    // All of those `glints.frag` makes a point of, and none left out: a pilot is as small as one of
+    // them, and wherever it fell between two that were looked at, it was followed as the glass is
+    // and came out with holes, others in each picture.
+    ivec2 last = textureSize(glints, 0) - 1, middle = ivec2(floor(uv * size)), found = middle;
+    for (int x = -2; x <= 2; x++)
+        for (int y = -2; y <= 2; y++) {
+            if (abs(x) + abs(y) == 4) continue;
+            ivec2 on = clamp(middle + ivec2(x, y), ivec2(0), last);
+            float much = dot(texelFetch(glints, on, 0).rgb, vec3(0.3, 0.6, 0.1));
+            if (much <= most) continue;
+            most = much;
+            found = on;
+        }
+    if (most > 0.0) far = texelFetch(glints_behind, found, 0).r;
     return far > 0.0 ? smoothstep(0.25, 0.75, most / (dot(as_seen(all), vec3(0.3, 0.6, 0.1)) + 0.02)) : 0.0;
 }
 #include "cast.glsl"
