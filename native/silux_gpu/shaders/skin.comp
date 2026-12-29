@@ -9,6 +9,32 @@
 
 layout(local_size_x = 64) in;
 
+// The skirt of his coat hangs from his hips, and each thigh pushes what is before, behind or
+// beside it as far as it goes that way: cloth never follows a leg that goes away from it.
+// See `hanging` in `guard.py`.
+const uint THIGHS[2] = uint[](19u, 22u);
+// Where they begin, as he is made: how far to each side and ahead.
+const vec2 HIP = vec2(0.111, 0.053);
+
+vec3 pushed(vec3 made, vec3 hung, float hangs, inout mat3 turns) {
+    vec3 all = vec3(0.0);
+    for (int k = 0; k < 2; k++) {
+        float side = k == 0 ? -1.0 : 1.0, aside = made.x * side;
+        // What is between both of them goes ahead with either, but not towards the other.
+        vec2 out_there = vec2(max(aside - HIP.x, 0.0) * side, made.y - HIP.y);
+        out_there /= max(length(out_there), 1e-4);
+        vec3 way = mat3(him_told.bones[0]) * vec3(out_there, 0.0);
+        float goes = max(dot((him_told.bones[THIGHS[k]] * vec4(made, 1.0)).xyz - hung, way), 0.0);
+        float near = hangs * smoothstep(-0.13, 0.0, aside);
+        // With some room between them, for his leg not to show through.
+        all += way * (1.06 * goes + 0.016 * smoothstep(0.0, 0.03, goes)) * near;
+        // It leans as much as it is pushed, and what it shows turns with it.
+        float leans = near * smoothstep(0.0, 0.06, goes);
+        turns = turns * (1.0 - leans) + mat3(him_told.bones[THIGHS[k]]) * leans;
+    }
+    return hung + all;
+}
+
 void main() {
     uint which = gl_GlobalInvocationID.x;
     if (which >= uint(him_told.eyes[0].w)) return;
@@ -18,6 +44,10 @@ void main() {
         float much = float(made.much >> (8u * k) & 255u) / 255.0;
         if (much > 0.0) goes += him_told.bones[made.which >> (8u * k) & 255u] * much;
     }
-    vec3 n = mat3(goes) * faces_so(made.faces);
-    bent[which] = Bent((goes * vec4(made.at, 1.0)).xyz, folded_so(dot(n, n) > 1e-8 ? n : vec3(0.0, 0.0, 1.0)));
+    vec3 there = (goes * vec4(made.at, 1.0)).xyz;
+    mat3 turns = mat3(goes);
+    float hangs = float(made.made >> 16u) / 65535.0;
+    if (hangs > 0.0) there = pushed(made.at, there, hangs, turns);
+    vec3 n = turns * faces_so(made.faces);
+    bent[which] = Bent(there, folded_so(dot(n, n) > 1e-8 ? n : vec3(0.0, 0.0, 1.0)));
 }

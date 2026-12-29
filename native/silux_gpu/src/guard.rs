@@ -74,6 +74,10 @@ struct Bones {
 /// What his free arm turns to hang by his side, from how he is made: towards him, forwards and
 /// what its elbow opens, in radians.
 const AT_EASE: [f32; 3] = [0.10, 0.30, -0.70];
+/// Where the middle of that hand is from its wrist, as he is made: bent inwards, as if it held
+/// something. How much of that it loses when it hangs, and how much it turns its back outwards.
+const HAND_SO: Vec3 = Vec3::new(-0.38, 0.03, -0.92);
+const HAND_HANGS: (f32, f32) = (0.80, 0.0);
 
 /// How far his shoulders are turned from what he looks at while he stands, to his right, in
 /// radians.
@@ -218,9 +222,10 @@ impl Made {
         // against it and his free arm with the other one.
         let [left, right] = stands.feet;
         let strides = (left.at - right.at).truncate().dot(stands.ahead());
-        let hips = (-0.34 * strides).clamp(-0.16, 0.16);
+        let hips = (-0.17 * strides).clamp(-0.10, 0.10);
         let breath = breath(seen.time);
-        let leans = 0.26 * (-tilt).clamp(0.0, 0.9) + 0.05 * strides.abs();
+        // Whoever goes somewhere leans a little that way, all the way.
+        let leans = 0.26 * (-tilt).clamp(0.0, 0.9) + 0.030 * (1.0 - stands.ease);
         // The hip of the leg that has no weight on it falls a little, and his shoulders make up
         // for it the other way.
         let over = stands.over;
@@ -231,17 +236,17 @@ impl Made {
                 * Mat3::from_rotation_y(falls * over)
         };
         // Nobody stands square before anything: the side with the torch goes before the other.
-        let stands_so = AWRY * (1.0 - (strides.abs() / 0.25).min(1.0));
-        bones.turns[HIPS] = turn(hips + 0.6 * stands_so, 0.0, -0.062);
+        let stands_so = AWRY * stands.ease;
+        bones.turns[HIPS] = turn(hips + 0.6 * stands_so, 0.0, -0.030);
         bones.turns[WAIST] = turn(
-            0.2 * hips + 0.05 * aside + 0.8 * stands_so,
+            0.1 * hips + 0.05 * aside + 0.8 * stands_so,
             -0.5 * leans,
-            -0.020,
+            -0.010,
         );
         bones.turns[CHEST] = turn(
-            -0.55 * hips + 0.12 * aside + stands_so,
+            -0.75 * hips + 0.12 * aside + stands_so,
             0.020 * breath - leans,
-            0.030,
+            0.015,
         );
         bones.turns[HEAD] = head;
         bones.turns[NECK] = part_way(bones.turns[CHEST], head, 0.5);
@@ -253,10 +258,11 @@ impl Made {
         // His hips go down as his feet go apart, and his back gives a little at each joint.
         // And when he lands on one, his knee gives.
         let gave = stands.sinks.max(0.0);
-        let sinks = 0.028 * (strides.abs() / 0.6).min(1.0).powi(2) + gave;
-        // And they go over the foot that has his weight.
+        let sinks = 0.024 * (strides / 0.6).powi(2).min(1.0) + gave;
+        // And they go over the foot that has his weight, by less than a finger: it is his feet
+        // that come under him, one almost before the other.
         let gives = [1.0, 0.75, 0.50, 0.25, 0.0];
-        let goes = whole * Vec3::X * 0.015 * over - Vec3::Z * sinks;
+        let goes = whole * Vec3::X * 0.008 * over - Vec3::Z * sinks;
         for (bone, gives) in [HIPS, WAIST, CHEST, NECK, HEAD].into_iter().zip(gives) {
             bones.at[bone] += off + goes * gives;
         }
@@ -302,7 +308,12 @@ impl Made {
         bones.turns[arm] = turned(AT_EASE[1] + swing);
         bones.turns[forearm] = turned(AT_EASE[2] + lower + 0.70 * bends);
         bones.turns[twists] = bones.turns[forearm];
-        bones.turns[hand] = turned(AT_EASE[2] + 0.12 + lower + 0.85 * bends);
+        // His hand hangs from his wrist: its fingers go on where his forearm ends.
+        let along = (self.heads[hand] - self.heads[forearm]).normalize_or(Vec3::NEG_Z);
+        let hangs = Mat3::from_quat(glam::Quat::from_rotation_arc(HAND_SO.normalize(), along));
+        let hangs = Mat3::from_axis_angle(along, HAND_HANGS.1)
+            * part_way(Mat3::IDENTITY, hangs, HAND_HANGS.0);
+        bones.turns[hand] = turned(AT_EASE[2] + 0.12 + lower + 0.85 * bends) * hangs;
         for pair in [[arm, forearm], [forearm, twists], [twists, hand]] {
             bones.at[pair[1]] = self.hangs(bones, pair[0], pair[1]);
         }
@@ -316,11 +327,11 @@ impl Made {
         let wrist = seen.torch_at + turned * (self.heads[hand] - self.lens);
         let from = bones.at[arm];
         let (upper, lower) = (self.long(arm, forearm), self.long(forearm, hand));
-        // His elbow goes where his wrist bends the least, but by his side.
+        // His elbow hangs by his side, and goes a little to where his wrist bends the least.
         let straight = (self.heads[hand] - self.heads[forearm]).normalize_or(Vec3::Y);
         let eased = (wrist - turned * straight * lower - from).normalize_or(Vec3::NEG_Z);
-        let side = whole * Vec3::new(-0.41, -0.18, -0.90);
-        let (elbow, wrist) = bent(from, wrist, (upper, lower), eased * 0.65 + side * 0.35);
+        let side = whole * Vec3::new(-0.16, -0.25, -0.95);
+        let (elbow, wrist) = bent(from, wrist, (upper, lower), eased * 0.25 + side * 0.75);
         // As he is made, and as he has it now.
         let rests = [
             self.heads[forearm] - self.heads[arm],
@@ -894,6 +905,59 @@ mod tests {
         }
     }
 
+    /// From standing before a mirror to walking off and back to rest, nothing of him goes from one
+    /// side to the other: neither his hips nor his shoulders turn with each step more than a man's
+    /// do, and none of it starts nor ends at once. And the foot he is on doesn't slide.
+    #[test]
+    fn his_hips_go_with_him_and_nowhere_else() {
+        let made = made();
+        let since = |then: f32| then.max(0.0) - (1.0 - (-4.0 * then.max(0.0)).exp()) / 4.0;
+        let way = |now: f32| {
+            let gone = 1.2 * (since(now - 1.5) - since(now - 7.0));
+            (Vec3::new(0.0, gone, museum::EYES), Vec3::Y)
+        };
+        let paces = Paces::of(10.0, &way, &|_, _| 0.0);
+        let mut all = Vec::new();
+        for n in 0..600 {
+            let now = n as f32 / 60.0;
+            let (at, looks) = way(now);
+            let stands = paces.at(now).unwrap();
+            let mut shot = seen(at, at + looks, stands);
+            shot.time = now;
+            let bones = made.posed(&stands, &shot);
+            let [left, right] = LEGS.map(|leg| bones.at[leg[0]]);
+            let middle = 0.5 * (left + right) - at;
+            let turned = |bone: usize| {
+                let way = bones.turns[bone] * Vec3::Y;
+                (-way.x).atan2(way.y)
+            };
+            let elbow = bones.at[ARMS[0][2]] - bones.at[ARMS[0][1]];
+            all.push((middle, turned(HIPS), turned(CHEST), elbow, stands));
+        }
+        let span = |of: &dyn Fn(usize) -> f32, from: usize, to: usize| {
+            let (low, high) = (from..to)
+                .map(of)
+                .fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(v), b.max(v)));
+            high - low
+        };
+        // While he walks at one pace, from two seconds after he sets off.
+        let (from, to) = (210, 400);
+        let aside = span(&|n| all[n].0.x, from, to);
+        let hips = span(&|n| all[n].1, from, to);
+        let chest = span(&|n| all[n].2, from, to);
+        assert!(aside < 0.030, "his hips go {aside} aside");
+        assert!((0.08..0.24).contains(&hips), "his hips turn {hips}");
+        assert!((0.05..0.24).contains(&chest), "his shoulders turn {chest}");
+        for n in 1..all.len() - 1 {
+            let bends = |of: &dyn Fn(usize) -> f32| of(n - 1) - 2.0 * of(n) + of(n + 1);
+            let jump = bends(&|n| all[n].0.x).abs();
+            assert!(jump < 0.0012, "his hips jump {jump} at {n}");
+            // His elbow is by his side and under his shoulder, not behind him.
+            let elbow = all[n].3.normalize();
+            assert!(elbow.z < -0.80 && elbow.y > -0.45, "{elbow} at {n}");
+        }
+    }
+
     /// His knees bend forwards.
     #[test]
     fn his_knees_go_before_him() {
@@ -968,8 +1032,9 @@ mod tests {
             (right.z - left.z, 0.5 * (left.x + right.x), bones.at[HEAD])
         };
         let (none, right, left) = (hips(0.0), hips(1.0), hips(-1.0));
-        assert!(none.0.abs() < 1e-4 && right.0 > 0.008 && left.0 < -0.008);
-        assert!(right.1 > none.1 + 0.010 && left.1 < none.1 - 0.010);
+        assert!(none.0.abs() < 1e-4 && right.0 > 0.004 && left.0 < -0.004);
+        assert!(right.1 > none.1 + 0.005 && left.1 < none.1 - 0.005);
+        assert!((right.1 - left.1).abs() < 0.024 && right.0 < 0.012);
         assert!(right.2.distance(left.2) < 1e-4);
     }
 

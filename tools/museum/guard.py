@@ -138,14 +138,16 @@ class Guard:
         self.clothes()
         self.joined()
 
-    def add(self, points, faces, made, weights, uv=None, out=None):
+    def add(self, points, faces, made, weights, uv=None, out=None, hangs=None):
         points, faces = np.asarray(points, float), np.asarray(faces)
         tris = np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]])
         ends = tris[:, [1, 2, 0]] != tris
         tris = tris[ends.all(1)]
         out = normals(points, tris) if out is None else out
         uv = np.zeros((len(points), 2)) if uv is None else uv
-        self.parts.append((points, tris, out, uv, np.full(len(points), MADE.index(made)), weights))
+        hangs = np.zeros(len(points)) if hangs is None else hangs
+        made = np.full(len(points), MADE.index(made))
+        self.parts.append((points, tris, out, uv, made, weights, hangs))
 
     # -- what is his -------------------------------------------------------------------------
 
@@ -335,7 +337,10 @@ class Guard:
             hard = made in ("brass", "steel", "glass", "horn", "bulb") and bone is None
             if hard:
                 weights = np.repeat(weights.mean(0, keepdims=True), len(weights), 0)
-            self.add(at, faces, made, weights)
+            hangs = None
+            if bone is None and not self.is_a_leg(at):
+                weights, hangs = self.hanging(weights)
+            self.add(at, faces, made, weights, hangs=hangs)
 
     @staticmethod
     def of(bone):
@@ -361,9 +366,10 @@ class Guard:
 
     @staticmethod
     def skirt(at, weights):
-        """From the belt down, more and more with the legs, each side with its own."""
+        """From the belt down, more and more with the legs, each side with its own: how much of it
+        they push, that `hanging` takes away from them."""
         x, _, z = at.T
-        goes = 0.62 * ramp(BELT - 0.10, 0.58, z)
+        goes = ramp(BELT - 0.03, BELT - 0.16, z)
         right = ramp(-0.13, 0.13, x)
         legs = np.zeros_like(weights)
         legs[:, NUMBER["thigh.R"]], legs[:, NUMBER["thigh.L"]] = right, 1 - right
@@ -372,6 +378,17 @@ class Guard:
         low = ramp(BELT + 0.02, BELT - 0.06, z)[:, None]
         weights = weights * (1 - low) + hips * low
         return weights * (1 - goes[:, None]) + legs * goes[:, None]
+
+    @staticmethod
+    def hanging(weights):
+        """What would go with his legs hangs from his hips, and they only push it out of their way
+        (`skin.comp`): cloth that went with them would go through whichever goes the other way."""
+        weights = weights.copy()
+        legs = [NUMBER["thigh.L"], NUMBER["thigh.R"]]
+        hangs = weights[:, legs].sum(1)
+        weights[:, legs] = 0
+        weights[:, NUMBER["hips"]] += hangs
+        return weights, hangs
 
     def on_the_coat(self, at, sleeves):
         """What is laid on it goes with the cloth under it, whatever is."""
@@ -401,14 +418,14 @@ class Guard:
             tris.append(some + first)
             first += len(points)
         self.tris = np.concatenate(tris)
-        self.points, self.out, self.uv, self.made, self.weights = (
-            np.concatenate([part[k] for part in self.parts]) for k in (0, 2, 3, 4, 5)
+        self.points, self.out, self.uv, self.made, self.weights, self.hangs = (
+            np.concatenate([part[k] for part in self.parts]) for k in (0, 2, 3, 4, 5, 6)
         )
         used = np.unique(self.tris)
         fresh = np.full(len(self.points), -1)
         fresh[used] = np.arange(len(used))
         self.tris = fresh[self.tris]
-        for name in ("points", "out", "uv", "made", "weights"):
+        for name in ("points", "out", "uv", "made", "weights", "hangs"):
             setattr(self, name, getattr(self, name)[used])
         self.open = hollows(self.points, self.out, self.tris)
 
@@ -430,6 +447,7 @@ class Guard:
         corners["out"] = np.round(folded(out) * 32767).astype(np.int16)
         corners["on"] = np.round(np.clip(self.uv, 0, 1) * 65535).astype(np.uint16)
         corners["made"], corners["open"] = self.made, np.round(self.open * 255)
+        corners["hangs"] = np.round(np.clip(self.hangs, 0, 1) * 65535).astype(np.uint16)
         corners["which"], corners["much"] = which, much
         return corners.tobytes(), self.tris.astype("<u4").tobytes()
 
@@ -442,7 +460,7 @@ class Guard:
         return b"".join(rows)
 
 
-CORNER = np.dtype([("at", "<f4", 3), ("out", "<i2", 2), ("on", "<u2", 2), ("made", "u1"), ("open", "u1"), ("free", "<u2"), ("which", "u1", 4), ("much", "u1", 4)])  # fmt: skip
+CORNER = np.dtype([("at", "<f4", 3), ("out", "<i2", 2), ("on", "<u2", 2), ("made", "u1"), ("open", "u1"), ("hangs", "<u2"), ("which", "u1", 4), ("much", "u1", 4)])  # fmt: skip
 
 
 def folded(n):

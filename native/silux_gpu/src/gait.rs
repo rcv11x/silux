@@ -21,7 +21,7 @@ const PULL: f32 = 5.5;
 /// How far his head turns on his shoulders, in radians.
 const NECK: f32 = 1.20;
 /// How far under his eyes the torch is when he stands, and the least that can be.
-const HANGS: f32 = 0.54;
+const HANGS: f32 = 0.58;
 const UNDER_HIS_EYES: f32 = 0.10;
 /// How far over what he bends to look into he holds it, in metres, for its edge not to be in
 /// the way of the light.
@@ -35,8 +35,25 @@ const JUMPS: f32 = 8.0;
 const ARM_GOES: [(f32, f32); 2] = [(12.0, 0.45), (14.0, 0.60)];
 /// How fast his hips go down when he lands on a foot at a good pace, in metres a second, and how
 /// soon his knees push them up again.
-const LANDS_AT: f32 = 0.19;
+const LANDS_AT: f32 = 0.13;
 const KNEES: (f32, f32) = (11.0, 0.55);
+/// How soon his weight goes over from a foot to the other: walking, while both are down; when he
+/// has just stopped; and at rest, when one of his legs is tired. None of them starts nor ends at
+/// once, or his hips would jump.
+const GOES_OVER: [(f32, f32); 3] = [(13.0, 1.0), (5.0, 1.0), (2.2, 1.0)];
+/// How much of it he has on one foot at rest, and for how long, in seconds.
+const RESTS_ON: f32 = 0.5;
+const TIRES: f32 = 11.0;
+/// How long before he sets off he is already on the foot that stays, in seconds.
+const KNOWS: f32 = 0.30;
+/// How soon he goes from standing at ease to walking, and back.
+const EASES: [(f32, f32); 2] = [(5.0, 1.0), (3.0, 1.0)];
+/// Where the glass of his torch is from his eyes, to his left and ahead: far enough from his
+/// shoulder for his elbow to hang under it. Any nearer, there is no room for his arm, and his
+/// elbow goes out like a wing.
+const HAND: (f32, f32) = (0.235, 0.275);
+/// How far that hand goes with his step, for each metre of it, and how far at most.
+const HAND_GOES: (f32, f32) = (0.065, 0.040);
 
 /// One of his feet, by where he would be if he stood on it as he does at rest: which way it
 /// looks and how much its heel is up, in radians; under nought, its toes.
@@ -60,6 +77,8 @@ pub struct Stands {
     pub swings: [f32; 2],
     /// How far his hips have gone down under his weight since he landed on a foot, in metres.
     pub sinks: f32,
+    /// How much at ease he stands: from nought, on his way, to one.
+    pub ease: f32,
 }
 
 /// Something that hangs or gives goes on for a moment after what takes it: one little step of
@@ -106,6 +125,7 @@ impl Stands {
         Self {
             yaw,
             feet: [foot; 2],
+            ease: 1.0,
             ..Self::default()
         }
     }
@@ -125,6 +145,7 @@ impl Stands {
             over: part(self.over, other.over),
             swings: [0, 1].map(|n| part(self.swings[n], other.swings[n])),
             sinks: part(self.sinks, other.sinks),
+            ease: part(self.ease, other.ease),
         }
     }
 
@@ -148,9 +169,13 @@ impl Stands {
         let into = smooth((bends - 0.05) / 0.20) * (1.0 - smooth((reach - 0.70) / 0.50));
         let clear = (eye.z - to.z - OVER_IT).max(UNDER_HIS_EYES).min(hangs);
         let hangs = hangs + (clear - hangs) * into;
+        // It goes with his step too, as the arm of that side does, but less, for it has something
+        // to hold still: ahead with the other foot, a little up as it goes, and down as he lands.
+        let goes = (-HAND_GOES.0 * self.swings[0]).clamp(-HAND_GOES.1, HAND_GOES.1);
         let by = |aside: f32, up: f32| {
-            let flat = right * (-0.285 - 0.10 * aside) + ahead * 0.12;
-            eye + flat.extend(0.36 * up.max(0.0) + 0.06 * up.min(0.0) - hangs)
+            let flat = right * (-HAND.0 - 0.08 * aside) + ahead * (HAND.1 + goes);
+            let high = 0.36 * up.max(0.0) + 0.06 * up.min(0.0) + 0.30 * goes - 0.4 * self.sinks;
+            eye + flat.extend(high - hangs)
         };
         let points = (to - by(0.0, 0.0)).normalize_or(ahead.extend(0.0));
         let aside = turned(yaw_of(points.truncate()) - self.yaw).clamp(-0.7, 0.7);
@@ -182,7 +207,8 @@ impl Swing {
         let climbs = (self.to.at.z - self.from.at.z).max(0.0);
         let arch = (PI * share).sin().max(0.0).powf(0.8);
         let mut at = self.from.at.lerp(self.to.at, smooth(share));
-        at.z += arch * (0.022 + 0.040 * long + 0.5 * climbs);
+        // Hardly off the ground: any higher, and he would be marching.
+        at.z += arch * (0.014 + 0.024 * long + 0.5 * climbs);
         let heel = smooth(share / 0.2) * (1.0 - smooth((share - 0.2) / 0.4));
         Foot {
             at,
@@ -204,14 +230,17 @@ pub struct Gait {
     looks: f32,
     turning: f32,
     swing: Option<Swing>,
-    /// How long both feet have been down, and which was the last to land.
+    /// How long both feet have been down, which was the last to land and which will go next.
     rested: f32,
     last: usize,
+    next: usize,
     was: Option<Vec3>,
     speed: Vec2,
-    /// How fast his free arm goes, and his hips down.
+    /// How fast his free arm goes, his hips down, his weight over and his ease comes back.
     swinging: [f32; 2],
     sinking: f32,
+    shifting: f32,
+    easing: f32,
     /// What is left of a picture, less than one of the little steps.
     left: f32,
 }
@@ -221,12 +250,16 @@ impl Gait {
         self.stands
     }
 
-    /// He is there all of a sudden, on both feet.
+    /// He is there all of a sudden, on both feet, as if he had been for a while.
     pub fn settle(&mut self, eye: Vec3, way: Vec3) {
         *self = Self {
-            stands: Stands::at_rest(eye, way),
+            stands: Stands {
+                over: RESTS_ON,
+                ..Stands::at_rest(eye, way)
+            },
             looks: yaw_of(way.truncate()),
             was: Some(eye),
+            rested: RESTS,
             ..Self::default()
         };
     }
@@ -284,15 +317,31 @@ impl Gait {
             }
         }
         self.feet(pace, later, ground);
-        // His weight goes over to the foot that stays down. Standing, nobody has it on both for
-        // long: he rests on one leg and, some seconds later, on the other.
-        let (over, soon) = match self.swing {
-            Some(swing) => (1.0 - 2.0 * swing.which as f32, 0.11),
-            None if self.rested < RESTS => (0.0, 0.16),
-            None => (0.75 * ((self.rested - RESTS) * 0.62).sin(), 0.60),
+        // His weight goes over to the foot that stays down, and does it before the other one
+        // leaves the ground, not after. Standing, nobody has it on both for long: he rests on one
+        // leg and, when it is tired, on the other.
+        let on_the_other = |which: usize| 1.0 - 2.0 * which as f32;
+        let sets_off = pace > 0.35 || Self::pace_in(KNOWS, later) > 0.35;
+        let (over, how) = match self.swing {
+            Some(swing) => (on_the_other(swing.which), GOES_OVER[0]),
+            None if sets_off => (on_the_other(self.next), GOES_OVER[0]),
+            None if self.rested < RESTS => (0.0, GOES_OVER[1]),
+            None => {
+                let turn = ((self.rested - RESTS) / TIRES) as usize + self.last;
+                (RESTS_ON * on_the_other(turn % 2), GOES_OVER[2])
+            }
         };
         let stands = &mut self.stands;
-        stands.over += (over - stands.over) * (1.0 - (-EACH / soon).exp());
+        follows(&mut stands.over, &mut self.shifting, over, how);
+        // At ease he stands a little awry. By how he goes and not by where his feet are: they
+        // pass by each other in each step, and all of him turned aside and back each time.
+        let walks = self.swing.is_some() || sets_off || self.rested < 0.35;
+        let (ease, how) = if walks {
+            (0.0, EASES[0])
+        } else {
+            (1.0, EASES[1])
+        };
+        follows(&mut stands.ease, &mut self.easing, ease, how);
         // His arm hangs from his shoulder: it goes after his step a little late, what there is
         // from its elbow down later still, and it swings once more when he has stopped.
         let [left, right] = stands.feet;
@@ -336,6 +385,7 @@ impl Gait {
                 self.swing = Some(swing);
             } else {
                 (self.rested, self.last) = (0.0, swing.which);
+                self.next = 1 - swing.which;
                 // All of him comes down on it.
                 self.sinking += LANDS_AT * (pace / 1.2).min(1.0);
             }
@@ -360,6 +410,7 @@ impl Gait {
         } else {
             usize::from(off[1] > off[0])
         };
+        self.next = which;
         let enough = if pace > 0.35 { 0.05 } else { 0.075 };
         if off[which] > enough {
             self.swing = Some(Swing {
@@ -390,7 +441,7 @@ impl Gait {
         let yaw = self.stands.yaw + 0.85 * turned(to - self.stands.yaw).clamp(-0.9, 0.9);
         let ahead = ahead_of(yaw);
         // Walking, one foot goes almost before the other.
-        let inwards = if which == 0 { 0.080 } else { -0.080 } * smooth(pace / 0.8);
+        let inwards = if which == 0 { 0.095 } else { -0.095 } * smooth(pace / 0.8);
         let at = eye.truncate() - ahead * EYES_AHEAD + right_of(ahead) * inwards;
         Foot {
             at: at.extend(ground(at, ground_under(eye))),
