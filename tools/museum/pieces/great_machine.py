@@ -127,8 +127,8 @@ def materials():
         "silver": material("machine silver", (0.66, 0.64, 0.60), 0.13, 1.0),
         "milk": material("machine milk", (0.60, 0.59, 0.55), 0.35),
         "glass": surfaces.valve_glass("machine glass", None, 0.0),
-        "fire": lit("tube", ORANGE, 46.0),
-        "disc": lit("tube disc", ORANGE, 2.2),
+        "fire": lit("tube", ORANGE, 74.0),
+        "disc": lit("tube disc", ORANGE, 1.2),
         "neon": lit("tube neon", (1.0, 0.33, 0.070), 7.0),
         "lens": material("machine lens", (0.110, 0.030, 0.010), 0.15),
         "dial": lit("tube dial", (1.0, 0.80, 0.50), 0.50, (0.62, 0.56, 0.42)),
@@ -243,11 +243,22 @@ class Machine:
         tip = [(R * 0.150, H * 0.957), (R * 0.105, H * 0.985), (0, H)]
         glass = [(R * 0.82, 0.0), (R * 0.95, 0.005), (R, 0.012), *round_, *tip]
         stamp("glass", glass, 18, "glass")
+        # And its inside, a millimetre further in: by the two of them one sees how thick it is.
+        # It looks at what it holds, so it is told from its top down.
+        inner = [(r - 0.0011, z - 0.0009) for r, z in (*round_[:-1], (R * 0.24, begins + dome * 0.985))]  # fmt: skip
+        stamp("glass inside", [(0.0, inner[-1][1] + 0.0004), *inner[::-1], (R * 0.95, 0.0125), (R * 0.90, 0.0060)], 18, "glass")  # fmt: skip
         top = [(r * 0.965, z - 0.0007) for r, z in round_[1:]] + [(R * 0.10, H * 0.955), (0, H * 0.968)]  # fmt: skip
         stamp("silver", top, 18, "silver")
         stamp("milk", top, 18, "milk")
         base = [(R * 0.92, -0.022), (R * 0.99, -0.018), (R * 0.99, 0.004), (R * 0.80, 0.006), (0, 0.006)]  # fmt: skip
         stamp("base", base, 14, "bakelite")
+        # The ring the glass is cemented into; and what it plugs into, held by two screws.
+        ring = [(R * 0.985, -0.0010), (R * 1.045, 0.0000), (R * 1.050, 0.0045), (R * 1.020, 0.0062), (R * 0.960, 0.0066)]  # fmt: skip
+        stamp("skirt", ring, 18, "brass")
+        plate = [(0.0330, -0.0222), (0.0330, -0.0200), (0.0315, -0.0190), (R * 0.90, -0.0190)]
+        stamp("socket", plate, 20, "steel")
+        stamp("socket screw", [(0.0030, 0.0), (0.0028, 0.0012), (0.0016, 0.0017), (0.0, 0.0017)], 8, "brass")  # fmt: skip
+        stamp("socket hole", [(R * 0.92, -0.0188), (0.0, -0.0188)], 14, "jack")
         # The plate, cut open at its front for the fire to be seen through it.
         verts, faces, sides = [], [], 12
         for k in range(sides + 1):
@@ -284,9 +295,9 @@ class Machine:
             c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
             post(R * 0.76 * c, R * 0.76 * s, 0.05, 0.655)
         self.stamps["plate"] = Stamp("plate", _mesh("plate", verts, faces), self.mats["plate"])
-        # As thick as it is seen, not as it is: thinner, from across the room it
-        # would come and go.
-        stamp("fire", [(0.0034, H * 0.12), (0.0034, H * 0.71)], 6, "fire")
+        # A wire wound round and round, that hangs from the mica. As thick as it is seen, not as
+        # it is: thinner, from across the room it would come and go.
+        self.stamps["fire"] = Stamp("fire", _mesh("fire", *_coil(0.0047, 0.00095, H * 0.15, H * 0.62, 7)), self.mats["fire"])  # fmt: skip
         ring = [(R * 0.86, H * 0.640), (R * 0.86, H * 0.652), (R * 0.20, H * 0.652)]
         stamp("disc", ring, 12, "disc")
         stamp("lens", [(0.0098, 0), (0.0092, 0.005), (0.0052, 0.009), (0, 0.0102)], 12, "lens")
@@ -306,7 +317,9 @@ class Machine:
         what the air does to it."""
         s = self.stamps
         s["glass"].put(at, turn, size)
+        s["glass inside"].put(at, turn, size)
         s["base"].put(at, turn, size)
+        s["skirt"].put(at, turn, size)
         s["plate"].put(at, turn, size)
         s["milk" if dead else "silver"].put(at, turn, size)
         if not dead:
@@ -370,10 +383,15 @@ class Machine:
             for line in range(2):
                 for k in range(LINE):
                     where = (n, row, line, k)
+                    spot = there(-0.374 + k * 0.104 + line * 0.024, -0.078 + line * 0.135, 0.022)
+                    self.stamps["socket"].put(spot, slope)
+                    for side in (-1, 1):
+                        screw = spot + slope @ Vector((side * 0.0275, 0.0, -0.0190))
+                        self.stamps["socket screw"].put(screw, slope)
                     if self.rng.random() < 0.02 and where not in (BLOWN, GOING, UNSURE, *POPS):
                         # One that has been taken out: only its socket.
+                        self.stamps["socket hole"].put(spot, slope)
                         continue
-                    spot = there(-0.374 + k * 0.104 + line * 0.024, -0.078 + line * 0.135, 0.022)
                     lean = slope @ Matrix.Rotation(self.rng.normal(0, 0.018), 3, "Y")
                     lean = lean @ Matrix.Rotation(self.rng.normal(0, 0.25), 3, "Z")
                     # From one end of the machine to the other, and from the top down.
@@ -786,6 +804,24 @@ class Machine:
         for side in (-1, 1):
             spot = self.on(x + 0.03 + side * 0.24, FRONT - 0.184, 0.012) + lid @ Vector((0, 0, 0.0))
             box("crate lid", (0.050, 0.014, 0.430), spot, self.mats["wood"], 0.002, lid.to_euler())
+
+
+def _coil(r, thick, low, high, turns, each=9):
+    """A wire wound round an axis from one height to another: its corners and its faces, four to
+    each stretch of it."""
+    verts, faces = [], []
+    many = turns * each
+    for k in range(many + 1):
+        a = 2 * math.pi * k / each
+        c, s, z = math.cos(a), math.sin(a), low + (high - low) * k / many
+        for out, up in ((thick, 0.0), (0.0, thick), (-thick, 0.0), (0.0, -thick)):
+            verts.append(((r + out) * c, (r + out) * s, z + up))
+    for k in range(many):
+        for n in range(4):
+            a, b = 4 * k + n, 4 * k + (n + 1) % 4
+            faces.append((a, a + 4, b + 4, b))
+    faces += [(3, 2, 1, 0), tuple(4 * many + n for n in range(4))]
+    return verts, faces
 
 
 def _needle(r):
