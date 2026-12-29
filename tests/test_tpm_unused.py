@@ -18,7 +18,7 @@ from silux.i18n import _
 from silux.model import Board, to_jsonable
 from silux.providers.base import Draft
 from silux.providers.dmi import DmiBoard
-from tests import screens
+from tests import made_up_arm, screens
 from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
 
 DUMP = "ryzen5-2500u"
@@ -64,6 +64,13 @@ class TestWhatTheFirmwareSays(unittest.TestCase):
                                  (version, None))
                 # Linux does see it: nothing says that it doesn't.
                 self.assertEqual(render.tpm_tip(draft.board), "")
+
+    def test_nor_on_a_board_with_no_dmi(self):
+        """MADE UP: a board of a device tree, on such a kernel."""
+        files = made_up_arm.le_potato()
+        self.assertEqual(render.tpm_tip(made_up_arm.snapshot(files).board), _("board.tpm.none.tip"))
+        offered = made_up_arm.snapshot(files | {"sys/class/tpm/tpm0/dev": "10:224\n"}).board
+        self.assertEqual((offered.tpm_version, render.tpm_tip(offered)), (None, ""))
 
     def test_without_the_status(self):
         # No `_STA` to read: only the kernel's own device says it is there.

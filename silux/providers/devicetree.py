@@ -135,7 +135,8 @@ class DeviceTreeBoard(Provider):
             # UEFI here isn't an old BIOS, so nothing is said of it.
             uefi, bits = DmiBoard._firmware()
             found |= {"firmware_uefi": uefi or None, "firmware_bits": bits,
-                      "secure_boot": DmiBoard._secure_boot(), "tpm_version": DmiBoard._tpm()}
+                      "secure_boot": DmiBoard._secure_boot(), "tpm_version": DmiBoard._tpm(),
+                      "tpm_offered": DmiBoard._tpm_offered()}
             draft.resolve("board")
             draft.note("board", Need.PLATFORM, _("prov.devicetree.nodmi"),
                        _("prov.devicetree.nodmi.hint"))
