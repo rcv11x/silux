@@ -68,6 +68,34 @@ class TestAStillProbeBesideMovingOnes(unittest.TestCase):
         page = self._page_after([self.readings[0]] * tracking.STILL_SAMPLES)
         self.assertNotIn("No ha cambiado", self._tooltip(page, "Sensor 2"))
 
+    def _zone_after(self, processor, zone=(20.0,), samples=tracking.STILL_SAMPLES):
+        """The mini PC's ACPI zone's row, with the processor and the zone
+        going through these temperatures in turns."""
+        base = foto(EQUIPOS / "ryzen7-8745hs")[0]
+        readings = [dataclasses.replace(base, sensors=tuple(
+            dataclasses.replace(s, value=processor[i % len(processor)]) if s.key == "k10temp/temp1"
+            else dataclasses.replace(s, value=zone[i % len(zone)]) if s.key == "acpitz/temp1"
+            else s for s in base.sensors)) for i in range(samples)]
+        self.assertIn("k10temp/temp1", {s.key for s in base.sensors})
+        return self._page_after(readings).tree._rows["acpitz/temp1"]
+
+    def test_an_acpi_zone_beside_a_processor_that_moved(self):
+        """A SER8's stays at 20.0 °C with the processor from 34 to 61. It is
+        still shown: a room can be at 20 °C, and it may be true."""
+        row = self._zone_after((34.2, 60.9))
+        self.assertIn("20.0", row.text(1))
+        self.assertIn("No ha cambiado en ninguna de las 60 lecturas", row.toolTip(1))
+        self.assertIn("se ha movido 27 °C", row.toolTip(1))
+        self.assertIn("Puede que no sea una medida", row.toolTip(1))
+
+    def test_an_acpi_zone_that_may_well_be_right_says_nothing(self):
+        for why, row in (
+                ("the processor hardly moved", self._zone_after((34.0, 48.0))),
+                ("it moved too", self._zone_after((34.2, 60.9), zone=(20.0, 21.0))),
+                ("not a minute yet", self._zone_after((34.2, 60.9), samples=59))):
+            with self.subTest(why=why):
+                self.assertNotIn("No ha cambiado", row.toolTip(1))
+
 
 if __name__ == "__main__":
     unittest.main()

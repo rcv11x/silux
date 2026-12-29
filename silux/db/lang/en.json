@@ -2764,6 +2764,7 @@
   "sensors.search.placeholder": "Search…",
   "sensors.source.rapl": "The kernel's RAPL (powercap)",
   "sensors.still": "It hasn't changed in any of the {n} readings, while {other}, on the same device, moved {d}. Some probes publish a fixed number.",
+  "sensors.still.zone": "It hasn't changed in any of the {n} readings, while the processor's temperature moved {d}. It may not be a measurement: the firmware gives it, and some of them put a fixed number there.",
   "sensors.temps.fixed": "Firmware's fixed values · {n}",
   "sensors.tip.curves": "Shows or hides each sensor's last-minute curve.",
   "sensors.tip.curves.no_room": "The curves don't fit in a window this narrow. Make it wider to see them.",

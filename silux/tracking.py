@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
 from .lone_readings import LoneReadings, applies, siblings_matched
-from .model import Sensor, SensorKind
+from .model import DeviceKind, Sensor, SensorKind
 
 # Sixty samples at one second is the last minute, enough to see a trend. A
 # hundred sensors by sixty samples is about 200 KB; more would only flatten
@@ -21,6 +21,11 @@ from .model import Sensor, SensorKind
 HISTORY_LENGTH = 60
 # A minute of readings without a single change, for `Tracker.still_beside`.
 STILL_SAMPLES = 60
+# How far the processor has to go for a zone that didn't move to be worth a
+# word: with less, the inside of a computer can well stay the same.
+PROCESSOR_MOVED_C = 15.0
+# hwmon's name for the firmware's ACPI zones.
+ACPI_ZONES = "acpitz"
 
 
 @dataclass
@@ -152,3 +157,21 @@ class Tracker:
             return None
         spread, other = max(moved, key=lambda pair: pair[0])
         return other, spread
+
+    def still_beside_the_processor(self, sensor: Sensor,
+                                   sensors: Iterable[Sensor]) -> Optional[float]:
+        """How far the processor moved while one of the firmware's ACPI zones,
+        which has no other probe beside it, didn't change in `STILL_SAMPLES`
+        readings; None if either isn't so. A zone can measure something that
+        stays put, and a cool room is at 20 °C: this says what was seen, and
+        the sensor stays."""
+        own = self._values.get(sensor.key)
+        if (sensor.chip != ACPI_ZONES or sensor.kind is not SensorKind.TEMPERATURE
+                or own is None or own.samples < STILL_SAMPLES or own.minimum != own.maximum):
+            return None
+        spreads = [extremes.maximum - extremes.minimum for other in sensors
+                   if other.kind is SensorKind.TEMPERATURE and other.key != sensor.key
+                   and other.device_kind == DeviceKind.CPU
+                   and (extremes := self._values.get(other.key)) is not None]
+        spread = max(spreads, default=0.0)
+        return spread if spread >= PROCESSOR_MOVED_C else None

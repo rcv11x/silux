@@ -634,6 +634,10 @@ class MonitorPage(ScrollPage):
             lines.append(_("sensors.still").format(
                 n=self._tracker.get(sensor.key).samples, other=other.label,
                 d=render.temperature_difference(spread, self._prefs.fahrenheit)))
+        elif spread := self._tracker.still_beside_the_processor(sensor, siblings):
+            lines.append(_("sensors.still.zone").format(
+                n=self._tracker.get(sensor.key).samples,
+                d=render.temperature_difference(spread, self._prefs.fahrenheit)))
         return "\n\n".join(lines)
 
     def _apply_hints(self, snapshot: Snapshot) -> None:
