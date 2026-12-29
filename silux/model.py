@@ -1434,6 +1434,12 @@ DMI_PLACEHOLDERS = frozenset({
     # HP's, in the system version of its consumer laptops.
     "type1productconfigid",
 })
+# Those of several words, wherever they are in a longer value: Gigabyte sticks
+# a factory code to its own («Default string-WCP-ADO-XT2»). One of a single
+# word fills the whole field or is a real datum («SKU-1234»).
+_FILLER_INSIDE = re.compile(
+    r"(?<!\w)(?:" + "|".join(re.escape(filler) for filler in sorted(DMI_PLACEHOLDERS)
+                             if " " in filler) + r")(?!\w)", re.I)
 # Templates with letters where the numbers go: Gigabyte's «x.x», ASUS's
 # «Rev X.0x». Also a field of only dots, or of «0x0000».
 # A lone «X» is a series letter, not a template.
@@ -1480,13 +1486,19 @@ def _names_a_machine(value: str) -> bool:
                 or _ROW_OF_CODES.fullmatch(value))
 
 
+def is_dmi_filler(value: str) -> bool:
+    """Whether the firmware's text is one of its template's, alone or with
+    something behind."""
+    return value.lower() in DMI_PLACEHOLDERS or _FILLER_INSIDE.search(value) is not None
+
+
 def clean_dmi(value: Optional[str]) -> Optional[str]:
     """Drop the fillers unconfigured BIOSes leave."""
     if not value:
         return None
     # «N34ET64W (1.64 )»: spaces the firmware pads its fields with.
     value = re.sub(r"\s+\)", ")", re.sub(r"\(\s+", "(", " ".join(value.split())))
-    if value.lower() in DMI_PLACEHOLDERS or _DMI_TEMPLATE.fullmatch(value):
+    if is_dmi_filler(value) or _DMI_TEMPLATE.fullmatch(value):
         return None
     return value
 

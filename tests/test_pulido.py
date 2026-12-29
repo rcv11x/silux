@@ -143,6 +143,15 @@ class TestElNombreDeUnEquipoDeMarca(unittest.TestCase):
         self.assertEqual(f.board.display_name, "Gigabyte Z890 GAMING X WIFI7")
         self.assertNotIn("Gigabyte -CF-WCP-IDO", {s.device for s in f.sensors})
 
+    def test_nor_its_other_filler_with_the_same_code(self):
+        from tests import screens
+        from tests.test_equipos import EQUIPOS, foto
+
+        f = foto(EQUIPOS / "ryzen9-9950x3d-rtx5090")[0]
+        self.assertEqual(f.board.display_name, "Gigabyte X870E AORUS MASTER X3D ICE")
+        self.assertIn("Gigabyte X870E AORUS MASTER X3D ICE", {s.device for s in f.sensors})
+        self.assertNotIn("Default string", screens.screen("ryzen9-9950x3d-rtx5090"))
+
     def test_y_tambien_si_se_declara_un_sobremesa_cualquiera(self):
         """Es lo que ampliar la lista de chasis no habría arreglado."""
         board = Board(vendor="LENOVO", name="316C", chassis="chassis.desktop",

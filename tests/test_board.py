@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from silux import render
-from silux.model import Board, clean_dmi
+from silux.model import DMI_PLACEHOLDERS, Board, clean_dmi, is_dmi_filler
 from silux.providers import dmi
 from silux.providers.base import Draft
 
@@ -39,6 +39,32 @@ class TestRellenosDeLaBios(unittest.TestCase):
         for real in ("Rev 1.xx", "Rev 1.02", "x570", "1.0", "0x1F", "X"):
             with self.subTest(valor=real):
                 self.assertEqual(clean_dmi(real), real)
+
+    def test_a_filler_with_something_behind_is_a_filler(self):
+        """Gigabyte sticks a factory code to its own: an X870E came out as
+        «Gigabyte Default string-WCP-ADO-XT2»."""
+        for filler in ("Default string-WCP-ADO-XT2", "default string 1.0",
+                       "To be filled by O.E.M. 1.0", "ASUS System Product Name",
+                       "Not Specified (0)"):
+            with self.subTest(filler=filler):
+                self.assertIsNone(clean_dmi(filler))
+        # One of a single word can be part of a real datum, and part of a
+        # longer word is no filler.
+        for real in ("SKU-1234", "OEM-7 Pro", "Empty Desk 500", "Default stringer",
+                     "ThinkCentre M80q", "OMEN by HP 45L Gaming Desktop GT22-0xxx",
+                     "Dell Pro Max Tower T2 FCT2250"):
+            with self.subTest(real=real):
+                self.assertEqual(clean_dmi(real), real)
+
+    def test_no_dump_loses_a_real_name_to_it(self):
+        """Of everything the dumps' firmware says, what goes for having a
+        filler inside, one by one."""
+        from tests.test_equipos import volcados
+        inside = {text for folder in volcados()
+                  for path in (folder / "sys/class/dmi/id").glob("*") if path.is_file()
+                  if (text := " ".join(path.read_text(errors="replace").split()))
+                  and is_dmi_filler(text) and text.lower() not in DMI_PLACEHOLDERS}
+        self.assertEqual(inside, {"Default string-WCP-ADO-XT2"})
 
     def test_its_revision_on_the_board_page(self):
         from tests import pantalla, qt

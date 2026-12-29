@@ -22,7 +22,7 @@ from typing import Optional
 
 from .. import sysroot
 from ..i18n import _
-from ..model import DMI_PLACEHOLDERS, Battery, Need
+from ..model import Battery, Need, is_dmi_filler
 from . import counters
 from .base import Draft, Provider, read_int, read_text
 
@@ -83,7 +83,7 @@ def _firmware_text(raw: Optional[str]) -> Optional[str]:
     if not raw:
         return None
     text = "".join(c for c in raw if c.isprintable()).strip()
-    if text.lower() in DMI_PLACEHOLDERS | BATTERY_PLACEHOLDERS:
+    if is_dmi_filler(text) or text.lower() in BATTERY_PLACEHOLDERS:
         return None
     return text or None
 
