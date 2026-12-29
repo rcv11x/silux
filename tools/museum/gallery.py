@@ -80,11 +80,14 @@ def railing():
     corners = [(LEFT, BOTTOM), (RIGHT, BOTTOM), (RIGHT, TOP), (LEFT, TOP)]
     ball = [(0.024, 0.0), (0.029, 0.005), (0.016, 0.013), (0.027, 0.029), (0.027, 0.042), (0.014, 0.056), (0.0, 0.059)]  # fmt: skip
     for one, other in zip(corners, [*corners[1:], corners[0]]):
-        handrail(heap, [one, other], iron, wood)
+        handrail(heap, [one, other], iron, wood, brass)
         for k in range(5):
             x, y = (a + (b - a) * k / 5 for a, b in zip(one, other))
             heap.block(iron, (x - 0.026, y - 0.026, UP), (x + 0.026, y + 0.026, UP + RAIL + 0.045), 0.004)  # fmt: skip
             heap.block(iron, (x - 0.045, y - 0.045, UP), (x + 0.045, y + 0.045, UP + 0.014), 0.003)
+            # The four bolts it is held to the stone by.
+            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                heap.turned(iron, (x + u * 0.0355, y + v * 0.0355, UP + 0.014), [(0.0068, 0.0), (0.0068, 0.0040), (0.0056, 0.0052), (0.0, 0.0052)], -6)  # fmt: skip
             heap.turned(brass, (x, y, UP + RAIL + 0.045), bent(ball, 4), 18)
     edging(heap, iron)
     return heap
@@ -108,17 +111,61 @@ def edging(heap, iron):
         heap.block(iron, (x - half, BOTTOM + half, UP), (x + half, TOP - half, UP + high), 0.002)
 
 
-def handrail(heap, way, iron, wood):
-    """A handrail along that way, as high as the one of the balcony, with its bars."""
+# What a hand goes round, seen from its end: across and up from its middle, in metres. Round over
+# the top, a groove at each side for the fingers, and flat under it, where the iron is.
+GRIP = [
+    *((0.0290 * math.copysign(abs(math.cos(a)) ** 0.8, math.cos(a)), 0.0200 * math.sin(a) ** 0.85) for a in np.linspace(0, math.pi, 15)),
+    (-0.0278, -0.0055), (-0.0246, -0.0085), (-0.0246, -0.0115), (-0.0262, -0.0145), (-0.0240, -0.0180),
+    (0.0240, -0.0180), (0.0262, -0.0145), (0.0246, -0.0115), (0.0246, -0.0085), (0.0278, -0.0055),
+]  # fmt: skip
+FLAT_BAR = [(0.0130, 0.0030), (0.0120, 0.0040), (-0.0120, 0.0040), (-0.0130, 0.0030), (-0.0130, -0.0030), (-0.0120, -0.0040), (0.0120, -0.0040), (0.0130, -0.0030)]  # fmt: skip
+# Where a bar is welded, its bead; and the knop that is halfway up it.
+BEAD = [(0.0126, 0.0), (0.0128, 0.0025), (0.0108, 0.0060), (0.0082, 0.0085), (0.0070, 0.0120)]
+KNOP = [(0.0070, -0.0190), (0.0102, -0.0150), (0.0084, -0.0105), (0.0118, -0.0060), (0.0136, 0.0), (0.0118, 0.0060), (0.0084, 0.0105), (0.0102, 0.0150), (0.0070, 0.0190)]  # fmt: skip
+
+
+def along(heap, mat, way, shape, up, size=1.0):
+    """Something of the same section through those places, all as high: shut at its ends, and
+    where it turns both parts are cut to half of what it does."""
+    way = np.array(way, float)
+    goes = np.diff(way, axis=0)
+    goes /= np.linalg.norm(goes, axis=1, keepdims=True)
+    rings, many = [], len(shape)
+    for k, place in enumerate(way):
+        before, after = goes[max(k - 1, 0)], goes[min(k, len(goes) - 1)]
+        one, other = (np.array([w[1], -w[0]]) for w in (before, after))
+        aside = (one + other) / (1 + one @ other)
+        rings += [(*(place + aside * u * size), up + v * size) for u, v in shape]
+    faces = [(r * many + k, r * many + (k + 1) % many, (r + 1) * many + (k + 1) % many, (r + 1) * many + k) for r in range(len(way) - 1) for k in range(many)]  # fmt: skip
+    ends = [tuple(range(many))[::-1], tuple(range((len(way) - 1) * many, len(way) * many))]
+    # As it is told it goes round as a clock does from one end: from the other it is outwards.
+    heap.add(mat, rings, [face[::-1] for face in (*faces, *ends)])
+
+
+def handrail(heap, way, iron, wood, brass=None):
+    """A handrail along that way, as high as the one of the balcony, with its bars. With `brass`,
+    a ring at each end of every length of it, where it goes into a post."""
     top = UP + RAIL
-    heap.pipe(wood, [(*p, top) for p in way], 0.0215, 14, shut=True)
-    heap.pipe(iron, [(*p, top - 0.026) for p in way], 0.0070, 8, shut=True)
-    heap.pipe(iron, [(*p, UP + 0.09) for p in way], 0.0070, 8, shut=True)
-    for (a, b), (c, d) in zip(way, way[1:]):
+    along(heap, wood, way, GRIP, top + 0.0015)
+    along(heap, iron, way, FLAT_BAR, top - 0.0205)
+    along(heap, iron, way, FLAT_BAR, UP + 0.09)
+    for one, other in zip(way, way[1:]):
+        (a, b), (c, d) = one, other
+        if brass:
+            goes = np.array([c - a, d - b]) / math.hypot(c - a, d - b)
+            for k in range(6):
+                middle = np.array([a, b]) + (np.array([c, d]) - (a, b)) * k / 5
+                for side in ((1,) if k == 0 else (-1,) if k == 5 else (-1, 1)):
+                    near, far = middle + goes * side * 0.024, middle + goes * side * 0.046
+                    along(heap, brass, sorted((near, far), key=lambda p: p @ goes), GRIP, top + 0.0015, 1.07)  # fmt: skip
         many = max(round(math.hypot(c - a, d - b) / 0.105), 1)
         for k in range(many + 1):
             x, y = a + (c - a) * k / many, b + (d - b) * k / many
             heap.pipe(iron, [(x, y, UP + 0.005), (x, y, top - 0.02)], 0.0070, 8)
+            heap.turned(iron, (x, y, UP + 0.0080), BEAD, -10)
+            heap.turned(iron, (x, y, top - 0.0245), BEAD, -10, "-z")
+            for high in (0.50,) if k % 2 else (0.36, 0.64):
+                heap.turned(iron, (x, y, UP + high), KNOP, -10)
 
 
 def solid():
