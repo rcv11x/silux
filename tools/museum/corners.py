@@ -13,7 +13,7 @@ import math
 import numpy as np
 import worn
 from finishes import ENAMEL
-from plan import CASE, CASES, THICK, THINGS, at
+from plan import CASE, CASES, THICK, THINGS, at, thing
 
 HALF = THICK / 2
 # Whose card is which, and whether it is where one leaves it on going home.
@@ -476,7 +476,7 @@ class Corners:
     def lines(self):
         """Two yellow lines the trolley goes between, that years of its wheels and of shoes
         have taken off in bits. Where a tile is up there is no floor to have them."""
-        from building import HOLE
+        from building import HOLE, LIES
         from shapes import _mesh, add
 
         rng, verts, faces = np.random.default_rng(1961), [], []
@@ -494,5 +494,15 @@ class Corners:
                 spots, found = worn.pieces(np.minimum(left, out / cell), cell)
                 first = len(verts)
                 verts += [at(*(corner + way * p + aside * q), 0.0007) for p, q in spots]
+                faces += [tuple(first + k for k in face) for face in found]
+                # And the bit that was over the hole went with its tile, that lies beside it.
+                if out.min() >= 0:
+                    continue
+                spots, found = worn.pieces(np.minimum(left, -out / cell), cell)
+                first, (a, b) = len(verts), thing(14)[2]
+                c, s = math.cos(LIES[2]), math.sin(LIES[2])
+                for p, q in spots:
+                    u, v = corner + way * p + aside * q - (a, b)
+                    verts.append(at(a + LIES[0] + c * u - s * v, b + LIES[1] + s * u + c * v, 0.0357))  # fmt: skip
                 faces += [tuple(first + k for k in face) for face in found]
         add("detail", _mesh("detail", verts, faces), self.tools.mat("worn tape"))

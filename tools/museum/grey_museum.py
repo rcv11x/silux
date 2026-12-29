@@ -779,7 +779,9 @@ class Museum:
         self.stand_in((0.60, 0.60, 0.006), x, y, 0.0, "dark", 0.0)
         # Its own piece of floor, and not the joints of what is under it.
         loose = "loose tile" if self.finished else "floor"
-        self.put((0.594, 0.594, 0.035), x + 0.75, y + 0.12, 0, loose, 0.002, 0.35)
+        from building import LIES
+
+        self.put((0.594, 0.594, 0.035), x + LIES[0], y + LIES[1], 0, loose, 0.002, LIES[2])
         self.number(14, x, y, 0.32, 0.14)
         self._fan()
         self._home_computer()

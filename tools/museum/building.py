@@ -23,6 +23,8 @@ WELL = (8.00, 28.0, 9.70, 29.32)
 # Where a tile of the tapes' floor is up: see `tapes_things.tile`.
 _X, _Y = plan.thing(14)[2]
 HOLE = (_X - 0.300, _Y - 0.300, _X + 0.300, _Y + 0.300)
+# And how the tile lies beside it: how far, and how it is turned.
+LIES = (0.75, 0.12, 0.35)
 # How far open the leaf that somebody left is.
 AJAR = math.radians(-34)
 # Under which windows there is something to keep one's hands warm: middle and
