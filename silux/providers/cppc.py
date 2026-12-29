@@ -151,8 +151,12 @@ class CppcClocks(Provider):
                 _("prov.cppc.nobclk"),
             )
         if no_ceiling_source and not no_ceiling:
+            # Silux's lack and not the processor's: an Intel with turbo has it
+            # in MSR_TURBO_RATIO_LIMIT, where intel_pstate takes its maximum
+            # from. That maximum isn't put here: a board can raise the ratio,
+            # and it would no longer be the factory's.
             draft.note(
-                "cpu.clocks.max_turbo_hz", Need.HARDWARE,
+                "cpu.clocks.max_turbo_hz", Need.DATABASE,
                 _("prov.cppc.noceiling.source"), _("prov.cppc.noceiling.source.hint"),
             )
         if no_ceiling:

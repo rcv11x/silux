@@ -54,7 +54,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 ### 1 dato de este procesador no se puede leer en este equipo
 
-* Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+* Máxima (silicio): Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 1.82 GHz (400 MHz – 6.30 GHz)
 - Uso: 1.9 % (carga 1.50)
@@ -169,7 +169,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 1.90 GHz × 19.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 6.10 GHz × 61.0
-- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Máxima (silicio): — (Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.)
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate
@@ -220,7 +220,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 700 MHz × 7.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 2.50 GHz × 25.0
-- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Máxima (silicio): — (Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.)
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate
@@ -864,7 +864,7 @@ Sensores: 62 en 7 dispositivos
 
 **Datos que faltan:**
 
-- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
+- `cpu.clocks.max_turbo_hz` (esta versión no lo conoce todavía): Silux no sabe leer la frecuencia máxima de fábrica de este procesador.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (13-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.

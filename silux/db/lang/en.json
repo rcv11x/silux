@@ -2215,7 +2215,7 @@
   "prov.cppc.nobclk": "This machine does not publish its reference clock (BCLK).",
   "prov.cppc.noceiling": "The top frequency of this processor is not known",
   "prov.cppc.noceiling.hint": "The firmware gives each core its place in the ranking rather than the maximum of the part, and no frequency comes out of that. With the amd-pstate driver the kernel publishes it already worked out.",
-  "prov.cppc.noceiling.source": "This processor doesn't publish its factory maximum frequency.",
+  "prov.cppc.noceiling.source": "Silux can't read this processor's factory maximum frequency.",
   "prov.cppc.noceiling.source.hint": "The maximum the kernel applies is there, in its row.",
   "prov.cpu.boosthidden": "acpi-cpufreq doesn't publish the boost: how high it goes isn't known.",
   "prov.cpu.boosthidden.hint": "The maximum it publishes is the one without boost, and with boost on the cores go past it: the frequency above is the one the processor itself measures.",

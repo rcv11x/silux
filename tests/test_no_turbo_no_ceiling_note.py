@@ -9,6 +9,7 @@ had one before the turbo provider had looked.
 import unittest
 
 from silux.i18n import _
+from silux.model import Need
 from tests.screens import section
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -24,6 +25,13 @@ class TestTheNote(unittest.TestCase):
         self.assertIs(shared_snapshot(EQUIPOS / "i5-4590").cpu.types[0].clocks
                       .turbo_supported, True)
         self.assertIn(_("prov.cppc.noceiling.source"), section("i5-4590", "CPU"))
+
+    def test_the_lack_is_silux_s_and_not_the_processor_s(self):
+        """It has it in a register, and the kernel's maximum comes from there."""
+        self.assertTrue(_("prov.cppc.noceiling.source").startswith("Silux"))
+        note = next(n for n in shared_snapshot(EQUIPOS / "i5-4590").notes
+                    if n.path == "cpu.clocks.max_turbo_hz")
+        self.assertEqual(note.need, Need.DATABASE)
 
 
 if __name__ == "__main__":

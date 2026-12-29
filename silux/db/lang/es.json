@@ -2215,7 +2215,7 @@
   "prov.cppc.nobclk": "Este equipo no publica su reloj de referencia (BCLK).",
   "prov.cppc.noceiling": "No se sabe hasta dónde llega este procesador",
   "prov.cppc.noceiling.hint": "El firmware da a cada núcleo su puesto en el ranking en vez del máximo de la pieza, y de ahí no sale una frecuencia. Con el driver amd-pstate el kernel la publica ya calculada.",
-  "prov.cppc.noceiling.source": "Este procesador no publica su frecuencia máxima de fábrica.",
+  "prov.cppc.noceiling.source": "Silux no sabe leer la frecuencia máxima de fábrica de este procesador.",
   "prov.cppc.noceiling.source.hint": "La máxima que aplica el kernel sí está, en su fila.",
   "prov.cpu.boosthidden": "acpi-cpufreq no publica el turbo: no se sabe hasta dónde sube.",
   "prov.cpu.boosthidden.hint": "La máxima que publica es la de sin turbo, y con el turbo activo los núcleos pasan de ella: la frecuencia de arriba es la que mide el propio procesador.",

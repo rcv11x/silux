@@ -53,7 +53,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 ### 2 datos de este procesador no se pueden leer en este equipo
 
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-* Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+* Máxima (silicio): Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 2.54 GHz (800 MHz – 2.60 GHz)
 - Uso: —
@@ -100,7 +100,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Base: 1.10 GHz
 - Mínima: 800 MHz
 - Máxima (kernel): 2.60 GHz
-- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Máxima (silicio): — (Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.)
 - Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: activado
 - Driver: intel_cpufreq
@@ -667,7 +667,7 @@ Sensores: 16 en 6 dispositivos
 **Datos que faltan:**
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
+- `cpu.clocks.max_turbo_hz` (esta versión no lo conoce todavía): Silux no sabe leer la frecuencia máxima de fábrica de este procesador.
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): El kernel no ha registrado ningún chip SPD en el bus de la memoria.

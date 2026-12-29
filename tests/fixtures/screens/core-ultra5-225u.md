@@ -56,7 +56,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 * Base: Esta máquina no publica su reloj base por ninguna vía.
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-* Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+* Máxima (silicio): Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
 - Uso: 5.6 % (carga 0.72)
@@ -226,7 +226,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: — (Esta máquina no publica su reloj base por ninguna vía.)
 - Mínima: —
 - Máxima (kernel): 700 MHz
-- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Máxima (silicio): — (Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.)
 - Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: desactivado
 - Driver: —
@@ -933,7 +933,7 @@ Sensores: 71 en 11 dispositivos
 
 - `cpu.clocks.base_hz` (este equipo no lo expone): Esta máquina no publica su reloj base por ninguna vía.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
+- `cpu.clocks.max_turbo_hz` (esta versión no lo conoce todavía): Silux no sabe leer la frecuencia máxima de fábrica de este procesador.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (15-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.

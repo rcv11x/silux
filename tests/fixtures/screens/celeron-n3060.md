@@ -53,7 +53,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 ### 2 datos de este procesador no se pueden leer en este equipo
 
 * Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-* Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+* Máxima (silicio): Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 0.59 GHz (480 MHz – 2.48 GHz)
 - Uso: 52.8 % (carga 2.47)
@@ -100,7 +100,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Base: 1.60 GHz
 - Mínima: 480 MHz
 - Máxima (kernel): 2.48 GHz
-- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Máxima (silicio): — (Silux no sabe leer la frecuencia máxima de fábrica de este procesador. La máxima que aplica el kernel sí está, en su fila.)
 - Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: activado
 - Driver: intel_cpufreq
@@ -601,7 +601,7 @@ Sensores: 21 en 5 dispositivos
 **Datos que faltan:**
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
+- `cpu.clocks.max_turbo_hz` (esta versión no lo conoce todavía): Silux no sabe leer la frecuencia máxima de fábrica de este procesador.
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Esta placa no expone el SMBus, el bus por el que se leen los chips SPD.
