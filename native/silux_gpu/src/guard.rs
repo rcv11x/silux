@@ -151,6 +151,24 @@ fn blink(now: f32) -> f32 {
     once(now - starts).max(again)
 }
 
+/// How full of air he is, from nought to about one: he takes it in sooner than he lets it go,
+/// rests a moment before the next, and none is as deep as the one before. Always the same.
+fn breath(now: f32) -> f32 {
+    const EVERY: f32 = 3.9;
+    let turn = (now / EVERY).floor();
+    let share = now / EVERY - turn;
+    let deep = 0.80 + 0.35 * ((turn * 37.719 + 2.3).sin() * 43758.547).rem_euclid(1.0);
+    let smooth = |share: f32| {
+        let share = share.clamp(0.0, 1.0);
+        share * share * (3.0 - 2.0 * share)
+    };
+    deep * smooth(share / 0.38) * (1.0 - smooth((share - 0.40) / 0.46))
+}
+
+/// How much his chest grows when he is full of air: to its sides, forwards and up. His shirt is
+/// all of it on that bone and his coat isn't: any more, and it would come out through the coat.
+const FILLS: Vec3 = Vec3::new(0.005, 0.005, 0.0);
+
 /// How far his eyes are from what he looks at: nobody's stay still, they go from one point of
 /// it to another in a moment and rest there for a second or so. Always at the same moments.
 fn glance(now: f32) -> Mat3 {
@@ -201,7 +219,7 @@ impl Made {
         let [left, right] = stands.feet;
         let strides = (left.at - right.at).truncate().dot(stands.ahead());
         let hips = (-0.34 * strides).clamp(-0.16, 0.16);
-        let breath = (seen.time * 1.65).sin();
+        let breath = breath(seen.time);
         let leans = 0.26 * (-tilt).clamp(0.0, 0.9) + 0.05 * strides.abs();
         // The hip of the leg that has no weight on it falls a little, and his shoulders make up
         // for it the other way.
@@ -222,7 +240,7 @@ impl Made {
         );
         bones.turns[CHEST] = turn(
             -0.55 * hips + 0.12 * aside + stands_so,
-            0.010 * breath - leans,
+            0.020 * breath - leans,
             0.030,
         );
         bones.turns[HEAD] = head;
@@ -233,9 +251,11 @@ impl Made {
         // All of him goes where his eyes are the ones that see this.
         let off = seen.at - (bones.at[HEAD] + head * (self.eyes - self.heads[HEAD]));
         // His hips go down as his feet go apart, and his back gives a little at each joint.
-        let sinks = 0.028 * (strides.abs() / 0.6).min(1.0).powi(2);
+        // And when he lands on one, his knee gives.
+        let gave = stands.sinks.max(0.0);
+        let sinks = 0.028 * (strides.abs() / 0.6).min(1.0).powi(2) + gave;
         // And they go over the foot that has his weight.
-        let gives = [1.0, 0.66, 0.33, 0.0, 0.0];
+        let gives = [1.0, 0.75, 0.50, 0.25, 0.0];
         let goes = whole * Vec3::X * 0.015 * over - Vec3::Z * sinks;
         for (bone, gives) in [HIPS, WAIST, CHEST, NECK, HEAD].into_iter().zip(gives) {
             bones.at[bone] += off + goes * gives;
@@ -254,9 +274,16 @@ impl Made {
             bones.at[shoulder] = self.hangs(&bones, CHEST, shoulder);
             bones.turns[shoulder] = bones.turns[CHEST];
             bones.at[arm] = self.hangs(&bones, shoulder, arm);
-            bones.at[arm].z += 0.0016 * breath;
+            // His shoulders come up with his breath, and with the weight of his coat they are
+            // the last to stop when he lands.
+            bones.at[arm].z += 0.0042 * breath - 0.35 * gave;
         }
-        self.free_arm(&mut bones, (0.62 * strides).clamp(-0.42, 0.46));
+        self.free_arm(
+            &mut bones,
+            stands
+                .swings
+                .map(|swings| (0.62 * swings).clamp(-0.42, 0.46)),
+        );
         self.torch_arm(&mut bones, whole, seen);
         for (side, foot) in stands.feet.iter().enumerate() {
             self.leg(&mut bones, side, foot);
@@ -264,18 +291,18 @@ impl Made {
         bones
     }
 
-    /// The right one, that goes forward so much.
-    fn free_arm(&self, bones: &mut Bones, swing: f32) {
+    /// The right one, that goes forward so much: down to its elbow, and from there on.
+    fn free_arm(&self, bones: &mut Bones, [swing, lower]: [f32; 2]) {
         let [shoulder, arm, forearm, twists, hand] = ARMS[1];
         // He is made with it out and his elbow bent, for his sleeve to be good at any angle: at
         // ease it hangs by his side, all but straight.
         let from = bones.turns[shoulder] * Mat3::from_rotation_y(AT_EASE[0]);
-        let bends = swing.max(0.0);
+        let bends = lower.max(0.0);
         let turned = |angle: f32| from * Mat3::from_rotation_x(angle);
         bones.turns[arm] = turned(AT_EASE[1] + swing);
-        bones.turns[forearm] = turned(AT_EASE[2] + swing + 0.70 * bends);
+        bones.turns[forearm] = turned(AT_EASE[2] + lower + 0.70 * bends);
         bones.turns[twists] = bones.turns[forearm];
-        bones.turns[hand] = turned(AT_EASE[2] + 0.12 + swing + 0.85 * bends);
+        bones.turns[hand] = turned(AT_EASE[2] + 0.12 + lower + 0.85 * bends);
         for pair in [[arm, forearm], [forearm, twists], [twists, hand]] {
             bones.at[pair[1]] = self.hangs(bones, pair[0], pair[1]);
         }
@@ -351,8 +378,11 @@ impl Made {
     /// From each corner as he is made to where it goes with each bone.
     fn moved(&self, stands: &Stands, seen: &Shot) -> [Mat4; BONES] {
         let bones = self.posed(stands, seen);
+        let fills = Mat3::from_diagonal(Vec3::ONE + FILLS * breath(seen.time));
         std::array::from_fn(|n| {
-            let turn = bones.turns[n];
+            // His chest grows, and what hangs from it stays where it was, or his arms would part
+            // from his shoulders.
+            let turn = bones.turns[n] * if n == CHEST { fills } else { Mat3::IDENTITY };
             let goes = bones.at[n] - turn * self.heads[n];
             Mat4::from_mat3(turn).with_translation(goes)
         })
@@ -880,6 +910,30 @@ mod tests {
             let half = 0.5 * (bones.at[thigh] + bones.at[ankle]);
             assert!(bones.at[shin].y > half.y + 0.05);
         }
+    }
+
+    /// He breathes some fifteen times a minute, never all at once, and in sooner than out; and
+    /// what is before his chest comes forwards by some millimetres.
+    #[test]
+    fn he_breathes() {
+        let all: Vec<f32> = (0..3600).map(|n| breath(n as f32 / 60.0)).collect();
+        assert!(all.iter().all(|full| (0.0..1.2).contains(full)));
+        assert!(all.windows(2).all(|two| (two[1] - two[0]).abs() < 0.03));
+        let starts = all.windows(2).filter(|two| two[0] < 0.4 && two[1] >= 0.4);
+        assert!((14..=17).contains(&starts.count()));
+        let into = all.windows(2).filter(|two| two[1] > two[0]).count();
+        let out = all.windows(2).filter(|two| two[1] < two[0]).count();
+        assert!(into < out, "{into} {out}");
+        let made = made();
+        let eye = Vec3::new(0.0, 0.0, museum::EYES);
+        let stands = Stands::at_rest(eye, Vec3::Y);
+        let before = |time: f32| {
+            let mut shot = seen(eye, eye + Vec3::Y, stands);
+            shot.time = time;
+            goes(&made.moved(&stands, &shot), CHEST, Vec3::new(0.0, 0.25, 1.34)).y
+        };
+        let comes = before(3.9 * 0.39) - before(0.0);
+        assert!((0.003..0.015).contains(&comes), "{comes}");
     }
 
     /// At ease his free arm hangs: he is made with it bent, and walked with it so.

@@ -30,6 +30,13 @@ const OVER_IT: f32 = 0.24;
 const RESTS: f32 = 0.9;
 /// Nobody walks this fast, in metres a second: he has been taken somewhere else.
 const JUMPS: f32 = 8.0;
+/// How soon his free arm goes after his step, first down to its elbow and then the rest, that
+/// hangs from it; and how much of what it has left it loses, under one, for it to go past.
+const ARM_GOES: [(f32, f32); 2] = [(12.0, 0.45), (14.0, 0.60)];
+/// How fast his hips go down when he lands on a foot at a good pace, in metres a second, and how
+/// soon his knees push them up again.
+const LANDS_AT: f32 = 0.19;
+const KNEES: (f32, f32) = (11.0, 0.55);
 
 /// One of his feet, by where he would be if he stood on it as he does at rest: which way it
 /// looks and how much its heel is up, in radians; under nought, its toes.
@@ -48,6 +55,18 @@ pub struct Stands {
     pub feet: [Foot; 2],
     /// Which of them has his weight: from -1, all of it on the left one, to 1.
     pub over: f32,
+    /// How far his free arm has gone after his step, down to its elbow and from there on: in
+    /// metres of a step, forwards if his left foot goes before.
+    pub swings: [f32; 2],
+    /// How far his hips have gone down under his weight since he landed on a foot, in metres.
+    pub sinks: f32,
+}
+
+/// Something that hangs or gives goes on for a moment after what takes it: one little step of
+/// where it is and how fast it goes.
+fn follows(at: &mut f32, goes: &mut f32, to: f32, (soon, loses): (f32, f32)) {
+    *goes += ((to - *at) * soon - 2.0 * loses * *goes) * soon * EACH;
+    *at += *goes * EACH;
 }
 
 /// Which way that is.
@@ -87,12 +106,13 @@ impl Stands {
         Self {
             yaw,
             feet: [foot; 2],
-            over: 0.0,
+            ..Self::default()
         }
     }
 
     pub fn between(&self, other: &Self, share: f32) -> Self {
         let angle = |one: f32, two: f32| one + turned(two - one) * share;
+        let part = |one: f32, two: f32| one + (two - one) * share;
         let mut feet = self.feet;
         for (foot, other) in feet.iter_mut().zip(&other.feet) {
             foot.at = foot.at.lerp(other.at, share);
@@ -102,7 +122,9 @@ impl Stands {
         Self {
             yaw: angle(self.yaw, other.yaw),
             feet,
-            over: self.over + (other.over - self.over) * share,
+            over: part(self.over, other.over),
+            swings: [0, 1].map(|n| part(self.swings[n], other.swings[n])),
+            sinks: part(self.sinks, other.sinks),
         }
     }
 
@@ -187,6 +209,9 @@ pub struct Gait {
     last: usize,
     was: Option<Vec3>,
     speed: Vec2,
+    /// How fast his free arm goes, and his hips down.
+    swinging: [f32; 2],
+    sinking: f32,
     /// What is left of a picture, less than one of the little steps.
     left: f32,
 }
@@ -268,6 +293,15 @@ impl Gait {
         };
         let stands = &mut self.stands;
         stands.over += (over - stands.over) * (1.0 - (-EACH / soon).exp());
+        // His arm hangs from his shoulder: it goes after his step a little late, what there is
+        // from its elbow down later still, and it swings once more when he has stopped.
+        let [left, right] = stands.feet;
+        let mut to = (left.at - right.at).truncate().dot(stands.ahead());
+        for (n, how) in ARM_GOES.into_iter().enumerate() {
+            follows(&mut stands.swings[n], &mut self.swinging[n], to, how);
+            to = stands.swings[n];
+        }
+        follows(&mut stands.sinks, &mut self.sinking, 0.0, KNEES);
     }
 
     /// How long from one step to the next, at that pace.
@@ -302,6 +336,8 @@ impl Gait {
                 self.swing = Some(swing);
             } else {
                 (self.rested, self.last) = (0.0, swing.which);
+                // All of him comes down on it.
+                self.sinking += LANDS_AT * (pace / 1.2).min(1.0);
             }
             return;
         }
@@ -489,6 +525,48 @@ mod tests {
         for foot in last.feet {
             assert!(turned(foot.yaw - 1.4).abs() < 0.35 && foot.at.z < 1e-6);
         }
+    }
+
+    /// His free arm goes as his step does but after it, its hand after its elbow; and once he has
+    /// stopped it goes on for a moment, and rests.
+    #[test]
+    fn his_arm_goes_after_his_step() {
+        let paces = Paces::of(12.0, &walks(1.2), &flat);
+        let strides = |stands: &Stands| {
+            let [left, right] = stands.feet;
+            (left.at - right.at).truncate().dot(stands.ahead())
+        };
+        // When each of them goes through the middle, forwards, while he walks at one pace.
+        let crosses = |what: &dyn Fn(&Stands) -> f32| {
+            let all = &paces.0[210..470];
+            let through = all
+                .windows(2)
+                .position(|two| what(&two[0]) < 0.0 && what(&two[1]) >= 0.0);
+            through.unwrap()
+        };
+        let step = crosses(&strides);
+        let [elbow, hand] = [0, 1].map(|n| crosses(&move |stands: &Stands| stands.swings[n]));
+        // Of a stride that lasts seventy-two of the little steps.
+        let after = |one: usize, two: usize| (two + 72 - one) % 72;
+        assert!((2..14).contains(&after(step, elbow)), "{step} {elbow}");
+        assert!((2..14).contains(&after(elbow, hand)), "{elbow} {hand}");
+        let most = paces.0.iter().map(|stands| stands.swings[1].abs());
+        assert!((0.35..0.95).contains(&most.fold(0.0, f32::max)));
+        assert!(paces.at(12.0).unwrap().swings[1].abs() < 0.10);
+    }
+
+    /// Each time he lands on a foot his knees give, less than two centimetres, and he comes up
+    /// again; standing, they don't.
+    #[test]
+    fn his_knees_give_under_his_weight() {
+        let paces = Paces::of(12.0, &walks(1.2), &flat);
+        let sinks = |from: usize, to: usize| {
+            let all = paces.0[from..to].iter().map(|stands| stands.sinks);
+            all.fold(0.0, f32::max)
+        };
+        let most = sinks(210, 470);
+        assert!((0.005..0.020).contains(&most), "{most}");
+        assert!(sinks(0, 100) == 0.0 && sinks(680, 720) < 0.001);
     }
 
     /// Whatever the pictures a second, walking free leaves him in the same place.
