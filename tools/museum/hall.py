@@ -113,6 +113,9 @@ class Hall:
 
         edges = [0.0, *(v for a, b, _t in holes for v in (a, b)), long]
         for a, b in zip(edges[::2], edges[1::2]):
+            # Under the board that goes round each door, and not as far as its edge: there would be
+            # two faces in the same place.
+            a, b = a + 0.10 * (a > 0.0), b - 0.10 * (b < long)
             if b - a < 0.02:
                 continue
             slab("hall walnut", (a, b), (0.0, 0.16), (0.0, 0.028), 0.004)

@@ -204,7 +204,8 @@ class Front(Hall):
         """The museum in small on the counter, out of its own plan: whoever comes in has the
         street at their back, and so has it."""
         # No deeper than the counter: any bigger, and it would stick out behind it.
-        heap, small = self.heap, 1 / 90
+        # And a hair over its marble, a little back from its edge.
+        heap, small, y, z = self.heap, 1 / 90, y + 0.034, z + 0.0012
         wide, deep = 44.36 * small, 37.72 * small
         for grow, low, high, mat, soft in ((0.020, 0.0, 0.022, "hall walnut", 0.004), (0.010, 0.022, 0.0268, "hall felt", 0.0)):  # fmt: skip
             one = (x - wide / 2 - grow, y - deep / 2 - grow, z + low)
