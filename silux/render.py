@@ -4884,7 +4884,11 @@ def throttle_state(gpu) -> str:
     if not gpu.throttle_reasons:
         own = _("gpu.throttle.some")
     else:
-        own = _("gpu.throttle.why").format(motivos=", ".join(_(r) for r in gpu.throttle_reasons))
+        reasons = ", ".join(_(r) for r in gpu.throttle_reasons)
+        # Those a healthy card gives almost idle aren't said as a brake.
+        own = (_("gpu.throttle.ceiling").format(reasons=reasons)
+               if HEALTHY_REASONS.issuperset(gpu.throttle_reasons)
+               else _("gpu.throttle.why").format(motivos=reasons))
     return f"{own} · {chip}" if chip else own
 
 

@@ -31,7 +31,8 @@ class TestTheCeilingOfAHealthyNvidia(unittest.TestCase):
             section = next(s for s, gpu in zip(page._sections, snapshot.gpus)
                            if gpu.vendor == "NVIDIA")
             state = section.sensors.value_label(_("gpu.sensor.state"))
-            self.assertEqual(state.full_text(), "limitada: política de fiabilidad de NVIDIA")
+            self.assertEqual(state.full_text(),
+                             "normal · tope de frecuencia: política de fiabilidad de NVIDIA")
             self.assertIn("no es una avería", state.toolTip())
 
     def test_no_fault_only_when_there_is_no_other_reason(self):
@@ -50,6 +51,9 @@ class TestTheCeilingOfAHealthyNvidia(unittest.TestCase):
                                            throttle_reasons=nvml._reasons(flags))
                 self.assertEqual(_("gpu.tip.state.ceiling") in render.throttle_tip(held),
                                  healthy)
+                # The report and the row have no tooltip: they say it too.
+                self.assertTrue(render.throttle_state(held).startswith(
+                    "normal · tope de frecuencia: " if healthy else "limitada: "))
 
     def test_no_header_counts_how_long(self):
         """It would say «Lleva 3 min recortando» of a card at rest."""
