@@ -69,6 +69,13 @@ jobs:
         if: matrix.pair
         run: |
           run=$(sed -n 's/.*\[again \([0-9]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
+          # A part that broke left no list, or an empty one: nothing would run
+          # again, and it would end green.
+          if [ -n "$run" ] && ! gh run view "$run" --json jobs --jq '[.jobs[]
+              | select(.name | startswith("suite, part")) | .conclusion]
+              | if length == 10 and all(. == "success") then empty else error("broken") end'; then
+            echo "::error::not every part of the suite ended in run $run: «[suite]» again"; exit 1
+          fi
           gh run download "${run:-$GITHUB_RUN_ID}" -p 'failed-suite-*' -D failures
           python3 .github/arm/what_failed.py --tests failures > tests.txt
           wc -l tests.txt
