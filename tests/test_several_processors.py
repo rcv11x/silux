@@ -9,17 +9,23 @@ its topology, its sensors and its counters changed, never the snapshot.
 """
 
 import contextlib
+import dataclasses
 import json
 import pathlib
 import unittest
+from unittest import mock
 
 from silux import render, volcado
 from silux.collector import Collector
 from silux.i18n import _
-from silux.model import to_jsonable
+from silux.model import CpuInfo, CpuType, MemoryModule, MemoryTraffic, to_jsonable
 from silux.processors import dies_in_order
+from silux.providers import imc
+from silux.providers.base import Draft
+from tests import qt
 from tests.interval import second_snapshot
 from tests.test_equipos import EQUIPOS, shared_snapshot
+from tests.test_imc import ClienteFalso, _lectura
 
 DUMP = "xeon-e5-2640-x2"
 CPUS = "sys/devices/system/cpu"
@@ -194,7 +200,7 @@ class TestPower(unittest.TestCase):
             power = taken().cpu.power
         self.assertAlmostEqual(power.package_w, 18.0, delta=0.3)
         self.assertIsNone(power.load_percent)
-        self.assertEqual(render.power_headline(power), _("cpu.power.partial").format(n=1))
+        self.assertEqual(render.power_headline(power), _("cpu.processor.only").format(n=1))
 
     def test_a_stuck_counter_is_no_sum_of_the_other(self):
         self.assertIsNone(self.power(joules={0: JOULES[0], 1: {"": 0, ":0": 0, ":1": 0}}).package_w)
@@ -215,6 +221,91 @@ class TestPower(unittest.TestCase):
         power = shared_snapshot(EQUIPOS / "i5-10400-rapl").cpu.power
         self.assertEqual((power.processors, power.sustained_limit_w), ((), power.limit_long_w))
         self.assertNotIn("processors", to_jsonable(power))
+
+
+def modules(*locators: str, bank: str = "") -> list[MemoryModule]:
+    return [MemoryModule(locator=locator, bank=bank or None, populated=True, size_bytes=8 << 30,
+                         type="DDR3", configured_mts=1333, data_width=64) for locator in locators]
+
+
+# As a Dell server names its 24: A is the first processor's and B the second's.
+DELL = [f"DIMM_{letter}{number}" for letter in "AB" for number in range(1, 13)]
+
+
+class TestMemory(unittest.TestCase):
+
+    def test_a_slots_letter_is_no_channel(self):
+        """24 modules on eight channels read «dual channel» and 21 GB/s."""
+        slots = modules(*DELL)
+        self.assertIsNone(render.memory_channels(slots, 2))
+        self.assertIsNone(render.memory_channel_label(slots, 2))
+        self.assertIsNone(render.memory_theoretical_bandwidth(slots, 2))
+        self.assertIsNone(render.memory_channel_warning(modules(*DELL[:12]), 2))
+        self.assertEqual(render.slot_names([(m.locator, m.bank) for m in slots], 2), DELL)
+
+    def test_a_slot_that_says_its_processor_has_a_channel(self):
+        for name, slots in (
+                ("in the locator", modules(*(f"P{p}-DIMM{c}1" for p in (1, 2) for c in "ABCD"))),
+                ("with underscores", modules(*(f"CPU{p}_DIMM_{c}1" for p in (1, 2) for c in "ABCD"))),
+                ("in the bank, numbered", [modules(f"DIMM{c}", bank=f"P{p}_Node{p}_Channel{c}_Dimm0")[0]
+                                           for p in (0, 1) for c in range(4)])):
+            with self.subTest(name):
+                self.assertEqual(render.memory_channels(slots, 2), 8)
+                self.assertEqual(render.memory_theoretical_bandwidth(slots, 2), 1333 * 1_000_000 * 8 * 8)
+                self.assertTrue(render.memory_channel_label(slots, 2).startswith("8 "))
+
+    def test_one_module_that_doesnt_say_is_enough_not_to_count(self):
+        self.assertIsNone(render.memory_channels(modules("P1-DIMMA1", "P2-DIMMA1", "DIMM 3"), 2))
+
+    def test_one_processor_counts_as_it_did(self):
+        slots = modules("DIMM_A1", "DIMM_B1")
+        self.assertEqual((render.memory_channels(slots), render.memory_channels(slots, 1)), (2, 2))
+
+    def test_a_virtual_machines_sockets_are_not_processors(self):
+        guest = CpuInfo(sockets=4, types=(CpuType(key="general", label="g", in_virtual_machine=True),))
+        self.assertEqual((guest.processors, two_xeons().cpu.processors), (1, 2))
+
+
+class TestTraffic(unittest.TestCase):
+    """The helper counts on CPU 0: the figure is its processor's."""
+
+    def traffic(self, **draft):
+        client = ClienteFalso([_lectura(0, 0, 0), _lectura(1_000_000_000, 1 << 30, 1 << 29)])
+        with mock.patch.object(imc, "has_controller", return_value=True):
+            provider = imc.ImcTraffic(client)
+            for _pass in range(2):
+                found = Draft(**draft)
+                provider.collect(found)
+        return found
+
+    def test_it_says_whose_it_is(self):
+        found = self.traffic(sockets=2, dies={0: (0, 0), 1: (1, 0)})
+        self.assertEqual(found.memory_traffic.processor, 1)
+        self.assertEqual([s.key for s in found.sensors], ["imc/read", "imc/write"])
+        for sensor, name in zip(found.sensors, ("sensor.imc.read", "sensor.imc.write")):
+            self.assertEqual(sensor.label, _("sensor.of_processor").format(label=_(name), n=1))
+        self.assertEqual(self.traffic(sockets=2, dies={0: (1, 0), 1: (0, 0)}).memory_traffic.processor, 2)
+
+    def test_one_processors_is_all_there_is(self):
+        found = self.traffic(dies={0: (0, 0), 1: (0, 0)})
+        self.assertIsNone(found.memory_traffic.processor)
+        self.assertNotIn("processor", to_jsonable(found.memory_traffic))
+        self.assertEqual([s.label for s in found.sensors], [_("sensor.imc.read"), _("sensor.imc.write")])
+
+    def test_the_page_compares_it_with_nothing(self):
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.pages.memory import MemoryPage
+        app = qt.app()
+        page = MemoryPage(theme.palette_for(app, "dark"), Preferences())
+        self.addCleanup(page.deleteLater)
+        page.apply(dataclasses.replace(
+            two_xeons(), modules=tuple(modules("P1-DIMMA1", "P2-DIMMA1")),
+            memory_traffic=MemoryTraffic(10**9, 10**9, processor=1)))
+        now = page.traffic_grid._values[_("memory.traffic.now")].text()
+        self.assertNotIn("%", now)
+        self.assertIn(_("cpu.processor.only").format(n=1), now)
+        self.assertEqual(page.traffic_note.text(), _("memory.traffic.note.one").format(n=1))
 
 
 class TestDiesInOrder(unittest.TestCase):

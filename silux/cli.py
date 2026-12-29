@@ -607,7 +607,10 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("memory.traffic.write"), render.rate(traffic.write_bytes_s)),
             (_("memory.traffic.cpu"), render.rate(traffic.cpu_bytes_s)
              if traffic.cpu_bytes_s is not None else None)))
-    for warning in (render.memory_channel_warning(snapshot.modules),
+        if traffic.processor is not None:
+            lines.append(_row(style, "", style.dim(
+                _("memory.traffic.note.one").format(n=traffic.processor))))
+    for warning in (render.memory_channel_warning(snapshot.modules, snapshot.cpu.processors),
                     render.memory_speed_warning(snapshot.modules)):
         if warning:
             lines.append(_row(style, "", style.warn(warning)))

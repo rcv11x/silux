@@ -515,6 +515,12 @@ class CpuInfo:
         return any(t.in_virtual_machine for t in self.types)
 
     @property
+    def processors(self) -> int:
+        """How many processors there are. A virtual machine's sockets are what
+        the hypervisor made of one's cores: it has one."""
+        return 1 if self.in_virtual_machine else self.sockets
+
+    @property
     def package_power_w(self) -> Optional[float]:
         return self.power.package_w
 
@@ -1236,6 +1242,10 @@ class MemoryTraffic:
     # integrated graphics and the devices on their own, and those two can't be
     # told apart: their counters read the same idle as at full load.
     cpu_bytes_s: Optional[int] = None
+    # On a machine with several processors, the only one it is of: «Processor
+    # 1». The helper counts on CPU 0, and the kernel gives its processor's
+    # memory controller there.
+    processor: Optional[int] = field(default=None, metadata=WHERE_THERE_IS)
 
     @property
     def total_bytes_s(self) -> int:

@@ -190,6 +190,7 @@ class MemoryPage(ScrollPage):
         layout.addStretch(1)
 
         self._module_signature: tuple = ()
+        self._processors = 1
         self._notice_signature: tuple = ()
         self._slot_grids: list[InfoGrid] = []
 
@@ -426,6 +427,7 @@ class MemoryPage(ScrollPage):
         self._kernel = kernel.version(snapshot.system.kernel)
         # Por qué no se lee el SPD, si no se lee: lo diagnostica el proveedor.
         self._nota_spd = next((n for n in snapshot.notes if n.path == "spd"), None)
+        self._processors = snapshot.cpu.processors
         self._apply_avisos(snapshot)
         self._apply_badges(snapshot)
 
@@ -463,9 +465,16 @@ class MemoryPage(ScrollPage):
         if trafico is None:
             return
 
-        teorico = render.memory_theoretical_bandwidth(snapshot.modules)
+        # One processor's traffic against every channel's bandwidth would be
+        # half of the share it is.
+        teorico = (render.memory_theoretical_bandwidth(snapshot.modules, snapshot.cpu.processors)
+                   if trafico.processor is None else None)
         parte = render.memory_bandwidth_share(trafico.total_bytes_s, teorico)
         texto = render.rate(trafico.total_bytes_s)
+        if trafico.processor is not None:
+            texto += f'   {_("cpu.processor.only").format(n=trafico.processor)}'
+            self.traffic_note.setText(
+                _("memory.traffic.note.one").format(n=trafico.processor))
         if parte is not None:
             texto += "   " + _("memory.bw.share").format(
                 pct=f"{parte:.0f}", total=render.bandwidth(teorico))
@@ -529,7 +538,7 @@ class MemoryPage(ScrollPage):
     def _apply_avisos(self, snapshot: Snapshot) -> None:
         modulos = self._display_modules(snapshot)
         lineas = []
-        if (canal := render.memory_channel_warning(snapshot.modules)):
+        if (canal := render.memory_channel_warning(snapshot.modules, snapshot.cpu.processors)):
             lineas.append(canal)
         # Decidirlo aquí era el fallo: se tomaba `lentos[0]` y se prometía su
         # velocidad catalogada, que con módulos desparejos es la del que no
@@ -603,7 +612,7 @@ class MemoryPage(ScrollPage):
         # el sistema. Va en la primera línea, no en la ficha de un módulo; y
         # ya lleva cuántos módulos lo forman.
         ocupados = sum(1 for m in modules if m.populated)
-        canal = render.memory_channel_label(modules)
+        canal = render.memory_channel_label(modules, snapshot.cpu.processors)
         if snapshot.modules_unlisted:
             partes = [_("memory.detail.unlisted")]
         else:
@@ -746,7 +755,7 @@ class MemoryPage(ScrollPage):
         # en cada equipo y con cuatro zócalos salían dos «DIMM 0».
         # Por posición y no por localizador, que se repite: una Gigabyte
         # llama «DIMM 1» a dos zócalos y pone el canal en el banco.
-        nombres = render.slot_names([(m.locator, m.bank) for m in modules])
+        nombres = render.slot_names([(m.locator, m.bank) for m in modules], self._processors)
 
         sin_spd: list[str] = []
         # The numbers of the modules in a slot whose chip wasn't read.

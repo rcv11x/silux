@@ -1109,7 +1109,7 @@ def _several_processors_headline(power: Power) -> str:
     there are; and whose the figure is, where one's couldn't be measured."""
     measured = [p.number for p in power.processors if p.package_w is not None]
     if len(measured) < len(power.processors):
-        return " · ".join(_("cpu.power.partial").format(n=number) for number in measured)
+        return " · ".join(_("cpu.processor.only").format(n=number) for number in measured)
     if power.load_percent is None:
         return _("cpu.power.together").format(n=len(measured))
     return _("cpu.power.headline.many").format(
@@ -2966,8 +2966,31 @@ def _channel_of(module) -> Optional[str]:
     return None
 
 
-def memory_channels(modules) -> Optional[int]:
-    """How many channels have at least one module fitted.
+# The processor a slot is of, where the firmware writes it with the channel:
+# «P1-DIMMA1», «CPU2_DIMM_B1», «P0_Node0_Channel3_Dimm0».
+_SLOT_PROCESSOR = re.compile(r"(?:^|[^A-Z])(?:CPU|PROC(?:ESSOR)?|P)[\s_-]*(\d+)", re.I)
+_CHANNEL_BY_THE_PROCESSOR = (
+    re.compile(r"CHANNEL[\s_-]*([A-Z]|\d+)(?![A-Z0-9])", re.I),
+    re.compile(r"DIMM[\s_-]*([A-Z])\d", re.I),
+)
+
+
+def _channel_and_processor(module) -> Optional[tuple[str, str]]:
+    """With several processors, which one's which channel; None unless the
+    firmware writes both. A letter alone isn't enough: on a Dell server
+    «DIMM_A1» is the processor's, and «DIMM_A2», another channel."""
+    for text in (module.bank, module.locator):
+        if not text or not (processor := _SLOT_PROCESSOR.search(text)):
+            continue
+        for pattern in _CHANNEL_BY_THE_PROCESSOR:
+            if (match := pattern.search(text)):
+                return processor.group(1), match.group(1).upper()
+    return None
+
+
+def memory_channels(modules, processors: int = 1) -> Optional[int]:
+    """How many channels have at least one module fitted; with several
+    processors, all of theirs, and only if every module says its own.
 
     None when the firmware doesn't say which channel each slot is on, as on
     boards that number banks instead of naming them. Making it up would be
@@ -2977,6 +3000,9 @@ def memory_channels(modules) -> Optional[int]:
     populated = [m for m in modules if m.populated]
     if not populated:
         return None
+    if processors > 1:
+        told = {_channel_and_processor(m) for m in populated}
+        return None if None in told else len(told)
     channels = {c for m in populated if (c := _channel_of(m))}
     return len(channels) or None
 
@@ -2991,12 +3017,16 @@ def _lpddr_channel_bits(modules) -> Optional[int]:
     return widths.pop() if len(widths) == 1 and None not in widths else None
 
 
-def memory_channel_label(modules) -> Optional[str]:
-    """«Dual channel», «single channel»… with how many modules make it."""
-    count = memory_channels(modules)
+def memory_channel_label(modules, processors: int = 1) -> Optional[str]:
+    """«Dual channel», «single channel»… with how many modules make it. With
+    several processors, how many channels there are among them: «dual» is
+    what one processor has."""
+    count = memory_channels(modules, processors)
     if count is None:
         return None
-    if (bits := _lpddr_channel_bits(modules)):
+    if processors > 1:
+        name = _("mem.chan.processors").format(n=count, p=processors)
+    elif (bits := _lpddr_channel_bits(modules)):
         # An LPDDR channel is 16 or 32 bits, not a DIMM's 64: «8 channels»
         # alone reads as four times the bus.
         name = counted("mem.chan.n.width", count, bits=bits)
@@ -3044,7 +3074,7 @@ def nanoseconds_mark(value: float) -> str:
     return f"{float(value):g} ns"
 
 
-def memory_theoretical_bandwidth(modules) -> Optional[int]:
+def memory_theoretical_bandwidth(modules, processors: int = 1) -> Optional[int]:
     """What this memory would give if nothing held it back, in bytes per second.
 
     A multiplication, not a measurement: transfers per second times the
@@ -3061,7 +3091,7 @@ def memory_theoretical_bandwidth(modules) -> Optional[int]:
     came out at 273 GB/s and not 68. Without it, a DIMM's is 64 bits and an
     LPDDR's isn't guessed.
     """
-    parts = memory_theoretical_parts(modules)
+    parts = memory_theoretical_parts(modules, processors)
     if parts is None:
         return None
     channels, mts = parts
@@ -3095,9 +3125,9 @@ def no_memory_maximum(snapshot) -> str:
     return agent or _("memtest.share.unknown")
 
 
-def memory_theoretical_parts(modules) -> Optional[tuple[int, int]]:
+def memory_theoretical_parts(modules, processors: int = 1) -> Optional[tuple[int, int]]:
     """The populated channels and the MT/s the theoretical figure is made of."""
-    channels = memory_channels(modules)
+    channels = memory_channels(modules, processors)
     if not channels:
         return None
     speeds = [m.running_mts for m in modules if m.populated and m.running_mts]
@@ -4087,8 +4117,10 @@ def enumeration(pieces, last: str = "list.and") -> str:
     return f"{', '.join(pieces[:-1])} {_(last)} {pieces[-1]}"
 
 
-def slot_names(zocalos: list[tuple[Optional[str], Optional[str]]]) -> list[str]:
-    """Each slot's name, in order: unique, and understandable.
+def slot_names(zocalos: list[tuple[Optional[str], Optional[str]]],
+               processors: int = 1) -> list[str]:
+    """Each slot's name, in order: unique, and understandable. With several
+    processors, the firmware's: what its letters stand for isn't known.
 
     Takes each one's locator and bank, as the firmware gives them, and
     returns one name per slot in the same order. By position and not by
@@ -4128,7 +4160,7 @@ def slot_names(zocalos: list[tuple[Optional[str], Optional[str]]]) -> list[str]:
             parts.append(_("memory.slot.dimm").format(n=own["dimm"]))
         return " · ".join(parts)
 
-    if pieces and all(pieces):
+    if pieces and all(pieces) and processors == 1:
         # Least to most: a field is added only if without it two slots would
         # be called the same, one before two.
         # The controller before the DIMM number: a channel is a controller's
@@ -4320,16 +4352,17 @@ def _memory_speed(modules, limit, chipset: bool) -> Optional[tuple[str, str]]:
     return None
 
 
-def memory_channel_warning(modules) -> Optional[str]:
-    """When memory performs below what it could.
+def memory_channel_warning(modules, processors: int = 1) -> Optional[str]:
+    """When memory performs below what it could. Of one processor's: with
+    several, how each one's is spread is another matter.
 
     One of the few hardware problems at once very common, very costly in
     performance and completely invisible: nothing in the system warns that
     both modules are on the same channel, and with integrated graphics that
     takes away half the frames.
     """
-    channels = memory_channels(modules)
-    if channels is None or channels > 1:
+    channels = memory_channels(modules, processors)
+    if processors > 1 or channels is None or channels > 1:
         return None
     fitted = sum(1 for m in modules if m.populated)
     free_slots = sum(1 for m in modules if not m.populated)

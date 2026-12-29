@@ -92,6 +92,12 @@ class TestPropiedadesExportadas(unittest.TestCase):
         ("Sensor", "gpu_core_rail"),
         ("Sensor", "gpu_core_clock"),
         ("Sensor", "gpu_memory_clock"),
+        # The limit the watts are measured against, every processor's added
+        # up: `processors` and `limit_long_w`, both already in the JSON.
+        ("Power", "sustained_limit_w"),
+        # How many processors there are: `sockets`, already in the JSON, and
+        # one on a virtual machine (`in_virtual_machine`).
+        ("CpuInfo", "processors"),
     }
 
     def test_ninguna_propiedad_se_queda_fuera(self):

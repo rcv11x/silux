@@ -27,6 +27,7 @@ from ..i18n import _
 from ..model import DeviceKind, MemoryTraffic, Need, Sensor, SensorKind
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..privileged.protocol import PMU_IMC, PMU_IMC_EVENT, PMU_ROOT
+from ..processors import numbers as processor_numbers
 from .base import Draft, Provider, first_cpuinfo
 from .counters import increase, window_s
 
@@ -210,10 +211,17 @@ class ImcTraffic(Provider):
 
         if not (seen["read"] and seen["write"]):
             return
+        # The helper opens every counter on CPU 0, and the kernel gives it its
+        # processor's (`uncore_pmu_event_init`, arch/x86/events/intel/uncore.c,
+        # Linux 6.18). The others' are opened on the CPUs in the PMU's
+        # `cpumask`, which the helper doesn't do yet.
+        whose = (processor_numbers(draft.dies).get(draft.dies.get(0, (None, 0))[0])
+                 if draft.sockets > 1 else None)
         draft.memory_traffic = MemoryTraffic(
             read_bytes_s=totals["read"],
             write_bytes_s=totals["write"],
             cpu_bytes_s=totals["cpu"] if seen["cpu"] else None,
+            processor=whose,
         )
         draft.resolve("memory.traffic")
 
@@ -230,7 +238,8 @@ class ImcTraffic(Provider):
                 device=_(DEVICE),
                 device_key="memory",
                 device_kind=DeviceKind.MEMORY,
-                label=_(label),
+                label=(_(label) if whose is None
+                       else _("sensor.of_processor").format(label=_(label), n=whose)),
                 kind=SensorKind.BANDWIDTH,
                 value=bytes_s / 1e6,
                 order=order,

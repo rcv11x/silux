@@ -985,9 +985,11 @@ class MemoryTestTab(ScrollPage):
         name = render.cpu_short_name(self._types[0].brand) if self._types else ""
         self.cpu_name.setText(name)
         self.cpu_name.setVisible(bool(name))
-        parts = render.memory_theoretical_parts(snapshot.modules)
+        processors = snapshot.cpu.processors
+        parts = render.memory_theoretical_parts(snapshot.modules, processors)
         self._memory = memtest.Memory(
-            render.memory_theoretical_bandwidth(snapshot.modules), *(parts or (None, None)))
+            render.memory_theoretical_bandwidth(snapshot.modules, processors),
+            *(parts or (None, None)))
         # As Memory's card and Settings: the permissions are offered where the
         # collector says they would bring the modules, and nowhere else. A
         # virtual machine has none, nor has a board that only a device tree

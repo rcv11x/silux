@@ -224,6 +224,8 @@ def _memory(snapshot: Snapshot) -> str:
                   f"escritura {render.rate(traffic.write_bytes_s)}"]
         if traffic.cpu_bytes_s is not None:
             parts.append(f"del procesador {render.rate(traffic.cpu_bytes_s)}")
+        if traffic.processor is not None:
+            parts.append(f"solo el procesador {traffic.processor}")
         lines.append("- Tráfico del controlador en este instante: "
                       + " · ".join(parts))
     if (array := snapshot.memory_array) is not None:
