@@ -551,6 +551,33 @@ class TestThePillsInANarrowWindow(unittest.TestCase):
                   or rect.bottom() >= view.plot.y()]
         return found
 
+    def test_now_comes_and_goes_and_nothing_moves(self):
+        """It was 33 px beside pills of 25, and hidden it left no room: the
+        chart went down 8 px as it came, and 10 on two lines (the author,
+        December 2026)."""
+        lines = set()
+        for scale, width in (("normal", 1300), ("normal", None), ("máximo", 1300), ("máximo", None)):
+            with self.subTest(scale=scale, width=width):
+                view = self.view_at("normal", scale, width)
+                pill = view._pills.buttons()[0]
+                lines.add(view.header.one_line)
+                self.assertEqual(view.back.height(), pill.height())
+                self.assertGreaterEqual(view.back.height(), view.back.fontMetrics().height())
+                away = {text: rect for text, rect in self.places(view).items()
+                        if text != view.back.text()}
+                chart = view.plot.geometry()
+                view.back.click()
+                self.app.processEvents()
+                self.assertFalse(view.back.isVisible())
+                self.assertEqual((self.places(view), view.plot.geometry()), (away, chart))
+                view._drag(-600)
+                self.app.processEvents()
+                self.assertEqual(view.plot.geometry(), chart)
+                if view.header.one_line:
+                    self.assertEqual(view.back.y() + view.back.height() / 2,
+                                     pill.mapTo(view.header, QPoint(0, 0)).y() + pill.height() / 2)
+        self.assertEqual(lines, {True, False})
+
     def test_nothing_overlaps_is_cut_or_leaves_the_window(self):
         for density in ("normal", "compact", "spacious"):
             for scale in ("normal", "máximo"):

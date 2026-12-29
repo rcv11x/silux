@@ -718,6 +718,13 @@ class HistoryView(QDialog):
         self.back = QPushButton(_("history.back"))
         self.back.setObjectName("Primary")
         self.back.clicked.connect(self.go_live)
+        # As tall as the pills beside it, and with its place kept while it is
+        # hidden: taller, it pushed the chart down as it came, and it went back
+        # up as it left.
+        self.back.setFixedHeight(button.height())
+        policy = self.back.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.back.setSizePolicy(policy)
         self.back.hide()
         self.header = HistoryHeader(heading, pills, self.back)
         layout.addWidget(self.header)
