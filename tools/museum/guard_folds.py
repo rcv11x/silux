@@ -47,7 +47,9 @@ def of_a_sleeve(cloth, arm, side):
     high = np.zeros(len(share))
     # The bend: each fold begins inside of it and climbs to one side or the other of the elbow.
     for k, (at, much) in enumerate(((-2.0, 0.55), (-1.0, 0.9), (0.0, 1.0), (1.0, 0.95), (2.0, 0.6))):  # fmt: skip
-        line = at * (0.0135 + 0.034 * fan) + (-1) ** k * 0.007 * np.sin(turn) + rng.normal(0, 0.0015)
+        line = (
+            at * (0.0135 + 0.034 * fan) + (-1) ** k * 0.007 * np.sin(turn) + rng.normal(0, 0.0015)
+        )
         fades = ramp(0.93, 0.35, fan) * (1 - 0.25 * ramp(0.30, 0.0, fan))
         high += 0.0078 * much * tight * fades * ridge(d - line, 0.0052 + 0.0070 * fan)
     # And the cloth that is left over there swells a little between them.
@@ -136,7 +138,9 @@ def check():
         flat = finer(cloth.points, cloth.faces)[0]
         high = np.linalg.norm(cloth.fallen - flat, axis=1)
         assert np.isfinite(cloth.fallen).all() and 0.004 < high.max() < 0.022, (name, high.max())
-        print(f"{name}: folds of up to {high.max() * 1000:.0f} mm, {high.mean() * 1000:.1f} on average")
+        print(
+            f"{name}: folds of up to {high.max() * 1000:.0f} mm, {high.mean() * 1000:.1f} on average"
+        )
 
 
 if __name__ == "__main__":
