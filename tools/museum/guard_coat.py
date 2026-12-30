@@ -75,6 +75,8 @@ class Coat:
         low = stance.points[tris][:, :, 2]
         self.under = distance(stance.points, tris[(low.max(1) > 0.30) & (low.min(1) < 1.56)])
         self.arms = {side: self.joints(side) for side in "LR"}
+        # How far from his middle his shoulders are: it is what it is cut by.
+        self.wide = float(np.mean([abs(self.arms[side][0][0]) for side in "LR"]))
         self.body = self.cut()
         self.wear_body(steps)
         self.sleeves = {side: self.sleeve(side, steps) for side in "LR"}
@@ -93,14 +95,15 @@ class Coat:
         x, z = p[..., 0], p[..., 2]
         shape = np.maximum(self.under.at(p.reshape(-1, 3)).reshape(x.shape) - UNDER, 0.92 - z)
         # It hangs from the chest and over the belly, and doesn't follow each hollow.
-        chest = oval(p, np.array([0.0, 0.055, 1.240]), np.array([0.192, 0.150, 0.235]))
+        chest = oval(p, np.array([0.0, 0.055, 1.240]), np.array([self.wide - 0.006, 0.150, 0.235]))
         shape = joined(shape, chest, 0.05)
         for side, out in (("L", -1), ("R", 1)):
             shoulder = self.arms[side][0]
             top = np.array([0.070 * out, 0.030, 1.440])
-            # Padded, as a uniform's: straight from the collar out, and there it ends.
-            tip = np.array([0.184 * out, shoulder[1] - 0.010, shoulder[2] + 0.052])
-            shape = joined(shape, bar(p, top, tip, 0.034, 0.036), 0.034)
+            # Padded, but as a coat that is worn and not as a uniform on parade: it goes down a
+            # little from the collar out, and ends where his shoulder does.
+            tip = np.array([(self.wide - 0.022) * out, shoulder[1] - 0.010, shoulder[2] + 0.040])
+            shape = joined(shape, bar(p, top, tip, 0.033, 0.030), 0.034)
         return shape
 
     def cut(self):
@@ -109,7 +112,7 @@ class Coat:
         p = field.places()
         x, y, z = p[..., 0], p[..., 1], p[..., 2]
         # Not down his arms: up to a hand past his shoulder, and only in a sleeve.
-        shape = np.maximum(self.shell(p), np.abs(x) - 0.205 + 0.10 * np.abs(z - 1.33))
+        shape = np.maximum(self.shell(p), np.abs(x) - self.wide - 0.009 + 0.10 * np.abs(z - 1.33))
         # From the belt down it opens.
         down = np.clip((BELT + 0.02 - z) / (BELT - HEM), 0, 1.3)
         wide, deep = 0.172 + 0.058 * down**0.9, 0.142 + 0.048 * down**0.9
@@ -156,7 +159,8 @@ class Coat:
 
         x, _, z = cloth.start.T
         held = 0.97 * np.maximum(
-            ramp(1.350, 1.420, z), ramp(0.165, 0.190, np.abs(x)) * ramp(1.18, 1.24, z)
+            ramp(1.350, 1.420, z),
+            ramp(self.wide - 0.033, self.wide - 0.008, np.abs(x)) * ramp(1.18, 1.24, z),
         )
         held = np.maximum(held, 0.98 * ramp(0.022, 0.014, np.abs(z - BELT)))
         rng = np.random.default_rng(1968)
@@ -205,7 +209,7 @@ class Coat:
         thick = np.interp(
             share,
             (0, 0.05, 0.12, 0.30, 0.45, 0.52, 0.62, 0.80, 0.92, 1.0),
-            (0.0745, 0.0725, 0.0655, 0.0585, 0.0532, 0.0525, 0.0495, 0.0440, 0.0405, 0.0400),
+            (0.0690, 0.0675, 0.0625, 0.0555, 0.0515, 0.0508, 0.0482, 0.0436, 0.0405, 0.0400),
         )
         turn = np.arange(ROUND) / ROUND * 2 * np.pi
         points = np.concatenate(
@@ -289,7 +293,7 @@ def check(steps=40):
         assert np.isfinite(points).all() and moved.max() < 0.12, (name, moved.max())
         # Where a sleeve is set into the body, each goes into the other and none of it is seen.
         if name == "body":
-            seen = (np.abs(points[:, 0]) < 0.165) | (points[:, 2] < 1.20)
+            seen = (np.abs(points[:, 0]) < coat.wide - 0.031) | (points[:, 2] < 1.20)
         else:
             seen = cloth.share > 0.22
         far = coat.under.at(points[seen])

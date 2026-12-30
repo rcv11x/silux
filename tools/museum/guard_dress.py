@@ -300,6 +300,13 @@ class Dress:
         crosses = BREAK + (COLLAR[1] - BREAK) * EDGE / (EDGE + COLLAR[0])
         return np.interp(z, (crosses, COLLAR[1], COLLAR[1] + 0.04), (0.0, COLLAR[0], COLLAR[0] + 0.012))  # fmt: skip
 
+    @classmethod
+    def shows(cls, z):
+        """How far from the middle his shirt is seen, by height: as far as the lapels turn, but by
+        the notch, where the coat's own cloth goes on under its collar. Up to the line itself, the
+        shirt came out there in two white points."""
+        return cls.rolls(z) - 0.0150 * ramp(1.400, 1.430, z)
+
     def wool(self):
         """The body of it without what the lapels leave open, and its sleeves."""
         points, faces = self.body[0].copy(), self.body[1]
@@ -371,10 +378,10 @@ class Dress:
         shirt came out by the notch in two white points."""
         z = np.linspace(1.360, 1.462, 26)[:, None]
         t = np.linspace(0, 1, 15)[None]
-        net_x = side * (self.rolls(z) + 0.0015 + t * (0.142 - self.rolls(z)))
+        net_x = side * (self.shows(z) + 0.0015 + t * (0.142 - self.shows(z)))
         net_z = np.broadcast_to(z, net_x.shape)
         # Under both of them, and over his shirt.
-        rise = 0.0082 - 0.0042 * np.minimum(t * 3, 1) + 0 * z
+        rise = 0.0082 + 0.0022 * ramp(1.395, 1.420, z) - 0.0052 * np.minimum(t * 3, 1)
         self.slab(*self.even.on(net_x, net_z, rise), 0.0040, "wool", round_=0.5)
 
     def lapel(self, side):
@@ -443,7 +450,7 @@ class Dress:
     def shoulder_seams(self):
         """From his collar to the head of each sleeve."""
         for side in (-1, 1):
-            x = np.linspace(0.112, 0.186, 22)
+            x = np.linspace(0.112, self.coat.wide - 0.010, 22)
             across = np.linspace(-0.0045, 0.0050, 7)
             net_x = np.repeat(x[:, None], 7, 1) * side
             net_y = 0.012 + 0.10 * (x[:, None] - 0.112) + across
@@ -538,6 +545,8 @@ class Dress:
         # Under where the coat shuts it goes in: it doesn't bend as the coat does when he breathes
         # or lifts an arm, and it would come out through it.
         chest.y = chest.y + np.maximum(folds, -0.0012) + lap - 0.016 * ramp(1.196, 1.158, net_z)
+        # And past the line the lapels turn by, or it is seen in the notch, in white teeth.
+        chest.y = chest.y - 0.016 * ramp(-0.004, 0.003, beside - self.shows(net_z)) * ramp(1.34, 1.38, net_z)  # fmt: skip
         shirt = np.stack([net_x, chest.y, net_z], -1)
         way = -np.cross(np.gradient(shirt, axis=0), np.gradient(shirt, axis=1))
         way /= np.linalg.norm(way, axis=-1, keepdims=True)
@@ -666,7 +675,7 @@ class Dress:
             neck = np.maximum(evened(neck, 2), least)
         neck = evened(neck, 6) + 0.0012
         # And of the coat, where its collar turns: a finger of his shirt is seen over it.
-        turns = top - 0.0070 - 0.0030 * (1 - behind)
+        turns = top - 0.0045 - 0.0050 * (1 - behind)
 
         def ring(out, high):
             # A little wider the lower it is, as a neck.
@@ -739,20 +748,22 @@ class Dress:
             return r
 
         def points_(s, rear):
-            """Two points in front, as long as a finger, and little more than the band behind."""
-            return 0.040 + 0.006 * (1 - rear) + 0.030 * np.exp(-(((1 - s) / 0.19) ** 2))
+            """As wide all round, and at both ends a little more, that goes down slowly and is
+            round: as two long points, they came out over the lapels like the ears of a dog."""
+            return 0.041 + 0.006 * (1 - rear) + 0.013 * np.exp(-(((1 - s) / 0.34) ** 2)) - 0.012 * ramp(0.955, 1.0, s) ** 2  # fmt: skip
 
         # It turns over itself at the top, as thick as three cloths, and not along a line.
         rows = np.array([0, 0.012, 0.028, 0.048, 0.075, 0.11, 0.155, 0.21, 0.28, 0.36, 0.45, 0.55, 0.65, 0.75, 0.84, 0.92, 0.97, 1.0])  # fmt: skip
         leaf, way = turned(181, (0.065, 0.42), points_, (top, 0.0014, 0.0036, 0.0020), on_him, 16, rows, 0.0028)  # fmt: skip
         # Past the line the coat turns by it is under it, and not through it: see `gorge`.
         aside, high = np.abs(leaf[..., 0]), leaf[..., 2]
-        turns_by = self.rolls(high)
-        hidden = ramp(-0.0125, -0.0030, aside - turns_by) * ramp(0.0, 0.03, leaf[..., 1] - 0.074) * ramp(1.462, 1.446, high)  # fmt: skip
+        turns_by = self.shows(high)
+        # Only once it is under it: any sooner, and it went into the front of the shirt in teeth.
+        hidden = ramp(-0.0005, 0.0040, aside - turns_by) * ramp(0.0, 0.03, leaf[..., 1] - 0.074) * ramp(1.476, 1.462, high)  # fmt: skip
         cloth = self.even.on(leaf[..., 0], high)[0][..., 1] + 0.0006
         leaf[..., 1] += hidden * np.minimum(cloth - leaf[..., 1], 0.0)
         # And from there on, well under it: two cloths that all but touch cross in teeth.
-        leaf[..., 1] -= 0.014 * hidden * ramp(-0.0030, 0.0040, aside - turns_by)
+        leaf[..., 1] -= 0.012 * hidden * ramp(0.0005, 0.0060, aside - turns_by)
         self.slab(leaf, way, 0.0021, "shirt", round_=0.45)
 
         # The coat's stands up round his nape, over the shirt's, turns over as thick as it is and
@@ -866,7 +877,8 @@ class Dress:
     def straps(self):
         for side in (-1, 1):
             u = np.linspace(0, 1, 25)
-            x = 0.098 + 0.098 * u
+            # As far as his shoulder gets: past it, their ends hung down his arm.
+            x = 0.098 + (self.coat.wide - 0.098) * u
             half = np.interp(u, (0, 0.05, 0.12, 1), (0.003, 0.0125, 0.0180, 0.0230))
             v = np.linspace(-1, 1, 9)
             net_x = np.broadcast_to(x[:, None], (25, 9)) * side

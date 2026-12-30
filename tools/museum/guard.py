@@ -550,15 +550,15 @@ def check():
         assert ((guard.points[legs][:, 0] > 0) == right).mean() > 0.97
     skin = guard.made == MADE.index("skin")
     assert guard.weights[skin & (guard.points[:, 2] > 1.60)][:, NUMBER["head"]].mean() > 0.80
-    # The straps on his shoulders go with the cloth they are on, or they float over it as soon as
-    # he raises an arm.
+    # The straps on his shoulders, and the seams before them, go with the cloth they are on, or
+    # they float over it as soon as he raises an arm.
     straps = [
         (points, weights)
-        for points, _, _, _, made, weights in guard.parts
+        for points, _, _, _, made, weights, _ in guard.parts
         if made[0] == MADE.index("wool") and points[:, 2].min() > 1.385
         if np.abs(points[:, 0]).min() > 0.05
     ]
-    assert len(straps) == 2, len(straps)
+    assert len(straps) == 4, len(straps)
     for points, weights in straps:
         far = ((points[:, None] - guard.cloth[0][None]) ** 2).sum(2)
         apart = np.abs(weights - guard.cloth[1][far.argmin(1)]).sum(1).max()

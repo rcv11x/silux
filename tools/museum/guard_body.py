@@ -31,12 +31,10 @@ FEATURES = {
     **{f"{of}-male-{age}": a * b for of, a in FROM.items() for age, b in AGE.items()},
     # A little heavy, and not from any gym.
     **{f"universal-male-{age}-averagemuscle-maxweight": 0.26 * b for age, b in AGE.items()},
-    **{f"universal-male-{age}-maxmuscle-averageweight": 0.22 * b for age, b in AGE.items()},
-    # Wide of shoulders and of chest, with a belly over his belt.
-    "torso-scale-horiz-incr": 0.26,
-    "torso-scale-depth-incr": 0.20,
-    "torso-vshape-incr": 0.20,
-    "torso-muscle-dorsi-incr": 0.18,
+    **{f"universal-male-{age}-maxmuscle-averageweight": 0.06 * b for age, b in AGE.items()},
+    # Of shoulders as wide as anybody's, for the padding of a coat goes over them: any wider, and
+    # his head looked like that of someone else. And with a belly over his belt.
+    "torso-scale-depth-incr": 0.16,
     "stomach-pregnant-incr": 0.20,
     "stomach-tone-decr": 0.50,
     "neck-scale-horiz-incr": 0.26,
@@ -98,6 +96,24 @@ FEATURES = {
 }
 # What is skin, and what is an eye.
 GROUPS = {"body": 0, "helper-l-eye": 1, "helper-r-eye": 1}
+
+
+# How much nearer to his middle each of his shoulders is than those of the mesh, whose head is
+# small for them. His arms come with them; not his neck nor his hips.
+NARROWER = 0.009
+
+
+def narrower(points):
+    points = np.array(points, dtype=np.float64)
+    x, z = np.abs(points[..., 0]), points[..., 2]
+
+    def ramp(a, b, v):
+        t = np.clip((v - a) / (b - a), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    much = np.maximum(ramp(0.98, 1.18, z), ramp(0.24, 0.30, x)) * ramp(0.055, 0.150, x)
+    points[..., 0] -= np.sign(points[..., 0]) * NARROWER * much
+    return points
 
 
 def _straight(points):
@@ -166,7 +182,7 @@ class Body:
         middle = np.array([0.0, joints["spine01____head"][1], low])
 
         def placed(at):
-            return (at - middle) * scale + (0.0, 0.0, SOLES)
+            return narrower((at - middle) * scale + (0.0, 0.0, SOLES))
 
         self.points = crooked(placed(points))
         # What makes them bigger only moves them: so it says which corners are his ears.
