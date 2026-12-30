@@ -648,7 +648,8 @@ class HomePage(ScrollPage):
         failed = render.worth_a_warning(units, snapshot.network)
         if failed:
             said = render.counted("home.status.units.failed", len(failed))
-            issues.append((f"{said}: {failed[0]}" if len(failed) == 1 else said, "nav.system"))
+            issues.append((f"{said}: {render.unit_in_brief(failed[0])}" if len(failed) == 1
+                           else said, "nav.system"))
         elif failed is not None and not render.failed_services(units):
             # Nor is «no failed services» said of one that isn't warned of.
             checked.append(_("home.status.units.ok"))

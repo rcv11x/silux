@@ -5965,6 +5965,19 @@ def worth_a_warning(units, network) -> Optional[tuple[str, ...]]:
     return tuple(unit for unit in services if not _WAITS_FOR_THE_NETWORK.fullmatch(unit))
 
 
+# What of a service's name fits on Home in the narrowest window.
+LONGEST_UNIT = 40
+
+
+def unit_in_brief(name: str) -> str:
+    """A service's name cut by the middle where it's long: one that unlocks a
+    disk has its whole UUID, 83 letters with no space to break the line at."""
+    if len(name) <= LONGEST_UNIT:
+        return name
+    ending = LONGEST_UNIT // 2
+    return f"{name[:LONGEST_UNIT - ending - 1]}…{name[-ending:]}"
+
+
 def failed_units(units, network=()) -> Optional[str]:
     """The failed services, each name once and how many share it: covered, a
     template's instances have all the same («getty@….service»). One that

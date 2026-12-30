@@ -672,6 +672,19 @@ class TestTheStatusLine(unittest.TestCase):
             with self.subTest(said=said):
                 self.assertEqual(_plain(_home(self, snapshot).status), said)
 
+    def test_a_long_name_doesnt_make_the_page_wider(self):
+        """What unlocks a second disk has its UUID in its name, 83 letters
+        that no line breaks: the page got a horizontal scroll bar."""
+        unit = r"systemd-cryptsetup@luks\x2d" + "0" * 8 + r"\x2d0000" * 3 + r"\x2d" + "0" * 12
+        snapshot = _failed(shared_snapshot(EQUIPOS / "ryzen7-8745hs"), unit + ".service")
+        home = _home(self, snapshot)
+        self.assertEqual(_plain(home.status), "⚠ 1 servicio con fallos: "
+                                              "systemd-cryptsetup@…000000000000.service")
+        # A window of 640 px leaves it 414.
+        self.assertLess(home.status.minimumSizeHint().width(), 400)
+        # Whole on System, where it's looked for.
+        self.assertIn(unit, render.failed_units(snapshot.system.failed_units))
+
     def test_on_system_it_stays_and_says_what_it_does(self):
         network = shared_snapshot(EQUIPOS / "ryzen7-8745hs").network
         units = ("NetworkManager-wait-online.service", "cups.service")
