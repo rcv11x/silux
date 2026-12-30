@@ -732,7 +732,12 @@ def failed_units() -> Optional[list[str]]:
 
 # What systemd says of how a unit failed: a word of its own («exit-code»,
 # «timeout»; systemd.exec(5), $SERVICE_RESULT) and the number the program left.
-_UNIT_RESULT = re.compile(r"[a-z][a-z0-9-]{0,39}")
+# systemd 263's words (src/core: service, socket, mount, swap, automount,
+# path, timer and scope, their `…_result_table`).
+_UNIT_RESULTS = frozenset((
+    "success", "resources", "protocol", "timeout", "exit-code", "signal", "core-dump", "watchdog",
+    "start-limit-hit", "oom-kill", "exec-condition", "unmounted", "trigger-limit-hit",
+    "service-start-limit-hit", "unit-start-limit-hit", "mount-start-limit-hit"))
 
 
 def unit_results(units: Iterable[str]) -> Optional[list[list]]:
@@ -764,7 +769,7 @@ def checked_unit_results(found) -> list[list]:
         word, status = pair if isinstance(pair, (list, tuple)) and len(pair) == 2 else (None, None)
         status = str(status)
         clean.append([
-            word if isinstance(word, str) and _UNIT_RESULT.fullmatch(word) else None,
+            word if isinstance(word, str) and word in _UNIT_RESULTS else None,
             int(status) if status.isascii() and status.isdigit() and len(status) <= 3 else None])
     return clean
 

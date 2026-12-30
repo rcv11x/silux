@@ -335,6 +335,24 @@ class TestPrivacy(unittest.TestCase):
                 self.assertEqual(results.called, asked)
                 self.assertEqual("resultados" in data.get("systemd", {}), asked)
 
+    def test_only_systemds_own_words(self):
+        self.assertEqual(system.checked_unit_results([["juan-perez", 1], ["oom-kill", 9]]),
+                         [[None, 1], ["oom-kill", 9]])
+
+    def test_which_chiplet_goes_first_is_one_of_two_words(self):
+        """At the dump and at the import: an annex can bring any text there."""
+        from silux import volcado
+        for given, kept in (("frequency\n", "frequency\n"), ("cache", "cache"),
+                            ("juanito calle mayor\n", ""), ("cache\nAna\n", "")):
+            for clean in (lambda folder: volcado._Anonymizer(folder, {}).clean_contents(),
+                          volcado.bring_up_to_date):
+                with self.subTest(given=given), tempfile.TemporaryDirectory() as target:
+                    file = pathlib.Path(target, "sys/devices/platform/AMDI0101:00/amd_x3d_mode")
+                    file.parent.mkdir(parents=True)
+                    file.write_text(given)
+                    clean(pathlib.Path(target))
+                    self.assertEqual(file.read_text(), kept)
+
     def test_an_annex_with_it_and_without_it_both_come_in(self):
         """Somebody else's is only taken by its form."""
         from silux import volcado

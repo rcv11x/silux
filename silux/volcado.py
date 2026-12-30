@@ -705,6 +705,11 @@ MEMORY_LAYOUT = (
 X3D_MODE = "/sys/devices/platform/AMDI0101:*/amd_x3d_mode"
 
 
+def _x3d_mode(text: str) -> str:
+    """The file with one of its two words; empty with anything else."""
+    return text if text.strip() in ("frequency", "cache") else ""
+
+
 def _not_shown_yet() -> set[str]:
     """The files of `MEMORY_LAYOUT` and `X3D_MODE` that there are."""
     import glob
@@ -1245,6 +1250,8 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
                 path.write_bytes(_edid_without_serial(path.read_bytes()))
             elif name == "id" and "/ata_device/" in path.as_posix():
                 path.write_text(_identify_without_serial(path.read_text(errors="replace"))[0])
+            elif name == "amd_x3d_mode":
+                path.write_text(_x3d_mode(path.read_text(errors="replace")))
             elif name in privacidad.DMI_VERSION_FILES and "/dmi/id/" in path.as_posix():
                 path.write_text(privacidad.version_without_serial(
                     path.read_text(errors="replace")))
@@ -1682,6 +1689,9 @@ class _Anonymizer:
                 # already put there aren't taken for one.
                 self._secret(data.strip().strip(b"\x00").decode(errors="replace"), "serial")
                 path.write_bytes(re.sub(rb"[^\n\x00]", b"0", data))
+                continue
+            if name == "amd_x3d_mode":
+                path.write_text(_x3d_mode(data.decode(errors="replace")))
                 continue
             if name in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relative:
                 text = data.decode(errors="replace")
