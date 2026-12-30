@@ -79,7 +79,7 @@ cambiarlo: baja el de tu equipo.
 | DDR4, con su SPD y XMP | ✅ | De XMP, solo el primer perfil. |
 | DDR3 y DDR3L | ✅ | |
 | DDR2 | ✅ | Vista solo en portátiles. |
-| DDR5 | ⚠️ | En unos equipos se lee su SPD entero; en otros, solo una parte o nada. Un módulo con XMP o EXPO sale catalogado a su velocidad JEDEC. |
+| DDR5 | ⚠️ | En unos equipos se lee su SPD entero; en otros, solo una parte o nada. Cuando se lee entero, salen también sus perfiles XMP y EXPO, con sus tiempos y su voltaje. |
 | Memoria soldada | ⚠️ | No lleva SPD. Sin permisos solo sale su tipo, y solo si el procesador lleva gráfica de AMD. |
 | ECC, registrada, CAMM2 y CUDIMM | ❔ | |
 

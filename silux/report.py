@@ -271,6 +271,11 @@ def _memory(snapshot: Snapshot) -> str:
             parts.append(f"{spd.ranks} rangos")
         if spd.overclock_profiles:
             parts.append(f"{len(spd.overclock_profiles)} perfiles XMP/EXPO")
+        read = [f"{'/'.join(names)}: {timing.speed_mts} MT/s {timing.summary} "
+                f"{render.timing_voltage(timing, spd)}"
+                for names, timing in render.spd_timings(spd) if timing is not spd.jedec]
+        if read:
+            parts.append(f"({'; '.join(read)})")
         lines.append(" ".join(parts))
     return "\n".join(lines)
 

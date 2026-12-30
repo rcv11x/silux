@@ -211,10 +211,10 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 ## Memoria
 
 64 GiB instalados (62.2 GiB utilizables)
-2 módulos leídos de su chip SPD, catalogados a 4800 MT/s · el zócalo y a cuánto van, con permisos
+2 módulos leídos de su chip SPD, catalogados a 6000 MT/s con XMP o EXPO · el zócalo y a cuánto van, con permisos
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
-DDR5 · catalogada a 4800 MT/s
+DDR5 · catalogada a 6000 MT/s con XMP o EXPO
 Aplicaciones 13.4 GiB · Caché 41.0 GiB · Buffers 249.9 MiB · Libre 7.5 GiB
 Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 
@@ -243,7 +243,7 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 - Referencia: CMK64GX5M2B6000Z30
 - Tipo: DDR5
 - Capacidad: 32 GiB
-- Catalogado a: 4800 MT/s
+- Catalogado a: 6000 MT/s con XMP o EXPO · 4800 MT/s sin perfil (JEDEC)
 - Funcionando a: (necesita permisos)
 - Rangos: 2
 - Voltaje: 1.10 V · nominal del SPD
@@ -261,7 +261,7 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 - Referencia: CMK64GX5M2B6000Z30
 - Tipo: DDR5
 - Capacidad: 32 GiB
-- Catalogado a: 4800 MT/s
+- Catalogado a: 6000 MT/s con XMP o EXPO · 4800 MT/s sin perfil (JEDEC)
 - Funcionando a: (necesita permisos)
 - Rangos: 2
 - Voltaje: 1.10 V · nominal del SPD
@@ -273,12 +273,14 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 
 ### Perfiles y temporizaciones
 
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin XMP activado se queda en los valores conservadores de JEDEC.
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin un perfil XMP o EXPO activado se queda en los valores conservadores de JEDEC.
 
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
+| Módulo 1 · XMP 1 y EXPO 1 | 6000 MT/s | 30 | 9.99 ns | 36 | 36 | 76 | 112 | 1.40 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
+| Módulo 2 · XMP 1 y EXPO 1 | 6000 MT/s | 30 | 9.99 ns | 36 | 36 | 76 | 112 | 1.40 V |
 
 ### Última prueba de memoria
 

@@ -123,8 +123,8 @@ class SpdInfo:
     jedec: Optional[Timings] = None
     profiles: tuple[Timings, ...] = ()
     xmp_revision: Optional[str] = None
-    # Profiles whose presence is recognized but whose figures aren't
-    # interpreted: today, DDR5's. See `_ddr5_profiles`.
+    # The kinds of profile recognized, whether their figures could be read
+    # (those are in `profiles`) or not. See `_ddr5_profiles`.
     overclock_profiles: tuple[str, ...] = ()
     # Only the first page could be read (a DDR5 chip whose page switch the
     # machine blocks): what lies beyond it is unknown, not absent.
@@ -145,6 +145,13 @@ class SpdInfo:
         candidates = [t.speed_mts for t in (self.jedec, *self.profiles) if t]
         candidates += list(self.xmp_speeds_mts)
         return max(candidates) if candidates else None
+
+    @property
+    def fast_profiles(self) -> tuple[Timings, ...]:
+        """A DDR5's profiles at the speed it is rated for, above JEDEC's."""
+        if self.dram_type != "DDR5" or (self.jedec and self.rated_mts == self.jedec.speed_mts):
+            return ()
+        return tuple(p for p in self.profiles if p.speed_mts == self.rated_mts)
 
 
 # The step of the memory speed grid, in MT/s: 200/3, or 66.666… Every speed
@@ -611,20 +618,107 @@ def _decode_ddr5(spd: bytes, address: str, slot: int) -> SpdInfo:
             channel_width * channels, ranks, dies=1 << ((density >> 5) & 0x07))
         if full else None,
         jedec=jedec if jedec.plausible else None,
+        profiles=ddr5_fast_profiles(spd, jedec if jedec.plausible else None),
         overclock_profiles=_ddr5_profiles(spd),
         decoded=True,
         partial=len(spd) < DDR5_SIZE,
     )
 
 
-def _ddr5_profiles(spd: bytes) -> tuple[str, ...]:
-    """Which factory profiles the module carries, without interpreting them.
+def crc16(data: bytes) -> int:
+    """CRC-16 with polynomial 0x1021, from zero: what protects each part of
+    a DDR5 SPD (JESD400-5), the makers' profiles too."""
+    crc = 0
+    for byte in data:
+        crc ^= byte << 8
+        for _bit in range(8):
+            crc = (crc << 1 ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    return crc
 
-    XMP 3.0 and EXPO keep here the timings the maker guarantees beyond
-    JEDEC's. Their formats aren't public like JEDEC's, and reading them by
-    eye would give believable wrong figures, worse than none. Recognizing
-    their signature is safe, and saying they're there beats silence: whoever
-    looks learns their memory can go faster than the table says.
+
+def _block(spd: bytes, start: int, length: int) -> Optional[bytes]:
+    """A part of the SPD that ends in its own checksum, if it is right."""
+    block = spd[start:start + length]
+    if len(block) < length or crc16(block[:-2]) != _u16(block, length - 2):
+        return None
+    return block
+
+
+# Where each field of a profile is, from its start: the voltage (VDD) and the
+# cycle, tAA, tRCD, tRP, tRAS and tRC, in picoseconds. Neither Intel nor AMD
+# publishes the format. XMP 3.0's, from memtest86+ (system/spd.c, December
+# 2026) and the crate spdr 0.1.1 (src/vendor.rs), which credits DDR5SPDEditor
+# too; EXPO's, from spdr and from our own reading of six kits, made before
+# looking at it. All agree, and in the seven kits (spdr's own too) both
+# formats give the figures the part number promises. EXPO's tRC and the bits
+# that say which of its profiles are on (one nibble each) are only from those
+# kits: so a profile isn't dropped for its tRC, and one not marked is.
+XMP3_FIELDS, EXPO_FIELDS = (1, 5, 13, 15, 17, 19, 21), (0, 4, 6, 8, 10, 12, 14)
+XMP3_HEADER, XMP3_FIRST, XMP3_LENGTH, XMP3_ON = 640, 704, 64, 3
+EXPO_START, EXPO_LENGTH, EXPO_ON, EXPO_FIRST, EXPO_PROFILE = 832, 128, 5, 10, 40
+# Two of each: XMP's third is where EXPO's block goes, and the other two are
+# for the user to write.
+FAST_PROFILES = 2
+FAST_MTS, FAST_V = (4000, 10_000), (1.10, 1.60)
+# How much a CL may exceed its tAA: a latency is a whole number of cycles.
+CL_MARGIN = 0.03
+
+
+def _ddr5_voltage(byte: int) -> float:
+    """Whole volts in the three high bits, and steps of 50 mV."""
+    return round((byte >> 5) + (byte & 0x1F) * 0.05, 2)
+
+
+def _fast_profile(name: str, block: bytes, start: int, fields: tuple[int, ...],
+                  jedec: Optional[Timings]) -> Optional[Timings]:
+    """A maker's profile, if its figures make sense: that its block's
+    checksum is right only says that it came whole."""
+    volts = _ddr5_voltage(block[start + fields[0]])
+    tck, taa, *times = (_u16(block, start + field) for field in fields[1:])
+    if not tck or not taa:
+        return None
+    speed, cl = jedec_grade(2_000_000 / tck), _ddr5_cycles(taa, tck)
+    to_column, precharge, active, row_cycle = (_ddr5_cycles(time, tck) for time in times)
+    if (not FAST_MTS[0] <= speed <= FAST_MTS[1] or not FAST_V[0] <= volts <= FAST_V[1]
+            or (jedec is not None and speed < jedec.speed_mts)
+            # DDR5's CLs are even.
+            or not cl or cl % 2 or cl * tck - taa > taa * CL_MARGIN
+            or not to_column or not precharge or not active or active <= to_column):
+        return None
+    # The whole row cycle is usually tRAS and tRP together, but a maker may
+    # set another: the profile stays, and only a figure that can't be is out.
+    if not row_cycle or not active < row_cycle <= 1.5 * (active + precharge):
+        row_cycle = None
+    return Timings(name=name, speed_mts=speed, cl=cl, taa_ps=taa, trcd=to_column, trp=precharge,
+                   tras=active, trc=row_cycle, voltage_v=volts)
+
+
+def ddr5_fast_profiles(spd: bytes, jedec: Optional[Timings]) -> tuple[Timings, ...]:
+    """The makers' profiles of a DDR5 module: XMP 3.0's and EXPO's, each only
+    with its checksum right, marked as on and with figures that make sense.
+
+    An XMP and an EXPO of the same number can differ, as a maker may tune
+    each: both are given. No kit seen so far has them so."""
+    found = []
+    header = _block(spd, XMP3_HEADER, XMP3_LENGTH)
+    if header is not None and header[:2] == b"\x0c\x4a":
+        for number in range(FAST_PROFILES):
+            block = _block(spd, XMP3_FIRST + number * XMP3_LENGTH, XMP3_LENGTH)
+            if block is not None and header[XMP3_ON] >> number & 1:
+                found.append(_fast_profile(f"XMP {number + 1}", block, 0, XMP3_FIELDS, jedec))
+    expo = _block(spd, EXPO_START, EXPO_LENGTH)
+    if expo is not None and expo[:4] == b"EXPO":
+        for number in range(FAST_PROFILES):
+            if expo[EXPO_ON] >> 4 * number & 0xF:
+                found.append(_fast_profile(f"EXPO {number + 1}", expo,
+                                           EXPO_FIRST + number * EXPO_PROFILE, EXPO_FIELDS, jedec))
+    return tuple(profile for profile in found if profile is not None)
+
+
+def _ddr5_profiles(spd: bytes) -> tuple[str, ...]:
+    """Which kinds of profile the module carries, whether their figures can
+    be read (`ddr5_fast_profiles`) or not: whoever looks learns their memory
+    can go faster than the table says.
     """
     d = _Ddr5
     found = []

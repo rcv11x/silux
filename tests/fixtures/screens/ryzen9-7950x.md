@@ -220,10 +220,10 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 ## Memoria
 
 64 GiB instalados (62.4 GiB utilizables)
-4 módulos leídos de su chip SPD, catalogados a 4800 MT/s · el zócalo y a cuánto van, con permisos
+4 módulos leídos de su chip SPD, catalogados a 6000 MT/s con XMP o EXPO · el zócalo y a cuánto van, con permisos
 Los 4 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante de Silux lee esa tabla y otros datos que el sistema reserva al administrador, como el diagnóstico de los discos o el voltaje. No escribe ningún archivo. Solo si pulsas «Cargar ahora» hace algo más: carga un módulo del kernel hasta el próximo arranque.
-DDR5 · catalogada a 4800 MT/s
+DDR5 · catalogada a 6000 MT/s con XMP o EXPO
 Aplicaciones 19.1 GiB · Caché 13.5 GiB · Buffers 756 KiB · Libre 29.8 GiB
 Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 
@@ -252,7 +252,7 @@ Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 - Referencia: KF560C36-16
 - Tipo: DDR5
 - Capacidad: 16 GiB
-- Catalogado a: 4800 MT/s
+- Catalogado a: 6000 MT/s con XMP o EXPO · 4800 MT/s sin perfil (JEDEC)
 - Funcionando a: (necesita permisos)
 - Rangos: 1
 - Voltaje: 1.10 V · nominal del SPD
@@ -270,7 +270,7 @@ Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 - Referencia: KF560C36-16
 - Tipo: DDR5
 - Capacidad: 16 GiB
-- Catalogado a: 4800 MT/s
+- Catalogado a: 6000 MT/s con XMP o EXPO · 4800 MT/s sin perfil (JEDEC)
 - Funcionando a: (necesita permisos)
 - Rangos: 1
 - Voltaje: 1.10 V · nominal del SPD
@@ -288,7 +288,7 @@ Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 - Referencia: KF560C36-16
 - Tipo: DDR5
 - Capacidad: 16 GiB
-- Catalogado a: 4800 MT/s
+- Catalogado a: 6000 MT/s con XMP o EXPO · 4800 MT/s sin perfil (JEDEC)
 - Funcionando a: (necesita permisos)
 - Rangos: 1
 - Voltaje: 1.10 V · nominal del SPD
@@ -306,7 +306,7 @@ Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 - Referencia: KF560C36-16
 - Tipo: DDR5
 - Capacidad: 16 GiB
-- Catalogado a: 4800 MT/s
+- Catalogado a: 6000 MT/s con XMP o EXPO · 4800 MT/s sin perfil (JEDEC)
 - Funcionando a: (necesita permisos)
 - Rangos: 1
 - Voltaje: 1.10 V · nominal del SPD
@@ -318,14 +318,22 @@ Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 
 ### Perfiles y temporizaciones
 
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin XMP activado se queda en los valores conservadores de JEDEC.
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin un perfil XMP o EXPO activado se queda en los valores conservadores de JEDEC.
 
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
+| Módulo 1 · XMP 1 y EXPO 1 | 6000 MT/s | 36 | 11.988 ns | 38 | 38 | 80 | 118 | 1.35 V |
+| Módulo 1 · XMP 2 y EXPO 2 | 5600 MT/s | 36 | 12.852 ns | 38 | 38 | 80 | 118 | 1.25 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
+| Módulo 2 · XMP 1 y EXPO 1 | 6000 MT/s | 36 | 11.988 ns | 38 | 38 | 80 | 118 | 1.35 V |
+| Módulo 2 · XMP 2 y EXPO 2 | 5600 MT/s | 36 | 12.852 ns | 38 | 38 | 80 | 118 | 1.25 V |
 | Módulo 3 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
+| Módulo 3 · XMP 1 y EXPO 1 | 6000 MT/s | 36 | 11.988 ns | 38 | 38 | 80 | 118 | 1.35 V |
+| Módulo 3 · XMP 2 y EXPO 2 | 5600 MT/s | 36 | 12.852 ns | 38 | 38 | 80 | 118 | 1.25 V |
 | Módulo 4 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
+| Módulo 4 · XMP 1 y EXPO 1 | 6000 MT/s | 36 | 11.988 ns | 38 | 38 | 80 | 118 | 1.35 V |
+| Módulo 4 · XMP 2 y EXPO 2 | 5600 MT/s | 36 | 12.852 ns | 38 | 38 | 80 | 118 | 1.25 V |
 
 ### Última prueba de memoria
 

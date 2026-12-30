@@ -79,7 +79,7 @@ your machine.
 | DDR4, with its SPD and XMP | ✅ | Of XMP, only the first profile. |
 | DDR3 and DDR3L | ✅ | |
 | DDR2 | ✅ | Seen on laptops only. |
-| DDR5 | ⚠️ | On some machines its whole SPD is read; on others, only part of it or none. A module with XMP or EXPO shows as rated at its JEDEC speed. |
+| DDR5 | ⚠️ | On some machines its whole SPD is read; on others, only part of it or none. Where it's read whole, its XMP and EXPO profiles show too, with their timings and voltage. |
 | Soldered memory | ⚠️ | It has no SPD. Without permissions only its type shows, and only if the processor has AMD graphics. |
 | ECC, registered, CAMM2 and CUDIMM | ❔ | |
 

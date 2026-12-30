@@ -207,8 +207,43 @@ def memory_rated(module) -> str:
     """«3200 MT/s», saying so when only the firmware's table gives it."""
     if not module.rated_mts:
         return DASH
+    if kinds := fast_profile_kinds([module.spd]):
+        # What it promises with its profile on, and what it does without.
+        text = f'{module.rated_mts} MT/s {_("memory.rated.with").format(kinds=kinds)}'
+        jedec = module.spd.jedec
+        return f'{text} · {_("memory.rated.stock").format(mts=jedec.speed_mts)}' if jedec else text
     text = f"{module.rated_mts} MT/s"
     return f"{text} · {_('memory.source.bios')}" if module.rated_from_firmware else text
+
+
+def fast_profile_kinds(infos) -> Optional[str]:
+    """«XMP o EXPO»: the profiles these DDR5 modules reach the speed they are
+    rated for with, the kinds all of them have; None if any needs none."""
+    kinds = [{p.name.split()[0] for p in info.fast_profiles} if info is not None else set()
+             for info in infos]
+    common = set.intersection(*kinds) if kinds else set()
+    return enumeration([kind for kind in ("XMP", "EXPO") if kind in common], "list.or") or None
+
+
+def spd_timings(spd) -> list[tuple[list[str], object]]:
+    """A module's JEDEC timings and its profiles, each with its names: an
+    XMP and an EXPO that say the same go together."""
+    named: dict[tuple, tuple[list[str], object]] = {}
+    for timing in (spd.jedec, *spd.profiles):
+        if timing is not None:
+            figures = (timing.speed_mts, timing.summary, timing.trc, timing.voltage_v)
+            named.setdefault(figures, ([], timing))[0].append(timing.name)
+    return list(named.values())
+
+
+def spd_profile_lines(spd) -> list[tuple[str, str]]:
+    """A module's profiles for the terminal: «XMP 1 y EXPO 1», «6000 MT/s ·
+    30-38-38-96 · 1.35 V»."""
+    if spd is None:
+        return []
+    return [(enumeration(names),
+             f"{timing.speed_mts} MT/s · {timing.summary} · {timing_voltage(timing, spd)}")
+            for names, timing in spd_timings(spd) if timing is not spd.jedec]
 
 
 def timing_voltage(timing, spd) -> str:
@@ -4305,13 +4340,16 @@ def memory_speed(mts: Optional[int]) -> Optional[int]:
 def memory_module_verdict(module, limit=None) -> Optional[str]:
     """Whether a module runs slower than it allows, and why.
 
-    None if it runs at its own speed; «cpu_max» if at the processor's
-    official maximum (`limit`, from `db.memory_limit`), which is neither a
-    fault nor an inactive profile; «slow» if below without that explaining
-    it.
+    None if it runs at its own speed; «profile» if what it is rated for is a
+    DDR5's fast profile, which nobody has to turn on; «cpu_max» if at the
+    processor's official maximum (`limit`, from `db.memory_limit`), which is
+    neither a fault nor an inactive profile; «slow» if below without that
+    explaining it.
     """
     if not module.underclocked:
         return None
+    if fast_profile_kinds([module.spd]):
+        return "profile"
     current = memory_speed(module.running_mts)
     if limit and current and current >= limit.mts * (1 - ROUNDING_MARGIN):
         return "cpu_max"
@@ -4371,6 +4409,19 @@ def _fast_profile(module) -> Optional[str]:
     return None
 
 
+def _profile_advice(modules, ceiling: int, current: int) -> Optional[tuple[str, str]]:
+    """That these DDR5 modules are made for more with their profile, and its
+    tooltip. Only with the speed the BIOS set to each one read, and a profile
+    at that speed in all of them; and never as a promise: the board, the
+    processor and four modules may not reach it."""
+    kinds = fast_profile_kinds([m.spd for m in modules])
+    if (not kinds or not all(m.configured_mts for m in modules)
+            or current >= ceiling * (1 - ROUNDING_MARGIN)):
+        return None
+    return (_("mem.profile.advice").format(rated=ceiling, kinds=kinds, current=current),
+            _("mem.slow.tip.profile").format(rated=ceiling, actual=current, profile=kinds))
+
+
 def _memory_speed(modules, limit, chipset: bool) -> Optional[tuple[str, str]]:
     """The warning and its tooltip.
 
@@ -4406,13 +4457,18 @@ def _memory_speed(modules, limit, chipset: bool) -> Optional[tuple[str, str]]:
             return _("mem.mixed.rated").format(lento=ceiling, rapido=highest), ""
         return None
 
-    if current < ceiling * (1 - ROUNDING_MARGIN):
+    slowest = min(rated, key=lambda m: m.rated_mts)
+    if slowest.spd is not None and slowest.spd.fast_profiles:
+        # What a DDR5's profile promises isn't what it should be running at:
+        # advice, and only where every module can.
+        if advice := _profile_advice([m for m in modules if m.populated], ceiling, current):
+            return advice
+    elif current < ceiling * (1 - ROUNDING_MARGIN):
         # At the processor's maximum there's no profile to enable: it's what
         # its maker guarantees, and fast modules don't change it.
         if limit and current >= limit.mts * (1 - ROUNDING_MARGIN):
             return _("mem.cpumax").format(actual=current, rated=ceiling,
                                           modelo=memory_limit_label(limit)), ""
-        slowest = min(rated, key=lambda m: m.rated_mts)
         if profile := _fast_profile(slowest):
             return (_("mem.slow.xmp" if profile == "XMP" else "mem.slow.expo").format(
                         rated=ceiling, actual=current),

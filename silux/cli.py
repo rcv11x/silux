@@ -613,13 +613,15 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         if traffic.processor is not None:
             lines.append(_row(style, "", style.dim(
                 _("memory.traffic.note.one").format(n=traffic.processor))))
-    for warning in (render.memory_channel_warning(snapshot.modules, snapshot.cpu.processors),
-                    render.memory_speed_warning(snapshot.modules)):
-        if warning:
-            lines.append(_row(style, "", style.warn(warning)))
+    modules = [m for m in snapshot.modules if m.populated]
+    if warning := render.memory_channel_warning(snapshot.modules, snapshot.cpu.processors):
+        lines.append(_row(style, "", style.warn(warning)))
+    if said := render.memory_speed_warning(snapshot.modules):
+        # That a DDR5's profile isn't on is advice, not something wrong.
+        advice = all(render.memory_module_verdict(m) == "profile" for m in modules)
+        lines.append(_row(style, "", said if advice else style.warn(said)))
     lines.append("")
 
-    modules = [m for m in snapshot.modules if m.populated]
     for number, module in enumerate(modules, 1):
         _heading(lines, style, _("memory.module.n").format(n=number))
         size = module.size_bytes or (module.spd.capacity_bytes if module.spd else None)
@@ -634,7 +636,8 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("memory.field.running"), f"{running} MT/s" if running else None),
             (_("memory.field.voltage"), render.memory_voltage(module)),
             (_("memory.field.form"), render.module_form(module)),
-            (_("memory.field.bank"), render.memory_bank(module.bank))))
+            (_("memory.field.bank"), render.memory_bank(module.bank)),
+            *render.spd_profile_lines(module.spd)))
         lines.append("")
     if not modules:
         # Without permissions the modules come from their SPD chips, read
@@ -649,6 +652,7 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
                 (_("memory.field.size"), render.size(spd.capacity_bytes)
                  if spd.capacity_bytes else None),
                 (_("memory.field.profiles"), ", ".join(spd.overclock_profiles)),
+                *render.spd_profile_lines(spd),
                 (_("memory.field.made"), render.made(spd.manufactured_year,
                                                      spd.manufactured_week))))
             lines.append("")

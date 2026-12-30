@@ -593,6 +593,8 @@ class MemoryPage(ScrollPage):
                                else "memory.spd.rated.many").format(
                                    mts=render.enumeration([str(v) for v in sorted(catalogados)]))
                              if catalogados else "")
+                kinds = render.fast_profile_kinds(snapshot.spd)
+                by_profile = f' {_("memory.rated.with").format(kinds=kinds)}' if kinds else ""
                 # What the chips read don't account for may be soldered (no
                 # chip) or a chip the kernel didn't register: only that it
                 # wasn't read is known.
@@ -600,7 +602,7 @@ class MemoryPage(ScrollPage):
                          if snapshot.spd_accounts_for_all_memory else _("memory.spd.notall"))
                 return (_("memory.spd.read.one" if cuantos == 1
                           else "memory.spd.read.many").format(n=cuantos)
-                        + velocidad + resto)
+                        + velocidad + by_profile + resto)
             if snapshot.not_on_this_platform("modules"):
                 return _("memory.detail.nottold")
             return _("memory.detail.needsroot")
@@ -642,8 +644,11 @@ class MemoryPage(ScrollPage):
             wanted.extend(f"{v} MT/s" for v in sorted(running))
             rated = {m.rated_mts for m in told if not m.configured_mts and m.rated_mts}
             if rated:
-                wanted.append(_("memory.chip.rated").format(
-                    mts=render.enumeration([str(v) for v in sorted(rated)])))
+                chip = _("memory.chip.rated").format(
+                    mts=render.enumeration([str(v) for v in sorted(rated)]))
+                kinds = render.fast_profile_kinds([m.spd for m in told])
+                wanted.append(f'{chip} {_("memory.rated.with").format(kinds=kinds)}' if kinds
+                              else chip)
             veredictos = {render.memory_module_verdict(m, self._limite) for m in modules}
             if "slow" in veredictos:
                 wanted.append(_("memory.chip.underclocked"))
@@ -1058,7 +1063,9 @@ class MemoryPage(ScrollPage):
         elif veredicto == "slow":
             pista = _("memory.tip.running").format(actual=actual, rated=rated)
         else:
-            pista = ""
+            pista = (_("memory.tip.running.profile").format(
+                rated=rated, kinds=render.fast_profile_kinds([spd]))
+                if veredicto == "profile" else "")
         if crudo_mts and crudo_mts != actual:
             firmware = _("memory.tip.firmware").format(mts=crudo_mts)
             pista = f"{pista}\n\n{firmware}" if pista else firmware
@@ -1101,7 +1108,8 @@ class MemoryPage(ScrollPage):
 
         perfiles = spd.overclock_profiles if spd else ()
         grid.set(_("memory.field.profiles"), ", ".join(perfiles) if perfiles else d,
-                 tooltip=_("memory.tip.profiles") if perfiles else "")
+                 tooltip=("" if not perfiles else _("memory.tip.profiles.read") if spd.profiles
+                          else _("memory.tip.profiles")))
         grid.set(_("memory.field.made"),
                  (render.made(spd.manufactured_year, spd.manufactured_week) if spd else None) or d)
         grid.set(_("memory.field.bank"), render.memory_bank(module.bank) or d)
@@ -1118,11 +1126,9 @@ class MemoryPage(ScrollPage):
             spd = module.spd
             if spd is None:
                 continue
-            for timing in (spd.jedec, *spd.profiles):
-                if timing is None:
-                    continue
+            for names, timing in render.spd_timings(spd):
                 rows.append([
-                    f"{etiqueta} · {timing.name}",
+                    f"{etiqueta} · {render.enumeration(names)}",
                     f"{timing.speed_mts} MT/s",
                     str(timing.cl or render.DASH),
                     render.spd_time(timing.taa_ps),
