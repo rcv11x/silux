@@ -75,6 +75,19 @@ impl Tracks {
         track.is_some_and(|track| track.pivot.truncate().distance(HEART.truncate()) < 0.02)
     }
 
+    /// How far the S turns to look at the door, from how it looks at whoever waits for it to
+    /// break: that is how it is when the round begins, with nobody there yet.
+    fn s_rests(&self) -> f32 {
+        let Some(n) = (0..self.tracks.len()).find(|n| self.is_the_s(*n)) else {
+            return 0.0;
+        };
+        let way = |moment| {
+            let right = self.at(n, moment).x_axis;
+            right.y.atan2(right.x)
+        };
+        way(0.0) - way(STILL)
+    }
+
     fn flight(&self, n: usize) -> Option<&Flight> {
         self.flights.get(n.checked_sub(self.tracks.len())?)
     }
@@ -229,7 +242,9 @@ impl Moved {
         let turns = if view.ends {
             Some(s_turns(view.at))
         } else {
-            let follows = || s_follows(view.at, self.turned, moments[1] - moments[2]);
+            let museum = scene.museum.as_ref();
+            let rests = museum.map_or(0.0, |museum| museum.tracks.s_rests());
+            let follows = || s_follows(view.at, rests, self.turned, moments[1] - moments[2]);
             view.free.then(follows)
         };
         let before = std::mem::replace(&mut self.turned, turns);
@@ -290,6 +305,22 @@ mod tests {
             [turned.x, turned.y, turned.z, turned.w, 0.0, 0.0, 1.0],
         ];
         Tracks::read(&track, poses.as_flattened()).unwrap()
+    }
+
+    /// Each museum has its door on its own side: the S rests looking at that of its own.
+    #[test]
+    fn the_s_rests_as_its_round_begins() {
+        let track = [HEART.x, HEART.y, 2.4, 0.0, 1.0 / STILL, 0.0, 2.0, 0.0];
+        let turned = |angle: f32| {
+            let way = Quat::from_rotation_z(angle);
+            [way.x, way.y, way.z, way.w, 0.0, 0.0, 0.0]
+        };
+        for (begins, waits) in [(0.4, 1.1), (-0.9, 0.2)] {
+            let poses = [turned(begins), turned(waits)];
+            let tracks = Tracks::read(&track, poses.as_flattened()).unwrap();
+            assert!((tracks.s_rests() - (begins - waits)).abs() < 1e-3);
+        }
+        assert_eq!(one(0.0).s_rests(), 0.0);
     }
 
     /// The S says where it is once it has turned, and its units stay as they were.
