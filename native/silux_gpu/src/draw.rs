@@ -1212,7 +1212,7 @@ impl Drawing {
                 };
                 self.heart = [Vec4::ZERO, always.extend(0.0), Vec4::ZERO];
                 mishaps::lamps(view.time, &mut self.lamps, &mut self.strong);
-                self.smoke = mishaps::smoke(view.time);
+                self.smoke = mishaps::smoke(view.time, view.at);
                 self.dark = mishaps::dark(view.time);
             }
         }

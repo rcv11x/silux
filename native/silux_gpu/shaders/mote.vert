@@ -24,7 +24,7 @@ void main() {
     int n = gl_InstanceIndex;
     vec3 cell = floor(frame.eye.xyz / CELL) + vec3(n % SIDE, n / SIDE % SIDE, n / SIDE / SIDE) - float(SIDE / 2);
     // Whether there is one, by the cheap draw: most cubes have none.
-    if (drawn(uvec3(ivec3(cell)) * APART) >= 944892805u) return; // 0.22 of them
+    if (drawn(uvec3(ivec3(cell)) * APART) >= 1803886264u) return; // 0.42 of them
     float now = frame.moon_light.w;
     vec3 chance = hash(cell + 731.0), more = hash(cell + 197.0);
     // It goes round slowly, never out of its cube.
@@ -47,7 +47,7 @@ void main() {
     // Against the light it is much brighter than with it. And only the beam itself:
     // not what spills round it.
     vec3 way = (place - frame.eye.xyz) / far;
-    got *= 0.42 / (1.36 - 0.72 * dot(l, way)) * smoothstep(0.945, 0.985, dot(-l, frame.torch_way.xyz));
+    got *= 1.50 / (1.36 - 0.72 * dot(l, way)) * smoothstep(0.945, 0.985, dot(-l, frame.torch_way.xyz));
     // A flake shines more or less as it turns, never all at once.
     float shine = 0.65 + 0.35 * sin(now * (0.7 + chance.z) + chance.x * 40.0);
     sends = got * shine * size * size / (wide * wide) * smoothstep(0.30, 0.80, far) * (1.0 - smoothstep(0.6, 1.0, far / REACH));
@@ -59,7 +59,7 @@ void main() {
     // Seen, but never the brightest thing there.
     float bright = max(sends.r, max(sends.g, sends.b)) * frame.look.x;
     if (bright < 0.0004) return;
-    sends /= 1.0 + bright / 0.045;
+    sends /= 1.0 + bright / 0.085;
     const vec2 CORNERS[6] = vec2[](vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(1.0, 1.0), vec2(-1.0, -1.0), vec2(1.0, 1.0),
                                    vec2(-1.0, 1.0));
     on = CORNERS[gl_VertexIndex] * 2.4;

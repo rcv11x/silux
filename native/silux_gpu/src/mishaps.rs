@@ -147,10 +147,15 @@ fn glow(moment: f32) -> Option<(Vec3, Vec3, f32)> {
     Some((at, Vec3::X, eased(gone / 0.04) * much))
 }
 
+/// The guard's coffee, that he has just poured: over the lid of his flask, where `pieces/desk.py`
+/// has it, and how near one has to be for its steam to be there.
+const CUP: Vec3 = Vec3::new(-3.968, -6.745, 0.790);
+const BY_THE_CUP: f32 = 7.0;
+
 /// Where there is smoke: its foot and how thick it is, and how long it has been rising,
 /// how high it gets, how wide it opens and how much warm light there is round it. As
-/// `air.frag` reads them.
-pub fn smoke(moment: f32) -> [[Vec4; 4]; 2] {
+/// `air.frag` reads them. `eye`, who looks at it.
+pub fn smoke(moment: f32, eye: Vec3) -> [[Vec4; 4]; 2] {
     let plume = |foot: Vec3, since: f32, much: f32, (high, wide): (f32, f32), lasts: f32| {
         let gone = moment - since;
         let left = eased(gone / 0.8) * (1.0 - eased((gone - lasts * 0.4) / (lasts * 0.6)));
@@ -188,7 +193,17 @@ pub fn smoke(moment: f32) -> [[Vec4; 4]; 2] {
     // And by the S, from the second time its cable throws sparks.
     // It has gone by the time one is on the other side, or it would veil the S.
     let heats = plume(on_the_cable(BY_THE_S), LAST[1], 0.7, (1.2, 0.13), 9.0);
-    let all = [first, burst, always, heats];
+    // The coffee's is only seen by the desk, and none of the others is from there. It thins as one
+    // goes away: at the end of its reach nobody sees it come or go.
+    let far = eye.distance(CUP);
+    let last = if far < BY_THE_CUP {
+        let (foot, told) = plume(CUP, -100.0, 0.19, (0.28, 0.12), 1e5);
+        let near = 1.0 - eased((far - 4.0) / (BY_THE_CUP - 4.0));
+        (foot.truncate().extend(foot.w * near), told.with_w(0.10))
+    } else {
+        heats
+    };
+    let all = [first, burst, always, last];
     [all.map(|one| one.0), all.map(|one| one.1)]
 }
 
@@ -491,7 +506,9 @@ mod tests {
 
     #[test]
     fn smoke_rises_from_what_burns_and_goes_away() {
-        let much = |moment: f32, n: usize| smoke(moment)[0][n].w;
+        // From by the S, where all of it can be.
+        let there = Vec3::new(12.6, 6.0, 1.6);
+        let much = |moment: f32, n: usize| smoke(moment, there)[0][n].w;
         assert!(much(BOARD + 3.0, 0) > 0.8 && much(BOARD + 20.0, 0) == 0.0);
         assert!(much(LAMP - 1.0, 1) == 0.0 && much(LAMP + 2.0, 1) > 0.4);
         assert!(much(LAST[0], 3) == 0.0 && much(LAST[4], 3) > 0.4);
@@ -502,5 +519,17 @@ mod tests {
             let jumps = all.windows(2).filter(|two| two[1] - two[0] > 0.06 * most);
             assert_eq!(jumps.count(), 0, "the {n}th");
         }
+    }
+
+    /// The coffee is hot whenever one comes, and its steam doesn't appear at once on the way.
+    #[test]
+    fn the_coffee_steams_by_the_desk() {
+        let from = |far: f32, moment: f32| smoke(moment, CUP + Vec3::X * far)[0][3];
+        for moment in [0.0, 30.0, 99.0, 900.0] {
+            let near = from(1.0, moment);
+            assert!(near.truncate() == CUP && near.w > 0.15, "{near} at {moment}");
+            assert!(from(BY_THE_CUP - 0.05, moment).w < 0.005);
+        }
+        assert!(from(BY_THE_CUP + 0.1, 30.0).truncate() != CUP);
     }
 }
