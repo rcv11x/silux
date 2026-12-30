@@ -28,7 +28,9 @@ class TestRellenosDeLaBios(unittest.TestCase):
                        # AMI's, without its «r», on an ASUS P5SD2-VM's chassis.
                        "Chassis Manufacture",
                        # The SKU's: Phoenix's on a Samsung 300E, and the field's name.
-                       "System SKUNumber", "SKU"):
+                       "System SKUNumber", "SKU",
+                       # ASUS's, on a laptop.
+                       "ASUS-NotebookSKU"):
             with self.subTest(valor=basura):
                 self.assertIsNone(clean_dmi(basura))
 
@@ -50,7 +52,7 @@ class TestRellenosDeLaBios(unittest.TestCase):
                 self.assertIsNone(clean_dmi(filler))
         # One of a single word can be part of a real datum, and part of a
         # longer word is no filler.
-        for real in ("SKU-1234", "OEM-7 Pro", "Empty Desk 500", "Default stringer",
+        for real in ("SKU-1234", "ASUS-NotebookSKU-90NB", "OEM-7 Pro", "Empty Desk 500", "Default stringer",
                      "ThinkCentre M80q", "OMEN by HP 45L Gaming Desktop GT22-0xxx",
                      "Dell Pro Max Tower T2 FCT2250"):
             with self.subTest(real=real):

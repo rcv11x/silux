@@ -1431,6 +1431,8 @@ DMI_PLACEHOLDERS = frozenset({
     "type2 - board product name", "type2 - board version", "type2 - board vendor name",
     # The SKU's: Phoenix's «System SKUNumber» (a Samsung 300E) and «SKU».
     "system skunumber", "sku",
+    # ASUS's, the SKU of its laptops (an X550JK).
+    "asus-notebooksku",
     # HP's, in the system version of its consumer laptops.
     "type1productconfigid",
 })
