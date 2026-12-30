@@ -753,6 +753,11 @@ class Hall:
             c, s = math.sin(a), math.cos(a)
             wide = 0.0045 if k % 5 == 0 else 0.0016
             heap.pipe("hall dark", [(x - (r - 0.02) * c, y - 0.0316, z + (r - 0.02) * s), (x - (r - 0.02 - long) * c, y - 0.0316, z + (r - 0.02 - long) * s)], wide, 4)  # fmt: skip
+        self.hands(x, y, z)
+
+    def hands(self, x, y, z):
+        """Those of the clock, at three."""
+        heap = self.heap
         for turns, long, wide in ((3 / 12, 0.18, 0.0085), (0.0, 0.27, 0.0055)):
             a = TURN * turns
             heap.pipe("hall dark", [(x - 0.03 * math.sin(a), y - 0.036, z - 0.03 * math.cos(a)), (x + long * math.sin(a), y - 0.036, z + long * math.cos(a))], [wide, wide * 0.4], 6)  # fmt: skip

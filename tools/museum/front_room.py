@@ -36,6 +36,8 @@ HEART, ORANGE, LANTERN = 38.0, (1.0, 0.40, 0.12), 3.0
 # The lamp over the poster of the passage, that nobody turns off; and the one of the counter,
 # that somebody should have.
 PICTURE, COUNTER = 13.0, 7.0
+# The one over the list of the rooms, and each of the two bulbs that are left on over the settee.
+LIST, NIGHT = 17.0, 7.0
 # The tubes of the lavatories, seen through their door.
 TUBE, WHITE = 22.0, (0.86, 1.00, 0.90)
 # Where a shadow has an edge that the corners have to tell: the moon on the boards, and the
@@ -75,6 +77,10 @@ VIEWS = {
     "hatch": ((8.1, 2.4, 1.60), (5.7, 3.4, 1.50), 30),
     "office": ((4.75, 4.15, 1.62), (1.0, 1.9, 0.95), 18),
     "desk": ((2.6, 0.95, 1.62), (3.1, 4.4, 1.15), 20),
+    "cup": ((4.05, 2.55, 1.38), (3.44, 3.27, 0.92), 45),
+    "window": ((2.05, 4.05, 1.62), (0.0, 4.20, 1.52), 28),
+    "clock": ((15.2, 4.2, 1.75), (15.4, 8.0, 3.00), 45),
+    "beam": ((13.4, 2.9, 1.62), (6.4, 3.3, 1.50), 26),
     "keys": ((1.75, 4.30, 1.62), (1.52, 5.40, 1.60), 38),
     "drawers": ((1.55, 4.15, 1.45), (0.62, 5.05, 0.70), 32),
     "passage": ((8.8, 5.9, 1.62), (3.6, 7.2, 1.45), 22),
@@ -104,7 +110,7 @@ def materials():
         plain("leaf", (0.014, 0.050, 0.016), 0.36),
         plain("dry leaf", (0.200, 0.120, 0.045), 0.80),
         plain("felt", (0.011, 0.011, 0.012), 0.95),
-        plain("dim", (0.300, 0.275, 0.205), 0.40),
+        plain("dim", (0.480, 0.440, 0.340), 0.40),
         plain("lime", (0.420, 0.385, 0.300), 0.90),
         plain("paint", (0.034, 0.066, 0.053), 0.40),
         plain("skirting", (0.046, 0.026, 0.015), 0.34),
@@ -146,6 +152,10 @@ def build():
     made, mats = front.Front(), hall_room.materials() | materials()
     heap = made.heap
     HERE.put(heap, mats, 34)
+    for hand, middle, speed in made.turning:
+        # Going since long before one came in.
+        for one in HERE.put(hand, mats, 34):
+            one["spin"] = [*HERE(*middle), *(HERE.turn @ Vector((0.0, 1.0, 0.0))), speed, -100.0]
     for words, size, place, turn, mat, *align in made.words:
         said = text("front words", words, size, mats[mat], HERE(*place), turn, size * 0.012)
         if align:
@@ -155,6 +165,13 @@ def build():
             # Under its shade: it looks down, and a little at what it is for.
             glow = lamp("AREA", "picture lamp", PICTURE, WARM, HERE(x, y, z), shape="RECTANGLE", size=0.030, size_y=0.54)  # fmt: skip
             glow.rotation_euler = (0, math.radians(24), 0)
+            continue
+        if what == "list":
+            glow = lamp("AREA", "list lamp", LIST, WARM, HERE(x, y, z), shape="RECTANGLE", size=0.030, size_y=0.82)  # fmt: skip
+            glow.rotation_euler = (0, math.radians(24), -UP)
+            continue
+        if what == "night":
+            lamp("POINT", "night lamp", NIGHT, WARM, HERE(x, y, z), shadow_soft_size=0.035)
             continue
         if what == "desk":
             lamp("AREA", "counter lamp", COUNTER, WARM, HERE(x, y, z), shape="RECTANGLE", size=0.21, size_y=0.080)  # fmt: skip

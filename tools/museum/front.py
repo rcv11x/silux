@@ -46,7 +46,7 @@ LOCKER_LOW, LOCKER_TALL, LOCKER_DEEP = 0.14, 0.405, 0.44
 # Which of them have no key, because somebody took it, and which was left open.
 TAKEN, OPEN = {(0, 2), (2, 0), (1, 3)}, (1, 1)
 # The list of the rooms: the middle of its frame, and how wide and tall it is.
-LIST, LIST_WIDE, LIST_TALL = (7.02, WIDE, 1.86), 1.36, 1.10
+LIST, LIST_WIDE, LIST_TALL = (7.02, WIDE, 1.91), 1.50, 1.20
 ROOMS = (
     ("PLANTA BAJA", "GROUND FLOOR", None),
     ("LAS VÁLVULAS", "THE VALVES", "1"),
@@ -82,6 +82,8 @@ class Front(Hall):
     def __init__(self, seed=1957):
         self.heap, self.rng = Heap(long=3.0, along=0), np.random.default_rng(seed)
         self.words = []
+        # What goes round: what it is, round where and how fast, in radians a second.
+        self.turning = []
         self.floor()
         self.walls()
         self.brought(self.street_door, by=(DOOR_BY, 0.0))
@@ -121,6 +123,20 @@ class Front(Hall):
             whole.light(what, *there([place])[0])
         for words, size, place, (up, lean, round_it), mat in those:
             said.append((words, size, tuple(there([place])[0]), (up, lean, round_it + turn), mat))
+
+    def hands(self, x, y, z):
+        """Those of the clock over the counter, that goes: at three as one gets there, and with
+        one for the seconds."""
+        heaps = [Heap(long=3.0, along=0) for _ in range(3)]
+        for heap, turns, long, wide, out in ((heaps[0], 3 / 12, 0.18, 0.0085, 0.036), (heaps[1], 0.0, 0.27, 0.0055, 0.0375)):  # fmt: skip
+            s, c = math.sin(TURN * turns), math.cos(TURN * turns)
+            heap.pipe("hall dark", [(x - 0.03 * s, y - out, z - 0.03 * c), (x + long * s, y - out, z + long * c)], [wide, wide * 0.4], 6)  # fmt: skip
+        heaps[2].pipe("front rubber", [(x, y - 0.042, z - 0.075), (x, y - 0.042, z + 0.285)], [0.0030, 0.0012], 6)  # fmt: skip
+        heaps[2].turned("front rubber", (x, y - 0.0405, z), [(0.0105, 0.0), (0.0095, 0.0035), (0.0, 0.0040)], 20, "-y")  # fmt: skip
+        for heap, lasts in zip(heaps, (43200, 3600, 60)):
+            for verts, _faces in heap.parts.values():
+                verts[:] = [np.asarray(some) + (COUNTER_BY, 0.0, 0.0) for some in verts]
+            self.turning.append((heap, (x + COUNTER_BY, y, z), TURN / lasts))
 
     def postcards(self, x, y):
         """The shop puts them by the lavatories, where here there is no room: see `CARDS`."""
@@ -183,7 +199,15 @@ class Front(Hall):
             grid = [[(x, y, z) for x in np.linspace(x0, x1, many[0] + 1)] for y in np.linspace(y0, y1, many[1] + 1)]  # fmt: skip
             heap.sheet("hall plaster", grid, turned=True)
         self.lamp(*MEDAL)
-        self.lamp(SETTEE[0], SETTEE[1])
+        self.lamp(*SETTEE)
+        # Of the one over the settee, two bulbs are left on all night, for whoever goes round to
+        # see where they step.
+        for k in (2, 4):
+            a = TURN * k / 6 + 0.26
+            x, y = SETTEE[0] + 0.50 * math.cos(a), SETTEE[1] + 0.50 * math.sin(a)
+            heap.turned("front tube", (x, y, 2.958), [(0.010, 0.0), (0.024, 0.010), (0.029, 0.024), (0.024, 0.038), (0.012, 0.050)], 24)  # fmt: skip
+            heap.turned("front tube", (x, y, 2.958), [(0.010, 0.0), (0.0, -0.001)], -24)
+            heap.light("night", x, y, 2.90)
 
     def through(self, hole, near, far, mat="hall walnut"):
         """What a wall along x is lined with where a door goes through it, and its threshold."""
@@ -290,19 +314,26 @@ class Front(Hall):
             line([(u, -0.392), (u, -0.440)], 0.0160)
         for words, size, up, mat in (("DE LA VÁLVULA", 0.086, 0.640, "hall cream paper"), ("AL CHIP", 0.086, 0.552, "hall cream paper"), ("FROM THE VALVE TO THE CHIP", 0.0420, -0.510, "hall cream paper"), ("Empieza en la sala 1  ·  Starts in room 1", 0.0290, -0.572, "front dim")):  # fmt: skip
             self.words.append((words, size * big, there(0.0, up, 0.0114), EAST, mat))
-        # The lamp: a bar on two bent arms, and its shade that looks down and at the wall.
-        top = z + high + 0.175
-        for v in (-0.20, 0.20):
-            arm = [(0.0, y + v, top - 0.075), (0.060, y + v, top - 0.070), (0.150, y + v, top - 0.030), (0.205, y + v, top + 0.012)]  # fmt: skip
+        self.over_it(lambda out, v, up: (out, y + v, up), z + high + 0.175, 0.30, ("x", "y", "-y"))
+        heap.light("picture", 0.196, y, z + high + 0.149)
+
+    def over_it(self, there, top, half, ways):
+        """The lamp of what hangs on a wall: a bar on two bent arms, and its shade that looks down
+        and at the wall. `there`, where something is that is so far out of it, along it and up;
+        `half`, how long it is to each side; and `ways`, what is out of the wall, along it and
+        back."""
+        heap, (out, along, back) = self.heap, ways
+        for v in (-half * 2 / 3, half * 2 / 3):
+            arm = [there(0.0, v, top - 0.075), there(0.060, v, top - 0.070), there(0.150, v, top - 0.030), there(0.205, v, top + 0.012)]  # fmt: skip
             heap.pipe("hall brass", arm, 0.0065, 12)
-            heap.turned("hall brass", (0.0, y + v, top - 0.075), [(0.024, 0.0), (0.022, 0.006), (0.0, 0.010)], 28, "x")  # fmt: skip
+            heap.turned("hall brass", there(0.0, v, top - 0.075), [(0.024, 0.0), (0.022, 0.006), (0.0, 0.010)], 28, out)  # fmt: skip
         turned = np.linspace(-0.55, math.pi - 0.15, 15)
-        shade = [[(0.205 + 0.036 * math.cos(a), v, top + 0.036 * math.sin(a)) for v in np.linspace(y - 0.30, y + 0.30, 7)] for a in turned]  # fmt: skip
+        shade = [[there(0.205 + 0.036 * math.cos(a), v, top + 0.036 * math.sin(a)) for v in np.linspace(-half, half, 7)] for a in turned]  # fmt: skip
         heap.cloth("hall brass", shade, "hall opal", 0.0016)
-        for v in (-0.30, 0.30):
-            heap.turned("hall brass", (0.205, y + v, top), [(0.0365, 0.0), (0.0, 0.0012)], 28, "y" if v > 0 else "-y")  # fmt: skip
-        heap.pipe("front tube", [(0.202, y - 0.27, top - 0.004), (0.202, y + 0.27, top - 0.004)], 0.0105, 14, shut=True)  # fmt: skip
-        heap.light("picture", 0.196, y, top - 0.026)
+        for v in (-half, half):
+            heap.turned("hall brass", there(0.205, v, top), [(0.0365, 0.0), (0.0, 0.0012)], 28, along if v > 0 else back)  # fmt: skip
+        long = half - 0.03
+        heap.pipe("front tube", [there(0.202, -long, top - 0.004), there(0.202, long, top - 0.004)], 0.0105, 14, shut=True)  # fmt: skip
 
     def signs(self):
         """What the old hall says over each thing, where each is now; and the way to each room."""
@@ -315,13 +346,14 @@ class Front(Hall):
             ("RECUERDOS · GIFT SHOP", 0.120, ((SHOP[0] + SHOP[1]) / 2 + SHOP_BY, 1.55 + 0.0315, 2.71), NORTH, "hall gilt"),
         ]  # fmt: skip
         # Enamel, white on blue, as those of a street: over the way to the valves, over that of
-        # the lavatories and on the door only the guard opens.
+        # the lavatories and over the door only the guard goes through.
         a, b, top = great.VALVES[2:]
         self.enamel(((a + b) / 2, WIDE - 0.004, top + 0.235), (0, -1), 1.06, 0.20, (("1 · LAS VÁLVULAS", 0.070, 0.026), ("THE VALVES", 0.038, -0.062)))  # fmt: skip
         a, b, top = great.BATHS[2:]
         self.enamel((RIGHT - 0.004, (a + b) / 2, top + 0.245), (-1, 0), 0.62, 0.20, (("BAÑOS", 0.070, 0.026), ("LAVATORIES", 0.038, -0.062)))  # fmt: skip
-        a, b, _top = great.OFFICE[2:]
-        self.enamel(((a + b) / 2, PASS_LOW - 0.055, 1.60), (0, 1), 0.44, 0.17, (("PRIVADO", 0.058, 0.020), ("STAFF ONLY", 0.032, -0.052)))  # fmt: skip
+        # Over it, as the others: the door is open, and where it would be shut there is only air.
+        a, b, top = great.OFFICE[2:]
+        self.enamel(((a + b) / 2, PASS_LOW + 0.004, top + 0.235), (0, 1), 0.62, 0.20, (("PRIVADO", 0.070, 0.026), ("STAFF ONLY", 0.038, -0.062)))  # fmt: skip
 
     def enamel(self, at, out, wide, tall, lines):
         """A plate of enamel on what looks at `out`: a hair domed, with its white edge and a
@@ -649,8 +681,9 @@ class Front(Hall):
     # -- the list of the rooms -------------------------------------------------------------------------
 
     def rooms(self):
-        """On a board of black felt with grooves, in letters of ivory that one puts by hand: one
-        has fallen, and lies at its foot."""
+        """On a board of black felt with grooves, in letters of ivory that one puts by hand. With
+        its own lamp, that is on all night, and no glass: the torch shone in it, right where one
+        was reading."""
         heap, (x, y, z), wide, tall = self.heap, LIST, LIST_WIDE, LIST_TALL
         half, high = wide / 2, tall / 2
         for u0, u1, v0, v1 in ((-half - 0.055, half + 0.055, high, high + 0.055), (-half - 0.055, half + 0.055, -high - 0.055, -high), (-half - 0.055, -half, -high, high), (half, half + 0.055, -high, high)):  # fmt: skip
@@ -663,25 +696,21 @@ class Front(Hall):
             for t, deep in ((0.0, 0.0), (0.62, 0.0), (0.70, 0.0032), (0.92, 0.0032)):
                 grid.append([(u, y - 0.016 + deep, foot + t * tall / many) for u in np.linspace(x - half, x + half, 3)])  # fmt: skip
         heap.sheet("front felt", grid)
-        glass = y - 0.0365
-        heap.box(
-            "hall pane", (x - half, glass - 0.002, z - high), (x + half, glass + 0.002, z + high)
-        )
-        up = z + high - 0.105
-        self.letters("MUSEO DE LA INFORMÁTICA", 0.052, x, up)
-        up -= 0.060
+        up = z + high - 0.110
+        self.letters("MUSEO DE LA INFORMÁTICA", 0.066, x, up)
+        up -= 0.050
         for spanish, english, number in ROOMS:
             head = number is None and spanish != "LA S"
-            up -= 0.094 if head else 0.072
-            size = 0.029 if head else 0.036
-            left = x - half + (0.070 if head else 0.165)
+            up -= 0.104 if head else 0.082
+            size = 0.036 if head else 0.049
+            left = x - half + (0.070 if head else 0.180)
             if number:
-                self.letters(number, 0.036, x - half + 0.090, up)
-            # The one that fell is the first of the servers' name.
-            fallen = spanish == "LOS SERVIDORES"
-            self.letters("LOS  ERVIDORES" if fallen else spanish, size, left, up, "LEFT")
-            self.letters(english, size * 0.66, x + half - 0.070, up, "RIGHT", "front dim")
-        self.words.append(("S", 0.036, (x - 0.16, y - 0.0210, z - high + 0.004), (UP, 1.32, 0), "hall ivory"))  # fmt: skip
+                self.letters(number, size, x - half + 0.095, up)
+            self.letters(spanish, size, left, up, "LEFT")
+            self.letters(english, 0.034, x + half - 0.070, up, "RIGHT", "front dim")
+        top = z + high + 0.215
+        self.over_it(lambda out, v, up: (x + v, y - out, up), top, 0.44, ("-y", "x", "-x"))
+        heap.light("list", x, y - 0.196, top - 0.026)
 
     def letters(self, words, size, x, up, align="CENTER", mat="hall ivory"):
         self.words.append((words, size, (x, LIST[1] - 0.0172, up), SOUTH, mat, align))
