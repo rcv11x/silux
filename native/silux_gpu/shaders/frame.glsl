@@ -385,6 +385,21 @@ float through_glass(vec3 at, vec3 way) {
     return passed;
 }
 
+// How the S of amber glass is where a ray meets it, of what it gives as a whole: its wire alight,
+// and round it the glass, with its cut edges a little brighter. As one colour, what it was seen in
+// had a white stain with its outline. One, for whatever else gives light.
+vec3 drawn_in_the_s(vec3 there) {
+    float units = frame.amber[0].w;
+    vec3 off = (there - frame.amber[0].xyz) * units;
+    if (units <= 0.0 || dot(off, off) > 35.0 * 35.0) return vec3(1.0);
+    vec3 across = frame.amber[1].xyz, ahead = vec3(-across.y, across.x, 0.0);
+    if (abs(dot(off, ahead)) > GLASS_THICK) return vec3(1.0);
+    vec2 is = logo_at(vec2(dot(off, across), off.z));
+    if (is.x > 0.6) return vec3(1.0);
+    vec3 glass = vec3(1.0, 0.44, 0.060) * mix(0.14, 0.30, smoothstep(-GLASS_CUT, -0.3, is.x));
+    return mix(glass, vec3(1.1), exp(-is.y * is.y * 1.1));
+}
+
 // And of each colour, how much gets through the S: it is solid glass, so what it throws on the
 // wall isn't a shade but its own amber, with a dark rim where its edges are cut, that send the
 // light aside, and a line inside it where they gather it.

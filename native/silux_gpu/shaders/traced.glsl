@@ -165,7 +165,7 @@ vec3 met_along(vec3 from, vec3 way, uint what, out float far, out vec3 sends, ou
     // What gives light looks the same whatever falls on it; the S, as it is at the end.
     if (met.which == 18u) return frame.heart[1].rgb;
     if ((met.flags & 2147483648u) != 0u) return still * of_a_pilot(later, there);
-    if ((met.flags & 4096u) != 0u) return still * level * fed(from + way * far) * shelved(there);
+    if ((met.flags & 4096u) != 0u) return still * level * fed(from + way * far) * shelved(there) * drawn_in_the_s(there);
     bool sheet = met.kind == 0u;
     if (sheet && (met.maps & 2u) != 0u)
         diffuse = textureLod(sampler2D(sheets[nonuniformEXT(met.sheet * 4u + 1u)], smooth_sampler), place, 1.0).rgb;
