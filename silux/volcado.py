@@ -1126,17 +1126,6 @@ XMP3_NAMES, XMP3_HEADER_CRC, XMP3_USERS = slice(654, 702), 702, 896
 EXPO_BLOCK = slice(832, 960)
 
 
-def spd_crc(data: bytes) -> int:
-    """CRC-16 with polynomial 0x1021, from zero: what protects each part of
-    an SPD (JESD400-5)."""
-    crc = 0
-    for byte in data:
-        crc ^= byte << 8
-        for _bit in range(8):
-            crc = (crc << 1 ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
-    return crc
-
-
 def _spd_without_names(data: bytes) -> bytes:
     """A DDR5 SPD with nothing a person can have written: the names of its
     XMP profiles at zero, with their block's checksum made again if it was
@@ -1149,9 +1138,9 @@ def _spd_without_names(data: bytes) -> bytes:
         names = clean[XMP3_NAMES]
         clean[XMP3_NAMES] = bytes(len(names))
         crc = slice(XMP3_HEADER_CRC, XMP3_HEADER_CRC + 2)
-        if len(data) >= crc.stop and data[crc] == spd_crc(
+        if len(data) >= crc.stop and data[crc] == spd.crc16(
                 data[SPD_FREE:XMP3_HEADER_CRC]).to_bytes(2, "little"):
-            clean[crc] = spd_crc(clean[SPD_FREE:XMP3_HEADER_CRC]).to_bytes(2, "little")
+            clean[crc] = spd.crc16(clean[SPD_FREE:XMP3_HEADER_CRC]).to_bytes(2, "little")
     if data[EXPO_BLOCK.start:EXPO_BLOCK.start + 4] == b"EXPO":
         clean[EXPO_BLOCK] = data[EXPO_BLOCK]
     return bytes(clean)

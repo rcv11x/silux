@@ -20,6 +20,7 @@ from __future__ import annotations
 import errno
 import functools
 import json
+import math
 import os
 import pathlib
 import re
@@ -152,6 +153,14 @@ class SpdInfo:
         if self.dram_type != "DDR5" or (self.jedec and self.rated_mts == self.jedec.speed_mts):
             return ()
         return tuple(p for p in self.profiles if p.speed_mts == self.rated_mts)
+
+    @property
+    def stock_mts(self) -> Optional[int]:
+        """The speed it runs at with no profile to turn on: JEDEC's for a
+        DDR5 with a faster one."""
+        if self.fast_profiles:
+            return self.jedec.speed_mts if self.jedec else None
+        return self.rated_mts
 
 
 # The step of the memory speed grid, in MT/s: 200/3, or 66.666… Every speed
@@ -660,8 +669,25 @@ EXPO_START, EXPO_LENGTH, EXPO_ON, EXPO_FIRST, EXPO_PROFILE = 832, 128, 5, 10, 40
 # for the user to write.
 FAST_PROFILES = 2
 FAST_MTS, FAST_V = (4000, 10_000), (1.10, 1.60)
-# How much a CL may exceed its tAA: a latency is a whole number of cycles.
-CL_MARGIN = 0.03
+# What a time may be over a whole number of cycles and still be it.
+CYCLE_MARGIN = 0.1
+
+
+def _profile_speed(tck: int) -> tuple[int, float]:
+    """The speed whose cycle these whole picoseconds are, cut or rounded, and
+    the longer of the two cycles, to count with: 243 ps are 8200 MT/s's
+    243.9, and with the 243 a CL 38 came out as 39. A maker's times may come
+    from either."""
+    for picoseconds in (tck, tck + 0.5):
+        speed = jedec_grade(2_000_000 / picoseconds)
+        if speed and -1 < tck - 2_000_000 / speed <= 0.5:
+            return speed, max(tck, 2_000_000 / speed)
+    return round(2_000_000 / tck), tck
+
+
+def _profile_cycles(picoseconds: int, cycle: float) -> int:
+    """A maker's time in clock cycles, up to the next whole one."""
+    return max(0, math.ceil(picoseconds / cycle - CYCLE_MARGIN))
 
 
 def _ddr5_voltage(byte: int) -> float:
@@ -677,20 +703,22 @@ def _fast_profile(name: str, block: bytes, start: int, fields: tuple[int, ...],
     tck, taa, *times = (_u16(block, start + field) for field in fields[1:])
     if not tck or not taa:
         return None
-    speed, cl = jedec_grade(2_000_000 / tck), _ddr5_cycles(taa, tck)
-    to_column, precharge, active, row_cycle = (_ddr5_cycles(time, tck) for time in times)
+    speed, cycle = _profile_speed(tck)
     if (not FAST_MTS[0] <= speed <= FAST_MTS[1] or not FAST_V[0] <= volts <= FAST_V[1]
-            or (jedec is not None and speed < jedec.speed_mts)
-            # DDR5's CLs are even.
-            or not cl or cl % 2 or cl * tck - taa > taa * CL_MARGIN
-            or not to_column or not precharge or not active or active <= to_column):
+            or (jedec is not None and speed < jedec.speed_mts)):
+        return None
+    cl = _profile_cycles(taa, cycle)
+    # DDR5's CLs are even: 16 ns at 5600 MT/s are 45 cycles, and CL 46.
+    cl += cl % 2
+    to_column, precharge, active, row_cycle = (_profile_cycles(time, cycle) for time in times)
+    if (not PLAUSIBLE_CL[0] <= cl <= PLAUSIBLE_CL[1] or not to_column or not precharge
+            or active <= to_column):
         return None
     # The whole row cycle is usually tRAS and tRP together, but a maker may
     # set another: the profile stays, and only a figure that can't be is out.
-    if not row_cycle or not active < row_cycle <= 1.5 * (active + precharge):
-        row_cycle = None
+    can_be = active < row_cycle <= 1.5 * (active + precharge)
     return Timings(name=name, speed_mts=speed, cl=cl, taa_ps=taa, trcd=to_column, trp=precharge,
-                   tras=active, trc=row_cycle, voltage_v=volts)
+                   tras=active, trc=row_cycle if can_be else None, voltage_v=volts)
 
 
 def ddr5_fast_profiles(spd: bytes, jedec: Optional[Timings]) -> tuple[Timings, ...]:

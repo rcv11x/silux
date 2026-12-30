@@ -545,15 +545,19 @@ class MemoryPage(ScrollPage):
         # manda. La regla vive en `render`, al lado de la del canal.
         chipset = bool(snapshot.cpu.types) and db.memory_controller_in_chipset(
             snapshot.cpu.types[0])
+        tip = render.memory_speed_tip(modulos, self._limite, chipset)
         if (velocidad := render.memory_speed_warning(modulos, self._limite, chipset)):
             lineas.append(velocidad)
+        elif advice := render.memory_profile_advice(modulos):
+            lineas.append(advice[0])
+            tip = advice[1]
         if chipset:
             # Antes de Nehalem: no hay «máximo del procesador» del que hablar.
             lineas.append(_("mem.chipset"))
         self.avisos.setText("  ".join(lineas))
         self.avisos.setVisible(bool(lineas))
         # Where the speed warning's figures come from: the SPD or the BIOS.
-        self.avisos.setToolTip(render.memory_speed_tip(modulos, self._limite, chipset))
+        self.avisos.setToolTip(tip)
 
     @staticmethod
     def _limite_del_procesador(snapshot: Snapshot):
@@ -1058,10 +1062,11 @@ class MemoryPage(ScrollPage):
         # Si la BIOS escribió el otro redondeo del mismo grado, su número queda
         # aquí: es el que sale en `dmidecode` y hace falta para contrastar.
         if veredicto == "cpu_max":
-            pista = _("memory.tip.cpumax").format(actual=actual, rated=rated,
+            pista = _("memory.tip.cpumax").format(actual=actual, rated=module.stock_mts,
                                                   modelo=render.memory_limit_label(limite))
         elif veredicto == "slow":
-            pista = _("memory.tip.running").format(actual=actual, rated=rated)
+            pista = _("memory.tip.running" if module.stock_mts == rated
+                      else "memory.tip.running.stock").format(actual=actual, rated=module.stock_mts)
         else:
             pista = (_("memory.tip.running.profile").format(
                 rated=rated, kinds=render.fast_profile_kinds([spd]))
@@ -1138,7 +1143,9 @@ class MemoryPage(ScrollPage):
                     str(timing.trc or render.DASH),
                     render.timing_voltage(timing, spd),
                 ])
-                tooltips.append(f"{spd.part_number or ''} · {spd.address}".strip(" ·"))
+                chip = f"{spd.part_number or ''} · {spd.address}".strip(" ·")
+                # A narrow window cuts two names together.
+                tooltips.append(f"{render.enumeration(names)}\n{chip}" if len(names) > 1 else chip)
 
         self.timings_card.setVisible(bool(rows))
         if rows:
@@ -1150,7 +1157,9 @@ class MemoryPage(ScrollPage):
         # the sanity check (F-A2), it has one this version cannot read.
         spds = [m.spd for m in modules if m.spd is not None]
         if any(s.profiles or s.overclock_profiles for s in spds):
-            nota = "memory.spd.note"
+            # EXPO is only DDR5's.
+            nota = ("memory.spd.note.ddr5" if any(s.dram_type == "DDR5" for s in spds)
+                    else "memory.spd.note")
         elif any(s.partial for s in spds):
             # The profiles would be on the pages that couldn't be read.
             nota = "memory.spd.note.partial"

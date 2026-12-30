@@ -616,10 +616,11 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     modules = [m for m in snapshot.modules if m.populated]
     if warning := render.memory_channel_warning(snapshot.modules, snapshot.cpu.processors):
         lines.append(_row(style, "", style.warn(warning)))
-    if said := render.memory_speed_warning(snapshot.modules):
-        # That a DDR5's profile isn't on is advice, not something wrong.
-        advice = all(render.memory_module_verdict(m) == "profile" for m in modules)
-        lines.append(_row(style, "", said if advice else style.warn(said)))
+    if warning := render.memory_speed_warning(snapshot.modules):
+        lines.append(_row(style, "", style.warn(warning)))
+    elif advice := render.memory_profile_advice(snapshot.modules):
+        # Nothing is wrong: in the terminal's own colour.
+        lines.append(_row(style, "", advice[0]))
     lines.append("")
 
     for number, module in enumerate(modules, 1):

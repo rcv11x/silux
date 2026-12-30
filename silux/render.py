@@ -227,13 +227,13 @@ def fast_profile_kinds(infos) -> Optional[str]:
 
 def spd_timings(spd) -> list[tuple[list[str], object]]:
     """A module's JEDEC timings and its profiles, each with its names: an
-    XMP and an EXPO that say the same go together."""
+    XMP and an EXPO that say the same go together. JEDEC's are always apart:
+    a DDR4's XMP may repeat them."""
     named: dict[tuple, tuple[list[str], object]] = {}
-    for timing in (spd.jedec, *spd.profiles):
-        if timing is not None:
-            figures = (timing.speed_mts, timing.summary, timing.trc, timing.voltage_v)
-            named.setdefault(figures, ([], timing))[0].append(timing.name)
-    return list(named.values())
+    for timing in spd.profiles:
+        figures = (timing.speed_mts, timing.summary, timing.trc, timing.voltage_v)
+        named.setdefault(figures, ([], timing))[0].append(timing.name)
+    return [*([([spd.jedec.name], spd.jedec)] if spd.jedec else []), *named.values()]
 
 
 def spd_profile_lines(spd) -> list[tuple[str, str]]:
@@ -4340,16 +4340,14 @@ def memory_speed(mts: Optional[int]) -> Optional[int]:
 def memory_module_verdict(module, limit=None) -> Optional[str]:
     """Whether a module runs slower than it allows, and why.
 
-    None if it runs at its own speed; «profile» if what it is rated for is a
-    DDR5's fast profile, which nobody has to turn on; «cpu_max» if at the
-    processor's official maximum (`limit`, from `db.memory_limit`), which is
-    neither a fault nor an inactive profile; «slow» if below without that
-    explaining it.
+    None if it runs at its own speed; «profile» if that is a DDR5's stock
+    speed and it has a faster profile, which nobody has to turn on;
+    «cpu_max» if at the processor's official maximum (`limit`, from
+    `db.memory_limit`), which is neither a fault nor an inactive profile;
+    «slow» if below without that explaining it.
     """
     if not module.underclocked:
-        return None
-    if fast_profile_kinds([module.spd]):
-        return "profile"
+        return "profile" if without_its_profile(module) else None
     current = memory_speed(module.running_mts)
     if limit and current and current >= limit.mts * (1 - ROUNDING_MARGIN):
         return "cpu_max"
@@ -4409,17 +4407,32 @@ def _fast_profile(module) -> Optional[str]:
     return None
 
 
-def _profile_advice(modules, ceiling: int, current: int) -> Optional[tuple[str, str]]:
+def without_its_profile(module) -> bool:
+    """Whether a DDR5 with a fast profile runs at its stock speed. Faster, it
+    is on another of its profiles or set by hand, and there's nothing to
+    advise; slower, something else holds it back. Only with the speed the
+    BIOS set."""
+    return bool(module.spd is not None and module.spd.fast_profiles and module.stock_mts
+                and module.configured_mts and not module.underclocked
+                and memory_speed(module.configured_mts)
+                <= module.stock_mts * (1 + ROUNDING_MARGIN))
+
+
+def memory_profile_advice(modules) -> Optional[tuple[str, str]]:
     """That these DDR5 modules are made for more with their profile, and its
-    tooltip. Only with the speed the BIOS set to each one read, and a profile
-    at that speed in all of them; and never as a promise: the board, the
-    processor and four modules may not reach it."""
-    kinds = fast_profile_kinds([m.spd for m in modules])
-    if (not kinds or not all(m.configured_mts for m in modules)
-            or current >= ceiling * (1 - ROUNDING_MARGIN)):
+    tooltip: advice, never a warning. Only with all of them at their stock
+    speed and rated for the same with one kind of profile; and never as a
+    promise: the board, the processor and four modules may not reach it."""
+    fitted = [m for m in modules if m.populated]
+    kinds = fast_profile_kinds([m.spd for m in fitted])
+    if (not kinds or len({m.rated_mts for m in fitted}) > 1
+            or not all(map(without_its_profile, fitted))):
         return None
-    return (_("mem.profile.advice").format(rated=ceiling, kinds=kinds, current=current),
-            _("mem.slow.tip.profile").format(rated=ceiling, actual=current, profile=kinds))
+    rated = fitted[0].rated_mts
+    current = memory_speed(min(m.configured_mts for m in fitted))
+    text = _("mem.profile.advice.one" if len(fitted) == 1 else "mem.profile.advice")
+    return (text.format(rated=rated, kinds=kinds, current=current),
+            _("mem.slow.tip.profile").format(rated=rated, actual=current, profile=kinds))
 
 
 def _memory_speed(modules, limit, chipset: bool) -> Optional[tuple[str, str]]:
@@ -4457,18 +4470,22 @@ def _memory_speed(modules, limit, chipset: bool) -> Optional[tuple[str, str]]:
             return _("mem.mixed.rated").format(lento=ceiling, rapido=highest), ""
         return None
 
-    slowest = min(rated, key=lambda m: m.rated_mts)
-    if slowest.spd is not None and slowest.spd.fast_profiles:
-        # What a DDR5's profile promises isn't what it should be running at:
-        # advice, and only where every module can.
-        if advice := _profile_advice([m for m in modules if m.populated], ceiling, current):
-            return advice
-    elif current < ceiling * (1 - ROUNDING_MARGIN):
+    # What a DDR5's profile promises isn't what it should be running at: that
+    # is `memory_profile_advice`'s.
+    rated = [m for m in rated if m.stock_mts]
+    if not rated:
+        return None
+    slowest = min(rated, key=lambda m: m.stock_mts)
+    ceiling, highest = slowest.stock_mts, max(m.stock_mts for m in rated)
+    if current < ceiling * (1 - ROUNDING_MARGIN):
         # At the processor's maximum there's no profile to enable: it's what
         # its maker guarantees, and fast modules don't change it.
         if limit and current >= limit.mts * (1 - ROUNDING_MARGIN):
             return _("mem.cpumax").format(actual=current, rated=ceiling,
                                           modelo=memory_limit_label(limit)), ""
+        if ceiling != slowest.rated_mts:
+            return (_("mem.slow.stock").format(rated=ceiling, actual=current),
+                    _("mem.slow.tip.spd").format(rated=ceiling, actual=current))
         if profile := _fast_profile(slowest):
             return (_("mem.slow.xmp" if profile == "XMP" else "mem.slow.expo").format(
                         rated=ceiling, actual=current),
@@ -4480,7 +4497,9 @@ def _memory_speed(modules, limit, chipset: bool) -> Optional[tuple[str, str]]:
                     rated=ceiling, actual=current),
                 _("mem.slow.tip.spd" if from_spd else "mem.slow.tip.bios").format(
                     rated=ceiling, actual=current))
-    if highest > ceiling * (1 + ROUNDING_MARGIN):
+    # Where the slowest has a faster profile, the set may go past its stock
+    # speed: nothing is said of how far.
+    if highest > ceiling * (1 + ROUNDING_MARGIN) and slowest.stock_mts == slowest.rated_mts:
         return _("mem.mixed").format(actual=current, lento=ceiling, rapido=highest), ""
     return None
 

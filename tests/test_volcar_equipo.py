@@ -61,7 +61,7 @@ class TestPiezasSinNumeroDeSerie(unittest.TestCase):
             "sys/devices/pci*/*/i2c-*/*/eeprom"))
         data = bytearray(first.read_bytes())
         data[654:702] = names.ljust(48, b"\0")
-        data[702:704] = volcar.spd_crc(data[640:702]).to_bytes(2, "little")
+        data[702:704] = volcar.spd.crc16(data[640:702]).to_bytes(2, "little")
         data[960:960 + len(users)] = users
         if not expo:
             data[832:836] = b"\0\0\0\0"
@@ -70,14 +70,14 @@ class TestPiezasSinNumeroDeSerie(unittest.TestCase):
     def test_the_names_of_a_modules_profiles(self):
         """XMP 3.0 lets whoever has the module write them."""
         data = self._ddr5(b"El de Ana".ljust(16, b"\0") + b"Para jugar", b"ana@casa")
-        self.assertEqual(volcar.spd_crc(data[640:702]), int.from_bytes(data[702:704], "little"))
+        self.assertEqual(volcar.spd.crc16(data[640:702]), int.from_bytes(data[702:704], "little"))
         clean = volcar._spd_without_names(data)
         self.assertEqual(len(clean), len(data))
         for text in (b"Ana", b"jugar", b"ana@casa"):
             self.assertNotIn(text, clean)
         # The block's checksum is right again, and the rest is as it was: the
         # JEDEC part, the maker's profiles and EXPO.
-        self.assertEqual(volcar.spd_crc(clean[640:702]), int.from_bytes(clean[702:704], "little"))
+        self.assertEqual(volcar.spd.crc16(clean[640:702]), int.from_bytes(clean[702:704], "little"))
         self.assertEqual(clean[:654] + clean[704:960], data[:654] + data[704:960])
         self.assertEqual(clean[960:], bytes(64))
         self.assertEqual(volcar._spd_without_names(clean), clean)
@@ -87,7 +87,7 @@ class TestPiezasSinNumeroDeSerie(unittest.TestCase):
         data[702] ^= 0xFF
         clean = volcar._spd_without_names(bytes(data))
         self.assertEqual(clean[702:704], data[702:704])
-        self.assertNotEqual(volcar.spd_crc(clean[640:702]), int.from_bytes(clean[702:704], "little"))
+        self.assertNotEqual(volcar.spd.crc16(clean[640:702]), int.from_bytes(clean[702:704], "little"))
 
     def test_the_rest_of_the_part_anyone_can_write_goes(self):
         # Without EXPO over it, the user's first profile; and with neither,

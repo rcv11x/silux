@@ -1093,6 +1093,14 @@ class MemoryModule:
         return self.speed_mts
 
     @property
+    def stock_mts(self) -> Optional[int]:
+        """The speed it should run at with nothing turned on in the BIOS: for
+        a DDR5 with a fast profile, JEDEC's; for the rest, `rated_mts`."""
+        if self.spd is not None and self.spd.fast_profiles:
+            return self.spd.stock_mts
+        return self.rated_mts
+
+    @property
     def running_mts(self) -> Optional[int]:
         """The speed it runs at: what the BIOS set it to, or failing that the
         one the firmware lists for it."""
@@ -1172,9 +1180,12 @@ class MemoryModule:
         each firmware rounds it its own way. A module the SPD rates at 2667
         and the BIOS sets to 2666 is the same grade, and a bare comparison lit
         the warning and its triangle over one MT/s.
+
+        A DDR5's fast profile isn't what it should be running at: nobody has
+        to turn it on.
         """
         current = self.running_mts
-        rated = self.rated_mts
+        rated = self.stock_mts
         if not (current and rated):
             return False
         return current < rated * (1 - ROUNDING_MARGIN)

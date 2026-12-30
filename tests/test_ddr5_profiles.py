@@ -13,7 +13,7 @@ import os
 import pathlib
 import unittest
 
-from silux import cli, render, report, spd
+from silux import cli, db, render, report, spd
 from silux.i18n import _
 from silux.model import MemoryModule
 from tests import qt
@@ -117,13 +117,39 @@ class TestWhatIsNotShown(unittest.TestCase):
     def test_figures_that_cannot_be(self):
         for what, offset, value in (("no cycle", 5, 0), ("too fast", 5, 150),
                                     ("under JEDEC's speed", 5, 454), ("no tAA", 13, 0),
-                                    ("an odd CL", 13, 31 * 333), ("tRAS under tRCD", 19, 9000)):
+                                    ("a CL of 90", 13, 90 * 333), ("tRAS under tRCD", 19, 9000)):
             with self.subTest(what=what):
                 data = _with(self.data, {XMP1 + offset: value.to_bytes(2, "little")}, (XMP1, 64))
                 self.assertNotIn("XMP 1", _names(data))
         for volts in (0, 0x2D):                    # 0 V and 1.65 V
             data = _with(self.data, {XMP1 + 1: bytes([volts])}, (XMP1, 64))
             self.assertNotIn("XMP 1", _names(data))
+
+    def test_whole_picoseconds_dont_change_the_figures(self):
+        """The cycle is written cut or rounded, and the times from the whole
+        one or the exact one: each speed and CL comes out as sold."""
+        for speed, cl in ((4800, 40), (5200, 40), (5600, 28), (6000, 26), (6400, 32), (6600, 34),
+                          (6800, 34), (7200, 34), (7600, 36), (7800, 38), (8000, 38), (8200, 38),
+                          (8200, 40), (8266, 40), (8400, 40), (8800, 42), (9400, 44), (9600, 46)):
+            exact = 2_000_000 / speed
+            # tRAS and tRC, 32 and 48 ns: more cycles the faster it is.
+            active, whole = round(32_000 / exact), round(48_000 / exact)
+            for cycle in {int(exact), round(exact)}:
+                for times in (cycle, exact):
+                    changes = {XMP1 + 5: cycle.to_bytes(2, "little")}
+                    for offset, count in ((13, cl), (15, 48), (17, 48), (19, active), (21, whole)):
+                        changes[XMP1 + offset] = round(count * times).to_bytes(2, "little")
+                    with self.subTest(speed=speed, cl=cl, cycle=cycle, times=times):
+                        first = spd.decode(_with(self.data, changes, (XMP1, 64))).profiles[0]
+                        self.assertEqual((first.name, first.speed_mts, first.summary, first.trc),
+                                         ("XMP 1", speed, f"{cl}-48-48-{active}", whole))
+
+    def test_a_time_between_two_latencies_takes_the_next(self):
+        """JEDEC's 16 ns at 5600 MT/s are 44.8 cycles: CL 46, the next even."""
+        for cycle, cl in ((357, 46), (416, 40), (312, 52)):
+            data = _with(self.data, {XMP1 + 5: cycle.to_bytes(2, "little"),
+                                     XMP1 + 13: (16000).to_bytes(2, "little")}, (XMP1, 64))
+            self.assertEqual(spd.decode(data).profiles[0].cl, cl)
 
     def test_an_odd_trc_leaves_out_only_the_trc(self):
         """A maker may set a tRC that isn't tRAS and tRP together: it's
@@ -166,6 +192,13 @@ class TestHowTheyAreShown(unittest.TestCase):
                           (["EXPO 1"], "36-36-36-80")])
         self.assertEqual(render.fast_profile_kinds([info]), f'XMP {_("list.or")} EXPO')
 
+    def test_jedecs_are_never_joined_with_a_profile(self):
+        """A DDR4's XMP that repeats them: said in the terminal too."""
+        info = shared_snapshot(DUMPS / "i7-6700k").spd[0]
+        self.assertEqual([names for names, _timing in render.spd_timings(info)],
+                         [["JEDEC"], ["XMP 1"]])
+        self.assertEqual([name for name, _figures in render.spd_profile_lines(info)], ["XMP 1"])
+
     def test_what_it_is_rated_for(self):
         module = MemoryModule(populated=True, spd=spd.decode(_eeprom("ryzen9-7900")))
         kinds = _("memory.rated.with").format(kinds=f'XMP {_("list.or")} EXPO')
@@ -187,29 +220,57 @@ class TestTheAdvice(unittest.TestCase):
     def test_running_under_the_profile(self):
         modules = self._modules(self.fast, self.fast)
         kinds = f'XMP {_("list.or")} EXPO'
-        self.assertEqual(render.memory_speed_warning(modules), _("mem.profile.advice").format(
-            rated=6000, kinds=kinds, current=4800))
-        self.assertEqual({render.memory_module_verdict(m) for m in modules}, {"profile"})
+        for count, key in ((1, "mem.profile.advice.one"), (2, "mem.profile.advice"),
+                           (4, "mem.profile.advice")):
+            modules = self._modules(*[self.fast] * count)
+            with self.subTest(count=count):
+                self.assertEqual(render.memory_profile_advice(modules)[0],
+                                 _(key).format(rated=6000, kinds=kinds, current=4800))
+                # And it's nothing wrong, not in the JSON either.
+                self.assertIsNone(render.memory_speed_warning(modules))
+                self.assertEqual({render.memory_module_verdict(m) for m in modules}, {"profile"})
+                self.assertFalse(any(m.underclocked for m in modules))
 
-    def test_nothing_at_the_profiles_speed_however_it_is_rounded(self):
-        for running in (6000, 5999, 5988, 6400):
+    def _says_nothing(self, modules):
+        self.assertIsNone(render.memory_profile_advice(modules))
+        self.assertIsNone(render.memory_speed_warning(modules))
+
+    def test_nothing_past_the_stock_speed(self):
+        """On its profile however it's rounded, on the second one, or by hand."""
+        for running in (6000, 5999, 5988, 6400, 5600, 5200):
             with self.subTest(running=running):
                 modules = self._modules(self.fast, self.fast, running=running)
-                self.assertIsNone(render.memory_speed_warning(modules))
+                self._says_nothing(modules)
                 self.assertIsNone(render.memory_module_verdict(modules[0]))
 
     def test_nothing_without_the_real_speed(self):
-        self.assertIsNone(render.memory_speed_warning(
-            self._modules(self.fast, self.fast, running=None)))
-        half = self._modules(self.fast) + self._modules(self.fast, running=None)
-        self.assertIsNone(render.memory_speed_warning(half))
+        self._says_nothing(self._modules(self.fast, self.fast, running=None))
+        self._says_nothing(self._modules(self.fast) + self._modules(self.fast, running=None))
 
-    def test_nothing_unless_every_module_has_one(self):
-        unread = self._modules(self.fast, None)
-        self.assertIsNone(render.memory_speed_warning(unread))
-        mixed = self._modules(self.fast, self.plain, running=5600)
-        self.assertNotIn("6000 MT/s con", render.memory_speed_warning(mixed) or "")
-        self.assertIsNone(render.fast_profile_kinds([self.fast, self.plain]))
+    def test_nothing_unless_every_module_has_one_at_that_speed(self):
+        self._says_nothing(self._modules(self.fast, None))
+        # One does 5600 without a profile and the other needs its own: at
+        # 4800 it said «slower than they can, your modules do 5600».
+        for running in (4800, 5600):
+            self._says_nothing(self._modules(self.fast, self.plain, running=running))
+        # 6000 and 5600 the one, 5200 the other: no speed both have.
+        slower = spd.decode(_eeprom("ryzen9-7900"))
+        self._says_nothing(self._modules(self.fast, slower))
+
+    def test_under_the_stock_speed_is_still_a_warning(self):
+        """No profile explains it: a setting, or the processor's limit."""
+        for infos in ((self.fast, self.fast), (self.fast, None)):
+            modules = self._modules(*infos, running=4000)
+            with self.subTest(unread=infos[1] is None):
+                self.assertIsNone(render.memory_profile_advice(modules))
+                self.assertEqual(render.memory_speed_warning(modules),
+                                 _("mem.slow.stock").format(rated=4800, actual=4000))
+                self.assertEqual(render.memory_module_verdict(modules[0]), "slow")
+        four = self._modules(*[self.fast] * 4, running=3600)
+        limit = db.memory_limit("AMD Ryzen 9 9950X3D 16-Core Processor", "DDR5", (1, 1, 1, 1))
+        self.assertEqual(limit.mts, 3600)
+        self.assertEqual(render.memory_module_verdict(four[0], limit), "cpu_max")
+        self.assertIn("3600", render.memory_speed_warning(four, limit))
 
     def test_only_the_kinds_all_of_them_have(self):
         only_xmp = dataclasses.replace(self.fast, profiles=tuple(
@@ -258,6 +319,13 @@ class TestWhereTheyAreSaid(unittest.TestCase):
             text = cli.dump(snapshot, style)
             self.assertIn("6000 MT/s · 30-36-36-80 · 1.40 V", text)
             self.assertIn(self.both, text)
+        # The advice isn't in the colour of a warning, though each firmware's
+        # table may give its modules' speeds apart.
+        style = cli.Style(enabled=True)
+        advice = _("mem.profile.advice").format(rated=6000, kinds=self.kinds, current=4800)
+        text = cli.dump(self.with_table, style, ["memory"])
+        self.assertIn(advice[:30], text)
+        self.assertNotIn(style.warn(advice)[:30], text)
 
     def test_the_json(self):
         data = json.loads(cli.json_line(self.snapshot))
