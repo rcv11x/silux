@@ -134,6 +134,56 @@ vec3 of_past(vec2 uv, vec2 size) {
     return max(total, vec3(0.0));
 }
 
+// Beside its light, each point keeps in how many pictures it has been seen, a whole number, and
+// how far it was, as a fraction: ten doublings, from a hand's width to a hundred metres.
+const float MOST_SEEN = 15.0;
+
+float as_kept(float far) { return clamp(log2(far * 10.0) / 10.0, 0.0, 0.98); }
+float kept_with(float seen, float depth) {
+    return min(floor(seen + 0.01), MOST_SEEN) + as_kept(frame.lens.w / max(depth, 1e-5));
+}
+
+// Whether what is seen at a point was behind something else in the picture before, where it would
+// have been: all there was round there was a good deal nearer. And if not, in how many it had been
+// seen.
+bool was_hidden(vec2 old, ivec2 last, float depth, vec2 uv, inout float seen) {
+    vec4 was = frame.before * vec4(scene_at(uv, depth), 1.0);
+    float far = as_kept(max(was.w, 0.1)), most = 0.0;
+    ivec2 first = ivec2(floor(old * vec2(last + 1) - 0.5));
+    bool hidden = true;
+    for (int k = 0; k < 4; k++) {
+        float kept = texelFetch(past, clamp(first + ivec2(k & 1, k >> 1), ivec2(0), last), 0).a;
+        if (fract(kept) < far - 0.028) continue;
+        hidden = false;
+        most = max(most, floor(kept));
+    }
+    if (!hidden) seen = min(seen, most);
+    return hidden;
+}
+
+// What there is at a point along the edge that goes through it, for one that has no past to be
+// smooth with: what a bar uncovers as one turns, that came out in steps. As Lottes's FXAA does
+// (2009), and `moved` is where in this picture that point is.
+vec3 along_the_edge(vec2 moved, vec2 size, vec3 fresh, vec4 corners) {
+    // How bright it is towards each corner: up and left, up and right, down and left, down and right.
+    vec2 way = vec2((corners.z + corners.w) - (corners.x + corners.y), (corners.x + corners.z) - (corners.y + corners.w));
+    float least = min(abs(way.x), abs(way.y));
+    if (max(abs(way.x), abs(way.y)) < 0.02) return fresh;
+    way = clamp(way / max(least, 0.012), vec2(-6.0), vec2(6.0)) / size;
+    vec2 middle = (gl_FragCoord.xy + moved) / size;
+    vec3 near = vec3(0.0), far = vec3(0.0);
+    for (int k = 0; k < 4; k++) {
+        float gone = float[](-1.0 / 6.0, 1.0 / 6.0, -0.5, 0.5)[k];
+        vec3 one = apart(squeezed(textureLod(sampler2D(focused, smooth_sampler), middle + way * gone, 0.0).rgb));
+        if (k < 2) near += 0.5 * one; else far += 0.5 * one;
+    }
+    // The two far ones may be of something else already.
+    vec2 low_two = min(corners.xy, corners.zw), high_two = max(corners.xy, corners.zw);
+    float low = min(min(low_two.x, low_two.y), fresh.x), high = max(max(high_two.x, high_two.y), fresh.x);
+    vec3 both = 0.5 * (near + far);
+    return both.x < low || both.x > high ? near : both;
+}
+
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(focused, 0) - 1;
     vec2 size = vec2(last + 1), uv = gl_FragCoord.xy / size;
@@ -150,6 +200,7 @@ void main() {
     ivec2 at = here;
     vec3 mean = vec3(0.0), square = vec3(0.0), least = vec3(1e9), most = vec3(-1e9), sum = vec3(0.0);
     float weight = 0.0;
+    vec4 corners = vec4(0.0);
     // How far this picture was moved, in points: what goes in each of its points
     // is read there. Read straight, every edge would dance a little with it.
     vec4 ahead = vec4(scene_at(uv, 0.1), 1.0), moved_to = frame.seen * ahead, still_at = frame.now * ahead;
@@ -164,6 +215,7 @@ void main() {
             square += c * c;
             least = min(least, c);
             most = max(most, c);
+            if (x != 0 && y != 0) corners[(y + 1) + (x + 1) / 2] = c.x;
             vec2 off = vec2(x, y) - moved;
             // Each point is already the mean of what there is in it: any wider, and it
             // would be blurred twice.
@@ -179,10 +231,35 @@ void main() {
     vec2 old = uv + way_gone(at, (vec2(at) + 0.5) / size);
     bool lost = any(lessThan(old, vec2(0.0))) || any(greaterThan(old, vec2(1.0))) || frame.look.y < 0.5;
     if (lost) {
-        light = vec4(max(spread(together(sum / weight)), vec3(0.0)), 1.0);
+        light = vec4(max(spread(together(along_the_edge(moved, size, fresh, corners))), vec3(0.0)),
+                     kept_with(1.0, texelFetch(depths, here, 0).r));
         return;
     }
     vec3 before = apart(squeezed(of_past(old, size)));
+    float seen = MOST_SEEN, mine = texelFetch(depths, here, 0).r;
+    bool hidden = was_hidden(old, last, mine, (vec2(here) + 0.5) / size, seen);
+    // Beside a thin bar there is also what is behind it, that goes at another pace. If it followed
+    // the bar it would take its past from somewhere else, and each column a bar goes by would be
+    // left out of its place: a comb. Of the two pasts, the one that is more like what there is.
+    if (mine < depth * 0.97) {
+        ivec2 on = of_what_moves(here, mine, last);
+        vec2 own = uv + way_gone(on, (vec2(on) + 0.5) / size);
+        float differ = length((own - old) * size);
+        if (differ > 0.05 && all(greaterThan(own, vec2(0.0))) && all(lessThan(own, vec2(1.0)))) {
+            vec3 other = apart(squeezed(of_past(own, size))), one = before - fresh, two = other - fresh;
+            float far_one = dot(one, one) + 1e-6, far_two = dot(two, two) + 1e-6;
+            float its_own = smoothstep(0.05, 0.5, differ) * far_one * far_one / (far_one * far_one + far_two * far_two);
+            float seen_there = MOST_SEEN;
+            hidden = was_hidden(own, last, mine, (vec2(here) + 0.5) / size, seen_there);
+            before = mix(before, other, its_own);
+            seen = mix(seen, seen_there, its_own);
+            old = mix(old, own, its_own);
+            // And neither may be quite right: for what comes next to weigh more.
+            seen = min(seen, mix(MOST_SEEN, 3.0, smoothstep(0.05, 0.5, differ)));
+        }
+    }
+    // What was behind something has no past at all.
+    if (hidden) seen = 0.0;
     vec3 place = scene_at((vec2(at) + 0.5) / size, depth);
     if ((int(frame.panes.x) >> 6 & 1) == 1 && abs(place.z) < 0.003) {
         // What the floor reflects doesn't go with the floor: it is an image under
@@ -199,7 +276,10 @@ void main() {
         }
     }
     vec2 behind_glass;
-    if (in_a_mirror(here, last, uv, behind_glass)) before = apart(squeezed(of_past(behind_glass, size)));
+    if (in_a_mirror(here, last, uv, behind_glass)) {
+        before = apart(squeezed(of_past(behind_glass, size)));
+        seen = MOST_SEEN;
+    }
 #ifdef RAYS
     float behind, in_pane = in_a_pane(here, last, spread(together(fresh)), behind);
     if (in_pane > 0.0) {
@@ -223,5 +303,13 @@ void main() {
     // Moving, the past is read between its points, and loses a little each time: the fewer
     // times, the sharper.
     float part = max(1.0 / (frame.look.y + 1.0), mix(0.115, 0.030, still));
-    light = vec4(max(spread(together(mix(before, fresh, part))), vec3(0.0)), 1.0);
+    // A past that has had to be brought near what there is now was of something else: this is as
+    // good as new, and all that has been seen of it counts the same. Until there is enough, it is
+    // smoothed along its edges.
+    seen = 1.0 + min(seen, MOST_SEEN) * smoothstep(4.0, 1.5, beyond);
+    // Standing still, what is as thin as a point is there in one picture and not in the next.
+    part = max(part, (1.0 - still) / seen);
+    float alone = smoothstep(5.0, 1.5, seen) * (1.0 - still);
+    if (alone > 0.0) fresh = mix(fresh, along_the_edge(moved, size, fresh, corners), alone);
+    light = vec4(max(spread(together(mix(before, fresh, part))), vec3(0.0)), kept_with(seen, mine));
 }
