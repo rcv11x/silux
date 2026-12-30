@@ -29,7 +29,7 @@ import room as display  # noqa: E402
 import stage  # noqa: E402
 from passes import Passes  # noqa: E402
 
-ROOMS = ("street", "servers", "stairs", "baths", "hall", "gallery", "front")
+ROOMS = ("street", "servers", "stairs", "baths", "hall", "gallery", "front", "yard")
 # What the great museum has and none of these does, for `collect` not to look for it.
 NOTHING = SimpleNamespace(object=None)
 BARE = SimpleNamespace(

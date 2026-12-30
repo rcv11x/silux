@@ -123,6 +123,8 @@ ELSEWHERE = {
     "hall plaster": PLASTER,
     "hall pale wood": FINISHES["crate wood"],
     "hall shop back": FINISHES["walnut"],
+    "yard plaster": PLASTER,
+    "yard stone": FINISHES["concrete"]._replace(bump=0.7, dirt=0.5),
     "front lime": PLASTER,
     "front paint": ENAMELLED,
     "server wall": PLASTER,
