@@ -22,7 +22,7 @@ VIEWS = {
 MOONLIT = True
 # A sodium lamp of the old ones, and those of the homes. In watts.
 SODIUM, HOME, SCREEN = (1.0, 0.58, 0.22), (1.0, 0.70, 0.40), (0.42, 0.62, 1.0)
-LAMP, ROOM_LIGHT, TELEVISION = 190.0, 42.0, 16.0
+LAMP, ROOM_LIGHT, TELEVISION = 46.0, 42.0, 16.0
 
 
 def materials():
@@ -89,7 +89,11 @@ def build():
     heap, posts = street.made()
     y, x = street.CAR
     parked_car.Car(heap, x, y, street.camber(x) + 0.004)
-    Placed().put(heap, materials())
+    for made in Placed().put(heap, materials()):
+        # The light of a lamp is inside of its bulb and its panes: with their shade, the lamps
+        # shone and nothing under them did.
+        if made.name.startswith(("street bulb", "street buzzing bulb", "street lantern pane")):
+            made.visible_shadow = False
     for k, (x, y, z) in enumerate(posts):
         much = LAMP * (0.62 if k == street.BUZZES else 1.0)
         # Under its own cap, that shades the houses' top floors as in any street.
