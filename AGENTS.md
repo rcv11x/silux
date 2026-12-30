@@ -69,6 +69,9 @@ Spanish, the project's original language.
      machine, and nothing that could hang or disturb it.
    - What is worked out by reverse engineering is checked on real machines
      before it is taken as good. What isn't certain isn't shown.
+   - Without an official document of what a low-level datum means, it is only
+     used where two independent sources agree, each cited in the code with
+     its version. Where they contradict each other, it isn't touched.
    - Understanding how something works, yes; copying others' code or files,
      no. How each thing was found out is written down.
    - By what the machine says it supports, never by its model. Where it
@@ -181,7 +184,7 @@ the dumps for the ones the change touches and name them. The list goes in
 the commit or in the branch's document, and the Opus reviewer checks it: a
 missing case is a blocking fault.
 
-**Language.** The interface is in Spanish and English: 3452 keys,
+**Language.** The interface is in Spanish and English: 3464 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
