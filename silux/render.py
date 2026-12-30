@@ -236,6 +236,67 @@ def spd_timings(spd) -> list[tuple[list[str], object]]:
     return [*([([spd.jedec.name], spd.jedec)] if spd.jedec else []), *named.values()]
 
 
+def _in_runs(numbers: list[int], run_of: str) -> list[str]:
+    """1, 2, 3 and 7 as `run_of` 1 and 3, and 7: from three in a row on."""
+    runs: list[list[int]] = []
+    for number in numbers:
+        if runs and number == runs[-1][-1] + 1:
+            runs[-1].append(number)
+        else:
+            runs.append([number])
+    pieces = []
+    for run in runs:
+        pieces += ([run_of.format(first=run[0], last=run[-1])] if len(run) > 2
+                   else [str(number) for number in run])
+    return pieces
+
+
+def module_numbers(numbers: list[int]) -> str:
+    """«Módulo 2», «Módulos 1 y 2», «Módulos 1 a 4», «Módulos 1 a 4 y 7»."""
+    if len(numbers) == 1:
+        return _("memory.module.n").format(n=numbers[0])
+    return _("memory.modules.n").format(
+        n=enumeration(_in_runs(numbers, _("memory.modules.run"))))
+
+
+class TimingRow(NamedTuple):
+    """A row of the timings table; `shorter`, its name where the whole one
+    doesn't fit: cut, «Módulos 1…» was the same for every profile."""
+
+    cells: list[str]
+    shorter: str
+    tooltip: str
+
+
+def timing_rows(modules) -> list[TimingRow]:
+    """The timings table: a row per profile. The modules whose profiles all
+    read the same share their rows, and one that differs in any has its own.
+    A module not read keeps its number and has none, so no run of numbers
+    goes over it."""
+    alike: dict[tuple, list[tuple[int, object]]] = {}
+    for number, module in enumerate(modules, 1):
+        if (spd := module.spd) is None:
+            continue
+        rows = tuple((enumeration(names), f"{timing.speed_mts} MT/s", str(timing.cl or DASH),
+                      spd_time(timing.taa_ps), str(timing.trcd or DASH), str(timing.trp or DASH),
+                      str(timing.tras or DASH), str(timing.trc or DASH), timing_voltage(timing, spd))
+                     for names, timing in spd_timings(spd))
+        alike.setdefault(rows, []).append((number, spd))
+    table = []
+    for rows, group in alike.items():
+        numbers = [number for number, _spd in group]
+        whose = module_numbers(numbers)
+        brief = f'{", ".join(_in_runs(numbers, "{first}–{last}"))}: ' if len(alike) > 1 else ""
+        chips = [f"{spd.part_number or ''} · {spd.address}".strip(" ·") for _number, spd in group]
+        if len(group) > 1:
+            chips = [f"{module_numbers([number])}: {chip}"
+                     for (number, _spd), chip in zip(group, chips)]
+        for name, *figures in rows:
+            named = f"{whose} · {name}"
+            table.append(TimingRow([named, *figures], brief + name, "\n".join([named, *chips])))
+    return table
+
+
 def spd_profile_lines(spd) -> list[tuple[str, str]]:
     """A module's profiles for the terminal: «XMP 1 y EXPO 1», «6000 MT/s ·
     30-38-38-96 · 1.35 V»."""
@@ -3149,11 +3210,12 @@ def memory_channel_label(modules, processors: int = 1) -> Optional[str]:
 
 
 def spd_time(picoseconds: Optional[int]) -> str:
-    """A time from a module's SPD, exact to the picosecond it declares:
-    «13.75 ns», «13.125 ns», «16 ns»."""
+    """A time from a module's SPD, to a tenth: «13.8 ns», «16.0 ns». Exact to
+    the picosecond, as it declares it, only in the JSON."""
     if not picoseconds:
         return DASH
-    return f"{picoseconds / 1000:.3f}".rstrip("0").rstrip(".") + " ns"
+    tenths = (picoseconds + 50) // 100
+    return f"{tenths // 10}.{tenths % 10} ns"
 
 
 def nanoseconds(value: Optional[float]) -> str:

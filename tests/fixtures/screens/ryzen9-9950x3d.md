@@ -297,12 +297,9 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
-| Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
-| Módulo 1 · XMP 1 y EXPO 1 | 6000 MT/s | 30 | 9.99 ns | 36 | 36 | 80 | 116 | 1.40 V |
-| Módulo 1 · XMP 2 y EXPO 2 | 5600 MT/s | 40 | 14.28 ns | 40 | 40 | 80 | 120 | 1.25 V |
-| Módulo 2 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
-| Módulo 2 · XMP 1 y EXPO 1 | 6000 MT/s | 30 | 9.99 ns | 36 | 36 | 80 | 116 | 1.40 V |
-| Módulo 2 · XMP 2 y EXPO 2 | 5600 MT/s | 40 | 14.28 ns | 40 | 40 | 80 | 120 | 1.25 V |
+| Módulos 1 y 2 · JEDEC | 4800 MT/s | 40 | 16.0 ns | 39 | 39 | 77 | 116 | 1.10 V |
+| Módulos 1 y 2 · XMP 1 y EXPO 1 | 6000 MT/s | 30 | 10.0 ns | 36 | 36 | 80 | 116 | 1.40 V |
+| Módulos 1 y 2 · XMP 2 y EXPO 2 | 5600 MT/s | 40 | 14.3 ns | 40 | 40 | 80 | 120 | 1.25 V |
 
 ### Última prueba de memoria
 

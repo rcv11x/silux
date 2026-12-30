@@ -1747,6 +1747,8 @@
   "memory.lasttest.share": "({pct} % del máximo)",
   "memory.loading": "Leyendo la memoria…",
   "memory.module.n": "Módulo {n}",
+  "memory.modules.n": "Módulos {n}",
+  "memory.modules.run": "{first} a {last}",
   "memory.na.chips": "los chips",
   "memory.na.ddr2.chips": "El SPD de una DDR2 no tiene campo para el fabricante de los chips.",
   "memory.na.made": "la fecha de fabricación",

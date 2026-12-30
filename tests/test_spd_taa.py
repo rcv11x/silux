@@ -45,11 +45,12 @@ class TestEachChipsOwnTime(unittest.TestCase):
 
 class TestHowItIsWritten(unittest.TestCase):
 
-    def test_exact_to_the_picosecond(self):
-        self.assertEqual(render.spd_time(13750), "13.75 ns")
-        self.assertEqual(render.spd_time(13125), "13.125 ns")
-        self.assertEqual(render.spd_time(16000), "16 ns")
-        self.assertEqual(render.spd_time(None), render.DASH)
+    def test_always_to_a_tenth(self):
+        for picoseconds, said in ((9990, "10.0 ns"), (11988, "12.0 ns"), (16666, "16.7 ns"),
+                                  (16000, "16.0 ns"), (13125, "13.1 ns"), (13750, "13.8 ns"),
+                                  (13250, "13.3 ns"), (None, render.DASH)):
+            with self.subTest(picoseconds=picoseconds):
+                self.assertEqual(render.spd_time(picoseconds), said)
 
 
 if __name__ == "__main__":

@@ -224,13 +224,15 @@ class ElidingLabel(Label):
         self._lineas = 1
         # What to say where the whole doesn't fit, instead of cutting it.
         self._shorter = ""
+        self._always_shorter = False
         self.set_full_text(text)
 
-    def set_shorter(self, text: str) -> None:
+    def set_shorter(self, text: str, always: bool = False) -> None:
         """What to show where the whole text doesn't fit, whole itself: the
-        rest stays on hover. Set before the whole one."""
-        if text != self._shorter:
-            self._shorter = text
+        rest stays on hover. Set before the whole one. `always`: also where
+        it fits, beside others that don't."""
+        if (text, always) != (self._shorter, self._always_shorter):
+            self._shorter, self._always_shorter = text, always
             self._refresh()
 
     def permitir_lineas(self, cuantas: int) -> None:
@@ -383,7 +385,8 @@ class ElidingLabel(Label):
         available = max(self._text_room(), 1)
         metricas = self.fontMetrics()
         if self._shorter:
-            whole = metricas.horizontalAdvance(self._full) <= available
+            whole = (not self._always_shorter
+                     and metricas.horizontalAdvance(self._full) <= available)
             elided = self._full if whole else metricas.elidedText(
                 self._shorter, Qt.TextElideMode.ElideRight, available)
         elif self._lineas > 1:
@@ -4823,6 +4826,8 @@ class Table(QScrollArea):
         self._roomy = roomy
         self._rows = 0
         self._cells: list[list[ElidingLabel]] = []
+        # The first column's shorter texts (`set_rows`).
+        self._names_cut: list[str] = []
         # The cells with a tooltip of their own (`set_rows`).
         self._cell_tipped: set[tuple[int, int]] = set()
         # Los anchos se calculan al montar la tabla, con las celdas vacías, y
@@ -4947,14 +4952,18 @@ class Table(QScrollArea):
     def set_rows(self, rows: Sequence[Sequence[str]], tooltips: Sequence[str] = (),
                  locked: Optional[dict[tuple[int, int], tuple[str, str]]] = None,
                  cell_tips: Optional[dict[tuple[int, int], str]] = None,
-                 kinds: Sequence[Optional[str]] = ()) -> None:
+                 kinds: Sequence[Optional[str]] = (), shorter: Sequence[str] = ()) -> None:
         """`locked`: las celdas que faltan por permisos, (fila, columna) →
         (color, globo). Llevan candado en vez de su texto, y las que lo
         llevaban y ya no están ahí lo pierden. `cell_tips`: (row, column) →
         a tooltip of that cell alone, over its row's. `kinds`: each row's
         icon (`icons.KINDS`), painted before its first cell's text; None
-        for a row without one."""
+        for a row without one. `shorter`: what each row's first cell says
+        where that column is too narrow for any of them whole."""
+        self._names_cut = list(shorter)
         self._set_rows(rows, tooltips, locked, kinds)
+        if shorter:
+            self._encajar()
         cell_tips = cell_tips or {}
         # A cell that had its own tip and no longer does goes back to its row's.
         for index, column in self._cell_tipped - cell_tips.keys():
@@ -5214,6 +5223,10 @@ class Table(QScrollArea):
                 if columna < len(fila):
                     # Cedida, la celda no puede pedir más que su columna.
                     fila[columna].setMaximumWidth(ancho if recortada else 16777215)
+            if columna == 0:
+                # All of them short, or none: mixed, they read as two things.
+                for cells, text in zip(self._cells, self._names_cut):
+                    cells[0].set_shorter(text if recortada else "", always=recortada)
         # Every title as tall as the one with most lines, and the table as
         # tall as that: measured as one line, a broken title hid the rows.
         for columna in range(columnas):

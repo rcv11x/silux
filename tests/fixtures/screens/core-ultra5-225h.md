@@ -361,7 +361,7 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
-| Módulo 1 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
+| Módulo 1 · JEDEC | 4800 MT/s | 40 | 16.7 ns | 40 | 40 | 77 | 117 | 1.10 V |
 
 ### Última prueba de memoria
 

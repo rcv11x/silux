@@ -20,6 +20,7 @@ from tests import qt
 from tests.test_equipos import shared_snapshot
 
 try:
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QLabel
 except ImportError:                                    # pragma: no cover
     QApplication = None
@@ -199,6 +200,61 @@ class TestHowTheyAreShown(unittest.TestCase):
                          [["JEDEC"], ["XMP 1"]])
         self.assertEqual([name for name, _figures in render.spd_profile_lines(info)], ["XMP 1"])
 
+    @staticmethod
+    def _names(*infos) -> list[str]:
+        return [row.cells[0] for row in render.timing_rows(
+            [MemoryModule(populated=True, spd=info) for info in infos])]
+
+    def test_modules_alike_share_their_rows(self):
+        kit, other = spd.decode(_eeprom("ryzen9-7900")), spd.decode(_eeprom("ryzen7-9850x3d"))
+        to = _("memory.modules.run")
+        both = f'XMP 1 {_("list.and")} EXPO 1'
+        for infos, whose in (
+                ([kit], [[1]]), ([kit] * 2, [[1, 2]]), ([kit] * 4, [[1, 2, 3, 4]]),
+                ([kit, other, kit, kit], [[1, 3, 4], [2]]),
+                # One not read: 1 to 4 would say its profiles too.
+                ([kit, None, kit, kit], [[1, 3, 4]]), ([None], [])):
+            with self.subTest(whose=whose):
+                self.assertEqual(self._names(*infos), [
+                    f"{render.module_numbers(numbers)} · {name}"
+                    for numbers in whose for name in ("JEDEC", both)])
+        many = _("memory.modules.n").format
+        self.assertEqual(render.module_numbers([1, 2, 3, 4]), many(n=to.format(first=1, last=4)))
+        self.assertEqual(render.module_numbers([1, 2]), many(n=f'1 {_("list.and")} 2'))
+        self.assertEqual(render.module_numbers([1, 2, 3, 7]),
+                         many(n=f'{to.format(first=1, last=3)} {_("list.and")} 7'))
+
+    def test_one_that_differs_in_a_single_profile_goes_apart(self):
+        """Its JEDEC too, though it's the same: a module's rows go together."""
+        data = _eeprom("ryzen9-9950x3d")
+        kit = spd.decode(data)
+        other = spd.decode(_with(data, {XMP2 + 1: b"\x26"}, (XMP2, 64)))     # 1.30 V
+        self.assertEqual([len(render.spd_timings(i)) for i in (kit, other)], [3, 4])
+        names = self._names(kit, kit, kit, other)
+        self.assertEqual([n.split(" · ")[0] for n in names],
+                         [render.module_numbers([1, 2, 3])] * 3 + [render.module_numbers([4])] * 4)
+
+    def test_the_tooltip_says_each_modules_chip(self):
+        info = spd.decode(_eeprom("ryzen9-7900"))
+        first, second = (dataclasses.replace(info, address=a) for a in ("0-0050", "0-0052"))
+        modules = [MemoryModule(populated=True, spd=i) for i in (first, second)]
+        row, *_rest = render.timing_rows(modules)
+        one, two = (render.module_numbers([n]) for n in (1, 2))
+        self.assertEqual(row.tooltip, f"{row.cells[0]}\n{one}: CMK64GX5M2B5200Z40 · 0-0050\n"
+                                      f"{two}: CMK64GX5M2B5200Z40 · 0-0052")
+
+    def test_the_short_name_where_the_whole_doesnt_fit(self):
+        kit, other = spd.decode(_eeprom("ryzen9-7900")), spd.decode(_eeprom("ryzen7-9850x3d"))
+        both = f'XMP 1 {_("list.and")} EXPO 1'
+
+        def shorter(*infos):
+            return [row.shorter for row in render.timing_rows(
+                [MemoryModule(populated=True, spd=info) for info in infos])]
+
+        self.assertEqual(shorter(kit, kit), ["JEDEC", both])
+        self.assertEqual(shorter(kit, kit, kit, other),
+                         ["1–3: JEDEC", f"1–3: {both}", "4: JEDEC", f"4: {both}"])
+
     def test_what_it_is_rated_for(self):
         module = MemoryModule(populated=True, spd=spd.decode(_eeprom("ryzen9-7900")))
         kinds = _("memory.rated.with").format(kinds=f'XMP {_("list.or")} EXPO')
@@ -312,6 +368,26 @@ class TestWhereTheyAreSaid(unittest.TestCase):
         said = [label.text() for label in page.findChildren(QLabel)]
         self.assertFalse([text for text in said if "⚠" in text])
         self.assertNotIn(_("memory.chip.underclocked"), said)
+
+    @unittest.skipIf(QApplication is None, "without PySide6")
+    def test_a_narrow_window_still_tells_the_profiles_apart(self):
+        """At 640 px the three rows read «Módulos 1…». And with room for the
+        shortest name alone, all go short or none does."""
+        page = self._page(self.snapshot)
+        page.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        page.show()
+        seen = set()
+        for width in range(300, 1001, 20):
+            page.resize(width, 1500)
+            qt.app().processEvents()
+            names = [row[0] for row in page.timings._cells]
+            shown = [name.text() for name in names]
+            with self.subTest(width=width):
+                self.assertEqual(len(set(shown)), 3, shown)
+                whole = [name.text() == name.full_text() for name in names]
+                self.assertIn(sum(whole), (0, 3), shown)
+                seen.add(all(whole))
+        self.assertEqual(seen, {True, False})
 
     def test_the_terminal(self):
         style = cli.Style(enabled=False)

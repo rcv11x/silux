@@ -1145,4 +1145,4 @@ class TestLasFichasSeLlamanIgualConYSinPermisos(unittest.TestCase):
 
         self.assertEqual(nombres(sin), nombres(con))
         self.assertEqual(nombres(con)[0], ["Módulo 1", "Módulo 2"])
-        self.assertEqual(nombres(con)[1], ["Módulo 1 · JEDEC", "Módulo 2 · JEDEC"])
+        self.assertEqual(nombres(con)[1], ["Módulos 1 y 2 · JEDEC"])

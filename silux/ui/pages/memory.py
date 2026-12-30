@@ -1120,36 +1120,14 @@ class MemoryPage(ScrollPage):
         grid.set(_("memory.field.bank"), render.memory_bank(module.bank) or d)
 
     def _apply_timings(self, modules: list[MemoryModule]) -> None:
-        rows: list[list[str]] = []
-        tooltips: list[str] = []
-        # Con el mismo nombre que la ficha del módulo, «Módulo 1», con
-        # permisos y sin ellos.
-        puestos = [m for m in modules if m.populated]
-        nombres = [_("memory.module.n").format(n=n) for n in range(1, len(puestos) + 1)]
-        modules = puestos
-        for etiqueta, module in zip(nombres, modules):
-            spd = module.spd
-            if spd is None:
-                continue
-            for names, timing in render.spd_timings(spd):
-                rows.append([
-                    f"{etiqueta} · {render.enumeration(names)}",
-                    f"{timing.speed_mts} MT/s",
-                    str(timing.cl or render.DASH),
-                    render.spd_time(timing.taa_ps),
-                    str(timing.trcd or render.DASH),
-                    str(timing.trp or render.DASH),
-                    str(timing.tras or render.DASH),
-                    str(timing.trc or render.DASH),
-                    render.timing_voltage(timing, spd),
-                ])
-                chip = f"{spd.part_number or ''} · {spd.address}".strip(" ·")
-                # A narrow window cuts two names together.
-                tooltips.append(f"{render.enumeration(names)}\n{chip}" if len(names) > 1 else chip)
-
-        self.timings_card.setVisible(bool(rows))
-        if rows:
-            self.timings.set_rows(rows, tooltips=tooltips)
+        # The numbers are the modules' cards', with permissions and without.
+        modules = [m for m in modules if m.populated]
+        table = render.timing_rows(modules)
+        self.timings_card.setVisible(bool(table))
+        if table:
+            self.timings.set_rows([row.cells for row in table],
+                                  tooltips=[row.tooltip for row in table],
+                                  shorter=[row.shorter for row in table])
         # «Sin XMP activado se queda en JEDEC» solo vale si hay XMP que activar.
         # DDR4's decoded profiles are in `profiles`, DDR5's recognised ones in
         # `overclock_profiles`: a tester's DDR4 with XMP read «no traen
