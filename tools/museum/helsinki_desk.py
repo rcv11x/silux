@@ -69,6 +69,7 @@ class Desk:
         self.lamp()
         self.disks()
         self.mug()
+        self.small()
 
     def loft(self, mat, rings, shut=(False, False)):
         """Through those outlines, all of as many points: looking outwards if they turn to the left
@@ -187,11 +188,12 @@ class Desk:
         grid = [[(x + self.glass(a, b), y + a, self.middle + b) for a in np.linspace(-p, p, 25)] for b in np.linspace(-q, q, 19)]  # fmt: skip
         heap.sheet("hki glass", grid)
         self.face = x
-        # What it said, once it had started: only what does not hang on what disks it had.
-        for n, words in enumerate(("Loading system ...", "", "Partition tables ok.", " Ok.", "#")):
+        # What Linux 0.01 has written (`boot.s` and `hd.c`) while it mounts its disk. What comes next
+        # is how many blocks, i-nodes and buffers there are: nobody knows how many his had.
+        for n, words in enumerate(("Loading system ...", "", "Partition tables ok.")):
             if words:
                 self.line(words, n)
-        a, b = -SCREEN[0] / 2 + 0.0242, SCREEN[1] / 2 - 0.0225 - 0.0078 * 4
+        a, b = -SCREEN[0] / 2 + 0.0184, SCREEN[1] / 2 - 0.0225 - 0.0078 * 3
         self.front("hki phosphor", x + self.glass(a, b) + 0.0004, y + a, self.middle + b - 0.0022, 0.0030, 0.0009, 0.0001, 0.0002)  # fmt: skip
         # Its button, its light and two wheels, under the glass on the right.
         low = z - tall / 2 + 0.020
@@ -364,6 +366,51 @@ class Desk:
         handle = [(x + 0.012, y + 0.0385, TOP + 0.076), (x + 0.016, y + 0.056, TOP + 0.077), (x + 0.019, y + 0.067, TOP + 0.060), (x + 0.018, y + 0.064, TOP + 0.037), (x + 0.012, y + 0.0385, TOP + 0.024)]  # fmt: skip
         heap.pipe("hki china", bent(handle, 8), 0.0056, 16)
 
+    def pen(self, x, y, z, turn, mat, long=0.138, r=0.0036):
+        """Without its cap, that nobody finds."""
+        c, s = math.cos(turn), math.sin(turn)
+        there = lambda far: (x + far * c, y + far * s, z + r)  # noqa: E731
+        self.heap.pipe(mat, [there(k) for k in (0.0, 0.0004, long - 0.018, long - 0.004)], [r * 0.8, r, r, r * 0.42], 14, shut=True)  # fmt: skip
+        self.heap.pipe("hki steel", [there(long - 0.0041), there(long)], [r * 0.40, r * 0.12], 10, shut=True)  # fmt: skip
+
+    def small(self):
+        """What is left on a desk by whoever has had the lid of that computer off: its four screws in
+        an ashtray, the screwdriver, what was written down and what was in a pocket."""
+        heap, rng = self.heap, self.rng
+        x, y = 0.300, 1.370
+        heap.turned("hki amber glass", (x, y, TOP), [(0.0, 0.0), (0.044, 0.0), (0.048, 0.004), (0.052, 0.024), (0.0505, 0.0262), (0.0455, 0.0250), (0.0400, 0.0090), (0.0, 0.0075)], 64)  # fmt: skip
+        for k in range(4):
+            a, far = 1.7 * k + 0.4, 0.013 + 0.005 * (k % 2)
+            p, q, turn = x + far * math.cos(a), y + far * math.sin(a), rng.uniform(0, 6.28)
+            heap.turned("hki steel", (p, q, TOP + 0.0086), [(0.0, 0.0), (0.0034, 0.0), (0.0036, 0.0008), (0.0026, 0.0022), (0.0, 0.0025)], -18)  # fmt: skip
+            way = np.array((math.cos(turn), math.sin(turn), 0.0))
+            heap.pipe("hki steel", [np.array((p, q, TOP + 0.0104)) + way * d for d in (0.0, 0.0075)], 0.0014, 8, shut=True)  # fmt: skip
+        # The screwdriver, of red plastic with its grooves.
+        at, way = np.array((0.420, 1.265, TOP + 0.0112)), np.array((math.cos(1.15), math.sin(1.15), 0.0))  # fmt: skip
+        heap.pipe("hki red", [at + way * d for d in (0.0, 0.004, 0.020, 0.064, 0.078, 0.084)], [0.0070, 0.0098, 0.0110, 0.0104, 0.0078, 0.0070], -8, shut=True)  # fmt: skip
+        blade = np.array((0.0, 0.0, -0.0080))
+        heap.pipe("hki steel", [at + way * 0.0835, at + way * 0.150 + blade * 0.7, at + way * 0.166 + blade], [0.0030, 0.0030, 0.0016], 12, shut=True)  # fmt: skip
+        # A pad, with where the memory of that machine begins and ends, as its own code has it.
+        x, y, turn = 0.560, 1.345, 0.12
+        heap.block("hki paper", (x - 0.074, y - 0.052, TOP), (x + 0.074, y + 0.052, TOP + 0.0082), 0.0006, turn)  # fmt: skip
+        c, s = math.cos(turn), math.sin(turn)
+        for k, words in enumerate(("0x0A0000", "0x100000", "0x200000  end of buffers", "0x800000  = 8 Mb")):  # fmt: skip
+            p, q = -0.050 + 0.0170 * k, -0.042 + 0.0021 * len(words)
+            self.words.append((words, 0.0078, (x + p * c - q * s, y + p * s + q * c, TOP + 0.0084), (0.0, 0.0, UP + turn), "hki pen"))  # fmt: skip
+        self.pen(0.605, 1.300, TOP + 0.0083, 1.05, "hki pen")
+        self.pen(0.690, 1.250, TOP, 1.42, "hki red", 0.132)
+        self.pen(0.300, 0.400, TOP, 0.75, "hki dark", 0.146, 0.0040)
+        # Two tapes in their boxes, one on the other, and what was left of some bus.
+        for k, turn in enumerate((0.05, -0.16)):
+            z = TOP + 0.0166 * k
+            heap.block("hki pane", (0.075, 1.310, z), (0.183, 1.379, z + 0.0160), 0.0010, turn)
+            heap.block("hki paper", (0.078, 1.313, z + 0.0161), (0.180, 1.376, z + 0.01645), 0.0001, turn)  # fmt: skip
+        for p, q, r, mat in ((0.215, 1.255, 0.0125, "hki steel"), (0.238, 1.272, 0.0105, "hki copper"), (0.226, 1.236, 0.0105, "hki copper")):  # fmt: skip
+            heap.turned(mat, (p, q, TOP), [(0.0, 0.0), (r - 0.0002, 0.0), (r, 0.0003), (r, 0.0015), (r - 0.0004, 0.0018), (r - 0.0012, 0.0016), (0.0, 0.0016)], 40)  # fmt: skip
+        # Where other mugs stood.
+        for p, q in ((0.520, 0.395), (0.440, 0.470), (0.452, 0.484)):
+            heap.turned("hki stain", (p, q, TOP), [(0.0302, 0.00025), (0.0281, 0.00025)], 56)
+
 
 def check():
     # What stands on it, each in its own place: left, near the window, and right, towards one.
@@ -374,6 +421,9 @@ def check():
         "lamp": (*np.subtract(LAMP, 0.088), *np.add(LAMP, 0.088)),
         "mug": (MUG[0] - 0.041, MUG[1] - 0.041, MUG[0] + 0.041, MUG[1] + 0.073),
         "disks": (0.325, 0.030, 0.530, 0.165),
+        "ashtray": (0.248, 1.318, 0.352, 1.422),
+        "pad": (0.480, 1.283, 0.640, 1.407),
+        "tapes": (0.068, 1.300, 0.190, 1.390),
     }
     for one, (a, b, c, d) in things.items():
         for other, (e, f, g, h) in things.items():
