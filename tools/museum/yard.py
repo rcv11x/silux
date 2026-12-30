@@ -253,9 +253,11 @@ class Yard:
             foot = [spring + tall * math.sqrt(max(1 - ((u - middle) / wide) ** 2, 0.0)) for u in along]  # fmt: skip
             grid = [[there(u, side * 0.130, z + (top - z) * t) for u, z in zip(along, foot)] for t in np.linspace(0, 1, 5)]  # fmt: skip
             heap.sheet("yard plaster", grid, turned=side * hand > 0)
-        # The stone it is shut by.
-        low, up = there(middle - 0.080, -0.176, spring + high - 0.030), there(middle + 0.080, 0.176, spring + high + 0.190)  # fmt: skip
-        heap.block("yard stone", np.minimum(low, up), np.maximum(low, up), 0.010)
+        # The stone it is shut by, one to each side: whole, what hung under the arch was as lit by
+        # the moon as its face.
+        for near, far in ((-0.176, -0.125), (0.125, 0.176)):
+            low, up = there(middle - 0.080, near, spring + high - 0.030), there(middle + 0.080, far, spring + high + 0.190)  # fmt: skip
+            heap.block("yard stone", np.minimum(low, up), np.maximum(low, up), 0.010)
 
     def lantern(self, x, y, z):
         """Of brass and four panes, on an arm that comes out of the column towards the S."""
