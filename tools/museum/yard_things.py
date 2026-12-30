@@ -60,24 +60,23 @@ class Things:
         self.left_there()
 
     def leak(self, x, y):
-        """A pane of the skylight that nobody finds: a bucket of zinc under it with its water, a
-        cloth by it and the sign for nobody to slip."""
+        """A pane of the skylight that nobody finds: a bucket of zinc under it with its water, what
+        falls out of it and the sign for nobody to slip."""
         heap = self.heap
         profile = [(0.0, 0.004), (0.104, 0.004), (0.108, 0.0), (0.112, 0.004), (0.112, 0.016), (0.150, 0.262), (0.156, 0.266), (0.156, 0.276), (0.149, 0.278), (0.145, 0.268), (0.128, 0.150)]  # fmt: skip
         heap.turned("yard zinc", (x, y, 0.0), profile, 40)
         heap.turned("yard water", (x, y, 0.0), [(0.1275, 0.150), (0.0, 0.150)], 32)
         hoop = [(x + 0.156 * math.cos(a) * 1.0, y + 0.156 * math.sin(a) * 0.35 + 0.12 * math.sin(a), 0.250 + 0.020 * math.sin(a) + 0.012) for a in np.linspace(0, math.pi, 21)]  # fmt: skip
         heap.pipe("yard zinc", hoop, 0.0032, 6)
-        rng = np.random.default_rng(12)
-        grid = []
-        for i in range(15):
-            row = []
-            for k in range(19):
-                u, v = i / 14 - 0.5, k / 18 - 0.5
-                up = 0.006 + 0.016 * abs(math.sin(7 * u + 3 * v + 1.0) * math.cos(9 * v - 2 * u)) + float(rng.uniform(0, 0.002))  # fmt: skip
-                row.append((x + 0.36 + 0.40 * u + 0.05 * v, y - 0.10 + 0.52 * v - 0.08 * u + 0.02 * math.sin(9 * u), up))  # fmt: skip
-            grid.append(row)
-        heap.cloth("yard cloth", grid, thick=0.0030)
+        # What falls beside it: a sheet of water a couple of millimetres thick, all of it on one
+        # slab, round where it ends, and the drops that jumped out.
+        px, py = x + 0.370, y + 0.062
+        edge = lambda a: 0.235 * (1 + 0.13 * math.sin(a + 0.8) + 0.09 * math.sin(2 * a + 2.0) + 0.045 * math.sin(3 * a + 0.5))  # noqa: E731, E501  # fmt: skip
+        round_it = np.linspace(0, TURN, 97)
+        grid = [[(px + 1.18 * edge(a) * k * math.cos(a), py + edge(a) * k * math.sin(a), up) for a in round_it] for k, up in ((1.0, 0.0002), (0.994, 0.0012), (0.984, 0.0019), (0.968, 0.0023), (0.94, 0.0025), (0.7, 0.0026), (0.4, 0.0026), (0.0, 0.0026))]  # fmt: skip
+        heap.sheet("yard wet marble", grid)
+        for a, far, r in ((0.3, 0.335, 0.0070), (1.15, 0.330, 0.0050), (1.9, 0.310, 0.0085), (5.2, 0.300, 0.0060), (5.9, 0.345, 0.0045)):  # fmt: skip
+            heap.turned("yard wet marble", (px + far * math.cos(a), py + far * 0.88 * math.sin(a), 0.0004), [(r, 0.0), (r * 0.9, r * 0.12), (r * 0.6, r * 0.20), (0.0, r * 0.24)], 24)  # fmt: skip
         # The sign: two boards of yellow, hinged at their top.
         px, py = x - 0.52, y - 0.34
         c, s = math.cos(-0.5), math.sin(-0.5)
@@ -368,18 +367,28 @@ class Things:
         def ring(p, q, r, start=0.0, goes=TURN, many=40):
             line([(p + r * math.cos(start + goes * k / many), q + r * math.sin(start + goes * k / many)) for k in range(many + 1)])  # fmt: skip
 
-        # Its lamp, that stays on: up there it is what there is to walk by.
+        turn = {"west": front.EAST, "north": front.SOUTH, "east": front.WEST, "south": front.NORTH}[side]  # fmt: skip
         ways = {"west": ("x", "y", "-y"), "north": ("-y", "x", "-x"), "east": ("-x", "-y", "y"), "south": ("y", "-x", "x")}[side]  # fmt: skip
+
+        def dot(p, q, r):
+            heap.turned("hall ink", there(p, q, 0.0104), [(r, 0.0), (r, 0.0046), (r * 0.7, 0.0050), (0.0, 0.0050)], 28, ways[0])  # fmt: skip
+
+        def fill(p, q):
+            slab("hall ink", p, q, (0.0102, 0.0108))
+
+        def say(p, q, words, size):
+            self.words.append((words, size, there(p, q, 0.0106), turn, "hall ink"))
+
+        # Its lamp, that stays on: up there it is what there is to walk by.
         top = z + high + 0.170
         self.over_it(lambda off, v, up: there(v, up - z, off), top, 0.20, ways)
         heap.light(side, *there(0.0, top - 0.026 - z, 0.196))
-        PICTURES[n][0](line, ring)
-        turn = {"west": front.EAST, "north": front.SOUTH, "east": front.WEST, "south": front.NORTH}[side]  # fmt: skip
+        PICTURES[n][0](line, ring, dot, fill, say)
         for words, size, v in zip(PICTURES[n][1:], (0.0200, 0.0150), (-0.120, -0.143)):
             self.words.append((words, size, there(0.0, -high + v, 0.0056), turn, "hall ink"))
 
 
-def triode(line, ring):
+def triode(line, ring, *_):
     """As it is drawn: its glass, the plate over the grid and the filament under it."""
     ring(0.0, 0.0, 0.235)
     line([(-0.10, 0.105), (0.10, 0.105)], 0.009)
@@ -390,7 +399,7 @@ def triode(line, ring):
     line([(-0.09, -0.305), (-0.09, -0.125), (0.0, -0.080), (0.09, -0.125), (0.09, -0.305)])
 
 
-def waves(line, _ring):
+def waves(line, *_):
     """A round one and, under it, the same made square."""
     for v in (0.135, -0.155):
         line([(-0.38, v), (0.38, v)], 0.0018)
@@ -402,35 +411,62 @@ def waves(line, _ring):
     line(square)
 
 
-def card(line, _ring):
-    """Punched, with its corner cut and its holes, that say something."""
-    line([(-0.37, -0.165), (0.37, -0.165), (0.37, 0.165), (-0.33, 0.165), (-0.37, 0.115), (-0.37, -0.165)])  # fmt: skip
-    for k, letter in enumerate("SILUX MUSEUM"):
-        row = ord(letter) % 9
-        for r in {row, (row * 5 + 3) % 9}:
-            if letter != " ":
-                p, q = -0.315 + k * 0.057, 0.125 - r * 0.032
-                line([(p, q - 0.009), (p, q + 0.009)], 0.0085)
+# What the card says, printed over its holes as the machines that punched it did.
+SAYS = "    DE LA VALVULA AL CHIP    MUSEO DE SILUX    CODIGO HOLLERITH    80 COLUMNAS"
 
 
-def adder(line, ring):
-    """Half of one: two wires in, a gate that says if they differ and one that says if both are."""
-    for v in (0.13, -0.13):
-        line([(0.0, v - 0.085), (0.0, v + 0.085)])
-        line([(0.0, v + 0.085), (0.055, v + 0.085)])
-        line([(0.0, v - 0.085), (0.055, v - 0.085)])
-        ring(0.055, v, 0.085, -math.pi / 2, math.pi, 20)
-        line([(0.140, v), (0.34, v)])
-        for w in (0.045, -0.045):
-            line([(-0.34 if v > 0 else -0.20 + (0.07 if w < 0 else 0.0), v + w), (0.0, v + w)])
-    line([(-0.045, 0.045), (-0.020, 0.090), (-0.012, 0.130), (-0.020, 0.170), (-0.045, 0.215)])
-    line([(-0.20, 0.175), (-0.20, -0.085)])
-    line([(-0.13, 0.085), (-0.13, -0.175)])
-    for p, q in ((-0.20, 0.175), (-0.13, 0.085)):
-        line([(p - 0.001, q), (p + 0.001, q)], 0.011)
+def punched(letter):
+    """In which of its twelve rows a column has a hole, for each letter: of 1931, a zone and a digit
+    (en.wikipedia.org/wiki/Punched_card, after Mackenzie, 1980)."""
+    if letter == " ":
+        return ()
+    if letter.isdigit():
+        return (int(letter),)
+    for zone, first, letters in ((12, 1, "ABCDEFGHI"), (11, 1, "JKLMNOPQR"), (0, 2, "STUVWXYZ")):
+        if letter in letters:
+            return (zone, first + letters.index(letter))
+    raise ValueError(letter)
 
 
-def disc(line, ring):
+def card(line, _ring, _dot, fill, say):
+    """Of eighty columns and twelve rows, as wide and as tall as they were (187.3 by 82.6 mm) and
+    with its holes where they go: 1.4 by 3.2 mm, 2.21 apart and 6.35 from row to row."""
+    big = 0.74 / 187.3
+    half, high = 0.37, 82.6 * big / 2
+    line([(-half, -high), (half, -high), (half, high), (-half + 0.030, high), (-half, high - 0.050), (-half, -high)], 0.0032)  # fmt: skip
+    for k, letter in enumerate(SAYS):
+        p = -half + (6.38 + 2.21 * k) * big
+        for row in punched(letter):
+            q = high - 6.35 * big * {12: 1, 11: 2}.get(row, 3 + row)
+            fill((p - 0.70 * big, p + 0.70 * big), (q - 1.59 * big, q + 1.59 * big))
+        if letter != " ":
+            say(p, high - 2.6 * big, letter, 0.0082)
+
+
+def adder(line, ring, dot, _fill, say):
+    """Half of one: two wires in, a gate that says if they differ, S, and one that says if both are,
+    C. The first is an exclusive or: its back is hollow and has another line behind, and its front
+    ends in a point. Where two wires are joined there is a dot; where they only cross, none."""
+    v, half = 0.13, 0.085
+    back = lambda q: 0.032 * (1 - (q / half) ** 2)  # noqa: E731
+    for off in (0.0, -0.024):
+        line([(off + back(q), v + q) for q in np.linspace(-half, half, 17)])
+    for hand in (1, -1):
+        curve = [((1 - t) * 2 * t * 0.105 + t * t * 0.170, v + hand * half * ((1 - t) ** 2 + 2 * t * (1 - t))) for t in np.linspace(0, 1, 17)]  # fmt: skip
+        line(curve)
+    line([(0.170, v), (0.325, v)])
+    line([(0.055, -v + half), (0.0, -v + half), (0.0, -v - half), (0.055, -v - half)])
+    ring(0.055, -v, half, -math.pi / 2, math.pi, 20)
+    line([(0.140, -v), (0.325, -v)])
+    for w, down in ((0.045, -0.20), (-0.045, -0.13)):
+        line([(-0.325, v + w), (back(w) - 0.024, v + w)])
+        line([(down, v + w), (down, -v + w), (0.0, -v + w)])
+        dot(down, v + w, 0.0115)
+    for words, p, q in (("A", -0.350, v + 0.045), ("B", -0.350, v - 0.045), ("S", 0.350, v), ("C", 0.350, -v)):  # fmt: skip
+        say(p, q, words, 0.036)
+
+
+def disc(line, ring, *_):
     """Its tracks, and one of its sectors told apart."""
     for r in (0.045, 0.110, 0.155, 0.200, 0.245, 0.285):
         ring(0.0, 0.0, r)
@@ -441,7 +477,7 @@ def disc(line, ring):
         ring(0.0, 0.0, r, TURN / 8, TURN / 8, 10)
 
 
-def tree(line, ring):
+def tree(line, ring, *_):
     """Of two in two, that is how one finds a thing among a thousand in ten steps."""
     rows = [[(0.0, 0.235)], [(-0.19, 0.085), (0.19, 0.085)], [(-0.285, -0.075), (-0.095, -0.075), (0.095, -0.075), (0.285, -0.075)]]  # fmt: skip
     rows.append([(-0.335 + 0.0957 * k, -0.235) for k in range(8)])
@@ -544,8 +580,21 @@ def check_stairs():
         assert math.dist(walks([(a, b) + off, (a, b)], up)[:2], (a, b)) > 0.4, (a, b)
 
 
+def check_pictures():
+    """Whoever knows what they are about finds nothing wrong: the card says what is printed on it,
+    and the wires of the adder get to their gates and are joined where there is a dot."""
+    rows = {letter: punched(letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"}
+    assert len(set(rows.values())) == len(rows) and len(SAYS) <= 80
+    assert (rows["A"], rows["R"], rows["S"], rows["Z"], rows["7"]) == ((12, 1), (11, 9), (0, 2), (0, 9), (7,))  # fmt: skip
+    lines, dots = [], []
+    adder(lambda points, *_: lines.append(points), lambda *_, **__: None, lambda p, q, _r: dots.append((p, q)), None, lambda *_: None)  # fmt: skip
+    ends = [tuple(np.round(end, 6)) for line in lines for end in (line[0], line[-1])]
+    assert len(dots) == 2 and all(tuple(np.round(dot, 6)) in ends for dot in dots), dots
+
+
 def check():
     check_stairs()
+    check_pictures()
     things = Things()
     for (mat, _stretch), (verts, _faces) in things.heap.parts.items():
         points = np.concatenate(verts)
