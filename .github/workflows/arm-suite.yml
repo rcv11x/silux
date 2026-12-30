@@ -17,13 +17,13 @@ name: ARM (suite)
 
 on:
   push:
-    branches: [arm]
+    branches: [arm-sola-suite]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ (contains(github.event.head_commit.message, '[suite]') || contains(github.event.head_commit.message, '[again ')) && 'suite' || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref_name }}-${{ (contains(github.event.head_commit.message, '[suite]') || contains(github.event.head_commit.message, '[again ')) && 'suite' || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -40,7 +40,7 @@ env:
 jobs:
   suite:
     name: suite, part ${{ matrix.part }} of 10
-    if: github.ref == 'refs/heads/arm' && contains(github.event.head_commit.message, '[suite]')
+    if: contains(github.event.head_commit.message, '[suite]')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     strategy:
