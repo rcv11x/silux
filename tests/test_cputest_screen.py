@@ -459,6 +459,17 @@ class TestWhatItSaysAtTheEnd(unittest.TestCase):
                     self.assertIn(one, self.said(standard(**changes)))
         self.assertNotIn(_("cli.cputest.machine"), self.said(standard(brand=None)))
 
+    def test_a_machine_with_two_processors(self):
+        """As the comparison and the screen while it runs say them."""
+        xeon, other = "Intel(R) Xeon(R) CPU E5-2640 0 @ 2.50GHz", "Intel(R) Xeon(R) CPU E5-2650 0 @ 2.00GHz"
+        for brand, processors, name in (
+                (xeon, 2, "2 × Intel Xeon E5-2640"),
+                (xeon, None, "Intel Xeon E5-2640"),              # saved by an older Silux
+                (f"{xeon} + {other}", 2, "Intel Xeon E5-2640 + Intel Xeon E5-2650")):
+            with self.subTest(name=name):
+                result = standard(brand=brand, processors=processors, cores=12, logical=24)
+                self.assertIn(f"  {name} · 12 núcleos / 24 hilos\n", self.said(result))
+
     def test_the_score_stays_on_the_terminal(self):
         """What doesn't fit goes by how little it says of this test."""
         clean = standard(temperature_peak_c=70.0, cores=8)
