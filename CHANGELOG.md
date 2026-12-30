@@ -14,29 +14,64 @@ que hace falta.
 
 ---
 
-## Sin publicar
+## 2026.12.31 (2026-12-31)
 
 ### 🚀 Destacado
 
 - **Silux en ARM, experimental**: AppImage para equipos ARM de 64 bits, como la Raspberry Pi. Probada por ahora en una Raspberry Pi 3 B+ y un Snapdragon X Plus
 - **Raspberry Pi**: modelo, chip, temperatura, voltajes y versión del firmware, y si se ha frenado o le ha faltado corriente
 - **Las pruebas de procesador, memoria y disco funcionan en ARM**, y la nota del procesador se puede comparar con la de un PC
+- **Memoria DDR5 con XMP o EXPO**: la velocidad que da cada módulo con su perfil y sin él, y los tiempos y el voltaje de cada perfil
+- **Equipos con varios procesadores**: cada uno tiene su grupo en Sensores y su cuadrícula en CPU, con sus temperaturas, su consumo y su voltaje
 
 ### ✨ Mejoras
 
+- Memoria: si la DDR5 va a su velocidad sin perfil, dice que tiene uno más rápido y dónde se activa
+- Memoria: en la tabla de perfiles, los módulos iguales comparten filas en vez de repetirse
+- Memoria e Inicio: sin permisos, Inicio ya dice el tipo de memoria. Si se han podido leer todos los módulos, el aviso pide solo lo que falta: el zócalo y la velocidad de cada uno
+- CPU: cuando AMD vende un procesador en varios encapsulados, dice cuál es el de este equipo si se puede saber
+- Sensores: en un servidor con controladora de gestión (BMC), dice que ella lleva los ventiladores y los voltajes, en vez de pedir un driver
+- Sensores: al pasar el ratón por el voltaje del núcleo de una Radeon, explica por qué en reposo baja casi a cero
+- Sensores: si una temperatura del firmware no se mueve nunca, avisa de que puede no ser una medida
+- Inicio: si falla un solo servicio, dice cuál
+- Placa base: un mini PC AZW SER8 sale con su nombre comercial, Beelink SER8
+- Rendimiento: el Ryzen 9 9950X3D, en la tabla de comparación
 - Red: con una Wi-Fi, su velocidad de enlace, el canal, la señal y el máximo de la tarjeta, con la banda en que lo alcanza
 - Almacenamiento: una tarjeta SD sale como «Tarjeta SD» y no como «SSD»
 - Prueba de disco: en una tarjeta SD, una eMMC o una memoria USB viene con 256 MiB y sin escribir, para no gastarla; se puede cambiar
 - Prueba de procesador: la comparación marca los resultados que frenó el calor
 - Prueba de memoria: si faltan datos, dice si con permisos se podrían leer o por qué no hay nada que leer
 - Informe: si no cabe, se envía sin los datos en crudo y lo dice antes. En equipos con muchos hilos no se podía enviar
+- Informe: los errores de un NVMe y de PCI Express dicen qué ha fallado, sin datos personales
+- Informe: los datos en crudo llevan por qué falló un servicio y, en un servidor, los errores que ha corregido la memoria ECC
+- Terminal e informe: las cifras de los perfiles XMP y EXPO de cada módulo
 - Sistema: el logo de Debian
 - Terminal: `--cpu-test` enseña en pantalla cómo va la prueba, con una gráfica del ritmo, y al acabar, los puntos y cómo se midió
 - Terminal: en una terminal, el JSON de `--cpu-test` sale ahora con `--json`. Si la salida va a un archivo o a otro programa, sale como antes. Trae además los puntos y si entra en la comparación o por qué no
 - JSON: en `disks`, `kind` puede valer `SD`. En `network`, una Wi-Fi conectada trae `wifi`, y su máximo va en `card_max_mbps` y `card_max_bands`
+- JSON: en `modules` y `spd`, `stock_mts` da la velocidad de un módulo sin ningún perfil. Con varios procesadores, `cpu.power` trae `processors`, con lo de cada uno
 
 ### 🐛 Arreglos
 
+- Privacidad: los nombres que alguien haya puesto a los perfiles XMP de su memoria ya no van en los datos en crudo del informe
+- CPU: con dos procesadores, los núcleos del primero ya no salen con la temperatura del segundo
+- CPU: con varios procesadores, el consumo se compara con el límite de todos y no con el de uno
+- Memoria: con varios procesadores ya no dice «doble canal» ni un ancho de banda que no se sabe, y el tráfico dice de cuál es
+- Inicio y CPU: dice cuántos procesadores hay, «2 × Intel Xeon E5-2640», y ese nombre ya no acaba en un 0
+- Rendimiento: el resultado de un equipo con dos procesadores no se compara como si fuera de uno
+- CPU: la nota de la frecuencia máxima de fábrica ya no culpa al procesador: es Silux quien no sabe leerla
+- Gráficos y Sensores: en más gráficas integradas de AMD, el voltaje de los núcleos del procesador ya no sale como el de la gráfica. En Sensores se llama «Núcleos del procesador (VDDCR_VDD)»
+- Gráficos y Sensores: en las integradas recientes de AMD, el reloj de la memoria ya es el mismo en las dos páginas
+- Gráficos: una NVIDIA que funciona bien ya no sale como «limitada»
+- Gráficos: los escalones de reloj ya no salen repetidos
+- Gráficas ampliadas: el botón «Ahora» ya no mueve la gráfica al salir ni al quitarse
+- Inicio: un servicio que solo espera a la red al arrancar ya no es un aviso si la red está conectada
+- Sistema: el mensaje con el que se presenta el driver de NVIDIA ya no cuenta como error del kernel
+- Sensores: si no encuentra el chip Super I/O, ya no afirma que la placa tiene uno
+- Placa base: algunas Gigabyte ya no salen con el nombre «Default string-WCP-ADO-XT2»
+- Placa base: algunos portátiles ASUS ya no enseñan «ASUS-NotebookSKU» como su SKU
+- Dispositivos: el aviso USB-C de un monitor o de un hub ya no sale como si le faltara un driver
+- Almacenamiento: reconoce los discos EMTEC
 - Prueba de memoria: ya mide en equipos con menos de 4 GB, donde a veces no podía
 - Prueba de memoria: con poca memoria libre ya no da una cifra falsa por usar el intercambio
 - Prueba de procesador: en equipos lentos o con un solo hilo, la gráfica de rayos por segundo ya no repite la misma cifra en su eje

@@ -6,29 +6,64 @@ versions in Spanish.
 
 ---
 
-## Unreleased
+## 2026.12.31 (2026-12-31)
 
 ### 🚀 Highlights
 
 - **Silux on ARM, experimental**: an AppImage for 64-bit ARM machines, such as the Raspberry Pi. Tested so far on a Raspberry Pi 3 B+ and a Snapdragon X Plus
 - **Raspberry Pi**: model, chip, temperature, voltages and firmware version, and whether it has been slowed down or short of power
 - **The processor, memory and disk tests work on ARM**, and the processor's score can be compared with a PC's
+- **DDR5 memory with XMP or EXPO**: the speed each module reaches with its profile and without it, and each profile's timings and voltage
+- **Machines with several processors**: each one has its own group in Sensors and its own grid in CPU, with its temperatures, power and voltage
 
 ### ✨ Improved
 
+- Memory: if DDR5 runs at its speed without a profile, it says there is a faster one and where to turn it on
+- Memory: in the profiles table, identical modules share their rows instead of repeating them
+- Memory and Home: without permissions, Home now says the type of memory. If every module could be read, the notice asks only for what is missing: each one's slot and speed
+- CPU: when AMD sells a processor in several packages, it says which one this computer has, if that can be known
+- Sensors: on a server with a management controller (BMC), it says the controller handles the fans and voltages, instead of asking for a driver
+- Sensors: hovering over a Radeon's core voltage explains why it drops almost to zero at idle
+- Sensors: if a firmware temperature never moves, it warns that it may not be a real reading
+- Home: if a single service fails, it says which one
+- Motherboard: an AZW SER8 mini PC shows its retail name, Beelink SER8
+- Performance: the Ryzen 9 9950X3D is in the comparison table
 - Network: for a Wi-Fi card, its link speed, channel and signal, and the card's maximum with the band it is reached in
 - Storage: an SD card is listed as "SD card" and not as "SSD"
 - Disk test: on an SD card, an eMMC or a USB stick it starts at 256 MiB and without writing, so as not to wear it out; you can change it
 - Processor test: the comparison marks the results that heat slowed down
 - Memory test: when something is missing, it says whether permissions would bring it or why there is nothing to read
 - Report: if it doesn't fit, it is sent without the raw data and says so first. On machines with many threads it couldn't be sent
+- Report: the errors of an NVMe drive and of PCI Express say what failed, with no personal data
+- Report: the raw data includes why a service failed and, on a server, the errors ECC memory has corrected
+- Terminal and report: the figures of each module's XMP and EXPO profiles
 - System: Debian's logo
 - Terminal: `--cpu-test` shows on screen how the test is going, with a chart of its rate, and when it ends, the score and how it was measured
 - Terminal: on a terminal, the JSON of `--cpu-test` now needs `--json`. To a file or another program, it comes out as before. It also has the score and whether it goes in the comparison, or why not
 - JSON: in `disks`, `kind` can be `SD`. In `network`, a connected Wi-Fi card has `wifi`, and its maximum is in `card_max_mbps` and `card_max_bands`
+- JSON: in `modules` and `spd`, `stock_mts` gives a module's speed with no profile on. With several processors, `cpu.power` has `processors`, with each one's figures
 
 ### 🐛 Fixed
 
+- Privacy: the names someone may have given to their memory's XMP profiles no longer go in the report's raw data
+- CPU: with two processors, the first one's cores no longer show the second one's temperature
+- CPU: with several processors, power is compared with the limit of all of them, not with one's
+- Memory: with several processors, it no longer says "dual channel" or a bandwidth that isn't known, and the traffic says whose it is
+- Home and CPU: it says how many processors there are, "2 × Intel Xeon E5-2640", and that name no longer ends in a 0
+- Performance: the result of a machine with two processors is no longer compared as if it were one's
+- CPU: the note about the factory maximum frequency no longer blames the processor: it's Silux that can't read it
+- Graphics and Sensors: on more AMD integrated graphics, the voltage of the processor's cores no longer shows as the graphics' own. In Sensors it's called "Processor cores (VDDCR_VDD)"
+- Graphics and Sensors: on recent AMD integrated graphics, the memory clock is now the same on both pages
+- Graphics: an NVIDIA card that works fine no longer shows as "held back"
+- Graphics: clock steps no longer show twice
+- Enlarged charts: the "Now" button no longer moves the chart as it appears and disappears
+- Home: a service that only waits for the network at startup is no longer a warning when the network is connected
+- System: the message NVIDIA's driver introduces itself with no longer counts as a kernel error
+- Sensors: when it can't find the Super I/O chip, it no longer claims the board has one
+- Motherboard: some Gigabyte boards no longer show the name "Default string-WCP-ADO-XT2"
+- Motherboard: some ASUS laptops no longer show "ASUS-NotebookSKU" as their SKU
+- Devices: the USB-C notice of a monitor or a hub no longer shows as if it were missing a driver
+- Storage: it recognizes EMTEC drives
 - Memory test: it now measures on machines with less than 4 GB, where sometimes it couldn't
 - Memory test: with little free memory, it no longer gives a wrong figure from using swap
 - Processor test: on slow machines or with a single thread, the rays per second chart no longer repeats the same figure on its axis
