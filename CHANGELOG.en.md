@@ -6,7 +6,7 @@ versions in Spanish.
 
 ---
 
-## Unreleased
+## 2026.12.31 (2026-12-31)
 
 ### 🚀 Highlights
 
