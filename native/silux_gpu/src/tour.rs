@@ -152,6 +152,12 @@ impl Tour {
         Ok(Self::told(&std::fs::read_to_string(path)?)?.ends)
     }
 
+    /// For how many seconds that way lasts, with its end: before there is a museum to walk it in,
+    /// for the menu to say it.
+    pub fn how_long(path: &Path) -> Result<f32, Error> {
+        Ok(Self::told(&std::fs::read_to_string(path)?)?.lasts())
+    }
+
     fn looked_from(&self) -> Vec<(Vec3, f32)> {
         let all = 0..=(self.walks() * WORKED).ceil() as usize;
         let is = all.map(|n| self.at(n as f32 / WORKED));

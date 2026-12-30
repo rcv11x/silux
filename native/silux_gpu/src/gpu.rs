@@ -240,6 +240,7 @@ impl Vulkan {
                 memory: own.map(|heap| heap.size).max().unwrap_or_default(),
                 integrated: card.integrated,
                 rays: self.traces(card)?,
+                emulates: self.emulates(card)?,
                 lacks: self.lacks(card),
             })
         };
@@ -286,6 +287,25 @@ impl Vulkan {
         ];
         let gone = asked.iter().filter(|(there, _)| *there != vk::TRUE);
         gone.map(|(_, name)| (*name).to_owned()).collect()
+    }
+
+    /// Whether the rays it says it traces, it traces with no hardware for it: see
+    /// `advice::emulates`.
+    fn emulates(&self, card: &Card) -> Result<bool, Error> {
+        const NVIDIA: u32 = 0x10de;
+        if card.vendor != NVIDIA || !self.traces(card)? {
+            return Ok(false);
+        }
+        // SAFETY: only a question, to an instance that is alive.
+        let there = unsafe {
+            self.instance
+                .enumerate_device_extension_properties(card.handle)?
+        };
+        let meshes = there.iter().any(|each| {
+            let name = each.extension_name_as_c_str();
+            name == Ok(ash::nv::mesh_shader::NAME) || name == Ok(ext::mesh_shader::NAME)
+        });
+        Ok(advice::emulates(&card.name, meshes))
     }
 
     /// Whether a card can trace rays the way they are traced here.

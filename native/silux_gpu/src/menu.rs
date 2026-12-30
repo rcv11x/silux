@@ -11,31 +11,52 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
+use winit::dpi::LogicalSize;
+use winit::event::{ElementState, KeyEvent, MouseButton, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
 
 use crate::advice::{self, Card, Gauge, Speed};
+use crate::backdrop::{self, Backdrop};
+use crate::badge;
 use crate::gpu::Error;
 use crate::ink::{width, At, Face, Ink, Page};
 use crate::levels::LEVELS;
+use crate::tour::Tour;
+use crate::trial::WAKING;
 
-const NIGHT: Ink = [0.052, 0.047, 0.042, 1.0];
-const PLATE: Ink = [0.115, 0.102, 0.088, 1.0];
-const CHOSEN: Ink = [0.215, 0.165, 0.105, 1.0];
-const PAPER: Ink = [0.96, 0.93, 0.86, 1.0];
-const DIM: Ink = [0.70, 0.66, 0.58, 1.0];
-const FAINT: Ink = [0.40, 0.37, 0.33, 1.0];
-const BRASS: Ink = [0.86, 0.71, 0.42, 1.0];
+const NIGHT: Ink = [
+    backdrop::NIGHT[0],
+    backdrop::NIGHT[1],
+    backdrop::NIGHT[2],
+    1.0,
+];
+const PLATE: Ink = [0.115, 0.102, 0.088, 0.93];
+const CHOSEN: Ink = [0.215, 0.165, 0.105, 0.96];
+const PAPER: Ink = [0.98, 0.95, 0.89, 1.0];
+const DIM: Ink = [0.86, 0.82, 0.74, 1.0];
+const FAINT: Ink = [0.68, 0.64, 0.58, 1.0];
+const BRASS: Ink = [0.93, 0.78, 0.48, 1.0];
 const LIT: Ink = [1.0, 0.62, 0.27, 1.0];
-const RED: Ink = [0.95, 0.48, 0.38, 1.0];
+const RED: Ink = [1.0, 0.63, 0.53, 1.0];
 const DARK: Ink = [0.10, 0.07, 0.04, 1.0];
 
 /// How big it is, before the desktop's own scale.
-const SIZE: (f32, f32) = (980.0, 720.0);
+const SIZE: (f32, f32) = (1160.0, 850.0);
+/// The smallest anything is written.
+const SMALL: f32 = 16.0;
+/// How much of the screen's height it takes: on a big one with nothing made bigger by the
+/// desktop, it would be a stamp.
+const HIGH: (f32, f32) = (0.60, 0.84);
+/// How often what moves while something is being done does so: enough to be seen, and next to
+/// nothing beside what is being measured.
+const STEPS: Duration = Duration::from_millis(100);
+/// How many lines there is room for between the levels and the buttons.
+const FOOT: usize = 3;
 
 /// Where everything is: the program, and beside it what it draws and what comes out of it.
 #[derive(Clone, Debug)]
@@ -49,6 +70,7 @@ impl Place {
     const CASE: &str = "case-museum.bin";
     const ROUND: &str = "ronda.txt";
     const LIST: &str = "lista.txt";
+    const BEHIND: &str = "fondo.png";
 
     /// Beside the program, wherever it was unpacked: if it was only half of it, the menu says so.
     pub fn beside() -> Option<Self> {
@@ -97,10 +119,31 @@ impl Place {
         }
     }
 
-    /// How that folder is called, to find it.
-    fn called(&self) -> String {
-        let name = self.results.file_name().unwrap_or_default();
-        name.to_string_lossy().into_owned()
+    /// Where that file of results is, whole, for whoever looks for it: without whose home it is,
+    /// and without its first folders if it is longer than that.
+    fn whole(&self, name: &str, how: (Face, f32), wide: f32) -> String {
+        let path = self.results.join(name);
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let under = home.and_then(|home| Some(path.strip_prefix(home).ok()?.to_owned()));
+        let mut said = match &under {
+            Some(under) => format!("~/{}", under.display()),
+            None => path.display().to_string(),
+        };
+        while width(how.0, how.1, &said) > wide {
+            let rest = said.trim_start_matches("…/").split_once('/');
+            let Some((_, rest)) = rest.filter(|(_, rest)| !rest.is_empty()) else {
+                break;
+            };
+            said = format!("…/{rest}");
+        }
+        said
+    }
+
+    /// How long the test is, as a clock says it: all of the round, and what it waits before it.
+    fn lasts(&self) -> Option<String> {
+        let long = Tour::how_long(&self.data.join(Self::ROUND)).ok()?;
+        let long = (long + WAKING).round() as u32;
+        Some(format!("{}:{:02}", long / 60, long % 60))
     }
 
     fn asked(&self, what: What, level: usize, card: Option<&Card>) -> Vec<String> {
@@ -138,11 +181,12 @@ enum What {
     Walk,
 }
 
+/// `{}`, how long it is.
 const WHATS: [(What, &str, &str); 2] = [
     (
         What::Test,
         "La prueba",
-        "Una ronda por todo el museo, de unos tres minutos y medio. Al acabar, los resultados.",
+        "Un recorrido por todo el museo, siempre igual. Dura {} y al acabar salen los resultados.",
     ),
     (
         What::Walk,
@@ -151,17 +195,43 @@ const WHATS: [(What, &str, &str); 2] = [
     ),
 ];
 
-/// As many as there are to choose: the made to measure ones aren't for here.
+/// As many as there are to choose: the made to measure ones aren't for here. How each is called,
+/// how big its picture is and what changes from one to the next, for whom.
 const MANY: usize = 4;
-const CALLED: [(&str, &str); MANY] = [
-    ("Ligero", "1080p"),
-    ("Normal", "1440p"),
-    ("Normal con rayos", "1440p, con trazado de rayos"),
+const CALLED: [(&str, &str, &str); MANY] = [
+    (
+        "Ligero",
+        "1080p",
+        "Texturas y sombras con menos detalle. Para portátiles y gráficas modestas.",
+    ),
+    (
+        "Normal",
+        "1440p",
+        "Texturas y sombras con todo el detalle, sin trazado de rayos. Para casi todas las gráficas.",
+    ),
+    (
+        "Normal con rayos",
+        "1440p",
+        "Como Normal, con sombras y reflejos por trazado de rayos. Para gráficas potentes.",
+    ),
     (
         "Extremo",
-        "4K, con trazado de rayos. Para gráficas muy potentes",
+        "4K",
+        "Lo mismo en 4K y con un reflejo más entre espejos. Para las más potentes.",
     ),
 ];
+const GAUGING: &str = "Midiendo tu gráfica para recomendarte una calidad…";
+const LOOKING: &str = "Mirando qué gráfica tienes…";
+const NOT_GAUGED: &str = "No he podido medir tu gráfica: empieza por Ligero.";
+const OPENING: &str = "Abriendo el museo… La primera vez puede tardar cerca de un minuto.";
+const HOW: &str =
+    "Elige con las flechas y pulsa Intro para empezar, o usa el ratón. Dentro del museo, Esc para volver aquí.";
+const CUT_SHORT: &str =
+    "Has salido antes de que acabara la prueba, así que no hay archivo de resultados.";
+const NOT_KEPT: &str = "La prueba ha terminado, pero no se ha podido guardar el resultado: mira si queda sitio en el disco y si se puede escribir en la carpeta del museo.";
+const DONE: &str = "Prueba terminada. Tu archivo de resultados es este:";
+const NOT_SENT: &str =
+    "Es un texto corto que puedes abrir y leer. No se ha enviado a nadie: si quieres compartirlo, manda ese archivo.";
 
 /// What the other program did.
 #[derive(Clone, Debug)]
@@ -237,10 +307,17 @@ impl Asking {
 /// Finds out which cards there are and how fast the first of them goes, out of the way.
 fn ask_about(place: Place, asking: Asking, tell: EventLoopProxy<Heard>) {
     std::thread::spawn(move || {
-        let cards = asking.said(&["--about"]).map(|told| advice::read(&told));
+        // With two, the first it goes in: that one is what all the rest is about.
+        let ordered = |mut cards: Vec<Card>| {
+            cards.sort_by_key(|card| advice::too_small(card).is_some());
+            cards
+        };
+        let cards = asking.said(&["--about"]);
+        let cards = cards.map(|told| ordered(advice::read(&told)));
         let first = cards.as_ref().ok().and_then(|cards| cards.first().cloned());
         let _ = tell.send_event(Heard::Cards(cards));
-        if let Some(card) = first {
+        // One nothing goes in has nothing to be recommended.
+        if let Some(card) = first.filter(|card| advice::too_small(card).is_none()) {
             measure(&place, &card, &asking, &tell);
         }
     });
@@ -261,7 +338,12 @@ fn measure(place: &Place, card: &Card, asking: &Asking, tell: &EventLoopProxy<He
         asking.said(&asked).ok()?.trim().parse().ok()
     };
     let plain = gauge(false);
-    let traced = if card.rays { gauge(true) } else { None };
+    // With no hardware for it, it would take a long while to say what is already known.
+    let traced = if advice::traces(card) {
+        gauge(true)
+    } else {
+        None
+    };
     let _ = tell.send_event(Heard::Gauged(Gauge { plain, traced }));
 }
 
@@ -279,7 +361,8 @@ fn open(asked: Vec<String>, tell: EventLoopProxy<Heard>) {
                     all
                 })
             });
-            let mut kept = None;
+            let tests = asked.iter().any(|word| word == "--test");
+            let (mut kept, mut lost) = (None, false);
             if let Some(out) = child.stdout.take() {
                 for line in BufReader::new(out).lines().map_while(Result::ok) {
                     if line.contains("triangles, loaded in") {
@@ -288,12 +371,21 @@ fn open(asked: Vec<String>, tell: EventLoopProxy<Heard>) {
                     if let Some(name) = line.strip_prefix("to send: ") {
                         kept = Some(name.to_owned());
                     }
+                    lost |= line.starts_with("the result can't be kept");
                 }
             }
             let status = child.wait().map_err(|wrong| wrong.to_string())?;
             let wrong = wrong.and_then(|thread| thread.join().ok());
-            if status.success() {
+            // Once it is kept it is there, whatever goes wrong afterwards.
+            if kept.is_some() {
                 return Ok(kept);
+            }
+            if status.success() {
+                return match (tests, lost) {
+                    (true, true) => Err(NOT_KEPT.to_owned()),
+                    (true, false) => Err(CUT_SHORT.to_owned()),
+                    _ => Ok(None),
+                };
             }
             Err(advice::why(&wrong.unwrap_or_default(), Some(status)))
         };
@@ -311,8 +403,24 @@ enum Press {
     Folder,
 }
 
+/// How many times its own size it is on a screen like that, before the desktop's scale.
+fn fitting(wide: f32, high: f32) -> f32 {
+    let most = (wide * 0.94 / SIZE.0).min(high * HIGH.1 / SIZE.1);
+    (high * HIGH.0 / SIZE.1).max(1.0).min(most)
+}
+
+/// The same out of the points a screen has and how many times bigger the desktop makes things on
+/// it: how big the window is, before that.
+fn sized(points: winit::dpi::PhysicalSize<u32>, scale: f64) -> Option<LogicalSize<f32>> {
+    let room = points.to_logical::<f32>(scale);
+    let much = fitting(room.width, room.height);
+    (much > 0.0).then(|| LogicalSize::new(SIZE.0 * much, SIZE.1 * much))
+}
+
 struct Shown {
     window: Rc<Window>,
+    /// Whether the desktop has said how much bigger it really makes things here.
+    told: bool,
     /// Kept for as long as what it paints on.
     _context: softbuffer::Context<Rc<Window>>,
     surface: softbuffer::Surface<Rc<Window>, Rc<Window>>,
@@ -322,24 +430,41 @@ impl Shown {
     fn new(events: &ActiveEventLoop) -> Result<Self, Error> {
         // On a small screen, or one that makes everything big, with room round it for the
         // desktop's own bars: its last button is at the foot. The smallest, if there are several.
-        let room = events.available_monitors().map(|one| {
-            let size = one.size().to_logical::<f32>(one.scale_factor());
-            (size.width * 0.94 / SIZE.0).min(size.height * 0.84 / SIZE.1)
-        });
-        let much = room.filter(|much| *much > 0.0).fold(1.0, f32::min);
-        let size = winit::dpi::LogicalSize::new(SIZE.0 * much, SIZE.1 * much);
+        // And on a big one with everything small, bigger.
+        let all = events.available_monitors();
+        let all = all.filter_map(|one| sized(one.size(), one.scale_factor()));
+        let size = all.min_by(|a, b| a.height.total_cmp(&b.height));
+        let size = size.unwrap_or(LogicalSize::new(SIZE.0, SIZE.1));
         let about = Window::default_attributes()
             .with_title("Silux: el museo de noche")
             .with_inner_size(size);
-        let window = Rc::new(events.create_window(about)?);
+        let window = Rc::new(events.create_window(badge::on(about))?);
+        badge::give(&window);
         let context =
             softbuffer::Context::new(window.clone()).map_err(|wrong| wrong.to_string())?;
         let surface = softbuffer::Surface::new(&context, window.clone());
         Ok(Self {
             window,
+            told: false,
             _context: context,
             surface: surface.map_err(|wrong| wrong.to_string())?,
         })
+    }
+
+    /// The desktop says how much bigger it makes things here. With Wayland a screen only says it
+    /// in whole numbers, and one at 125 % says that it is at 200 %: it came out so small that it
+    /// couldn't be read. Only the first time: from then on it is as big as whoever has it wants.
+    fn told(&mut self, scale: f64) {
+        if std::mem::replace(&mut self.told, true) {
+            return;
+        }
+        let here = self.window.current_monitor();
+        let all = self.window.available_monitors();
+        let all = here.into_iter().chain(all);
+        let Some(size) = all.map(|one| sized(one.size(), scale)).next().flatten() else {
+            return;
+        };
+        let _ = self.window.request_inner_size(size);
     }
 }
 
@@ -362,6 +487,14 @@ struct Menu {
     places: Vec<(Press, [f32; 4])>,
     /// What there should be to open and there isn't: see `Place::missing`.
     missing: Vec<String>,
+    /// How long the test is, if that is known: see `Place::lasts`.
+    lasts: Option<String>,
+    behind: Backdrop,
+    /// All of it as it was last painted, but for what moves; since when that does, and when it
+    /// does next.
+    painted: Option<Page>,
+    since: Instant,
+    next: Instant,
     wrong: Option<Error>,
 }
 
@@ -369,6 +502,11 @@ impl Menu {
     fn new(place: Place, tell: EventLoopProxy<Heard>) -> Self {
         Self {
             missing: place.missing(),
+            lasts: place.lasts(),
+            behind: Backdrop::read(&place.data.join(Place::BEHIND)),
+            painted: None,
+            since: Instant::now(),
+            next: Instant::now(),
             place,
             tell,
             asking: Asking::default(),
@@ -409,8 +547,24 @@ impl Menu {
     }
 
     /// Why that level can't be asked for, if it can't.
-    fn never(&self, level: usize) -> Option<&'static str> {
+    fn never(&self, level: usize) -> Option<String> {
         advice::never(self.card()?, &LEVELS[level])
+    }
+
+    /// Whether the card is being looked at or measured, that takes a while the first time.
+    fn is_gauging(&self) -> bool {
+        match &self.cards {
+            None => true,
+            Some(Ok(cards)) => cards.first().is_some_and(|card| {
+                self.gauge.is_none() && !self.opening && advice::too_small(card).is_none()
+            }),
+            Some(Err(_)) => false,
+        }
+    }
+
+    /// Whether there is something going on that whoever looks has to wait for.
+    fn works(&self) -> bool {
+        self.opening || self.is_gauging()
     }
 
     /// Whether there is anything to start.
@@ -442,7 +596,8 @@ impl Menu {
         self.again();
     }
 
-    fn again(&self) {
+    fn again(&mut self) {
+        self.painted = None;
         if let Some(shown) = &self.shown {
             shown.window.request_redraw();
         }
@@ -491,8 +646,23 @@ impl Menu {
         else {
             return Ok(());
         };
-        let (page, places) = self.page((size.width as usize, size.height as usize));
-        self.places = places;
+        let size = (size.width as usize, size.height as usize);
+        let page = match self.painted.take() {
+            Some(page) if (page.wide, page.high) == size => page,
+            _ => {
+                let (page, places) = self.page(size);
+                self.places = places;
+                page
+            }
+        };
+        // What moves goes over a copy: the rest is the same until something happens.
+        let moves = self.works().then(|| {
+            let mut page = page.clone();
+            self.moves(&mut page, self.since.elapsed().as_secs_f32());
+            page
+        });
+        let page = self.painted.insert(page);
+        let page = moves.as_ref().unwrap_or(page);
         let Some(shown) = &mut self.shown else {
             return Ok(());
         };
@@ -507,140 +677,171 @@ impl Menu {
         Ok(())
     }
 
-    /// All that is seen, and what in it can be pressed.
-    fn page(&self, (wide, high): (usize, usize)) -> (Page, Vec<(Press, [f32; 4])>) {
+    /// How big everything is in a window like that, and where its left and its right are: in the
+    /// middle, if there is more than it needs.
+    fn fits((wide, high): (usize, usize)) -> (f32, f32, f32) {
         let s = (wide as f32 / SIZE.0).min(high as f32 / SIZE.1);
-        let mut page = Page::new(wide, high);
-        page.plate([0.0; 2], [wide as f32, high as f32], 0.0, NIGHT);
+        let over = (wide as f32 - SIZE.0 * s) / 2.0;
+        (s, over + 48.0 * s, over + (SIZE.0 - 48.0) * s)
+    }
+
+    /// What moves while something is being done, `gone` seconds after it began to: a light that
+    /// comes and goes along a line, over the levels or over what is said at the foot.
+    fn moves(&self, page: &mut Page, gone: f32) {
+        let (s, left, right) = Self::fits((page.wide, page.high));
+        let y = if self.opening { 688.0 } else { 296.0 } * s;
+        let (long, high) = (right - left, 5.0 * s);
+        page.plate([left, y], [long, high], high / 2.0, CHOSEN);
+        let share = 0.5 - 0.5 * (gone * std::f32::consts::TAU / 2.6).cos();
+        let own = long * 0.22;
+        let from = [left + (long - own) * share, y];
+        page.plate(from, [own, high], high / 2.0, LIT);
+    }
+
+    /// All that is seen, and what in it can be pressed.
+    fn page(&mut self, size: (usize, usize)) -> (Page, Vec<(Press, [f32; 4])>) {
+        let (s, left, right) = Self::fits(size);
+        let mut page = Page::over_that(size.0, size.1, self.behind.laid(size));
         let mut places = Vec::new();
         let plain = |size: f32| (Face::Plain, size * s);
         let bold = |size: f32| (Face::Bold, size * s);
-        let (left, right) = (48.0 * s, (SIZE.0 - 48.0) * s);
-        page.write(bold(38.0), [left, 74.0 * s], "Silux", LIT);
-        page.write(
-            plain(19.0),
-            [left + 112.0 * s, 74.0 * s],
-            "El museo de noche",
-            PAPER,
-        );
-        match self.cards.as_ref() {
-            None => page.write_to(plain(14.0), [right, 74.0 * s], "Mirando tu gráfica…", DIM),
-            Some(Ok(cards)) if cards.is_empty() => {}
-            Some(Err(_)) => {}
-            Some(Ok(cards)) => {
-                let card = &cards[0];
-                page.write_to(bold(14.0), [right, 58.0 * s], &card.name, PAPER);
-                let much = format!("{} GB de memoria gráfica", advice::gigabytes(card.memory));
-                page.write_to(plain(13.0), [right, 77.0 * s], &much, DIM);
-            }
+        let end = page.write(bold(42.0), [left, 68.0 * s], "Silux", LIT);
+        let title = [end + 16.0 * s, 68.0 * s];
+        page.write(plain(23.0), title, "El museo de noche", PAPER);
+        let which = format!("Versión de prueba {}", advice::VERSION);
+        page.write(plain(SMALL), [left, 97.0 * s], &which, BRASS);
+        if let Some(card) = self.card() {
+            page.write_to(bold(18.0), [right, 66.0 * s], &card.name, PAPER);
+            let whose = if card.integrated {
+                "compartida con el equipo"
+            } else {
+                "gráfica"
+            };
+            let much = format!("{} GB de memoria {whose}", advice::gigabytes(card.memory));
+            page.write_to(plain(17.0), [right, 93.0 * s], &much, DIM);
         }
-        page.write(bold(16.0), [left, 124.0 * s], "¿Qué quieres hacer?", BRASS);
+        page.write(bold(20.0), [left, 144.0 * s], "¿Qué quieres hacer?", BRASS);
         let each = (right - left - 16.0 * s) / 2.0;
         for (n, (_, name, more)) in WHATS.iter().enumerate() {
-            let at = [left + n as f32 * (each + 16.0 * s), 138.0 * s];
+            let at = [left + n as f32 * (each + 16.0 * s), 158.0 * s];
             let size = [each, 92.0 * s];
             let on = n == self.what;
             page.plate(at, size, 10.0 * s, if on { CHOSEN } else { PLATE });
-            mark(&mut page, [at[0] + 24.0 * s, at[1] + 28.0 * s], on, s);
-            page.write(
-                bold(18.0),
-                [at[0] + 44.0 * s, at[1] + 34.0 * s],
-                name,
-                PAPER,
-            );
-            for (k, line) in lines(more, plain(13.5), each - 64.0 * s).iter().enumerate() {
-                let y = at[1] + (57.0 + 18.0 * k as f32) * s;
-                page.write(plain(13.5), [at[0] + 44.0 * s, y], line, DIM);
+            mark(&mut page, [at[0] + 26.0 * s, at[1] + 25.0 * s], on, s);
+            let from = [at[0] + 48.0 * s, at[1] + 32.0 * s];
+            page.write(bold(20.0), from, name, PAPER);
+            let more = match &self.lasts {
+                Some(lasts) => more.replace("{}", lasts),
+                None => more.replace("Dura {} y al", "Al"),
+            };
+            let how = plain(SMALL);
+            for (k, line) in lines(&more, how, each - 62.0 * s).iter().enumerate() {
+                let y = at[1] + (57.0 + 22.0 * k as f32) * s;
+                page.write(how, [from[0], y], line, DIM);
             }
             places.push((Press::What(n), [at[0], at[1], size[0], size[1]]));
         }
-        page.write(bold(16.0), [left, 268.0 * s], "Calidad", BRASS);
+        page.write(bold(20.0), [left, 285.0 * s], "Calidad", BRASS);
         let suits = self.suits();
-        if self.card().is_some() && self.gauge.is_none() {
-            let body = "Midiendo tu gráfica para recomendarte una. La primera vez tarda un poco…";
-            page.write_to(plain(13.0), [right, 268.0 * s], body, DIM);
-        }
-        for (n, (name, what)) in CALLED.iter().enumerate() {
-            let at = [left, (282.0 + 66.0 * n as f32) * s];
-            let size = [right - left, 58.0 * s];
+        let doing = match (&self.cards, self.gauge) {
+            _ if self.is_gauging() && self.cards.is_none() => LOOKING,
+            _ if self.is_gauging() => GAUGING,
+            (Some(Ok(_)), Some(Gauge { plain: None, .. })) => NOT_GAUGED,
+            _ => "",
+        };
+        page.write_to(bold(17.0), [right, 284.0 * s], doing, PAPER);
+        for (n, (name, big, more)) in CALLED.iter().enumerate() {
+            let at = [left, (310.0 + 94.0 * n as f32) * s];
+            let size = [right - left, 86.0 * s];
             let never = self.never(n);
             let on = n == self.level && never.is_none();
             page.plate(at, size, 10.0 * s, if on { CHOSEN } else { PLATE });
-            mark(&mut page, [at[0] + 24.0 * s, at[1] + 24.0 * s], on, s);
-            let ink = if never.is_some() { FAINT } else { PAPER };
-            let end = page.write(bold(17.0), [at[0] + 44.0 * s, at[1] + 30.0 * s], name, ink);
-            page.write(
-                plain(14.0),
-                [end + 14.0 * s, at[1] + 30.0 * s],
-                what,
-                if never.is_some() { FAINT } else { DIM },
-            );
-            if suits == Some(n) {
-                let how = bold(13.0);
-                let body = "Recomendada para tu gráfica";
-                let long = width(how.0, how.1, body) + 22.0 * s;
-                let from = [right - long - 14.0 * s, at[1] + 13.0 * s];
-                page.plate(from, [long, 24.0 * s], 12.0 * s, BRASS);
-                page.write(how, [from[0] + 11.0 * s, from[1] + 17.0 * s], body, DARK);
-            }
             let warns = self
                 .card()
-                .map(|card| advice::warns(card, self.gauge, &LEVELS[n]));
-            let (body, ink) = match (never, warns.flatten()) {
-                (Some(never), _) => (never.to_owned(), RED),
-                (None, Some(warns)) => (warns, RED),
-                (None, None) => (String::new(), DIM),
+                .and_then(|card| advice::warns(card, self.gauge, &LEVELS[n]));
+            let (ink, less) = match never {
+                Some(_) => (FAINT, FAINT),
+                None => (PAPER, DIM),
             };
-            page.write(
-                plain(13.0),
-                [at[0] + 44.0 * s, at[1] + 49.0 * s],
-                &body,
-                ink,
+            let warns = never.or(warns);
+            // With nothing to be warned of, the other two lines go in the middle.
+            let down = if warns.is_some() { 0.0 } else { 9.0 * s };
+            let line = |y: f32| [at[0] + 48.0 * s, at[1] + y * s + down];
+            mark(&mut page, [at[0] + 26.0 * s, line(20.0)[1]], on, s);
+            let end = page.write(bold(20.0), line(27.0), name, ink);
+            page.write(plain(18.0), [end + 14.0 * s, line(27.0)[1]], big, less);
+            page.write(plain(SMALL), line(51.0), more, less);
+            if let Some(warns) = &warns {
+                page.write(bold(SMALL), line(74.0), warns, RED);
+            }
+            let needs = advice::needs(&LEVELS[n]);
+            let how = bold(17.0);
+            let side = right - 18.0 * s;
+            page.write_to(how, [side, line(26.0)[1]], &needs, ink);
+            page.write_to(
+                plain(SMALL),
+                [side, line(49.0)[1]],
+                "de memoria gráfica",
+                less,
             );
+            if suits == Some(n) {
+                let body = "Recomendada";
+                let long = width(how.0, how.1, body) + 28.0 * s;
+                let from = [side - 180.0 * s - long, line(6.0)[1]];
+                page.plate(from, [long, 29.0 * s], 14.5 * s, BRASS);
+                page.write(how, [from[0] + 14.0 * s, from[1] + 20.5 * s], body, DARK);
+            }
             places.push((Press::Level(n), [at[0], at[1], size[0], size[1]]));
         }
-        self.foot(&mut page, &mut places, s);
+        self.foot(&mut page, &mut places, size);
         (page, places)
     }
 
     /// What there is to be told, and the two buttons.
-    fn foot(&self, page: &mut Page, places: &mut Vec<(Press, [f32; 4])>, s: f32) {
-        let (left, right) = (48.0 * s, (SIZE.0 - 48.0) * s);
-        let how = (Face::Plain, 14.0 * s);
+    fn foot(&self, page: &mut Page, places: &mut Vec<(Press, [f32; 4])>, size: (usize, usize)) {
+        let (s, left, right) = Self::fits(size);
+        let how = (Face::Plain, 17.0 * s);
+        let strong = (Face::Bold, 18.0 * s);
         let mut folder = false;
+        let small = self.card().and_then(advice::too_small);
         let (body, ink) = if !self.missing.is_empty() {
             let gone = self.missing.join(", ");
             let body = format!(
                 "Faltan archivos en la carpeta «datos», o están a medias: {gone}. Vuelve a descomprimirlo todo y ábrelo desde la carpeta que sale, no desde dentro del comprimido."
             );
             (body, RED)
+        } else if let Some(small) = small {
+            (small, RED)
         } else if self.opening {
-            (
-                "Abriendo el museo… La primera vez puede tardar un rato.".into(),
-                PAPER,
-            )
+            (OPENING.into(), PAPER)
         } else if let Some(Err(why)) = &self.ended {
             (why.clone(), RED)
         } else if let Some(Ok(Some(name))) = &self.ended {
             folder = true;
-            let within = self.place.called();
-            let body = format!("Los resultados están en la carpeta «{within}», en {name}. No se ha enviado nada: si quieres compartirlos, manda ese archivo.");
-            (body, PAPER)
+            let from = [left - 16.0 * s, 690.0 * s];
+            page.plate(from, [right - left + 32.0 * s, 94.0 * s], 10.0 * s, PLATE);
+            page.write(strong, [left, 716.0 * s], DONE, PAPER);
+            let whole = self.place.whole(name, strong, right - left);
+            page.write(strong, [left, 743.0 * s], &whole, BRASS);
+            let how = (Face::Plain, SMALL * s);
+            page.write(how, [left, 769.0 * s], NOT_SENT, DIM);
+            (String::new(), PAPER)
         } else {
             match &self.cards {
                 Some(Err(why)) => (why.clone(), RED),
                 Some(Ok(cards)) if cards.is_empty() => (advice::NO_CARD.into(), RED),
-                _ => ("Con las flechas y Intro, o con el ratón. Dentro del museo, Esc para volver aquí.".into(), DIM),
+                _ => (HOW.into(), DIM),
             }
         };
-        for (k, line) in lines(&body, how, right - left).iter().take(4).enumerate() {
-            page.write(how, [left, (574.0 + 20.0 * k as f32) * s], line, ink);
+        let body = lines(&body, how, right - left);
+        for (k, line) in body.iter().take(FOOT).enumerate() {
+            page.write(how, [left, (717.0 + 23.0 * k as f32) * s], line, ink);
         }
         let mut button = |what: Press, body: &str, x: f32, wide: f32, (back, ink): (Ink, Ink)| {
-            let (at, size) = ([x, 656.0 * s], [wide, 42.0 * s]);
+            let (at, size) = ([x, 791.0 * s], [wide, 46.0 * s]);
             page.plate(at, size, 10.0 * s, back);
-            let how = (Face::Bold, 16.0 * s);
-            page.write_round(how, [x + wide / 2.0, at[1] + 27.0 * s], body, ink);
+            let how = (Face::Bold, 18.0 * s);
+            page.write_round(how, [x + wide / 2.0, at[1] + 29.5 * s], body, ink);
             places.push((what, [at[0], at[1], size[0], size[1]]));
         };
         let on = if self.ready() {
@@ -652,10 +853,10 @@ impl Menu {
         if folder {
             button(
                 Press::Folder,
-                "Abrir la carpeta",
+                "Abrir la carpeta de resultados",
                 left + 236.0 * s,
-                200.0 * s,
-                (PLATE, PAPER),
+                340.0 * s,
+                (CHOSEN, PAPER),
             );
         }
         button(
@@ -721,11 +922,31 @@ impl ApplicationHandler<Heard> for Menu {
         }
     }
 
+    fn new_events(&mut self, _events: &ActiveEventLoop, why: StartCause) {
+        if let (StartCause::ResumeTimeReached { .. }, Some(shown)) = (why, &self.shown) {
+            shown.window.request_redraw();
+        }
+    }
+
+    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        // Still, it takes nothing from anybody.
+        if self.shown.is_none() || !self.works() {
+            events.set_control_flow(ControlFlow::Wait);
+            return;
+        }
+        // Whatever else happens, when it was going to be: a mouse that moves doesn't stop it.
+        let now = Instant::now();
+        if self.next <= now {
+            self.next = now + STEPS;
+        }
+        events.set_control_flow(ControlFlow::WaitUntil(self.next));
+    }
+
     fn user_event(&mut self, events: &ActiveEventLoop, heard: Heard) {
         match heard {
             Heard::Cards(cards) => self.cards = Some(cards),
             Heard::Gauged(gauge) => {
-                let traces = self.card().is_some_and(|card| card.rays);
+                let traces = self.card().is_some_and(advice::traces);
                 let whole = gauge.plain.is_some() && (gauge.traced.is_some() || !traces);
                 // One that was stopped half way has nothing to say: it is asked for again
                 // afterwards.
@@ -753,6 +974,8 @@ impl ApplicationHandler<Heard> for Menu {
                 self.resumed(events);
             }
         }
+        // One that was chosen before knowing that it can't be isn't chosen.
+        self.picked &= self.never(self.level).is_none();
         if !self.picked {
             // Until there is one to recommend, the lightest: it is the one that always goes.
             self.level = self.suits().unwrap_or(0);
@@ -804,10 +1027,12 @@ impl ApplicationHandler<Heard> for Menu {
                 }
                 _ => return,
             },
-            WindowEvent::Resized(_)
-            | WindowEvent::ScaleFactorChanged { .. }
-            | WindowEvent::Focused(_)
-            | WindowEvent::Occluded(_) => {}
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                if let Some(shown) = &mut self.shown {
+                    shown.told(scale_factor);
+                }
+            }
+            WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::Occluded(_) => {}
             _ => return,
         }
         self.again();
@@ -853,15 +1078,34 @@ pub fn aloud(place: &Place, said: &str) {
     }
 }
 
-/// The menu as it would be seen, to a file: to look at it where there is no screen.
-pub fn picture(path: &Path, place: Place, told: &str, scale: f32) -> Result<(), Error> {
+/// The menu as it would be seen, to a file: to look at it where there is no screen. What is told
+/// of the cards is as `--about` says it; besides, how it was gauged, how big the window is, how
+/// long something has been going on, and how the last one ended, a line to each.
+pub fn picture(path: &Path, place: Place, told: &str) -> Result<(), Error> {
     let events = EventLoop::<Heard>::with_user_event().build()?;
     let mut menu = Menu::new(place, events.create_proxy());
-    menu.cards = Some(Ok(advice::read(told)));
+    let of = |name: &str| {
+        let mut all = told.lines().filter_map(|line| line.split_once('\t'));
+        all.find(|(is, _)| *is == name).map(|(_, value)| value)
+    };
+    menu.cards = of("card").map(|_| Ok(advice::read(told)));
     menu.gauge = advice::gauge_of(told);
     menu.level = menu.suits().unwrap_or(0);
-    let size = ((SIZE.0 * scale) as usize, (SIZE.1 * scale) as usize);
-    let (page, _) = menu.page(size);
+    menu.opening = of("opening").is_some();
+    menu.ended = match (of("kept"), of("wrong")) {
+        (Some(name), _) => Some(Ok(Some(name.to_owned()))),
+        (_, Some(wrong)) => Some(Err(advice::why(wrong, None))),
+        _ => None,
+    };
+    let number = |name: &str| of(name).and_then(|value| value.parse::<f32>().ok());
+    let size = match (number("wide"), number("high")) {
+        (Some(wide), Some(high)) => (wide as usize, high as usize),
+        _ => ((SIZE.0 * 1.5) as usize, (SIZE.1 * 1.5) as usize),
+    };
+    let (mut page, _) = menu.page(size);
+    if menu.works() {
+        menu.moves(&mut page, number("gone").unwrap_or(0.8));
+    }
     crate::kept::picture(path, (size.0 as u32, size.1 as u32), page.bytes())
 }
 
@@ -874,14 +1118,117 @@ mod tests {
     fn it_can_be_written_whole() {
         let mut all: Vec<&str> = Vec::new();
         all.extend(WHATS.iter().flat_map(|(_, a, b)| [*a, *b]));
-        all.extend(CALLED.iter().flat_map(|(a, b)| [*a, *b]));
+        all.extend(CALLED.iter().flat_map(|(a, b, c)| [*a, *b, *c]));
+        all.extend([
+            GAUGING, LOOKING, NOT_GAUGED, OPENING, HOW, DONE, NOT_SENT, CUT_SHORT, NOT_KEPT,
+        ]);
         all.extend(advice::SAID);
         for body in all {
-            for c in body.chars() {
+            for c in body.chars().filter(|c| !"{}".contains(*c)) {
                 let one = width(Face::Plain, 10.0, &c.to_string());
                 assert!(one > 0.0, "there is no «{c}», of «{body}»");
             }
         }
+    }
+
+    /// All of it has room where it goes, in a window of its own size: any other is the same,
+    /// bigger or smaller.
+    #[test]
+    fn it_all_has_room() {
+        let wide = SIZE.0 - 96.0;
+        for (_, _, more) in WHATS {
+            let made = lines(&more.replace("{}", "13:33"), (Face::Plain, SMALL), 462.0);
+            assert!(made.len() <= 2, "{more}");
+        }
+        for (name, _, more) in CALLED {
+            let long = width(Face::Plain, SMALL, more);
+            assert!(long < wide - 48.0 - 200.0, "{name}: {long}");
+        }
+        let own = [OPENING, HOW, CUT_SHORT, NOT_KEPT];
+        for body in advice::SAID.into_iter().chain(own) {
+            let made = lines(body, (Face::Plain, 17.0), wide);
+            assert!(made.len() <= FOOT, "{body}");
+        }
+        assert!(width(Face::Plain, SMALL, NOT_SENT) < wide);
+        for doing in [GAUGING, LOOKING, NOT_GAUGED] {
+            assert!(width(Face::Bold, 17.0, doing) < wide - 120.0);
+        }
+    }
+
+    /// As the web's own rule says what can be read: four and a half times as much light for what
+    /// is small, and seven for most of it.
+    #[test]
+    fn it_can_be_read_over_all_there_is_behind() {
+        let light = |ink: Ink| {
+            let each = |v: f32| match v {
+                v if v <= 0.040_45 => v / 12.92,
+                v => ((v + 0.055) / 1.055).powf(2.4),
+            };
+            0.2126 * each(ink[0]) + 0.7152 * each(ink[1]) + 0.0722 * each(ink[2])
+        };
+        let over = |a: Ink, b: Ink| {
+            let (a, b) = (light(a), light(b));
+            (a.max(b) + 0.05) / (a.min(b) + 0.05)
+        };
+        // The brightest place there can be in the picture behind.
+        let bright = [backdrop::MOST, backdrop::MOST, backdrop::MOST, 1.0];
+        for back in [NIGHT, PLATE, CHOSEN, bright] {
+            for ink in [PAPER, DIM, BRASS] {
+                assert!(over(ink, back) > 7.0, "{ink:?} over {back:?}");
+            }
+            for ink in [FAINT, RED, LIT] {
+                assert!(over(ink, back) > 4.5, "{ink:?} over {back:?}");
+            }
+        }
+        assert!(over(DARK, LIT) > 7.0 && over(DARK, BRASS) > 7.0);
+    }
+
+    /// It goes in every screen with its buttons, and it isn't a stamp on a big one.
+    #[test]
+    fn it_is_as_big_as_the_screen_lets_it() {
+        // 1080p, the same with the desktop at 150 % and at 200 %, an old laptop, 1440p, and 4K
+        // with nothing made bigger.
+        for (wide, high) in [
+            (1920.0, 1080.0),
+            (1280.0, 720.0),
+            (960.0, 540.0),
+            (1366.0, 768.0),
+            (2560.0, 1440.0),
+            (3840.0, 2160.0),
+        ] {
+            let much = fitting(wide, high);
+            assert!(much * SIZE.0 <= wide * 0.95 && much * SIZE.1 <= high * 0.85);
+            assert!(much * SIZE.1 >= high * 0.59, "{wide} × {high}: {much}");
+        }
+        assert_eq!(fitting(1920.0, 1080.0), 1.0);
+        assert!(fitting(3840.0, 2160.0) > 1.5);
+        // The smallest letters, in points of the screen: at 125 %, not as if it were at 200 %.
+        let points = winit::dpi::PhysicalSize::new(1920, 1080);
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            let much = sized(points, scale).unwrap().width / SIZE.0;
+            assert!(much * SMALL * scale as f32 > 15.9, "{scale}");
+        }
+    }
+
+    /// Of a long path, what is left is its end, that is what one looks for.
+    #[test]
+    fn where_the_results_are_is_said_whole_or_from_its_end() {
+        let how = (Face::Bold, 18.0);
+        let place = Place::of(Path::new("/a/very/long/way/to/where/it/was/unpacked"));
+        let whole = place.whole("resultado-light.txt", how, 2000.0);
+        assert_eq!(
+            whole,
+            "/a/very/long/way/to/where/it/was/unpacked/resultados/resultado-light.txt"
+        );
+        let short = place.whole("resultado-light.txt", how, 420.0);
+        assert!(short.starts_with("…/") && short.ends_with("/resultados/resultado-light.txt"));
+        assert!(width(how.0, how.1, &short) <= 420.0);
+        let home = std::env::var("HOME").unwrap_or("/nowhere".into());
+        let own = Place::of(&Path::new(&home).join("Silux-museo"));
+        assert_eq!(
+            own.whole("a.txt", how, 2000.0),
+            "~/Silux-museo/resultados/a.txt"
+        );
     }
 
     #[test]

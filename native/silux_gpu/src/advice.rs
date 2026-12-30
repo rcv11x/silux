@@ -8,6 +8,9 @@ use std::process::ExitStatus;
 use crate::gpu::Error;
 use crate::levels::Level;
 
+/// Which one this is, for whoever tries it to say it: the day it was made, as Silux's own.
+pub const VERSION: &str = "2026.12.30";
+
 /// A card, as `--about` tells it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Card {
@@ -19,6 +22,8 @@ pub struct Card {
     pub memory: u64,
     pub integrated: bool,
     pub rays: bool,
+    /// Whether its driver says it traces them and it has nothing of its own to do it with.
+    pub emulates: bool,
     /// What it is asked for and it doesn't have, if anything.
     pub lacks: Vec<String>,
 }
@@ -72,12 +77,16 @@ pub const ELSEWHERE: &str =
 const NO_WINDOW: &str = "No se ha podido abrir la ventana del museo. Ábrelo desde el escritorio y no desde una sesión remota.";
 const NO_FOCUS: &str = "La prueba se ha parado porque otra ventana se ha puesto delante, y así no vale. Cierra los avisos y vuelve a empezar.";
 const NO_RAYS: &str = "Tu gráfica no hace trazado de rayos con este controlador.";
+const EMULATES: &str =
+    "Irá muy lento: tu gráfica no tiene hardware propio para el trazado de rayos.";
+const SLOWLY: &str = "Puede ir muy lento en tu gráfica.";
+const TIGHT: &str = "Puede ir justo de memoria: cierra antes los demás programas.";
 
 /// All that is said here, for it to be checked that it can be written.
 #[cfg(test)]
-pub const SAID: [&str; 12] = [
+pub const SAID: [&str; 15] = [
     NO_CARD, NO_DRIVER, NO_VULKAN, NO_ROOM, LOST, FELL, KILLED, HALF, ELSEWHERE, NO_WINDOW,
-    NO_FOCUS, NO_RAYS,
+    NO_FOCUS, NO_RAYS, EMULATES, SLOWLY, TIGHT,
 ];
 
 /// What went wrong, as it is written for `why` to know it: Vulkan's own failures by their names,
@@ -110,6 +119,7 @@ pub fn told(card: &Card) -> String {
         &card.memory.to_string(),
         yes(card.integrated),
         yes(card.rays),
+        yes(card.emulates),
         &card.lacks.join(","),
     ]
     .join("\t")
@@ -119,7 +129,8 @@ pub fn told(card: &Card) -> String {
 pub fn read(told: &str) -> Vec<Card> {
     let one = |line: &str| {
         let parts: Vec<&str> = line.split('\t').collect();
-        let ["card", bus, name, driver, memory, integrated, rays, lacks] = parts[..] else {
+        let ["card", bus, name, driver, memory, integrated, rays, emulates, lacks] = parts[..]
+        else {
             return None;
         };
         Some(Card {
@@ -129,6 +140,7 @@ pub fn read(told: &str) -> Vec<Card> {
             memory: memory.parse().ok()?,
             integrated: integrated == "1",
             rays: rays == "1",
+            emulates: emulates == "1",
             lacks: lacks
                 .split(',')
                 .filter(|l| !l.is_empty())
@@ -152,9 +164,54 @@ pub fn gauge_of(told: &str) -> Option<Gauge> {
     })
 }
 
+/// Whether a card of NVIDIA's whose driver says it traces rays has nothing to do it with. It says
+/// so from the GTX 1060 on, and only the RTX have hardware for it
+/// (https://developer.nvidia.com/vulkan-driver). `meshes`, whether it has their mesh shaders:
+/// without them it is older than any RTX, whatever it is called.
+pub fn emulates(name: &str, meshes: bool) -> bool {
+    !meshes || name.split_whitespace().any(|word| word == "GTX")
+}
+
+/// Whether rays are worth asking of it.
+pub fn traces(card: &Card) -> bool {
+    card.rays && !card.emulates
+}
+
+/// Whether it is so much bigger than the card's memory that there is nothing to try. A little
+/// over it goes, slowly: the driver leaves some of it in the computer's. Of one inside the
+/// processor nobody knows: what it says it has is only a share of that.
+fn is_too_big(card: &Card, level: &Level) -> bool {
+    !card.integrated && card.memory < takes(level) / 10 * 9
+}
+
 /// Why that level can't be asked of that card, if it can't.
-pub fn never(card: &Card, level: &Level) -> Option<&'static str> {
-    (level.quality.rays && !card.rays).then_some(NO_RAYS)
+pub fn never(card: &Card, level: &Level) -> Option<String> {
+    if level.quality.rays && !card.rays {
+        return Some(NO_RAYS.into());
+    }
+    is_too_big(card, level).then(|| {
+        format!(
+            "No cabe en tu gráfica: tiene {} GB de memoria.",
+            gigabytes(card.memory)
+        )
+    })
+}
+
+/// What to say if not even the lightest goes in its memory: then there is nothing to open.
+pub fn too_small(card: &Card) -> Option<String> {
+    let light = &crate::levels::LEVELS[0];
+    is_too_big(card, light).then(|| {
+        format!(
+            "Tu gráfica tiene {} GB de memoria y el museo necesita al menos {} GB. En ella no se puede abrir.",
+            gigabytes(card.memory),
+            gigabytes(takes(light))
+        )
+    })
+}
+
+/// How much of the card's memory a level needs, as it is told.
+pub fn needs(level: &Level) -> String {
+    format!("Necesita {} GB", gigabytes(takes(level)))
 }
 
 /// The pictures a second it would give there, as a mean, if its speed is known.
@@ -184,9 +241,13 @@ fn takes(level: &Level) -> u64 {
 pub fn suits(card: &Card, gauge: Gauge) -> Option<usize> {
     gauge.plain?;
     let levels = &crate::levels::LEVELS[..GIVES.len()];
+    if never(card, &levels[0]).is_some() {
+        return None;
+    }
     let good = |(n, level): &(usize, &Level)| {
         let enough = if n + 1 == levels.len() { EASY } else { GOOD };
         never(card, level).is_none()
+            && (traces(card) || !level.quality.rays)
             && fits(card, level)
             && gives(gauge, level).is_some_and(|fps| fps >= enough)
     };
@@ -196,6 +257,9 @@ pub fn suits(card: &Card, gauge: Gauge) -> Option<usize> {
 
 /// What whoever chooses it anyway has to know.
 pub fn warns(card: &Card, gauge: Option<Gauge>, level: &Level) -> Option<String> {
+    if level.quality.rays && card.emulates {
+        return Some(EMULATES.into());
+    }
     if card.memory < takes(level) {
         return Some(format!(
             "Puede no caber: pide unos {} GB de memoria gráfica y la tuya tiene {}.",
@@ -204,10 +268,9 @@ pub fn warns(card: &Card, gauge: Option<Gauge>, level: &Level) -> Option<String>
         ));
     }
     if gives(gauge?, level).is_some_and(|fps| fps < SLOW) {
-        return Some("Puede ir muy lenta en tu gráfica.".into());
+        return Some(SLOWLY.into());
     }
-    (!fits(card, level))
-        .then(|| "Puede ir justa de memoria: cierra antes los demás programas.".into())
+    (!fits(card, level)).then(|| TIGHT.into())
 }
 
 /// What went wrong, out of what the program wrote and how it ended, for whoever isn't a
@@ -304,6 +367,7 @@ mod tests {
             memory: (gib * GIB as f32) as u64,
             integrated: false,
             rays,
+            emulates: false,
             lacks: Vec::new(),
         }
     }
@@ -344,7 +408,7 @@ mod tests {
         assert_eq!(suits(16.0, false, 1.0), 1);
         // Slow ones, however much memory they have, and small ones.
         assert_eq!(suits(16.0, true, 3.0), 0);
-        assert_eq!(suits(2.0, false, 9.0), 0);
+        assert_eq!(suits(3.0, false, 9.0), 0);
         // One that couldn't be measured is recommended nothing.
         assert_eq!(super::suits(&card(16.0, true), Gauge::default()), None);
     }
@@ -355,11 +419,60 @@ mod tests {
             |gib, times, level: usize| warns(&card(gib, true), Some(slower(times)), &LEVELS[level]);
         assert_eq!(warns(16.0, 1.0, 2), None);
         assert!(warns(6.0, 1.0, 3).unwrap().contains("7,4 GB"));
-        assert!(warns(8.0, 0.4, 3).unwrap().contains("justa"));
-        assert!(warns(16.0, 6.0, 2).unwrap().contains("lenta"));
-        assert!(warns(4.2, 1.0, 1).unwrap().contains("justa"));
-        assert_eq!(never(&card(16.0, false), &LEVELS[2]), Some(NO_RAYS));
+        assert!(warns(8.0, 0.4, 3).unwrap().contains("justo"));
+        assert!(warns(16.0, 6.0, 2).unwrap().contains("lento"));
+        assert!(warns(4.2, 1.0, 1).unwrap().contains("justo"));
+        assert_eq!(
+            never(&card(16.0, false), &LEVELS[2]).as_deref(),
+            Some(NO_RAYS)
+        );
         assert_eq!(never(&card(16.0, false), &LEVELS[1]), None);
+    }
+
+    /// The driver of a GTX 1080 says it traces rays, and it does it with no hardware for it: it is
+    /// warned of before anything is measured, and never recommended, however fast it is.
+    #[test]
+    fn rays_are_not_recommended_where_there_is_no_hardware_for_them() {
+        for (name, meshes, is) in [
+            ("NVIDIA GeForce GTX 1080", false, true),
+            ("NVIDIA TITAN Xp", false, true),
+            ("Quadro P4000", false, true),
+            // Newer, with mesh shaders and still without it.
+            ("NVIDIA GeForce GTX 1660 SUPER", true, true),
+            ("NVIDIA GeForce RTX 3060 Ti", true, false),
+            ("NVIDIA GeForce RTX 3080", true, false),
+            ("Tesla T4", true, false),
+        ] {
+            assert_eq!(emulates(name, meshes), is, "{name}");
+        }
+        let mut old = card(8.0, true);
+        old.emulates = true;
+        assert_eq!(read(&told(&old)), [old.clone()]);
+        assert_eq!(suits(&old, slower(0.2)), Some(1));
+        assert_eq!(warns(&old, None, &LEVELS[2]).as_deref(), Some(EMULATES));
+        assert_eq!(warns(&old, Some(slower(1.0)), &LEVELS[1]), None);
+        // It can be asked for: it is a test, and whoever chooses it knows.
+        assert_eq!(never(&old, &LEVELS[2]), None);
+    }
+
+    /// With 2 GB not even the lightest goes in: it is said before it is opened.
+    #[test]
+    fn a_card_with_too_little_memory_is_told_and_not_tried() {
+        let small = card(2.0, false);
+        assert!(never(&small, &LEVELS[0]).is_some_and(|why| why.contains("2 GB")));
+        let said = too_small(&small).unwrap_or_default();
+        assert!(said.contains("tiene 2 GB") && said.contains("al menos 2,4"));
+        assert_eq!(suits(&small, slower(1.0)), None);
+        // One a little short is only warned, and those that were made for it aren't.
+        assert_eq!(never(&card(6.0, true), &LEVELS[2]), None);
+        assert!(warns(&card(6.0, true), None, &LEVELS[2]).is_some());
+        assert_eq!(too_small(&card(3.0, false)), None);
+        // What one inside the processor says it has is no limit: it is warned, and let try.
+        let mut inside = small.clone();
+        inside.integrated = true;
+        assert!(too_small(&inside).is_none() && never(&inside, &LEVELS[0]).is_none());
+        assert!(warns(&inside, None, &LEVELS[0]).is_some_and(|why| why.contains("no caber")));
+        assert_eq!(needs(&LEVELS[1]), "Necesita 3,8 GB");
     }
 
     #[test]

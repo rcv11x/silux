@@ -19,6 +19,11 @@ raw-window-handle = "0.6"
 winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
 # For the menu: a window painted by the processor, that is there even where Vulkan isn't.
 softbuffer = { version = "0.4", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
+# For the icon of its windows, over the connection `winit` already has: see `badge.rs`.
+wayland-client = "0.31"
+wayland-backend = { version = "0.3", default-features = false, features = ["client_system", "dlopen"] }
+wayland-protocols = { version = "0.32", default-features = false, features = ["client", "staging"] }
+rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
