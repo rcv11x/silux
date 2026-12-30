@@ -16,10 +16,11 @@ import errno
 from .. import render
 from .. import spd as spd_module
 from ..i18n import _
-from ..model import Need
+from ..model import Need, spd_adds_up_to
 from . import devicetree
 from .base import Draft, Provider
 from .privileged_memory import ASKS_FOR_THE_TABLE
+from .system import SystemState
 
 # The key of the note that says why no module's SPD chip can be read.
 UNREADABLE = "spd.unreadable"
@@ -118,11 +119,17 @@ class SpdModules(Provider):
 
     @staticmethod
     def _only_the_slots_are_missing(draft: Draft, readings: list) -> None:
-        """Without the firmware's table, and with the modules' own chips read,
-        what permissions would add is the slots and the speed they are set
-        to. The notice, written before these were read, asked for them for
-        everything the page already shows."""
-        if draft.modules or not any(r.decoded for r in readings):
+        """Without the firmware's table, and with every module's own chip read
+        whole, what permissions would add is the slots and the speed they are
+        set to. The notice, written before these were read, asked for them
+        for everything the page already shows.
+
+        It stays as it was where a module is still to be known: soldered
+        memory has no chip, the kernel may not have looked for one, and of
+        some DDR5 only the first page is read, without who made it."""
+        if (draft.modules or not readings
+                or not all(r.decoded and not r.partial for r in readings)
+                or not spd_adds_up_to(readings, SystemState.memory().total_bytes)):
             return
         draft.notes = [
             dataclasses.replace(note, message=_("prov.mem.slots"), hint=_("prov.mem.slots.hint"),

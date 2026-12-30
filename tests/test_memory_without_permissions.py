@@ -29,13 +29,27 @@ class TestWithoutPermissions(unittest.TestCase):
         self.assertIn("DDR5", screens.section("ryzen7-8745hs", "Inicio"))
 
     def test_every_dump_asks_for_what_it_lacks(self):
-        """The slots where a chip was read, the modules where none was."""
+        """The slots only where every module's chip was read whole: one may
+        have no part number written (`ryzen7-5700x`), and the firmware takes
+        it from there."""
         for folder in volcados():
             snapshot = shared_snapshot(folder)
-            read = any(info.decoded for info in snapshot.spd)
+            whole = (snapshot.spd_accounts_for_all_memory and bool(snapshot.spd)
+                     and all(i.capacity_bytes and not i.partial for i in snapshot.spd))
             for note in _asked(snapshot):
                 with self.subTest(dump=folder.name):
-                    self.assertEqual(note.key, "prov.mem.slots" if read else "prov.mem.smbios")
+                    self.assertEqual(note.key, "prov.mem.slots" if whole else "prov.mem.smbios")
+
+    def test_a_module_still_to_be_known_is_asked_for(self):
+        """Half the memory soldered, another module whose chip wasn't read,
+        and a DDR5 with only its first page: not only the slot is missing."""
+        for dump in ("i5-1135g7", "ryzen9-7900", "core-ultra5-245k"):
+            with self.subTest(dump=dump):
+                snapshot = shared_snapshot(EQUIPOS / dump)
+                self.assertTrue(any(info.decoded for info in snapshot.spd))
+                [note] = _asked(snapshot)
+                self.assertEqual((note.key, note.what),
+                                 ("prov.mem.smbios", _("what.memory.modules")))
 
     def test_one_that_was_refused_or_failed_still_says_so(self):
         """Another notice, with a key of its own, isn't replaced."""

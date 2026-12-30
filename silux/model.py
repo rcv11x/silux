@@ -3260,6 +3260,12 @@ class PiFirmware:
 # --------------------------------------------------------------------------
 
 
+def spd_adds_up_to(spd, usable: Optional[int]) -> bool:
+    """Whether these SPD chips' capacities add up to the usable memory at
+    least, where it is known (`Snapshot.spd_accounts_for_all_memory`)."""
+    return not usable or sum(i.capacity_bytes for i in spd if i.capacity_bytes) >= usable
+
+
 @dataclass(frozen=True, slots=True)
 class Snapshot:
     monotonic_ns: int
@@ -3400,9 +3406,7 @@ class Snapshot:
         """Whether the SPD chips add up to the usable memory at least. Memory
         soldered on the board has none, and installed is never less than
         usable."""
-        spd = sum(i.capacity_bytes for i in self.spd if i.capacity_bytes)
-        util = self.system.memory.total_bytes
-        return not util or spd >= util
+        return spd_adds_up_to(self.spd, self.system.memory.total_bytes)
 
     @property
     def working_gpu(self) -> Optional[int]:

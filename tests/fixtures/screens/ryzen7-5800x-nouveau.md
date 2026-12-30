@@ -682,7 +682,7 @@ Sensores: 37 en 3 dispositivos
 **Datos que faltan:**
 
 - `gpus.0` (con nouveau, el driver libre): nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
-- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad solo lo lee el administrador.
+- `modules` (requiere permisos de administrador): El zócalo de cada módulo y la velocidad a la que va solo los puede leer el administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

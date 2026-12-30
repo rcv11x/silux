@@ -823,7 +823,7 @@ Sensores: 65 en 9 dispositivos
 **Datos que faltan:**
 
 - `gpus.apis.vaapi` (biblioteca gráfica no disponible): Sin VA-API: el driver de NVIDIA no la incluye. (vaapi=initialize; vaapi: libva info: VA-API version 1.20.0 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so | libva info: va_openDriver() returns -1)
-- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad solo lo lee el administrador.
+- `modules` (requiere permisos de administrador): El zócalo de cada módulo y la velocidad a la que va solo los puede leer el administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

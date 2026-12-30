@@ -33,7 +33,7 @@ class TestRepartoDeMemoria(unittest.TestCase):
             ruta = pathlib.Path(carpeta) / "meminfo"
             ruta.write_text(MEMINFO, encoding="utf-8")
             with mock.patch.object(provider, "MEMINFO", str(ruta)):
-                return provider.SystemState._memory()
+                return provider.SystemState.memory()
 
     def test_lee_los_campos(self):
         memory = self._memory()

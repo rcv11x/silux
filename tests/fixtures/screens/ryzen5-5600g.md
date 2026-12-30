@@ -708,7 +708,7 @@ Sensores: 28 en 5 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad solo lo lee el administrador.
+- `modules` (requiere permisos de administrador): El zócalo de cada módulo y la velocidad a la que va solo los puede leer el administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

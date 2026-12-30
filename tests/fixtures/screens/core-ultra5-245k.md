@@ -9,7 +9,7 @@ Gigabyte Z890 GAMING X WIFI7
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de la memoria
+> Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
 > Consumo del procesador
@@ -1011,7 +1011,7 @@ Sensores: 87 en 7 dispositivos
 **Datos que faltan:**
 
 - `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
-- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad solo lo lee el administrador.
+- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (27-0051: ENXIO; 27-0053: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

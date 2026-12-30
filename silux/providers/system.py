@@ -594,7 +594,7 @@ class SystemState(Provider):
         uptime = self._uptime()
         draft.system = dataclasses.replace(
             draft.system,
-            memory=self._memory(),
+            memory=self.memory(),
             uptime_seconds=uptime,
             boot_time=self._boot_time(uptime),
             processes=self._processes(),
@@ -641,7 +641,7 @@ class SystemState(Provider):
         return int(count)
 
     @staticmethod
-    def _memory() -> Memory:
+    def memory() -> Memory:
         values: dict[str, int] = {}
         try:
             with open(sysroot.path(MEMINFO), encoding="ascii") as handle:

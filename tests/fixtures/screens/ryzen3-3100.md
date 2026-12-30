@@ -738,7 +738,7 @@ Sensores: 39 en 7 dispositivos
 
 **Datos que faltan:**
 
-- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad solo lo lee el administrador.
+- `modules` (requiere permisos de administrador): El zócalo de cada módulo y la velocidad a la que va solo los puede leer el administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.08 GHz; la de fábrica, según AMD, es 3.60 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

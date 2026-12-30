@@ -9,7 +9,7 @@ Dell Vostro A840
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 3 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de la memoria
+> Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
 
@@ -630,7 +630,7 @@ Sensores: 10 en 3 dispositivos
 
 - `cpu.codename` (esta versión no lo conoce todavía): Este procesador no está en la tabla de esta versión de Silux.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `modules` (requiere permisos de administrador): En qué zócalo va cada módulo y a qué velocidad solo lo lee el administrador.
+- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.driver` (este equipo no lo expone): Este procesador no tiene driver de frecuencia (cpufreq).
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

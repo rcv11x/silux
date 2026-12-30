@@ -1,7 +1,6 @@
 {
   "silux/db/__init__.py": {"_MODELO_INTEL_1": 1},
   "silux/desktop.py": {"_DEL_MONTAJE": 1, "_DEL_RUNTIME": 1, "bloque": 1, "carpeta": 1, "clave": 1, "cuerpo": 1, "dentro": 1, "destino": 2, "entorno": 1, "escrito": 1, "escritorio": 1, "fuera": 1, "grupo": 2, "limpiar": 1, "linea": 2, "montaje": 1, "nombre": 3, "nuevo": 1, "parte": 2, "quedan": 1, "raiz": 1, "ruta": 2, "texto": 6, "valor": 1},
-  "silux/model.py": {"util": 1},
   "silux/nvml.py": {"ARCH_ADA": 1},
   "silux/privacidad.py": {"privacidad": 1},
   "silux/privileged/client.py": {"empaquetado": 1},
