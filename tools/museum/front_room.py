@@ -37,20 +37,20 @@ HEART, ORANGE, LANTERN = 38.0, (1.0, 0.40, 0.12), 3.0
 # that somebody should have.
 PICTURE, COUNTER = 13.0, 7.0
 # The one over the list of the rooms, and each of the two bulbs that are left on over the settee.
-LIST, NIGHT = 17.0, 7.0
+LIST, NIGHT = 15.0, 8.0
 # The tubes of the lavatories, seen through their door.
 TUBE, WHITE = 22.0, (0.86, 1.00, 0.90)
 # Where a shadow has an edge that the corners have to tell: the moon on the boards, and the
 # lamp of the desk on the paint.
 FINE = {
     **{f"front board {n}": 0.060 for n in range(3)},
-    "front paint": 0.120,
-    "front lime": 0.170,
+    "front paint": 0.085,
+    "front lime": 0.110,
     "front leather": 0.050,
     # As the museum has its own walnut and its own plaster, and by what stands on them, less.
     "hall walnut": 0.120,
     "hall burr": 0.120,
-    "hall plaster": 0.170,
+    "hall plaster": 0.100,
     "front skirting": 0.120,
     "hall shutter": 0.150,
     # What is under the floors is only there for nobody to see through them.
@@ -122,6 +122,7 @@ def materials():
         plain("raincoat", (0.052, 0.058, 0.044), 0.62),
         plain("green cloth", (0.010, 0.052, 0.040), 0.85),
         emission("front tube", WARM, 6.0),
+        emission("front glow", WARM, 1.5),
     ]
     return {mat.name: mat for mat in made}
 
@@ -231,6 +232,26 @@ def around():
         a, b, c, d = sky
         for low, up in (((x0, y0), (x1, b)), ((x0, d), (x1, y1)), ((x0, b), (a, d)), ((c, b), (x1, d))):  # fmt: skip
             put(wall, (*low, high), (*up, high + thick))
+
+    # What there is inside of its own walls, over its ceilings and under its floors: each is a
+    # sheet and nothing more, and by the corners where two of them meet the moon came in.
+    for axis, across, start, end, high, holes in great.WALLS:
+        pieces, here = [], start
+        for a, b, sill, head in sorted(holes):
+            pieces += [
+                (here, a, -0.3, high),
+                (a, b, -0.3, sill - 0.045),
+                (a, b, head + 0.045, high),
+            ]
+            here = b
+        half = great.THICK / 2 - 0.015
+        for a, b, low, top in [*pieces, (here, end, -0.3, high)]:
+            x0, y0, x1, y1 = (a, across - half, b, across + half) if axis == "x" else (across - half, a, across + half, b)  # fmt: skip
+            if x0 < front.RIGHT + 0.2 and y0 < front.WIDE + 0.1 and b - a > 0.02 and top - low > 0.02:  # fmt: skip
+                put(wall, (x0, y0, low), (min(x1, 22.48), min(y1, 8.24), top))
+    put(wall, (front.LEFT - 0.12, -0.24, front.HIGH + 0.015), (22.48, 8.24, front.HIGH + 0.30))
+    put(wall, (-0.24, -0.24, front.PASS_HIGH + 0.015), (front.LEFT - 0.12, 8.24, front.PASS_HIGH + 0.30))  # fmt: skip
+    put(floor, (-0.24, -0.24, -0.50), (22.48, 8.24, -0.035))
 
     # Its south wall is what is over the ways out of here: over the roof of the hall there is one.
     shell("courtyard", (13.04, 11.04, 26.96, 24.96), ("south",))

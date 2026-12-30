@@ -53,7 +53,7 @@ ROOMS = (
     ("LAS CINTAS", "THE TAPES", "2"),
     ("LA S", "THE S", None),
     ("LOS SERVIDORES", "THE SERVERS", "7"),
-    ("PLANTA ALTA", "UPSTAIRS", None),
+    ("PLANTA ALTA", "FIRST FLOOR", None),
     ("UNIX Y C", "UNIX AND C", "3"),
     ("GNU", "GNU", "4"),
     ("HELSINKI, 1991", "HELSINKI, 1991", "5"),
@@ -93,7 +93,8 @@ class Front(Hall):
         # over the museum in small. Its tube is under its shade.
         x, y = 5.60 - 1.02 + COUNTER_BY, 7.35 - 1.12
         self.heap.pipe("front tube", [(x - 0.105, y, 1.404), (x + 0.105, y, 1.404)], 0.0105, 14, shut=True)  # fmt: skip
-        self.heap.light("desk", x, y, 1.386)
+        # A little before its foot: right over it, that shone as another tube.
+        self.heap.light("desk", x, y - 0.045, 1.386)
         self.brought(self.cloakroom, by=COATS_BY, turn=math.pi, about=COATS_ABOUT)
         with as_if(SHOP=SHOP):
             self.brought(self.shop, by=(SHOP_BY, 0.0))
@@ -205,9 +206,10 @@ class Front(Hall):
         for k in (2, 4):
             a = TURN * k / 6 + 0.26
             x, y = SETTEE[0] + 0.50 * math.cos(a), SETTEE[1] + 0.50 * math.sin(a)
-            heap.turned("front tube", (x, y, 2.958), [(0.010, 0.0), (0.024, 0.010), (0.029, 0.024), (0.024, 0.038), (0.012, 0.050)], 24)  # fmt: skip
-            heap.turned("front tube", (x, y, 2.958), [(0.010, 0.0), (0.0, -0.001)], -24)
-            heap.light("night", x, y, 2.90)
+            # Its shade, lit from inside: a hair over the one that is off.
+            glow = [(0.0, 2.997), (0.0205, 2.9985), (0.0415, 3.0085), (0.0768, 3.0485), (0.0998, 3.1095), (0.1078, 3.1815)]  # fmt: skip
+            heap.turned("front glow", (x, y, 0.0), glow, 32)
+            heap.light("night", x, y, 2.93)
 
     def through(self, hole, near, far, mat="hall walnut"):
         """What a wall along x is lined with where a door goes through it, and its threshold."""
@@ -707,7 +709,8 @@ class Front(Hall):
             if number:
                 self.letters(number, size, x - half + 0.095, up)
             self.letters(spanish, size, left, up, "LEFT")
-            self.letters(english, 0.034, x + half - 0.070, up, "RIGHT", "front dim")
+            # By the Spanish, for one to go from one to the other without a finger.
+            self.letters(english, 0.034, x + 0.14, up, "LEFT", "front dim")
         top = z + high + 0.215
         self.over_it(lambda out, v, up: (x + v, y - out, up), top, 0.44, ("-y", "x", "-x"))
         heap.light("list", x, y - 0.196, top - 0.026)
@@ -749,7 +752,9 @@ class Front(Hall):
             x, y = x0 - float(rng.uniform(0.0, 1.6)), y0 + k * wide
             while x < x1:
                 long = float(rng.uniform(1.1, 2.3))
-                a, b = max(x, x0), min(x + long, x1)
+                # Their ends go under the skirting, and not as far as the wall: right on it, a
+                # corner has the light there is on its other side.
+                a, b = max(x, x0 + 0.006), min(x + long, x1 - 0.006)
                 if b - a > 0.03:
                     gap, up = float(rng.uniform(0.0008, 0.0026)), float(rng.normal(0, 0.0006))
                     mat = f"front board {int(rng.integers(3))}"
@@ -832,7 +837,8 @@ class Front(Hall):
             spot = (x + wide - 0.052, y + side * deep / 2, 1.00)
             leaf.turned("hall brass", spot, [(0.027, 0.0), (0.026, 0.004), (0.011, 0.008), (0.010, 0.028), (0.024, 0.040), (0.029, 0.054), (0.024, 0.068), (0.0, 0.073)], 32, way)  # fmt: skip
             leaf.turned("hall brass", (spot[0], spot[1], 0.905), [(0.013, 0.0), (0.012, 0.003), (0.0, 0.004)], 24, way)  # fmt: skip
-        turn, about = math.radians(-97), (x - 0.004, y - deep / 2 - 0.004)
+        # Right back: half open, it was a black board before whoever came in.
+        turn, about = math.radians(-128), (x - 0.004, y - deep / 2 - 0.004)
         for (mat, _stretch), (verts, faces) in leaf.parts.items():
             heap.add(mat, spun(np.concatenate(verts), turn, about), faces)
 
@@ -990,16 +996,45 @@ class Front(Hall):
     def raincoat(self, x, y):
         """Hung by its loop from one of the hooks, with nobody's shoulders in it: they fall, its
         sleeves hang straight down, and its belt is only held by its loops."""
-        heap, a, top, mat = self.heap, TURN * 2 / 4 + 0.35, 1.700, "front raincoat"
+        a = TURN * 2 / 4 + 0.35
+        # How far down, how wide to each side and how deep it is there.
+        rows = ((0.0, 0.060, 0.044), (0.02, 0.072, 0.050), (0.05, 0.100, 0.057), (0.09, 0.140, 0.063), (0.14, 0.172, 0.068), (0.20, 0.188, 0.074), (0.35, 0.192, 0.083), (0.50, 0.186, 0.084), (0.64, 0.206, 0.094), (0.85, 0.236, 0.110), (1.06, 0.262, 0.124))  # fmt: skip
+        self.garment(x + 0.182 * math.cos(a), y + 0.182 * math.sin(a), a, 1.700, "front raincoat", rows, 0.0)  # fmt: skip
+
+    def coat(self, x, y, z):
+        """The one nobody came back for: of grey wool, on its hanger, that gives it shoulders."""
+        rows = ((0.0, 0.058, 0.046), (0.015, 0.090, 0.050), (0.04, 0.140, 0.055), (0.075, 0.190, 0.062), (0.12, 0.212, 0.069), (0.20, 0.214, 0.078), (0.35, 0.206, 0.086), (0.50, 0.200, 0.088), (0.64, 0.216, 0.097), (0.85, 0.242, 0.110), (1.06, 0.264, 0.124))  # fmt: skip
+        self.garment(x, y, 0.0, z - 0.080, "hall coat", rows, 0.034)
+
+    def hanger(self, x, y, z, number):
+        """Of bent wood, flat and thin, with its bar, its hook over the rail and its number on a
+        round of brass."""
+        heap, turn = self.heap, float(self.rng.normal(0, 0.10))
+        c, s = math.cos(turn), math.sin(turn)
+        there = lambda p, q, w=0.0: (x - p * s + w * c, y + p * c + w * s, z + q)  # noqa: E731
+        hook = [(0.0, -0.105), (0.0, -0.030), (0.006, -0.012), (0.017, 0.004), (0.014, 0.022), (0.0, 0.028), (-0.013, 0.020)]  # fmt: skip
+        heap.pipe("hall steel", [there(p, q) for p, q in hook], 0.0019, 6)
+        over, under = [], []
+        for p in np.linspace(-0.212, 0.212, 25):
+            far = abs(p) / 0.212
+            top = -0.098 - 0.074 * far**1.55
+            over.append(there(p, top))
+            under.append(there(p, top - 0.0225 * (1 - 0.45 * far**3)))
+        heap.cloth("hall pale wood", [over, under], thick=0.0085)
+        heap.pipe("hall pale wood", [there(-0.176, -0.176), there(0.176, -0.176)], 0.0042, 8, shut=True)  # fmt: skip
+        if number % 3 != 2:
+            heap.turned("hall brass", (x + 0.014, y, z - 0.150), [(0.017, 0.0), (0.017, 0.0014), (0.0, 0.0014)], 18, "x")  # fmt: skip
+            heap.pipe("hall steel", [(x + 0.014, y, z - 0.134), (x + 0.004, y, z - 0.112)], 0.0008, 4)  # fmt: skip
+
+    def garment(self, x, y, a, top, mat, rows, out_to):
+        """A long coat that hangs from there and looks at `a`: how it falls, by rows; and how much
+        further out its sleeves begin than with nothing in its shoulders."""
+        heap, rows = self.heap, np.array(rows)
         c, s = math.cos(a), math.sin(a)
-        x, y = x + 0.182 * c, y + 0.182 * s
 
         def there(u, v, z):
             """Across it, out from the stand and up."""
             return x - u * s + v * c, y + u * c + v * s, z
-
-        # How far down, how wide to each side and how deep it is there.
-        rows = np.array(((0.0, 0.060, 0.044), (0.02, 0.072, 0.050), (0.05, 0.100, 0.057), (0.09, 0.140, 0.063), (0.14, 0.172, 0.068), (0.20, 0.188, 0.074), (0.35, 0.192, 0.083), (0.50, 0.186, 0.084), (0.64, 0.206, 0.094), (0.85, 0.236, 0.110), (1.06, 0.262, 0.124)))  # fmt: skip
 
         def on(down, b, off=0.0):
             """A place of its cloth: how far down, how far round and how far out of it."""
@@ -1036,6 +1071,7 @@ class Front(Hall):
         heap.cloth(mat, collar, thick=0.0026)
         for side in (-1, 1):
             arm = [(side * 0.092, 0.000, top - 0.070), (side * 0.152, 0.002, top - 0.112), (side * 0.196, 0.008, top - 0.205), (side * 0.214, 0.015, top - 0.345), (side * 0.220, 0.026, top - 0.500), (side * 0.226, 0.034, top - 0.660)]  # fmt: skip
+            arm = [(u + side * out_to, v, z) for u, v, z in arm]
             way = bent(arm, 7)
             # It comes out of the shoulder, narrow and from inside it.
             wide = [0.050 * min((k + 1) / 11, 1.0) ** 0.5 + 0.004 * math.sin(k * 1.1 + side) * min(k / 14, 1.0) for k in range(len(way))]  # fmt: skip
@@ -1104,7 +1140,7 @@ def solid(alone=True):
         found.append((SETTEE[0] - half, SETTEE[1] + low, SETTEE[0] + half, SETTEE[1] + high))
     # The office: its door, the desk, the chair, the heater, the drawers, the stand and what
     # the guards make their coffee on.
-    found += [(3.74, 4.42, 3.98, 5.42), (0.53, 0.0, 1.67, 0.52)]
+    found += [(3.60, 4.94, 3.98, 5.42), (3.28, 4.60, 3.66, 5.02), (0.53, 0.0, 1.67, 0.52)]
     return [*found,(2.40, 2.80, 4.00, 3.60), (2.25, 1.51, 2.83, 2.09), (1.40, 2.38, 1.84, 2.82), (0.0, 4.80, 0.75, 5.30), (5.00, 0.83, 5.44, 1.27)]  # fmt: skip
 
 

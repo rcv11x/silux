@@ -283,7 +283,11 @@ class Hall:
         heap, x0, x1, y0, y1 = self.heap, 0.55, 2.45, 6.35, 7.98
         for x in (x0, x1 - 0.09):
             for y in (y0, y1 - 0.09):
-                heap.block("hall walnut", (x, y, 0.0), (x + 0.09, y + 0.09, 2.46), 0.006)
+                heap.block("hall walnut", (x, y, 0.0), (x + 0.09, y + 0.09, 2.625), 0.006)
+        # What joins them under the roof, that would be in the air without it.
+        for x in (x0 + 0.015, x1 - 0.065):
+            heap.block("hall walnut", (x, y0 + 0.095, 2.48), (x + 0.05, y1 - 0.085, 2.625), 0.004)
+        heap.block("hall walnut", (x0 + 0.085, y1 - 0.07, 2.48), (x1 - 0.085, y1 - 0.02, 2.625), 0.004)  # fmt: skip
         heap.block("hall walnut", (x0 + 0.02, y0 + 0.02, 0.0), (x1 - 0.02, y1 - 0.02, 0.10), 0.006)
         # Below, panels; at one's elbow, a shelf of marble on both sides of the glass.
         for a, b in ((x0 + 0.09, (x0 + x1) / 2 - 0.02), ((x0 + x1) / 2 + 0.02, x1 - 0.09)):
@@ -378,7 +382,9 @@ class Hall:
         heap.turned("hall dark", (bx, by, 1.044), [(0.045, 0.0), (0.045, 0.008), (0.036, 0.014), (0.0, 0.014)], 28)  # fmt: skip
         heap.turned("hall brass", (bx, by, 1.060), [(0.040, 0.0), (0.041, 0.003), (0.034, 0.020), (0.018, 0.031), (0.004, 0.034), (0.004, 0.042), (0.008, 0.044), (0.007, 0.050), (0.0, 0.052)], 28)  # fmt: skip
         lx, ly = x0 - 1.02, y0 - 1.12
-        heap.turned("hall brass", (lx, ly, 1.044), [(0.085, 0.0), (0.085, 0.010), (0.050, 0.022), (0.014, 0.034), (0.011, 0.20), (0.011, 0.33)], 32)  # fmt: skip
+        heap.turned("hall brass", (lx, ly, 1.044), [(0.085, 0.0), (0.085, 0.010), (0.050, 0.022), (0.014, 0.034)], 32)  # fmt: skip
+        # Its stem, dark: right under the tube, one of brass was as another.
+        heap.turned("hall dark", (lx, ly, 1.044), [(0.0125, 0.032), (0.0110, 0.20), (0.0110, 0.33)], 32)  # fmt: skip
         shade = []
         for k in range(13):
             a = math.pi * k / 12
@@ -674,9 +680,12 @@ class Hall:
         heap, rng = self.heap, self.rng
         for z, back, front in ((0.622, deep - 0.46, deep - 0.10), (0.7865, deep - 0.46, deep - 0.12)):  # fmt: skip
             heap.box("hall felt", (a, back, z), (b, front, z + 0.003))
-            x = a + 0.05
-            while x < b - 0.04:
-                for y in np.arange(back + 0.05, front - 0.03, 0.085):
+            for column in np.arange(a + 0.05, b - 0.04, 0.075):
+                for line in np.arange(back + 0.05, front - 0.03, 0.085):
+                    # Some have been sold, and nobody puts them back with a ruler.
+                    if rng.random() < 0.20:
+                        continue
+                    x, y = column + float(rng.normal(0, 0.0035)), line + float(rng.normal(0, 0.0045))  # fmt: skip
                     kind = int((x * 7 + y * 13) % 3)
                     if kind == 0:
                         ring = [(x + 0.011 * math.cos(t), y + 0.026 + 0.011 * math.sin(t), z + 0.0048) for t in np.linspace(0, TURN, 15)]  # fmt: skip
@@ -691,7 +700,6 @@ class Hall:
                             px = x - 0.013 + k * 0.013
                             heap.pipe("hall green cloth", [(px, y - 0.036, z + 0.0068), (px, y + 0.030, z + 0.0068)], 0.0036, 6)  # fmt: skip
                             heap.pipe("hall pale wood", [(px, y + 0.030, z + 0.0068), (px, y + 0.040, z + 0.0068)], [0.0036, 0.0008], 6)  # fmt: skip
-                x += 0.075
 
     def postcards(self, x, y):
         """On a rack that turns, by the shop: four sides, with their pockets of wire."""
