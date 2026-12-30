@@ -476,9 +476,10 @@ def solid():
         low, high = (yard.POOL * math.sin(math.pi * (n / 16 - 0.5)) for n in (k, k + 1))
         half = math.sqrt(yard.POOL**2 - min(abs(low), abs(high)) ** 2)
         found.append((x - half, y + low, x + half, y + high))
-    # The wall under the first flight, where there would be room for a head; the rest of the stairs
-    # and the spiral ones, `yard.floors` says.
-    found.append((yard.FLIGHT[0], yard.FLIGHT[1], yard.FLIGHT[2], 15.70))
+    # The rails of the first steps, that are low enough to be stepped on from their side. What is
+    # under the stairs is in `floors`: whoever climbs them would bump into it here.
+    for x in (yard.FLIGHT[0] + 0.040, yard.FLIGHT[2] - 0.040):
+        found.append((x - 0.01, yard.FLIGHT[3] - 0.90, x + 0.01, yard.FLIGHT[3] - 0.06))
     # The two that are shut down here.
     a, b = yard.WALLS["north"][0][:2]
     found.append((a, HIGH + 0.05, b, HIGH + 0.30))
@@ -487,7 +488,64 @@ def solid():
     return found
 
 
+def floors():
+    """What one stands on, as `floors.rs` reads it, and what is in the way only for those at one
+    height: something flat between their knees and their head, that nobody gets to stand on."""
+    x0, y0, x1, _ = yard.FLIGHT
+    # Within the wall of the first flight, where there would be room for a head.
+    found = [*yard.floors(), [0, x0, y0, x1, y0 + 1.40, 1.0, 0, 0]]
+    for x, y, turn in UPSTAIRS:
+        wide, deep = (0.92, 0.40) if turn in (0, 180) else (0.40, 0.92)
+        found.append([0, x - wide, y - deep, x + wide, y + deep, yard.UP + 1.0, 0, 0])
+    return found
+
+
+def walks(way, foot=0.0, step=0.04):
+    """Where whoever goes straight from each of those places to the next gets, and how high, as the
+    engine has it: a step at a time, with room for their head, and into nothing on the ground."""
+
+    def stands(x, y, foot):
+        up = [0.0]
+        for kind, a, b, c, d, one, other, _ in floors():
+            if kind < 3 and a <= x <= c and b <= y <= d:
+                share = (0.0, (x - a) / (c - a), (y - b) / (d - b))[kind]
+                up.append(one + (other - one) * share if kind else one)
+        on = max((each for each in up if each <= foot + 0.36), default=-1.0)
+        bumps = any(on + 0.36 < each < on + 2.15 for each in up)
+        return None if on < foot - 0.36 or bumps else on
+
+    things, at = np.array(solid()), np.array(way[0], dtype=float)
+    for to in way[1:]:
+        for there in np.linspace(at, to, max(int(math.dist(at, to) / step), 1) + 1)[1:]:
+            on = stands(*there, foot)
+            sides = ((0.24, 0.0), (-0.24, 0.0), (0.0, 0.24), (0.0, -0.24))
+            if on is None or any(stands(*(there + side), on) is None for side in sides):
+                return (*at, foot)
+            away = np.maximum(np.maximum(things[:, :2] - there, there - things[:, 2:]), 0.0)
+            if on <= 2.6 and np.hypot(*away.T).min() < 0.27:
+                return (*at, foot)
+            at, foot = there, on
+    return (*at, foot)
+
+
+def check_stairs():
+    """One goes up them to the platform and down again, and neither through their wall, under
+    their steps, over their rails nor through a bench upstairs."""
+    x, y, up = (yard.FLIGHT[0] + yard.FLIGHT[2]) / 2, (yard.SECOND[1] + yard.SECOND[3]) / 2, yard.UP
+    way = [(x, 18.6), (x, y), (20.0, y)]
+    assert np.allclose(walks(way), (20.0, y, up)), walks(way)
+    assert np.allclose(walks(way[::-1], up), (x, 18.6, 0.0)), walks(way[::-1], up)
+    for k in np.arange(13.0, 17.8, 0.2):
+        assert walks([(24.4, k), (x, k)])[0] < yard.FLIGHT[0], k
+    for low in (12.0, 12.6):
+        assert walks([(x, low), (x, 15.0)])[1] < 13.0, low
+    for a, b, turn in UPSTAIRS:
+        off = np.array((1.2, 0.0) if turn == -90 else (0.0, 1.2 if turn == 0 else -1.2))
+        assert math.dist(walks([(a, b) + off, (a, b)], up)[:2], (a, b)) > 0.4, (a, b)
+
+
 def check():
+    check_stairs()
     things = Things()
     for (mat, _stretch), (verts, _faces) in things.heap.parts.items():
         points = np.concatenate(verts)
