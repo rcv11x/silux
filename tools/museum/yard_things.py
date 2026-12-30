@@ -71,9 +71,12 @@ class Things:
         # What falls beside it: a sheet of water a couple of millimetres thick, all of it on one
         # slab, round where it ends, and the drops that jumped out.
         px, py = x + 0.370, y + 0.062
-        edge = lambda a: 0.235 * (1 + 0.13 * math.sin(a + 0.8) + 0.09 * math.sin(2 * a + 2.0) + 0.045 * math.sin(3 * a + 0.5))  # noqa: E731, E501  # fmt: skip
-        round_it = np.linspace(0, TURN, 97)
-        grid = [[(px + 1.18 * edge(a) * k * math.cos(a), py + edge(a) * k * math.sin(a), up) for a in round_it] for k, up in ((1.0, 0.0002), (0.994, 0.0012), (0.984, 0.0019), (0.968, 0.0023), (0.94, 0.0025), (0.7, 0.0026), (0.4, 0.0026), (0.0, 0.0026))]  # fmt: skip
+        edge = lambda a: 0.222 * (1 + 0.12 * math.sin(a + 0.8) + 0.13 * math.sin(2 * a + 2.0) + 0.08 * math.sin(3 * a + 0.5) + 0.04 * math.sin(5 * a))  # noqa: E731, E501  # fmt: skip
+        round_it = np.linspace(0, TURN, 121)
+        # The last drop has just fallen, by its middle: its rings go out to the edge and die there.
+        ripple = lambda r: 0.00042 * math.sin(r * TURN / 0.034) * math.exp(-r / 0.11) * min(r / 0.012, 1.0)  # noqa: E731, E501  # fmt: skip
+        rows = [(1.0, 0.0002), (0.994, 0.0012), (0.984, 0.0019), (0.968, 0.0023), (0.94, 0.0025), *((k, 0.0026) for k in np.linspace(0.90, 0.0, 56))]  # fmt: skip
+        grid = [[(px + 1.18 * edge(a) * k * math.cos(a), py + edge(a) * k * math.sin(a), up + (ripple(edge(a) * k * math.hypot(1.18 * math.cos(a), math.sin(a))) if k < 0.92 else 0.0)) for a in round_it] for k, up in rows]  # fmt: skip
         heap.sheet("yard wet marble", grid)
         for a, far, r in ((0.3, 0.335, 0.0070), (1.15, 0.330, 0.0050), (1.9, 0.310, 0.0085), (5.2, 0.300, 0.0060), (5.9, 0.345, 0.0045)):  # fmt: skip
             heap.turned("yard wet marble", (px + far * math.cos(a), py + far * 0.88 * math.sin(a), 0.0004), [(r, 0.0), (r * 0.9, r * 0.12), (r * 0.6, r * 0.20), (0.0, r * 0.24)], 24)  # fmt: skip
