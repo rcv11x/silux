@@ -321,14 +321,15 @@ void made_of(vec3 face, inout vec3 diffuse, inout vec4 shine, inout vec3 n) {
             on = by_y ? p.xzy : p.yzx;
             side = by_y ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
         }
-        float bow = lumps(vec3(on.xy / 0.070, on.z / 0.50)), rings = lumps(vec3((on.x + 0.05 * bow) / 0.0060, on.y / 0.006, on.z / 0.22));
+        float bow = lumps(vec3(on.xy / 0.046, on.z / 0.38)), rings = lumps(vec3((on.x + 0.034 * bow) / 0.0038, on.y / 0.0038, on.z / 0.16));
         float pores = smoothstep(0.62, 0.74, lumps(vec3(on.xy / 0.00042, on.z / 0.0085))) * told_from(point, 0.0010);
         // No two hands of it are as dark.
         float figure = smoothstep(0.30, 0.70, rings * 0.7 + bow * 0.3) * (0.45 + 0.55 * smoothstep(0.35, 0.65, lumps(p / 0.21 + 14.0)));
         diffuse *= mix(vec3(1.16, 1.12, 1.07), vec3(0.62, 0.55, 0.48), figure);
         diffuse *= 1.0 - 0.55 * pores;
         float handled_by = cloud(p / 0.040 + 6.0, 3), hairs = brushed(p, side, 0.00060) * told_from(point, 0.0014);
-        shine.a = clamp(shine.a + 0.16 * (handled_by - 0.5) + 0.06 * (hairs - 0.5) - 0.04 * worn, 0.06, 0.9);
+        // Little, or with the torch right before it, it is as if it had frost on.
+        shine.a = clamp(shine.a + 0.07 * (handled_by - 0.5) + 0.06 * (hairs - 0.5) - 0.04 * worn, 0.06, 0.9);
         diffuse = mix(diffuse, diffuse * 1.8 + 0.006, 0.35 * worn);
         diffuse *= 1.0 - 0.55 * grime;
         high += 0.0000040 * hairs - 0.000010 * pores;

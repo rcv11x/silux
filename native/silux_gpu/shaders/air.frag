@@ -12,6 +12,9 @@ layout(location = 0) out vec4 light;
 
 const int STEPS = 20;
 
+// The outer face of the wall that gives on the street, along x: see `street.py`.
+const float STREET_WALL = -7.64;
+
 // The haze isn't even: it hangs in wisps that hardly move.
 float wisps(vec3 at) {
     vec3 drift = frame.moon_light.w * vec3(0.021, 0.013, -0.008);
@@ -107,7 +110,10 @@ void main() {
             // straight as its frame, and seen along it looks like a pane of glass.
             float turn = 2.0 * PI * fract(other.x + float(k) * 0.6180340);
             float out_to = 0.24 * sqrt(fract(other.y + float(k) * 0.7548777));
-            lit += moon * dense * in_the_moon(at + out_to * vec3(cos(turn), sin(turn), 0.0), -1.0);
+            // It is the dust of a closed house: in the street, where it has rained, there is hardly
+            // any, or whoever looks out of a window sees a grey veil and not the houses.
+            float in_here = at.x < STREET_WALL ? 0.12 : 1.0;
+            lit += moon * dense * in_here * in_the_moon(at + out_to * vec3(cos(turn), sin(turn), 0.0), -1.0);
         }
         if (frame.heart[2].r > 0.0) {
             // At the end, all the air there is round the S has some of its light. Not much, or

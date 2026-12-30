@@ -287,8 +287,9 @@ vec3 of_him(Seen seen, vec3 v, vec4 mirror, out vec3 sends, out vec3 faces) {
     faces = seen.n;
     if (seen.made == HIS_PATENT) {
         // It has been wiped every night: as flat as a mirror, a lamp in it was a line drawn on it.
-        vec3 on = seen.rest * 130.0;
-        faces = normalize(faces + 0.11 * (vec3(tuft(on), tuft(on + 7.3), tuft(on + 13.9)) - 0.5));
+        // And it is only a little off flat: more, and the lamp was a scrawl.
+        vec3 on = seen.rest * 55.0;
+        faces = normalize(faces + 0.030 * (vec3(tuft(on), tuft(on + 7.3), tuft(on + 13.9)) - 0.5));
     }
     bool skin = seen.made <= HIS_HAND;
     float open = seen.open * (skin ? mix(0.55, 1.0, -cloth.nap) : 1.0);
