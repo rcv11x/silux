@@ -3585,7 +3585,7 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
                      "rated_from_firmware", "voltage_mv", "nominal_voltage_mv",
                      "voltage_from_firmware",
                      "above_jedec", "ranks"),
-    "SpdInfo": ("rated_mts",),
+    "SpdInfo": ("rated_mts", "stock_mts"),
     "Timings": ("summary",),
     "System": ("harmless_kernel_errors",),
     "Memory": ("used_bytes", "used_percent", "cache_bytes", "apps_bytes",

@@ -48,6 +48,9 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # guardarlos, así que todo lo que llega al snapshot ya es plausible y
         # exportarlo sería exportar un `true` constante.
         ("Timings", "plausible"),
+        # A DDR5's profiles at the speed it is rated for: from `profiles` and
+        # `rated_mts`, both already in the JSON.
+        ("SpdInfo", "fast_profiles"),
         # Quien decide cómo titular la ficha de la placa: dice si el equipo
         # tiene un nombre comercial o solo un número de versión. Sale de
         # `system_version` y `system_family`, que ya van en el JSON, así que
