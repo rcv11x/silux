@@ -216,12 +216,12 @@ class TestHowTheyAreShown(unittest.TestCase):
                 ([kit, None, kit, kit], [[1, 3, 4]]), ([None], [])):
             with self.subTest(whose=whose):
                 self.assertEqual(self._names(*infos), [
-                    f"{render.module_numbers(numbers)} · {name}"
+                    f"{render.modules_named(numbers)} · {name}"
                     for numbers in whose for name in ("JEDEC", both)])
         many = _("memory.modules.n").format
-        self.assertEqual(render.module_numbers([1, 2, 3, 4]), many(n=to.format(first=1, last=4)))
-        self.assertEqual(render.module_numbers([1, 2]), many(n=f'1 {_("list.and")} 2'))
-        self.assertEqual(render.module_numbers([1, 2, 3, 7]),
+        self.assertEqual(render.modules_named([1, 2, 3, 4]), many(n=to.format(first=1, last=4)))
+        self.assertEqual(render.modules_named([1, 2]), many(n=f'1 {_("list.and")} 2'))
+        self.assertEqual(render.modules_named([1, 2, 3, 7]),
                          many(n=f'{to.format(first=1, last=3)} {_("list.and")} 7'))
 
     def test_one_that_differs_in_a_single_profile_goes_apart(self):
@@ -232,14 +232,14 @@ class TestHowTheyAreShown(unittest.TestCase):
         self.assertEqual([len(render.spd_timings(i)) for i in (kit, other)], [3, 4])
         names = self._names(kit, kit, kit, other)
         self.assertEqual([n.split(" · ")[0] for n in names],
-                         [render.module_numbers([1, 2, 3])] * 3 + [render.module_numbers([4])] * 4)
+                         [render.modules_named([1, 2, 3])] * 3 + [render.modules_named([4])] * 4)
 
     def test_the_tooltip_says_each_modules_chip(self):
         info = spd.decode(_eeprom("ryzen9-7900"))
         first, second = (dataclasses.replace(info, address=a) for a in ("0-0050", "0-0052"))
         modules = [MemoryModule(populated=True, spd=i) for i in (first, second)]
         row, *_rest = render.timing_rows(modules)
-        one, two = (render.module_numbers([n]) for n in (1, 2))
+        one, two = (render.modules_named([n]) for n in (1, 2))
         self.assertEqual(row.tooltip, f"{row.cells[0]}\n{one}: CMK64GX5M2B5200Z40 · 0-0050\n"
                                       f"{two}: CMK64GX5M2B5200Z40 · 0-0052")
 
@@ -254,6 +254,8 @@ class TestHowTheyAreShown(unittest.TestCase):
         self.assertEqual(shorter(kit, kit), ["JEDEC", both])
         self.assertEqual(shorter(kit, kit, kit, other),
                          ["1–3: JEDEC", f"1–3: {both}", "4: JEDEC", f"4: {both}"])
+        # One not read: they aren't everyone's.
+        self.assertEqual(shorter(kit, None, kit), ["1, 3: JEDEC", f"1, 3: {both}"])
 
     def test_what_it_is_rated_for(self):
         module = MemoryModule(populated=True, spd=spd.decode(_eeprom("ryzen9-7900")))
@@ -313,6 +315,36 @@ class TestTheAdvice(unittest.TestCase):
         slower = spd.decode(_eeprom("ryzen9-7900"))
         self._says_nothing(self._modules(self.fast, slower))
 
+    def test_one_that_does_more_without_a_profile_is_no_warning(self):
+        """All on one clock: it's the set's stock speed that counts, not each
+        module's. A 5600 one beside a kit that does 4800 without its profile
+        had «below its speed», with nothing that said why."""
+        higher = dataclasses.replace(self.fast, jedec=dataclasses.replace(
+            self.fast.jedec, speed_mts=5600))
+        # The firmware's figure for one not read may be the profile's.
+        listed = self._modules(self.fast, None)
+        listed = [dataclasses.replace(m, speed_mts=6000) for m in listed]
+        for what, modules, advised in (
+                ("no profile", self._modules(self.fast, self.plain), False),
+                ("another JEDEC speed", self._modules(self.fast, higher), True),
+                ("not read", listed, False)):
+            with self.subTest(what=what):
+                self.assertIsNone(render.memory_speed_warning(modules))
+                self.assertEqual(bool(render.memory_profile_advice(modules)), advised)
+                self.assertLessEqual({render.memory_module_verdict(m, None, modules)
+                                      for m in modules}, {"profile", None})
+
+    def test_without_jedecs_figures_the_firmwares_count(self):
+        unread = dataclasses.replace(self.fast, jedec=None)
+        modules = self._modules(unread, unread, running=4000)
+        self.assertEqual(render.memory_speed_warning(modules),
+                         _("mem.slow.stock").format(rated=4800, actual=4000))
+        self.assertEqual(render.memory_module_verdict(modules[0], None, modules), "slow")
+        # Nor is the profile's speed taken for the one without it.
+        modules = [dataclasses.replace(m, speed_mts=6000) for m in modules]
+        self.assertIsNone(modules[0].stock_mts)
+        self._says_nothing(modules)
+
     def test_under_the_stock_speed_is_still_a_warning(self):
         """No profile explains it: a setting, or the processor's limit."""
         for infos in ((self.fast, self.fast), (self.fast, None)):
@@ -326,7 +358,9 @@ class TestTheAdvice(unittest.TestCase):
         limit = db.memory_limit("AMD Ryzen 9 9950X3D 16-Core Processor", "DDR5", (1, 1, 1, 1))
         self.assertEqual(limit.mts, 3600)
         self.assertEqual(render.memory_module_verdict(four[0], limit), "cpu_max")
-        self.assertIn("3600", render.memory_speed_warning(four, limit))
+        # Not «there's no profile to turn on»: the card says there is one.
+        self.assertEqual(render.memory_speed_warning(four, limit), _("mem.cpumax.stock").format(
+            actual=3600, rated=4800, modelo=render.memory_limit_label(limit)))
 
     def test_only_the_kinds_all_of_them_have(self):
         only_xmp = dataclasses.replace(self.fast, profiles=tuple(
@@ -370,24 +404,56 @@ class TestWhereTheyAreSaid(unittest.TestCase):
         self.assertNotIn(_("memory.chip.underclocked"), said)
 
     @unittest.skipIf(QApplication is None, "without PySide6")
+    def test_the_window_never_contradicts_itself(self):
+        """The badge, each module's ⚠ and the warning: all three or none."""
+        fast = spd.decode(_eeprom("ryzen9-9950x3d"))
+        plain = spd.decode(_eeprom("ryzen7-8745hs"))
+        slower = spd.decode(_eeprom("ryzen9-7900"))
+        for infos in ((fast,), (fast, fast), (fast,) * 4, (fast, plain), (plain, fast),
+                      (fast, slower), (fast, None), (plain, plain)):
+            for listed in (4800, 6000):
+                for running in (3600, 4000, 4800, 5200, 5600, 6000, 6400):
+                    modules = tuple(MemoryModule(
+                        populated=True, locator=f"DIMM {n}", type="DDR5", size_bytes=16 << 30,
+                        speed_mts=listed, configured_mts=running, spd=info)
+                        for n, info in enumerate(infos))
+                    page = self._page(dataclasses.replace(self.snapshot, modules=modules))
+                    marked = any("⚠" in label.text() for label in page.findChildren(QLabel))
+                    badge = _("memory.chip.underclocked") in [
+                        label.text() for label in page.badges.findChildren(QLabel)]
+                    warned = bool(render.memory_speed_warning(modules, page._limite))
+                    at_maximum = "cpu_max" in {
+                        render.memory_module_verdict(m, page._limite, modules) for m in modules}
+                    with self.subTest(parts=[i and i.part_number for i in infos], listed=listed,
+                                      running=running):
+                        self.assertEqual(marked, badge)
+                        self.assertEqual(warned, marked or at_maximum)
+
+    @unittest.skipIf(QApplication is None, "without PySide6")
     def test_a_narrow_window_still_tells_the_profiles_apart(self):
         """At 640 px the three rows read «Módulos 1…». And with room for the
-        shortest name alone, all go short or none does."""
-        page = self._page(self.snapshot)
-        page.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
-        page.show()
-        seen = set()
-        for width in range(300, 1001, 20):
-            page.resize(width, 1500)
-            qt.app().processEvents()
-            names = [row[0] for row in page.timings._cells]
-            shown = [name.text() for name in names]
-            with self.subTest(width=width):
-                self.assertEqual(len(set(shown)), 3, shown)
-                whole = [name.text() == name.full_text() for name in names]
-                self.assertIn(sum(whole), (0, 3), shown)
-                seen.add(all(whole))
-        self.assertEqual(seen, {True, False})
+        shortest name alone, all go short or none does: also with eight
+        modules of two kinds, whose name is wider than a column may ask."""
+        kit, other = self.snapshot.spd[0], spd.decode(_eeprom("ryzen9-7900"))
+        eight = tuple(dataclasses.replace(other if n in (3, 6) else kit, address=f"0-005{n}")
+                      for n in range(1, 9))
+        for infos, rows, widths in ((self.snapshot.spd, 3, range(300, 1001, 20)),
+                                    (eight, 5, range(600, 1401, 20))):
+            page = self._page(dataclasses.replace(self.snapshot, spd=infos))
+            page.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+            page.show()
+            seen = set()
+            for width in widths:
+                page.resize(width, 1500)
+                qt.app().processEvents()
+                names = [row[0] for row in page.timings._cells]
+                shown = [name.text() for name in names]
+                with self.subTest(rows=rows, width=width):
+                    self.assertEqual(len(set(shown)), rows, shown)
+                    whole = [name.text() == name.full_text() for name in names]
+                    self.assertIn(sum(whole), (0, rows), shown)
+                    seen.add(all(whole))
+            self.assertEqual(seen, {True, False})
 
     def test_the_terminal(self):
         style = cli.Style(enabled=False)

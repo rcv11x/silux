@@ -1096,9 +1096,13 @@ class MemoryModule:
     def stock_mts(self) -> Optional[int]:
         """The speed it should run at with nothing turned on in the BIOS: for
         a DDR5 with a fast profile, JEDEC's; for the rest, `rated_mts`."""
-        if self.spd is not None and self.spd.fast_profiles:
-            return self.spd.stock_mts
-        return self.rated_mts
+        rated = self.rated_mts
+        if self.spd is None or not self.spd.fast_profiles:
+            return rated
+        # With JEDEC's part of the SPD unread, the firmware's figure, if it
+        # isn't the profile's.
+        listed = self.speed_mts
+        return self.spd.stock_mts or (listed if listed and listed < rated else None)
 
     @property
     def running_mts(self) -> Optional[int]:
@@ -3576,8 +3580,8 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
     "Sensor": ("unit", "plausible", "group", "category", "alarm", "alarm_level",
                "limits_level"),
     "Board": ("display_name",),
-    "MemoryModule": ("has_ecc", "underclocked", "rated_mts", "running_mts", "in_a_slot", "soldered_by",
-                     "maker", "maker_from_firmware", "part", "part_from_firmware",
+    "MemoryModule": ("has_ecc", "underclocked", "rated_mts", "stock_mts", "running_mts", "in_a_slot",
+                     "soldered_by", "maker", "maker_from_firmware", "part", "part_from_firmware",
                      "rated_from_firmware", "voltage_mv", "nominal_voltage_mv",
                      "voltage_from_firmware",
                      "above_jedec", "ranks"),

@@ -12,6 +12,7 @@ hay forma segura de distinguir una vacía de verdad de una fantasma.
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -653,7 +654,7 @@ class MemoryPage(ScrollPage):
                 kinds = render.fast_profile_kinds([m.spd for m in told])
                 wanted.append(f'{chip} {_("memory.rated.with").format(kinds=kinds)}' if kinds
                               else chip)
-            veredictos = {render.memory_module_verdict(m, self._limite) for m in modules}
+            veredictos = {render.memory_module_verdict(m, self._limite, modules) for m in modules}
             if "slow" in veredictos:
                 wanted.append(_("memory.chip.underclocked"))
             elif "cpu_max" in veredictos:
@@ -793,7 +794,7 @@ class MemoryPage(ScrollPage):
             for name in MODULE_FIELDS:
                 grid.add(_(name))
             card.body.addWidget(grid)
-            self._fill(grid, module, self._limite,
+            self._fill(grid, module, self._limite, modules=modules,
                        otro_con_spd=any(o.spd is not None for o in modules if o is not module),
                        contradicted=firmware_contradicted(module, modules))
             # El zócalo: con permisos, el de la tabla del firmware (y lo que
@@ -1019,7 +1020,8 @@ class MemoryPage(ScrollPage):
 
     @staticmethod
     def _fill(grid: InfoGrid, module: MemoryModule, limite=None,
-              otro_con_spd: bool = False, contradicted: frozenset = frozenset()) -> None:
+              otro_con_spd: bool = False, contradicted: frozenset = frozenset(),
+              modules: Sequence[MemoryModule] = ()) -> None:
         d = render.DASH
         spd = module.spd
         mismatch = _("memory.tip.mismatch")
@@ -1056,17 +1058,18 @@ class MemoryPage(ScrollPage):
         crudo_mts = module.running_mts
         actual = render.memory_speed(crudo_mts)
         funcionando = f"{actual} MT/s" if actual else d
-        veredicto = render.memory_module_verdict(module, limite)
+        veredicto = render.memory_module_verdict(module, limite, modules)
+        stock = render.set_stock_mts(modules or (module,))
         if veredicto == "slow":
             funcionando += "   ⚠"
         # Si la BIOS escribió el otro redondeo del mismo grado, su número queda
         # aquí: es el que sale en `dmidecode` y hace falta para contrastar.
         if veredicto == "cpu_max":
-            pista = _("memory.tip.cpumax").format(actual=actual, rated=module.stock_mts,
-                                                  modelo=render.memory_limit_label(limite))
+            pista = _("memory.tip.cpumax.stock" if stock else "memory.tip.cpumax").format(
+                actual=actual, rated=stock or rated, modelo=render.memory_limit_label(limite))
         elif veredicto == "slow":
-            pista = _("memory.tip.running" if module.stock_mts == rated
-                      else "memory.tip.running.stock").format(actual=actual, rated=module.stock_mts)
+            pista = _("memory.tip.running.stock" if stock else "memory.tip.running").format(
+                actual=actual, rated=stock or rated)
         else:
             pista = (_("memory.tip.running.profile").format(
                 rated=rated, kinds=render.fast_profile_kinds([spd]))
@@ -1114,6 +1117,8 @@ class MemoryPage(ScrollPage):
         perfiles = spd.overclock_profiles if spd else ()
         grid.set(_("memory.field.profiles"), ", ".join(perfiles) if perfiles else d,
                  tooltip=("" if not perfiles else _("memory.tip.profiles.read") if spd.profiles
+                          # A DDR3's aren't even tried.
+                          else _("memory.tip.profiles.unread") if spd.dram_type == "DDR5"
                           else _("memory.tip.profiles")))
         grid.set(_("memory.field.made"),
                  (render.made(spd.manufactured_year, spd.manufactured_week) if spd else None) or d)

@@ -347,7 +347,6 @@ lo necesita.
     `spd5118` está cargado.
   - Memoria · baja · datos · con `i2c_piix4` cargado y sin controlador, el
     aviso del SPD culpa al firmware de reservarse el bus.
-  - Memoria · baja · un perfil 2 de XMP en DDR4 no se lee.
   - Gráficos · media · «Memoria prestada al sistema» dice lo contrario de lo
     que es: es la memoria del sistema que toma la gráfica.
   - Gráficos · media · datos · una UHD sale «Sin bibliotecas gráficas» en un
@@ -749,9 +748,21 @@ lo necesita.
 * `db/families.json` · baja · Granite Ridge (Zen 5 de sobremesa) está en la
   familia 26 con los modelos 0 a 15, y un Ryzen 7 9700X es el modelo 0x44
   según su volcado de libcpuid. Solo cuenta si libcpuid no conoce el chip.
-* `spd.py` · media · el perfil 2 de XMP en DDR4 no se lee: no hay fuente de
-  dónde va (memtest86+ solo lee el 1) ni un módulo que lo traiga. El
-  perfil 1 (F-A2) se arregló con los módulos de un sobremesa con Gentoo.
+* `spd.py` · media · el perfil 2 de XMP en DDR4 no se lee. Hay con qué
+  comprobarlo: ocho módulos de tres referencias, todas Kingston FURY, lo
+  llevan marcado como activo (`i7-12700kf`, `ryzen5-5600g` y
+  `ryzen7-5800x-4070tis`). Leído a mano 47 bytes después del perfil 1, con
+  los mismos campos, sale en los tres un DDR4-3000 a 1,35 V con tiempos
+  redondos. Falta una fuente de la posición (memtest86+ solo lee el 1),
+  contrastarlo con las fichas de Kingston y otra marca que lo traiga.
+* `cli.py` · baja · el aviso de velocidad de la memoria no mira en la
+  terminal el máximo oficial del procesador, y la ventana sí: con cuatro
+  módulos a ese máximo, una dice «más lenta de lo normal» y la otra «el
+  máximo oficial».
+* `spd.py` · baja · de un XMP en DDR3 se dice que está, sin sus cifras. No hay
+  con qué comprobarlo: de los 18 módulos DDR3 de los volcados (12
+  referencias), ninguno lo trae. Hace falta un volcado con uno, además de la
+  fuente.
 * `spd.py` · media · `decode` revienta si el chip devuelve menos de 384 bytes,
   y se pierden todos los módulos, no solo el corto.
 * **F-M17 · `providers/drm.py`** · media · sin `pci.ids`, una AMD dedicada

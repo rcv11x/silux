@@ -5223,10 +5223,15 @@ class Table(QScrollArea):
                 if columna < len(fila):
                     # Cedida, la celda no puede pedir más que su columna.
                     fila[columna].setMaximumWidth(ancho if recortada else 16777215)
-            if columna == 0:
+            if columna == 0 and self._names_cut:
                 # All of them short, or none: mixed, they read as two things.
+                # Measured whole: a very long name is over the widest a
+                # column asks for (`_ajustar_anchos`).
+                metrics = QFontMetricsF(self._cells[0][0].font())
+                cut = any(metrics.horizontalAdvance(cells[0].full_text()) > width
+                          for cells in self._cells)
                 for cells, text in zip(self._cells, self._names_cut):
-                    cells[0].set_shorter(text if recortada else "", always=recortada)
+                    cells[0].set_shorter(text if cut else "", always=cut)
         # Every title as tall as the one with most lines, and the table as
         # tall as that: measured as one line, a broken title hid the rows.
         for columna in range(columnas):
