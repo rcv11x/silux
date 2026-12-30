@@ -197,9 +197,9 @@ pub fn smoke(moment: f32, eye: Vec3) -> [[Vec4; 4]; 2] {
     // goes away: at the end of its reach nobody sees it come or go.
     let far = eye.distance(CUP);
     let last = if far < BY_THE_CUP {
-        let (foot, told) = plume(CUP, -100.0, 0.19, (0.28, 0.12), 1e5);
+        let (foot, told) = plume(CUP, -100.0, 0.25, (0.34, 0.12), 1e5);
         let near = 1.0 - eased((far - 4.0) / (BY_THE_CUP - 4.0));
-        (foot.truncate().extend(foot.w * near), told.with_w(0.10))
+        (foot.truncate().extend(foot.w * near), told.with_w(0.13))
     } else {
         heats
     };
