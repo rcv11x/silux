@@ -9,7 +9,7 @@ Dell Vostro A840
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 3 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Uso de la gráfica
 > Salud de los discos
 

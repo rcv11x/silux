@@ -348,12 +348,13 @@ class TestEquiposVolcados(unittest.TestCase):
         # escala mal da miles. Mejor esconderlo que enseñarlo como bueno.
         for nombre, (_carpeta, f, _tocados) in self.equipos.items():
             with self.subTest(equipo=nombre):
-                # But for zero kelvin, a Surface's answer for a probe it hasn't:
-                # `Sensor.plausible` tells it, and «—» is what is shown.
+                # But for zero kelvin, a Surface's answer for a probe it hasn't,
+                # and an it87's -55 of an input with nothing connected:
+                # `Sensor.plausible` tells them, and «—» is what is shown.
                 malas = [(s.key, s.value) for s in f.sensors
                          if s.kind == SensorKind.TEMPERATURE and s.value is not None
                          and not -30 <= s.value <= 125
-                         and not (s.value < -273 and not s.plausible)]
+                         and not ((s.value < -273 or s.value == -55) and not s.plausible)]
                 self.assertEqual(malas, [])
 
     def test_el_volcado_no_delata_a_nadie(self):

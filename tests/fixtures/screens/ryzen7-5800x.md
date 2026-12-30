@@ -9,7 +9,7 @@ ASUS TUF GAMING X570-PLUS (WI-FI)
 ⚠ 1 servicio con fallos: python3-validity.service
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador

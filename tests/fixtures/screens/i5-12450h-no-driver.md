@@ -9,7 +9,7 @@ Lenovo LOQ 15IRH8
 ⚠ 2 servicios con fallos
 
 > **Faltan 6 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Uso de la gráfica
 > Salud de los discos
 > Consumo del procesador

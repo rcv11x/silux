@@ -8,7 +8,7 @@ MSI A320M-A PRO (MS-7C51)
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador

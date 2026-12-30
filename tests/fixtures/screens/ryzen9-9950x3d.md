@@ -9,7 +9,7 @@ MSI X870E GAMING PLUS WIFI (MS-7E70)
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 3 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Salud de los discos
 > Voltaje del procesador
 

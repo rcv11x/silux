@@ -9,7 +9,7 @@ ASUS TUF GAMING B650M-PLUS WIFI
 ✓ Todo en orden: ninguna temperatura pasa de su límite
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador

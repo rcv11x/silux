@@ -9,7 +9,7 @@ System76 Darter Pro
 ⚠ 1 servicio con fallos: sep5.service
 
 > **Faltan 6 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Uso de la gráfica
 > Salud de los discos
 > Consumo del procesador

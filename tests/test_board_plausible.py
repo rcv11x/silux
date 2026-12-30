@@ -62,7 +62,11 @@ class TestWhatABoardChipCantRead(unittest.TestCase):
         self.assertEqual(v_in.value, 230.0)
         self.assertIs(v_in.plausible, True)
 
-    def test_no_dump_has_a_board_reading_it_drops(self):
+    def test_the_dumps_board_readings_it_drops(self):
+        """Two inputs with nothing connected, at -55 °C on an X870E's two
+        it87, and no other reading of any dump."""
+        nothing = {("ryzen9-9950x3d-rtx5090", "it8696_a00a0908/temp6"),
+                   ("ryzen9-9950x3d-rtx5090", "it87952_a00a0908/temp2")}
         for folder in volcados():
             snapshot = shared_snapshot(folder)
             for sensor in snapshot.sensors:
@@ -74,7 +78,8 @@ class TestWhatABoardChipCantRead(unittest.TestCase):
                 if sensor.device_kind == "board" and sensor.kind in (
                         SensorKind.TEMPERATURE, SensorKind.FAN, SensorKind.VOLTAGE):
                     with self.subTest(dump=folder.name, sensor=sensor.key):
-                        self.assertTrue(sensor.plausible, sensor.value)
+                        self.assertIs(sensor.plausible, (folder.name, sensor.key) not in nothing,
+                                      sensor.value)
 
 
 class TestOnHome(unittest.TestCase):

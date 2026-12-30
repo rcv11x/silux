@@ -9,7 +9,7 @@ ASUS TUF GAMING X570-PLUS (WI-FI)
 ✓ Todo en orden: ninguna temperatura pasa de su límite · ningún servicio con fallos
 
 > **Faltan 4 datos que necesitan permisos de administrador**
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador

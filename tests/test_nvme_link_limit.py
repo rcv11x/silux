@@ -34,7 +34,9 @@ PORT = {("custom-apu-0405-steamos", "WD PC SN740 SDDPTQD-1T00"),
         ("ryzen5-5500-nvml", "KINGSTON SNV3S1000G"),
         ("ryzen5-5600g", "KINGSTON SNV2S1000G"),
         ("ryzen7-5700x-rx580", "0000:05:00.0"),
-        ("ryzen7-5800x", "Corsair MP700 ELITE")}
+        ("ryzen7-5800x", "Corsair MP700 ELITE"),
+        # One of two alike: its slot shares its lanes with the USB4.
+        ("ryzen9-9950x3d-rtx5090", "0000:7b:00.0")}
 DISK = {("5800x3d", "Samsung SSD 970 EVO Plus 2TB"),
         ("5800x3d-noviembre", "Samsung SSD 970 EVO Plus 2TB"),
         ("7800x3d", "WD_BLACK SN850X 2000GB"),

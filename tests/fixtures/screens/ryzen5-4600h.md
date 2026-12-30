@@ -10,7 +10,7 @@ HP Pavilion Gaming Laptop 15-ec1xxx
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
-> Zócalo y velocidad de los módulos de memoria
+> Zócalo y velocidad de la memoria
 > Salud de los discos
 > Consumo del procesador
 > Voltaje del procesador
