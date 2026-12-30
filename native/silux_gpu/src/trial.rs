@@ -17,7 +17,7 @@ use crate::sensors::Seen;
 use crate::setup::Tuning;
 
 /// Seconds the first picture is held before a round, for the card to wake up.
-const WAKING: f32 = 4.0;
+pub const WAKING: f32 = 4.0;
 /// With as many rounds as this the card is warmed up first, as an official test will:
 /// with its hardest room again and again, until it hardly gets any hotter.
 const LONG: usize = 3;

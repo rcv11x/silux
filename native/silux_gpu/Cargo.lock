@@ -1280,7 +1280,11 @@ dependencies = [
  "gpu-allocator",
  "png",
  "raw-window-handle",
+ "rustix 1.1.7",
  "softbuffer",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "winit",
 ]
 

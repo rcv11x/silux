@@ -45,6 +45,8 @@ mod advice;
 mod afar;
 mod apart;
 mod asked;
+mod backdrop;
+mod badge;
 mod blocks;
 mod board;
 mod bounce;
@@ -651,7 +653,9 @@ impl Running {
             about = about.with_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         let display = Display(events.display_handle()?.as_raw());
-        Ok((events.create_window(about)?, display))
+        let window = events.create_window(badge::on(about))?;
+        badge::give(&window);
+        Ok((window, display))
     }
 
     fn new((window, display): (Window, Display), wanted: &Options) -> Result<Self, Error> {
@@ -1011,16 +1015,17 @@ impl Running {
             Some(name) if tested.sends => {
                 let folder = tested.results.as_deref().and_then(Path::file_name);
                 let folder = folder.unwrap_or_default().to_string_lossy();
-                format!("la carpeta «{folder}»: {name}")
+                vec![format!("la carpeta «{folder}»:"), name.to_owned()]
             }
-            _ => kept.said(),
+            _ => vec![kept.said()],
         });
+        let saved = saved.unwrap_or_default();
         let trial = &tested.trial;
         let came_out = panel::results(
             trial,
             &self.heading,
             &self.stretches,
-            saved.as_deref(),
+            &saved,
             size,
         );
         self.drawing.write(now, &came_out)?;
@@ -1780,7 +1785,7 @@ fn run() -> Result<(), Error> {
         return match (&wanted.menu_told, &wanted.out) {
             (Some(told), Some(out)) => {
                 let told = std::fs::read_to_string(told)?;
-                menu::picture(out, place, &told, 1.5)
+                menu::picture(out, place, &told)
             }
             _ => {
                 let shown = std::panic::catch_unwind(|| menu::show(place.clone()));

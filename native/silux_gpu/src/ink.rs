@@ -115,6 +115,7 @@ pub fn width(face: Face, size: f32, body: &str) -> f32 {
     each.map(|letter| letter.next * size).sum()
 }
 
+#[derive(Clone)]
 pub struct Page {
     pub wide: usize,
     pub high: usize,
@@ -129,6 +130,12 @@ impl Page {
             high,
             points: vec![[0; 4]; wide * high],
         }
+    }
+
+    /// One that already has something painted, as many points as it says.
+    pub fn over_that(wide: usize, high: usize, mut points: Vec<[u8; 4]>) -> Self {
+        points.resize(wide * high, [0, 0, 0, 255]);
+        Self { wide, high, points }
     }
 
     pub fn bytes(&self) -> &[u8] {
@@ -322,7 +329,7 @@ fn blurred(own: &[f32], wide: usize, reach: usize) -> Vec<f32> {
 }
 
 /// Something round, going the same way as what `stroke` makes.
-fn round(at: At, far: f32) -> Line {
+pub fn round(at: At, far: f32) -> Line {
     let many = (far * 3.0).clamp(10.0, 48.0) as usize;
     (0..many)
         .map(|k| {
@@ -332,7 +339,7 @@ fn round(at: At, far: f32) -> Line {
         .collect()
 }
 
-fn rounded(at: At, size: At, corner: f32) -> Line {
+pub fn rounded(at: At, size: At, corner: f32) -> Line {
     let corner = corner.min(size[0] / 2.0).min(size[1] / 2.0).max(0.0);
     if corner < 0.5 {
         let (right, end) = (at[0] + size[0], at[1] + size[1]);

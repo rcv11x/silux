@@ -156,12 +156,13 @@ pub fn sheet((wide, high): (u32, u32)) -> ((usize, usize), [i32; 2]) {
     )
 }
 
-/// What came out. `saved`, where it was kept, if it was.
+/// What came out. `saved`, where it was kept, if it was: the place and, if it goes in a line of
+/// its own, the file.
 pub fn results(
     trial: &Trial,
     heading: &Heading,
     stretches: &Stretches,
-    saved: Option<&str>,
+    saved: &[String],
     size: (u32, u32),
 ) -> Page {
     let ((wide, tall), _) = sheet(size);
@@ -304,18 +305,25 @@ pub fn results(
         left + 40.0 * s,
         (y + 18.0) * s,
         right,
-        tall as f32 - 74.0 * s,
+        tall as f32 - 88.0 * s,
     ];
     chart(&mut page, place, (trial, stretches), mean, s);
 
+    // Where to find it is what is looked for next: as clear as what came out.
     let foot = tall as f32 - 22.0 * s;
-    let kept = match saved {
-        Some(path) => format!("Guardado en {path}"),
-        None => "No se ha podido guardar".into(),
+    let room = right - left - 160.0 * s;
+    let (kept, ink) = match saved {
+        [] => ("No se ha podido guardar el resultado.".into(), RED),
+        [place, ..] => (format!("Resultado guardado en {place}"), PAPER_WHITE),
     };
-    let kept = fitted(plain(13.0), &kept, right - left - 120.0 * s);
-    page.write(plain(13.0), [left, foot], &kept, DIM);
-    page.write_to(plain(13.0), [right, foot], "Esc para salir", DIM);
+    let up = if saved.len() > 1 { 25.0 * s } else { 0.0 };
+    let kept = fitted(bold(17.0), &kept, room);
+    page.write(bold(17.0), [left, foot - up], &kept, ink);
+    if let Some(name) = saved.get(1) {
+        let name = fitted(plain(16.0), name, room);
+        page.write(plain(16.0), [left, foot], &name, BRASS);
+    }
+    page.write_to(plain(16.0), [right, foot], "Esc para cerrar", PAPER_WHITE);
     page
 }
 
@@ -459,6 +467,7 @@ pub fn to_send(
     let mean = whole.map(|part| part.figures.mean);
     let gib = taken as f64 / f64::from(1 << 30);
     let lines = [
+        ("Versión de prueba", crate::advice::VERSION.to_owned()),
         ("Gráfica", heading.card.clone()),
         ("Controlador", heading.driver.clone()),
         ("Calidad", heading.level().to_owned()),
@@ -716,7 +725,7 @@ mod tests {
             .map(|(n, room)| (*room, n as f32 * 5.0, n as f32 * 5.0 + 5.0))
             .collect();
         for size in [(1366, 768), (2560, 1440)] {
-            let page = results(&trial, &Heading::default(), &stretches, None, size);
+            let page = results(&trial, &Heading::default(), &stretches, &[], size);
             assert_eq!((page.wide, page.high), sheet(size).0);
         }
         // An hour, the longest name and a figure in a line of the paper.
@@ -727,6 +736,14 @@ mod tests {
         assert_eq!(paper(&trial).point(10, 10)[3], 255);
     }
 
+    /// Whoever sends it says with it which one they tried.
+    #[test]
+    fn what_is_sent_says_its_version() {
+        let said = to_send(&trial(1), &Heading::default(), 0, (false, None));
+        let which = format!("Versión de prueba: {}\n", crate::advice::VERSION);
+        assert!(said.contains(&which), "{said}");
+    }
+
     /// Of any size and with nothing known of the card, all of it is written in its page.
     #[test]
     fn it_is_written_whatever_there_is() {
@@ -735,7 +752,8 @@ mod tests {
             .collect();
         for (size, laps) in [((1280, 800), 1), ((1920, 1080), 3), ((3840, 2160), 1)] {
             let trial = trial(laps);
-            let page = results(&trial, &Heading::default(), &stretches, None, size);
+            let saved = ["there:".to_owned(), "a.txt".to_owned()];
+            let page = results(&trial, &Heading::default(), &stretches, &saved, size);
             let ((wide, high), [x, y]) = sheet(size);
             assert_eq!((page.wide, page.high), (wide, high));
             assert!(x >= 0 && y >= 0 && x as usize + wide <= size.0 as usize);
