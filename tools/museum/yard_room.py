@@ -94,7 +94,7 @@ def materials():
         plain("zinc", (0.420, 0.435, 0.450), 0.42, 1.0),
         plain("water", (0.012, 0.015, 0.016), 0.03),
         # The slab under a sheet of water: darker, and as smooth as it.
-        plain("wet marble", (0.270, 0.245, 0.198), 0.025),
+        plain("wet marble", (0.165, 0.148, 0.118), 0.020),
         plain("yellow", (0.560, 0.360, 0.018), 0.38),
         plain("walnut", (0.095, 0.043, 0.018), 0.26),
         plain("cream paint", (0.400, 0.360, 0.275), 0.42),
