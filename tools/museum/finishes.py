@@ -124,7 +124,8 @@ ELSEWHERE = {
     "hall pale wood": FINISHES["crate wood"],
     "hall shop back": FINISHES["walnut"],
     "yard plaster": PLASTER,
-    "yard stone": FINISHES["concrete"]._replace(bump=0.7, dirt=0.5),
+    # Not of the sheet of concrete: the same bubbles were seen on every column.
+    "yard stone": PLASTER._replace(metres=1.3, bump=0.6, dirt=0.35),
     "front lime": PLASTER,
     "front paint": ENAMELLED,
     "server wall": PLASTER,

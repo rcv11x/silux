@@ -22,7 +22,9 @@ from shapes import box, emission, lamp, material, text, thin_glass
 MOONLIT = True
 HERE = Placed()
 # What each lantern gives, and the S; and the colour of that one.
-LANTERN, HEART, ORANGE = 5.5, 38.0, (1.0, 0.40, 0.12)
+LANTERN, HEART, ORANGE = 9.0, 38.0, (1.0, 0.40, 0.12)
+# And the lamp over each picture of the gallery.
+PICTURE = 8.0
 # Where a shadow has an edge that the corners have to tell.
 FINE = {
     "yard marble": 0.210,
@@ -53,6 +55,9 @@ VIEWS = {
     "bench": ((12.6, 16.6, 1.50), (10.8, 15.0, 0.45), 30),
     "lift": ((27.4, 22.7, 1.62), (29.8, 23.4, 1.45), 26),
     "clock": ((27.4, 19.7, 1.62), (29.76, 18.6, 3.02), 38),
+    "pictures": ((12.2, 20.8, 6.14), (10.24, 15.2, 6.10), 24),
+    "drawing": ((11.7, 22.2, 6.14), (10.24, 22.2, 6.16), 40),
+    "over": ((21.0, 10.0, 6.14), (24.6, 11.8, 5.20), 24),
     "leak": ((23.7, 21.6, 1.50), (24.8, 23.2, 0.25), 32),
     "programme": ((11.5, 15.0, 1.25), (10.72, 15.05, 0.44), 32),
     "doors": ((13.6, 24.2, 6.14), (17.2, 27.9, 5.80), 20),
@@ -106,6 +111,10 @@ def build():
     made, things, mats = yard.Yard(), yard_things.Things(), materials()
     HERE.put(made.heap, mats, 34)
     HERE.put(things.heap, mats, 34)
+    for side, x, y, z in things.heap.lights:
+        glow = lamp("AREA", "picture lamp", PICTURE, WARM, HERE(x, y, z), shape="RECTANGLE", size=0.030, size_y=0.34)  # fmt: skip
+        turn = {"west": 0.0, "north": -90.0, "east": 180.0, "south": 90.0}[side]
+        glow.rotation_euler = (0, math.radians(24), math.radians(turn))
     for hand, middle, axis, speed in things.turning:
         for one in HERE.put(hand, mats, 34):
             one["spin"] = [*HERE(*middle), *(HERE.turn @ Vector(axis)), speed, -100.0]
@@ -114,7 +123,9 @@ def build():
     for x, y, turn in ((21.4, yard.HIGH, 0.0), (28.6, yard.LOW, math.pi)):
         ordinary.extinguisher(x, y, turn, ordinary.materials())
     for _what, x, y, z in made.heap.lights:
-        lamp("POINT", "lantern", LANTERN, WARM, HERE(x, y, z), shadow_soft_size=0.030)
+        # Upstairs there is no fire of the S to see by.
+        much = LANTERN if z < yard.UP else LANTERN * 2.2
+        lamp("POINT", "lantern", much, WARM, HERE(x, y, z), shadow_soft_size=0.030)
 
 
 def around():
@@ -147,6 +158,10 @@ def around():
                 for p, q, r, s in ((here, c, foot, top), (c, d, foot, sill - 0.06), (c, d, head + 0.05, top)):  # fmt: skip
                     if q - p > 0.01 and s - r > 0.01:
                         put(wall, (p, one, r) if along else (one, p, r), (q, other, s) if along else (other, q, s))  # fmt: skip
+                if (side, holes.index((c, d, sill, head, _own))) in yard_things.SHUT:
+                    # Behind a door that is shut there is a room, and not the moon.
+                    p, q = sorted((near + out * 0.170, near + out * 0.300))
+                    put(wall, (c - 0.1, p, sill) if along else (p, c - 0.1, sill), (d + 0.1, q, head + 0.1) if along else (q, d + 0.1, head + 0.1))  # fmt: skip
                 here = d
             put(wall, (here, one, foot) if along else (one, here, foot), (b + 0.25, other, top) if along else (other, b + 0.25, top))  # fmt: skip
     # The roof of the gallery, and under the floor.

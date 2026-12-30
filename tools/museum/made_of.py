@@ -112,7 +112,7 @@ EXACTLY = {
     "yard blue tile": GLAZE,
     "yard iron": PAINT,
     "yard brass": METAL,
-    "yard wood": VARNISH,
+    "yard wood": RAIL,
     "yard walnut": VARNISH,
     "yard cream paint": PAINT,
     "yard zinc": ZINC,

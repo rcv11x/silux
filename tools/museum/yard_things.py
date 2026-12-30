@@ -16,8 +16,12 @@ import yard
 from heap import Heap, back_to_back, bent, spun, walked
 from yard import HIGH, LEFT, LOW, RIGHT, TURN
 
-# Where each bench is and which way one sits on it, in degrees from looking north.
+# Where each bench is and which way one sits on it, in degrees from looking north; and those of
+# the gallery.
 BENCHES = ((10.68, 15.2, -90), (10.68, 20.8, -90), (13.8, 27.44, 180), (24.6, 27.44, 180), (13.6, 8.68, 0))  # fmt: skip
+UPSTAIRS = ((10.68, 17.6, -90), (14.2, 8.68, 0), (23.2, 27.44, 180))
+# What hangs in the gallery: on which wall, where along it, and which it is.
+HANGS = (("west", 13.4, 0), ("west", 15.6, 1), ("west", 19.6, 2), ("west", 22.2, 3), ("south", 12.4, 4), ("south", 16.2, 5), ("south", 24.0, 0), ("north", 14.9, 2), ("north", 21.4, 3), ("north", 25.2, 4), ("east", 13.8, 1), ("east", 17.0, 5))  # fmt: skip
 POTS = ((10.86, 8.86), (29.14, 8.86), (29.14, 27.26), (19.6, 27.36))
 RADIATORS = ((24.4, 14), (27.4, 14))
 # Where the skylight lets the rain in.
@@ -31,14 +35,18 @@ SHUT = (("north", 0), ("north", 1), ("north", 2), ("west", 3), ("west", 4), ("ea
 
 
 class Things:
-    # A plate of enamel is the same here as by the way in.
-    enamel = front.Front.enamel
+    # A plate of enamel is the same here as by the way in, and so is the lamp of a picture.
+    enamel, over_it = front.Front.enamel, front.Front.over_it
 
     def __init__(self, seed=1933):
         self.heap, self.rng = Heap(long=5.0, along=0), np.random.default_rng(seed)
         self.words, self.turning = [], []
         for x, y, turn in BENCHES:
             self.stood(self.bench, x, y, turn)
+        for x, y, turn in UPSTAIRS:
+            self.stood(self.bench, x, y, turn, yard.UP)
+        for side, u, n in HANGS:
+            self.picture(side, u, n)
         for n, (x, y) in enumerate(POTS):
             self.pot(x, y, n)
         for x, many in RADIATORS:
@@ -103,7 +111,8 @@ class Things:
         px, py, z = x + 0.05, y - 0.46, 0.4455
         fold = [(-0.100, 0.000), (0.0, 0.0030), (0.004, 0.0034), (0.098, 0.030)]
         heap.cloth("hall cream paper", [[(px + v, py + u, z + up) for u, up in fold] for v in np.linspace(0.105, -0.105, 5)], thick=0.0006)  # fmt: skip
-        self.words.append(("DE LA VÁLVULA AL CHIP", 0.0064, (px - 0.040, py - 0.050, z + 0.0032), (0.0, 0.0, front.UP), "hall ink"))  # fmt: skip
+        for words, size, off in (("DE LA VÁLVULA", 0.0092, -0.030), ("AL CHIP", 0.0092, -0.016), ("Programa de mano", 0.0056, 0.012), ("What is on", 0.0050, 0.022)):  # fmt: skip
+            self.words.append((words, size, (px + off, py - 0.050, z + 0.0032), (0.0, 0.0, front.UP), "hall ink"))  # fmt: skip
         gx, gy = x + 0.02, y + 0.38
         heap.block("yard dark", (gx - 0.028, gy - 0.075, z - 0.002), (gx + 0.028, gy + 0.075, z + 0.018), 0.008)  # fmt: skip
         heap.block("hall ivory", (gx - 0.018, gy + 0.020, z + 0.018), (gx + 0.018, gy + 0.058, z + 0.0186), 0.0002)  # fmt: skip
@@ -112,13 +121,13 @@ class Things:
         cord = bent([(gx, gy + 0.075, z + 0.008), (gx + 0.03, gy + 0.15, z + 0.004), (gx + 0.10, gy + 0.17, z + 0.002), (gx + 0.185, gy + 0.12, z - 0.004), (gx + 0.235, gy + 0.09, z - 0.05), (gx + 0.243, gy + 0.07, z - 0.16), (gx + 0.243, gy + 0.03, z - 0.21), (gx + 0.243, gy - 0.02, z - 0.15), (gx + 0.232, gy - 0.05, z - 0.03), (gx + 0.16, gy - 0.03, z + 0.002), (gx + 0.03, gy + 0.078, z + 0.012)], 6)  # fmt: skip
         heap.pipe("front rubber", cord, 0.0028, 6)
 
-    def stood(self, make, x, y, turn):
+    def stood(self, make, x, y, turn, up=0.0):
         """What `make` makes round its own nought, turned and taken there."""
         whole, self.heap = self.heap, Heap(long=50.0, along=0)
         make()
         some, self.heap = self.heap, whole
         for (mat, _stretch), (verts, faces) in some.parts.items():
-            self.heap.add(mat, spun(np.concatenate(verts), math.radians(turn), (0.0, 0.0)) + (x, y, 0.0), faces)  # fmt: skip
+            self.heap.add(mat, spun(np.concatenate(verts), math.radians(turn), (0.0, 0.0)) + (x, y, up), faces)  # fmt: skip
 
     def bench(self):
         """Slats of wood on three sides of cast iron, that end in a scroll: one sits looking at +y."""
@@ -131,7 +140,7 @@ class Things:
             up = 0.535 + k * 0.098
             back = -0.222 - 0.030 * k
             grid = [[(x, back + w, up + v) for x in (-long, long)] for w, v in ((0.011, -0.036), (0.013, 0.0), (0.011, 0.036), (-0.013, 0.036), (-0.013, -0.036), (0.011, -0.036))]  # fmt: skip
-            heap.sheet("yard wood", grid)
+            heap.sheet("yard wood", grid, turned=True)
             for x, turned in ((-long, True), (long, False)):
                 side = [(x, back + w, up + v) for w, v in ((0.011, -0.036), (0.011, 0.036), (-0.013, 0.036), (-0.013, -0.036))]  # fmt: skip
                 heap.add("yard wood", side, [(3, 2, 1, 0) if turned else (0, 1, 2, 3)])
@@ -144,7 +153,7 @@ class Things:
             heap.pipe("yard iron", bent([(x, 0.225, 0.20), (x, 0.06, 0.27), (x, -0.10, 0.27), (x, -0.235, 0.18)], 6), 0.0100, 8)  # fmt: skip
             for y in (0.235, -0.300):
                 heap.turned("yard iron", (x, y, 0.0), [(0.036, 0.0), (0.036, 0.008), (0.020, 0.020), (0.016, 0.026)], 16)  # fmt: skip
-        for x in (-0.74, 0.74):
+        for x in (-0.72, 0.72):
             arm = bent([(x, 0.245, 0.400), (x, 0.262, 0.520), (x, 0.262, 0.625), (x, 0.220, 0.655), (x, 0.05, 0.655), (x, -0.262, 0.640)], 6)  # fmt: skip
             heap.pipe("yard iron", arm, 0.0145, 10, shut=True)
 
@@ -238,8 +247,8 @@ class Things:
                 if s - q > 0.02:
                     heap.pipe("yard brass", [(x + off, p, q), (x + off, r, s)], 0.0036, 5)
         plate = (a - 0.34, 1.12)
-        heap.block("yard brass", (x - 0.008, plate[0] - 0.045, plate[1] - 0.085), (x - 0.0005, plate[0] + 0.045, plate[1] + 0.085), 0.003)  # fmt: skip
-        heap.turned("yard black marble", (x - 0.008, plate[0], plate[1] - 0.02), [(0.021, 0.0), (0.020, 0.006), (0.0, 0.008)], 24, "-x")  # fmt: skip
+        heap.block("yard brass", (x - 0.016, plate[0] - 0.045, plate[1] - 0.085), (x - 0.0005, plate[0] + 0.045, plate[1] + 0.085), 0.003)  # fmt: skip
+        heap.turned("yard black marble", (x - 0.016, plate[0], plate[1] - 0.02), [(0.021, 0.0), (0.020, 0.006), (0.0, 0.008)], 24, "-x")  # fmt: skip
         self.paper(x + 0.055, (a + b) / 2 - 0.23, 1.47)
 
     def door(self, side, hole):
@@ -311,16 +320,145 @@ class Things:
     def signs(self):
         """White on blue, over each way out: which room it is, and in English under it."""
         west, east, north, south = (1, 0), (-1, 0), (0, -1), (0, 1)
+        up = yard.UP
         for (x, y, z), out, wide, words in (
-            ((LEFT + 0.004, 10.0, 3.12), west, 1.20, ("1 · LAS VÁLVULAS", "THE VALVES")),
-            ((LEFT + 0.004, 26.0, 3.12), west, 1.20, ("1 Y 2 · VÁLVULAS Y CINTAS", "VALVES AND TAPES")),
-            ((16.6, HIGH - 0.004, 3.48), north, 1.20, ("2 · LAS CINTAS", "THE TAPES")),
-            ((RIGHT - 0.004, 14.4, 2.90), east, 1.20, ("7 · LOS SERVIDORES", "THE SERVERS")),
-            ((RIGHT - 0.004, 23.5, 2.60), east, 0.80, ("ASCENSOR", "LIFT")),
-            ((20.0, LOW + 0.004, 3.66), south, 1.05, ("SALIDA", "WAY OUT")),
+            ((LEFT + 0.004, 10.0, 3.14), west, 1.62, ("1 · LAS VÁLVULAS", "THE VALVES")),
+            ((LEFT + 0.004, 26.0, 3.14), west, 1.62, ("1 Y 2 · VÁLVULAS Y CINTAS", "VALVES AND TAPES")),
+            ((16.6, HIGH - 0.004, 3.52), north, 1.62, ("2 · LAS CINTAS", "THE TAPES")),
+            ((RIGHT - 0.004, 14.4, 2.94), east, 1.62, ("7 · LOS SERVIDORES", "THE SERVERS")),
+            ((RIGHT - 0.004, 23.5, 2.62), east, 1.05, ("ASCENSOR", "LIFT")),
+            ((20.0, LOW + 0.004, 3.70), south, 1.40, ("SALIDA", "WAY OUT")),
+            ((LEFT + 0.004, 10.6, up + 2.92), west, 1.40, ("3 · UNIX Y C", "UNIX AND C")),
+            ((LEFT + 0.004, 26.3, up + 2.92), west, 1.40, ("5 · HELSINKI, 1991", "HELSINKI, 1991")),
+            ((12.0, HIGH - 0.004, up + 2.92), north, 1.62, ("6 · DISTRIBUCIONES", "DISTRIBUTIONS")),
+            ((17.8, HIGH - 0.004, up + 2.92), north, 1.40, ("SALIDA DE LA 6", "WAY OUT OF 6")),
+            ((RIGHT - 0.004, 20.5, up + 2.62), east, 1.40, ("7 · SERVIDORES", "SERVERS")),
         ):  # fmt: skip
-            size = 0.070 if len(words[0]) < 20 else 0.056
-            self.enamel((x, y, z), out, wide, 0.20, ((words[0], size, 0.026), (words[1], 0.038, -0.062)))  # fmt: skip
+            # As they are read from across the fountain.
+            size = 0.104 if len(words[0]) < 20 else 0.076
+            self.enamel((x, y, z), out, wide, 0.29, ((words[0], size, 0.034), (words[1], 0.056, -0.092)))  # fmt: skip
+
+    def picture(self, side, u, n):
+        """In the gallery, what the rooms are about, drawn as in a book of the time: ink on cream,
+        in a frame of walnut, with its name on a plate of brass."""
+        heap, big, tall, z = self.heap, 0.86, 0.66, yard.UP + 1.72
+        near, out = {"west": (LEFT, 1), "north": (HIGH, -1), "east": (RIGHT, -1), "south": (LOW, 1)}[side]  # fmt: skip
+        along = side in ("north", "south")
+        # To the right of whoever looks at it.
+        hand = {"west": 1, "north": 1, "east": -1, "south": -1}[side]
+
+        def there(p, q, w):
+            way = u + hand * p
+            return (way, near + out * w, z + q) if along else (near + out * w, way, z + q)
+
+        def slab(mat, p, q, w, soft=0.0):
+            one, other = np.array(there(p[0], q[0], w[0])), np.array(there(p[1], q[1], w[1]))
+            low, high = np.minimum(one, other), np.maximum(one, other)
+            heap.block(mat, low, high, soft) if soft else heap.box(mat, low, high)
+
+        half, high = big / 2, tall / 2
+        for p, q in (((-half - 0.05, half + 0.05), (high, high + 0.05)), ((-half - 0.05, half + 0.05), (-high - 0.05, -high)), ((-half - 0.05, -half), (-high, high)), ((half, half + 0.05), (-high, high))):  # fmt: skip
+            slab("yard walnut", p, q, (0.002, 0.036), 0.008)
+        slab("hall cream paper", (-half, half), (-high, high), (0.002, 0.010), 0.0005)
+        slab("yard brass", (-0.13, 0.13), (-high - 0.155, -high - 0.095), (0.0005, 0.005), 0.0015)
+
+        def line(points, much=0.0045):
+            heap.pipe("hall ink", [there(p, q, 0.0106) for p, q in points], much, 5)
+
+        def ring(p, q, r, start=0.0, goes=TURN, many=40):
+            line([(p + r * math.cos(start + goes * k / many), q + r * math.sin(start + goes * k / many)) for k in range(many + 1)])  # fmt: skip
+
+        # Its lamp, that stays on: up there it is what there is to walk by.
+        ways = {"west": ("x", "y", "-y"), "north": ("-y", "x", "-x"), "east": ("-x", "-y", "y"), "south": ("y", "-x", "x")}[side]  # fmt: skip
+        top = z + high + 0.170
+        self.over_it(lambda off, v, up: there(v, up - z, off), top, 0.20, ways)
+        heap.light(side, *there(0.0, top - 0.026 - z, 0.196))
+        PICTURES[n][0](line, ring)
+        turn = {"west": front.EAST, "north": front.SOUTH, "east": front.WEST, "south": front.NORTH}[side]  # fmt: skip
+        for words, size, v in zip(PICTURES[n][1:], (0.0200, 0.0150), (-0.120, -0.143)):
+            self.words.append((words, size, there(0.0, -high + v, 0.0056), turn, "hall ink"))
+
+
+def triode(line, ring):
+    """As it is drawn: its glass, the plate over the grid and the filament under it."""
+    ring(0.0, 0.0, 0.235)
+    line([(-0.10, 0.105), (0.10, 0.105)], 0.009)
+    line([(0.0, 0.105), (0.0, 0.305)])
+    for k in range(4):
+        line([(-0.135 + 0.075 * k, 0.0), (-0.095 + 0.075 * k, 0.0)], 0.006)
+    line([(-0.145, 0.0), (-0.36, 0.0)])
+    line([(-0.09, -0.305), (-0.09, -0.125), (0.0, -0.080), (0.09, -0.125), (0.09, -0.305)])
+
+
+def waves(line, _ring):
+    """A round one and, under it, the same made square."""
+    for v in (0.135, -0.155):
+        line([(-0.38, v), (0.38, v)], 0.0018)
+    line([(-0.36 + 0.72 * k / 90, 0.135 + 0.115 * math.sin(TURN * 3 * k / 90)) for k in range(91)])
+    square = []
+    for k in range(6):
+        up = -0.155 + (0.10 if k % 2 == 0 else -0.10)
+        square += [(-0.36 + 0.12 * k, up), (-0.36 + 0.12 * (k + 1), up)]
+    line(square)
+
+
+def card(line, _ring):
+    """Punched, with its corner cut and its holes, that say something."""
+    line([(-0.37, -0.165), (0.37, -0.165), (0.37, 0.165), (-0.33, 0.165), (-0.37, 0.115), (-0.37, -0.165)])  # fmt: skip
+    for k, letter in enumerate("SILUX MUSEUM"):
+        row = ord(letter) % 9
+        for r in {row, (row * 5 + 3) % 9}:
+            if letter != " ":
+                p, q = -0.315 + k * 0.057, 0.125 - r * 0.032
+                line([(p, q - 0.009), (p, q + 0.009)], 0.0085)
+
+
+def adder(line, ring):
+    """Half of one: two wires in, a gate that says if they differ and one that says if both are."""
+    for v in (0.13, -0.13):
+        line([(0.0, v - 0.085), (0.0, v + 0.085)])
+        line([(0.0, v + 0.085), (0.055, v + 0.085)])
+        line([(0.0, v - 0.085), (0.055, v - 0.085)])
+        ring(0.055, v, 0.085, -math.pi / 2, math.pi, 20)
+        line([(0.140, v), (0.34, v)])
+        for w in (0.045, -0.045):
+            line([(-0.34 if v > 0 else -0.20 + (0.07 if w < 0 else 0.0), v + w), (0.0, v + w)])
+    line([(-0.045, 0.045), (-0.020, 0.090), (-0.012, 0.130), (-0.020, 0.170), (-0.045, 0.215)])
+    line([(-0.20, 0.175), (-0.20, -0.085)])
+    line([(-0.13, 0.085), (-0.13, -0.175)])
+    for p, q in ((-0.20, 0.175), (-0.13, 0.085)):
+        line([(p - 0.001, q), (p + 0.001, q)], 0.011)
+
+
+def disc(line, ring):
+    """Its tracks, and one of its sectors told apart."""
+    for r in (0.045, 0.110, 0.155, 0.200, 0.245, 0.285):
+        ring(0.0, 0.0, r)
+    for k in range(8):
+        a = TURN * k / 8
+        line([(0.110 * math.cos(a), 0.110 * math.sin(a)), (0.285 * math.cos(a), 0.285 * math.sin(a))])  # fmt: skip
+    for r in (0.208, 0.216, 0.224, 0.232, 0.239):
+        ring(0.0, 0.0, r, TURN / 8, TURN / 8, 10)
+
+
+def tree(line, ring):
+    """Of two in two, that is how one finds a thing among a thousand in ten steps."""
+    rows = [[(0.0, 0.235)], [(-0.19, 0.085), (0.19, 0.085)], [(-0.285, -0.075), (-0.095, -0.075), (0.095, -0.075), (0.285, -0.075)]]  # fmt: skip
+    rows.append([(-0.335 + 0.0957 * k, -0.235) for k in range(8)])
+    for one, other in zip(rows, rows[1:]):
+        for k, (p, q) in enumerate(other):
+            a, b = one[k // 2]
+            long = math.hypot(p - a, q - b)
+            line([(a + (p - a) * 0.030 / long, b + (q - b) * 0.030 / long), (p - (p - a) * 0.030 / long, q - (q - b) * 0.030 / long)])  # fmt: skip
+    for row in rows:
+        for p, q in row:
+            ring(p, q, 0.029, many=20)
+
+
+PICTURES = (
+    (triode, "Triodo", "Triode"), (waves, "Onda y pulso", "Wave and pulse"), (card, "Tarjeta perforada", "Punched card"),
+    (adder, "Semisumador", "Half adder"), (disc, "Pista y sector", "Track and sector"), (tree, "Árbol binario", "Binary tree"),
+)  # fmt: skip
 
 
 def solid():

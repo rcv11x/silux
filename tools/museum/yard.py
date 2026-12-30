@@ -26,8 +26,10 @@ ARCHES = 5
 EACH = (C - A) / ARCHES
 # Where the arches spring from and how high they get, downstairs and up.
 DOWN, UPPER = (3.18, 0.68), (UP + 3.40, 0.90)
-# The stairs: their first flight, the landing, the second and the platform; 28 steps.
-FLIGHT, LANDING, SECOND = (25.16, 12.84, 26.96, 17.94), (25.16, 11.04, 26.96, 12.84), (22.16, 11.04, 25.16, 12.84)  # fmt: skip
+# The stairs: their first flight, the landing, the second and the platform; 28 steps. A hand off
+# the columns, that would go through them.
+CLEAR = 0.27
+FLIGHT, LANDING, SECOND = (25.16, 12.84, C - CLEAR, 17.94), (25.16, B + CLEAR, C - CLEAR, 12.84), (22.16, B + CLEAR, 25.16, 12.84)  # fmt: skip
 PLATFORM = (17.84, 11.04, 22.16, 12.84)
 GOES, RISES = 0.30, UP / 28
 # The spiral ones, where they always were: their post, and how far their steps go.
@@ -73,7 +75,9 @@ class Yard:
             self.column(x, y, 0.0, DOWN[0], 1.0)
             self.column(x, y, UP, UPPER[0], 0.86)
             if n in LANTERNS:
-                self.lantern(x, y, 2.42)
+                # The one by the first flight would be in its steps.
+                if not (x == C and y < FLIGHT[3]):
+                    self.lantern(x, y, 2.42)
                 self.lantern(x, y, UP + 2.42)
         self.arcades()
         for side in WALLS:
@@ -97,7 +101,19 @@ class Yard:
             rail = (FOUNTAIN[0] + end * c, FOUNTAIN[1] + end * s, UP + 0.985)
             wide = (0.021, 0.016, 0.019, 0.014, 0.017)[k]
             self.heap.pipe("yard flex" if k in (1, 4) else "yard cable", [rail, *line], wide, 10)
-            self.heap.turned("yard brass", (rail[0], rail[1], UP + 0.930), [(0.0, 0.0), (0.034, 0.004), (0.036, 0.040), (0.030, 0.074), (0.0, 0.080)], 20)  # fmt: skip
+            self.heap.turned("yard brass", (rail[0], rail[1], UP + 0.930), [(0.0, 0.0), (0.034, 0.004), (0.036, 0.040), (0.030, 0.074), (0.0, 0.080)], -28)  # fmt: skip
+            # From there, under the rail to the nearest column and down it, held by its clamps, to
+            # a box on the floor of the gallery.
+            px, py = min(columns(), key=lambda p: math.hypot(p[0] - rail[0], p[1] - rail[1]))
+            out = np.array((px - FOUNTAIN[0], py - FOUNTAIN[1]))
+            out = np.sign(np.where(abs(out) > 0.98 * abs(out).max(), out, 0.0))
+            out = out / np.linalg.norm(out)
+            foot = np.array((px, py)) + out * 0.175
+            goes = [(rail[0], rail[1], UP + 0.940), (*(np.array(rail[:2]) + out * 0.045), UP + 0.890), (*(np.array((px, py)) + out * 0.150 + (np.array(rail[:2]) - (px, py)) * 0.18), UP + 0.860), (*foot, UP + 0.800), (*foot, UP + 0.500), (*foot, UP + 0.200)]  # fmt: skip
+            self.heap.pipe("yard flex" if k in (1, 4) else "yard cable", bent(goes, 6), wide * 0.8, 10)  # fmt: skip
+            box = np.array((px, py)) + out * 0.290
+            self.heap.block("yard iron", (box[0] - 0.085, box[1] - 0.085, UP + 0.001), (box[0] + 0.085, box[1] + 0.085, UP + 0.225), 0.006)  # fmt: skip
+            self.heap.block("yard brass", (box[0] - 0.05, box[1] - 0.05, UP + 0.225), (box[0] + 0.05, box[1] + 0.05, UP + 0.2275), 0.001)  # fmt: skip
 
     # -- what one stands on ----------------------------------------------------------------------
 
@@ -159,13 +175,13 @@ class Yard:
             for k in range(ARCHES + 1):
                 x, y = A + EACH * k, B + EACH * k
                 for low, up in (((x - 0.11, LOW), (x + 0.11, B)), ((x - 0.11, D), (x + 0.11, HIGH)), ((LEFT, y - 0.11), (A, y + 0.11)), ((C, y - 0.11), (RIGHT, y + 0.11))):  # fmt: skip
-                    heap.block("yard plaster", (*low, z - 0.16), (*up, z + 0.002), 0.014)
+                    heap.block("yard plaster", (*low, z - 0.16), (*up, z + 0.040), 0.014)
         # Its edge, round the hole: three steps of stone and a round one.
         edge = [(-0.13, foot - 0.002), (0.030, foot - 0.002), (0.036, foot + 0.020), (0.060, foot + 0.030), (0.066, foot + 0.075), (0.105, foot + 0.110), (0.122, foot + 0.140), (0.122, foot + 0.150), (0.150, foot + 0.158), (0.158, foot + 0.180), (0.150, UP - 0.006), (0.140, UP + 0.0015), (-0.13, UP + 0.0015)]  # fmt: skip
         self.round_it("yard stone", (A, B, C, D), edge)
         # And under the skylight, the same twice as big.
         crown = [(0.0, TOP - 0.62), (0.020, TOP - 0.61), (0.030, TOP - 0.55), (0.060, TOP - 0.53), (0.085, TOP - 0.44), (0.150, TOP - 0.33), (0.185, TOP - 0.28), (0.185, TOP - 0.24), (0.215, TOP - 0.22), (0.225, TOP - 0.12), (0.210, TOP)]  # fmt: skip
-        self.round_it("yard plaster", (A - 0.13, B - 0.13, C + 0.13, D + 0.13), crown)
+        self.round_it("yard plaster", (A + 0.128, B + 0.128, C - 0.128, D - 0.128), crown)
 
     def round_it(self, mat, box, profile):
         """Something of the same section all along the inside of a rectangle, cut at its corners:
@@ -202,13 +218,14 @@ class Yard:
             for t in (0.0, 0.25, 0.5, 0.7, 0.84, 1.0):
                 z = foot + neck + 0.036 + 0.196 * t - 0.040 * max(t - 0.8, 0.0) / 0.2
                 r = (0.136 + 0.010 * t + 0.075 * t**2.4 + 0.034 * max(t - 0.75, 0.0) / 0.25) * big
-                wide = 0.046 * math.sin(math.pi * min(0.30 + 0.62 * t, 1.0)) * big
+                wide = 0.060 * math.sin(math.pi * min(0.30 + 0.62 * t, 1.0)) * big
                 grid.append([(x + (r - 0.010 * u * u) * c - wide * u * s, y + (r - 0.010 * u * u) * s + wide * u * c, z) for u in (-1.0, 0.0, 1.0)])  # fmt: skip
             heap.cloth("yard stone", grid, thick=0.006 * big)
 
     def arcades(self):
         for spring, high in (DOWN, UPPER):
-            top = UP - SLAB if spring < UP else TOP - 0.58
+            # As far as the ceiling: short of it, the moon came in over them.
+            top = UP - SLAB if spring < UP else TOP - 0.19
             for k in range(ARCHES):
                 for y in (B, D):
                     self.arch(lambda u, s, z, y=y: (u, y + s, z), A + EACH * k, spring, high, top, 1)  # fmt: skip
@@ -400,12 +417,13 @@ class Yard:
             self.step(lambda u, v, w, x=x: (x - v, SECOND[1] + (SECOND[3] - SECOND[1]) * (1 - u), w), z, worn)  # fmt: skip
         level = RISES * 17
         for x, y in ((i, k) for i in range(3) for k in range(3)):
-            a, b = LANDING[0] + 0.60 * x, LANDING[1] + 0.60 * y
-            heap.stone("yard marble" if (x + y) % 2 else "yard grey marble", a + 0.30, b + 0.30, 0.5985, 0.5985, level, 0.016, 0.0016)  # fmt: skip
-        heap.block("yard stone", (LANDING[0], LANDING[1] + 0.135, level - 0.200), (LANDING[2] - 0.135, LANDING[3], level - 0.015), 0.012)  # fmt: skip
+            each = (LANDING[2] - LANDING[0]) / 3
+            a, b = LANDING[0] + each * (x + 0.5), LANDING[1] + each * (y + 0.5)
+            heap.stone("yard marble" if (x + y) % 2 else "yard grey marble", a, b, each - 0.0015, each - 0.0015, level, 0.016, 0.0016)  # fmt: skip
+        heap.block("yard stone", (LANDING[0], LANDING[1] - 0.02, level - 0.200), (LANDING[2] + 0.02, LANDING[3], level - 0.015), 0.012)  # fmt: skip
         # The string of the first flight on the side of the S: its wall, with a moulding that goes
         # up with the steps. On the other side, one of its own.
-        for x, out in ((x0, -1), (x1 - 0.135, 1)):
+        for x, out in ((x0, -1), (x1, 1)):
             grid = []
             for t in np.linspace(0, 1, 18):
                 y, top = y1 - (y1 - y0) * t, level * t + 0.02
@@ -416,9 +434,9 @@ class Yard:
             heap.sheet("yard stone", rows, turned=out > 0)
         # Under the second, its slab.
         a, b = SECOND[2], SECOND[0]
-        foot = [[(a + (b - a) * t, y, level - 0.200 + (UP - level) * t) for y in np.linspace(SECOND[1] + 0.135, SECOND[3], 6)] for t in np.linspace(0, 1, 12)]  # fmt: skip
+        foot = [[(a + (b - a) * t, y, level - 0.200 + (UP - level) * t) for y in np.linspace(SECOND[1], SECOND[3], 6)] for t in np.linspace(0, 1, 12)]  # fmt: skip
         heap.sheet("yard plaster", foot, turned=True)
-        for y, out in ((SECOND[3], 1), (SECOND[1] + 0.135, -1)):
+        for y, out in ((SECOND[3], 1), (SECOND[1], -1)):
             rows = [[(a + (b - a) * t, y + out * w, level + (UP - level) * t + v + 0.004) for t in np.linspace(0, 1, 12)] for w, v in STRING]  # fmt: skip
             heap.sheet("yard stone", rows, turned=out < 0)
         self.platform()
@@ -448,8 +466,15 @@ class Yard:
             line = [side[0], side[1], *((p[0], p[2]) for p in curve)]
             many = len(line)
             verts = [(x + half, y, z) for half in (-0.085, 0.085) for y, z in line]
-            faces = [(k, (k + 1) % many, many + (k + 1) % many, many + k) for k in range(many)]
-            heap.add("yard stone", verts, [*faces, tuple(range(many))[::-1], tuple(range(many, 2 * many))])  # fmt: skip
+            faces = [(k, many + k, many + (k + 1) % many, (k + 1) % many) for k in range(many)]
+            # Its two sides in slices: whole, it is as lit as its few corners.
+            for m, (y, z) in enumerate(line[2:]):
+                if m + 1 < many - 2:
+                    p, q = line[m + 3]
+                    for half, hand in ((-0.0852, 1), (0.0852, -1)):
+                        grid = [[(x + half, u, w + (foot + 0.002 - w) * t) for t in np.linspace(0, 1, 5)] for u, w in ((y, z), (p, q))]  # fmt: skip
+                        heap.sheet("yard stone", grid, turned=hand > 0)
+            heap.add("yard stone", verts, faces)
 
     def spiral(self):
         """Of cast iron, where the old one was: a step to each wedge, its bars and a rail that
@@ -515,7 +540,7 @@ class Yard:
                 x, y, z = there(t, 0.0)
                 heap.block("yard iron", (x - 0.026, y - 0.026, z), (x + 0.026, y + 0.026, z + 1.00), 0.004)  # fmt: skip
                 heap.block("yard iron", (x - 0.045, y - 0.045, z), (x + 0.045, y + 0.045, z + 0.014), 0.003)  # fmt: skip
-                heap.turned("yard brass", (x, y, z + 1.00), ball, 18)
+                heap.turned("yard brass", (x, y, z + 1.00), bent(ball, 3), -26)
 
     def railings(self):
         """Between each two columns of the gallery; by the stairs, and on the platform, of glass,
@@ -524,8 +549,8 @@ class Yard:
         gate = (SPIRAL[0] + 0.02, SPIRAL[0] + 0.92)
         for k in range(ARCHES):
             a, b = A + EACH * k + near, A + EACH * (k + 1) - near
-            # On the side of the entrance, all the platform and the second flight are open.
-            for c, d in self.without((a, b), (PLATFORM[0], LANDING[2] - 0.02)):
+            # On the side of the entrance only the platform is open: over the stairs one falls too.
+            for c, d in self.without((a, b), (PLATFORM[0], PLATFORM[2])):
                 self.rail((c, B), (d, B), (UP, UP), (c > a + 0.01, d < b - 0.01))
             for c, d in self.without((a, b), gate):
                 self.rail((c, D), (d, D), (UP, UP), (c > a + 0.01, d < b - 0.01))
@@ -533,16 +558,20 @@ class Yard:
             for x in (A, C):
                 self.rail((x, a), (x, b), (UP, UP), (False, False))
         level = RISES * 17
-        for x in (FLIGHT[0] + 0.040, FLIGHT[2] - 0.175):
+        for x in (FLIGHT[0] + 0.040, FLIGHT[2] - 0.040):
             climbs = lambda y: level * (FLIGHT[3] - y) / (FLIGHT[3] - FLIGHT[1]) + ON_IT  # noqa: E731, E501  # fmt: skip
             one, other = FLIGHT[3] - 0.06, FLIGHT[1] + 0.05
             self.rail((x, one), (x, other), (climbs(one), climbs(other)))
-        for y in (SECOND[3] - 0.040, SECOND[1] + 0.175):
+        for y in (SECOND[3] - 0.040, SECOND[1] + 0.040):
             climbs = lambda x: level + (UP - level) * (SECOND[2] - x) / (SECOND[2] - SECOND[0]) + ON_IT  # noqa: E731, E501  # fmt: skip
             one, other = SECOND[2] - 0.05, SECOND[0] + 0.04
             self.rail((one, y), (other, y), (climbs(one), climbs(other)))
-        self.rail((LANDING[0] + 0.05, LANDING[1] + 0.175), (LANDING[2] - 0.17, LANDING[1] + 0.175), (level, level), (False, True))  # fmt: skip
-        self.rail((LANDING[2] - 0.17, LANDING[1] + 0.20), (LANDING[2] - 0.17, LANDING[3] - 0.02), (level, level), (False, False))  # fmt: skip
+        # Round the landing as high as those that get to it: on a kerb of the same stone.
+        kerb, x, y = level + ON_IT, LANDING[2] - 0.040, LANDING[1] + 0.040
+        for low, up in (((LANDING[0], LANDING[1] - 0.030), (LANDING[2] + 0.030, LANDING[1] + 0.088)), ((LANDING[2] - 0.088, LANDING[1] + 0.088), (LANDING[2] + 0.030, LANDING[3]))):  # fmt: skip
+            heap.block("yard stone", (*low, level - 0.180), (*up, kerb), 0.008)
+        self.rail((LANDING[0] + 0.02, y), (x, y), (kerb, kerb), (False, True))
+        self.rail((x, y), (x, LANDING[3] - 0.02), (kerb, kerb), (False, False))
         # The one of glass: four posts of brass, its panes and what one holds.
         x0, y0, x1, y1 = PLATFORM
         way = [(x0 + 0.03, y0 + 0.17), (x0 + 0.03, y1 - 0.03), (x1 - 0.03, y1 - 0.03)]
