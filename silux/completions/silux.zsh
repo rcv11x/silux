@@ -29,7 +29,7 @@ _shtab_silux_options=(
   "*--get[print one value by its JSON path (board.name, gpus.0.name), as is, for scripts\; can be repeated. A path that isn\'t a value lists what\'s inside it]:KEY:"
   "--no-color[no colors\; NO_COLOR set in the environment does the same]"
   "--completion[print that shell\'s completion script, so that Tab completes Silux\'s options]:completion:(bash zsh fish)"
-  "--cpu-test[run the CPU test and print its result as JSON\; only \"render\" for now]:cpu_test:(render)"
+  "--cpu-test[run the CPU test\: on a terminal it shows how it goes and its result\; with --json, or to a file, it prints it as JSON\; only \"render\" for now]:cpu_test:(render)"
   "--threads[with --cpu-test, on every thread (\"all\") or on one (\"one\")]:threads:(all one)"
   "--duration[with --cpu-test, how long it runs (a minute by default)]:SECONDS:"
   "--db-info[show where the CPU database comes from]"

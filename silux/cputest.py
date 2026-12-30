@@ -70,6 +70,9 @@ def warmup_for(seconds: float) -> float:
 # Only from the standard test up: the quick one warms up for seconds, and a
 # turbo running out of its power window is what it is meant to show.
 CLOCK_DROP = 0.02
+# One that came back up is said only if it fell this much, and it came up if it
+# rose as much: a power limit moves a clock a few percent all along a test.
+CLOCK_FALL = 0.1
 
 # Other programs using more than this share of the machine on average take
 # enough off a figure to mention it: before a test, and afterwards for the
@@ -412,26 +415,67 @@ def sustained(curve: Sequence[float]) -> Optional[float]:
 
 
 class ClockDrop(NamedTuple):
-    """Where the clock of a test's threads fell from, to, and in which
-    minute of the counted stretch it first went under `CLOCK_DROP`."""
+    """What the clock of a test's threads did. `how`: "stayed" (down from
+    `minute` of the counted stretch on), "partly" (up from its lowest, in
+    `minute`, but not to where it was), "back" (up again after its lowest,
+    in `minute`) or "often" (it fell `times`, and rose in between)."""
 
     from_mhz: float
     to_mhz: float
     minute: int
+    lowest_mhz: float
+    how: str = "stayed"
+    times: int = 1
+
+
+def _clock_falls(clocks: Sequence[float]) -> list[tuple[float, int]]:
+    """Each fall of `CLOCK_FALL` or more: what it fell from, and the step it
+    was there last. There is a new one once it rose as much from its lowest,
+    wherever that left it."""
+    falls: list[tuple[float, int]] = []
+    high, at, low, falling = clocks[0], 0, clocks[0], False
+    for step, mhz in enumerate(clocks):
+        if falling:
+            low = min(low, mhz)
+            if mhz >= low + high * CLOCK_FALL:
+                falling, high, at = False, mhz, step
+        elif mhz >= high:
+            high, at = mhz, step
+        elif mhz <= high * (1 - CLOCK_FALL):
+            falling, low = True, mhz
+            falls.append((high, at))
+    return falls
 
 
 def clock_dropped(result: "Result") -> Optional[ClockDrop]:
-    """Whether the clock ended `CLOCK_DROP` or more under where the counted
-    stretch began, in a standard or stability test. It says nothing of why:
-    only Intel's counter says it throttled for heat (`throttled`)."""
+    """Whether the clock, in a standard or stability test, fell `CLOCK_FALL`
+    or more, or ended `CLOCK_DROP` or more under where the counted stretch
+    began. Each step is the mean of `Curve.STEP_S`, so there may be more
+    falls than those seen. It says nothing of why: only Intel's counter says
+    it throttled for heat (`throttled`)."""
     clocks = result.clock_curve
     if result.seconds_asked < STANDARD_S or len(clocks) < 2 or clocks[0] <= 0:
         return None
-    floor = clocks[0] * (1 - CLOCK_DROP)
-    if clocks[-1] > floor:
+
+    def minute(step: int) -> int:
+        return int(step * Curve.STEP_S // 60) + 1
+
+    end, falls = clocks[-1], _clock_falls(clocks)
+    if not falls and end > clocks[0] * (1 - CLOCK_DROP):
         return None
-    first_under = next(n for n, mhz in enumerate(clocks) if mhz <= floor)
-    return ClockDrop(clocks[0], clocks[-1], int(first_under * Curve.STEP_S // 60) + 1)
+    if len(falls) > 1:
+        return ClockDrop(max(high for high, _at in falls), end, 0, min(clocks[falls[0][1]:]),
+                         "often", len(falls))
+    high, at = falls[0] if falls else (clocks[0], 0)
+    lowest = min(range(at, len(clocks)), key=clocks.__getitem__)
+    if end > high * (1 - CLOCK_DROP):
+        return ClockDrop(high, end, minute(lowest), clocks[lowest], "back")
+    # Since when it is down for good, and not the first time it dipped.
+    up = max(step for step, mhz in enumerate(clocks) if mhz > high * (1 - CLOCK_DROP / 2))
+    under = next(step for step in range(up, len(clocks)) if clocks[step] <= high * (1 - CLOCK_DROP))
+    if end - clocks[lowest] >= high * CLOCK_FALL / 2:
+        return ClockDrop(high, end, minute(lowest), clocks[lowest], "partly")
+    return ClockDrop(high, end, minute(under), clocks[lowest])
 
 
 def mean_mhz(result: "Result") -> Optional[float]:
@@ -681,13 +725,19 @@ def score(result: Result) -> Optional[float]:
     measured there."""
     if not result.measured or result.scale is None:
         return None
+    return points(result.rate, result.scale, result.threads_asked)
+
+
+def points(rate: float, scale: str, threads: str) -> Optional[float]:
+    """The score of that work per second on `scale`, with `threads` (ALL or
+    ONE); None where the reference machine wasn't measured."""
     tables = _reference().get("tables")
     if not isinstance(tables, dict):
         return None
-    rate = tables.get(result.scale, {}).get(result.threads_asked)
-    if not isinstance(rate, (int, float)) or rate <= 0:
+    reference = tables.get(scale, {}).get(threads)
+    if not isinstance(reference, (int, float)) or reference <= 0:
         return None
-    return result.rate / rate * REFERENCE_SCORE
+    return rate / reference * REFERENCE_SCORE
 
 
 def left_out(result: Result) -> tuple[str, ...]:
@@ -1038,12 +1088,16 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
 
 
 def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float,
-                follow: Optional[Callable[[Plan], Optional[Callable]]] = None) -> Result:
+                follow: Optional[Callable[[Plan], Optional[Callable]]] = None,
+                see: Optional[Callable] = None) -> Result:
     """The test on the CPUs `allowed`, with what it ran in from snapshots of
     `collector`: one before it, one every `WATCH_EVERY_S` while it runs and
     one after. Nothing is saved. `follow` gets the plan as it starts, and
-    gives what hears the child as it goes (`run`'s `on_message`)."""
+    gives what hears the child as it goes (`run`'s `on_message`); `see` gets
+    each of those snapshots but the last."""
     snapshot = collector.snapshot()
+    if see is not None:
+        see(snapshot)
     plan = make_plan(allowed, threads, seconds,
                      types=snapshot.cpu.types if snapshot.cpu else None)
     watch = Watch(snapshot, plan)
@@ -1051,7 +1105,10 @@ def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float,
 
     def watching() -> None:
         while not done.wait(WATCH_EVERY_S):
-            watch.take(collector.snapshot())
+            taken = collector.snapshot()
+            watch.take(taken)
+            if see is not None:
+                see(taken)
 
     watcher = threading.Thread(target=watching, daemon=True)
     watcher.start()

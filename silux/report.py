@@ -876,8 +876,9 @@ def cpu_test(translate=in_spanish) -> str:
                           f"{result.background_peak_pct or 0.0:.1f} %")
         dropped = t("report.cputest.no")
         if drop is not None:
-            dropped = t("report.cputest.dropped").format(
-                start=f"{drop.from_mhz:.0f}", end=f"{drop.to_mhz:.0f}", n=drop.minute)
+            dropped = t(render.CPU_TEST_CLOCK_ROW[drop.how]).format(
+                start=f"{drop.from_mhz:.0f}", low=f"{drop.lowest_mhz:.0f}",
+                end=f"{drop.to_mhz:.0f}", n=drop.minute, times=drop.times)
         return {
             "score": f"{cputest.score(result):.0f}",
             "rays": f"{result.rays_per_s / 1e6:.1f} M",
@@ -888,7 +889,7 @@ def cpu_test(translate=in_spanish) -> str:
             "machine": result.brand or render.DASH,
             "silux": result.version or render.DASH,
             "date": render.moment(result.timestamp),
-            "clock": render.DASH if mhz is None else render.hz(mhz * 1e6, 2),
+            "clock": render.DASH if mhz is None else render.hz(mhz * 1e6),
             "temperature": " → ".join(degrees(value) for value in (
                 result.temperature_start_c, result.temperature_peak_c,
                 result.temperature_end_c)),

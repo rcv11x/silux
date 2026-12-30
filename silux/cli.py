@@ -1664,6 +1664,68 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     return 0 if result.measured else 1
 
 
+def _in_front(out) -> bool:
+    """Whether this is what the terminal of `out` has in front, and not a
+    job left behind (`silux --cpu-test &`): one that drew there would do it
+    over whatever is being typed."""
+    try:
+        return os.tcgetpgrp(out.fileno()) == os.getpgrp()
+    except (OSError, ValueError, AttributeError, io.UnsupportedOperation):
+        # Not this session's terminal: nobody else uses it.
+        return True
+
+
+def cpu_test_shown(collector: Collector, threads: str, seconds: float, style: Style) -> int:
+    """The processor test on a terminal: a screen while it runs and its
+    result after it (`cputest_screen`), saved with this machine's others as
+    `cpu_test` does. A terminal that can't move back, or that has something
+    else in front, gets lines and not a screen."""
+    from . import cputest, cputest_screen, features
+    from .options import how_to_call
+
+    if not features.native_tests_run_here():
+        _aside(_("bench.notx86"))
+        return 1
+    module = cputest.native_module()
+    if module is None:
+        _aside(_("cli.cputest.nomodule"))
+        return 1
+    out, main_thread = sys.stdout, threading.current_thread() is threading.main_thread()
+    dumb = os.environ.get("TERM", "dumb") == "dumb"
+    style, drawn = Style(style.enabled and not dumb), not dumb and _in_front(out)
+    screen = cputest_screen.Screen(
+        out, style, sys.stdin if sys.stdin is not None and sys.stdin.isatty() else None)
+    progress, result, earlier, code = CpuTestProgress(), None, [], 130
+    previous = signal.signal(signal.SIGTERM, _terminated) if main_thread else None
+    try:
+        result = cputest.run_watched(collector, module.allowed_cpus(), threads, seconds,
+                                     screen.start if drawn else progress.start,
+                                     see=screen.state.see if drawn else None)
+        # Before the screen goes: a paused terminal holds whoever writes on it.
+        earlier = cputest.load_history()
+        if result.measured and os.geteuid() != 0:
+            cputest.append_history(result)
+    except KeyboardInterrupt:
+        pass
+    except _Terminated:
+        code = 143
+    finally:
+        screen.close()
+        progress.finish()
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
+    if result is None:
+        _aside(_("cputest.reason.cancelled"))
+        return code
+    look = cputest_screen.look_of(out, style, _terminal_size(out))
+    text = cputest_screen.ended(result, earlier, look, how_to_call()[1], os.geteuid() != 0)
+    # What the terminal can't write is a «?», never an error at the very end.
+    encoding = out.encoding or "utf-8"
+    out.write(text.encode(encoding, "replace").decode(encoding))
+    out.flush()
+    return 0 if result.measured else 1
+
+
 def _write_report(path: str, text: str) -> None:
     """The report where it was asked for. As root, as the person who became
     root: `sudo silux --report informe.md` writes in that person's folder,
@@ -1784,7 +1846,7 @@ MODES = (("report", "--report"), ("json", "--json"), ("sensors", "--sensors"),
          ("watch", "--watch"), ("get", "--get"), ("cpu_test", "--cpu-test"),
          ("db_info", "--db-info"), ("completion", "--completion"))
 TOGETHER = (frozenset(("watch", "sensors")), frozenset(("watch", "json")),
-            frozenset(("watch", "get")))
+            frozenset(("watch", "get")), frozenset(("json", "cpu_test")))
 # The options that change another's output, and the outputs they change;
 # None is the plain dump. `--watch` repeats an output and changes nothing.
 MODIFIERS = (("short", "--short", ("report",)),
@@ -1814,6 +1876,9 @@ def clashing(args) -> Optional[str]:
     if args.watch is not None and args.json and _on_terminal():
         return _("cli.clash.watchjson")
     outputs = [dest for dest, _name in modes if dest != "watch"] or [None]
+    if "cpu_test" in outputs:
+        # `--json` is how the test's result is written, not an output more.
+        outputs = ["cpu_test"]
     for dest, name, changes in MODIFIERS:
         if getattr(args, dest, None) in (None, False):
             continue
@@ -2042,7 +2107,14 @@ def _run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     collector = Collector()
 
     if args.cpu_test:
-        return cpu_test(collector, args.threads or "all", args.duration or 60.0)
+        # Neither «inf» nor «nan», which are numbers for argparse.
+        if args.duration is not None and not 1 <= args.duration < float("inf"):
+            _aside(_("cli.cputest.duration"))
+            return 2
+        asked = collector, args.threads or "all", args.duration or 60.0
+        if _on_terminal() and not args.json:
+            return cpu_test_shown(*asked, style)
+        return cpu_test(*asked)
 
     if args.watch is not None:
         collector.snapshot()
