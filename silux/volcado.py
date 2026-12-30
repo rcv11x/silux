@@ -1106,6 +1106,47 @@ def _spd_without_serial(data: bytes) -> tuple[bytes, bytes]:
     return data[:start] + bytes(end - start) + data[end:], data[start:end]
 
 
+# From here to its end, a DDR5 module's SPD is for whoever makes it and
+# whoever uses it (illumos, libjedec's spd_ddr5.h): Intel's XMP 3.0, with a
+# header, three profiles of the maker's and two of the user's, 64 bytes each;
+# and AMD's EXPO, over the third and the user's first. The header has the
+# profiles' names, sixteen letters each, that a program can write.
+SPD_DDR5, SPD_FREE, SPD_END = 0x12, 640, 1024
+XMP3_NAMES, XMP3_HEADER_CRC, XMP3_USERS = slice(654, 702), 702, 896
+EXPO_BLOCK = slice(832, 960)
+
+
+def spd_crc(data: bytes) -> int:
+    """CRC-16 with polynomial 0x1021, from zero: what protects each part of
+    an SPD (JESD400-5)."""
+    crc = 0
+    for byte in data:
+        crc ^= byte << 8
+        for _bit in range(8):
+            crc = (crc << 1 ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    return crc
+
+
+def _spd_without_names(data: bytes) -> bytes:
+    """A DDR5 SPD with nothing a person can have written: the names of its
+    XMP profiles at zero, with their block's checksum made again if it was
+    right, and of the rest of that part only the maker's profiles."""
+    if len(data) <= SPD_FREE or data[2] != SPD_DDR5:
+        return data
+    clean = bytearray(data[:SPD_FREE] + bytes(len(data) - SPD_FREE))
+    if data[SPD_FREE:SPD_FREE + 2] == b"\x0c\x4a":
+        clean[SPD_FREE:XMP3_USERS] = data[SPD_FREE:XMP3_USERS]
+        names = clean[XMP3_NAMES]
+        clean[XMP3_NAMES] = bytes(len(names))
+        crc = slice(XMP3_HEADER_CRC, XMP3_HEADER_CRC + 2)
+        if len(data) >= crc.stop and data[crc] == spd_crc(
+                data[SPD_FREE:XMP3_HEADER_CRC]).to_bytes(2, "little"):
+            clean[crc] = spd_crc(clean[SPD_FREE:XMP3_HEADER_CRC]).to_bytes(2, "little")
+    if data[EXPO_BLOCK.start:EXPO_BLOCK.start + 4] == b"EXPO":
+        clean[EXPO_BLOCK] = data[EXPO_BLOCK]
+    return bytes(clean)
+
+
 # NVML's throttle reasons as 0.4-prueba7 and earlier recorded them, written
 # in Spanish, and the key each is now.
 OLD_NVML_REASONS = {
@@ -1194,7 +1235,7 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
             if path.is_symlink():
                 continue
             if name == "eeprom":
-                path.write_bytes(_spd_without_serial(path.read_bytes())[0])
+                path.write_bytes(_spd_without_names(_spd_without_serial(path.read_bytes())[0]))
             elif name == "edid":
                 path.write_bytes(_edid_without_serial(path.read_bytes()))
             elif name == "id" and "/ata_device/" in path.as_posix():
@@ -1701,7 +1742,7 @@ class _Anonymizer:
                 clean, serial = _spd_without_serial(data)
                 if any(serial):
                     self.raw_secrets[serial] = "memory_serial"
-                path.write_bytes(clean)
+                path.write_bytes(_spd_without_names(clean))
                 continue
             if name in ADDRESS_FILES and "/net/" in relative:
                 if data.strip() and data.strip() not in (b"00:00:00:00:00:00",):

@@ -53,6 +53,67 @@ class TestPiezasSinNumeroDeSerie(unittest.TestCase):
             with self.subTest(chip=str(eeprom.relative_to(EQUIPOS))):
                 self.assertEqual(serie, bytes(len(serie)))
 
+    def _ddr5(self, names=b"", users=b"", expo=True) -> bytes:
+        """A kit of the dumps' SPD (XMP 3.0 and EXPO), with these profiles'
+        names and this in the user's last profile, and its checksum right."""
+        from tests.test_equipos import EQUIPOS
+        [first, *_rest] = sorted((EQUIPOS / "ryzen9-9950x3d-rtx5090").glob(
+            "sys/devices/pci*/*/i2c-*/*/eeprom"))
+        data = bytearray(first.read_bytes())
+        data[654:702] = names.ljust(48, b"\0")
+        data[702:704] = volcar.spd_crc(data[640:702]).to_bytes(2, "little")
+        data[960:960 + len(users)] = users
+        if not expo:
+            data[832:836] = b"\0\0\0\0"
+        return bytes(data)
+
+    def test_the_names_of_a_modules_profiles(self):
+        """XMP 3.0 lets whoever has the module write them."""
+        data = self._ddr5(b"El de Ana".ljust(16, b"\0") + b"Para jugar", b"ana@casa")
+        self.assertEqual(volcar.spd_crc(data[640:702]), int.from_bytes(data[702:704], "little"))
+        clean = volcar._spd_without_names(data)
+        self.assertEqual(len(clean), len(data))
+        for text in (b"Ana", b"jugar", b"ana@casa"):
+            self.assertNotIn(text, clean)
+        # The block's checksum is right again, and the rest is as it was: the
+        # JEDEC part, the maker's profiles and EXPO.
+        self.assertEqual(volcar.spd_crc(clean[640:702]), int.from_bytes(clean[702:704], "little"))
+        self.assertEqual(clean[:654] + clean[704:960], data[:654] + data[704:960])
+        self.assertEqual(clean[960:], bytes(64))
+        self.assertEqual(volcar._spd_without_names(clean), clean)
+
+    def test_a_checksum_that_was_wrong_isnt_made_right(self):
+        data = bytearray(self._ddr5(b"Profile 1"))
+        data[702] ^= 0xFF
+        clean = volcar._spd_without_names(bytes(data))
+        self.assertEqual(clean[702:704], data[702:704])
+        self.assertNotEqual(volcar.spd_crc(clean[640:702]), int.from_bytes(clean[702:704], "little"))
+
+    def test_the_rest_of_the_part_anyone_can_write_goes(self):
+        # Without EXPO over it, the user's first profile; and with neither,
+        # all of it: nothing says what is there.
+        clean = volcar._spd_without_names(self._ddr5(expo=False))
+        self.assertEqual(clean[896:], bytes(128))
+        self.assertTrue(any(clean[704:768]))
+        neither = bytearray(self._ddr5(expo=False))
+        neither[640:642] = b"\0\0"
+        self.assertEqual(volcar._spd_without_names(bytes(neither))[640:], bytes(384))
+
+    def test_other_memories_and_half_an_spd_are_left(self):
+        for data in (_spd(0x0C, 512), _spd(0x0B, 256), self._ddr5(b"Ana")[:512], b""):
+            with self.subTest(length=len(data)):
+                self.assertEqual(volcar._spd_without_names(data), data)
+        # Read up to the middle of the header: no name, and no checksum.
+        half = volcar._spd_without_names(self._ddr5(b"Ana", users=b"x")[:690])
+        self.assertEqual((len(half), half[654:]), (690, bytes(36)))
+
+    def test_no_dump_carries_a_profiles_name(self):
+        from tests.test_equipos import EQUIPOS
+        for eeprom in sorted(EQUIPOS.glob("*/sys/devices/pci*/*/i2c-*/*/eeprom")):
+            with self.subTest(chip=str(eeprom.relative_to(EQUIPOS))):
+                data = eeprom.read_bytes()
+                self.assertEqual(volcar._spd_without_names(data), data)
+
     def test_the_ata_identify_keeps_its_model(self):
         from tests.test_storage import _identify
 
