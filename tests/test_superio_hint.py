@@ -7,6 +7,7 @@ already reads its fans, the hint isn't given.
 """
 
 import unittest
+from unittest import mock
 
 from silux import volcado
 from silux.collector import Collector
@@ -69,8 +70,12 @@ class TestAManagementController(unittest.TestCase):
         """A workstation's board with both: its Super I/O is read already."""
         fan = Sensor(key="nct6798/fan1", chip="nct6798", device="b", label="f", kind=SensorKind.FAN,
                      value=900.0, device_kind=DeviceKind.BOARD)
-        self.assertFalse(hwmon.HwmonSensors._board_unread([fan], laptop=False))
-        self.assertTrue(hwmon.HwmonSensors._board_unread([], laptop=False))
+        # Whichever machine runs the suite: an ARM has no Super I/O to miss.
+        for machine, missing in (("x86_64", True), ("aarch64", False)):
+            with self.subTest(machine=machine), \
+                    mock.patch.object(hwmon.rawcpuid, "machine", return_value=machine):
+                self.assertFalse(hwmon.HwmonSensors._board_unread([fan], laptop=False))
+                self.assertIs(hwmon.HwmonSensors._board_unread([], laptop=False), missing)
 
 
 if __name__ == "__main__":
