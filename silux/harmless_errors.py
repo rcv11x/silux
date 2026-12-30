@@ -69,7 +69,8 @@ _HARMLESS_WITH_A_NAME = (
     # level each time it loads. It gets there only with a card started; with
     # none it leaves before, and one that fails has a message of its own. The
     # ending says who built the module and where.
-    (re.compile(r"NVRM: loading NVIDIA UNIX Open Kernel Module for \w+ [^\n]+"), "nvrm"),
+    (re.compile(r"NVRM: loading NVIDIA UNIX Open Kernel Module for (?:x86_64|aarch64)  [^\n]+"),
+     "nvrm"),
 )
 
 # The same, but only on some makers' processors: on another's, or on one not

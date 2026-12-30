@@ -102,6 +102,14 @@ class TestTheTable(unittest.TestCase):
         self.assertEqual(kernel_log.covered(whole), covered)
         self.assertEqual(harmless_errors.split(((covered, 1),)), ((), ((covered, 1, "nvrm"),)))
 
+    def test_nvidias_greeting_on_arm_is_the_same_once_covered(self):
+        """The report counted as an error what the window called normal."""
+        for whole in GREETINGS:
+            message = whole.replace("x86_64", "aarch64")
+            covered = kernel_log.covered(message)
+            self.assertEqual(covered, GREETINGS[1].replace("x86_64", "aarch64"))
+            self.assertEqual(harmless_errors.reason(covered), "nvrm")
+
     def test_all_of_the_table_is_tested(self):
         self.assertEqual({why for _pattern, why in harmless_errors._HARMLESS}, set(HARMLESS))
         self.assertEqual([why for _pattern, why in harmless_errors._HARMLESS_WITH_A_NAME], ["nvrm"])

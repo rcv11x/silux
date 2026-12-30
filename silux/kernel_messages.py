@@ -194,7 +194,7 @@ nouveau {device}: gr: {x} [{…}] ch {n} [{…}] subc {n} class {x} mthd {x} dat
 nouveau {device}: firmware: failed to load {…} ({n})
 firmware_class: See https://wiki.debian.org/Firmware for information about missing firmware
 # NVIDIA's open-gpu-kernel-modules 620: nvidia-drm/nvidia-drm-modeset.c, src/nvidia (nv.c, osapi.c)
-NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  {…}
+NVRM: loading NVIDIA UNIX Open Kernel Module for {x86_64|aarch64}  {…}
 NVRM: GPU at PCI:{device}: {…}
 NVRM: Xid (PCI:{device}): {n}, {…}
 [drm:nv_drm_atomic_commit [nvidia_drm]] *ERROR* [nvidia-drm] [GPU ID {n}] Flip event timeout on head {n}

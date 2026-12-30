@@ -755,7 +755,7 @@ El kernel los escribe como errores, pero no indican ningún fallo.
 - Module pcspkr is blacklisted
   - Normal: el sistema arranca con la opción de no usar el altavoz interno del equipo.
 - NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  …
-  - Normal: el driver de NVIDIA escribe su versión cada vez que arranca bien.
+  - Normal: el driver de NVIDIA escribe su versión cada vez que se carga.
 
 ### Vulnerabilidades del procesador
 
