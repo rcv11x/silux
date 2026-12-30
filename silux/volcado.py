@@ -51,7 +51,7 @@ from .providers.devices import UDEV_CAPABILITIES
 from .providers.hwmon import is_board_chip
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
 from .providers.sysfs_cpu import FREQUENCY_SOURCES
-from .providers.system import is_dump_line
+from .providers.system import checked_unit_results, is_dump_line
 
 # What is copied is what the mounted dump answers: one list for both.
 WATCHED_TREES = sysroot.PREFIXES
@@ -699,12 +699,17 @@ MEMORY_LAYOUT = (
                    "dimm_ce_count", "dimm_ue_count")),
     "/sys/bus/event_source/devices/uncore_imc*/cpumask",
 )
+# Nor this: which of a Ryzen X3D's two chiplets goes first, «frequency» or
+# «cache» (Documentation/ABI/testing/sysfs-bus-platform-drivers-amd_x3d_vcache,
+# Linux 7.0).
+X3D_MODE = "/sys/devices/platform/AMDI0101:*/amd_x3d_mode"
 
 
-def _memory_layout() -> set[str]:
+def _not_shown_yet() -> set[str]:
+    """The files of `MEMORY_LAYOUT` and `X3D_MODE` that there are."""
     import glob
 
-    return {sysroot.unrooted(path) for pattern in MEMORY_LAYOUT
+    return {sysroot.unrooted(path) for pattern in (*MEMORY_LAYOUT, X3D_MODE)
             for path in glob.glob(sysroot.path(pattern)) if os.path.isfile(path)}
 
 
@@ -2015,6 +2020,9 @@ class _Anonymizer:
         if isinstance(units := (self.recording.get("systemd") or {}).get("fallidos"), list):
             self.recording["systemd"]["fallidos"] = [privacidad.covered_text(
                 str(unit)[:LONGEST_TEXT], self._rules().unit, None, {}) for unit in units]
+        if "resultados" in (self.recording.get("systemd") or {}):
+            self.recording["systemd"]["resultados"] = checked_unit_results(
+                self.recording["systemd"]["resultados"])
         if isinstance(errors := (self.recording.get("kernel") or {}).get("errores"), list):
             self.recording["kernel"]["errores"] = covered_errors(errors)
         if json.dumps(self.recording, sort_keys=True) != before:
@@ -2471,7 +2479,7 @@ def dump(name: str, base: pathlib.Path,
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
                    | _partition_starts(read_paths | checked) | block_files
                    | _cpufreq_extras() | _usb_root_extras() | _hid_extras()
-                   | _memory_record() | _memory_layout())
+                   | _memory_record() | _not_shown_yet())
     read_paths = _to_copy(read_paths, sleeping)
     checked = {c for c in checked if not sleeping.forbidden(c) and not never_copied(c)}
     with tempfile.TemporaryDirectory(prefix="silux-volcado-") as tmp:

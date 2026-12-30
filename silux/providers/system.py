@@ -13,7 +13,7 @@ import os
 import re
 import subprocess
 import time
-from typing import Optional
+from typing import Iterable, Optional
 
 from .. import container, kernel, kernel_log, privacidad, sysroot, system_deps
 from ..i18n import _
@@ -730,6 +730,45 @@ def failed_units() -> Optional[list[str]]:
     return [line.split()[0] for line in done.stdout.splitlines() if line.split()]
 
 
+# What systemd says of how a unit failed: a word of its own («exit-code»,
+# «timeout»; systemd.exec(5), $SERVICE_RESULT) and the number the program left.
+_UNIT_RESULT = re.compile(r"[a-z][a-z0-9-]{0,39}")
+
+
+def unit_results(units: Iterable[str]) -> Optional[list[list]]:
+    """How each of these units failed, in their order: systemd's word and the
+    program's exit number, each None where it has none (a mount runs no
+    program). For the dump, which says it without the units' names; None when
+    it can't be asked."""
+    try:
+        done = subprocess.run(
+            ["systemctl", "show", "--no-pager", "--property=Result,ExecMainStatus",
+             "--", *units],
+            capture_output=True, text=True, timeout=3,
+            env=dict(system_environment(), LC_ALL="C"))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    found = []
+    for block in done.stdout.strip().split("\n\n"):
+        said = dict(line.partition("=")[::2] for line in block.splitlines())
+        found.append([said.get("Result"), said.get("ExecMainStatus")])
+    return checked_unit_results(found)
+
+
+def checked_unit_results(found) -> list[list]:
+    """Only systemd's words and exit numbers: whatever else is there, None."""
+    clean = []
+    for pair in found if isinstance(found, (list, tuple)) else ():
+        word, status = pair if isinstance(pair, (list, tuple)) and len(pair) == 2 else (None, None)
+        status = str(status)
+        clean.append([
+            word if isinstance(word, str) and _UNIT_RESULT.fullmatch(word) else None,
+            int(status) if status.isascii() and status.isdigit() and len(status) <= 3 else None])
+    return clean
+
+
 def kernel_error_lines() -> Optional[list[str]]:
     """The kernel's messages of priority error or worse since boot, as the
     journal keeps them; None when journalctl can't be asked. A user who
@@ -817,6 +856,9 @@ class SystemHealth(Provider):
         if self._read_at is None or now - self._read_at >= self.EVERY_S:
             self._read_at = now
             units = sysroot.recorded("systemd", "fallidos", failed_units)
+            if units and sysroot.recording("systemd") is not None:
+                # Only for a dump: why they failed isn't shown yet.
+                sysroot.recorded("systemd", "resultados", unit_results, units)
             lines = sysroot.recorded("kernel", "errores", kernel_error_lines)
             # A dump from before this question answers None: as it read then.
             readable = sysroot.recorded("kernel", "diario_legible", system_journal_readable)

@@ -304,6 +304,50 @@ class TestPrivacy(unittest.TestCase):
         self.assertEqual(system_.failed_units, ("wg-quick@….service", "cups.service"))
         self.assertEqual(system_.kernel_errors, (("wlp4s0: …", 2),))
 
+    def test_a_dump_says_how_each_unit_failed(self):
+        """In the units' order, by systemd's own words: a mount runs no
+        program, and what isn't one of those words isn't kept."""
+        answer = ("Result=exit-code\nExecMainStatus=1\n\nResult=timeout\n\n"
+                  "Result=Fotos de Ana\nExecMainStatus=-1\n")
+        done = mock.Mock(returncode=0, stdout=answer)
+        with mock.patch.object(system.subprocess, "run", return_value=done) as run:
+            found = system.unit_results(["a.service", "b.mount", "c.service"])
+        self.assertEqual(found, [["exit-code", 1], ["timeout", None], [None, None]])
+        self.assertEqual(run.call_args[0][0][-4:], ["--", "a.service", "b.mount", "c.service"])
+        with mock.patch.object(system.subprocess, "run", side_effect=OSError):
+            self.assertIsNone(system.unit_results(["a.service"]))
+
+    def test_it_is_asked_only_for_a_dump_and_with_something_failed(self):
+        from silux import sysroot
+        from silux.providers.base import Draft
+        for recording, units, asked in ((True, ["a.service"], True), (True, [], False),
+                                        (False, ["a.service"], False)):
+            with self.subTest(recording=recording, units=units), \
+                    mock.patch.object(system, "failed_units", return_value=units), \
+                    mock.patch.object(system, "kernel_error_lines", return_value=[]), \
+                    mock.patch.object(system, "unit_results",
+                                      return_value=[["timeout", None]]) as results:
+                if recording:
+                    sysroot.start_recording()
+                    self.addCleanup(sysroot.recorded_data)
+                system.SystemHealth().collect(Draft())
+                data = sysroot.recorded_data() if recording else {}
+                self.assertEqual(results.called, asked)
+                self.assertEqual("resultados" in data.get("systemd", {}), asked)
+
+    def test_an_annex_with_it_and_without_it_both_come_in(self):
+        """Somebody else's is only taken by its form."""
+        from silux import volcado
+        for given, kept in ((None, None), ([["exit-code", 1]], [["exit-code", 1]]),
+                            ([["Ana", "x"], "y", [1]], [[None, None]] * 3), ("Ana", [])):
+            with self.subTest(given=given), tempfile.TemporaryDirectory() as target:
+                recording = {"systemd": {"fallidos": ["a.service"]}}
+                if given is not None:
+                    recording["systemd"]["resultados"] = given
+                cleaner = volcado._Anonymizer(pathlib.Path(target), recording)
+                cleaner.cover_names_again()
+                self.assertEqual(cleaner.recording["systemd"].get("resultados"), kept)
+
     def test_and_so_does_a_dump(self):
         from silux import volcado
         with tempfile.TemporaryDirectory() as target:

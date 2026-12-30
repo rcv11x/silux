@@ -553,6 +553,8 @@ class TestWhatTheAnnexKeeps(unittest.TestCase):
         f"{EDAC}/mc1/mc_name": "Sandy Bridge SrcID#1_Ha#0", f"{EDAC}/mc1/ce_count": "3",
         f"{EDAC}/mc1/ue_count": "0", f"{EDAC}/mc1/dimm0/dimm_ce_count": "3",
         f"{EDAC}/mc1/dimm0/dimm_location": "channel 0 slot 0", f"{EDAC}/mc0/rank2/size": "8192",
+        # A Ryzen X3D's, which of its two chiplets goes first.
+        "sys/devices/platform/AMDI0101:00/amd_x3d_mode": "frequency",
     }
     # Which PMU's folder is a link, as the kernel has it.
     CPUMASK = "sys/bus/event_source/devices/uncore_imc_0/cpumask"
