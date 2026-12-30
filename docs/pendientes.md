@@ -407,6 +407,18 @@ lo necesita.
     un pack, se enseña.
   - Red · baja · el modelo de un módem WWAN por PCIe: el volcado `i5-1135g7-zfs`
     no guarda los ids de su tarjeta, que Silux no leía antes.
+* **De la revisión de las APU y de NVIDIA**, lo que queda:
+  - Gráficos y Sensores · baja · en una APU Rembrandt, Phoenix, Hawk Point,
+    Mendocino o la de los Ryzen 7000 y 9000 de escritorio, sin poder abrir su
+    nodo de render (un contenedor, un usuario sin acceso a
+    `/dev/dri/renderD*`) no se sabe la familia, y el voltaje de los núcleos
+    sigue saliendo como el de la gráfica. Las Ryzen 4000 y 5000 se reconocen
+    por su identificador, y estas no tienen una tabla en el kernel. Propuesto:
+    leer la versión del bloque GC en `ip_discovery` y que el volcado la
+    guarde.
+  - Sistema · baja · el módulo cerrado de NVIDIA (GTX 900 y 1000) escribe el
+    mismo mensaje de carga con otro nombre, y seguirá contando como un error.
+    Falta un volcado que lo traiga, para tener el texto exacto.
 * **De los informes de la 2026.12.23** (volcados `ryzen7-5700u`,
   `ryzen7-5700x3d` y `ryzen5-2500u`), lo que queda:
   - Gráficos · media · la telemetría 2.2 de las APU Ryzen 4000 y 5000 no se

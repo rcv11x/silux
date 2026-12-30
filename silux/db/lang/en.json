@@ -3399,7 +3399,7 @@
   "usb.kind.audio": "audio",
   "usb.kind.barcode": "barcode scanner",
   "usb.kind.billboard": "USB-C video modes",
-  "usb.kind.bluetooth":"Bluetooth",
+  "usb.kind.bluetooth": "Bluetooth",
   "usb.kind.comm": "communications",
   "usb.kind.gamepad": "game controller",
   "usb.kind.hub": "hub",

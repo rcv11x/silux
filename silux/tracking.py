@@ -164,14 +164,18 @@ class Tracker:
         which has no other probe beside it, didn't change in `STILL_SAMPLES`
         readings; None if either isn't so. A zone can measure something that
         stays put, and a cool room is at 20 °C: this says what was seen, and
-        the sensor stays."""
+        the sensor stays. Not of one already said to be a fixed value, nor
+        with a processor read for longer than the zone: it may have moved
+        before."""
         own = self._values.get(sensor.key)
         if (sensor.chip != ACPI_ZONES or sensor.kind is not SensorKind.TEMPERATURE
+                or sensor.placeholder
                 or own is None or own.samples < STILL_SAMPLES or own.minimum != own.maximum):
             return None
         spreads = [extremes.maximum - extremes.minimum for other in sensors
                    if other.kind is SensorKind.TEMPERATURE and other.key != sensor.key
                    and other.device_kind == DeviceKind.CPU
-                   and (extremes := self._values.get(other.key)) is not None]
+                   and (extremes := self._values.get(other.key)) is not None
+                   and extremes.samples <= own.samples]
         spread = max(spreads, default=0.0)
         return spread if spread >= PROCESSOR_MOVED_C else None
