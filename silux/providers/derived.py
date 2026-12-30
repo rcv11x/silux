@@ -57,10 +57,6 @@ def _megabytes(byte: Optional[int]) -> Optional[float]:
     return round(byte / 1e6, 1) if byte else None
 
 
-# The firmware's name for the rail amdgpu labels «vddgfx» on most APUs
-# (`Voltage[2]; //[mV] indices: VDDCR_VDD, VDDCR_SOC`, smu12_driver_if.h, 7.0).
-VDD_RAIL = "VDDCR_VDD"
-
 # The kernel names the power capping framework «intel-rapl» on AMD too.
 RAPL_CHIP = "intel-rapl"
 
@@ -161,14 +157,13 @@ class DerivedSensors(Provider):
     @staticmethod
     def _rail_by_its_name(draft: Draft) -> None:
         """An APU's «vddgfx» that is the firmware's VDDCR_VDD
-        (`amdgpu.gives_vddcr_vdd`) goes by that name."""
-        keys = {f"gpu:{gpu['pci_slot']}" for gpu in draft.gpus
-                if gpu.get("pci_slot") and frozen_gpu(gpu).gives_vddcr_vdd}
-        if keys:
+        (`amdgpu.gives_vddcr_vdd`) is said to be the processor's cores',
+        with that name beside it. The key stays."""
+        gpus = [gpu for gpu in map(frozen_gpu, draft.gpus) if gpu.gives_vddcr_vdd]
+        if gpus:
             draft.sensors[:] = [
-                dataclasses.replace(sensor, label=VDD_RAIL)
-                if sensor.gpu_core_rail and sensor.device_key in keys else sensor
-                for sensor in draft.sensors]
+                dataclasses.replace(sensor, label=_("sensor.vddcr"))
+                if sensor.is_the_cores_rail(gpus) else sensor for sensor in draft.sensors]
 
     @staticmethod
     def _renoir_as_it_is(draft: Draft) -> None:
@@ -370,17 +365,17 @@ class DerivedSensors(Provider):
                         ("clk_mem", _("sensor.mem"), SensorKind.CLOCK,
                          _mhz(clocks.memory_hz), 33),
                     ]
+            if clocks is not None and gpu.get("on_soc"):
+                # Nor do a chip's own: their clock is devfreq's (`soc_gpu`).
+                fields.append(("clk_core", _("sensor.gpucore"), SensorKind.CLOCK,
+                               _mhz(clocks.core_hz), 30))
+            if clocks is not None:
                 # Where there is no average but the clock itself, Graphics'
                 # reading of it, under the key it has always had.
                 memory_clock = (
                     (_("sensor.mem"), clocks.memory_hz)
                     if gpu.get("amd_family") in amdgpu.SMU13_APU_FAMILIES
                     else (_("sensor.mem.average"), frozen_gpu(gpu).memory_average_hz))
-            if clocks is not None and gpu.get("on_soc"):
-                # Nor do a chip's own: their clock is devfreq's (`soc_gpu`).
-                fields.append(("clk_core", _("sensor.gpucore"), SensorKind.CLOCK,
-                               _mhz(clocks.core_hz), 30))
-            if clocks is not None:
                 fields += [
                     ("clk_soc", "SoC", SensorKind.CLOCK, _mhz(clocks.soc_hz), 32),
                     ("clk_mem_avg", memory_clock[0], SensorKind.CLOCK, _mhz(memory_clock[1]), 31),

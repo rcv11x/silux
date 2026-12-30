@@ -441,7 +441,7 @@ Integrada en el Ryzen 9 9950X3D · 2 unidades de cómputo · usa la RAM del sist
 
 #### Por qué faltan algunos datos
 
-* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Voltaje: Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.
 
 - Uso: 0 % (vídeo 0 %)
 - Frecuencia: 600 MHz (memoria 3000 MHz)
@@ -520,7 +520,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 - Temperatura (borde): 47.0 °C
 - Estado: no está limitada
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
+- Voltaje: — (Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -1015,7 +1015,7 @@ Sensores: 144 en 7 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 8.1 %
   - Voltajes
-    - VDDCR_VDD · 1.365 V
+    - Núcleos del procesador (VDDCR_VDD) · 1.365 V
     - Northbridge · 1.204 V
   - Relojes
     - Núcleo · 600 MHz

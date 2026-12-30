@@ -367,7 +367,7 @@ Integrada en el Ryzen 5 5600G · 7 unidades de cómputo · usa la RAM del sistem
 #### Por qué faltan algunos datos
 
 * Memoria y Memoria (máximo): En esta gráfica, el driver da como reloj de la memoria el del Infinity Fabric, que no siempre es el mismo. Está con su nombre en «Para expertos».
-* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Voltaje: Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.
 * Ancho de banda y Tasa de datos: Es la RAM del equipo, y el driver no dice a qué velocidad va. Con permisos se lee de la BIOS, si lo dice.
 
 - Uso: 0 % (vídeo 0 %)
@@ -444,7 +444,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 - Temperatura (borde): 30.0 °C
 - Estado: no está limitada
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
+- Voltaje: — (Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -818,7 +818,7 @@ Sensores: 66 en 6 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 1.6 %
   - Voltajes
-    - VDDCR_VDD · 1.193 V
+    - Núcleos del procesador (VDDCR_VDD) · 1.193 V
     - Northbridge · 0.999 V
   - Relojes
     - Núcleo · 400 MHz

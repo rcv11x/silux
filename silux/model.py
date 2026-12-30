@@ -3149,6 +3149,13 @@ class Sensor:
         return (self.device_kind == DeviceKind.GPU and self.kind is SensorKind.CLOCK
                 and (self.chip_label or "").lower() == "mclk")
 
+    def is_the_cores_rail(self, gpus) -> bool:
+        """Whether what amdgpu labels as an APU's graphics voltage is the
+        rail of the processor's cores (`Gpu.gives_vddcr_vdd`)."""
+        return self.gpu_core_rail and any(
+            gpu.gives_vddcr_vdd and gpu.pci_slot and self.device_key == f"gpu:{gpu.pci_slot}"
+            for gpu in gpus)
+
     def reads_the_whole_chip(self, gpus) -> bool:
         """Whether it is the temperature of an APU whose driver reads the
         whole chip's register (`Gpu.temp_is_the_chips`): its graphics' one

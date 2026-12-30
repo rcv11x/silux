@@ -1,4 +1,4 @@
-"""Most APUs' «vddgfx» goes by its rail's name.
+"""Most APUs' «vddgfx» is the voltage of the processor's cores.
 
 The firmware calls it VDDCR_VDD (smu12_driver_if.h and the smu13 ones). A
 5700U showed it as its graphics' voltage, and it went from 0.67 to 1.40 V
@@ -46,7 +46,7 @@ class TestTheRail(unittest.TestCase):
         for dump in RENOIR + LATER:
             with self.subTest(dump=dump):
                 [rail], _others = _core_rails(dump)
-                self.assertEqual(rail.label, "VDDCR_VDD")
+                self.assertEqual(rail.label, "Núcleos del procesador (VDDCR_VDD)")
                 self.assertGreater(rail.value, 0.5)
 
     def test_which_dumps_have_it(self):
@@ -67,29 +67,23 @@ class TestTheRail(unittest.TestCase):
         page = MonitorPage(theme.palette_for(qt.app(), "dark"), Preferences().normalized(),
                            Tracker())
         self.addCleanup(page.deleteLater)
+        page.apply(shared_snapshot(EQUIPOS / "ryzen5-5600g-rx5500xt"))
         own, others = _core_rails("ryzen5-5600g-rx5500xt")
-        self.assertNotIn(_("sensors.gpucore.off"), page._tooltip(own[0]))
-        self.assertIn(_("sensors.gpucore.off"), page._tooltip(others[0]))
+        for sensor, said, unsaid in ((own[0], "sensor.vddcr.tip", "sensors.gpucore.off"),
+                                     (others[0], "sensors.gpucore.off", "sensor.vddcr.tip")):
+            with self.subTest(sensor=sensor.label):
+                self.assertIn(_(said), page._tooltip(sensor))
+                self.assertNotIn(_(unsaid), page._tooltip(sensor))
 
     def test_the_card_beside_it_keeps_its_own(self):
         _own, [rail] = _core_rails("ryzen5-5600g-rx5500xt")
         self.assertEqual(rail.label, _("sensor.gpucore"))
 
-    def test_what_it_feeds_isnt_said(self):
-        # No document of AMD's says it.
-        for language in ("es", "en"):
-            self.assertNotRegex(_texts(language)["gpu.na.renoir.voltage"].lower(),
-                                "procesador|processor|núcleo|core|alimenta|feeds")
-
-
-def _texts(language):
-    import json
-    import pathlib
-
-    from silux import db
-
-    return json.loads((pathlib.Path(db.__file__).parent / "lang" / f"{language}.json")
-                      .read_text(encoding="utf-8"))
+    def test_the_key_it_is_kept_under_doesnt_change(self):
+        for dump in RENOIR + LATER:
+            with self.subTest(dump=dump):
+                [rail], _others = _core_rails(dump)
+                self.assertEqual(rail.key.rpartition("/")[2], "in0")
 
 
 if __name__ == "__main__":

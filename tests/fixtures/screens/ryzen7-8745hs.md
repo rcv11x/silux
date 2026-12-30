@@ -287,7 +287,7 @@ Integrada en el Ryzen 7 8745HS · 12 unidades de cómputo · usa la RAM del sist
 
 #### Por qué faltan algunos datos
 
-* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Voltaje: Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.
 * Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 3 % (vídeo 0 %)
@@ -369,7 +369,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 - Temperatura (borde): 34.0 °C
 - Estado: no está limitada
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
+- Voltaje: — (Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -739,7 +739,7 @@ Sensores: 58 en 6 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 35.3 %
   - Voltajes
-    - VDDCR_VDD · 0.793 V
+    - Núcleos del procesador (VDDCR_VDD) · 0.793 V
     - Northbridge · 0.690 V
   - Relojes
     - Núcleo · 800 MHz

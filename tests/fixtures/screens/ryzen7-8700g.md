@@ -371,7 +371,7 @@ Integrada en el Ryzen 7 8700G · 12 unidades de cómputo · usa la RAM del siste
 
 #### Por qué faltan algunos datos
 
-* Voltaje: Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.
+* Voltaje: Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.
 
 - Uso: 0 % (vídeo 0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
@@ -452,7 +452,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 - Temperatura (borde): 50.0 °C
 - Estado: no está limitada
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Voltaje: — (Lo que da el driver es el voltaje del raíl VDDCR_VDD. Está con ese nombre en Sensores.)
+- Voltaje: — (Lo que da el driver es el voltaje de los núcleos del procesador. Está en Sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -919,7 +919,7 @@ Sensores: 82 en 8 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 17.0 %
   - Voltajes
-    - VDDCR_VDD · 1.089 V
+    - Núcleos del procesador (VDDCR_VDD) · 1.089 V
     - Northbridge · 1.218 V
   - Relojes
     - Núcleo · 800 MHz
