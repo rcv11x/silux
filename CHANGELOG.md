@@ -31,7 +31,8 @@ que hace falta.
 - Prueba de memoria: si faltan datos, dice si con permisos se podrían leer o por qué no hay nada que leer
 - Informe: si no cabe, se envía sin los datos en crudo y lo dice antes. En equipos con muchos hilos no se podía enviar
 - Sistema: el logo de Debian
-- Terminal: `--cpu-test` dice cómo va mientras mide, y su JSON trae los puntos y si entra en la comparación o por qué no
+- Terminal: `--cpu-test` enseña en pantalla cómo va la prueba, con una gráfica del ritmo, y al acabar, los puntos y cómo se midió
+- Terminal: en una terminal, el JSON de `--cpu-test` sale ahora con `--json`. Si la salida va a un archivo o a otro programa, sale como antes. Trae además los puntos y si entra en la comparación o por qué no
 - JSON: en `disks`, `kind` puede valer `SD`. En `network`, una Wi-Fi conectada trae `wifi`, y su máximo va en `card_max_mbps` y `card_max_bands`
 
 ### 🐛 Arreglos
@@ -39,6 +40,8 @@ que hace falta.
 - Prueba de memoria: ya mide en equipos con menos de 4 GB, donde a veces no podía
 - Prueba de memoria: con poca memoria libre ya no da una cifra falsa por usar el intercambio
 - Prueba de procesador: en equipos lentos o con un solo hilo, la gráfica de rayos por segundo ya no repite la misma cifra en su eje
+- Prueba de procesador: si el reloj baja de 1 GHz, el aviso ya no mezcla GHz y MHz
+- Prueba de procesador: el aviso de que bajó el reloj dice si se quedó abajo o si volvió a subir
 - Terminal: Ctrl+C detiene `--cpu-test` al momento
 - Terminal: con la AppImage compat, Silux ya no se cierra con un error en una consola que no dice su tamaño, como la de un puerto serie
 - Prueba de disco: un SSD o un disco duro externo ya no sale como «una memoria USB o una tarjeta»

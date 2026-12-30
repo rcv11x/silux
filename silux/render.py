@@ -2211,6 +2211,11 @@ CPU_TEST_AFTER = {"battery": "cputest.after.battery", "saving": "cputest.after.s
                   "clock_dropped": "cputest.after.clock_dropped",
                   "firmware": "cputest.after.firmware",
                   "undervoltage": "cputest.after.undervoltage"}
+# What its clock did, by `cputest.ClockDrop.how`: here, and in the report.
+CPU_TEST_CLOCK = {"stayed": "cputest.after.clock_dropped", "partly": "cputest.after.clock_partly",
+                  "back": "cputest.after.clock_back", "often": "cputest.after.clock_often"}
+CPU_TEST_CLOCK_ROW = {"stayed": "report.cputest.dropped", "partly": "report.cputest.dropped.partly",
+                      "back": "report.cputest.dropped.back", "often": "report.cputest.dropped.often"}
 CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
                     "no_module": "cputest.reason.no_module"}
 # The same choices as the full report writes them, in a sentence.
@@ -2382,7 +2387,12 @@ def upload_cause(code: str, reset_at: Optional[float] = None,
 
 
 def cpu_test_length(seconds: float) -> str:
-    """«Estándar (5 min)», as the list offers it."""
+    """«Estándar (5 min)», as the list offers it; just how long it is if it
+    isn't one of the list's: the terminal's may be any."""
+    from . import cputest
+
+    if seconds not in cputest.DURATIONS:
+        return duration(seconds)
     return _(CPU_TEST_LENGTHS.get(seconds, "cputest.length.stability")).format(
         length=duration(seconds))
 
@@ -2436,10 +2446,13 @@ def cpu_test_cores(cpu) -> str:
     parts = [threads(len(cpu.logical))]
     clocks = cputest.clocks_now(cpu)
     if clocks:
-        # The unit once, with the mean: the other two read as its kin.
-        parts += [_("cputest.cores.mean").format(v=hz(cputest.mean_clock_hz(cpu), 2)),
-                  _("cputest.cores.min").format(v=figure(min(clocks) / 1e9, 2)),
-                  _("cputest.cores.max").format(v=figure(max(clocks) / 1e9, 2))]
+        mean = cputest.mean_clock_hz(cpu)
+        # The unit once, with the mean: the other two read as its kin. Each
+        # with its own if one of them isn't in GHz.
+        once = min(clocks) >= 1e9
+        parts += [_("cputest.cores.mean").format(v=hz(mean)),
+                  _("cputest.cores.min").format(v=figure(min(clocks) / 1e9, 2) if once else hz(min(clocks))),
+                  _("cputest.cores.max").format(v=figure(max(clocks) / 1e9, 2) if once else hz(max(clocks)))]
     return " · ".join(parts)
 
 
@@ -2565,7 +2578,7 @@ def cpu_test_held(result, fahrenheit: bool = False) -> str:
         parts.append(_("cputest.peak").format(
             temp=temperature_whole(result.temperature_peak_c, fahrenheit)))
     if (mhz := cputest.mean_mhz(result)) is not None:
-        parts.append(_("cputest.mean_clock").format(clock=hz(mhz * 1e6, 2)))
+        parts.append(_("cputest.mean_clock").format(clock=hz(mhz * 1e6)))
     if result.background_pct is not None:
         parts.append(_("cputest.others").format(
             mean=whole_percent(result.background_pct),
@@ -2577,6 +2590,15 @@ def cpu_test_held(result, fahrenheit: bool = False) -> str:
     return " · ".join(parts)
 
 
+def cpu_test_clock_drop(drop) -> str:
+    """What the clock did (`cputest.ClockDrop`), in a sentence."""
+    end = drop.to_mhz if drop.how == "stayed" else drop.lowest_mhz
+    # The unit once if both are in GHz; «from 3.41 to 851 MHz» isn't a fall.
+    start = figure(drop.from_mhz / 1e3, 2) if end >= 1000 else hz(drop.from_mhz * 1e6)
+    return _(CPU_TEST_CLOCK[drop.how]).format(
+        start=start, end=hz(end * 1e6), last=hz(drop.to_mhz * 1e6), n=drop.minute, times=drop.times)
+
+
 def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
     """What a finished test has to be read with (`cputest.warnings_after`)."""
     if code == "throttled" and result.throttled_ms is None:
@@ -2586,9 +2608,7 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
     if code == "clock_dropped":
         from . import cputest
 
-        drop = cputest.clock_dropped(result)
-        return _("cputest.after.clock_dropped").format(
-            start=figure(drop.from_mhz / 1e3, 2), end=hz(drop.to_mhz * 1e6, 2), n=drop.minute)
+        return cpu_test_clock_drop(cputest.clock_dropped(result))
     if code == "hot":
         return _("cputest.after.hot").format(
             temp=temperature_whole(result.temperature_peak_c, fahrenheit),
@@ -2697,7 +2717,7 @@ def cpu_test_versus(result) -> str:
 
 def cpu_test_clock_tick(mhz: float) -> str:
     """«4.40 GHz», a clock in MHz as the test's curve writes it."""
-    return hz(mhz * 1e6, 2)
+    return hz(mhz * 1e6)
 
 
 def cpu_test_clock_ticks(values: Sequence[float]) -> list[str]:
