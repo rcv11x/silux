@@ -2159,12 +2159,17 @@ def _telemetry(gpu: dict, device: pathlib.Path,
     gpu["graphics_power_w"] = measures.graphics_power_w
 
     clocks: GpuClocks = gpu.get("clocks") or GpuClocks()
+    average, current = measures.memory_clock_average_hz, measures.memory_clock_hz
+    if gpu.get("amd_family") in amdgpu.SMU13_APU_FAMILIES:
+        # The current one again, read apart: with a clock that jumps between
+        # two steps, Graphics said one and Sensors the other.
+        average, current = None, _first(current, average)
     gpu["clocks"] = dataclasses.replace(
         clocks,
-        memory_average_hz=measures.memory_clock_average_hz,
+        memory_average_hz=average,
         soc_hz=measures.soc_clock_hz,
         core_hz=_first(clocks.core_hz, measures.gfx_clock_hz),
-        memory_hz=_first(clocks.memory_hz, measures.memory_clock_hz),
+        memory_hz=_first(clocks.memory_hz, current),
     )
     _fill_gaps(gpu, measures)
     return measures

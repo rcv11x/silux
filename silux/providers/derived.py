@@ -16,7 +16,7 @@ import dataclasses
 import re
 from typing import Optional
 
-from .. import render
+from .. import amdgpu, render
 from ..i18n import _
 from ..model import DeviceKind, Gpu, Need, Sensor, SensorKind, short_brand, thread_name
 from ..processors import numbers as processor_numbers
@@ -370,6 +370,12 @@ class DerivedSensors(Provider):
                         ("clk_mem", _("sensor.mem"), SensorKind.CLOCK,
                          _mhz(clocks.memory_hz), 33),
                     ]
+                # Where there is no average but the clock itself, Graphics'
+                # reading of it, under the key it has always had.
+                memory_clock = (
+                    (_("sensor.mem"), clocks.memory_hz)
+                    if gpu.get("amd_family") in amdgpu.SMU13_APU_FAMILIES
+                    else (_("sensor.mem.average"), frozen_gpu(gpu).memory_average_hz))
             if clocks is not None and gpu.get("on_soc"):
                 # Nor do a chip's own: their clock is devfreq's (`soc_gpu`).
                 fields.append(("clk_core", _("sensor.gpucore"), SensorKind.CLOCK,
@@ -377,8 +383,7 @@ class DerivedSensors(Provider):
             if clocks is not None:
                 fields += [
                     ("clk_soc", "SoC", SensorKind.CLOCK, _mhz(clocks.soc_hz), 32),
-                    ("clk_mem_avg", _("sensor.mem.average"), SensorKind.CLOCK,
-                     _mhz(frozen_gpu(gpu).memory_average_hz), 31),
+                    ("clk_mem_avg", memory_clock[0], SensorKind.CLOCK, _mhz(memory_clock[1]), 31),
                 ]
             if memory is not None:
                 fields += [

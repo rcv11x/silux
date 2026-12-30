@@ -1019,7 +1019,7 @@ Sensores: 144 en 7 dispositivos
     - Northbridge · 1.204 V
   - Relojes
     - Núcleo · 600 MHz
-    - Memoria (media) · 3000 MHz
+    - Memoria · 3000 MHz
   - Ocupación
     - Memoria de vídeo · 41 MiB
     - RAM del sistema (GTT) · 25 MiB
