@@ -621,8 +621,9 @@ def _machine(result: cputest.Result) -> str:
     """«AMD Ryzen 7 5800X3D · 8 cores / 16 threads», what it knows of it."""
     known = [count for count in (render.cores(result.cores) if result.cores else "",
                                  render.threads(result.logical) if result.logical else "") if count]
-    return " · ".join([render.cpu_short_name(result.brand), " / ".join(known)] if known
-                      else [render.cpu_short_name(result.brand)])
+    # With two, «2 ×», as the comparison says it.
+    name = render.tested_processor(result.brand, result.processors or 1)
+    return " · ".join([name, " / ".join(known)] if known else [name])
 
 
 def ended(result: cputest.Result, earlier: Sequence[cputest.Result], look: Look,

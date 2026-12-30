@@ -66,6 +66,11 @@ punto lleva su test, su revisor y los volcados antes y después.
   Trampa: con el Hyper-Threading apagado, muchos x86 encienden esos hilos un
   instante al arrancar y pueden tener cifras. `smt/control` va antes, y ahí
   faltan hilos, no núcleos.
+* **La prueba de procesador en el informe, con varios procesadores**: su fila
+  del equipo lleva la marca tal cual y no dice cuántos hay; el resto del
+  informe, sí. Cambia el formato del informe: con su revisión.
+* **La prueba de procesador, con otros programas ocupándolo casi entero**: dice
+  que la cifra es «algo más baja», y puede ser la mitad.
 * **La prueba de procesador, cuando el reloj baja**: leer durante la prueba si
   baja `scaling_max_freq` y la diferencia entre lo que pide el kernel
   (`scaling_cur_freq`) y a lo que va (`cpuinfo_avg_freq`); guardar las curvas
