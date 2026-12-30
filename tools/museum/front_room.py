@@ -37,7 +37,7 @@ HEART, ORANGE, LANTERN = 38.0, (1.0, 0.40, 0.12), 3.0
 # that somebody should have.
 PICTURE, COUNTER = 13.0, 7.0
 # The one over the list of the rooms, and each of the two bulbs that are left on over the settee.
-LIST, NIGHT = 15.0, 8.0
+LIST, NIGHT, CUP = 15.0, 8.0, 26.0
 # The tubes of the lavatories, seen through their door.
 TUBE, WHITE = 22.0, (0.86, 1.00, 0.90)
 # Where a shadow has an edge that the corners have to tell: the moon on the boards, and the
@@ -66,6 +66,8 @@ VIEWS = {
     "lockers": ((7.95, 4.55, 1.50), (6.30, 4.95, 0.95), 30),
     "locker": ((7.25, 5.10, 1.30), (6.28, 4.90, 0.66), 40),
     "book": ((8.72, 6.95, 1.62), (8.72, 7.62, 1.00), 32),
+    "enter": ((4.50, 5.60, 1.62), (3.2, 1.2, 1.20), 20),
+    "notes": ((2.70, 4.55, 1.55), (2.66, 5.40, 1.50), 40),
     "coffee": ((1.55, 1.25, 1.58), (1.10, 0.15, 0.98), 32),
     "stand": ((3.75, 1.35, 1.55), (5.15, 1.02, 1.22), 28),
     "collar": ((4.35, 1.25, 1.62), (5.05, 1.02, 1.55), 42),
@@ -173,6 +175,10 @@ def build():
             continue
         if what == "night":
             lamp("POINT", "night lamp", NIGHT, WARM, HERE(x, y, z), shadow_soft_size=0.035)
+            continue
+        if what == "cup":
+            # Down, and a little to every side: it is what the office is seen by from its door.
+            lamp("SPOT", "coffee lamp", CUP, WARM, HERE(x, y, z), spot_size=2.5, spot_blend=0.8, shadow_soft_size=0.028)  # fmt: skip
             continue
         if what == "desk":
             lamp("AREA", "counter lamp", COUNTER, WARM, HERE(x, y, z), shape="RECTANGLE", size=0.21, size_y=0.080)  # fmt: skip

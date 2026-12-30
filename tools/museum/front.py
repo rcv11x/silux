@@ -738,8 +738,24 @@ class Front(Hall):
         self.door(a, b, top)
         self.window(e, f, low, over)
         self.keys()
+        self.coffee_lamp(1.10)
         self.cabinet(0.36, 5.05)
         self.stand(5.22, 1.05)
+
+    def coffee_lamp(self, x):
+        """On the wall over the hotplate, of green enamel, on a pipe that bends like a swan's neck.
+        It is never put out: without it, whoever comes in sees nothing until they are at the desk."""
+        heap, high = self.heap, 2.02
+        heap.turned("front green", (x, 0.0, high), [(0.0, 0.0), (0.052, 0.0), (0.054, 0.004), (0.046, 0.012), (0.018, 0.020), (0.012, 0.030), (0.0, 0.030)], 40, "y")  # fmt: skip
+        neck = [(x, 0.026, high), (x, 0.090, high + 0.050), (x, 0.190, high + 0.110), (x, 0.290, high + 0.095), (x, 0.330, high + 0.020), (x, 0.332, high - 0.030)]  # fmt: skip
+        heap.pipe("front green", bent(neck, 8), 0.0075, 14)
+        # Its shade, by both sides, from the collar down.
+        shade = [(0.132, -0.150), (0.134, -0.148), (0.120, -0.120), (0.070, -0.074), (0.030, -0.052), (0.028, -0.026), (0.0, -0.022)]  # fmt: skip
+        heap.turned("front green", (x, 0.332, high), shade, 56)
+        heap.turned("hall ivory", (x, 0.332, high), [(0.0, -0.056), (0.028, -0.056), (0.068, -0.078), (0.118, -0.123), (0.132, -0.150)], 56)  # fmt: skip
+        bulb = [(0.0, -0.150), (0.016, -0.146), (0.028, -0.130), (0.030, -0.114), (0.022, -0.090), (0.013, -0.072), (0.013, -0.057)]  # fmt: skip
+        heap.turned("front glow", (x, 0.332, high), bulb, 28)
+        heap.light("cup", x, 0.332, high - 0.158)
 
     def boards(self):
         """Of oak, as long as they came, with their nails and the gap time has opened."""

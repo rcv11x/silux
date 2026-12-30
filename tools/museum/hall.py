@@ -439,12 +439,18 @@ class Hall:
         ))  # fmt: skip
         heap.block("hall walnut", (x0, y0 - 0.01, 2.40), (x1, y0 + 0.10, 2.70), 0.005)
         heap.block("hall dark", (x0 + 0.40, y0 - 0.016, 2.47), (x1 - 0.40, y0 - 0.008, 2.63), 0.002)
-        heap.block("hall walnut", (x0 + 0.10, y0 + 0.02, 0.0), (x1 - 0.80, y0 + 0.07, 0.98), 0.004)
-        heap.block(
-            "hall walnut", (x0 + 0.08, y0 - 0.06, 0.98), (x1 - 0.80, y0 + 0.42, 1.020), 0.006
-        )
+        # Of leaves of walnut, that so big a board has to be: a grain drawn as that of a moulding
+        # looked like scratches on it. And before them its plinth, its rails and its uprights.
+        heap.block("hall shop back", (x0 + 0.10, y0 + 0.02, 0.0), (x1 - 0.80, y0 + 0.07, 0.98), 0.004)  # fmt: skip
+        a, b = x0 + 0.1005, x1 - 0.8005
+        for low, high, out in ((0.0, 0.110, 0.024), (0.110, 0.180, 0.014), (0.905, 0.979, 0.014)):
+            heap.block("hall walnut", (a, y0 + 0.02 - out, low), (b, y0 + 0.0215, high), 0.005)
+        for k in range(5):
+            x = a + (b - a - 0.070) * k / 4
+            heap.block("hall walnut", (x, y0 + 0.006, 0.1805), (x + 0.070, y0 + 0.0215, 0.9045), 0.005)  # fmt: skip
+        heap.block("hall shop back", (x0 + 0.08, y0 - 0.06, 0.98), (x1 - 0.80, y0 + 0.42, 1.020), 0.006)  # fmt: skip
         # The flap, up: somebody went in and didn't lower it.
-        heap.block("hall walnut", (x1 - 0.795, y0 + 0.36, 1.03), (x1 - 0.02, y0 + 0.395, 1.50), 0.005)  # fmt: skip
+        heap.block("hall shop back", (x1 - 0.795, y0 + 0.36, 1.03), (x1 - 0.02, y0 + 0.395, 1.50), 0.005)  # fmt: skip
         for row, y in enumerate((6.62, 7.50)):
             for x in (x0 + 0.40, x1 - 0.62):
                 heap.pipe("hall steel", [(x, y, 0.0), (x, y, 1.78)], 0.014, 12)

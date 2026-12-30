@@ -10,9 +10,17 @@ import math
 import sys
 
 import plan
+from pieces.hand import Hand
 from plan import at
 
 THICK = plan.THICK
+# Who left each note on the guards' board, by how it begins, as each of them writes.
+NOTES = {
+    "¿Quién tiene": Hand(0.0084, 0.26, 1.16, 0.06, shakes=0.022, climbs=0.03, pen=0.00042),
+    "No dar de": Hand(0.0082, 0.02, 0.92, 0.10, False, 0.020, pen=0.00048),
+    "Vendo bicicleta.": Hand(0.0088, 0.48, 1.02, shakes=0.024, climbs=0.02, pen=0.00044),
+    "Comprar:": Hand(0.0080, 0.16, 1.00, shakes=0.045, pen=0.00050),
+}
 # The posts of the rope, across the great machine, and where each other thing is.
 ROPE = [(2.20, y) for y in (12.70, 14.55, 16.40, 18.25, 20.10)]
 # Benches: their middle, and along which axis.
@@ -501,6 +509,11 @@ class Details:
             size = 0.0135 if head else 0.0165
             for k, line in enumerate(lines):
                 under = 0.070 if head else 0.044
+                if not head:
+                    # What has no title nobody typed: each note in the hand of whoever left it.
+                    whose = NOTES[lines[0]]
+                    self.by_hand(line, whose, on, px - w * 0.42, mid + h / 2 - under - k * size * 1.55, lean)  # fmt: skip
+                    continue
                 says = self.words(line, size, *on(px - w * 0.42, 0.0160, mid + h / 2 - under - k * size * 1.55),
                                   (math.pi / 2, lean, a), "typed" if head else "pen", 0.0001)  # fmt: skip
                 says.data.align_x = "LEFT"
@@ -544,8 +557,17 @@ class Details:
         self.put((w, 0.0010, h), *on(px, 0.0150, low_), "yellow note", 0.0, (0, -0.045, a))
         self.put((0.010, 0.006, 0.010), *on(px, 0.0180, low_ + h - 0.016), "pin", 0.003, (0, 0, a))
         for k, line in enumerate(("Comprar:", "– café", "– pilas", "– café", "– bombillas", "– más café")):  # fmt: skip
-            says = self.words(line, 0.0165, *on(px - 0.046 + 0.002 * k, 0.0160, low_ + h - 0.046 - k * 0.0255), (math.pi / 2, -0.045, a), "pen", 0.0001)  # fmt: skip
-            says.data.align_x = "LEFT"
+            self.by_hand(line, NOTES["Comprar:"], on, px - 0.046 + 0.002 * k, low_ + h - 0.046 - k * 0.0255, -0.045)  # fmt: skip
+
+    def by_hand(self, line, whose, on, x, z, lean):
+        """A line that somebody wrote, on what hangs on the board: from where it begins, and as
+        crooked as its paper."""
+        from pieces import hand
+        from shapes import tube
+
+        for stroke in hand.written(line, whose):
+            way = [at(*on(x + u, 0.0161, z + v - u * math.sin(lean))) for u, v in stroke]
+            tube("note ink", way, whose.pen, self.mat("pen"), 4)
 
     def locker(self):
         """The grey thing by the door is where he hangs his coat, when he does."""
