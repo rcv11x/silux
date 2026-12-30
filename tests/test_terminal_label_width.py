@@ -7,7 +7,7 @@ figure out of line: «Base at the current TDP» (23), a Steam Deck's
 «Negotiated voltage (USB-C PD)» (29), a camera's or a Bluetooth adapter's
 name, a sensor its chip names («PECI/TSI Agent 0 Calibration», 28). Two
 rules, on every dump, in English and Spanish, read from the text written:
-- a name Silux writes fits its column;
+- a name Silux writes fits its column, but for the one in `WHOLE`;
 - a name the machine gives may be longer, and isn't cut: it goes whole on
   its own line, and its figure under the column, where every other one is.
 """
@@ -25,8 +25,12 @@ from tests.test_terminal_sensors import sensor_section
 # What Silux writes: every text of its language files. A sensor's name goes
 # into the model already translated, so the model can't tell ours apart.
 LANG = pathlib.Path(__file__).resolve().parent.parent / "silux" / "db" / "lang"
+# Said whole, on its own line as a machine's long name: under a graphics card,
+# «Cores (VDDCR_VDD)» would be read as the card's.
+WHOLE = "sensor.vddcr"
 OURS = frozenset(text for name in ("es.json", "en.json")
-                 for text in json.loads((LANG / name).read_text(encoding="utf-8")).values())
+                 for key, text in json.loads((LANG / name).read_text(encoding="utf-8")).items()
+                 if key != WHOLE)
 
 # A sensor list: how far in its readings' lines start, and where each
 # reading ends (indent, name, a space, the right-aligned reading).
