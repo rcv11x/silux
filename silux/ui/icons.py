@@ -157,6 +157,9 @@ KINDS = {
                  'M7.5 14 A3.5 3.5 0 0 1 12.5 14"/><path d="M10 16.5H10.01"/>'),
     "dev.usb": ('<circle cx="10" cy="16" r="1.5"/>'
                 '<path d="M10 14.5V3 M8 5 L10 3 L12 5 M10 11 L6 8.5V7 M10 9.5 L14 7V5.5"/>'),
+    # A USB-C port, seen from the front.
+    "dev.usbc": ('<rect x="2.75" y="6.25" width="14.5" height="7.5" rx="3.75"/>'
+                 '<path d="M6.5 10H13.5"/>'),
     # Sound itself, as a wave: a microphone and a loudspeaker are both audio.
     "dev.sound": '<path d="M3 8.5V11.5 M6.5 6V14 M10 3.5V16.5 M13.5 6V14 M17 8.5V11.5"/>',
     # A frame and a play mark: a camera and a capture device are both video.
@@ -293,7 +296,7 @@ KINDS.update({
 USB_ICONS = {"audio": "dev.sound", "video": "dev.video", "keyboard": "dev.keyboard",
              "mouse": "dev.mouse", "storage": "dev.storage", "hub": "dev.hub",
              "smartcard": "dev.key", "printer": "dev.printer", "lights": "dev.lights",
-             "security_key": "dev.key", "gamepad": "dev.gamepad"}
+             "security_key": "dev.key", "gamepad": "dev.gamepad", "billboard": "dev.usbc"}
 # Nor do the PCI classes tell one network from another: some Wi-Fi cards say
 # they are Ethernet, and 0280 is any that isn't.
 PCI_ICONS = {"audio": "dev.sound", "usb": "dev.usb", "nvme": "drive.nvme"}

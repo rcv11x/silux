@@ -232,8 +232,7 @@ class TestWhichKindEachIs(unittest.TestCase):
                 (render.USB_KINDS, icons.USB_ICONS,
                  {"keyboard_mouse", "input", "wireless", "comm", "vendor", "other",
                   # Wired or not, its kind doesn't say.
-                  "network", "ups", "touchscreen", "touchpad", "tablet", "barcode",
-                  "billboard"}),
+                  "network", "ups", "touchscreen", "touchpad", "tablet", "barcode"}),
                 (PCI_KINDS, icons.PCI_ICONS, {"gpu", "sata", "ethernet", "wifi"})):
             self.assertEqual(set(drawn) | without, set(given))
             self.assertFalse(set(drawn) & without)
