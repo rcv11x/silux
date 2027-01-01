@@ -1032,7 +1032,7 @@ class GpuSection(QWidget):
         self._apply_tiles(gpu)
 
         c = self.card.set
-        c(_("gpu.field.vendor"), gpu.vendor or d)
+        c(_("gpu.field.vendor"), render.maker(gpu.vendor) or d)
         c(_("gpu.field.subsystem"), render.gpu_card_maker(gpu) or d)
         c(_("gpu.field.codename"), gpu.codename or d)
         c(_("gpu.field.driver"), gpu.driver or d)
