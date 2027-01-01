@@ -501,6 +501,50 @@ class TestTheLines(unittest.TestCase):
         result = cputest.Result(timestamp=1.0, rate=1.0, curve=(1000.0, 970.0))
         self.assertEqual(render.cpu_test_held(result), "Sostuvo el 97 %")
 
+    # A Snapdragon X Plus's four standard tests, in millions of work a second
+    # every ten seconds, with their units and what is said of each. The second
+    # was its worst, and read «Sin bajar»: it ended as fast as it began.
+    SANK = (
+        (43130, "Llegó a bajar al 24 %", (
+            1815, 1832, 1823, 1829, 1825, 1812, 1818, 1787, 1804, 1789, 1136, 455, 447, 447, 855,
+            1828, 1818, 1823, 1243, 448, 446, 450, 451, 452, 885, 1818, 1823, 1793, 447, 435)),
+        (30695, "Llegó a bajar al 24 %", (
+            1805, 708, 448, 446, 458, 610, 1816, 1838, 1813, 694, 456, 447, 446, 457, 452, 447, 1450,
+            1833, 1821, 807, 454, 448, 446, 454, 445, 447, 450, 452, 1466, 1826)),
+        (35744, "Llegó a bajar al 24 %", (
+            1809, 1825, 1814, 1812, 1802, 943, 447, 450, 447, 1464, 1810, 1828, 1754, 446, 446, 453,
+            445, 447, 1079, 1826, 1815, 1317, 456, 448, 447, 441, 445, 444, 453, 1185)),
+        (42117, "Llegó a bajar al 23 %", (
+            1804, 1825, 1820, 1822, 1813, 1795, 1809, 1789, 1413, 444, 423, 445, 1121, 1816, 1815,
+            1807, 1786, 441, 442, 448, 449, 1294, 1821, 1820, 1809, 810, 446, 448, 447, 433)))
+
+    def test_one_that_sank_and_came_back_didnt_hold(self):
+        for units, said, curve in self.SANK:
+            result = cputest.Result(timestamp=1.0, rate=1.0, units=units, measured_seconds=300.0,
+                                    curve=tuple(rate * 1e6 for rate in curve))
+            with self.subTest(units):
+                self.assertEqual(render.cpu_test_held(result), said)
+
+    def test_what_it_did_once_and_where_it_stayed(self):
+        """Down and back up once; and a laptop that settles, which is said by
+        what it kept, however it got there."""
+        for curve, said in (((1000.0, 400.0, 1000.0, 1000.0), "Llegó a bajar al 40 %"),
+                            ((1000.0, 950.0, 780.0, 740.0, 740.0), "Sostuvo el 74 %"),
+                            # A dip under a tenth is no fall.
+                            ((1000.0, 930.0, 1000.0), _("cputest.held.full")),
+                            # Something else let go of the machine.
+                            ((700.0, 1000.0, 1000.0), _("cputest.held.full"))):
+            result = cputest.Result(timestamp=1.0, rate=1.0, curve=curve)
+            with self.subTest(said):
+                self.assertEqual(render.cpu_test_held(result), said)
+
+    def test_a_slow_board_s_uneven_steps_are_no_fall(self):
+        """Some forty units every ten seconds: evened out, it held."""
+        curve = (1000.0, 780.0, 1050.0, 990.0, 820.0, 1000.0) * 5
+        result = cputest.Result(timestamp=1.0, rate=1.0, units=1200, measured_seconds=300.0,
+                                curve=curve)
+        self.assertNotIn("bajar al", render.cpu_test_held(result))
+
     def test_the_figure_is_the_score_once_there_is_one(self):
         result = cputest.Result(timestamp=1.0, rate=0.9e9, rays_per_s=5.0e7, table="e4fde39f",
                                 threads_asked="all")

@@ -14,6 +14,7 @@ import collections
 import dataclasses
 import functools
 import json
+import math
 import mmap
 import os
 import pathlib
@@ -73,6 +74,13 @@ CLOCK_DROP = 0.02
 # One that came back up is said only if it fell this much, and it came up if it
 # rose as much: a power limit moves a clock a few percent all along a test.
 CLOCK_FALL = 0.1
+
+# Under this share of its best, a test wasn't steady; one at rest keeps 97 %.
+STEADY = 0.9
+# What a stretch needs to be compared with the others. The work comes in whole
+# units, some six times larger than the mean and each eight times in a row: a
+# steady board that finishes 40 in ten seconds seemed to fall to 78 %.
+STRETCH_UNITS = 400
 
 # Other programs using more than this share of the machine on average take
 # enough off a figure to mention it: before a test, and afterwards for the
@@ -414,6 +422,42 @@ def sustained(curve: Sequence[float]) -> Optional[float]:
     return min(100.0, curve[-1] / curve[0] * 100)
 
 
+class Held(NamedTuple):
+    """What a test did with its rate: "steady", "fell" or "rose", and the
+    least of it there was as a share of the best. Of one that fell, the
+    least after that best, even if it came back."""
+
+    how: str
+    share: float
+
+
+def evened(curve: Sequence[float], units_per_s: float) -> tuple[float, ...]:
+    """A `Curve` in stretches long enough to be compared: with
+    `STRETCH_UNITS` in each, for a processor that does so many a second. What
+    is left over goes with the last."""
+    many = 1
+    if units_per_s > 0:
+        many = max(1, math.ceil(STRETCH_UNITS / (units_per_s * Curve.STEP_S)))
+    starts = range(0, max(1, len(curve) // many) * many, many)
+    ends = [*starts[1:], len(curve)]
+    return tuple(sum(curve[start:end]) / (end - start) for start, end in zip(starts, ends) if end > start)
+
+
+def held(curve: Sequence[float]) -> Optional[Held]:
+    """None before there are two stretches to compare."""
+    if len(curve) < 2 or max(curve) <= 0:
+        return None
+    best, least = 0.0, 1.0
+    for rate in curve:
+        best = max(best, rate)
+        if best > 0:
+            least = min(least, rate / best)
+    if least < STEADY:
+        return Held("fell", least)
+    lowest = min(curve) / best
+    return Held("steady" if lowest >= STEADY else "rose", lowest)
+
+
 class ClockDrop(NamedTuple):
     """What the clock of a test's threads did. `how`: "stayed" (down from
     `minute` of the counted stretch on), "partly" (up from its lowest, in
@@ -428,23 +472,37 @@ class ClockDrop(NamedTuple):
     times: int = 1
 
 
-def _clock_falls(clocks: Sequence[float]) -> list[tuple[float, int]]:
-    """Each fall of `CLOCK_FALL` or more: what it fell from, and the step it
-    was there last. There is a new one once it rose as much from its lowest,
-    wherever that left it."""
+def _falls(values: Sequence[float]) -> list[tuple[float, int]]:
+    """Each fall of `CLOCK_FALL` or more, of a test's clock or of its rate:
+    what it fell from, and the step it was there last. There is a new one
+    once it rose as much from its lowest, wherever that left it."""
     falls: list[tuple[float, int]] = []
-    high, at, low, falling = clocks[0], 0, clocks[0], False
-    for step, mhz in enumerate(clocks):
+    high, at, low, falling = values[0], 0, values[0], False
+    for step, value in enumerate(values):
         if falling:
-            low = min(low, mhz)
-            if mhz >= low + high * CLOCK_FALL:
-                falling, high, at = False, mhz, step
-        elif mhz >= high:
-            high, at = mhz, step
-        elif mhz <= high * (1 - CLOCK_FALL):
-            falling, low = True, mhz
+            low = min(low, value)
+            if value >= low + high * CLOCK_FALL:
+                falling, high, at = False, value, step
+        elif value >= high:
+            high, at = value, step
+        elif value <= high * (1 - CLOCK_FALL):
+            falling, low = True, value
             falls.append((high, at))
     return falls
+
+
+def sank_to(result: "Result") -> Optional[float]:
+    """The lowest rate of a test, as a percentage of its best until then,
+    where it sank and came back up, whole or in part, once at least: how it
+    ended (`sustained`) says nothing of that. None in one that held, and in
+    one that went down and stayed there."""
+    seconds = result.measured_seconds or result.seconds_asked or 1
+    curve = evened(result.curve, result.units / seconds)
+    did = held(curve)
+    if did is None or did.how != "fell":
+        return None
+    came_back = len(_falls(curve)) > 1 or curve[-1] / max(curve) >= did.share + CLOCK_FALL
+    return did.share * 100 if came_back else None
 
 
 def clock_dropped(result: "Result") -> Optional[ClockDrop]:
@@ -460,7 +518,7 @@ def clock_dropped(result: "Result") -> Optional[ClockDrop]:
     def minute(step: int) -> int:
         return int(step * Curve.STEP_S // 60) + 1
 
-    end, falls = clocks[-1], _clock_falls(clocks)
+    end, falls = clocks[-1], _falls(clocks)
     if not falls and end > clocks[0] * (1 - CLOCK_DROP):
         return None
     if len(falls) > 1:

@@ -90,6 +90,14 @@ class TestTheSection(Case):
                 self.assertEqual(table["El reloj bajó"], [said])
                 self.assertEqual(table["Avisos (códigos)"], ["clock_dropped"])
 
+    def test_one_that_sank_and_came_back_says_how_far(self):
+        every = next(run for run in reference_runs() if run.threads_asked == cputest.ALL)
+        for curve, said in (((1000.0, 240.0, 1000.0), "100 %, y llegó a bajar al 24 %"),
+                            ((1000.0, 740.0, 740.0), "74 %"), ((1000.0, 1000.0), "100 %")):
+            with self.subTest(said):
+                cputest.save_history([dataclasses.replace(every, curve=curve)])
+                self.assertEqual(rows(section(self.report(), TITLE))["Sostuvo"], [said])
+
     def test_nothing_that_identifies_the_person(self):
         cputest.save_history(reference_runs())
         text = section(self.report(), TITLE)

@@ -864,7 +864,10 @@ def cpu_test(translate=in_spanish) -> str:
 
     def column(result: cputest.Result) -> dict:
         mhz = cputest.mean_mhz(result)
-        kept = cputest.sustained(result.curve)
+        kept, sank = cputest.sustained(result.curve), cputest.sank_to(result)
+        sustained = render.DASH if kept is None else f"{kept:.0f} %"
+        if sank is not None:
+            sustained = t("report.cputest.sank").format(end=sustained, low=f"{sank:.0f} %")
         drop = cputest.clock_dropped(result)
         throttled = known(result.throttled)
         if result.throttled and result.throttled_ms is not None:
@@ -898,7 +901,7 @@ def cpu_test(translate=in_spanish) -> str:
                 critical=degrees(result.temperature_critical_c)),
             "background": background,
             "own": render.DASH if result.silux_pct is None else f"{result.silux_pct:.1f} %",
-            "sustained": render.DASH if kept is None else f"{kept:.0f} %",
+            "sustained": sustained,
             "settings": " · ".join(render.DASH if value is None else str(value) for value in (
                 result.governor, result.driver, result.energy_preference)),
             "turbo": known(result.turbo),

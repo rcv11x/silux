@@ -18,9 +18,10 @@ import termios
 import textwrap
 import threading
 from dataclasses import dataclass
-from typing import Callable, NamedTuple, Optional, Sequence
+from typing import Callable, Optional, Sequence
 
 from . import cputest, render
+from .cputest import Held, evened, held
 from .i18n import _
 
 # With what a line needs: a figure and its name.
@@ -39,12 +40,6 @@ PACE_STEP_S = 0.75
 PACE_OVER_S = 3.0
 PACE_UNITS = 100
 TALLEST_LINE = 3
-# Under this share of its best, a test wasn't steady; one at rest keeps 97 %.
-STEADY = 0.9
-# What a stretch needs to be compared with the others. The work comes in whole
-# units, some six times larger than the mean and each eight times in a row: a
-# steady board that finishes 40 in ten seconds seemed to fall to 78 %.
-STRETCH_UNITS = 400
 # A score in the first seconds jumps with every tile.
 SCORE_AFTER_S = 5.0
 # A cell of braille: its dots from the bottom up, on its left and its right.
@@ -158,8 +153,8 @@ class State:
             # A child that said nothing for a while: its mean, for all of it.
             self.paces += [pace] * passed
 
-    def held(self) -> Optional["Held"]:
-        """`held` of what it has counted so far."""
+    def held(self) -> Optional[Held]:
+        """`cputest.held` of what it has counted so far."""
         if self._from is None or self._to[0] <= self._from[0]:
             return None
         units = (self._to[2] - self._from[2]) / ((self._to[0] - self._from[0]) / 1e9)
@@ -191,42 +186,6 @@ class State:
         clocks = [one.freq_hz for one in self.cpu.logical
                   if one.index in self.plan.cpus and one.freq_hz]
         return sum(clocks) / len(clocks) if clocks else None
-
-
-class Held(NamedTuple):
-    """What a test did with its rate: "steady", "fell" or "rose", and the
-    least of it there was as a share of the best. Of one that fell, the
-    least after that best, even if it came back."""
-
-    how: str
-    share: float
-
-
-def evened(curve: Sequence[float], units_per_s: float) -> tuple[float, ...]:
-    """A `cputest.Curve` in stretches long enough to be compared: with
-    `STRETCH_UNITS` in each, for a processor that does so many a second. What
-    is left over goes with the last."""
-    many = 1
-    if units_per_s > 0:
-        many = max(1, math.ceil(STRETCH_UNITS / (units_per_s * cputest.Curve.STEP_S)))
-    starts = range(0, max(1, len(curve) // many) * many, many)
-    ends = [*starts[1:], len(curve)]
-    return tuple(sum(curve[start:end]) / (end - start) for start, end in zip(starts, ends) if end > start)
-
-
-def held(curve: Sequence[float]) -> Optional[Held]:
-    """None before there are two stretches to compare."""
-    if len(curve) < 2 or max(curve) <= 0:
-        return None
-    best, least = 0.0, 1.0
-    for rate in curve:
-        best = max(best, rate)
-        if best > 0:
-            least = min(least, rate / best)
-    if least < STEADY:
-        return Held("fell", least)
-    lowest = min(curve) / best
-    return Held("steady" if lowest >= STEADY else "rose", lowest)
 
 
 def _levels(values: Sequence[float], top: float, many: int) -> list[int]:

@@ -2754,11 +2754,14 @@ def cpu_test_what(result) -> str:
 
 def cpu_test_held(result, fahrenheit: bool = False) -> str:
     """«Sostuvo el 97 % · pico de 72 °C · 4.35 GHz de media», with what is
-    known of it."""
+    known of it. Of one that sank and came back, how low it went: ending as
+    it began isn't having held."""
     from . import cputest
 
     parts = []
-    if (kept := cputest.sustained(result.curve)) is not None:
+    if (sank := cputest.sank_to(result)) is not None:
+        parts.append(_("cputest.held.sank").format(pct=whole_percent(sank)))
+    elif (kept := cputest.sustained(result.curve)) is not None:
         # What rounds to all of it is all of it: «sin bajar».
         parts.append(_("cputest.held.full") if kept >= 99.5
                      else _("cputest.held").format(pct=whole_percent(kept)))
