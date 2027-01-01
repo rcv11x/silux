@@ -85,6 +85,13 @@ punto lleva su test, su revisor y los volcados antes y después.
   [rendimiento.md](rendimiento.md#cambiar-de-tema-de-densidad-o-de-letra): casi
   todo es volver a montar las páginas, y montar solo la que se ve lo bajaría
   mucho.
+* **Una NPU o una salida de vídeo que aún salen como gráfica**, en placas que
+  nadie ha probado. Donde el dispositivo no cuelga de un nodo del device tree
+  (sin `of_node`), Silux no tiene con qué distinguirlo: la NPU de una Khadas
+  VIM3, que lleva `etnaviv`, y la salida de vídeo de MediaTek (`mediatek-drm`)
+  y Exynos (`exynos-drm`). No vale hacerlo por el driver: en un i.MX8MP,
+  `etnaviv` es la gráfica de verdad. Tampoco con el driver cerrado de Mali en
+  un RK3588, que no da tarjeta: ahí solo queda la salida de vídeo.
 * **El códec de vídeo de un RK3588**: VA-API contesta (HEVC, H.264, VP9 y VP8,
   con el driver de Rockchip), pero por el nodo de la salida de vídeo, y Silux
   solo busca los códecs de una gráfica PCI. Va con el punto del NPU y el códec.
