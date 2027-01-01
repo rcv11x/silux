@@ -14,11 +14,11 @@ que hace falta.
 
 ---
 
-## 2026.12.31 (2026-12-31)
+## 2027.1.2 (2027-01-02)
 
 ### 🚀 Destacado
 
-- **Silux en ARM, experimental**: AppImage para equipos ARM de 64 bits, como la Raspberry Pi. Probada por ahora en una Raspberry Pi 3 B+ y un Snapdragon X Plus
+- **Silux en ARM, experimental**: AppImage para equipos ARM de 64 bits, como la Raspberry Pi. Probada por ahora en una Raspberry Pi 3 B+, una Orange Pi 5 Pro y un Snapdragon X Plus
 - **Raspberry Pi**: modelo, chip, temperatura, voltajes y versión del firmware, y si se ha frenado o le ha faltado corriente
 - **Las pruebas de procesador, memoria y disco funcionan en ARM**, y la nota del procesador se puede comparar con la de un PC
 - **Memoria DDR5 con XMP o EXPO**: la velocidad que da cada módulo con su perfil y sin él, y los tiempos y el voltaje de cada perfil
@@ -77,6 +77,9 @@ que hace falta.
 - Prueba de procesador: en equipos lentos o con un solo hilo, la gráfica de rayos por segundo ya no repite la misma cifra en su eje
 - Prueba de procesador: si el reloj baja de 1 GHz, el aviso ya no mezcla GHz y MHz
 - Prueba de procesador: el aviso de que bajó el reloj dice si se quedó abajo o si volvió a subir
+- Prueba de procesador: si el ritmo se hunde a mitad y luego se recupera, el resultado ya no dice «Sin bajar»: dice hasta cuánto llegó a bajar
+- ARM: en placas como la Orange Pi 5, la NPU y la salida de vídeo ya no salen como tarjetas gráficas, y la gráfica de verdad dice su versión de Vulkan
+- ARM: el fabricante del chip ya no sale como el de la placa si no la hace él
 - Terminal: Ctrl+C detiene `--cpu-test` al momento
 - Terminal: con la AppImage compat, Silux ya no se cierra con un error en una consola que no dice su tamaño, como la de un puerto serie
 - Prueba de disco: un SSD o un disco duro externo ya no sale como «una memoria USB o una tarjeta»

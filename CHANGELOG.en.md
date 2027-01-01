@@ -6,11 +6,11 @@ versions in Spanish.
 
 ---
 
-## 2026.12.31 (2026-12-31)
+## 2027.1.2 (2027-01-02)
 
 ### 🚀 Highlights
 
-- **Silux on ARM, experimental**: an AppImage for 64-bit ARM machines, such as the Raspberry Pi. Tested so far on a Raspberry Pi 3 B+ and a Snapdragon X Plus
+- **Silux on ARM, experimental**: an AppImage for 64-bit ARM machines, such as the Raspberry Pi. Tested so far on a Raspberry Pi 3 B+, an Orange Pi 5 Pro and a Snapdragon X Plus
 - **Raspberry Pi**: model, chip, temperature, voltages and firmware version, and whether it has been slowed down or short of power
 - **The processor, memory and disk tests work on ARM**, and the processor's score can be compared with a PC's
 - **DDR5 memory with XMP or EXPO**: the speed each module reaches with its profile and without it, and each profile's timings and voltage
@@ -69,6 +69,9 @@ versions in Spanish.
 - Processor test: on slow machines or with a single thread, the rays per second chart no longer repeats the same figure on its axis
 - Processor test: if the clock drops below 1 GHz, the notice no longer mixes GHz and MHz
 - Processor test: the notice that the clock dropped says whether it stayed down or came back up
+- Processor test: if the speed sinks halfway through and then recovers, the result no longer says "Didn't drop": it says how low it went
+- ARM: on boards like the Orange Pi 5, the NPU and the video output no longer show as graphics cards, and the GPU itself shows its Vulkan version
+- ARM: the chip's maker no longer shows as the board's when somebody else makes the board
 - Terminal: Ctrl+C stops `--cpu-test` right away
 - Terminal: with the compat AppImage, Silux no longer stops with an error on a console that doesn't report its size, such as a serial one
 - Disk test: an external SSD or hard disk is no longer called "a USB stick or a card"
