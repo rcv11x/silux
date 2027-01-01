@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import re
 from typing import Optional
 
 from .. import db, sysroot
@@ -68,6 +69,20 @@ def compatible() -> tuple[str, ...]:
     """What the machine is, from the most exact to the most general, each as
     «maker,model»: «raspberrypi,3-model-b-plus», «brcm,bcm2837»."""
     return _texts("compatible")
+
+
+def _board_maker(entries: tuple[str, ...], soc: Optional[str]) -> Optional[str]:
+    """Who makes the machine, by the prefix of its first entry. The kernels of
+    some chips' makers write their own there for everybody's boards, an Orange
+    Pi's «rockchip,rk3588s-orangepi-5-pro»: with the same one as its SoC, only
+    where the machine's name says it too («NVIDIA Jetson AGX Orin»)."""
+    if not entries:
+        return None
+    maker, prefix = db.device_tree_vendor(entries[0]), entries[0].partition(",")[0]
+    if maker is None or soc is None or prefix != soc.partition(",")[0]:
+        return maker
+    words = set(re.findall(r"\w+", (model() or "").lower()))
+    return maker if words & {prefix.lower(), re.split(r"\W", maker.lower())[0]} else None
 
 
 def maker_of(device: str) -> Optional[str]:
@@ -126,7 +141,7 @@ class DeviceTreeBoard(Provider):
             # BIOS is told, and what it left unfilled.
             found |= {"name": model(), "whole_name": True,
                       "named_by_device_tree": stands_in_for_dmi(),
-                      "vendor": db.device_tree_vendor(entries[0]) if entries else None,
+                      "vendor": _board_maker(entries, soc),
                       "system_name": None, "system_vendor": None}
         if not board.chassis:
             found["chassis"] = CHASSIS_TYPES.get(next(iter(_texts("chassis-type")), ""))

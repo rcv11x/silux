@@ -217,6 +217,31 @@ class TestABoardNobodyKnows(unittest.TestCase):
         self.assertNotIn("SoC", _terminal(snapshot).split("Device tree")[0].split("├─")[-1])
 
 
+class TestWhoMakesTheBoard(unittest.TestCase):
+    """The prefix of a device tree's first entry is the board's maker's, but
+    where a chip's maker wrote its own for everybody's. The Orange Pi is REAL;
+    the other names are MADE UP from Linux 7.4's device trees."""
+
+    def test_an_orange_pi_isnt_rockchips(self):
+        board = shared_snapshot(EQUIPOS / "cortex-a76-orange-pi-5-pro").board
+        self.assertEqual((board.name, board.vendor), ("Orange Pi 5 Pro", None))
+        self.assertEqual((board.soc, board.soc_vendor),
+                         ("rockchip,rk3588", "Rockchip Electronics Co., Ltd."))
+
+    def test_the_chips_maker_where_the_name_says_it_too(self):
+        for name, entries, maker in (
+                ("NVIDIA Jetson AGX Orin Developer Kit",
+                 ("nvidia,p3737-0000+p3701-0000", "nvidia,tegra234"), "NVIDIA"),
+                ("Rockchip RK3588 EVB1 V10 Board", ("rockchip,rk3588-evb1-v10", "rockchip,rk3588"),
+                 "Rockchip Electronics Co., Ltd."),
+                # Somebody else's prefix says who it is, whatever the name.
+                ("Orange Pi 5", ("xunlong,orangepi-5", "rockchip,rk3588s"),
+                 "Shenzhen Xunlong Software CO.,Limited")):
+            files = {**made_up.raspberry_pi(), **made_up.device_tree(name, entries)}
+            with self.subTest(name):
+                self.assertEqual(made_up.snapshot(files).board.vendor, maker)
+
+
 class TestAnotherArchitecture(unittest.TestCase):
 
     def test_a_device_tree_isnt_only_arms(self):
