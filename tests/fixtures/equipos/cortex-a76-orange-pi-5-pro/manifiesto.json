@@ -812,9 +812,8 @@
  "cpu": "ARM Cortex-A76 r4p0",
  "kernel": "Linux 6.1.172-vendor-rk35xx",
  "gpus": [
-  "Mali-G610 MC4 (Panfrost)",
   null,
-  null
+  "Mali-G610 MC4"
  ],
  "fuentes": [
   "arm-cpuinfo",

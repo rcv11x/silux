@@ -16,6 +16,7 @@ MARKS = ("✅", "⚠️", "❌", "❔")
 # What a console's processor calls itself, and what its owner knows it by.
 KNOWN_AS = {"custom apu 0405": "steam deck lcd",
             "arm cortex-a53 r0p4": "cortex-a53 (raspberry pi 3 b+)",
+            "arm cortex-a76 r4p0": "cortex-a76 (orange pi 5 pro)",
             "qualcomm oryon": "snapdragon x plus x1p-64-100 (surface pro 11)"}
 UNTESTED = "❔"
 

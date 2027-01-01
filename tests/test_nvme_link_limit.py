@@ -25,7 +25,8 @@ GEN3, GEN4, GEN5 = 8.0, 16.0, 32.0
 
 # The NVMe disks of every dump whose two ends aren't alike; in all the rest
 # they are, and there is nothing to say.
-PORT = {("custom-apu-0405-steamos", "WD PC SN740 SDDPTQD-1T00"),
+PORT = {("cortex-a76-orange-pi-5-pro", "WALRAM 128GB"),
+        ("custom-apu-0405-steamos", "WD PC SN740 SDDPTQD-1T00"),
         ("custom-apu-0405-steamos-wifi", "WD PC SN740 SDDPTQD-1T00"),
         ("i7-6700k", "Samsung SSD 980 PRO 1TB"),
         ("m3-8100y", "SKHynix_HFS512GEM4X182N"),

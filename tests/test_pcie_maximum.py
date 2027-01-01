@@ -35,6 +35,8 @@ MORE_THAN_IT_REACHES = {
     ("5800x3d", "0000:0c:00.0"): "PCIe 5.0 × 16",
     ("5800x3d-noviembre", "0000:0c:00.0"): "PCIe 5.0 × 16",
     ("core2-p8400", "0000:01:00.0"): "PCIe 2.0 × 16",
+    # An SSD of four lanes in a board's slot of one.
+    ("cortex-a76-orange-pi-5-pro", "0003:31:00.0"): "PCIe 3.0 × 4",
     ("custom-apu-0405-steamos", "0000:01:00.0"): "PCIe 4.0 × 4",
     ("custom-apu-0405-steamos-wifi", "0000:01:00.0"): "PCIe 4.0 × 4",
     # An RX 6600's chip has sixteen lanes, and its card eight.

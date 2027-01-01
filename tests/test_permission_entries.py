@@ -72,6 +72,9 @@ class TestEveryEntryWarnsFirst(unittest.TestCase):
         # A virtual disk has no diagnosis to unlock (test_virtual_machine).
         if all(d.kind == "Virtual" for d in window._last_snapshot.disks):
             entries = [e for e in entries if e[0] != "Storage button"]
+        # Nor a board without SMBIOS any memory module to read with them.
+        if window._last_snapshot.board.named_by_device_tree:
+            entries = [e for e in entries if e[0] != "Memory button"]
         for key, active in appmod.SECTIONS:
             if not active or not window.select_section(key):
                 continue

@@ -1218,6 +1218,51 @@
   ],
   "repeated": []
  },
+ "cortex-a76-orange-pi-5-pro": {
+  "sensors": [
+   "bigcore0_thermal/temp1",
+   "bigcore1_thermal/temp1",
+   "center_thermal/temp1",
+   "clock/cpu0",
+   "clock/cpu1",
+   "clock/cpu2",
+   "clock/cpu3",
+   "clock/cpu4",
+   "clock/cpu5",
+   "clock/cpu6",
+   "clock/cpu7",
+   "gpu1/clk_core",
+   "gpu_thermal/temp1",
+   "littlecore_thermal/temp1",
+   "memory/ram",
+   "memory/swap",
+   "net/enP4p65s0/rx",
+   "net/enP4p65s0/rx_total",
+   "net/enP4p65s0/tx",
+   "net/enP4p65s0/tx_total",
+   "npu_thermal/temp1",
+   "nvme/temp1",
+   "soc_thermal/temp1",
+   "usage/cpu0",
+   "usage/cpu1",
+   "usage/cpu2",
+   "usage/cpu3",
+   "usage/cpu4",
+   "usage/cpu5",
+   "usage/cpu6",
+   "usage/cpu7",
+   "usage/total"
+  ],
+  "devices": [
+   "board",
+   "cpu",
+   "disk:WALRAM 128GB",
+   "gpu-index:1",
+   "memory",
+   "net:enP4p65s0"
+  ],
+  "repeated": []
+ },
  "custom-apu-0405": {
   "sensors": [
    "acpitz/temp1",

@@ -117,8 +117,10 @@ def _the_four_rows(self, folder):
         *([chip] if chip else []), render.processors_name(cpu),
         render.cores_by_type(cpu), render.threads(cpu.total_threads))))
     graphics = _row(home, "home.card.gpu").split(" · ")
-    self.assertEqual(len(graphics), len(snapshot.gpus))
-    for gpu, said in zip(snapshot.gpus, graphics):
+    # What only puts a chip's picture out isn't one of them.
+    drawing = render.cards_that_draw(snapshot.gpus)
+    self.assertEqual(len(graphics), len(drawing))
+    for gpu, said in zip(drawing, graphics):
         self.assertTrue(said.startswith(render.gpu_name(gpu)), said)
         # Once, whether its name says it or not.
         self.assertEqual(said.count(_("gpu.chip.integrated")), int(bool(gpu.integrated)), said)
