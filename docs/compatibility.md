@@ -19,7 +19,7 @@ machine is in [tested machines](equipos-probados.md) (in Spanish).
 |---|---|
 | `silux-x86_64.AppImage` | The regular one: almost any PC, with a processor from 2008 on (Intel) or 2011 on (AMD). Intel Core i, Pentium and Celeron from Nehalem; Atom from 2013; AMD FX, Ryzen, and the A-series and E-series from Trinity and Kabini (A4/A6/A8/A10-5xxx onwards, E1/E2 from 2013). |
 | `silux-x86_64-compat.AppImage` | For older processors: Core 2, Atom before 2013, Athlon II, Phenom II, Llano A-series (A4/A6/A8-3xxx) and Bobcat E/C-series (E-350, E-450, E1-1200, E2-1800, C-60). If you don't know which, try the regular one first: if it can't run on your processor, it tells you when you open it. And for older systems (Ubuntu 20.04, Debian 11): there the regular one doesn't warn you, so download this one straight away. |
-| `silux-aarch64.AppImage` | Experimental. Raspberry Pi and other 64-bit ARM machines, with a 64-bit system. Tested so far on a Raspberry Pi 3 B+ and a Snapdragon X Plus. |
+| `silux-aarch64.AppImage` | Experimental. Raspberry Pi and other 64-bit ARM machines, with a 64-bit system. Tested so far on a Raspberry Pi 3 B+, an Orange Pi 5 Pro and a Snapdragon X Plus. |
 
 The regular one needs glibc 2.34 or later (RHEL 9, Ubuntu 22.04, Debian 12 and
 newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
@@ -53,7 +53,7 @@ your machine.
 | AMD before Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | They don't publish their base clock. On an A8-6410, the TDP counts as the critical power limit. |
 | Server Xeons, with one or more sockets | 2 × Xeon E5-2640 | ⚠️ | Memory traffic is only the first processor's. Fans and voltages handled by the management controller (BMC) aren't read. |
 | Threadripper and EPYC, with one or more sockets | — | ❔ | |
-| 64-bit ARM | Cortex-A53 (Raspberry Pi 3 B+), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, with the ARM AppImage. They have no power counter. 32-bit ones aren't supported. |
+| 64-bit ARM | Cortex-A53 (Raspberry Pi 3 B+), Cortex-A76 and A55 (Orange Pi 5 Pro, RK3588), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, with the ARM AppImage. They have no power counter. 32-bit ones aren't supported. |
 
 ## Graphics
 
@@ -70,7 +70,7 @@ your machine.
 | NVIDIA RTX 20, GTX 10 and older with the proprietary driver | — | ❔ | |
 | NVIDIA with `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Less data; the fan shows under «Usage» in Sensors. |
 | Dedicated cards only seen asleep | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux recognizes them without waking them. Their data when awake hasn't been tested. |
-| ARM graphics | VideoCore IV (Raspberry Pi 3 B+), Adreno X1-85 (Snapdragon X Plus) | ⚠️ | Neither publishes its usage, and the VideoCore IV gives no temperature either. The rest, untested. |
+| ARM graphics | VideoCore IV (Raspberry Pi 3 B+), Mali-G610 (Orange Pi 5 Pro), Adreno X1-85 (Snapdragon X Plus) | ⚠️ | None of them publishes its usage, and the VideoCore IV gives no temperature either. The rest, untested. |
 
 ## Memory
 

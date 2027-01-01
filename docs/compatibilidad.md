@@ -19,7 +19,7 @@ se ha visto funcionar en un equipo de verdad; el detalle de cada equipo está en
 |---|---|
 | `silux-x86_64.AppImage` | El normal: casi cualquier PC, con un procesador de 2008 en adelante (Intel) o de 2011 (AMD). Intel Core i, Pentium y Celeron desde Nehalem; Atom desde 2013; AMD FX, Ryzen, y las A-series y E-series desde Trinity y Kabini (A4/A6/A8/A10-5xxx en adelante, E1/E2 desde 2013). |
 | `silux-x86_64-compat.AppImage` | Para procesadores más viejos: Core 2, Atom anteriores a 2013, Athlon II, Phenom II, A-series Llano (A4/A6/A8-3xxx) y E/C-series Bobcat (E-350, E-450, E1-1200, E2-1800, C-60). Si no sabes cuál, prueba primero el normal: si no vale para tu procesador, te lo dice al abrirlo. Y para sistemas más viejos (Ubuntu 20.04, Debian 11): ahí el normal no avisa, así que baja este directamente. |
-| `silux-aarch64.AppImage` | Experimental. Raspberry Pi y otros equipos ARM de 64 bits, con un sistema de 64 bits. Probado por ahora en una Raspberry Pi 3 B+ y un Snapdragon X Plus. |
+| `silux-aarch64.AppImage` | Experimental. Raspberry Pi y otros equipos ARM de 64 bits, con un sistema de 64 bits. Probado por ahora en una Raspberry Pi 3 B+, una Orange Pi 5 Pro y un Snapdragon X Plus. |
 
 El normal pide glibc 2.34 o posterior (RHEL 9, Ubuntu 22.04, Debian 12 y
 posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
@@ -53,7 +53,7 @@ cambiarlo: baja el de tu equipo.
 | AMD anteriores a Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
 | Xeon de servidor, con uno o varios zócalos | 2 × Xeon E5-2640 | ⚠️ | El tráfico de la memoria es solo el del primer procesador. Los ventiladores y los voltajes que lleva la controladora de gestión (BMC) no se leen. |
 | Threadripper y EPYC, con uno o varios zócalos | — | ❔ | |
-| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, con el AppImage de ARM. No tienen contador de consumo. Los de 32 bits no sirven. |
+| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+), Cortex-A76 y A55 (Orange Pi 5 Pro, RK3588), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, con el AppImage de ARM. No tienen contador de consumo. Los de 32 bits no sirven. |
 
 ## Gráficas
 
@@ -70,7 +70,7 @@ cambiarlo: baja el de tu equipo.
 | NVIDIA RTX 20, GTX 10 y anteriores con el driver propietario | — | ❔ | |
 | NVIDIA con `nouveau` | RTX 3070, GTX 1060, GeForce 210, GeForce 9500 GT, Quadro NVS 160M | ⚠️ | Menos datos; el ventilador sale en «Uso» de Sensores. |
 | Dedicadas que solo se han visto dormidas | GTX 850M, Radeon HD 7570M, Radeon 540X | ⚠️ | Silux las reconoce sin despertarlas. Sus datos, despiertas, no se han probado. |
-| Gráficas de ARM | VideoCore IV (Raspberry Pi 3 B+), Adreno X1-85 (Snapdragon X Plus) | ⚠️ | Ninguna de las dos publica su uso. De la VideoCore IV tampoco hay temperatura. Las demás, sin probar. |
+| Gráficas de ARM | VideoCore IV (Raspberry Pi 3 B+), Mali-G610 (Orange Pi 5 Pro), Adreno X1-85 (Snapdragon X Plus) | ⚠️ | Ninguna de las tres publica su uso. De la VideoCore IV tampoco hay temperatura. Las demás, sin probar. |
 
 ## Memoria
 

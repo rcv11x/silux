@@ -73,11 +73,21 @@ punto lleva su test, su revisor y los volcados antes y después.
   que la cifra es «algo más baja», y puede ser la mitad.
 * **La prueba de procesador, cuando el reloj baja**: leer durante la prueba si
   baja `scaling_max_freq` y la diferencia entre lo que pide el kernel
-  (`scaling_cur_freq`) y a lo que va (`cpuinfo_avg_freq`); guardar las curvas
-  de temperatura y de ese tope; y un «Sostuvo» que no dependa del último
-  instante.
+  (`scaling_cur_freq`) y a lo que va (`cpuinfo_avg_freq`); y guardar las
+  curvas de temperatura y de ese tope.
 * **El tamaño de las cachés de un ARM por SMBIOS** (tipo 7), que el ayudante ya
-  trae. Espera a saber si un equipo real lo rellena.
+  trae y Silux no lee. **Ojo:** el único equipo real que se ha mirado, una
+  Surface Pro 11, lo rellena con basura, 16 GiB de L1 y de L2. Sin una regla
+  que lo descarte, no se enseña.
+* **Cambiar de tema o de color en una placa ARM**: en una Orange Pi 5 Pro tarda
+  entre 5 y 10 segundos, según quien la probó. Falta medirlo en la Raspberry Pi
+  3 B+. Lo que se sabe, en
+  [rendimiento.md](rendimiento.md#cambiar-de-tema-de-densidad-o-de-letra): casi
+  todo es volver a montar las páginas, y montar solo la que se ve lo bajaría
+  mucho.
+* **El códec de vídeo de un RK3588**: VA-API contesta (HEVC, H.264, VP9 y VP8,
+  con el driver de Rockchip), pero por el nodo de la salida de vídeo, y Silux
+  solo busca los códecs de una gráfica PCI. Va con el punto del NPU y el códec.
 * **Quién comparte cada L2**, aunque no se sepa cuánto mide (`shared_cpu_list`).
 * **El NPU y el códec de vídeo de un ARM**: antes, enseñar dónde irían y qué
   dirían.
@@ -1303,8 +1313,9 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
 * **ARM de 64 bits (aarch64)** (a medias, experimental). Hay una Raspberry
   Pi 3 B+ para probarlo, y su volcado está en la suite
-  (`cortex-a53-raspberry-pi-3b-plus`), junto al de una Surface Pro 11 con un
-  Snapdragon X Plus (`snapdragon-x1p-64-100`), de un informe. Para lo que no
+  (`cortex-a53-raspberry-pi-3b-plus`), junto a los de una Surface Pro 11 con un
+  Snapdragon X Plus (`snapdragon-x1p-64-100`) y una Orange Pi 5 Pro con un
+  RK3588 (`cortex-a76-orange-pi-5-pro`), de informes. Para lo que no
   pueden enseñar, los tests usan equipos inventados, y dicen qué confirmaron
   los reales (`tests/made_up_arm.py`).
   - **Hecho**:
@@ -1342,8 +1353,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       `in0_lcrit_alarm`: los dos salen del código del kernel. Una cámara
       saldría con el nombre de su receptor («unicam-image»), no con el de su
       sensor;
-    - **ver en una placa de verdad** la gráfica por devfreq y el Ethernet del
-      chip: están hechos con el código y los device tree del kernel 7.4. Y la
+    - **ver en una placa de verdad** el Ethernet del chip: está hecho con el
+      código y los device tree del kernel 7.4. Y la
       gráfica de una Raspberry Pi 4, una 5 y una Le Potato, que su driver
       suspende entre dos fotogramas: solo se ha probado con equipos
       inventados. Hace falta un informe de cualquiera de las tres. El

@@ -11,7 +11,7 @@
   "about.code": "Código en GitHub",
   "about.community": "Comunidad",
   "about.community.discord": "UniversoLinux en Discord (#silux-app-chat)",
-  "about.arm": "La versión para ARM es experimental: por ahora solo se ha probado en una Raspberry Pi 3 B+ y un Snapdragon X Plus. Si algo falla o sale mal en tu equipo, mándame tu informe desde Ajustes.",
+  "about.arm": "La versión para ARM es experimental: por ahora solo se ha probado en una Raspberry Pi 3 B+, una Orange Pi 5 Pro y un Snapdragon X Plus. Si algo falla o sale mal en tu equipo, mándame tu informe desde Ajustes.",
   "about.trial": "Esta es una versión de prueba: puede fallar, no es para repartir y no se actualiza sola.",
   "about.compat.normal": "Esta es la versión compatible, para procesadores sin x86-64-v2. Este equipo puede usar la normal ({archivo}), con un Python y un Qt más nuevos.",
   "about.cpuid": "el nodo que las demás tablas no dan · © Todd Allen · GPL-2.0 o posterior",

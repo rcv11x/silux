@@ -11,7 +11,7 @@
   "about.code": "Code on GitHub",
   "about.community": "Community",
   "about.community.discord": "UniversoLinux on Discord (#silux-app-chat)",
-  "about.arm": "The ARM version is experimental: so far it has only been tried on a Raspberry Pi 3 B+ and a Snapdragon X Plus. If something fails or looks wrong on your computer, send me your report from Settings.",
+  "about.arm": "The ARM version is experimental: so far it has only been tried on a Raspberry Pi 3 B+, an Orange Pi 5 Pro and a Snapdragon X Plus. If something fails or looks wrong on your computer, send me your report from Settings.",
   "about.trial": "This is a trial build: it may fail, it isn't meant to be passed on and it doesn't update itself.",
   "about.compat.normal": "This is the compatible build, for processors without x86-64-v2. This machine can run the normal one ({archivo}), with a newer Python and Qt.",
   "about.cpuid": "the node the other tables don't give · © Todd Allen · GPL-2.0 or later",
