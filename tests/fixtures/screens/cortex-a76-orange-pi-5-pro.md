@@ -245,7 +245,7 @@ Sin medir todavía.
 
 Esta gráfica es parte del SoC y no va por PCI: no tiene identificador, ranura ni BIOS de vídeo. panthor no da más datos de esta tarjeta.
 
-- Fabricante: ARM Ltd.
+- Fabricante: ARM
 - Driver: panthor
 - Versión del driver: Mesa 26.3.3
 
@@ -288,7 +288,7 @@ Es la parte del chip que saca la imagen por los monitores. De dibujar se encarga
 
 Esta gráfica es parte del SoC y no va por PCI: no tiene identificador, ranura ni BIOS de vídeo. rockchip-drm no da más datos de esta tarjeta.
 
-- Fabricante: Rockchip Electronics Co., Ltd.
+- Fabricante: Rockchip
 - Driver: rockchip-drm
 
 ##### Identificadores

@@ -52,7 +52,8 @@ class TestOnHome(unittest.TestCase):
             with self.subTest(folder.name), pantalla.Ventana(snapshot) as window:
                 window.select_section("Inicio")
                 text = " ".join(visible_texts(window.stack.currentWidget()))
-                for gpu in snapshot.gpus:
+                # But the part of a chip that only puts the picture out.
+                for gpu in render.cards_that_draw(snapshot.gpus):
                     self.assertIn(render.gpu_name(gpu), text)
 
 

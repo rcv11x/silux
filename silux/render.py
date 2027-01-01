@@ -2404,6 +2404,8 @@ CPU_TEST_CLOCK = {"stayed": "cputest.after.clock_dropped", "partly": "cputest.af
                   "back": "cputest.after.clock_back", "often": "cputest.after.clock_often"}
 CPU_TEST_CLOCK_ROW = {"stayed": "report.cputest.dropped", "partly": "report.cputest.dropped.partly",
                       "back": "report.cputest.dropped.back", "often": "report.cputest.dropped.often"}
+# A test that ended within these points of its lowest ended there.
+CPU_TEST_SAME_PLACE = 3.0
 CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
                     "no_module": "cputest.reason.no_module"}
 # The same choices as the full report writes them, in a sentence.
@@ -2754,14 +2756,18 @@ def cpu_test_what(result) -> str:
 
 def cpu_test_held(result, fahrenheit: bool = False) -> str:
     """«Sostuvo el 97 % · pico de 72 °C · 4.35 GHz de media», with what is
-    known of it. Of one that sank and came back, how low it went: ending as
-    it began isn't having held."""
+    known of it. Of one that sank and came back, how low it went and, if it
+    isn't there, where it ended: as it began isn't having held."""
     from . import cputest
 
     parts = []
+    kept = cputest.sustained(result.curve)
     if (sank := cputest.sank_to(result)) is not None:
-        parts.append(_("cputest.held.sank").format(pct=whole_percent(sank)))
-    elif (kept := cputest.sustained(result.curve)) is not None:
+        low = whole_percent(sank)
+        parts.append(_("cputest.held.sank").format(pct=low)
+                     if kept is None or kept - sank < CPU_TEST_SAME_PLACE
+                     else _("cputest.held.sank.end").format(pct=low, end=whole_percent(kept)))
+    elif kept is not None:
         # What rounds to all of it is all of it: «sin bajar».
         parts.append(_("cputest.held.full") if kept >= 99.5
                      else _("cputest.held").format(pct=whole_percent(kept)))

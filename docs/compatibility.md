@@ -53,7 +53,7 @@ your machine.
 | AMD before Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | They don't publish their base clock. On an A8-6410, the TDP counts as the critical power limit. |
 | Server Xeons, with one or more sockets | 2 × Xeon E5-2640 | ⚠️ | Memory traffic is only the first processor's. Fans and voltages handled by the management controller (BMC) aren't read. |
 | Threadripper and EPYC, with one or more sockets | — | ❔ | |
-| 64-bit ARM | Cortex-A53 (Raspberry Pi 3 B+), Cortex-A76 and A55 (Orange Pi 5 Pro, RK3588), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, with the ARM AppImage. They have no power counter. 32-bit ones aren't supported. |
+| 64-bit ARM | Cortex-A53 (Raspberry Pi 3 B+), Cortex-A76 (Orange Pi 5 Pro), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, with the ARM AppImage. They have no power counter. 32-bit ones aren't supported. |
 
 ## Graphics
 

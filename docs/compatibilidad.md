@@ -53,7 +53,7 @@ cambiarlo: baja el de tu equipo.
 | AMD anteriores a Zen | Athlon II X2 250u, FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
 | Xeon de servidor, con uno o varios zócalos | 2 × Xeon E5-2640 | ⚠️ | El tráfico de la memoria es solo el del primer procesador. Los ventiladores y los voltajes que lleva la controladora de gestión (BMC) no se leen. |
 | Threadripper y EPYC, con uno o varios zócalos | — | ❔ | |
-| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+), Cortex-A76 y A55 (Orange Pi 5 Pro, RK3588), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, con el AppImage de ARM. No tienen contador de consumo. Los de 32 bits no sirven. |
+| ARM de 64 bits | Cortex-A53 (Raspberry Pi 3 B+), Cortex-A76 (Orange Pi 5 Pro), Snapdragon X Plus X1P-64-100 (Surface Pro 11) | ⚠️ | Experimental, con el AppImage de ARM. No tienen contador de consumo. Los de 32 bits no sirven. |
 
 ## Gráficas
 

@@ -723,6 +723,7 @@
   "cputest.held": "Held {pct}",
   "cputest.held.full": "Didn't drop",
   "cputest.held.sank": "Dropped as low as {pct}",
+  "cputest.held.sank.end": "Dropped as low as {pct} and ended at {end}",
   "cputest.help.length": "Quick: 1 minute, to see at a glance that everything works.\nStandard: 5 minutes after a 1-minute warm-up. This is the one compared with other machines.\nStability: 10, 20 or 30 minutes at 100 %, to see whether the machine holds up without slowing down or getting anything wrong.",
   "cputest.help.test": "Render: draws a ray-traced scene, shares its tiles out among the threads and checks every one.",
   "cputest.history.clean": "Clean",

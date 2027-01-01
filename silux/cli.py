@@ -272,7 +272,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
     lines.sections = ("graphics",)
     for gpu in snapshot.gpus:
         lines.append(style.bold(style.accent(f"├─ {render.gpu_name(gpu)}")))
-        lines.append(_row(style, _("gpu.field.vendor"), gpu.vendor or render.DASH))
+        lines.append(_row(style, _("gpu.field.vendor"), render.maker(gpu.vendor) or render.DASH))
         if gpu.built_in is None and not gpu.on_soc:
             lines.append(_row(style, _("gpu.field.subsystem"),
                               render.gpu_card_maker(gpu) or render.DASH))

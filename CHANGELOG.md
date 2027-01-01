@@ -79,7 +79,7 @@ que hace falta.
 - Prueba de procesador: el aviso de que bajó el reloj dice si se quedó abajo o si volvió a subir
 - Prueba de procesador: si el ritmo se hunde a mitad y luego se recupera, el resultado ya no dice «Sin bajar»: dice hasta cuánto llegó a bajar
 - ARM: en placas como la Orange Pi 5, la NPU y la salida de vídeo ya no salen como tarjetas gráficas, y la gráfica de verdad dice su versión de Vulkan
-- ARM: el fabricante del chip ya no sale como el de la placa si no la hace él
+- ARM: el fabricante del chip ya no sale como el de la placa cuando la placa es de otra marca
 - Terminal: Ctrl+C detiene `--cpu-test` al momento
 - Terminal: con la AppImage compat, Silux ya no se cierra con un error en una consola que no dice su tamaño, como la de un puerto serie
 - Prueba de disco: un SSD o un disco duro externo ya no sale como «una memoria USB o una tarjeta»

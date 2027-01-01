@@ -71,7 +71,7 @@ versions in Spanish.
 - Processor test: the notice that the clock dropped says whether it stayed down or came back up
 - Processor test: if the speed sinks halfway through and then recovers, the result no longer says "Didn't drop": it says how low it went
 - ARM: on boards like the Orange Pi 5, the NPU and the video output no longer show as graphics cards, and the GPU itself shows its Vulkan version
-- ARM: the chip's maker no longer shows as the board's when somebody else makes the board
+- ARM: the chip's maker no longer shows as the board's when the board is another brand's
 - Terminal: Ctrl+C stops `--cpu-test` right away
 - Terminal: with the compat AppImage, Silux no longer stops with an error on a console that doesn't report its size, such as a serial one
 - Disk test: an external SSD or hard disk is no longer called "a USB stick or a card"
