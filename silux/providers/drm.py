@@ -271,8 +271,9 @@ class DrmGpus(Provider):
         for node in cards():
             if _driver(node / "device") in USB_DISPLAY_DRIVERS:
                 draft.usb_display_outputs.extend(_outputs(node.name))
-            else:
+            elif not _is_npu(node / "device"):
                 nodes.append(node)
+        drawing = _the_chips_gpus(nodes)
         # Listed once and handed out: with two cards and no driver, the first
         # card takes the first one on the bus.
         no_driver = _gpus_on_bus()
@@ -301,7 +302,8 @@ class DrmGpus(Provider):
             gpu["pci_slot"] = _slot(device)
             if _in_the_chip(device):
                 gpu["pci_slot"], gpu["on_soc"] = None, True
-                gpu["display_only"] = not any((device / "drm").glob("renderD*"))
+                gpu["display_only"] = not _has_render_node(device) or (
+                    bool(drawing) and node.name not in drawing and any(node.glob("card*-*")))
             gpu["driver"] = _driver(device)
             gpu["primary"] = read_int(f"{device}/boot_vga") == 1
             # First, before touching anything that wakes it. The identity
@@ -1408,6 +1410,42 @@ def _in_the_chip(device: pathlib.Path) -> bool:
     """Whether the device tree describes this card, by the link the kernel
     gives each device it makes from a node (drivers/base/core.c)."""
     return not is_pci_name(_slot(device) or "") and (device / "of_node").exists()
+
+
+# What a chip's devices are called in its device tree: «gpu@fb000000» or
+# Rockchip's «gpu-panthor@fb000000», and «npu@fdab0000» or, by what it is
+# compatible with, «rockchip,rk3588-rknpu». Not the «npu» of an «input».
+_GPU_NODE = re.compile(r"gpu(?![a-z])")
+_NPU_NODE = re.compile(r"npu(?![a-z])")
+
+
+def _tree_node(device: pathlib.Path) -> str:
+    """The name of a chip's device in the device tree."""
+    return (device / "of_node").resolve().name
+
+
+def _is_npu(device: pathlib.Path) -> bool:
+    """Whether a card is a chip's neural processor. Linux's own drivers for
+    them register an accelerator, in /sys/class/accel, but Rockchip's registers
+    a graphics card with its render node (rknpu_drv.c, rockchip-linux/kernel,
+    develop-6.1)."""
+    return _in_the_chip(device) and any(
+        _NPU_NODE.search(text) for text in (
+            _tree_node(device), read_text(f"{device}/of_node/compatible") or ""))
+
+
+def _has_render_node(device: pathlib.Path) -> bool:
+    return any((device / "drm").glob("renderD*"))
+
+
+def _the_chips_gpus(nodes: list[pathlib.Path]) -> frozenset[str]:
+    """The cards of a chip that draw and that its device tree calls a GPU.
+    Beside one, a card with the monitors only puts the picture out, even with
+    a render node of its own, as in Rockchip's kernel. With none, that card is
+    all there is: on a Snapdragon it is the graphics too."""
+    return frozenset(node.name for node in nodes if _in_the_chip(node / "device")
+                     and _has_render_node(node / "device")
+                     and _GPU_NODE.match(_tree_node(node / "device")))
 
 
 def _left_asleep(device: pathlib.Path) -> bool:

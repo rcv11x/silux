@@ -2101,9 +2101,10 @@ class Gpu:
     # Part of a SoC, described by the device tree and not on PCI (vc4,
     # panfrost, msm): no PCI identifiers, slot, link or video BIOS to give.
     on_soc: bool = field(default=False, metadata=WHERE_THERE_IS)
-    # Of a SoC, the part that only puts the picture out: the kernel gives it
-    # no render node, and what draws is another device of its own (a
-    # Raspberry Pi 4's vc4 beside its v3d, Amlogic's meson beside lima).
+    # Of a SoC, the part that only puts the picture out, where what draws is
+    # another device of its own (a Raspberry Pi 4's vc4 beside its v3d,
+    # Amlogic's meson beside lima): without a render node or, in Rockchip's
+    # kernel, with one and its GPU beside it.
     display_only: bool = field(default=False, metadata=WHERE_THERE_IS)
     # Of a SoC, whether its driver says how busy it is: from the second
     # reading on, as it is worked out between two.

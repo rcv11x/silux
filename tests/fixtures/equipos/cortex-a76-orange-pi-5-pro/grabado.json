@@ -1,0 +1,334 @@
+{
+ "drm_modes": {
+  "card0": {
+   "HDMI-A-1": {
+    "height": 1080,
+    "refresh_hz": 60.0,
+    "width": 1920
+   }
+  }
+ },
+ "ethtool": {
+  "enP4p65s0": null
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms"
+   },
+   "failed_said": {},
+   "opencl": [],
+   "opengl": {
+    "egl_driver": "panthor",
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "1.40",
+    "renderer": "Mali-G610 MC4 (Panfrost)",
+    "vendor": "Mesa",
+    "version": "3.1 Mesa 26.3.3 - kisak-mesa PPA"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High",
+        "High 10"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 2"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VP8",
+       "profiles": [
+        "Version 0.3"
+       ]
+      }
+     ],
+     "driver": "Rockchip MPP VA-API Driver 0.1",
+     "node": "renderD128",
+     "version": "1.20"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.363",
+     "device_id": 2825322501,
+     "device_memory_bytes": 12550406144,
+     "driver_name": "panvk",
+     "driver_version": 109064195,
+     "instance_version": "1.3.275",
+     "kind": "integrada",
+     "name": "Mali-G610 MC4",
+     "vendor_id": 5045
+    },
+    {
+     "api_version": "1.4.363",
+     "device_id": 0,
+     "device_memory_bytes": 16734191616,
+     "driver_name": "llvmpipe",
+     "driver_version": 109064195,
+     "instance_version": "1.3.275",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 21.1.8, 128 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_broadcom.so",
+    "libvulkan_dzn.so",
+    "libvulkan_freedreno.so",
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_panfrost.so",
+    "libvulkan_powervr_mesa.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enP4p65s0:0x8915": "192.168.1.120",
+  "enP4p65s0:0x891b": "255.255.255.0",
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlan0:0x8915": null,
+  "wlan0:0x891b": null
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "OF: …",
+   "OF: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "kernel cpu0: …",
+   "kernel cpu4: …",
+   "kernel cpu6: …",
+   "… …: can't request region for resource …",
+   "… …: can't request region for resource …",
+   "… …: can't request region for resource …",
+   "kernel: …",
+   "kernel: …",
+   "kernel: …",
+   "cma: …",
+   "kernel: …"
+  ]
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": false,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "126f:2263|1f0a:6801": {
+   "126f:2263": [
+    "Silicon Motion, Inc.",
+    "SM2263EN/SM2263XT (DRAM-less) NVMe SSD Controllers"
+   ],
+   "1f0a:6801": [
+    "Motorcomm Microelectronics.",
+    "YT6801 Gigabit Ethernet Controller"
+   ]
+  },
+  "1f0a:6801": {
+   "1f0a:6801": [
+    "Motorcomm Microelectronics.",
+    "YT6801 Gigabit Ethernet Controller"
+   ]
+  }
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "gnome",
+   "DISPLAY": ":0",
+   "GDMSESSION": "gnome",
+   "LANG": "es_CL.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": "wayland-0",
+   "XDG_CURRENT_DESKTOP": "GNOME",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "aarch64",
+  "procesos": 301,
+  "software": {
+   "desktop_version": "46.0",
+   "packages": [
+    [
+     "dpkg",
+     2254
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "aarch64",
+   "node": "silux-pc",
+   "release": "6.1.172-vendor-rk35xx",
+   "system": "Linux",
+   "version": "#1 SMP Thu Nov 26 10:47:20 UTC 2026"
+  }
+ },
+ "realpath": {
+  "/dev/nvme0n1p1": "/dev/nvme0n1p1",
+  "/dev/sr0": "/dev/sr0",
+  "/dev/zram1": "/dev/zram1"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 1849779   15814    0    0    0     0          0         0  1849779   15814    0    0    0     0       0          0\nenP4p65s0: 2212139263 2023626    0 19485    0     0          0        85 140117717  569181    0    0    0     0       0          0\n wlan0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  3043857 7606 826442 11331651 3900 0 55122 0 0 0\ncpu0 317928 1163 136268 1390901 259 0 33602 0 0 0\ncpu1 327886 1317 112363 1448876 281 0 7417 0 0 0\ncpu2 316094 1360 108630 1468425 325 0 4691 0 0 0\ncpu3 310219 1422 108723 1471600 317 0 5810 0 0 0\ncpu4 460408 558 89115 1370758 729 0 2104 0 0 0\ncpu5 442266 618 89106 1389966 729 0 385 0 0 0\ncpu6 434642 576 89561 1397500 630 0 253 0 0 0\ncpu7 434409 588 92672 1393623 626 0 853 0 0 0\nintr 279428837 0 2940129 159498522 0 0 1648057 5296623 0 0 0 0 0 0 53634729 5138799 0 0 0 0 0 0 0 0 0 0 0 0 2111 0 0 2 14 0 0 0 0 0 0 0 0 0 0 712098 0 13409720 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1016450 0 0 3 0 0 0 66 262051 0 0 0 0 2 84947 0 259216 849552 370 946 200 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4696 0 363 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 828 0 0 0 0 0 0 18050 17254 23064 24903 41530 46040 41963 42219 0 119687 119686 0 0 0 0 5555 252739 278696 17743 11983 481526 2 3510 0 33122187\nctxt 435077674\nbtime 1798642925\nprocesses 36534\nprocs_running 4\nprocs_blocked 0\nsoftirq 54976652 14141751 3281315 14 1058638 1098 0 82199 11289851 0 25121786\n",
+  "/sys/devices/platform/fe2e0000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat": "     196        0    10616       78        0        0        0        0        0       60       78        0        0        0        0        0        0\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "8308976345\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "5436033797\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "6458766143\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "7921953909\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "6237873732\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "8351158312\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "6150860904\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "8471699335\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "10064547091\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "3611982593\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "10227133224\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "3640697310\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "10415834277\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "3527098618\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "10418518691\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "3484756321\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1800000\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "2400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "2400000\n"
+ },
+ "statfs": {
+  "/": [
+   30739757,
+   5981672,
+   5646751,
+   4096
+  ],
+  "/media/unidad1": [
+   30739757,
+   5981672,
+   5646751,
+   4096
+  ],
+  "/media/unidad2": [
+   860,
+   0,
+   0,
+   2048
+  ],
+  "/var/log": [
+   11990,
+   9280,
+   8384,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 29081849,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 3734826
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "1a40:0101": [],
+  "258a:002a": []
+ },
+ "wifichip": {
+  "mmc2:0001:1": "43455"
+ },
+ "wifimax": {
+  "wlan0": {
+   "2.4": 135,
+   "5": 433
+  }
+ }
+}

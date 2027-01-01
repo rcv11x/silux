@@ -1,0 +1,14 @@
+PRETTY_NAME="Armbian 26.11.10 noble"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.armbian.com"
+SUPPORT_URL="https://forum.armbian.com"
+BUG_REPORT_URL="https://www.armbian.com/bugs"
+PRIVACY_POLICY_URL="https://www.armbian.com"
+UBUNTU_CODENAME=noble
+LOGO="armbian-logo"
+ARMBIAN_PRETTY_NAME="Armbian 26.11.10 noble"

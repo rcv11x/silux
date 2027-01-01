@@ -317,8 +317,9 @@ def _renders(gpu: dict) -> bool:
     """Whether a library has a card to use here: a real one whose driver
     registers a render node, or on NVIDIA's own, which answers without it.
     What only puts out a picture (a server's ASPEED) registers none, nor
-    does a card with no driver or kept for a virtual machine."""
-    if gpu.get("virtual"):
+    does a card with no driver or kept for a virtual machine; and a chip's
+    that has one draws through its GPU (`display_only`)."""
+    if gpu.get("virtual") or gpu.get("display_only"):
         return False
     if gpu.get("driver") == "nvidia":
         return True
